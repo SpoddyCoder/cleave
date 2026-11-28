@@ -15,13 +15,32 @@ from cleave.viz.preset_switching import (
     layer_notification,
 )
 
-PRESET_SKIP_NOTIFICATION_INTERVAL_SEC = 10.0
+PRESET_FAILURE_REPEAT_SEC = 10.0
 PROJECTM_LOG_NOTIFICATION_PREFIX = "projectM: "
 
 
 @dataclass
-class PresetSkipNotifyTracker:
-    last_notify: dict[str, float] = field(default_factory=dict)
+class PresetFailureNotifyTracker:
+    """The last failure toasted per layer slot: ``(preset key, when)``."""
+
+    last_notify: dict[str, tuple[str, float]] = field(default_factory=dict)
+
+
+def failure_reason(message: str, filename: str) -> str:
+    """libprojectM's failure text, readable: no ``[Context]`` tag, the file's
+    name instead of its path, and no full stop."""
+    text = message.strip()
+    if text.startswith("[") and "] " in text:
+        text = text.split("] ", 1)[1]
+    if filename:
+        text = text.replace(filename, Path(filename).name)
+    return text.rstrip(".") or "unknown error"
+
+
+def preset_failure_text(filename: str, message: str) -> str:
+    """Such as ``Failed to load x.milk: Could not compile per-frame code: ...``."""
+    name = Path(filename).name if filename else "preset"
+    return f"Failed to load {name}: {failure_reason(message, filename)}"
 
 
 @dataclass
@@ -71,18 +90,19 @@ def drain_stem_layers_preset_failures(
     *,
     layer_z_order: Sequence[str],
     on_notification: Callable[[str], None] | None = None,
-    skip_notify_tracker: PresetSkipNotifyTracker | None = None,
+    failure_notify_tracker: PresetFailureNotifyTracker | None = None,
     on_load_failure: Callable[[str, str, str], None] | None = None,
 ) -> None:
-    """Drain queued preset failures; optionally show rate-limited panel messages.
+    """Drain queued preset failures; toast each one with libprojectM's reason.
 
-    *on_load_failure* gets ``(slot, filename, message)`` for every preset that
-    failed to load, before any rate limit.
+    A layer that fails on the same preset again within
+    :data:`PRESET_FAILURE_REPEAT_SEC` is not toasted again. *on_load_failure*
+    gets ``(slot, filename, message)`` for every preset that failed to load.
     """
     tracker = (
-        skip_notify_tracker
-        if skip_notify_tracker is not None
-        else PresetSkipNotifyTracker()
+        failure_notify_tracker
+        if failure_notify_tracker is not None
+        else PresetFailureNotifyTracker()
     )
     now = time.monotonic()
     for layer in layers:
@@ -102,15 +122,18 @@ def drain_stem_layers_preset_failures(
                 on_load_failure(layer.slot, failure.filename, failure.message)
             if on_notification is None:
                 continue
-            last = tracker.last_notify.get(layer.slot, 0.0)
-            if now - last < PRESET_SKIP_NOTIFICATION_INTERVAL_SEC:
+            last = tracker.last_notify.get(layer.slot)
+            if (
+                last is not None
+                and last[0] == failure.filename
+                and now - last[1] < PRESET_FAILURE_REPEAT_SEC
+            ):
                 continue
-            basename = Path(failure.filename).name if failure.filename else "preset"
             on_notification(
                 layer_notification(
                     layer_z_order,
                     layer.slot,
-                    f"Skipped preset: {basename}",
+                    preset_failure_text(failure.filename, failure.message),
                 )
             )
-            tracker.last_notify[layer.slot] = now
+            tracker.last_notify[layer.slot] = (failure.filename, now)

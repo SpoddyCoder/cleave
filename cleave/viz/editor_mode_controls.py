@@ -89,7 +89,7 @@ def _merge_session_state(
 ) -> None:
     preserve_help = target.help_visible
     preserve_editor_mode = target.settings.editor_mode
-    skip_tracker = target.preset_skip_notify_tracker
+    failure_tracker = target.preset_failure_notify_tracker
     log_tracker = target.projectm_log_notify_tracker
     silent_stems = target.silent_stems
     song_tempo = target.song_tempo
@@ -114,7 +114,7 @@ def _merge_session_state(
     mode = editor_mode if editor_mode is not None else preserve_editor_mode
     target.settings.editor_mode = mode
     target.help_visible = preserve_help
-    target.preset_skip_notify_tracker = skip_tracker
+    target.preset_failure_notify_tracker = failure_tracker
     target.projectm_log_notify_tracker = log_tracker
     target.silent_stems = silent_stems
     target.song_tempo = song_tempo

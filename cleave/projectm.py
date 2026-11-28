@@ -411,6 +411,9 @@ def pcm_max_samples_per_channel() -> int:
 class ProjectM:
     """Context-manager-friendly wrapper around a libprojectM instance."""
 
+    _requested_key: str | None = None
+    _load_failed: bool = False
+
     def __init__(self) -> None:
         lib = _get_lib()
         handle = lib.projectm_create()
@@ -476,6 +479,8 @@ class ProjectM:
     def load_preset(self, path: Path | str, smooth: bool = False) -> None:
         encoded = os.fspath(path).encode("utf-8")
         self.clear_preset_failure(path)
+        self._requested_key = preset_failure_key(path)
+        self._load_failed = False
         with self.owning_logs():
             _get_lib().projectm_load_preset_file(self._handle, encoded, smooth)
         self._preset_changed = True
@@ -483,6 +488,17 @@ class ProjectM:
     def note_preset_changed(self) -> None:
         """Record a preset switch made outside `load_preset` (a playlist)."""
         self._preset_changed = True
+        self._requested_key = None
+        self._load_failed = False
+
+    @property
+    def load_failed(self) -> bool:
+        """True when the preset the last `load_preset` asked for failed to load.
+
+        libprojectM then keeps drawing the preset before it; the layer draws
+        black instead, so a broken preset never looks like the one before.
+        """
+        return self._load_failed
 
     @property
     def preset_changed(self) -> bool:
@@ -604,8 +620,11 @@ class ProjectM:
         exhausted: bool = False,
     ) -> None:
         if filename and not exhausted:
-            self._failed_presets[preset_failure_key(filename)] = message
+            key = preset_failure_key(filename)
+            self._failed_presets[key] = message
             self._failure_revision += 1
+            if key == self._requested_key:
+                self._load_failed = True
         self._failure_queue.append(
             PresetLoadFailure(
                 filename=filename,

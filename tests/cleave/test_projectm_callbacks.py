@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-from cleave.projectm import PresetLoadFailure, ProjectM
+from collections import deque
+
+from cleave.projectm import PresetLoadFailure, ProjectM, preset_failure_key
 
 
 def _mock_lib_with_callbacks() -> MagicMock:
@@ -84,3 +86,17 @@ def test_enqueue_preset_failure_exhausted_flag() -> None:
     pm._enqueue_preset_failure("a.milk", "failed", exhausted=True)
     failures = pm.drain_preset_failures()
     assert failures[0].exhausted is True
+
+
+def test_a_failed_requested_load_is_flagged_until_the_next_load() -> None:
+    pm = ProjectM.__new__(ProjectM)
+    pm._failed_presets = {}
+    pm._failure_revision = 0
+    pm._failure_queue = deque()
+    pm._requested_key = preset_failure_key("/tmp/bad.milk")
+    pm._enqueue_preset_failure("/tmp/other.milk", "parse error")
+    assert not pm.load_failed
+    pm._enqueue_preset_failure("/tmp/bad.milk", "parse error")
+    assert pm.load_failed
+    pm.note_preset_changed()
+    assert not pm.load_failed

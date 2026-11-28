@@ -87,7 +87,7 @@ from cleave.stems import DEFAULT_STEM_COUNT, StemSource, stem_sources
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
-from cleave.projectm_health import PresetSkipNotifyTracker, ProjectMLogNotifyTracker
+from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
 from cleave.song_markers import SongMarker
 from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, empty_lane
 from cleave.viz.layer_problems import PresetHealth
@@ -573,8 +573,8 @@ class TuningSession:
     settings: SettingsRuntime = field(default_factory=SettingsRuntime)
     project: ProjectRuntime = field(default_factory=ProjectRuntime)
     help_visible: bool = False
-    preset_skip_notify_tracker: PresetSkipNotifyTracker = field(
-        default_factory=PresetSkipNotifyTracker
+    preset_failure_notify_tracker: PresetFailureNotifyTracker = field(
+        default_factory=PresetFailureNotifyTracker
     )
     projectm_log_notify_tracker: ProjectMLogNotifyTracker = field(
         default_factory=ProjectMLogNotifyTracker
