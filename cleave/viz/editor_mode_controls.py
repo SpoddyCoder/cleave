@@ -52,7 +52,10 @@ def preset_switching_active(editor_mode: str) -> bool:
 
 
 def projectm_notifications_active(editor_mode: str) -> bool:
-    """False in preset curation: skip/log toasts must not interrupt browsing."""
+    """False in preset curation: projectM log toasts must not interrupt browsing.
+
+    A preset that fails to load is still toasted, since its layer shows black.
+    """
     return not is_preset_curation_mode(editor_mode)
 
 

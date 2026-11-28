@@ -499,18 +499,21 @@ class LayerFramePipeline:
             if projectm_notifications_active(session.settings.editor_mode)
             else None
         )
-        drain_stem_layers_preset_failures(
-            layers,
-            layer_z_order=session.layer_z_order,
-            on_notification=notify,
-            failure_notify_tracker=session.preset_failure_notify_tracker,
-            on_load_failure=on_preset_load_failure,
-        )
         drain_projectm_log_notifications(
             layers,
             layer_z_order=session.layer_z_order,
             on_notification=notify,
             log_notify_tracker=session.projectm_log_notify_tracker,
+        )
+        # After the log lines, so a failed load's own message is the one left
+        # showing, and in preset curation too, where stepping onto a broken
+        # preset should say why it is black.
+        drain_stem_layers_preset_failures(
+            layers,
+            layer_z_order=session.layer_z_order,
+            on_notification=on_panel_notification,
+            failure_notify_tracker=session.preset_failure_notify_tracker,
+            on_load_failure=on_preset_load_failure,
         )
 
         live_by_slot = _pattern_mask_live_slots(

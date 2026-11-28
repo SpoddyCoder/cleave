@@ -668,3 +668,49 @@ def test_render_frame_draws_every_layer_then_runs_post_passes_in_one_batch() -> 
         "bloom 12",
         "end",
     ]
+
+
+def test_render_frame_toasts_a_failed_load_last_and_in_curation_too() -> None:
+    from cleave.projectm import PresetLoadFailure
+
+    layer = _stem_layer("layer_1")
+    layer.pm.drain_preset_failures.return_value = [
+        PresetLoadFailure(filename="/p/bad.milk", message="[PerFrameContext] Could not compile")
+    ]
+    layer.pm.drain_log_messages.return_value = ["[PerFrameContext] Could not compile"]
+    session = _session(("layer_1",))
+    session.settings.editor_mode = "preset_curation"
+    effect_runtime = MagicMock()
+    effect_runtime.modifiers.return_value = {"layer_1": MagicMock(
+        opacity=1.0, flash_alpha=0.0, bloom_strength=0.0, hue_rgb=(1, 1, 1),
+        hue_mix=0.0, grit_strength=0.0, aberration_px=0.0,
+    )}
+    pcm_bank = MagicMock()
+    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.channels.return_value = 2
+    toasts: list[str] = []
+    with (
+        patch("cleave.viz.layer_pipeline._render_layer_fbo"),
+        patch("cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=2048),
+    ):
+        LayerFramePipeline.render_frame(
+            session, [layer], {"layer_1": layer}, pcm_bank, 512, MagicMock(),
+            effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
+            compositor=MagicMock(), on_panel_notification=toasts.append,
+        )
+    # Curation keeps projectM's log lines quiet but still says why the layer is black.
+    assert toasts == ["Layer 1: Failed to load bad.milk: Could not compile"]
+
+    session.settings.editor_mode = "visualizer"
+    toasts.clear()
+    session.preset_failure_notify_tracker.last_notify.clear()
+    with (
+        patch("cleave.viz.layer_pipeline._render_layer_fbo"),
+        patch("cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=2048),
+    ):
+        LayerFramePipeline.render_frame(
+            session, [layer], {"layer_1": layer}, pcm_bank, 512, MagicMock(),
+            effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
+            compositor=MagicMock(), on_panel_notification=toasts.append,
+        )
+    assert toasts[-1] == "Layer 1: Failed to load bad.milk: Could not compile"
