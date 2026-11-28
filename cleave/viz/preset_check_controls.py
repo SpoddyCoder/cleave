@@ -273,6 +273,7 @@ class PresetCheckController:
                 "Re-check presets checked before",
                 _OFF_ON,
                 value=draft["recheck"],
+                section="Checks",
                 help=(
                     "Check presets again even when they have a result. "
                     "Presets you restored from the blacklist are still skipped.",
