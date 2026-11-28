@@ -856,7 +856,7 @@ The **Settings** menu holds preferences that apply to every project:
 - **UI:** the editor theme (Ultraviolet, Chocolate, Mint, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether a coloured bar swipes in behind the inspector title when a new page opens and stays there (highlight new page), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
 - **Preset Management:** everything that looks after your preset library, in three groups:
-  - **Library:** **Rescan presets** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open. **Manage preset tags** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
+  - **Library:** **Rescan presets** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm. **Manage preset tags** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
   - **Checks:** whether presets are checked for load errors as they are picked, and **Check presets**, which finds presets in your library that fail to load and blacklists them (see [Checking presets for problems](#checking-presets-for-problems)).
   - **Curation Backup:** **Back up preset curation** and **Restore preset curation** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 - **Dev Tools:** a crash log for bug reports.
@@ -952,7 +952,7 @@ Many thousands of Milkdrop presets are available online. Copy preset folders int
 
 When you add a new pack folder, Cleave picks it up the next time you open a project, showing "New Milkdrop presets found, re-indexing" while it reads the folder. A very large collection can take a while, but only the first time.
 
-Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Settings > Preset Management > Rescan presets** for those, and your favourites, roles, blacklist, and collections will include them. A dialog shows progress, and Cancel leaves everything as it was.
+Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Settings > Preset Management > Rescan presets** for those, and your favourites, roles, blacklist, and collections will include them. Cleave asks first; choose **Rescan** to go ahead (the help column explains the rescan in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
 
 ### Reporting a crash
 

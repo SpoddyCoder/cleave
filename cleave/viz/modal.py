@@ -331,6 +331,8 @@ class ModalRequest:
     body: str | None = None
     # A logo centred under the title.
     banner: Logo | None = None
+    # Lines describing a button dialog in the help column.
+    help: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -530,11 +532,13 @@ class ModalHost:
         body: str | None = None,
         destructive: bool = False,
         labeled_lines: Sequence[ModalLabeledLine] = (),
+        help: Sequence[str] = (),
     ) -> None:
         """Ask once, with a verb button and Cancel.
 
         A destructive prompt fills the button red and starts on Cancel, so a
-        stray Enter does nothing.
+        stray Enter does nothing. *help* describes the dialog in the help
+        column.
         """
 
         def on_cancel_action() -> None:
@@ -555,6 +559,7 @@ class ModalHost:
             initial_focus_index=1 if destructive else 0,
             labeled_lines=labeled_lines,
             body=body,
+            help=help,
         )
 
     def prompt_buttons(
@@ -567,11 +572,13 @@ class ModalHost:
         labeled_lines: Sequence[ModalLabeledLine] = (),
         body: str | None = None,
         banner: Logo | None = None,
+        help: Sequence[str] = (),
     ) -> None:
         """Ask with a right-aligned row of buttons, one per option.
 
         Give at most one option a PRIMARY or DANGER role. Esc runs
-        ``on_dismiss``. *banner* draws a logo under the title.
+        ``on_dismiss``. *banner* draws a logo under the title. *help*
+        describes the dialog in the help column.
         """
         self.prompt(
             ModalRequest(
@@ -583,6 +590,7 @@ class ModalHost:
                 labeled_lines=tuple(labeled_lines),
                 body=body,
                 banner=banner,
+                help=tuple(help),
             )
         )
 
@@ -858,6 +866,15 @@ class ModalHost:
             ),
         )
 
+    def _buttons_help(self, request: ModalRequest) -> tuple[ModalHelpSection, ...]:
+        keys: list[tuple[str, str]] = []
+        if len(request.options) > 1:
+            keys.append(("Left/Right", "choose a button"))
+        keys.append(("Enter", "press the focused button"))
+        keys.append(("Esc", "cancel" if len(request.options) > 1 else "close"))
+        title = _help_title((request.message or "").rstrip("?"))
+        return (ModalHelpSection(title, request.help, keys=tuple(keys)),)
+
     def set_form_value(self, row: int, value: int) -> None:
         """Focus row ``row`` and choose option ``value``."""
         state = self._form_state
@@ -937,11 +954,19 @@ class ModalHost:
         self._form_choice = None
 
     def help_sections(self) -> tuple[ModalHelpSection, ...]:
-        """Help for the open form: the focused field, then the dialog and its
-        keys. Empty when no form is open or it has no help.
+        """Help for the open dialog: a list's, a button dialog's when it has
+        help, or a form's focused field, then the dialog and its keys. Empty
+        when nothing open has help.
         """
         if self._list_state is not None and self._request is not None:
             return self._list_help()
+        request = self._request
+        if (
+            request is not None
+            and request.kind == ModalKind.CONFIRM
+            and request.help
+        ):
+            return self._buttons_help(request)
         state = self._form_state
         if state is None or self._request is None:
             return ()

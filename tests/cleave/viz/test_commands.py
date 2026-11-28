@@ -169,7 +169,7 @@ def _fake_controls(
         prompt_save_config=MagicMock(),
         request_quit=MagicMock(),
         prompt_welcome=MagicMock(),
-        preset_rescan=SimpleNamespace(start=MagicMock()),
+        preset_rescan=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         prompt_about=MagicMock(),
         editor_mode=SimpleNamespace(prompt_change_editor_mode=MagicMock()),
@@ -468,7 +468,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.project_render.prompt.assert_called_once_with()
     controls.editor_mode.prompt_change_editor_mode.assert_called_once_with()
     controls.prompt_welcome.assert_called_once_with()
-    controls.preset_rescan.start.assert_called_once_with()
+    controls.preset_rescan.prompt.assert_called_once_with()
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()
     controls.prompt_about.assert_called_once_with()

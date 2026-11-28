@@ -1,4 +1,4 @@
-"""Settings > Rescan presets: re-index the preset folder without leaving the editor.
+"""Settings > Preset Management > Rescan presets: re-index the preset folder without leaving the editor.
 
 The index is built on a worker thread with its own SQLite connection, under a
 progress dialog with Cancel. The finished index replaces the live one on the
@@ -18,6 +18,23 @@ from pathlib import Path
 from cleave.preset_library import PresetIndex, PresetLibrary, build_index
 from cleave.viz.modal import ModalHost
 
+CONFIRM_TITLE = "Rescan presets?"
+CONFIRM_LABEL = "Rescan"
+CONFIRM_BODY = (
+    "Reads the presets folder again to pick up presets added, changed, or "
+    "removed since the last scan."
+)
+CONFIRM_HELP = (
+    "Cleave indexes the presets folder when it starts and when a new pack "
+    "folder appears. Presets added to a pack that was already there, or "
+    "added while Cleave is open, are not seen until you rescan.",
+    "A rescan reads every preset folder again, so the preset browser, "
+    "Populate list, and Generate timeline see what is on disk now. Your "
+    "favourites, tags, roles, blacklist, and check results stay attached to "
+    "their presets.",
+    "Playback pauses while it runs, and a dialog shows progress. Cancel "
+    "keeps the presets you had before. A large library can take a minute.",
+)
 PROGRESS_TITLE = "Rescan presets"
 SCANNING_MESSAGE = "Scanning preset folders…"
 INDEXING_MESSAGE = "Indexing presets…"
@@ -26,8 +43,9 @@ FAILED_TITLE = "Could not rescan presets"
 _ABORT_JOIN_SEC = 1.0
 
 
-def done_message(count: int) -> str:
-    return f"Presets rescanned: {count:,} found"
+def done_message(count: int, added: int) -> str:
+    """Toast after a rescan: presets now indexed, and how many are new."""
+    return f"Presets rescanned: {count:,} found, {added:,} new"
 
 
 @dataclass(frozen=True)
@@ -81,7 +99,10 @@ class _RescanWorker:
 
 
 class PresetRescanController:
-    """Prompt-free rescan of ``preset_root`` into ``library``, with progress.
+    """Rescan of ``preset_root`` into ``library``, with progress.
+
+    :meth:`prompt` asks first; :meth:`start` runs at once, for a rescan the
+    user already asked for (a downloaded preset pack).
 
     ``hold_playback`` pauses playback and returns the call that resumes it.
     Call :meth:`tick` every frame.
@@ -108,6 +129,18 @@ class PresetRescanController:
     @property
     def busy(self) -> bool:
         return self._worker is not None
+
+    def prompt(self) -> None:
+        """Confirm, then rescan. Does nothing while a rescan runs."""
+        if self._worker is not None:
+            return
+        self._modal.prompt_confirm(
+            CONFIRM_TITLE,
+            CONFIRM_LABEL,
+            self.start,
+            body=CONFIRM_BODY,
+            help=CONFIRM_HELP,
+        )
 
     def start(self) -> None:
         if self._worker is not None:
@@ -161,8 +194,11 @@ class PresetRescanController:
             return
         if event.index is None:
             return
+        before = {str(path) for path in self._library.indexed_paths()}
+        found = event.index.path_hash
+        added = sum(1 for key in found if key not in before)
         self._library.adopt(event.index)
-        self._notify(done_message(len(event.index.path_hash)))
+        self._notify(done_message(len(found), added))
 
     def _end(self) -> None:
         self._worker = None

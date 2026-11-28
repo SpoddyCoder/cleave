@@ -402,11 +402,11 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_run_command("settings.rescan_presets"),
         fit_strategy=FitStrategy.NONE,
         help_title="Rescan Presets",
-        help_entries=(("Enter", "read the presets folder again"),),
+        help_entries=(("Enter", "confirm, then read the presets folder again"),),
         help_description=(
             "Rereads the presets folder, for presets added to an existing pack "
-            "or while Cleave is open. A dialog shows progress, and Cancel leaves "
-            "everything as it was.",
+            "or while Cleave is open. It asks first; a dialog then shows "
+            "progress, and Cancel leaves everything as it was.",
         ),
         is_pinned=True,
         parent_group="settings_presets",

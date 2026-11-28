@@ -339,7 +339,7 @@ def _run_calibrate_tap_timing(controls: TuningControls) -> None:
 
 
 def _run_rescan_presets(controls: TuningControls) -> None:
-    controls.preset_rescan.start()
+    controls.preset_rescan.prompt()
 
 
 def _preset_jobs_idle(ctx: CommandContext) -> bool:
@@ -884,7 +884,7 @@ _CALIBRATE_TAP_TIMING = Command(
 
 _RESCAN_PRESETS = Command(
     id="settings.rescan_presets",
-    label="Rescan presets",
+    label="Rescan presets…",
     kind="command",
     enabled=_preset_jobs_idle,
     run=_run_rescan_presets,

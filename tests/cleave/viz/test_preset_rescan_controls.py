@@ -11,6 +11,10 @@ from cleave.viz import preset_rescan_controls
 from cleave.viz.modal import ModalHost, ModalKind
 from cleave.viz.preset_rescan_controls import (
     CANCELLING_MESSAGE,
+    CONFIRM_BODY,
+    CONFIRM_HELP,
+    CONFIRM_LABEL,
+    CONFIRM_TITLE,
     FAILED_TITLE,
     PROGRESS_TITLE,
     SCANNING_MESSAGE,
@@ -76,10 +80,58 @@ def test_rescan_adopts_new_presets_and_resumes_playback(tmp_path: Path) -> None:
 
     assert library.revision > revision
     assert harness.modal.view_state() is None
-    assert harness.notes == [done_message(3)]
+    assert harness.notes == [done_message(3, 2)]
     assert harness.resumes == 1
     assert library.is_favourite(copy.resolve())
     library.close()
+
+
+def test_prompt_confirms_before_rescanning(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    _write(root / "a.milk", "a")
+    library = PresetLibrary.in_memory()
+    harness = _Harness(library, root)
+
+    harness.controller.prompt()
+    view = harness.modal.view_state()
+    assert view is not None and view.kind == ModalKind.CONFIRM
+    assert view.message == CONFIRM_TITLE
+    assert view.body == CONFIRM_BODY
+    assert view.options == (CONFIRM_LABEL, "Cancel")
+    assert not harness.controller.busy
+    assert harness.holds == 0
+    (section,) = harness.modal.help_sections()
+    assert section.title == "Rescan Presets"
+    assert section.lines == CONFIRM_HELP
+    assert ("Esc", "cancel") in section.keys
+
+    harness.modal.activate_option(0)
+    assert harness.controller.busy
+    view = harness.modal.view_state()
+    assert view is not None and view.message == PROGRESS_TITLE
+    harness.run_until_idle()
+    assert harness.notes == [done_message(1, 1)]
+
+
+def test_prompt_cancel_leaves_index_alone(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    _write(root / "a.milk", "a")
+    library = PresetLibrary.in_memory()
+    revision = library.revision
+    harness = _Harness(library, root)
+
+    harness.controller.prompt()
+    harness.modal.cancel()
+
+    assert harness.modal.view_state() is None
+    assert not harness.controller.busy
+    assert harness.holds == 0
+    assert library.revision == revision
+
+
+def test_done_message_counts_found_and_new() -> None:
+    assert done_message(12345, 0) == "Presets rescanned: 12,345 found, 0 new"
+    assert done_message(12345, 1200) == "Presets rescanned: 12,345 found, 1,200 new"
 
 
 def test_rescan_works_on_an_in_memory_library(tmp_path: Path) -> None:
@@ -91,7 +143,7 @@ def test_rescan_works_on_an_in_memory_library(tmp_path: Path) -> None:
     harness.controller.start()
     harness.run_until_idle()
 
-    assert harness.notes == [done_message(1)]
+    assert harness.notes == [done_message(1, 1)]
     assert library.collection_paths("all_favourites") == ()
 
 
