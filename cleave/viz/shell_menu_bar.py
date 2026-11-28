@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
@@ -123,13 +124,17 @@ class MenuBarPanel:
         # One fitted window per top menu, so a hover onto the next title
         # shows its dropdown at its own size, not the last menu's for a frame.
         self._dropdown_window = FittedWindow("##cleave-menu", remember_keys=True)
-        # Top label under the pointer last frame. Hover opens on entry only, so
-        # a click that closes a menu is not undone while the pointer stays put.
+        # Top label under the pointer this frame, or None.
         self._bar_hover_index: int | None = None
         # Dropdown row under the pointer last frame. Only a move onto a new
         # row takes the highlight, so a resting pointer does not fight the
         # arrow keys.
         self._dropdown_hover_index: int | None = None
+
+    @property
+    def title_hovered(self) -> bool:
+        """True when the pointer was on a menu title this frame."""
+        return self._bar_hover_index is not None
 
     def draw(
         self, menu_state: MenuBarState, command_ctx: CommandContext
@@ -150,7 +155,6 @@ class MenuBarPanel:
         imgui.push_style_var(imgui.StyleVar_.window_border_size, 0.0)
         bar_open = imgui.begin_main_menu_bar()
         rule_y: float | None = None
-        hovered_index = self._bar_hover_index
         hovered_now: int | None = None
         try:
             if bar_open:
@@ -159,36 +163,55 @@ class MenuBarPanel:
                 rule_y = bar_bottom - 1.0
                 pad_x = imgui.get_style().frame_padding.x
                 self._draw_mark(pad_x)
+                bar_top = imgui.get_window_pos().y
+                pointer_free = not self._ctx.modal_has_pointer()
+                spacing_x = imgui.get_style().item_spacing.x
+                mouse = imgui.get_mouse_pos()
                 for index, menu in enumerate(menus):
                     active = menu_state.focused and menu_state.menu_index == index
                     width = imgui.calc_text_size(menu.label).x + pad_x * 2.0
-                    # The open title is lit (no marker bar), including under
-                    # the pointer. Idle hover is the theme's violet wash.
-                    with row_band(RowState.LIT if active else None, bar=False) as mark_band:
-                        if active:
+                    # Hit area: the selectable's own horizontal span (ImGui
+                    # grows it by ItemSpacing.x, split either side, so titles
+                    # abut) over the bar's full height, so a click anywhere
+                    # that lights the title opens it.
+                    cursor_x = imgui.get_cursor_screen_pos().x
+                    left = cursor_x - math.trunc(spacing_x * 0.5)
+                    right = cursor_x + width + spacing_x - math.trunc(spacing_x * 0.5)
+                    hovered = (
+                        pointer_free
+                        and left <= mouse.x < right
+                        and bar_top <= mouse.y < bar_bottom
+                    )
+                    # The open title and the title under the pointer share the
+                    # lit look (no marker bar), so a title reads as clickable.
+                    lit = active or hovered
+                    with row_band(RowState.LIT if lit else None, bar=False) as mark_band:
+                        if lit:
                             imgui.push_style_color(imgui.Col_.text, rgba(palette().on_hover))
-                        clicked, _selected = imgui.selectable(
+                        # Drawn for its look only. The click is the hit
+                        # area's, which is taller than the selectable's rect.
+                        imgui.selectable(
                             menu.label,
                             active,
                             0,
                             imgui.ImVec2(width, 0.0),
                         )
                         mark_band(imgui.get_item_rect_min().x)
-                        if active:
+                        if lit:
                             imgui.pop_style_color()
                     label_y = selectable_label_origin()[1]
-                    underline = palette().on_hover if active else palette().label
+                    underline = palette().on_hover if lit else palette().label
                     _draw_mnemonic_underline(menu.label, underline)
                     # The dropdown's top border sits on the rule row. The
                     # title's item rect ends a few pixels above the bar
                     # bottom, so anchoring there doubled the top border
                     # whenever the popup drew in front of the bar.
                     anchors[index] = (imgui.get_item_rect_min().x, rule_y)
-                    if clicked:
+                    if hovered and imgui.is_mouse_clicked(0):
                         menu_state.click_top(index, menus)
-                    elif imgui.is_item_hovered() and hovered_index != index:
+                    elif hovered:
                         menu_state.hover_top(index, menus)
-                    if imgui.is_item_hovered():
+                    if hovered:
                         hovered_now = index
                 if menus:
                     self._draw_bar_project_label(label_y, command_ctx.config_dirty)

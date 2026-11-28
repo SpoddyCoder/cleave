@@ -42,6 +42,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Menus open when you click them, not when the pointer passes over them. A menu title lights up under the pointer to show it can be clicked. Once a menu is open, moving across the other titles opens each in turn, as in other Windows apps. A click on the empty part of the menu bar closes an open menu.
 - Download packages has moved from the Settings menu to the File menu, alongside Back up preset curation and Restore preset curation.
 - On Settings > Latency, the Measure audio latency button sits under audio latency and the Calibrate tap timing button under tap latency, with a divider between them. Both tests have left the Settings menu.
 

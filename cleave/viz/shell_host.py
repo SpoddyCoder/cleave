@@ -560,7 +560,9 @@ class ShellHost:
         if imgui.is_mouse_clicked(0) and not popup_hovered:
             mouse = imgui.get_mouse_pos()
             in_bar = 0.0 <= mouse.y < float(self.menu_bar.height_px)
-            if not in_bar:
+            # A title's own selectable toggles its menu. Anywhere else,
+            # including the empty part of the bar, closes it and drops focus.
+            if not (in_bar and self.menu_bar.title_hovered):
                 menu_state.blur()
         if self.context.controls.context_menu.is_open:
             self.top_layer.push(self._context_surface)

@@ -188,20 +188,26 @@ def test_click_top_opens_without_a_keyboard_row() -> None:
     assert state.focused
 
 
-def test_hover_top_opens_and_never_closes() -> None:
+def test_hover_top_only_switches_an_open_menu() -> None:
     menus = _menus([])
     state = MenuBarState()
-    state.hover_top(0, menus)
-    assert state.focused
-    assert state.dropdown_open
-    assert state.menu_index == 0
-    assert state.item_index == -1
-    state.hover_top(0, menus)
-    assert state.dropdown_open
-    state.click_top(0, menus)
-    assert state.dropdown_open
-    state.click_top(0, menus)
+    state.hover_top(1, menus)
+    assert not state.focused
     assert not state.dropdown_open
+    state.click_top(0, menus)
+    state.item_index = 0
+    state.hover_top(0, menus)
+    assert state.menu_index == 0
+    assert state.item_index == 0
+    state.hover_top(1, menus)
+    assert state.dropdown_open
+    assert state.menu_index == 1
+    assert state.item_index == -1
+    state.click_top(1, menus)
+    assert not state.dropdown_open
+    state.hover_top(2, menus)
+    assert not state.dropdown_open
+    assert state.menu_index == 1
 
 
 def test_hover_item_moves_the_highlight_and_none_clears_it() -> None:
@@ -271,10 +277,11 @@ def _open_shell(overlay: _Overlay, menu: MenuBarState, controls: object | None =
 
 
 def test_mouse_switches_and_closes_an_open_top_menu() -> None:
-    """A click on another label must complete while the dropdown is open."""
-    from unittest.mock import patch
+    """Click opens, hover switches, a click on the title or the empty bar closes."""
+    from imgui_bundle import imgui
 
     from cleave.viz import imgui_host
+    from cleave.viz.button_paint import ButtonState, ButtonTone, button_look
 
     overlay = _Overlay()
     overlay.visibility = 1.0
@@ -293,31 +300,72 @@ def test_mouse_switches_and_closes_an_open_top_menu() -> None:
     host.menu_bar.draw_bar = remember
     host.imgui.display_size = (1280, 720)
 
-    def draw() -> None:
+    def draw() -> list:
         from cleave.viz.shell_host import draw_shell_frame
 
         draw_shell_frame(host, menu, CommandContext(), 1.0 / 60.0)
+        return list(imgui.get_draw_data().cmd_lists)
 
-    def click(index: int) -> None:
+    def title_pos(index: int) -> tuple[int, int]:
         x, y = anchors[index]
-        pos = (int(x) + 8, int(y) - 8)
+        return int(x) + 8, int(y) - 8
+
+    def hover(pos: tuple[int, int]) -> list:
         host.process_event(_at(pos, pygame.MOUSEMOTION))
         draw()
+        return draw()
+
+    def click(pos: tuple[int, int]) -> None:
+        hover(pos)
         host.process_event(_at(pos, pygame.MOUSEBUTTONDOWN))
         draw()
         host.process_event(_at(pos, pygame.MOUSEBUTTONUP))
         draw()
 
+    def bar_lit(lists: list) -> bool:
+        lit = _color_u32(button_look(ButtonTone.PLAIN, ButtonState.HOVER).top)
+        return any(
+            _draw_list_has_color(draw_list, lit)
+            for draw_list in lists
+            if "MainMenuBar" in str(draw_list._owner_name)
+        )
+
     try:
-        host.process_event(_at((20, 10), pygame.MOUSEMOTION))
+        host.process_event(_at((640, 400), pygame.MOUSEMOTION))
         draw()
-        click(0)
+        mark_y = title_pos(0)[1]
+        assert not bar_lit(hover((int(anchors[0][0]) // 2, mark_y)))
+        assert bar_lit(hover(title_pos(0)))
+        assert not menu.dropdown_open
+        click(title_pos(0))
         assert menu.dropdown_open
         assert menu.menu_index == 0
-        click(1)
+        hover(title_pos(1))
         assert menu.dropdown_open
         assert menu.menu_index == 1
-        click(1)
+        click(title_pos(1))
+        assert not menu.dropdown_open
+        click(title_pos(2))
+        assert menu.dropdown_open
+        assert menu.menu_index == 2
+        click((640, mark_y))
+        assert not menu.dropdown_open
+        assert not menu.focused
+        # The hit area is the lit area: the full bar height, edge to edge
+        # between titles, including the strip over the divider row.
+        rule_y = int(anchors[0][1])
+        click((title_pos(0)[0], rule_y))
+        assert menu.dropdown_open
+        assert menu.menu_index == 0
+        click((title_pos(0)[0], 0))
+        assert not menu.dropdown_open
+        seam = int(anchors[1][0])
+        click((seam - 1, rule_y))
+        assert menu.dropdown_open
+        assert menu.menu_index == 0
+        hover((seam, rule_y))
+        assert menu.menu_index == 1
+        click((seam, rule_y))
         assert not menu.dropdown_open
     finally:
         host.imgui.destroy()
