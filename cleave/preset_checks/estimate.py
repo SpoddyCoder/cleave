@@ -84,3 +84,9 @@ def format_duration(seconds: float) -> str:
         return f"about {minutes} min"
     hours, rest = divmod(minutes, 60)
     return f"about {hours} h {rest} min" if rest else f"about {hours} h"
+
+
+def format_elapsed(seconds: float) -> str:
+    """``under a minute``, ``41 min``, or ``1 h 5 min``, for time already spent."""
+    text = format_duration(seconds)
+    return text.removeprefix("about ")

@@ -489,6 +489,7 @@ class LayerFramePipeline:
         compositor: GlCompositor | None = None,
         masked_compositor: GlMaskedCompositor | None = None,
         on_panel_notification: Callable[[str], None] | None = None,
+        on_preset_load_failure: Callable[[str, str, str], None] | None = None,
     ) -> None:
         notify = (
             on_panel_notification
@@ -500,6 +501,7 @@ class LayerFramePipeline:
             layer_z_order=session.layer_z_order,
             on_notification=notify,
             skip_notify_tracker=session.preset_skip_notify_tracker,
+            on_load_failure=on_preset_load_failure,
         )
         drain_projectm_log_notifications(
             layers,

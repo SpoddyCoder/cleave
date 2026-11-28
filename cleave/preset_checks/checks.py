@@ -42,3 +42,14 @@ def cache_key(check_id: CheckId, projectm_version: str) -> str:
 
 def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdict:
     return CheckVerdict(digest, check_id, key, False, detail)
+
+
+CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
+    "load_error": ("load error", "load errors"),
+}
+"""Singular and plural for counts, as in ``120 load errors``."""
+
+
+def count_phrase(check_id: CheckId, count: int) -> str:
+    one, many = CHECK_NOUN[check_id]
+    return f"{count:,} {one if count == 1 else many}"

@@ -73,6 +73,8 @@ class CommandContext:
     solo_slot: str | None = None
     config_dirty: bool = False
     render_busy: bool = False
+    # A preset rescan or check is running.
+    preset_jobs_busy: bool = False
     selected_slot: str | None = None
     can_add_layer: bool = False
     can_remove_layer: bool = False
@@ -155,6 +157,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         solo_slot=session.solo_slot,
         config_dirty=bool(controls.config_dirty),
         render_busy=bool(controls.project_render.busy),
+        preset_jobs_busy=bool(getattr(controls, "preset_jobs_busy", False)),
         selected_slot=selected_slot,
         can_add_layer=lifecycle.can_add(),
         can_remove_layer=lifecycle.can_remove(),
@@ -337,6 +340,14 @@ def _run_calibrate_tap_timing(controls: TuningControls) -> None:
 
 def _run_rescan_presets(controls: TuningControls) -> None:
     controls.preset_rescan.start()
+
+
+def _preset_jobs_idle(ctx: CommandContext) -> bool:
+    return not ctx.preset_jobs_busy
+
+
+def _run_check_presets(controls: TuningControls) -> None:
+    controls.preset_check.prompt()
 
 
 def _run_manage_tags(controls: TuningControls) -> None:
@@ -875,8 +886,16 @@ _RESCAN_PRESETS = Command(
     id="settings.rescan_presets",
     label="Rescan presets",
     kind="command",
-    enabled=_enabled,
+    enabled=_preset_jobs_idle,
     run=_run_rescan_presets,
+)
+
+_CHECK_PRESETS = Command(
+    id="settings.check_presets",
+    label="Check presets…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_check_presets,
 )
 
 _MANAGE_TAGS = Command(
@@ -1182,6 +1201,7 @@ def build_menus(
                     SEPARATOR,
                     _MANAGE_TAGS,
                     _RESCAN_PRESETS,
+                    _CHECK_PRESETS,
                     SEPARATOR,
                     _DEV_TOOLS_PAGE,
                 ),

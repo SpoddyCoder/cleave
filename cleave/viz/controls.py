@@ -45,6 +45,17 @@ from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_switching import layer_notification, panel_layer_number
 from cleave.viz.curation_backup_controls import CurationBackupController
+from cleave.config_schema.preset_checks import PresetCheckSettings
+from cleave.preset_playlist import PresetPlaylist
+from cleave.user_config import (
+    persist_preset_check_settings,
+    saved_preset_check_settings,
+)
+from cleave.viz.preset_check_controls import (
+    LIVE_FAILURE_TEXT,
+    PresetCheckController,
+    blacklist_live_failure,
+)
 from cleave.viz.preset_rescan_controls import PresetRescanController
 from cleave.viz.key_repeat import KeyRepeatController
 from cleave.viz.value_nudge import ValueNudgeHold
@@ -395,6 +406,17 @@ class TuningControls:
             hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
             on_notification=self.show_notification,
         )
+        self._preset_check_settings = saved_preset_check_settings(cfg.user_config_path)
+        self.preset_check = PresetCheckController(
+            self.library,
+            self._modal_host,
+            layer_playlist=self._selected_layer_playlist,
+            texture_paths=cfg.paths.texture_paths,
+            load_settings=self.preset_check_settings,
+            save_settings=self.save_preset_check_settings,
+            hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
+            on_review=lambda: self.editor_mode.request_enter_curation(),
+        )
         self.curation_backup = CurationBackupController(
             self.library,
             self._modal_host,
@@ -652,6 +674,7 @@ class TuningControls:
             self.project_render.abort()
         self.welcome.abort()
         self.preset_rescan.abort()
+        self.preset_check.abort()
         return self._config_save.try_quit()
 
     def request_quit(self) -> None:
@@ -663,6 +686,41 @@ class TuningControls:
         """
         if self.try_quit():
             self._config_save.mark_pending_exit()
+
+    def preset_check_settings(self) -> PresetCheckSettings:
+        """App-wide preset check settings (vet on pick, learned rates)."""
+        return self._preset_check_settings
+
+    def save_preset_check_settings(self, settings: PresetCheckSettings) -> None:
+        self._preset_check_settings = settings
+        try:
+            persist_preset_check_settings(settings, self.cfg.user_config_path)
+        except (OSError, ValueError) as exc:
+            self.show_notification(f"Could not save preset check settings: {exc}")
+
+    def note_live_load_failure(self, slot: str, filename: str, message: str) -> None:
+        """A preset failed to load during playback (see :func:`blacklist_live_failure`)."""
+        path = Path(filename)
+        detail = message.replace(filename, path.name)
+        if blacklist_live_failure(self.library, self._preset_check_settings, path, detail):
+            self.show_notification(
+                layer_notification(
+                    self.session.layer_z_order,
+                    slot,
+                    LIVE_FAILURE_TEXT.format(name=path.name),
+                )
+            )
+
+    def _selected_layer_playlist(self) -> PresetPlaylist | None:
+        slot = layer_slot_of(self.shell_focus.selected_id)
+        if slot is None or slot not in self.session.layers:
+            return None
+        return self.session.layers[slot].playlist
+
+    @property
+    def preset_jobs_busy(self) -> bool:
+        """A preset rescan or check is running."""
+        return self.preset_rescan.busy or self.preset_check.busy
 
     def prompt_welcome(self) -> None:
         """Open the Welcome to Cleave step for whatever is still missing.
@@ -775,6 +833,7 @@ class TuningControls:
         self.project_render.tick()
         self.welcome.tick()
         self.preset_rescan.tick()
+        self.preset_check.tick()
         self.latency_setup.tick()
 
     def _show_tag_in_browser(self, tag: FavouriteTag) -> None:

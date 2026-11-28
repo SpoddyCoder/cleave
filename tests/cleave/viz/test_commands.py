@@ -82,6 +82,7 @@ _STATIC_IDS = (
     *_SETTINGS_PAGE_IDS,
     "settings.manage_tags",
     "settings.rescan_presets",
+    "settings.check_presets",
     "help.overlay",
     "help.about",
 )
@@ -256,6 +257,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         None,
         "settings.manage_tags",
         "settings.rescan_presets",
+        "settings.check_presets",
         None,
         "page.settings.dev_tools",
     ]

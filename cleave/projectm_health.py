@@ -72,8 +72,13 @@ def drain_stem_layers_preset_failures(
     layer_z_order: Sequence[str],
     on_notification: Callable[[str], None] | None = None,
     skip_notify_tracker: PresetSkipNotifyTracker | None = None,
+    on_load_failure: Callable[[str, str, str], None] | None = None,
 ) -> None:
-    """Drain queued preset failures; optionally show rate-limited panel messages."""
+    """Drain queued preset failures; optionally show rate-limited panel messages.
+
+    *on_load_failure* gets ``(slot, filename, message)`` for every preset that
+    failed to load, before any rate limit.
+    """
     tracker = (
         skip_notify_tracker
         if skip_notify_tracker is not None
@@ -93,6 +98,8 @@ def drain_stem_layers_preset_failures(
                         )
                     )
                 continue
+            if on_load_failure is not None and failure.filename:
+                on_load_failure(layer.slot, failure.filename, failure.message)
             if on_notification is None:
                 continue
             last = tracker.last_notify.get(layer.slot, 0.0)
