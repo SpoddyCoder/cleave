@@ -228,6 +228,29 @@ def test_settings_pages() -> None:
     ]
 
 
+def test_preset_management_page_groups_buttons_under_headings() -> None:
+    rows = build_inspector_rows(_view_state(), "settings.presets")
+    layout = [
+        (
+            row.descriptor.kind if row.is_heading or not row.command_ids else None,
+            row.command_ids,
+            row.depth,
+        )
+        for row in rows
+    ]
+    assert layout == [
+        (RowKind.SETTINGS_PRESETS_LIBRARY_HEADER, (), 0),
+        (None, ("settings.rescan_presets",), 1),
+        (None, ("settings.manage_tags",), 1),
+        (RowKind.SETTINGS_PRESETS_CHECKS_HEADER, (), 0),
+        (RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS, (), 1),
+        (None, ("settings.check_presets",), 1),
+        (RowKind.SETTINGS_PRESETS_BACKUP_HEADER, (), 0),
+        (None, ("settings.back_up_curation",), 1),
+        (None, ("settings.restore_curation",), 1),
+    ]
+
+
 def test_project_pages() -> None:
     state = _view_state()
     assert _kinds(build_inspector_rows(state, "project.projectm")) == [

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.editor import (
@@ -117,15 +118,25 @@ def _apply_settings_ui_show_tooltips(
 ) -> None:
     controls.settings.set_show_tooltips(forward)
 
-def _format_settings_preset_checks_vet_load_errors(
+def _format_settings_presets_vet_load_errors(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.vet_load_errors)
 
-def _apply_settings_preset_checks_vet_load_errors(
+def _apply_settings_presets_vet_load_errors(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_vet_load_errors(forward)
+
+def _run_command(
+    command_id: str,
+) -> Callable[[TuningControls, RowDescriptor], None]:
+    """Row apply action that runs the inspector button *command_id*."""
+
+    def apply(controls: TuningControls, _desc: RowDescriptor) -> None:
+        command_by_id(command_id).run(controls)
+
+    return apply
 
 def _format_settings_dev_tools_crash_log(
     state: TuningViewState, _desc: RowDescriptor
@@ -359,26 +370,141 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
-    RowKind.SETTINGS_PRESET_CHECKS_HEADER: RowSpec(
+    RowKind.SETTINGS_PRESETS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Preset Checks",
+        panel_label="Preset Management",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Preset Checks",
+        help_title="Preset Management",
         help_description=(
-            "Keeps broken presets out of the lists Cleave picks for you.",
-            "Check presets finds them in your whole library; these settings check "
-            "presets as they are picked.",
+            "Everything that looks after your preset library: rescanning it, "
+            "tags, checking for broken presets, and backing up your curation.",
         ),
         is_pinned=True,
         parent_group="settings",
     ),
-    RowKind.SETTINGS_PRESET_CHECKS_VET_LOAD_ERRORS: RowSpec(
+    RowKind.SETTINGS_PRESETS_LIBRARY_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Library",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Library",
+        help_description=(
+            "The presets Cleave knows about and the tags on your favourites.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_RESCAN: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Rescan presets",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.rescan_presets"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Rescan Presets",
+        help_entries=(("Enter", "read the presets folder again"),),
+        help_description=(
+            "Rereads the presets folder, for presets added to an existing pack "
+            "or while Cleave is open. A dialog shows progress, and Cancel leaves "
+            "everything as it was.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_MANAGE_TAGS: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Manage preset tags",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.manage_tags"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Manage Preset Tags",
+        help_entries=(("Enter", "list your tags"),),
+        help_description=(
+            "Lists your favourite tags with how many presets each holds, to "
+            "rename, delete, add, or show them in the preset browser.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_CHECKS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Checks",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Checks",
+        help_description=(
+            "Keeps broken presets out of the lists Cleave picks for you.",
+            "Check presets finds them in your whole library; check picks for "
+            "load errors checks presets as they are picked.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_CHECK: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Check presets",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.check_presets"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Check Presets",
+        help_entries=(("Enter", "choose what to check"),),
+        help_description=(
+            "Finds presets that fail to load and blacklists them with the "
+            "reason. The dialog asks what to check and says about how long it "
+            "will take.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_BACKUP_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Curation Backup",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Curation Backup",
+        help_description=(
+            "Saves your favourites and their tags, blacklist, and roles to a "
+            "file, and brings them back on this or another computer.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_BACK_UP: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Back up preset curation",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.back_up_curation"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Back Up Preset Curation",
+        help_entries=(("Enter", "save a backup"),),
+        help_description=(
+            "Says what it will save and where, then saves a small file to the "
+            "backups folder.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_RESTORE: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Restore preset curation",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.restore_curation"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Restore Preset Curation",
+        help_entries=(("Enter", "pick a backup"),),
+        help_description=(
+            "Picks a backup, shows what it holds, and merges it into your "
+            "curation or replaces it. Your current curation is backed up first.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="check picks for load errors",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_preset_checks_vet_load_errors,
-        apply_horizontal=_apply_settings_preset_checks_vet_load_errors,
+        format_value=_format_settings_presets_vet_load_errors,
+        apply_horizontal=_apply_settings_presets_vet_load_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_load_errors),
         help_title="Check Picks For Load Errors",
         help_entries=(("Left/Right", "off / on"),),
@@ -391,7 +517,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "for each picked preset not checked before.",
         ),
         is_pinned=True,
-        parent_group="settings_preset_checks",
+        parent_group="settings_presets",
     ),
     RowKind.SETTINGS_DEV_TOOLS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

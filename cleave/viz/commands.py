@@ -907,7 +907,7 @@ _MANAGE_TAGS = Command(
 )
 
 _BACK_UP_CURATION = Command(
-    id="file.back_up_curation",
+    id="settings.back_up_curation",
     label="Back up preset curation…",
     kind="command",
     enabled=_enabled,
@@ -915,7 +915,7 @@ _BACK_UP_CURATION = Command(
 )
 
 _RESTORE_CURATION = Command(
-    id="file.restore_curation",
+    id="settings.restore_curation",
     label="Restore preset curation…",
     kind="command",
     enabled=_enabled,
@@ -1147,9 +1147,6 @@ def build_menus(
                     _OPEN,
                     _SAVE,
                     SEPARATOR,
-                    _BACK_UP_CURATION,
-                    _RESTORE_CURATION,
-                    SEPARATOR,
                     _DOWNLOAD_PACKAGES,
                     SEPARATOR,
                     _QUIT,
@@ -1199,10 +1196,6 @@ def build_menus(
                 (
                     *_SETTINGS_PAGES,
                     SEPARATOR,
-                    _MANAGE_TAGS,
-                    _RESCAN_PRESETS,
-                    _CHECK_PRESETS,
-                    SEPARATOR,
                     _DEV_TOOLS_PAGE,
                 ),
             ),
@@ -1229,6 +1222,11 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _GO_TO_PRESET_LIST,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
+    _RESCAN_PRESETS,
+    _MANAGE_TAGS,
+    _CHECK_PRESETS,
+    _BACK_UP_CURATION,
+    _RESTORE_CURATION,
     _OPEN_CRASH_LOG_FOLDER,
     _OPEN_THEMES_FOLDER,
     _RELOAD_THEMES,

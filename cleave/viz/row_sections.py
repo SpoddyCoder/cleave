@@ -180,13 +180,42 @@ SETTINGS_UI_SECTION = SectionDef(
     commands_divider=False,
 )
 
-SETTINGS_PRESET_CHECKS_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PRESET_CHECKS_HEADER,
+SETTINGS_PRESETS_LIBRARY_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_PRESETS_LIBRARY_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESET_CHECKS_VET_LOAD_ERRORS),
+        SectionNode(commands=("settings.rescan_presets",)),
+        SectionNode(commands=("settings.manage_tags",)),
+    ),
+)
+
+SETTINGS_PRESETS_CHECKS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_PRESETS_CHECKS_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS),
         SectionNode(commands=("settings.check_presets",)),
     ),
+)
+
+SETTINGS_PRESETS_BACKUP_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_PRESETS_BACKUP_HEADER,
+    context="global",
+    children=(
+        SectionNode(commands=("settings.back_up_curation",)),
+        SectionNode(commands=("settings.restore_curation",)),
+    ),
+)
+
+SETTINGS_PRESETS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_PRESETS_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=SETTINGS_PRESETS_LIBRARY_SECTION),
+        SectionNode(subsection=SETTINGS_PRESETS_CHECKS_SECTION),
+        SectionNode(subsection=SETTINGS_PRESETS_BACKUP_SECTION),
+    ),
+    commands_in_place=True,
 )
 
 SETTINGS_DEV_TOOLS_SECTION = SectionDef(

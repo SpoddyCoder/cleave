@@ -87,7 +87,7 @@ The editor side is `cleave/viz/preset_check_controls.py`, modelled on `PresetRes
 
 ### Check presets dialog
 
-**Settings > Check presets...** (`settings.check_presets` in `cleave/viz/commands.py`, next to Rescan presets). Disabled while a rescan or check is running.
+**Settings > Preset Management > Check presets...** (`settings.check_presets` in `cleave/viz/commands.py`, an inspector button beside Rescan presets). Disabled while a rescan or check is running.
 
 - **Scope:** *All presets* or *This layer's folder* (the focused layer's browse folder or collection).
 - **Checks:** a checkbox per check with its estimate. Phase 1 shows only *Load errors*; phases 2 and 3 add theirs.
@@ -217,7 +217,7 @@ Phase 1 is implemented on `0.5.0`. Where it differs from the plan above:
 - **Vet on pick** splits each populate into a plan (picks and the pool each came from) and an apply (copy into the project). Generate keeps its edit open with `EditHistory.begin` until vetting finishes, then commits, so it stays one undo step. Role pools now leave out blacklisted presets.
 - **A pass lifts a check's own mark.** When a re-check passes a preset that the same check blacklisted, the mark comes off without an exemption.
 - **Backups (format 3)** carry `blacklist_reason`, `blacklist_detail`, and `check_exempt`. Verdicts are not backed up; they depend on the machine's libprojectM build.
-- **Settings page.** *Settings > Preset Checks* holds `vet_load_errors` and a Check presets button. Later phases add their vet rows there.
+- **Settings page.** The Checks group on *Settings > Preset Management* holds `vet_load_errors` and a Check presets button. Later phases add their vet rows there.
 
 Measured on the dev machine (WSL2, libprojectM 4.2.0): 552 presets of the Milkdrop original pack in 32 s, about 0.06 s per preset for load errors including process overhead, with 11 failures (all per-frame or per-pixel code that does not compile). That is the provisional default in `estimate.py`.
 
