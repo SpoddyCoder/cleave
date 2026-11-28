@@ -182,8 +182,8 @@ SPLASH_SEC = _SPLASH_FADE_IN_SEC + _SPLASH_HOLD_SEC + _SPLASH_FADE_OUT_SEC
 """How long the launch splash shows unless a key or click ends it."""
 
 # Splash logo size as a fraction of the window: the smaller fit wins.
-_SPLASH_WIDTH_FRACTION = 0.45
-_SPLASH_HEIGHT_FRACTION = 0.4
+_SPLASH_WIDTH_FRACTION = 0.315
+_SPLASH_HEIGHT_FRACTION = 0.28
 # Splash logo centre as a fraction of the window height, a little above middle.
 _SPLASH_CENTRE_Y = 0.45
 _SPLASH_FPS = 60
