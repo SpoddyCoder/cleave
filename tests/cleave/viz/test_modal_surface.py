@@ -1097,3 +1097,68 @@ def test_a_locked_form_row_draws_muted_text_with_no_value_hits() -> None:
             for hit in surface._form_hits
             if hit.row == 1
         )
+
+
+def _tag_list(ran: list[tuple[str, int]]) -> ModalHost:
+    from cleave.viz.modal import ListAction, ListRow, ListSpec
+
+    modal = ModalHost()
+    modal.prompt_list(
+        ListSpec(
+            title="Manage tags",
+            rows=(ListRow("bright", "(0)"), ListRow("dark", "(4)")),
+            actions=(
+                ListAction("", "Rename…", lambda row: ran.append(("rename", row))),
+                ListAction("", "Delete…", lambda row: ran.append(("delete", row))),
+            ),
+            buttons=(
+                ModalOption("New tag…", lambda: ran.append(("new", -1)), ButtonRole.PRIMARY),
+                ModalOption("Close", lambda: None),
+            ),
+        )
+    )
+    return modal
+
+
+def test_list_draws_rows_and_a_click_on_an_icon_runs_it() -> None:
+    ran: list[tuple[str, int]] = []
+    modal = _tag_list(ran)
+    view = modal.view_state()
+    assert view is not None
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        assert surface.panel_rect is not None
+        line_gap = tuning_ui_metrics().line_gap
+        screen_w, _screen_h = host.imgui.display_size
+        assert surface.panel_rect[2:] == measure_panel(
+            surface.measure, view, line_gap=line_gap, screen_w=screen_w
+        )
+        icons = [hit for hit in surface._list_hits if hit.action is not None]
+        assert [(hit.row, hit.action) for hit in icons] == [(0, 0), (0, 1), (1, 0), (1, 1)]
+        delete_dark = icons[3].rect
+        assert _contains(surface.panel_rect, *rect_center(delete_dark))
+        assert delete_dark[0] + delete_dark[2] <= surface.panel_rect[0] + surface.panel_rect[2]
+        _pointer(host, surface, rect_center(delete_dark), click=True)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.RUN_LIST_ACTION, index=1, value=1
+        )
+        apply_modal_pointer(modal, surface.intent)
+    assert ran == [("delete", 1)]
+    assert not modal.active
+
+
+def test_list_click_on_a_row_gives_it_the_keys() -> None:
+    modal = _tag_list([])
+    view = modal.view_state()
+    assert view is not None
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        row = next(hit for hit in surface._list_hits if hit.row == 1 and hit.action is None)
+        x, y, _w, h = row.rect
+        _pointer(host, surface, (x + 4, y + h // 2), click=True)
+        assert surface.intent == ModalPointerIntent(ModalPointerKind.FOCUS_LIST_ROW, index=1)
+        apply_modal_pointer(modal, surface.intent)
+    view = modal.view_state()
+    assert view is not None and view.list_rows[1].focused

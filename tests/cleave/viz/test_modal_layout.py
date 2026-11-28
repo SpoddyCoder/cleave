@@ -268,3 +268,26 @@ def test_form_values_move_right_so_the_widest_ends_at_the_edge() -> None:
     offset = form_value_offset(measure, rows)
     assert form_value_x(measure, rows, offset + widest + 200) == offset + 200
     assert form_value_x(measure, rows, offset + widest - 50) == offset
+
+
+def test_list_rows_hold_their_height_while_scrolling() -> None:
+    from cleave.viz.modal import LIST_VISIBLE_ROWS, ListRowView
+    from cleave.viz.modal_layout import form_row_height, measure_list
+
+    measure = _FixedMeasure()
+    rows = tuple(ListRowView(f"tag{i}", "(3)", i == 0) for i in range(LIST_VISIBLE_ROWS))
+    view = ModalViewState(
+        kind=ModalKind.LIST,
+        message="Manage tags",
+        options=("New tag", "Close"),
+        focus_index=0,
+        list_rows=rows,
+        list_glyphs=("a", "b", "c"),
+        list_count=LIST_VISIBLE_ROWS + 20,
+    )
+    short = replace(view, list_count=LIST_VISIBLE_ROWS)
+    line_h = measure.get_linesize()
+    assert measure_list(measure, view)[1] == LIST_VISIBLE_ROWS * form_row_height(line_h)
+    # A scrollbar widens the rows; the icons fit on every row.
+    assert measure_list(measure, view)[0] > measure_list(measure, short)[0]
+    assert measure_list(measure, short)[0] > 3 * form_row_height(line_h)

@@ -881,7 +881,7 @@ _RESCAN_PRESETS = Command(
 
 _MANAGE_TAGS = Command(
     id="settings.manage_tags",
-    label="Manage tags…",
+    label="Manage preset tags…",
     kind="command",
     enabled=_enabled,
     run=_run_manage_tags,

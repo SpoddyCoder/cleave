@@ -1,40 +1,39 @@
-"""Settings > Manage tags: see every favourite tag and act on one.
+"""Settings > Manage preset tags: see every favourite tag and act on one.
 
-One dialog lists the tags with how many presets each holds, then New tag….
-Pick a tag and an action: Show presets opens the preset browser in that tag;
-Rename and Delete open their own dialog, then come back here. The dialogs
-themselves belong to :class:`PresetCurationController`, shared with the
-preset browser's right-click menu.
+One dialog lists the tags, each with how many presets it holds, and three
+icons on its right: Rename and Delete open their own dialog, then come back
+here; Show presets closes it and opens the preset browser in that tag. New
+tag… and Close sit along the bottom. The rename, delete, and new tag dialogs
+belong to :class:`PresetCurationController`, shared with the preset
+browser's right-click menu.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from cleave.preset_library import FavouriteTag, PresetLibrary
-from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
-from cleave.viz.preset_curation_controls import (
-    NEW_TAG_LABEL,
-    PresetCurationController,
-    preset_count_phrase,
-)
+import pygame
 
-MANAGE_TAGS_TITLE = "Manage tags"
-NEW_TAG_BUTTON = "New tag"
+from cleave.preset_library import FavouriteTag, PresetLibrary
+from cleave.viz.material_icons import CHEVRON_RIGHT_GLYPH, DELETE_GLYPH, EDIT_GLYPH
+from cleave.viz.modal import ButtonRole, ListAction, ListRow, ListSpec, ModalHost, ModalOption
+from cleave.viz.preset_curation_controls import NEW_TAG_LABEL, PresetCurationController
+
+MANAGE_TAGS_TITLE = "Manage preset tags"
+CLOSE_LABEL = "Close"
 NO_TAGS_BODY = (
     "You have no tags yet. Tags sort your favourites into groups of your own. "
     "Make one here, or press T on a preset (or right-click it and open Tags)."
 )
-ACTIONS: tuple[str, ...] = ("Show presets", "Rename…", "Delete…")
-_SHOW, _RENAME, _DELETE = range(len(ACTIONS))
-
-
-def tag_option_label(tag: str, count: int) -> str:
-    return f"{tag} ({preset_count_phrase(count)})"
+RENAME_LABEL = "Rename…"
+DELETE_LABEL = "Delete…"
+SHOW_LABEL = "Show presets"
+# Icons on each row, left to right; the keys start on Show presets.
+_RENAME, _DELETE, _SHOW = range(3)
 
 
 class TagManagerController:
-    """Open the Manage tags dialog and run the chosen action.
+    """Open the Manage preset tags dialog and run the chosen action.
 
     ``show_tag`` opens the preset browser in a tag.
     """
@@ -52,79 +51,80 @@ class TagManagerController:
         self._curation = curation
         self._show_tag = show_tag
 
-    def prompt(self, *, select: str | None = None) -> None:
-        """Open the dialog, with *select* (a tag name) chosen when given."""
+    def prompt(
+        self, *, select: str | None = None, row: int = 0, action: int = _SHOW
+    ) -> None:
+        """Open the dialog on tag *select* when given, else on *row*."""
         if self._modal.active:
             return
         tags = self._library.tags()
-        if not tags:
-            self._modal.prompt_confirm(
-                MANAGE_TAGS_TITLE,
-                NEW_TAG_BUTTON,
-                lambda: self._curation.prompt_new_tag(on_done=self._reopen),
-                body=NO_TAGS_BODY,
-            )
-            return
-        options = (
-            *(tag_option_label(tag, self._library.tag_count(tag)) for tag in tags),
-            NEW_TAG_LABEL,
-        )
-        new_index = len(tags)
-        self._modal.prompt_form(
-            FormSpec(
+        if select in tags:
+            row = tags.index(select)
+        self._modal.prompt_list(
+            ListSpec(
                 title=MANAGE_TAGS_TITLE,
-                fields=(
-                    FormField(
-                        "tag",
-                        "tag",
-                        options,
-                        tags.index(select) if select in tags else 0,
-                        help=(
-                            "Your favourite tags, with how many presets each holds. "
-                            "Choose New tag… to add one.",
-                        ),
-                        vertical=True,
+                rows=tuple(
+                    ListRow(tag, f"({self._library.tag_count(tag):,})") for tag in tags
+                ),
+                actions=(
+                    ListAction(
+                        EDIT_GLYPH,
+                        RENAME_LABEL,
+                        lambda index: self._rename(tags[index]),
+                        key=pygame.K_F2,
+                        key_name="F2",
                     ),
-                    FormField(
-                        "action",
-                        "action",
-                        ACTIONS,
-                        visible=lambda values: values["tag"] != new_index,
-                        help=(
-                            "Show presets opens the preset browser in the tag. "
-                            "Delete takes the tag off its presets; they stay favourites.",
-                        ),
+                    ListAction(
+                        DELETE_GLYPH,
+                        DELETE_LABEL,
+                        lambda index: self._delete(tags, index),
+                        key=pygame.K_DELETE,
+                        key_name="Delete",
+                    ),
+                    ListAction(
+                        CHEVRON_RIGHT_GLYPH,
+                        SHOW_LABEL,
+                        lambda index: self._show_tag(FavouriteTag(tags[index])),
                     ),
                 ),
-                confirm_label="OK",
-                cancel_label="Close",
-                on_confirm=lambda values: self._run(tags, values),
+                buttons=(
+                    ModalOption(NEW_TAG_LABEL, self._new, ButtonRole.PRIMARY),
+                    ModalOption(CLOSE_LABEL, lambda: None),
+                ),
+                empty=NO_TAGS_BODY,
+                focus_row=row,
+                focus_action=action,
                 help=(
                     "Tags sort your favourites into groups of your own. In the "
-                    "preset browser they are folders inside Favourites.",
+                    "preset browser they are folders inside Favourites. Each tag "
+                    "shows how many presets it holds.",
+                    "Rename and Delete come back here. Show presets opens the "
+                    "preset browser in the tag. Deleting a tag takes it off its "
+                    "presets; they stay favourites.",
                 ),
             )
         )
 
-    def _reopen(self, select: str | None = None) -> None:
-        self.prompt(select=select)
+    def _new(self) -> None:
+        before = set(self._library.tags())
+        self._curation.prompt_new_tag(
+            on_done=lambda: self.prompt(select=self._added(before))
+        )
 
-    def _run(self, tags: tuple[str, ...], values: FormValues) -> None:
-        index = values["tag"]
-        if index >= len(tags):
-            self._curation.prompt_new_tag(on_done=self._reopen)
-            return
-        tag = tags[index]
-        action = values["action"]
-        if action == _SHOW:
-            self._show_tag(FavouriteTag(tag))
-        elif action == _RENAME:
-            self._curation.prompt_rename_tag(
-                tag, on_done=lambda: self._reopen(self._renamed(tag))
-            )
-        elif action == _DELETE:
-            self._curation.prompt_delete_tag(tag, on_done=self._reopen)
+    def _rename(self, tag: str) -> None:
+        before = set(self._library.tags())
+        self._curation.prompt_rename_tag(
+            tag,
+            on_done=lambda: self.prompt(
+                select=self._added(before) or tag, action=_RENAME
+            ),
+        )
 
-    def _renamed(self, tag: str) -> str | None:
-        """*tag* after a rename: itself if unchanged, else None (the first tag)."""
-        return tag if tag in self._library.tags() else None
+    def _delete(self, tags: tuple[str, ...], index: int) -> None:
+        self._curation.prompt_delete_tag(
+            tags[index], on_done=lambda: self.prompt(row=index, action=_DELETE)
+        )
+
+    def _added(self, before: set[str]) -> str | None:
+        """The tag that is new since *before*, if one is."""
+        return next((tag for tag in self._library.tags() if tag not in before), None)

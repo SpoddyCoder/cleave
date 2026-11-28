@@ -6,7 +6,9 @@ from typing import Protocol
 
 from cleave.viz.brand import logo_size
 from cleave.viz.text_edit import caret_index_for_line_column, caret_line_column
+from cleave.viz.icon_button import icon_gap
 from cleave.viz.modal import (
+    LIST_VISIBLE_ROWS,
     FormRowView,
     ModalKind,
     ModalLabeledLine,
@@ -294,6 +296,41 @@ def measure_form(
     return width, height
 
 
+def list_detail_text(detail: str) -> str:
+    """A list row's detail, after a space."""
+    return f" {detail}" if detail else ""
+
+
+def list_scrollbar_width() -> int:
+    return ui_px(6)
+
+
+def list_icons_width(state: ModalViewState, line_h: int) -> int:
+    """The icon buttons at a list row's right: square boxes the row tall."""
+    count = len(state.list_glyphs)
+    side = form_row_height(line_h)
+    return count * side + max(0, count - 1) * int(icon_gap())
+
+
+def measure_list(measure: TextMeasure, state: ModalViewState) -> tuple[int, int]:
+    """Width and height of a list dialog's rows. The height never changes
+    while it scrolls: it holds every row, up to ``LIST_VISIBLE_ROWS``.
+    """
+    line_h = measure.get_linesize()
+    widest = max(
+        (
+            measure.size(row.label + list_detail_text(row.detail))[0]
+            for row in state.list_rows
+        ),
+        default=0,
+    )
+    width = widest + form_label_gap() + list_icons_width(state, line_h)
+    if state.list_count > LIST_VISIBLE_ROWS:
+        width += list_scrollbar_width() + button_gap()
+    shown = min(state.list_count, LIST_VISIBLE_ROWS)
+    return width, shown * form_row_height(line_h)
+
+
 def measure_panel(
     measure: TextMeasure,
     state: ModalViewState,
@@ -357,6 +394,13 @@ def measure_panel(
         form_w, form_h = measure_form(measure, state, line_gap=line_gap)
         content_w = max(content_w, form_w)
         content_h += form_h
+
+    if state.list_rows:
+        if has_message:
+            content_h += line_h
+        list_w, list_h = measure_list(measure, state)
+        content_w = max(content_w, list_w)
+        content_h += list_h
 
     if state.options:
         if has_message or has_labeled or has_bar:

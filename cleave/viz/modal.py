@@ -34,6 +34,7 @@ class ModalKind(Enum):
     UNSAVED_QUIT = "unsaved_quit"
     PROGRESS = "progress"
     TEXT = "text"
+    LIST = "list"
 
 
 class ButtonRole(Enum):
@@ -186,6 +187,82 @@ def _form_row_views(form: FormState) -> tuple[FormRowView, ...]:
     return tuple(rows)
 
 
+# Rows a list dialog shows at once; more scroll.
+LIST_VISIBLE_ROWS = 10
+
+
+@dataclass(frozen=True)
+class ListAction:
+    """An icon button on every row of a list dialog.
+
+    ``run`` gets the row index, after the dialog closes. ``label`` is the
+    tooltip and help text; ``key`` runs it on the focused row, and
+    ``key_name`` names that key in help.
+    """
+
+    glyph: str
+    label: str
+    run: Callable[[int], None]
+    key: int | None = None
+    key_name: str | None = None
+
+
+@dataclass(frozen=True)
+class ListRow:
+    """One row of a list dialog: its name, then a muted detail after it."""
+
+    label: str
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class ListSpec:
+    """A dialog listing items, each with the same icon buttons on its right,
+    over a row of buttons (``buttons``, left to right).
+
+    ``empty`` is the body shown while there are no rows. ``focus_row`` and
+    ``focus_action`` pick the starting icon; Enter runs the focused one.
+    """
+
+    title: str
+    rows: tuple[ListRow, ...]
+    actions: tuple[ListAction, ...]
+    buttons: tuple[ModalOption, ...]
+    on_cancel: Callable[[], None] | None = None
+    empty: str | None = None
+    focus_row: int = 0
+    focus_action: int = 0
+    help: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ListRowView:
+    label: str
+    detail: str
+    focused: bool
+
+
+@dataclass
+class ListState:
+    spec: ListSpec
+    # None while the button row has the keys.
+    row: int | None
+    action: int
+    top: int = 0
+
+    def scroll_to_row(self) -> None:
+        if self.row is None:
+            return
+        if self.row < self.top:
+            self.top = self.row
+        elif self.row >= self.top + LIST_VISIBLE_ROWS:
+            self.top = self.row - LIST_VISIBLE_ROWS + 1
+
+    def scroll(self, delta: int) -> None:
+        limit = max(0, len(self.spec.rows) - LIST_VISIBLE_ROWS)
+        self.top = max(0, min(self.top + delta, limit))
+
+
 class TextFocusRegion(Enum):
     FIELD = "field"
     BUTTONS = "buttons"
@@ -283,6 +360,14 @@ class ModalViewState:
     # A stepper arrow held down with the pointer: (row, step), step -1 or 1.
     form_step_held: tuple[int, int] | None = None
     banner: Logo | None = None
+    # A list dialog's visible rows, from row ``list_top`` of ``list_count``.
+    list_rows: tuple[ListRowView, ...] = ()
+    list_glyphs: tuple[str, ...] = ()
+    list_action_labels: tuple[str, ...] = ()
+    list_action: int = 0
+    list_top: int = 0
+    list_count: int = 0
+    list_buttons_focused: bool = False
 
 
 @dataclass
@@ -311,6 +396,7 @@ class ModalHost:
         self._form_choice: ChoiceListState | None = None
         self._form_key_repeat = KeyRepeatController()
         self._form_hold: _FormStepHold | None = None
+        self._list_state: ListState | None = None
         self._focus_index = 0
         self._on_start_text_input = on_start_text_input
         self._on_stop_text_input = on_stop_text_input
@@ -369,6 +455,14 @@ class ModalHost:
         form_rows: tuple[FormRowView, ...] = ()
         if form is not None:
             form_rows = _form_row_views(form)
+        listing = self._list_state
+        list_rows: tuple[ListRowView, ...] = ()
+        if listing is not None:
+            shown = listing.spec.rows[listing.top : listing.top + LIST_VISIBLE_ROWS]
+            list_rows = tuple(
+                ListRowView(row.label, row.detail, listing.top + index == listing.row)
+                for index, row in enumerate(shown)
+            )
         return ModalViewState(
             kind=self._request.kind,
             message=self._request.message,
@@ -388,6 +482,17 @@ class ModalHost:
                 else (self._form_hold.row, self._form_hold.delta)
             ),
             banner=self._request.banner,
+            list_rows=list_rows,
+            list_glyphs=(
+                () if listing is None else tuple(a.glyph for a in listing.spec.actions)
+            ),
+            list_action_labels=(
+                () if listing is None else tuple(a.label for a in listing.spec.actions)
+            ),
+            list_action=0 if listing is None else listing.action,
+            list_top=0 if listing is None else listing.top,
+            list_count=0 if listing is None else len(listing.spec.rows),
+            list_buttons_focused=listing is not None and listing.row is None,
         )
 
     def prompt(self, request: ModalRequest) -> None:
@@ -396,6 +501,7 @@ class ModalHost:
         self._text_state = None
         self._form_state = None
         self._form_choice = None
+        self._list_state = None
         self._stop_form_repeat()
         self._input_modality = InputModality.POINTER
         self._pointer_motion.reset()
@@ -627,6 +733,131 @@ class ModalHost:
         )
         self._form_state = state
 
+    def prompt_list(self, spec: ListSpec) -> None:
+        """Open a list dialog. With no rows the keys start on the buttons."""
+        count = len(spec.rows)
+        actions = len(spec.actions)
+        state = ListState(
+            spec=spec,
+            row=max(0, min(spec.focus_row, count - 1)) if count and actions else None,
+            action=max(0, min(spec.focus_action, actions - 1)) if actions else 0,
+        )
+        state.scroll_to_row()
+        self.prompt(
+            ModalRequest(
+                kind=ModalKind.LIST,
+                message=spec.title,
+                options=list(spec.buttons),
+                on_dismiss=spec.on_cancel,
+                body=None if count else spec.empty,
+            )
+        )
+        self._list_state = state
+
+    def focus_list_row(self, row: int) -> None:
+        """Give the keys to row ``row``, keeping the focused icon's column."""
+        state = self._list_state
+        if state is None or not state.spec.actions:
+            return
+        if 0 <= row < len(state.spec.rows):
+            state.row = row
+            state.scroll_to_row()
+
+    def hover_list_action(self, row: int, action: int) -> None:
+        """Focus icon ``action`` of row ``row`` under the pointer."""
+        if self._input_modality is InputModality.KEYBOARD:
+            return
+        self._focus_list_action(row, action)
+
+    def _focus_list_action(self, row: int, action: int) -> None:
+        state = self._list_state
+        if state is None or not 0 <= action < len(state.spec.actions):
+            return
+        if 0 <= row < len(state.spec.rows):
+            state.row = row
+            state.action = action
+
+    def run_list_action(self, row: int, action: int) -> None:
+        """Close the dialog, then run icon ``action`` on row ``row``."""
+        state = self._list_state
+        if state is None:
+            return
+        if not (0 <= row < len(state.spec.rows) and 0 <= action < len(state.spec.actions)):
+            return
+        run = state.spec.actions[action].run
+        self._close_silently()
+        run(row)
+
+    def scroll_list(self, delta: int) -> None:
+        if self._list_state is not None:
+            self._list_state.scroll(delta)
+
+    def _handle_list_keydown(self, event: pygame.event.Event) -> bool:
+        state = self._list_state
+        assert state is not None
+        key = event.key
+        self.enter_keyboard_modality()
+        count = len(state.spec.rows) if state.spec.actions else 0
+        if key == pygame.K_ESCAPE:
+            self.cancel()
+        elif key == pygame.K_TAB:
+            # Tab swaps between the rows (at the top one shown) and the buttons.
+            if count:
+                state.row = state.top if state.row is None else None
+        elif key in (pygame.K_UP, pygame.K_DOWN):
+            # The rows, then the button row as one stop, wrapping.
+            delta = -1 if key == pygame.K_UP else 1
+            position = count if state.row is None else state.row
+            position = (position + delta) % (count + 1)
+            state.row = None if position == count else position
+            state.scroll_to_row()
+        elif key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) and state.row is not None:
+            delta = -LIST_VISIBLE_ROWS if key == pygame.K_PAGEUP else LIST_VISIBLE_ROWS
+            state.row = max(0, min(state.row + delta, count - 1))
+            state.scroll_to_row()
+        elif key in (pygame.K_LEFT, pygame.K_RIGHT):
+            delta = -1 if key == pygame.K_LEFT else 1
+            if state.row is None:
+                if self._option_count():
+                    self._focus_index = (self._focus_index + delta) % self._option_count()
+            else:
+                state.action = max(0, min(state.action + delta, len(state.spec.actions) - 1))
+        elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            if state.row is None:
+                self.activate_option(self._focus_index)
+            else:
+                self.run_list_action(state.row, state.action)
+        elif state.row is not None:
+            for index, action in enumerate(state.spec.actions):
+                if action.key == key:
+                    self.run_list_action(state.row, index)
+                    break
+        return True
+
+    def _list_help(self) -> tuple[ModalHelpSection, ...]:
+        state = self._list_state
+        assert state is not None
+        spec = state.spec
+        keys: list[tuple[str, str]] = []
+        if spec.rows and spec.actions:
+            keys.append(("Up/Down", "move between rows and the buttons"))
+            keys.append(("Left/Right", "choose a button"))
+            keys.append(("Enter", "press the focused button"))
+            keys.extend(
+                (action.key_name, action.label.rstrip("…").lower())
+                for action in spec.actions
+                if action.key_name is not None
+            )
+        else:
+            keys.append(("Left/Right", "choose a button"))
+            keys.append(("Enter", "press the focused button"))
+        keys.append(("Esc", "close"))
+        return (
+            ModalHelpSection(
+                _help_title(spec.title), spec.help, keys=tuple(keys)
+            ),
+        )
+
     def set_form_value(self, row: int, value: int) -> None:
         """Focus row ``row`` and choose option ``value``."""
         state = self._form_state
@@ -709,6 +940,8 @@ class ModalHost:
         """Help for the open form: the focused field, then the dialog and its
         keys. Empty when no form is open or it has no help.
         """
+        if self._list_state is not None and self._request is not None:
+            return self._list_help()
         state = self._form_state
         if state is None or self._request is None:
             return ()
@@ -980,6 +1213,8 @@ class ModalHost:
             return self._handle_text_keydown(event)
         if request.kind == ModalKind.FORM:
             return self._handle_form_keydown(event)
+        if request.kind == ModalKind.LIST:
+            return self._handle_list_keydown(event)
 
         if event.key == pygame.K_ESCAPE:
             self.cancel()
@@ -1197,6 +1432,7 @@ class ModalHost:
         self._text_state = None
         self._form_state = None
         self._form_choice = None
+        self._list_state = None
         self._stop_form_repeat()
         self._focus_index = 0
         if request is not None and request.on_dismiss is not None:
@@ -1206,11 +1442,17 @@ class ModalHost:
         request = self._request
         if request is None:
             return
-        self.stop_text_input()
         focus_index = self._focus_index
+        self._close_silently()
+        request.options[focus_index].action()
+
+    def _close_silently(self) -> None:
+        """Close without running ``on_dismiss``: an answer was chosen."""
+        self.stop_text_input()
         self._request = None
         self._text_state = None
         self._form_state = None
+        self._form_choice = None
+        self._list_state = None
         self._stop_form_repeat()
         self._focus_index = 0
-        request.options[focus_index].action()
