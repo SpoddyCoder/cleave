@@ -864,6 +864,9 @@ class PresetLibrary:
     def is_check_exempt(self, path: Path) -> bool:
         return self.hash_of(path) in self._check_exempt
 
+    def is_check_exempt_hash(self, digest: str) -> bool:
+        return digest in self._check_exempt
+
     def check_exempt_hashes(self) -> frozenset[str]:
         return frozenset(self._check_exempt)
 

@@ -73,7 +73,7 @@ from cleave.viz.clip_presets import (
     is_each_clip,
     locked_each_clip_reason,
 )
-from cleave.viz.edit_history import EditHistory
+from cleave.viz.edit_history import EditHistory, EditSnapshot
 
 _GENERATE_TITLE = "Generate timeline"
 _RESET_TITLE = "Reset timeline?"
@@ -228,7 +228,10 @@ class TimelinePresetController:
         *,
         signals: Signals | None = None,
         on_notification: Callable[[str], None] | None = None,
-        on_repopulate: Callable[[], None] | None = None,
+        on_repopulate: Callable[
+            [Callable[[str | None], None], Callable[[Exception], None]], None
+        ]
+        | None = None,
         has_role_presets: Callable[[], bool] | None = None,
         history: EditHistory | None = None,
     ) -> None:
@@ -478,14 +481,39 @@ class TimelinePresetController:
         tl.timeline_preset_each_clip = _ON_OFF[values["change_presets"]]
         before = self._history.begin("Generate timeline")
         try:
-            self._apply(duration_sec)
+            message = self._apply(duration_sec)
+            if message is None:
+                self._history.commit()
+                return
+            if self._on_repopulate is None:
+                self._finish_generate(before, message, None)
+                return
+            # Vetting the new picks may take frames; the edit stays open.
+            self._on_repopulate(
+                lambda note: self._finish_generate(before, message, note),
+                lambda exc: self._fail_generate(before, exc),
+            )
+        except Exception as exc:
+            self._fail_generate(before, exc)
+
+    def _finish_generate(
+        self, before: EditSnapshot, message: str, vet_note: str | None
+    ) -> None:
+        try:
             self._history.commit()
         except Exception as exc:
-            # A failed generate must not end the session and lose unsaved work.
-            traceback.print_exc()
-            self._history.rollback(before)
-            reason = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
-            self._notify(f"Generate timeline failed, timeline unchanged: {reason}")
+            self._fail_generate(before, exc)
+            return
+        if vet_note is not None:
+            message = f"{message}; {vet_note[0].lower()}{vet_note[1:]}"
+        self._notify(message)
+
+    def _fail_generate(self, before: EditSnapshot, exc: Exception) -> None:
+        # A failed generate must not end the session and lose unsaved work.
+        traceback.print_exception(exc)
+        self._history.rollback(before)
+        reason = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+        self._notify(f"Generate timeline failed, timeline unchanged: {reason}")
 
     def prompt_reset(self, duration_sec: float) -> None:
         if self.session.timeline.locked or self._refuse_locked_layers():
@@ -512,13 +540,15 @@ class TimelinePresetController:
             )
         )
 
-    def _apply(self, duration_sec: float) -> None:
+    def _apply(self, duration_sec: float) -> str | None:
+        """Build the timeline; returns the message to show once lists are set,
+        or None when there was nothing to build (and says why)."""
         if not self._bar_times:
             self._notify("No bars available; re-run separate")
-            return
+            return None
         if not self._beat_times:
             self._notify("No beats available; re-run separate")
-            return
+            return None
         grid = shift_bars_by_beats(
             self._bar_times,
             self._beat_times,
@@ -526,7 +556,7 @@ class TimelinePresetController:
         )
         if not grid:
             self._notify("No bars available; re-run separate")
-            return
+            return None
         tl = self.session.timeline
         slots = list(self.session.layer_z_order)
         markers = list(self.session.song_markers.markers)
@@ -576,12 +606,9 @@ class TimelinePresetController:
         for slot in slots:
             tl.lanes[slot] = built[slot]
         self._set_up_layers()
-        if self._on_repopulate is not None:
-            self._on_repopulate()
         if conductor_skipped:
-            self._notify("No signals; conductor skipped")
-        else:
-            self._notify(message)
+            return "No signals; conductor skipped"
+        return message
 
     def _enable_pattern_mask(self) -> None:
         """Turn the mask on with the dialog's pattern."""

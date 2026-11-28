@@ -50,6 +50,7 @@ _SETTINGS_PAGE_IDS = (
     "page.settings.preview",
     "page.settings.ui",
     "page.settings.latency",
+    "page.settings.preset_checks",
     "page.settings.dev_tools",
 )
 
@@ -254,6 +255,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "page.settings.preview",
         "page.settings.ui",
         "page.settings.latency",
+        "page.settings.preset_checks",
         None,
         "settings.manage_tags",
         "settings.rescan_presets",

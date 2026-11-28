@@ -51,6 +51,7 @@ from cleave.user_config import (
     persist_preset_check_settings,
     saved_preset_check_settings,
 )
+from cleave.viz.pick_vet_controls import PickVetController
 from cleave.viz.preset_check_controls import (
     LIVE_FAILURE_TEXT,
     PresetCheckController,
@@ -197,6 +198,7 @@ class TuningControls:
     ) -> None:
         self.session = session
         self.cfg = cfg
+        self._preset_check_settings = saved_preset_check_settings(cfg.user_config_path)
         self.preset_root = preset_root
         self.library = library if library is not None else PresetLibrary.in_memory()
         self.project_dir = project_dir
@@ -283,6 +285,12 @@ class TuningControls:
             refuse=lambda before: edit_refusal(session, duration_sec, before),
             on_refused=self.show_notification,
         )
+        self.pick_vet = PickVetController(
+            self.library,
+            self._modal_host,
+            settings=self.preset_check_settings,
+            texture_paths=cfg.paths.texture_paths,
+        )
         self.preset_list = PresetListController(
             session,
             preset_root,
@@ -296,6 +304,7 @@ class TuningControls:
             on_move_preset_selection=self._move_preset_list_selection,
             layers_by_slot=layers_by_slot,
             catalog=self.library,
+            vetter=self.pick_vet,
         )
         self._preset_curation = PresetCurationController(
             session,
@@ -355,6 +364,7 @@ class TuningControls:
             config_save=self._config_save,
             get_notification=self._notification_host.active,
             layers_by_slot=layers_by_slot,
+            get_preset_check_settings=self.preset_check_settings,
         )
         self.overlays = OverlaysControls(session)
         self.post_fx = PostFxControls(
@@ -366,6 +376,8 @@ class TuningControls:
             cfg,
             on_notification=self.show_notification,
             on_notification_display_changed=self._notification_host.set_display_sec,
+            preset_check_settings=self.preset_check_settings,
+            save_preset_check_settings=self.save_preset_check_settings,
         )
         self.theme_files = ThemeFileControls(
             cfg,
@@ -406,7 +418,6 @@ class TuningControls:
             hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
             on_notification=self.show_notification,
         )
-        self._preset_check_settings = saved_preset_check_settings(cfg.user_config_path)
         self.preset_check = PresetCheckController(
             self.library,
             self._modal_host,
@@ -675,6 +686,7 @@ class TuningControls:
         self.welcome.abort()
         self.preset_rescan.abort()
         self.preset_check.abort()
+        self.pick_vet.abort()
         return self._config_save.try_quit()
 
     def request_quit(self) -> None:
@@ -720,7 +732,7 @@ class TuningControls:
     @property
     def preset_jobs_busy(self) -> bool:
         """A preset rescan or check is running."""
-        return self.preset_rescan.busy or self.preset_check.busy
+        return self.preset_rescan.busy or self.preset_check.busy or self.pick_vet.busy
 
     def prompt_welcome(self) -> None:
         """Open the Welcome to Cleave step for whatever is still missing.
@@ -834,6 +846,7 @@ class TuningControls:
         self.welcome.tick()
         self.preset_rescan.tick()
         self.preset_check.tick()
+        self.pick_vet.tick()
         self.latency_setup.tick()
 
     def _show_tag_in_browser(self, tag: FavouriteTag) -> None:

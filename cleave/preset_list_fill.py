@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import random
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,7 @@ from cleave.preset_library import (
     PresetLibrary,
     PresetLibraryError,
 )
+from cleave.preset_checks.vet import Pick
 from cleave.preset_playlist import milk_files_in_dir
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
 
@@ -66,15 +68,67 @@ def _pool(folder: Path, catalog: PresetCatalog) -> list[Path]:
     return list(catalog.visible(milk_files_in_dir(folder)))
 
 
+VET_MESSAGE = "Checking picked presets…"
+
+ProgressFn = Callable[[str, float | None], None]
+
+
+def _vet_picks(
+    picks: list[list[Pick]],
+    library: PresetLibrary,
+    texture_paths: tuple[Path, ...],
+    on_progress: ProgressFn | None,
+) -> list[list[Path]]:
+    """Vet each layer's picks with the user's vet settings (see ``cleave.preset_checks.vet``)."""
+    from cleave.preset_checks.scan import CheckRun, CheckRunError, current_cache_keys
+    from cleave.preset_checks.vet import VetSession, vet_blocking, vetted_checks
+    from cleave.user_config import saved_preset_check_settings
+
+    plain = [[pick.source for pick in layer] for layer in picks]
+    checks = vetted_checks(saved_preset_check_settings())
+    flat = [pick for layer in picks for pick in layer]
+    if not checks or not flat:
+        return plain
+    keys = current_cache_keys(checks)
+    session = VetSession(flat, library, checks, keys)
+
+    def run_round(work):
+        collected = []
+
+        def progress(state) -> None:
+            if on_progress is not None and state.total:
+                on_progress(VET_MESSAGE, state.done / state.total)
+
+        CheckRun(work, keys, texture_paths=[str(p) for p in texture_paths]).run(
+            lambda _job, verdicts: collected.extend(verdicts), progress
+        )
+        return collected
+
+    try:
+        result = vet_blocking(session, run_round)
+    except (CheckRunError, OSError):
+        return plain
+    out: list[list[Path]] = []
+    aligned = list(result.aligned)
+    for layer in picks:
+        chunk, aligned = aligned[: len(layer)], aligned[len(layer) :]
+        out.append([path for path in chunk if path is not None])
+    return out
+
+
 def fill_new_project_preset_lists(
-    project_dir: Path, *, rng: random.Random | None = None
+    project_dir: Path,
+    *,
+    rng: random.Random | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> list[str]:
     """Fill every empty timer/projectm preset list in a new project.
 
     Each list gets as many presets as the song needs at the layer's preset
     duration, shuffled from the layer's preset folder, as Populate list does.
-    Presets are copied into the project like any list preset. Returns the
-    slots filled.
+    With vet on pick on, the picks are checked first and failures swapped
+    out. Presets are copied into the project like any list preset. Returns
+    the slots filled.
     """
     duration = _song_duration_sec(project_dir)
     if duration is None:
@@ -84,6 +138,7 @@ def fill_new_project_preset_lists(
     rng = rng or random.Random()
     catalog, library = _open_catalog(preset_root)
     filled: dict[str, list[dict[str, str]]] = {}
+    planned: dict[str, list[Pick]] = {}
     try:
         for slot, layer in cfg.layers.items():
             if layer.preset_switching != "on" or layer.preset_switching_list:
@@ -103,8 +158,22 @@ def fill_new_project_preset_lists(
                 preset_duration=layer.preset_duration,
                 trigger=layer.preset_switching_trigger,
             )
-            sources = rng.sample(pool, min(count, len(pool)))
-            dest_dir = project_dir / USER_PRESETS_DIRNAME
+            pool_tuple = tuple(pool)
+            planned[slot] = [
+                Pick(src, pool_tuple) for src in rng.sample(pool, min(count, len(pool)))
+            ]
+        slots = list(planned)
+        if library is not None:
+            vetted = _vet_picks(
+                [planned[slot] for slot in slots],
+                library,
+                tuple(cfg.paths.texture_paths),
+                on_progress,
+            )
+        else:
+            vetted = [[pick.source for pick in planned[slot]] for slot in slots]
+        dest_dir = project_dir / USER_PRESETS_DIRNAME
+        for slot, sources in zip(slots, vetted):
             entries = [copy_with_dedup(dest_dir, src) for src in sources]
             filled[slot] = [
                 {"path": config_relative_path(entry.file, project_dir)}

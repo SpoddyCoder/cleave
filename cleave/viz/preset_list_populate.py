@@ -1,4 +1,9 @@
-"""Populate a layer's ordered preset_list from directory or timeline role pools."""
+"""Populate a layer's ordered preset_list from directory or timeline role pools.
+
+Each populate is a plan (``plan_*``: which presets, and the pool each came
+from) then :func:`apply_picks` (copy them into the project). Vet on pick
+runs between the two and swaps out presets that fail checks.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from cleave.cue_roles import CUE_ROLES, CueRole
+from cleave.preset_checks.vet import Pick
 from cleave.preset_library import PresetCatalog
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
 from cleave.timeline import (
@@ -103,6 +109,15 @@ def _pick_random(pool: Sequence[Path], rng: random.Random) -> Path | None:
     return rng.choice(list(pool))
 
 
+def apply_picks(
+    session: TuningSession, slot: str, *, project_dir: Path, picks: Sequence[Pick]
+) -> list[PresetListEntry]:
+    """Replace the layer's ``preset_list`` with copies of *picks*."""
+    layer = session.layers[slot]
+    layer.preset_list = copy_into_user_presets(project_dir, [pick.source for pick in picks])
+    return list(layer.preset_list)
+
+
 def populate_from_directory(
     session: TuningSession,
     slot: str,
@@ -112,7 +127,20 @@ def populate_from_directory(
     order: DirectoryOrder = "random",
     rng: random.Random | None = None,
 ) -> list[PresetListEntry]:
-    """Replace ``preset_list`` with copies from the layer's browse folder or collection.
+    """:func:`plan_from_directory`, then :func:`apply_picks`."""
+    picks = plan_from_directory(session, slot, max_count=max_count, order=order, rng=rng)
+    return apply_picks(session, slot, project_dir=project_dir, picks=picks)
+
+
+def plan_from_directory(
+    session: TuningSession,
+    slot: str,
+    *,
+    max_count: int | None = None,
+    order: DirectoryOrder = "random",
+    rng: random.Random | None = None,
+) -> list[Pick]:
+    """Picks from the layer's browse folder or collection.
 
     Timeline trigger: one pick per on-segment (from lane cues if any).
     Other triggers: ``*.milk`` in the browse dir (``max_count`` limits the
@@ -122,9 +150,8 @@ def populate_from_directory(
     sorted directory order (cycling when more picks than files).
     """
     layer = session.layers[slot]
-    pool = list(browse_pool(layer.playlist))
+    pool = tuple(browse_pool(layer.playlist))
     if not pool:
-        layer.preset_list = []
         return []
     rng = rng or random.Random()
     if layer.preset_switching_trigger == "timeline":
@@ -143,8 +170,7 @@ def populate_from_directory(
         rng.shuffle(sources)
     else:
         sources = rng.sample(pool, min(max_count, len(pool)))
-    layer.preset_list = copy_into_user_presets(project_dir, sources)
-    return list(layer.preset_list)
+    return [Pick(source, pool) for source in sources]
 
 
 def populate_from_cue_marker_roles(
@@ -156,21 +182,38 @@ def populate_from_cue_marker_roles(
     default_role: CueRole = DEFAULT_POPULATE_ROLE,
     rng: random.Random | None = None,
 ) -> list[PresetListEntry]:
-    """Replace ``preset_list`` with one pick per on-segment from each cue's role pool."""
-    layer = session.layers[slot]
+    """:func:`plan_from_cue_marker_roles`, then :func:`apply_picks`."""
+    picks = plan_from_cue_marker_roles(
+        session, slot, catalog=catalog, default_role=default_role, rng=rng
+    )
+    return apply_picks(session, slot, project_dir=project_dir, picks=picks)
+
+
+def plan_from_cue_marker_roles(
+    session: TuningSession,
+    slot: str,
+    *,
+    catalog: PresetCatalog,
+    default_role: CueRole = DEFAULT_POPULATE_ROLE,
+    rng: random.Random | None = None,
+) -> list[Pick]:
+    """One pick per on-segment from each cue's role pool, blacklist excluded."""
     roles = _on_segment_roles(session, slot)
     if not roles:
         roles = [default_role]
     rng = rng or random.Random()
-    sources: list[Path] = []
+    pools: dict[CueRole, tuple[Path, ...]] = {}
+    picks: list[Pick] = []
     for role in roles:
         effective = role if role is not None else default_role
-        pool = list(catalog.collection_paths(effective))
+        pool = pools.get(effective)
+        if pool is None:
+            pool = catalog.visible(catalog.collection_paths(effective))
+            pools[effective] = pool
         pick = _pick_random(pool, rng)
         if pick is not None:
-            sources.append(pick)
-    layer.preset_list = copy_into_user_presets(project_dir, sources)
-    return list(layer.preset_list)
+            picks.append(Pick(pick, pool))
+    return picks
 
 
 def kept_list_for_clips(
@@ -199,13 +242,30 @@ def repopulate_preset_lists(
     catalog: PresetCatalog,
     rng: random.Random | None = None,
 ) -> None:
-    """Fill the preset lists of each-clip layers for Generate timeline's clips.
+    """:func:`plan_repopulate`, then :func:`apply_repopulate`."""
+    plan = plan_repopulate(session, mode=mode, catalog=catalog, rng=rng)
+    apply_repopulate(session, plan, project_dir=project_dir)
+
+
+RepopulatePlan = dict[str, list[Pick] | list[PresetListEntry]]
+"""Per layer: new picks, or the layer's own list kept (``"keep"`` mode)."""
+
+
+def plan_repopulate(
+    session: TuningSession,
+    *,
+    mode: str,
+    catalog: PresetCatalog,
+    rng: random.Random | None = None,
+) -> RepopulatePlan:
+    """What Generate timeline gives the preset lists of each-clip layers.
 
     ``mode`` is a ``TimelinePresetRepopulate`` value. ``"keep"`` loops the
     layer's own list over its clips; a layer with an empty list gets a
     shuffled one from its folder instead.
     """
     rng = rng or random.Random()
+    plan: RepopulatePlan = {}
     for slot in session.layer_z_order:
         runtime = session.layers.get(slot)
         if runtime is None or runtime.preset_switching != "on":
@@ -217,24 +277,50 @@ def repopulate_preset_lists(
                 runtime.preset_list, on_segment_populate_count(session, slot)
             )
             if kept:
-                runtime.preset_list = kept
+                plan[slot] = kept
                 continue
             mode_for_slot = "directory random"
         else:
             mode_for_slot = mode
         if mode_for_slot == "cue roles":
-            populate_from_cue_marker_roles(
-                session,
-                slot,
-                project_dir=project_dir,
-                catalog=catalog,
-                rng=rng,
-            )
+            plan[slot] = plan_from_cue_marker_roles(session, slot, catalog=catalog, rng=rng)
         else:
-            populate_from_directory(
+            plan[slot] = plan_from_directory(
                 session,
                 slot,
-                project_dir=project_dir,
                 order="sequential" if mode_for_slot == "directory sequential" else "random",
                 rng=rng,
             )
+    return plan
+
+
+def repopulate_picks(plan: RepopulatePlan) -> list[Pick]:
+    """Every new pick in *plan*, in layer order (kept lists are not picks)."""
+    return [item for entries in plan.values() for item in entries if isinstance(item, Pick)]
+
+
+def with_vetted_picks(
+    plan: RepopulatePlan, vetted: Sequence[Path | None]
+) -> RepopulatePlan:
+    """*plan* with its picks replaced by *vetted*, one entry per
+    :func:`repopulate_picks` pick; None drops that pick."""
+    out: RepopulatePlan = {}
+    remaining = list(vetted)
+    for slot, entries in plan.items():
+        if entries and not isinstance(entries[0], Pick):
+            out[slot] = entries
+            continue
+        count = len(entries)
+        out[slot] = [Pick(source) for source in remaining[:count] if source is not None]
+        remaining = remaining[count:]
+    return out
+
+
+def apply_repopulate(
+    session: TuningSession, plan: RepopulatePlan, *, project_dir: Path
+) -> None:
+    for slot, entries in plan.items():
+        if entries and not isinstance(entries[0], Pick):
+            session.layers[slot].preset_list = list(entries)  # type: ignore[arg-type]
+            continue
+        apply_picks(session, slot, project_dir=project_dir, picks=entries)  # type: ignore[arg-type]

@@ -117,6 +117,16 @@ def _apply_settings_ui_show_tooltips(
 ) -> None:
     controls.settings.set_show_tooltips(forward)
 
+def _format_settings_preset_checks_vet_load_errors(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.vet_load_errors)
+
+def _apply_settings_preset_checks_vet_load_errors(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_vet_load_errors(forward)
+
 def _format_settings_dev_tools_crash_log(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -348,6 +358,40 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         parent_group="settings",
+    ),
+    RowKind.SETTINGS_PRESET_CHECKS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Preset Checks",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Preset Checks",
+        help_description=(
+            "Keeps broken presets out of the lists Cleave picks for you.",
+            "Check presets finds them in your whole library; these settings check "
+            "presets as they are picked.",
+        ),
+        is_pinned=True,
+        parent_group="settings",
+    ),
+    RowKind.SETTINGS_PRESET_CHECKS_VET_LOAD_ERRORS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="check picks for load errors",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_preset_checks_vet_load_errors,
+        apply_horizontal=_apply_settings_preset_checks_vet_load_errors,
+        choice=bool_choice(lambda s, _d: s.settings.vet_load_errors),
+        help_title="Check Picks For Load Errors",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Checks the presets that Populate list, Generate timeline, and a new "
+            "project pick, and swaps any that fail to load for others from the "
+            "same folder. Failures are blacklisted.",
+            "Also blacklists a preset that fails to load while it plays.",
+            "Costs a few seconds to start the checker, then a fraction of a second "
+            "for each picked preset not checked before.",
+        ),
+        is_pinned=True,
+        parent_group="settings_preset_checks",
     ),
     RowKind.SETTINGS_DEV_TOOLS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

@@ -5599,3 +5599,35 @@ def test_step_stem_cycles_only_the_project_stems() -> None:
     assert layer.stem == "guitar"
     controls.layer_mutations.step_stem("layer_1", delta=1)
     assert layer.stem == "piano"
+
+
+def test_generate_waits_for_vetted_picks_and_undoes_as_one_step(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        ("layer_1", "layer_2"),
+        beat_times=beats,
+        bar_times=beats[::4],
+        duration_sec=240.0,
+    )
+    controls.preset_list.project_dir = tmp_path
+    prior = copy.deepcopy(controls.session.timeline.lanes)
+    pending: list = []
+    monkeypatch.setattr(
+        controls.pick_vet, "vet", lambda picks, then: pending.append((picks, then))
+    )
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+
+    # Vetting runs over frames: the edit stays open until it answers.
+    assert len(pending) == 1
+    assert controls.edit_history.pending
+    picks, then = pending[0]
+    from cleave.preset_checks.vet import VetResult
+
+    then(VetResult(aligned=[pick.source for pick in picks]))
+    assert not controls.edit_history.pending
+    assert controls.edit_history.can_undo
+    controls.edit_history.undo()
+    assert controls.session.timeline.lanes == prior

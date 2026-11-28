@@ -12,6 +12,7 @@ from collections.abc import Callable, Hashable
 from contextlib import AbstractContextManager
 from pathlib import Path
 
+from cleave.preset_checks.vet import Pick, VetResult, vet_notification
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import scan_preset_playlist
@@ -19,6 +20,7 @@ from cleave.viz.edit_history import EditHistory, EditOutcome, preset_list_scope
 from cleave.viz.layer import StemLayer
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import FormField, FormSpec, ModalHost
+from cleave.viz.pick_vet_controls import PickVetController
 from cleave.preset_list_fill import needed_preset_count
 from cleave.viz.clip_presets import (
     changed_clip_count,
@@ -30,9 +32,13 @@ from cleave.viz.preset_list_populate import (
     browse_pool,
     catalog_has_role_presets,
     on_segment_populate_count,
-    populate_from_cue_marker_roles,
-    populate_from_directory,
-    repopulate_preset_lists,
+    apply_picks,
+    apply_repopulate,
+    plan_from_cue_marker_roles,
+    plan_from_directory,
+    plan_repopulate,
+    repopulate_picks,
+    with_vetted_picks,
 )
 from cleave.viz.preset_switching import (
     layer_notification,
@@ -69,8 +75,10 @@ class PresetListController:
         on_move_preset_selection: Callable[[str, int], None] | None = None,
         layers_by_slot: dict[str, StemLayer] | None = None,
         catalog: PresetCatalog = UNFILTERED_CATALOG,
+        vetter: PickVetController | None = None,
     ) -> None:
         self.session = session
+        self._vetter = vetter
         self.preset_root = preset_root
         self._catalog = catalog
         # Populate's last source, by mode, for this session.
@@ -190,23 +198,52 @@ class PresetListController:
         """Whether the preset library gives any preset a clip role."""
         return catalog_has_role_presets(self._catalog)
 
-    def repopulate(self) -> None:
-        if self.project_dir is None:
+    def _vet(self, picks: list[Pick], then: Callable[[VetResult], None]) -> None:
+        if self._vetter is None:
+            then(VetResult(aligned=[pick.source for pick in picks]))
             return
-        repopulate_preset_lists(
+        self._vetter.vet(picks, then)
+
+    def repopulate(
+        self,
+        on_done: Callable[[str | None], None] = lambda _note: None,
+        on_error: Callable[[Exception], None] | None = None,
+    ) -> None:
+        """Fill each-clip lists for Generate, vetting new picks first.
+
+        *on_done* gets the vet notification (or None) once the lists are set,
+        which may be frames later; an error applying them goes to *on_error*.
+        """
+        if self.project_dir is None:
+            on_done(None)
+            return
+        project_dir = self.project_dir
+        plan = plan_repopulate(
             self.session,
             mode=self.session.timeline.timeline_preset_repopulate,
-            project_dir=self.project_dir,
             catalog=self._catalog,
         )
-        for slot in self.session.layer_z_order:
-            if is_each_clip(self.session, slot):
-                deal_list_onto_clips(self.session, slot, self.duration_sec)
-        if self._layer_bindings is None:
-            return
-        for slot in self.session.layer_z_order:
-            if self.session.layers[slot].preset_switching == "on":
-                self._layer_bindings.on_preset_switching_change(slot)
+        picks = repopulate_picks(plan)
+
+        def apply(result: VetResult) -> None:
+            try:
+                vetted = with_vetted_picks(plan, result.aligned) if picks else plan
+                apply_repopulate(self.session, vetted, project_dir=project_dir)
+                for slot in self.session.layer_z_order:
+                    if is_each_clip(self.session, slot):
+                        deal_list_onto_clips(self.session, slot, self.duration_sec)
+                if self._layer_bindings is not None:
+                    for slot in self.session.layer_z_order:
+                        if self.session.layers[slot].preset_switching == "on":
+                            self._layer_bindings.on_preset_switching_change(slot)
+            except Exception as exc:
+                if on_error is None:
+                    raise
+                on_error(exc)
+                return
+            on_done(vet_notification(result))
+
+        self._vet(picks, apply)
 
     def _refuse_whole_list(self, slot: str) -> bool:
         """Name the lock that keeps the layer's clips as they are. True when one does."""
@@ -304,8 +341,20 @@ class PresetListController:
         self.confirm_populate(slot, mode)
 
     def confirm_populate(self, slot: str, mode: str) -> None:
+        if self.project_dir is None or self._refuse_whole_list(slot):
+            self._unlock_preset_after_modal(slot)
+            return
         try:
-            if self.project_dir is None or self._refuse_whole_list(slot):
+            picks = self._plan_populate(slot, mode)
+        except BaseException:
+            self._unlock_preset_after_modal(slot)
+            raise
+        self._vet(picks, lambda result: self._finish_populate(slot, result))
+
+    def _finish_populate(self, slot: str, result: VetResult) -> None:
+        try:
+            project_dir = self.project_dir
+            if project_dir is None:
                 return
             layer = self.session.layers[slot]
             timeline_trigger_disabled = (
@@ -313,11 +362,21 @@ class PresetListController:
                 and not self.session.timeline.enabled
             )
             with self._record("Populate preset list", slot):
-                self._populate(slot, mode, self.project_dir)
+                apply_picks(
+                    self.session,
+                    slot,
+                    project_dir=project_dir,
+                    picks=[Pick(path) for path in result.picks],
+                )
+                if is_each_clip(self.session, slot):
+                    deal_list_onto_clips(self.session, slot, self.duration_sec)
             if self._layer_bindings is not None:
                 self._layer_bindings.on_preset_switching_change(slot)
             count = len(layer.preset_list)
-            if self._on_notification is not None:
+            note = vet_notification(result)
+            if self._on_notification is not None and note is not None:
+                self._on_notification(layer_notification(self.session.layer_z_order, slot, note))
+            elif self._on_notification is not None:
                 if timeline_trigger_disabled:
                     self._on_notification(
                         layer_notification(
@@ -338,7 +397,7 @@ class PresetListController:
         finally:
             self._unlock_preset_after_modal(slot)
 
-    def _populate(self, slot: str, mode: str, project_dir: Path) -> None:
+    def _plan_populate(self, slot: str, mode: str) -> list[Pick]:
         layer = self.session.layers[slot]
         if mode in ("directory_random", "directory_sequential"):
             max_count: int | None = None
@@ -349,22 +408,10 @@ class PresetListController:
                     trigger=layer.preset_switching_trigger,
                 )
             order = "sequential" if mode == "directory_sequential" else "random"
-            populate_from_directory(
-                self.session,
-                slot,
-                project_dir=project_dir,
-                max_count=max_count,
-                order=order,
+            return plan_from_directory(
+                self.session, slot, max_count=max_count, order=order
             )
-        else:
-            populate_from_cue_marker_roles(
-                self.session,
-                slot,
-                project_dir=project_dir,
-                catalog=self._catalog,
-            )
-        if is_each_clip(self.session, slot):
-            deal_list_onto_clips(self.session, slot, self.duration_sec)
+        return plan_from_cue_marker_roles(self.session, slot, catalog=self._catalog)
 
     def active_list_index(self, slot: str) -> int | None:
         """List entry scheduled to play now, or None when switching is not running."""

@@ -505,7 +505,7 @@ def test_apply_pattern_mask_calls_builder_and_enables_mask() -> None:
             "cleave.viz.timeline_preset_controls.compose_layers_timeline"
         ) as mock_layers,
     ):
-        controller._apply(_DUR)
+        message = controller._apply(_DUR)
     mock_pm.assert_called_once()
     kwargs = mock_pm.call_args.kwargs
     assert "song_markers" in kwargs
@@ -519,7 +519,8 @@ def test_apply_pattern_mask_calls_builder_and_enables_mask() -> None:
     assert session.pattern_mask.type == "radial"
     assert session.pattern_mask.transition == 1.0
     assert session.pattern_mask.transition_unit == "beats"
-    assert notes == ["Generated pattern mask timeline"]
+    assert message == "Generated pattern mask timeline"
+    assert notes == []
 
 
 def test_apply_pattern_mask_sets_the_pattern_and_keeps_the_transition() -> None:
@@ -593,9 +594,10 @@ def test_apply_layers_mode_uses_the_planner() -> None:
             "cleave.viz.timeline_preset_controls.compose_pattern_mask_timeline"
         ) as mock_pm,
     ):
-        controller._apply(_DUR)
+        message = controller._apply(_DUR)
     mock_pm.assert_not_called()
     assert "bar_times" in captured["kwargs"]
     assert session.pattern_mask.enabled is False
     assert session.pattern_mask.transition == 0.0
-    assert notes == ["Generated timeline"]
+    assert message == "Generated timeline"
+    assert notes == []

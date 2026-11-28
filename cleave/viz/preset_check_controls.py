@@ -104,21 +104,21 @@ def time_left_text(seconds: float) -> str:
 
 
 @dataclass(frozen=True)
-class _Result:
+class CheckResultEvent:
     job: PresetJob
     verdicts: list[CheckVerdict]
 
 
 @dataclass(frozen=True)
-class _Finished:
+class CheckFinished:
     result: CheckRunResult | None
     error: str | None = None
 
 
-_Event = _Result | CheckProgress | _Finished
+_Event = CheckResultEvent | CheckProgress | CheckFinished
 
 
-class _CheckWorker:
+class CheckWorker:
     def __init__(self, run: CheckRun) -> None:
         self.run = run
         self.events: queue.SimpleQueue[_Event] = queue.SimpleQueue()
@@ -128,16 +128,16 @@ class _CheckWorker:
     def _go(self) -> None:
         try:
             result = self.run.run(
-                lambda job, verdicts: self.events.put(_Result(job, verdicts)),
+                lambda job, verdicts: self.events.put(CheckResultEvent(job, verdicts)),
                 self.events.put,
             )
         except CheckRunError as exc:
-            self.events.put(_Finished(None, str(exc)))
+            self.events.put(CheckFinished(None, str(exc)))
             return
         except OSError as exc:
-            self.events.put(_Finished(None, str(exc) or type(exc).__name__))
+            self.events.put(CheckFinished(None, str(exc) or type(exc).__name__))
             return
-        self.events.put(_Finished(result))
+        self.events.put(CheckFinished(result))
 
     def join(self, timeout: float) -> None:
         self._thread.join(timeout)
@@ -173,7 +173,7 @@ class PresetCheckController:
         self._hold_playback = hold_playback
         self._on_review = on_review
         self._command = command
-        self._worker: _CheckWorker | None = None
+        self._worker: CheckWorker | None = None
         self._work: ScanWork | None = None
         self._resume: Callable[[], None] | None = None
         self._cancelling = False
@@ -315,20 +315,20 @@ class PresetCheckController:
             PROGRESS_TITLE, body=STARTING_MESSAGE, on_cancel=self._cancel
         )
         run = CheckRun(work, self._keys, texture_paths=self._textures, command=self._command)
-        self._worker = _CheckWorker(run)
+        self._worker = CheckWorker(run)
 
     def tick(self) -> None:
         worker = self._worker
         if worker is None:
             return
         results: list[tuple[CheckVerdict, str]] = []
-        finished: _Finished | None = None
+        finished: CheckFinished | None = None
         while True:
             try:
                 event = worker.events.get_nowait()
             except queue.Empty:
                 break
-            if isinstance(event, _Result):
+            if isinstance(event, CheckResultEvent):
                 name = Path(event.job.path).name
                 results.extend((verdict, name) for verdict in event.verdicts)
             elif isinstance(event, CheckProgress):
@@ -376,7 +376,7 @@ class PresetCheckController:
         self._cancelling = True
         self._modal.prompt_progress(PROGRESS_TITLE, body=CANCELLING_MESSAGE)
 
-    def _finish(self, event: _Finished) -> None:
+    def _finish(self, event: CheckFinished) -> None:
         work = self._work
         self._end()
         if event.error is not None or event.result is None:

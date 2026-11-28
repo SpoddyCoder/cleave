@@ -22,6 +22,7 @@ CONFIG_PAGES: tuple[ConfigPage, ...] = (
     ConfigPage("settings.preview", "Settings", "Preview"),
     ConfigPage("settings.ui", "Settings", "UI"),
     ConfigPage("settings.latency", "Settings", "Latency"),
+    ConfigPage("settings.preset_checks", "Settings", "Preset Checks"),
     ConfigPage("settings.dev_tools", "Settings", "Dev Tools"),
     ConfigPage("project.resolution", "Project", "Resolution"),
     ConfigPage("project.compositor", "Project", "Compositor"),

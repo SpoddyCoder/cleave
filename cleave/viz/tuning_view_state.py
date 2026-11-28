@@ -32,6 +32,10 @@ from cleave.config_schema.editor import (
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
 )
+from cleave.config_schema.preset_checks import (
+    DEFAULT_VET_LOAD_ERRORS,
+    PresetCheckSettings,
+)
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
@@ -478,6 +482,7 @@ class SettingsBlock:
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     crash_log: bool = DEFAULT_CRASH_LOG
+    vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     notification_display_sec: int = DEFAULT_NOTIFICATION_DISPLAY_SEC
     theme: str = DEFAULT_THEME
     ui_scale: int = DEFAULT_UI_SCALE
@@ -486,8 +491,12 @@ class SettingsBlock:
 
     @classmethod
     def from_session(
-        cls, session: TuningSession, editor: EditorConfig
+        cls,
+        session: TuningSession,
+        editor: EditorConfig,
+        preset_checks: PresetCheckSettings | None = None,
     ) -> SettingsBlock:
+        checks = preset_checks or PresetCheckSettings()
         return cls(
             editor_mode=session.settings.editor_mode,
             preview_quality=editor.preview_quality,
@@ -497,6 +506,7 @@ class SettingsBlock:
             highlight_new_page=editor.highlight_new_page,
             show_tooltips=editor.show_tooltips,
             crash_log=editor.crash_log,
+            vet_load_errors=checks.vet_load_errors,
             notification_display_sec=editor.notification_display_sec,
             theme=editor.theme,
             ui_scale=editor.ui_scale,
@@ -725,6 +735,7 @@ class TuningViewStateBuilder:
         config_save: ConfigSaveController,
         get_notification: Callable[[], PanelNotificationActive],
         layers_by_slot: dict[str, StemLayer] | None = None,
+        get_preset_check_settings: Callable[[], PresetCheckSettings] | None = None,
     ) -> None:
         self.session = session
         self.playback = playback
@@ -737,6 +748,7 @@ class TuningViewStateBuilder:
         self._config_save = config_save
         self._get_notification = get_notification
         self._layers_by_slot = layers_by_slot
+        self._get_preset_check_settings = get_preset_check_settings
         self._auto_display_cache: dict[Path, PresetPlaylist] = {}
         self._preset_list_label_cache: dict[
             tuple[PresetListEntry, ...], list[str]
@@ -1074,7 +1086,11 @@ class TuningViewStateBuilder:
             pattern_mask=PatternMaskBlock.from_runtime(session.pattern_mask),
             timeline=TimelineBlock.from_session(session, self.duration_sec),
             settings=SettingsBlock.from_session(
-                session, self._config_save.cfg.editor
+                session,
+                self._config_save.cfg.editor,
+                None
+                if self._get_preset_check_settings is None
+                else self._get_preset_check_settings(),
             ),
             project=ProjectBlock.from_session(session),
             timeline_recording=tl.recording,

@@ -757,4 +757,4 @@ def _fill_preset_lists(
 
     if on_progress is not None:
         on_progress("Filling preset lists…", None)
-    fill_new_project_preset_lists(project_dir)
+    fill_new_project_preset_lists(project_dir, on_progress=on_progress)

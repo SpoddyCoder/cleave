@@ -180,6 +180,15 @@ SETTINGS_UI_SECTION = SectionDef(
     commands_divider=False,
 )
 
+SETTINGS_PRESET_CHECKS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_PRESET_CHECKS_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESET_CHECKS_VET_LOAD_ERRORS),
+        SectionNode(commands=("settings.check_presets",)),
+    ),
+)
+
 SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
     context="global",

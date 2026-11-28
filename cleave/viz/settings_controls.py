@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from cleave.config import CleaveConfig, EditorPreviewQuality
+from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
     DEFAULT_HELP_WIDTH,
@@ -43,9 +44,13 @@ class SettingsControls:
         *,
         on_notification: Callable[[str], None] | None = None,
         on_notification_display_changed: Callable[[int], None] | None = None,
+        preset_check_settings: Callable[[], PresetCheckSettings] | None = None,
+        save_preset_check_settings: Callable[[PresetCheckSettings], None] | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
+        self._preset_check_settings = preset_check_settings
+        self._save_preset_check_settings = save_preset_check_settings
         self._on_notification = on_notification
         self._on_notification_display_changed = on_notification_display_changed
 
@@ -119,6 +124,15 @@ class SettingsControls:
         self.cfg.editor = replace(self.cfg.editor, show_tooltips=on)
         set_tooltips_enabled(on)
         persist_editor_settings(self.cfg)
+
+    def set_vet_load_errors(self, on: bool) -> None:
+        """Turn vet on pick for load errors on or off (user config, app-wide)."""
+        if self._preset_check_settings is None or self._save_preset_check_settings is None:
+            return
+        current = self._preset_check_settings()
+        if current.vet_load_errors == on:
+            return
+        self._save_preset_check_settings(replace(current, vet_load_errors=on))
 
     def set_crash_log(self, on: bool) -> None:
         """Save the crash log choice. It takes effect the next time the editor starts."""
