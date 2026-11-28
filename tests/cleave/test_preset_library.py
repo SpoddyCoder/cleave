@@ -10,6 +10,7 @@ import pytest
 
 from cleave import preset_library
 from cleave.preset_library import (
+    CheckVerdict,
     CurationEntry,
     FavouriteTag,
     PresetLibrary,
@@ -517,3 +518,127 @@ def test_rename_and_delete_tag_keep_the_favourites(tmp_path: Path) -> None:
     assert library.tags() == ("bright",)
     assert library.tags_of(a) == () and library.is_favourite(a)
     library.close()
+
+
+def test_open_upgrades_version_3_and_keeps_blacklist_as_manual(tmp_path: Path) -> None:
+    db = tmp_path / "cleave.db"
+    conn = sqlite3.connect(db)
+    conn.executescript(
+        """
+        CREATE TABLE files (path TEXT PRIMARY KEY, size INTEGER NOT NULL,
+            mtime_ns INTEGER NOT NULL, hash TEXT NOT NULL);
+        CREATE INDEX files_hash ON files(hash);
+        CREATE TABLE favourites (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
+        CREATE TABLE blacklist (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
+        CREATE TABLE roles (hash TEXT PRIMARY KEY, role TEXT NOT NULL
+            CHECK (role IN ('bed', 'pulse', 'lead', 'accent')), name TEXT NOT NULL);
+        CREATE TABLE index_state (root TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);
+        CREATE TABLE tags (name TEXT PRIMARY KEY COLLATE NOCASE);
+        CREATE TABLE favourite_tags (hash TEXT NOT NULL,
+            tag TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY (hash, tag));
+        PRAGMA user_version = 3;
+        """
+    )
+    bad = _write(tmp_path / "presets" / "bad.milk", "bad")
+    conn.execute(
+        "INSERT INTO blacklist (hash, name) VALUES (?, ?)", (preset_hash(bad), "bad.milk")
+    )
+    conn.commit()
+    conn.close()
+
+    library = PresetLibrary.open(db)
+    assert library.blacklist_reason(bad) == ("manual", "")
+    library.set_blacklisted(bad, False)
+    assert not library.is_check_exempt(bad)
+    library.close()
+
+
+def _checked_library(tmp_path: Path) -> tuple[PresetLibrary, Path, Path]:
+    root = tmp_path / "presets"
+    a = _write(root / "a.milk", "a")
+    b = _write(root / "b.milk", "b")
+    library = PresetLibrary.in_memory()
+    library.index(root)
+    return library, a, b
+
+
+def test_restoring_a_check_mark_exempts_and_a_manual_mark_clears_it(
+    tmp_path: Path,
+) -> None:
+    library, a, _ = _checked_library(tmp_path)
+    library.set_blacklisted(a, True, reason="load_error", detail="parse error")
+    assert library.blacklist_reason(a) == ("load_error", "parse error")
+
+    library.set_blacklisted(a, False)
+    assert library.is_check_exempt(a)
+    assert not library.is_blacklisted(a)
+
+    library.set_blacklisted(a, True)
+    assert library.blacklist_reason(a) == ("manual", "")
+    assert not library.is_check_exempt(a)
+    library.set_blacklisted(a, False)
+    assert not library.is_check_exempt(a)
+
+
+def test_verdicts_blacklist_failures_and_stale_keys_count_as_unchecked(
+    tmp_path: Path,
+) -> None:
+    library, a, b = _checked_library(tmp_path)
+    ha, hb = preset_hash(a), preset_hash(b)
+    added = library.apply_verdicts(
+        [
+            (CheckVerdict(ha, "load_error", "k1", False, "parse error"), "a.milk"),
+            (CheckVerdict(hb, "load_error", "k1", True), "b.milk"),
+        ]
+    )
+    assert [v.hash for v in added] == [ha]
+    assert library.blacklist_reason(a) == ("load_error", "parse error")
+    assert not library.is_blacklisted(b)
+    assert set(library.stored_verdicts("load_error", "k1")) == {ha, hb}
+    assert library.stored_verdicts("load_error", "k2") == {}
+
+    # A later pass for the same check lifts its mark without an exemption.
+    library.apply_verdicts([(CheckVerdict(ha, "load_error", "k2", True), "a.milk")])
+    assert not library.is_blacklisted(a)
+    assert not library.is_check_exempt(a)
+
+
+def test_verdicts_leave_exempt_and_manual_presets_alone(tmp_path: Path) -> None:
+    library, a, b = _checked_library(tmp_path)
+    library.set_blacklisted(a, True, reason="load_error")
+    library.set_blacklisted(a, False)
+    library.set_blacklisted(b, True)
+    added = library.apply_verdicts(
+        [
+            (CheckVerdict(preset_hash(a), "load_error", "k", False), "a.milk"),
+            (CheckVerdict(preset_hash(b), "load_error", "k", False), "b.milk"),
+        ]
+    )
+    assert added == []
+    assert not library.is_blacklisted(a)
+    assert library.blacklist_reason(b) == ("manual", "")
+
+
+def test_reason_collections_split_the_blacklist(tmp_path: Path) -> None:
+    library, a, b = _checked_library(tmp_path)
+    library.set_blacklisted(a, True, reason="load_error")
+    library.set_blacklisted(b, True)
+    assert library.blacklist_collections() == (
+        "all_blacklisted",
+        "blacklisted_manual",
+        "blacklisted_load_error",
+    )
+    assert library.collection_paths("blacklisted") == (a.resolve(), b.resolve())
+    assert library.collection_paths("all_blacklisted") == (a.resolve(), b.resolve())
+    assert library.collection_paths("blacklisted_manual") == (b.resolve(),)
+    assert library.collection_paths("blacklisted_load_error") == (a.resolve(),)
+    assert preset_library.collection_label("blacklisted_load_error", full=True) == (
+        "Blacklisted / Load errors"
+    )
+
+
+def test_marker_tooltip_names_a_check_reason() -> None:
+    assert marker_tooltip("[B]", blacklist=("load_error", "parse error")) == (
+        "Blacklisted: load error (parse error)"
+    )
+    assert marker_tooltip("[B]", blacklist=("manual", "")) == "Blacklisted"

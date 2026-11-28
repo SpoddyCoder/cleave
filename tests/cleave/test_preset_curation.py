@@ -178,7 +178,7 @@ def test_backup_round_trip_keeps_tags(tmp_path: Path) -> None:
 
     assert counts.summary() == "2 presets: 2 favourites, 0 roles, 0 blacklisted, 2 tags"
     payload = json.loads(path.read_text(encoding="utf-8"))
-    assert payload["version"] == 2
+    assert payload["version"] == 3
     assert payload["tags"] == ["a-tier", "unused"]
     curation = read_backup(path)
     assert curation.tags == ("a-tier", "unused")
@@ -226,3 +226,51 @@ def test_preset_tags_join_the_tag_list(tmp_path: Path) -> None:
     curation = read_backup(path)
     assert curation.tags == ("a-tier", "B-tier")
     assert curation.entries[0].tags == ("a-tier", "b-TIER")
+
+
+def test_format_3_keeps_reasons_and_exemptions(tmp_path: Path) -> None:
+    library, a, b, c = _library(tmp_path)
+    library.set_blacklisted(a, True, reason="load_error", detail="parse error")
+    library.set_blacklisted(b, True, reason="load_error")
+    library.set_blacklisted(b, False)
+    library.set_blacklisted(c, True)
+
+    path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
+    assert counts.summary() == (
+        "3 presets: 0 favourites, 0 roles, 1 blacklisted by you, 1 by checks"
+    )
+    restored = read_backup(path)
+    assert set(restored.entries) == set(library.curation_entries())
+
+    fresh = PresetLibrary.in_memory()
+    fresh.index(tmp_path / "presets")
+    restore_into(fresh, restored, replace=True, safety_dir=tmp_path / "s")
+    assert fresh.blacklist_reason(a) == ("load_error", "parse error")
+    assert fresh.is_check_exempt(b) and not fresh.is_blacklisted(b)
+    assert fresh.blacklist_reason(c) == ("manual", "")
+
+
+def test_format_2_restores_every_mark_as_manual(tmp_path: Path) -> None:
+    library, a, _, _ = _library(tmp_path)
+    path = tmp_path / "old.json"
+    path.write_text(
+        json.dumps(
+            {
+                "format": FORMAT,
+                "version": 2,
+                "presets": [
+                    {
+                        "hash": preset_hash(a),
+                        "name": "a.milk",
+                        "blacklisted": True,
+                        "blacklist_reason": "load_error",
+                        "check_exempt": True,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    restore_into(library, read_backup(path), replace=False, safety_dir=tmp_path / "s")
+    assert library.blacklist_reason(a) == ("manual", "")
+    assert not library.is_check_exempt(a)

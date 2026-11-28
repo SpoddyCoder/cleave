@@ -1,5 +1,8 @@
 """Back up and restore preset curation (favourites, tags, blacklist, roles) as JSON.
 
+Format 3 adds each blacklist mark's reason and detail and the presets checks
+skip; format 2 backups still restore, with every mark as the user's own.
+
 Curation is keyed by each preset's content hash, so a backup works on another
 machine, another OS, and before the matching presets are installed. The file
 index (machine paths) is not included; a fresh install rebuilds it.
@@ -16,10 +19,15 @@ from pathlib import Path
 
 from cleave import __version__
 from cleave.cue_roles import CUE_ROLES
-from cleave.preset_library import CurationEntry, PresetLibrary, clean_tag_name
+from cleave.preset_library import (
+    BLACKLIST_REASON_LABEL,
+    CurationEntry,
+    PresetLibrary,
+    clean_tag_name,
+)
 
 FORMAT = "cleave-preset-curation"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 BACKUP_SUFFIX = ".json"
 _FILENAME_PREFIX = "cleave-curation"
 _HASH_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -52,19 +60,32 @@ class CurationCounts:
     presets: int
     favourites: int
     roles: int
-    blacklisted: int
+    blacklisted_manual: int
+    blacklisted_by_checks: int = 0
     tags: int = 0
+
+    @property
+    def blacklisted(self) -> int:
+        return self.blacklisted_manual + self.blacklisted_by_checks
 
     def summary(self) -> str:
         """Such as ``312 presets: 40 favourites, 242 roles, 30 blacklisted, 4 tags``.
 
-        The tag count is left out when there are no tags.
+        With marks from checks the blacklist splits, as in ``30 blacklisted by
+        you, 12 by checks``. The tag count is left out when there are no tags.
         """
+        if self.blacklisted_by_checks:
+            blacklisted = (
+                f"{self.blacklisted_manual:,} blacklisted by you, "
+                f"{self.blacklisted_by_checks:,} by checks"
+            )
+        else:
+            blacklisted = f"{self.blacklisted_manual:,} blacklisted"
         text = (
             f"{_plural(self.presets, 'preset')}: "
             f"{_plural(self.favourites, 'favourite')}, "
             f"{_plural(self.roles, 'role')}, "
-            f"{self.blacklisted:,} blacklisted"
+            f"{blacklisted}"
         )
         if self.tags:
             text += f", {_plural(self.tags, 'tag')}"
@@ -81,7 +102,12 @@ def count_curation(curation: Curation) -> CurationCounts:
         presets=len(entries),
         favourites=sum(entry.favourite for entry in entries),
         roles=sum(entry.role is not None for entry in entries),
-        blacklisted=sum(entry.blacklisted for entry in entries),
+        blacklisted_manual=sum(
+            entry.blacklisted and entry.blacklist_reason == "manual" for entry in entries
+        ),
+        blacklisted_by_checks=sum(
+            entry.blacklisted and entry.blacklist_reason != "manual" for entry in entries
+        ),
         tags=len(curation.tags),
     )
 
@@ -119,6 +145,9 @@ def _entry_json(entry: CurationEntry) -> dict[str, object]:
         "blacklisted": entry.blacklisted,
         "role": entry.role,
         "tags": list(entry.tags),
+        "blacklist_reason": entry.blacklist_reason,
+        "blacklist_detail": entry.blacklist_detail,
+        "check_exempt": entry.check_exempt,
     }
 
 
@@ -171,7 +200,7 @@ def back_up_library(
     return write_backup(curation, dest, now=now), count_curation(curation)
 
 
-def _parse_entry(index: int, raw: object) -> CurationEntry:
+def _parse_entry(index: int, raw: object, version: int) -> CurationEntry:
     where = f"preset {index + 1}"
     if not isinstance(raw, dict):
         raise CurationBackupError(f"{where} is not an object")
@@ -191,6 +220,17 @@ def _parse_entry(index: int, raw: object) -> CurationEntry:
     tags = _parse_tags(raw.get("tags", []), where)
     if tags and not favourite:
         raise CurationBackupError(f"{where} has tags but is not a favourite")
+    reason, detail, exempt = "manual", "", False
+    if version >= 3:
+        reason = raw.get("blacklist_reason", "manual")
+        if reason not in BLACKLIST_REASON_LABEL:
+            raise CurationBackupError(f"{where} has an unknown blacklist reason {reason!r}")
+        detail = raw.get("blacklist_detail", "")
+        if not isinstance(detail, str):
+            raise CurationBackupError(f"{where} has a blacklist detail that is not text")
+        exempt = raw.get("check_exempt", False)
+        if not isinstance(exempt, bool):
+            raise CurationBackupError(f"{where} has a check_exempt value that is not true/false")
     return CurationEntry(
         hash=digest,
         name=name or digest,
@@ -198,6 +238,9 @@ def _parse_entry(index: int, raw: object) -> CurationEntry:
         blacklisted=blacklisted,
         role=role,
         tags=tags,
+        blacklist_reason=reason if blacklisted else "manual",
+        blacklist_detail=detail if blacklisted else "",
+        check_exempt=exempt,
     )
 
 
@@ -245,7 +288,7 @@ def read_backup(path: Path) -> Curation:
     }
     by_hash: dict[str, CurationEntry] = {}
     for index, raw in enumerate(presets):
-        entry = _parse_entry(index, raw)
+        entry = _parse_entry(index, raw, version)
         by_hash[entry.hash] = entry
         for name in entry.tags:
             tags.setdefault(name.casefold(), name)
