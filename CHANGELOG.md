@@ -46,6 +46,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The help column no longer indents the keys and descriptions under its Mouse and Keyboard headings, leaving more room for text in a narrow column.
 - projectM's messages (such as a missing texture) now show in preset curation mode too, as they do in normal editing.
 - A preset that fails to load now shows black on its layer, and the yellow message in the transport bar names it and gives the reason (for example *Failed to load x.milk: Could not compile per-frame code*), instead of the preset before it carrying on as if it were the new one. The message replaces *Skipped preset*, and a layer that fails on the same preset again within 10 seconds is not told twice.
 - Menus open when you click them, not when the pointer passes over them. A menu title lights up under the pointer to show it can be clicked. Once a menu is open, moving across the other titles opens each in turn, as in other Windows apps. A click on the empty part of the menu bar closes an open menu.

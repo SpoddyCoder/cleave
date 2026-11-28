@@ -72,12 +72,10 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
             if position:
                 # Half a line between sub-headings.
                 imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height() * 0.5))
-            key_x = start_x
             if subheading is not None:
                 _draw_wrapped(subheading, palette().subheading, wrap_x)
-                key_x += gap
             for key, description in entries:
-                _draw_key_value(key, description, key_x, key_w, gap, wrap_x)
+                _draw_key_value(key, description, start_x, key_w, gap, wrap_x)
 
 
 def _draw_heading(text: str, wrap_x: float) -> None:
