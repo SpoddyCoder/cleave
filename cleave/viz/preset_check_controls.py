@@ -44,12 +44,12 @@ from cleave.viz.modal import (
     FormSpec,
     FormValues,
     ModalHost,
+    ModalLabeledLine,
     ModalOption,
 )
 
 DIALOG_TITLE = "Check presets"
 PROGRESS_TITLE = "Check presets"
-STARTING_MESSAGE = "Starting the checker…"
 CANCELLING_MESSAGE = "Cancelling…"
 FAILED_TITLE = "Could not check presets"
 DONE_TITLE = "Presets checked"
@@ -98,9 +98,21 @@ def blacklist_live_failure(
     return True
 
 
-def time_left_text(seconds: float) -> str:
-    text = format_duration(seconds)
-    return f"{text[0].upper()}{text[1:]} left"
+STARTING_PRESET = "starting the checker…"
+
+
+def progress_lines(
+    done: int, total: int, name: str, time_left: str | None = None
+) -> tuple[ModalLabeledLine, ...]:
+    """Progress dialog lines. The dialog shortens each value to fit, and the
+    line count stays fixed, so a long preset name never resizes the panel."""
+    lines = [
+        ModalLabeledLine("Checked", f"{done:,} / {total:,}"),
+        ModalLabeledLine("Preset", name or STARTING_PRESET),
+    ]
+    if time_left is not None:
+        lines.append(ModalLabeledLine("Time left", time_left))
+    return tuple(lines)
 
 
 @dataclass(frozen=True)
@@ -312,8 +324,13 @@ class PresetCheckController:
         self._cancelling = False
         self._latest = None
         self._current_name = ""
+        rates = self._load_settings().rates
         self._modal.prompt_progress(
-            PROGRESS_TITLE, body=STARTING_MESSAGE, on_cancel=self._cancel
+            PROGRESS_TITLE,
+            labeled_lines=progress_lines(
+                0, work.total, "", format_duration(estimate_scan(work, rates).total)
+            ),
+            on_cancel=self._cancel,
         )
         run = CheckRun(work, self._keys, texture_paths=self._textures, command=self._command)
         self._worker = CheckWorker(run)
@@ -354,11 +371,12 @@ class PresetCheckController:
         fallback = max(rate_for(c, rates) for j in self._work.jobs for c in j.checks)
         left = remaining_seconds(progress.done, progress.total, progress.elapsed, fallback)
         fraction = progress.done / progress.total if progress.total else 0.0
-        body = f"{progress.done:,} / {progress.total:,}"
-        if self._current_name:
-            body += f"\n{self._current_name}"
-        body += f"\n{time_left_text(left)}"
-        self._modal.update_progress(fraction, body=body)
+        self._modal.update_progress(
+            fraction,
+            labeled_lines=progress_lines(
+                progress.done, progress.total, self._current_name, format_duration(left)
+            ),
+        )
 
     def abort(self) -> None:
         """Stop the child and drop what has not been written (the window is closing)."""

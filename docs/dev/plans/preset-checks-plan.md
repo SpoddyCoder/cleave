@@ -212,7 +212,8 @@ Phase 1 is implemented on `0.5.0`. Where it differs from the plan above:
 
 - **Estimates sit in the dialog's info line**, one line per check plus a total, not in each checkbox label: form labels are fixed while the dialog is open, and the info line updates as the scope and boxes change.
 - **Restore all** is on the reason folder's right-click menu in the preset browser and also on Delete, the way tag folders take F2 and Delete.
-- **Review in curation mode** enters curation mode (through the unsaved-changes prompt); it does not yet open the browser on the Blacklisted folder.
+- **Review in curation mode** enters curation mode (through the unsaved-changes prompt) and opens the preset browser on the Blacklisted folder; entering curation from the View menu does not.
+- **Progress** shows Checked, Preset, and Time left as labeled lines, which the dialog shortens to fit, so a long preset name never resizes it.
 - **Vet on pick** splits each populate into a plan (picks and the pool each came from) and an apply (copy into the project). Generate keeps its edit open with `EditHistory.begin` until vetting finishes, then commits, so it stays one undo step. Role pools now leave out blacklisted presets.
 - **A pass lifts a check's own mark.** When a re-check passes a preset that the same check blacklisted, the mark comes off without an exemption.
 - **Backups (format 3)** carry `blacklist_reason`, `blacklist_detail`, and `check_exempt`. Verdicts are not backed up; they depend on the machine's libprojectM build.

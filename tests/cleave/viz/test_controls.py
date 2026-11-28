@@ -5631,3 +5631,26 @@ def test_generate_waits_for_vetted_picks_and_undoes_as_one_step(
     assert controls.edit_history.can_undo
     controls.edit_history.undo()
     assert controls.session.timeline.lanes == prior
+
+
+def test_review_in_curation_opens_the_blacklisted_folder_but_plain_entry_does_not() -> None:
+    controls = make_controls(("layer_1",))
+    controls.editor_mode.request_enter_curation()
+    assert controls.session.settings.editor_mode == "preset_curation"
+    assert not controls.preset_browser.active
+
+    controls = make_controls(("layer_1",))
+    controls.editor_mode.request_enter_curation(then=controls._browse_curation_blacklist)
+    browser = controls.preset_browser.browser
+    assert browser is not None
+    assert browser.collection == "blacklisted" and browser.blacklist_folder
+
+
+def test_cancelled_curation_entry_drops_the_follow_up() -> None:
+    controls = make_controls(("layer_1",))
+    ran: list[bool] = []
+    controls._config_save.compute_config_dirty = lambda: True
+    controls.editor_mode.request_enter_curation(then=lambda: ran.append(True))
+    choose_modal_option(controls, "Cancel")
+    assert controls.session.settings.editor_mode != "preset_curation"
+    assert ran == []

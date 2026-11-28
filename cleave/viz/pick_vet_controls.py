@@ -19,7 +19,7 @@ from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.viz.modal import ModalHost
 from cleave.viz.preset_check_controls import (
     CANCELLING_MESSAGE,
-    STARTING_MESSAGE,
+    progress_lines,
     CheckFinished,
     CheckResultEvent,
     CheckWorker,
@@ -55,6 +55,7 @@ class PickVetController:
         self._names: dict[str, str] = {}
         self._cancelled = False
         self._round_total = 0
+        self._current_name = ""
 
     @property
     def busy(self) -> bool:
@@ -82,9 +83,12 @@ class PickVetController:
         self._verdicts = []
         self._names = {job.job.hash: Path(job.job.path).name for job in work.jobs}
         self._round_total = work.total
+        self._current_name = ""
         if first or not self._modal.active:
             self._modal.prompt_progress(
-                PROGRESS_TITLE, body=STARTING_MESSAGE, on_cancel=self._cancel
+                PROGRESS_TITLE,
+                labeled_lines=progress_lines(0, work.total, ""),
+                on_cancel=self._cancel,
             )
         run = CheckRun(work, self._keys, texture_paths=self._textures, command=self._command)
         self._worker = CheckWorker(run)
@@ -105,11 +109,13 @@ class PickVetController:
                 self._round_done(event)
                 return
             elif not self._cancelled:
-                fraction = event.done / event.total if event.total else 0.0
-                body = f"{event.done:,} / {event.total:,}"
                 if event.current is not None:
-                    body += f"\n{event.current.name}"
-                self._modal.update_progress(fraction, body=body)
+                    self._current_name = event.current.name
+                fraction = event.done / event.total if event.total else 0.0
+                self._modal.update_progress(
+                    fraction,
+                    labeled_lines=progress_lines(event.done, event.total, self._current_name),
+                )
 
     def _round_done(self, event: CheckFinished) -> None:
         session = self._session

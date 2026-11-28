@@ -426,7 +426,9 @@ class TuningControls:
             load_settings=self.preset_check_settings,
             save_settings=self.save_preset_check_settings,
             hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
-            on_review=lambda: self.editor_mode.request_enter_curation(),
+            on_review=lambda: self.editor_mode.request_enter_curation(
+                then=self._browse_curation_blacklist
+            ),
         )
         self.curation_backup = CurationBackupController(
             self.library,
@@ -725,6 +727,12 @@ class TuningControls:
                     LIVE_FAILURE_TEXT.format(name=path.name),
                 )
             )
+
+    def _browse_curation_blacklist(self) -> None:
+        """Open the curation layer's preset browser on the Blacklisted folder."""
+        slot = curation_focus_slot(self.session)
+        if slot is not None:
+            self.preset_browser.open(slot, collection="blacklisted")
 
     def _selected_layer_playlist(self) -> PresetPlaylist | None:
         slot = layer_slot_of(self.shell_focus.selected_id)

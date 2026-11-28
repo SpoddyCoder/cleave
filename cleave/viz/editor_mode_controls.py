@@ -152,6 +152,7 @@ class EditorModeController:
         self._on_mode_changed = on_mode_changed
         self._on_notification = on_notification
         self._enter_curation_after_save = False
+        self._after_enter_curation: Callable[[], None] | None = None
         self._config_save.add_on_commit_save(self._on_config_committed)
 
     def prompt_change_editor_mode(self) -> None:
@@ -164,8 +165,15 @@ class EditorModeController:
             editor_mode_switch_prompt(current), "Switch", on_confirm
         )
 
-    def request_enter_curation(self) -> None:
+    def request_enter_curation(self, then: Callable[[], None] | None = None) -> None:
+        """Enter preset curation, through the unsaved-changes prompt.
+
+        *then* runs once curation mode is on (at once when it already is), and
+        not at all when the user cancels.
+        """
+        self._after_enter_curation = then
         if is_preset_curation_mode(self.session.settings.editor_mode):
+            self._run_after_enter_curation()
             return
         if self._config_save.compute_config_dirty():
             self._modal.prompt_buttons(
@@ -198,9 +206,17 @@ class EditorModeController:
         self._config_save.clear_config_dirty()
         self._prepare_curation_runtime()
         self._notify_mode_changed()
+        self._run_after_enter_curation()
 
     def _cancel_enter_curation(self) -> None:
         self._enter_curation_after_save = False
+        self._after_enter_curation = None
+
+    def _run_after_enter_curation(self) -> None:
+        then = self._after_enter_curation
+        self._after_enter_curation = None
+        if then is not None:
+            then()
 
     def _on_config_committed(self) -> None:
         if not self._enter_curation_after_save:
@@ -214,6 +230,7 @@ class EditorModeController:
         self.session.settings.editor_mode = "preset_curation"
         self._prepare_curation_runtime()
         self._notify_mode_changed()
+        self._run_after_enter_curation()
 
     def _prepare_curation_runtime(self) -> None:
         """Session-only curation defaults: full-mix focus layer, no solo/auto-switch."""

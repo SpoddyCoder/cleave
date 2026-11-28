@@ -155,3 +155,12 @@ def test_live_failure_blacklists_only_with_the_setting_on(tmp_path: Path) -> Non
     assert library.blacklist_reason(path) == ("load_error", "parse error")
     library.set_blacklisted(path, False)
     assert not blacklist_live_failure(library, on, path, "parse error")
+
+
+def test_progress_keeps_a_fixed_line_count() -> None:
+    from cleave.viz.preset_check_controls import progress_lines
+
+    start = progress_lines(0, 10, "", "about 2 min")
+    later = progress_lines(3, 10, "x" * 300 + ".milk", "under a minute")
+    assert len(start) == len(later) == 3
+    assert [line.label for line in later] == ["Checked", "Preset", "Time left"]
