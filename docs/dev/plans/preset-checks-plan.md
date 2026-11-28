@@ -1,0 +1,215 @@
+# Preset checks plan
+
+Presets that are picked automatically (Populate list, Generate, a new project's first fill) are often broken: they fail to load, stay black, or wash out to white. Preset checks find those presets, blacklist them with a reason, tell the user, and let them review and restore the results in preset curation mode.
+
+Phases:
+
+- **Phase 1: framework, UI, CLI, and load errors.** The checker, the verdict cache, blacklist reasons, the scan dialog with time estimates, vet on pick, review in curation mode, the CLI, and the first check.
+- **Phase 1.1: parallel checks.** Several checker processes at once, if measurements show a real speed-up.
+- **Phase 2: too dark.** A rendering check on the framework.
+- **Phase 3: whiteout.** A second rendering check, sharing the render pass with phase 2.
+
+Related: [AGENTS.md](../../../AGENTS.md) (editor first), [projectm-api-coverage.md](../projectm-api-coverage.md), [windows-freeze.md](../windows-freeze.md).
+
+---
+
+## Decisions
+
+Settled with the user:
+
+- **Scans blacklist, then tell.** Every finding is blacklisted at once with its reason, then a summary says what was blacklisted and why. There is no approve-first list.
+- **Restore sticks.** Restoring a preset that a check blacklisted exempts it from every automatic check. The user can still blacklist it by hand.
+- **Vet on pick is opt-in, one setting per check.** Three settings, all off by default, kept in the user config (app-wide, not per project).
+- **Review lives in preset curation mode only.** Normal editing keeps one flat Blacklisted collection.
+- **Test audio is real music.** A 30 s clip from the middle of the user's own track *Sights and Sounds* (142.7-172.7 s of the full mix, steady at about -11 to -12 dB RMS), saved as [assets/preset-check-audio.flac](../../../assets/preset-check-audio.flac) (stereo, 44.1 kHz, 3.7 MB, 50 ms fades at each end). It is the user's own music, so it can ship. Verdicts do not depend on the open project.
+- **Every scan shows an estimate** for each check and for the total, based on how many presets still need checking.
+
+Settled in this plan:
+
+- **Name.** The feature is called **Check presets**. *Settings > Rescan presets* already means rebuilding the file index, so "scan" would clash.
+- **The checker runs in a child process.** Some presets hang or crash libprojectM. Running in the editor's own process would take the editor down with them. The child is `cleave check-presets --worker` (the frozen exe, with no console window). It opens its own hidden GL window, the way offline render does (`pygame.OPENGL | pygame.HIDDEN` in `cleave/viz/render.py`), and sends one JSON line per preset on stdout. The editor reads verdicts on a thread and writes them on the main thread. If the child crashes, the preset it was on fails as a load error ("crashed projectM") and a new child picks up from the next preset. A preset that has not finished after 15 s fails as "timed out" and the child is killed.
+- **Old curation backups still restore.** Backups are user files, so format 2 backups keep reading, with every blacklist mark as "blacklisted by you". New backups are format 3.
+
+---
+
+## Data model (phase 1)
+
+`cleave/preset_library.py`, schema version 4, through `_UPGRADES[3]`:
+
+```sql
+ALTER TABLE blacklist ADD COLUMN reason TEXT NOT NULL DEFAULT 'manual';
+ALTER TABLE blacklist ADD COLUMN detail TEXT NOT NULL DEFAULT '';
+CREATE TABLE check_exempt (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE check_verdicts (
+    hash TEXT NOT NULL,
+    check_id TEXT NOT NULL,       -- 'load_error' | 'too_dark' | 'whiteout'
+    cache_key TEXT NOT NULL,      -- check version + libprojectM version + thresholds
+    passed INTEGER NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY (hash, check_id)
+);
+```
+
+- `BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout"]`. `set_blacklisted(path, on, reason="manual", detail="")`; `blacklist_reason(path)`.
+- Unblacklisting a preset whose reason is not `manual` also adds it to `check_exempt`. Blacklisting by hand removes the exemption; the user has now judged it again.
+- A verdict counts only while its `cache_key` matches the current one. A new libprojectM build or a threshold change re-checks presets without deleting anything. Each check has a `CHECK_VERSION` constant to bump when its algorithm changes.
+- Collections: `"blacklisted"` stays the flat collection for normal editing. Curation mode adds `"blacklisted_manual"`, `"blacklisted_load_error"`, `"blacklisted_too_dark"`, and `"blacklisted_whiteout"` (labels: *Blacklisted by you*, *Load errors*, *Too dark*, *Whiteout*). Phase 1 adds the first two; each later phase adds its own.
+- `CurationEntry` gains `blacklist_reason` and `check_exempt`; `preset_curation.py` writes format 3 and reads 2 and 3. `CurationCounts.summary` splits blacklist marks into "by you" and "by checks".
+
+---
+
+## Checker framework (phase 1)
+
+New pygame-free package `cleave/preset_checks/`:
+
+- `checks.py`: `CheckId`, labels, `CHECK_VERSION`s, thresholds, `cache_key()`, and the `Verdict(hash, check_id, passed, detail)` dataclass.
+- `estimate.py`: per-preset cost model (below).
+- `audio.py`: loads the test clip once (`soundfile`) and gives the PCM for each frame at the check fps.
+- `runner.py`: one projectM instance at 320x180 on a hidden window. For each preset: load, then step frames with `set_frame_time` at a fixed 30 fps, feeding the matching audio. Hidden windows don't wait for vsync, so this runs faster than real time. Each frame goes to the requested checks' analysers. A downsampled readback is enough; analysers get a small luma array.
+  - **Frame rate stays at 30 fps.** Feedback and washout build up per frame, not per second, so a lower frame rate would change how presets behave and give wrong verdicts. Speed comes from stopping early, not from skipping frames.
+  - **Stopping early.** Each analyser reports *pass*, *fail*, or *undecided* after every sample, and gives a verdict once the result can no longer change. The run stops when every requested check has decided, or at the longest window any of them needs. Load errors alone stop after a few frames. Most presets are healthy and pass the render checks early, so a typical preset costs far less than the full window.
+  - The 30 s clip is longer than any default window. The extra length leaves room for calibration runs and longer windows later.
+- `worker.py`: the `--worker` loop. It takes preset paths and settings on stdin as JSON, sends `{"hash", "verdicts": [...], "elapsed"}` per preset, and sends heartbeats so the editor can tell a hang from a slow preset.
+- `scan.py`: the parent side, used by both the editor and the CLI. It spawns and restarts the child, applies the timeout, and returns verdicts through a callback. It decides which presets need work: indexed presets in scope, minus manual blacklist marks, `check_exempt`, and presets with a current verdict for every requested check.
+
+The editor side is `cleave/viz/preset_check_controls.py`, modelled on `PresetRescanController` (worker thread, modal progress, Cancel, `tick()` on the main thread). Applying a verdict writes `check_verdicts` and, on a failure, `set_blacklisted(..., reason=check_id, detail=...)`. Cancel keeps everything checked so far, so the next scan carries on where it stopped.
+
+### Time estimates
+
+`estimate.py` gives seconds per preset for each check, from defaults measured on a reference machine in phase 1. After every scan the measured rate is written to the user config (`preset_checks.rates`), so later estimates match this machine. The estimate is `unchecked presets x average cost`. Because of early stopping, the cost is the measured average per preset, not the full window. Render checks share one run, so dark plus whiteout costs about one whiteout run, not two. Child restarts add a fixed allowance. With parallel checks (phase 1.1), the estimate divides by the measured speed-up for the number of checkers, not by the number of checkers itself.
+
+- In the dialog, each checkbox shows its own estimate (for example *Load errors, about 6 min*), and a total under them updates as boxes change. "Unchecked" counts are per check, so a check that is mostly cached shows a short time.
+- During the scan, the progress dialog shows `done / total`, the preset name, and *About N min left* from the live rate.
+
+---
+
+## UI (phase 1)
+
+### Check presets dialog
+
+**Settings > Check presets...** (`settings.check_presets` in `cleave/viz/commands.py`, next to Rescan presets). Disabled while a rescan or check is running.
+
+- **Scope:** *All presets* or *This layer's folder* (the focused layer's browse folder or collection).
+- **Checks:** a checkbox per check with its estimate. Phase 1 shows only *Load errors*; phases 2 and 3 add theirs.
+- **Re-check presets checked before:** off by default. On ignores cached verdicts, but not exemptions.
+- Buttons: **Check** and **Cancel**. Esc cancels.
+
+### Telling the user
+
+- **After a scan:** a modal. *Checked 9,812 presets in 41 min. Blacklisted 213: 120 load errors, 70 too dark, 23 whiteout.* With buttons **Review in curation mode** (goes through the usual unsaved-changes prompt) and **Close**. When nothing was found: *Checked N presets. No problems found.*
+- **After vet on pick:** a panel notification on the layer. *Replaced 3 presets that failed checks (2 load errors, 1 too dark). Review them in preset curation mode.*
+- **Live load failure:** with the load-error setting on, a preset that fails to load during playback is blacklisted as a load error, with the same kind of notification. This catches presets a scan never reached.
+
+### Vet on pick
+
+Three settings, stored in a new `preset_checks:` section of the user config (`cleave/user_config.py`, schema beside `config_schema/editor.py`): `vet_load_errors`, `vet_too_dark`, `vet_whiteout`, all `false`. They sit with the other editor preferences under Settings, on a *Preset checks* page or group. Each setting's help line gives the rough cost per picked preset.
+
+Where picks happen:
+
+- `populate_from_directory` and `populate_from_cue_marker_roles` (`cleave/viz/preset_list_populate.py`), used by Populate list and Generate.
+- `fill_new_project_preset_lists` (`cleave/preset_list_fill.py`), on the loading screen after a stem split.
+
+Vetting runs after a pick and before the presets are copied into the project. Picked presets without a current verdict go to one checker run. Failures are blacklisted and swapped for fresh picks from the same pool, excluding failures. This repeats up to five rounds or until the pool runs out, then keeps the shorter list and says so. Presets with a cached pass are not run again. The run shows progress in the window: a modal for Populate and Generate, and the loading screen for a new project. Cancel keeps the picks as they are. For Generate, all of this stays inside the Generate edit, so undo and rollback still cover it.
+
+### Review in preset curation mode
+
+- In curation mode, the top-level Blacklisted entry becomes a folder like Favourites. It holds **All blacklisted**, **Blacklisted by you**, and one folder per check, each showing its count. Outside curation mode it stays one flat collection.
+- A preset blacklisted by a check shows its reason and detail in the marker tooltip (for example *Blacklisted: load error (shader failed to compile)*).
+- To restore a preset, the user stops blacklisting it the usual way (hotkey **b** or the context menu). That restores it at once and exempts it from checks. The notification says so: *Removed from blacklist. Checks will skip this preset.*
+- A right-click on a reason folder offers **Restore all in this folder...**, behind a confirm with the count.
+
+---
+
+## CLI (phase 1)
+
+```
+cleave check-presets [--load-errors] [--too-dark] [--whiteout] [--folder PATH]
+                     [--recheck] [--estimate] [--dry-run]
+```
+
+- With no check flags, it runs every check that exists. `--estimate` prints the counts and estimate, then exits. `--dry-run` reports what it would blacklist without writing anything.
+- Like `backup` and `restore`, it needs the editor closed, since the editor reads curation when it starts. It writes the library itself and prints progress and a summary to stderr.
+- `--worker` is internal: the editor's child process. It is hidden from `--help`.
+- It needs a display for the hidden GL window, so it is not a headless CI command. CI covers the analysers and the scan logic with synthetic frames, not the GL path.
+
+---
+
+## Phase 1: load errors
+
+What libprojectM reports, and what counts:
+
+| Signal | Source | Verdict |
+| --- | --- | --- |
+| Switch failed (parse error, unreadable file) | switch-failed callback (already wired in `cleave/projectm.py`) | **Fail.** The preset does not display. |
+| Child crashed or hung | `scan.py` | **Fail**, detail "crashed projectM" or "timed out". |
+| Shader failed to compile or translate | Error-level log line during load or the first frames | **Recorded, not failed** until the survey below says otherwise. projectM falls back to a default shader, so the preset displays, though not as written. |
+| Missing texture, other warnings | Warning-level log lines | **Pass.** projectM uses a fallback. |
+
+The runner drains the instance's log queue after each load and after the first frames, and tags lines to the preset being checked. Log lines are kept in `detail` even on a pass, so curation tooltips can show them later.
+
+**Survey first.** Before fixing the shader-error rule, run the checker over a whole large library (Cream of the Crop or similar) with `--dry-run`. Count each kind of error line, and look at about 30 presets with shader errors in curation mode. If most look broken, shader errors fail too, under the same *Load errors* folder with their own detail. If not, they stay recorded only. Write the result into this plan.
+
+Also in phase 1: measure the default per-preset costs for `estimate.py` on the dev machine and on Windows. Measure load only, plus the render loop's cost per second of preset time, so phases 2 and 3 can turn window lengths and early-stop rates into averages.
+
+Packaging: add `assets/preset-check-audio.flac` to the datas in `packaging/cleave.spec`.
+
+### Phase 1 tests (`tests/cleave/`)
+
+- Library: schema upgrade from 3 to 4 keeps existing blacklist marks as `manual`; restoring a checked mark exempts it; a manual mark clears the exemption; a stale `cache_key` counts as unchecked; the reason collections.
+- Curation backup: format 3 round trip; format 2 restores with `manual` reasons.
+- Scan: picking what needs work (scope, cache, exemptions, manual marks); a crash and a timeout become load errors and the scan continues; cancel keeps finished verdicts.
+- Estimate: counts per check, shared render cost, learned rates.
+- Vet on pick: failures replaced from the pool, exhausted pools, cached passes not re-run, and each setting gates its own check.
+- Worker protocol: JSON lines round trip.
+
+### Phase 1 docs
+
+Changelog *Added* bullets: Check presets, vet on pick settings, reasons in curation mode, `cleave check-presets`. In [README.md](../../../README.md) and the [user guide](../../user-guide/README.md): a new *Checking presets for problems* section (dialog, estimates, what happens after, vet on pick, review and restore), and updates to the preset curation mode section, the Blacklisted collection text, and the CLI table. Update help content in `cleave/viz/help_content.py`. New screenshots for the dialog and the curation folders.
+
+---
+
+## Phase 1.1: parallel checks
+
+Checking presets is mostly CPU work: parsing the file, translating and compiling shaders, and running the per-frame expressions. The GPU does little at 320x180, so several checkers at once may help on a multi-core machine.
+
+- **Measure first.** Time a fixed set of about 500 presets with 1, 2, 3, and 4 checker processes, on the dev machine and on Windows (frozen build), for load errors only and for a render check. Ship parallel checks only if 2 or more checkers give at least about 1.5x. Record the results here.
+- **How it works.** `scan.py` runs N child processes. Each has its own hidden window and GL context, and each takes the next preset from a shared queue. A crash or timeout restarts only that child. Verdicts are written on the editor's main thread as they arrive, so results and progress look the same as with one checker.
+- **How many.** The default comes from the measurements: about half the CPU cores, capped at the best measured count (likely 2-3). Each child holds its own projectM and textures, so the cap also bounds memory. There is no editor setting unless the measurements vary widely between machines. The CLI gets `--jobs N` for tuning and benchmarking.
+- **Vet on pick** uses at most 2 checkers. Its batches are small, and starting a child costs about as much as checking a few presets.
+- **Estimates** use the measured speed-up for the chosen count (see Time estimates).
+- **Tests:** the queue gives each preset to one child exactly once, a crash in one child leaves the others running, cancel stops all children, and verdicts from several children land with nothing lost.
+
+---
+
+## Phase 2: too dark
+
+- **Measurement.** Per sampled frame: the share of pixels with luma below 0.08 (Rec. 709 luma, 0-1). A frame is dark when that share is at least the threshold (default **95%**).
+- **Verdict.** Skip the first 3 s, which covers fade-in and feedback warm-up. Sample at 10 fps from 3 s to 10 s (70 samples). The preset fails when at least 90% of sampled frames are dark. Requiring most frames, not one, keeps presets that pulse dark between beats, and the music keeps silence from causing false results.
+- **Stopping early.** Once more than 10% of the window's samples (8 frames) are not dark, the preset can no longer fail, so it passes and the check stops. A healthy preset passes at about 4 s of preset time. Only dark or nearly dark presets run the whole 10 s.
+- **Detail.** Median dark share and peak brightness (*98% black, brightest 4%*), shown in the tooltip.
+- **Setting.** The threshold is adjustable in the scan dialog (an advanced row, 80-99%) and goes into `cache_key`, so changing it re-checks presets. Vet on pick uses the last threshold the dialog used.
+- **Calibrate.** Run over the whole library with `--dry-run` at 90, 95, and 98%. Look at a sample near each cut in curation mode (thin waveforms on black are the presets most at risk, since they can be useful on top of other layers), then set the default.
+- Add the *Too dark* checkbox, setting, collection, CLI flag, tests (analyser on synthetic frames: steady black, fade-in, beat-pulsed, thin bright line), and docs.
+
+---
+
+## Phase 3: whiteout
+
+- **Measurement.** Per sampled frame: the share of pixels with luma above 0.92. A frame is washed out when that share is at least 95%.
+- **Verdict.** "Washes out after a short time" means judging late frames, not early ones. The default window is 15 s. Skip the first 5 s, then sample at 10 fps from 5 s to 15 s. The preset fails when it stays washed out for 5 s in a row inside the window, and stops there. A preset that flashes white on beats but recovers passes at 15 s.
+- **Cost.** A preset that never washes out can't be passed before the window ends, so whiteout is the check that sets scan time. Every healthy preset runs the full 15 s of preset time. That is why the window length comes from calibration, not a guess.
+- **Detail.** When it first stayed washed out and the median bright share (*white from 7 s, 99%*).
+- Shares the render run with phase 2. The dark verdict is usually settled by about 4 s, and the run carries on to 15 s only for whiteout, so dark plus whiteout costs the same as whiteout alone.
+- **Calibrate the length first.** Run 30 s (the whole clip) on a random sample of about 500 presets and record when each one starts its first 5 s washed-out stretch. Set the window end to the shortest length that catches about 95% of those washouts, rounded up to a whole second. If that is near 15 s, keep 15 s. If washouts often start later, take the longer window and say what it costs in the estimates. Write the timings and the chosen length into this plan.
+- **Calibrate the threshold.** Same as phase 2. Also record how many presets wash out to a flat non-white colour, to decide whether to widen this into a "flat image" check (low variation in pixel values, any colour) later. Not in scope now.
+- Add the *Whiteout* checkbox, setting, collection, CLI flag, tests (washes out at 7 s and stops early, white flashes that recover, bright but detailed, washes out after the window ends), and docs.
+
+---
+
+## Open items
+
+- The shader-error rule waits on the phase 1 survey.
+- Default thresholds for phases 2 and 3 wait on their calibration runs.
+- The whiteout window length (15 s for now) waits on the phase 3 timing run.
+- Whether parallel checks ship, and the default count, wait on the phase 1.1 measurements.
+- Per-preset costs for the estimates wait on phase 1 measurements, including the frozen build on Windows.
