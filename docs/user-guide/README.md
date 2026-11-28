@@ -420,13 +420,13 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 Some presets in big packs are simply broken: they fail to load, or crash or hang projectM. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them.
 
-Choose **Settings > Preset Management > Check presets**. The dialog asks what to check:
+Choose **Settings > Preset Management > Check presets**. The dialog asks which presets to check, under **Scope**, and what to check them for, under **Checks**:
 
 | Option | What it does |
 | --- | --- |
-| Scope | **All presets**, or **This layer's folder** (the folder or collection the selected layer is browsing). |
-| Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. |
+| Presets | **All presets** checks your whole library. **This layer's folder** checks only the folder or collection the selected layer is browsing, which is handy for one pack. With no layer selected, it checks all presets. |
 | Re-check presets checked before | Checks presets again even when they already have a result, for example after updating Cleave. Off by default. |
+| Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. |
 
 Under the title the dialog says how many presets each check still needs to look at and about how long it will take. Presets checked before are skipped, so a second check is usually quick, and the estimate learns your computer's speed after each check. Choose **Check** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. A progress dialog shows how far it has got, the preset it is on, and the time left. **Cancel** keeps everything checked so far; the next check carries on from there.
 

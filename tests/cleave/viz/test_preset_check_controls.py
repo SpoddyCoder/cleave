@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from cleave.choice import ChoiceKind
 from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.preset_checks.scan import CheckRunResult
 from cleave.preset_library import PresetLibrary
@@ -15,6 +16,8 @@ from cleave.preset_playlist import playlist_at_dir
 from cleave.viz import preset_check_controls
 from cleave.viz.modal import ModalHost, ModalKind
 from cleave.viz.preset_check_controls import (
+    SCOPE_ALL,
+    SCOPE_LAYER,
     DONE_TITLE,
     PROGRESS_TITLE,
     REVIEW_LABEL,
@@ -131,6 +134,38 @@ def test_layer_scope_checks_only_the_layer_folder(tmp_path: Path) -> None:
     assert "Total: 2 presets" in (harness.modal.view_state().form_info or "")
     harness.modal.press_form_step(0, 1)
     assert "Total: 1 presets" in (harness.modal.view_state().form_info or "")
+
+
+def test_scope_is_one_segmented_row_with_recheck_under_it(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    _write(root / "b" / "two.milk", "two")
+    library = PresetLibrary.in_memory()
+    library.index(root)
+    harness = _Harness(library, playlist_at_dir(root / "b", catalog=library))
+
+    harness.controller.prompt()
+    rows = harness.modal.view_state().form_rows
+    assert [(row.label, row.heading) for row in rows[:2]] == [
+        ("Presets", "Scope"),
+        ("Re-check presets checked before", None),
+    ]
+    assert rows[0].options == (SCOPE_ALL, SCOPE_LAYER)
+    assert rows[0].kind is ChoiceKind.SEGMENT
+    assert not rows[0].vertical and not rows[0].locked
+    assert rows[2].heading == "Checks"
+
+
+def test_scope_is_locked_to_all_presets_without_a_layer(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    _write(root / "a.milk", "a")
+    library = PresetLibrary.in_memory()
+    library.index(root)
+    harness = _Harness(library, None)
+
+    harness.controller.prompt()
+    row = harness.modal.view_state().form_rows[0]
+    assert row.locked
+    assert row.options == (SCOPE_ALL,)
 
 
 def test_summary_text() -> None:

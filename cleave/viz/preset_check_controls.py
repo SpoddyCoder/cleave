@@ -57,6 +57,8 @@ REVIEW_LABEL = "Review in curation mode"
 NOTHING_TO_CHECK = "Every preset here was checked before"
 _ABORT_JOIN_SEC = 1.0
 
+SCOPE_SECTION = "Scope"
+CHECKS_SECTION = "Checks"
 SCOPE_ALL = "All presets"
 SCOPE_LAYER = "This layer's folder"
 _OFF_ON = ("Off", "On")
@@ -215,12 +217,13 @@ class PresetCheckController:
 
     def _work_for(self, values: FormValues) -> ScanWork:
         checks = tuple(check for check in CHECK_IDS if values.get(check))
-        key = (values["scope"], values["recheck"])
+        scope = values["scope"]
+        key = (scope, values["recheck"])
         full = self._work_cache.get(key)
         if full is None:
             full = select_work(
                 self._library,
-                self._scope_paths(values["scope"]),
+                self._scope_paths(scope),
                 CHECK_IDS,
                 self._keys,
                 recheck=bool(values["recheck"]),
@@ -263,11 +266,33 @@ class PresetCheckController:
         fields = [
             FormField(
                 "scope",
-                "Scope",
+                "Presets",
                 scope_options,
                 value=draft["scope"],
-                vertical=True,
-                help=("Check every preset, or only the selected layer's folder or collection.",),
+                section=SCOPE_SECTION,
+                locked=not has_layer,
+                help=(
+                    "Which presets to check: every preset in your library, or "
+                    "only the folder or collection the selected layer is browsing.",
+                    "With no layer selected, it checks all presets.",
+                ),
+                option_help=(
+                    "every preset in your library",
+                    "the selected layer's folder or collection",
+                )
+                if has_layer
+                else (),
+            ),
+            FormField(
+                "recheck",
+                "Re-check presets checked before",
+                _OFF_ON,
+                value=draft["recheck"],
+                section=SCOPE_SECTION,
+                help=(
+                    "Check presets again even when they have a result. "
+                    "Presets you restored from the blacklist are still skipped.",
+                ),
             ),
             *(
                 FormField(
@@ -275,21 +300,10 @@ class PresetCheckController:
                     CHECK_LABEL[check],
                     _OFF_ON,
                     value=draft[check],
-                    section="Checks",
+                    section=CHECKS_SECTION,
                     help=_CHECK_HELP[check],
                 )
                 for check in CHECK_IDS
-            ),
-            FormField(
-                "recheck",
-                "Re-check presets checked before",
-                _OFF_ON,
-                value=draft["recheck"],
-                section="Checks",
-                help=(
-                    "Check presets again even when they have a result. "
-                    "Presets you restored from the blacklist are still skipped.",
-                ),
             ),
         ]
         self._modal.prompt_form(
