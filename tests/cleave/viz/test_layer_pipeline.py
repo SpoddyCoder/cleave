@@ -670,7 +670,7 @@ def test_render_frame_draws_every_layer_then_runs_post_passes_in_one_batch() -> 
     ]
 
 
-def test_render_frame_toasts_a_failed_load_last_and_in_curation_too() -> None:
+def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
     from cleave.projectm import PresetLoadFailure
 
     layer = _stem_layer("layer_1")
@@ -698,8 +698,9 @@ def test_render_frame_toasts_a_failed_load_last_and_in_curation_too() -> None:
             effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
-    # Curation keeps projectM's log lines quiet but still says why the layer is black.
-    assert toasts == ["Layer 1: Failed to load bad.milk: Could not compile"]
+    # Curation shows projectM's toasts too; the failure is the one left showing.
+    assert toasts[-1] == "Layer 1: Failed to load bad.milk: Could not compile"
+    assert any(toast.startswith("Layer 1: projectM: ") for toast in toasts)
 
     session.settings.editor_mode = "visualizer"
     toasts.clear()

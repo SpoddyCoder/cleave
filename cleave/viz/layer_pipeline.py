@@ -37,7 +37,6 @@ from cleave.viz.layer_preview_resolution import (
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
     layer_compositing_active,
-    projectm_notifications_active,
     render_sections_active,
 )
 from cleave.viz.post_fx import (
@@ -494,20 +493,14 @@ class LayerFramePipeline:
         on_panel_notification: Callable[[str], None] | None = None,
         on_preset_load_failure: Callable[[str, str, str], None] | None = None,
     ) -> None:
-        notify = (
-            on_panel_notification
-            if projectm_notifications_active(session.settings.editor_mode)
-            else None
-        )
         drain_projectm_log_notifications(
             layers,
             layer_z_order=session.layer_z_order,
-            on_notification=notify,
+            on_notification=on_panel_notification,
             log_notify_tracker=session.projectm_log_notify_tracker,
         )
         # After the log lines, so a failed load's own message is the one left
-        # showing, and in preset curation too, where stepping onto a broken
-        # preset should say why it is black.
+        # showing.
         drain_stem_layers_preset_failures(
             layers,
             layer_z_order=session.layer_z_order,

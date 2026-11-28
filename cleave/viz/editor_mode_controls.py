@@ -51,14 +51,6 @@ def preset_switching_active(editor_mode: str) -> bool:
     return not is_preset_curation_mode(editor_mode)
 
 
-def projectm_notifications_active(editor_mode: str) -> bool:
-    """False in preset curation: projectM log toasts must not interrupt browsing.
-
-    A preset that fails to load is still toasted, since its layer shows black.
-    """
-    return not is_preset_curation_mode(editor_mode)
-
-
 def curation_focus_slot(session: TuningSession) -> str | None:
     """Layer under curation (first in z-order), or None when not curating."""
     if not is_preset_curation_mode(session.settings.editor_mode) or not session.layer_z_order:
