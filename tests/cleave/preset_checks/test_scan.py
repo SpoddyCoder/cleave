@@ -1,0 +1,111 @@
+"""Tests for picking presets to check and running the checker child."""
+
+from __future__ import annotations
+
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+from cleave.preset_checks.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
+from cleave.preset_checks.scan import (
+    CheckRun,
+    CheckRunError,
+    apply_to_library,
+    select_work,
+)
+from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
+
+FAKE = [sys.executable, str(Path(__file__).with_name("fake_worker.py"))]
+KEYS = {"load_error": "k1"}
+
+
+def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, list[Path]]:
+    root = tmp_path / "presets"
+    root.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name in names:
+        path = root / name
+        path.write_text(name, encoding="utf-8")
+        paths.append(path.resolve())
+    library = PresetLibrary.in_memory()
+    library.index(root)
+    return library, paths
+
+
+def test_select_work_skips_manual_exempt_cached_and_duplicates(tmp_path: Path) -> None:
+    library, (a, b, c, d, e) = _library(tmp_path, "a.milk", "b.milk", "c.milk", "d.milk", "e.milk")
+    library.set_blacklisted(a, True)
+    library.set_blacklisted(b, True, reason="load_error")
+    library.set_blacklisted(b, False)
+    library.apply_verdicts([(CheckVerdict(preset_hash(c), "load_error", "k1", True), "c.milk")])
+    dup = tmp_path / "presets" / "sub" / "e-copy.milk"
+    dup.parent.mkdir()
+    dup.write_text("e.milk", encoding="utf-8")
+
+    work = select_work(library, (a, b, c, d, e, dup.resolve()), ("load_error",), KEYS)
+    assert [job.job.path for job in work.jobs] == [str(d), str(e)]
+    assert work.pending == {"load_error": 2}
+
+    stale = select_work(library, (c,), ("load_error",), {"load_error": "k2"})
+    assert stale.total == 1
+    rechecked = select_work(library, (a, b, c), ("load_error",), KEYS, recheck=True)
+    assert [job.job.path for job in rechecked.jobs] == [str(c)]
+
+
+def _run(library: PresetLibrary, paths: list[Path], **kwargs):
+    work = select_work(library, paths, ("load_error",), KEYS)
+    run = CheckRun(work, KEYS, command=FAKE, **kwargs)
+    got: list[tuple[str, CheckVerdict]] = []
+
+    def on_result(job, verdicts) -> None:
+        got.extend((Path(job.path).name, v) for v in verdicts)
+        apply_to_library(library, [(job, verdicts)])
+
+    return run, run.run(on_result), got
+
+
+def test_a_crash_and_a_hang_fail_and_the_scan_carries_on(tmp_path: Path) -> None:
+    library, paths = _library(
+        tmp_path, "a.milk", "bad.milk", "crash.milk", "hang.milk", "z.milk"
+    )
+    _, result, got = _run(library, paths, timeout_sec=0.5)
+
+    by_name = {name: v for name, v in got}
+    assert set(by_name) == {"a.milk", "bad.milk", "crash.milk", "hang.milk", "z.milk"}
+    assert by_name["a.milk"].passed and by_name["z.milk"].passed
+    assert by_name["crash.milk"].detail == DETAIL_CRASHED
+    assert by_name["hang.milk"].detail == DETAIL_TIMED_OUT
+    assert result.checked == 5
+    assert result.failed == {"load_error": 3}
+    assert result.restarts == 2
+    assert library.blacklist_reason(paths[2]) == ("load_error", DETAIL_CRASHED)
+    assert not library.is_blacklisted(paths[0])
+
+
+def test_cancel_keeps_finished_verdicts(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, *(f"slow{i}.milk" for i in range(8)))
+    work = select_work(library, paths, ("load_error",), KEYS)
+    run = CheckRun(work, KEYS, command=FAKE)
+    done: list[str] = []
+
+    def on_result(job, verdicts) -> None:
+        apply_to_library(library, [(job, verdicts)])
+        done.append(job.hash)
+        if len(done) == 2:
+            threading.Timer(0.05, run.cancel.set).start()
+
+    result = run.run(on_result)
+    assert result.cancelled
+    assert 2 <= result.checked < 8
+    left = select_work(library, paths, ("load_error",), KEYS)
+    assert left.total == 8 - result.checked
+
+
+def test_a_checker_that_cannot_start_raises(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, "a.milk")
+    work = select_work(library, paths, ("load_error",), KEYS)
+    run = CheckRun(work, KEYS, command=[sys.executable, "-c", "pass"])
+    with pytest.raises(CheckRunError):
+        run.run(lambda job, verdicts: None)

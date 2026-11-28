@@ -41,7 +41,7 @@ _PLAY_TARGET_HELP = (
     "Omit to browse for one in the editor window"
 )
 _PROJECT_DIR_HELP = "Cleave project directory (path or slug)"
-COMMANDS = ("separate", "play", "render", "backup", "restore")
+COMMANDS = ("separate", "play", "render", "backup", "restore", "check-presets")
 _PAUSE_PROMPT = "Press Enter to close…"
 _MB_ICONERROR = 0x00000010
 _parent_console_attached = False
@@ -459,6 +459,141 @@ def _restore_presets(args: argparse.Namespace) -> None:
         print(f"Previous curation saved to {safety}")
 
 
+def _check_preset_paths(args: argparse.Namespace, library) -> tuple[Path, ...]:
+    from cleave.paths import default_preset_root
+    from cleave.user_config import load_user_config
+
+    root = load_user_config().preset_root or default_preset_root()
+    if not library.load_index(root):
+        print(f"Indexing presets in {root}…", file=sys.stderr, flush=True)
+        library.index(root)
+    paths = library.indexed_paths()
+    if args.folder is None:
+        return paths
+    folder = Path(args.folder).expanduser().resolve()
+    if not folder.is_dir():
+        _exit_error(f"error: {folder} is not a folder")
+    prefix = os.path.join(str(folder), "")
+    inside = tuple(path for path in paths if str(path).startswith(prefix))
+    if inside:
+        return inside
+    return tuple(sorted(p.resolve() for p in folder.rglob("*.milk")))
+
+
+def cmd_check_presets(args: argparse.Namespace) -> None:
+    if args.worker:
+        from cleave.preset_checks.worker import run_worker
+
+        raise SystemExit(run_worker())
+    from cleave.paths import default_texture_paths
+    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL
+    from cleave.preset_checks.estimate import (
+        estimate_scan,
+        format_duration,
+        learned_rates,
+        rate_for,
+        remaining_seconds,
+    )
+    from cleave.preset_checks.scan import (
+        CheckProgress,
+        CheckRun,
+        CheckRunError,
+        current_cache_keys,
+        select_work,
+    )
+    from cleave.user_config import (
+        load_user_config,
+        persist_preset_check_settings,
+        saved_preset_check_settings,
+    )
+
+    checks = tuple(check for check in CHECK_IDS if getattr(args, check))
+    if not checks:
+        checks = CHECK_IDS
+    settings = saved_preset_check_settings()
+    library = _open_library()
+    try:
+        paths = _check_preset_paths(args, library)
+        keys = current_cache_keys(checks)
+        work = select_work(library, paths, checks, keys, recheck=args.recheck)
+        estimate = estimate_scan(work, settings.rates)
+        for check in checks:
+            print(
+                f"{CHECK_LABEL[check]}: {work.pending[check]:,} presets to check, "
+                f"{format_duration(estimate.per_check[check])}",
+                file=sys.stderr,
+            )
+        print(
+            f"Total: {work.total:,} presets, {format_duration(estimate.total)}",
+            file=sys.stderr,
+            flush=True,
+        )
+        if args.estimate or not work.jobs:
+            return
+        user = load_user_config()
+        textures = user.texture_paths or default_texture_paths()
+        run = CheckRun(work, keys, texture_paths=[str(path) for path in textures])
+        collected = []
+        fallback = max(rate_for(check, settings.rates) for check in checks)
+        tty = sys.stderr.isatty()
+
+        def on_progress(progress: CheckProgress) -> None:
+            if progress.current is not None:
+                return
+            if not tty and progress.done % 100 and progress.done != progress.total:
+                return
+            left = remaining_seconds(
+                progress.done, progress.total, progress.elapsed, fallback
+            )
+            line = (
+                f"Checked {progress.done:,} / {progress.total:,}, "
+                f"{format_duration(left)} left"
+            )
+            print(f"\r{line}   " if tty else line, end="" if tty else "\n",
+                  file=sys.stderr, flush=True)
+
+        def on_result(job, verdicts) -> None:
+            if args.dry_run:
+                collected.extend((job, v) for v in verdicts if not v.passed)
+                return
+            for verdict in library.apply_verdicts(
+                (v, Path(job.path).name) for v in verdicts
+            ):
+                collected.append((job, verdict))
+
+        try:
+            result = run.run(on_result, on_progress)
+        except KeyboardInterrupt:
+            run.cancel.set()
+            raise
+        except CheckRunError as e:
+            _exit_error(f"error: {e}")
+        if tty:
+            print(file=sys.stderr)
+        verb = "Would blacklist" if args.dry_run else "Blacklisted"
+        print(
+            f"Checked {result.checked:,} presets in "
+            f"{_format_elapsed(result.elapsed)}. {verb} {len(collected):,}.",
+            file=sys.stderr,
+        )
+        for job, verdict in collected:
+            print(
+                f"  {CHECK_LABEL[verdict.check_id]}: {job.path}"
+                + (f" ({verdict.detail})" if verdict.detail else ""),
+                file=sys.stderr,
+            )
+        if not args.dry_run:
+            rates = learned_rates(settings.rates, work, result.checked, result.elapsed)
+            if rates != settings.rates:
+                from dataclasses import replace
+
+                persist_preset_check_settings(replace(settings, rates=rates))
+    except (OSError, sqlite3.Error) as e:
+        _exit_error(f"error: {e}")
+    finally:
+        library.close()
+
+
 def cmd_backup(args: argparse.Namespace) -> None:
     from cleave.archive import backup_project
     from cleave.paths import resolve_project
@@ -739,6 +874,43 @@ def build_parser() -> argparse.ArgumentParser:
         help="Replace existing project without prompting",
     )
     restore.set_defaults(func=cmd_restore)
+
+    check = subparsers.add_parser(
+        "check-presets",
+        prog="cleave check-presets",
+        help=(
+            "Check presets for problems and blacklist the ones that fail "
+            "(close the editor first)"
+        ),
+    )
+    check.add_argument(
+        "--load-errors",
+        dest="load_error",
+        action="store_true",
+        help="Check for presets that fail to load (default: every check)",
+    )
+    check.add_argument(
+        "--folder",
+        metavar="PATH",
+        help="Check only presets in this folder (default: the whole presets folder)",
+    )
+    check.add_argument(
+        "--recheck",
+        action="store_true",
+        help="Check presets again even when they were checked before",
+    )
+    check.add_argument(
+        "--estimate",
+        action="store_true",
+        help="Print how many presets need checking and how long it would take",
+    )
+    check.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would be blacklisted without changing anything",
+    )
+    check.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    check.set_defaults(func=cmd_check_presets)
 
     return parser
 

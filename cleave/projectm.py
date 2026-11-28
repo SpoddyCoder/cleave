@@ -40,7 +40,7 @@ PROJECTM_STEREO = 2
 
 _lib: ctypes.CDLL | None = None
 _log_callback: CFUNCTYPE | None = None
-_log_message_queue: deque[str] = deque()
+_log_message_queue: deque[ProjectMLogLine] = deque()
 _log_owner: ProjectM | None = None
 
 PROJECTM_LOG_LEVEL_DEBUG = 2
@@ -63,6 +63,14 @@ class ProjectmTextureLoadData(ctypes.Structure):
 
 
 TextureLoadEvent = CFUNCTYPE(None, c_char_p, POINTER(ProjectmTextureLoadData), c_void_p)
+
+
+@dataclass(frozen=True)
+class ProjectMLogLine:
+    """One Warning+ libprojectM log line and its level (``PROJECTM_LOG_LEVEL_*``)."""
+
+    level: int
+    text: str
 
 
 @dataclass(frozen=True)
@@ -310,24 +318,24 @@ def _bind_optional_functions(lib: ctypes.CDLL) -> None:
 
     if hasattr(lib, "projectm_get_version_string"):
         lib.projectm_get_version_string.argtypes = []
-        lib.projectm_get_version_string.restype = c_char_p
+        lib.projectm_get_version_string.restype = c_void_p
 
     if hasattr(lib, "projectm_get_vcs_version_string"):
         lib.projectm_get_vcs_version_string.argtypes = []
-        lib.projectm_get_vcs_version_string.restype = c_char_p
+        lib.projectm_get_vcs_version_string.restype = c_void_p
 
     if hasattr(lib, "projectm_free_string"):
         lib.projectm_free_string.argtypes = [c_void_p]
         lib.projectm_free_string.restype = None
 
 
-def _decode_lib_string(ptr: c_char_p) -> str | None:
+def _decode_lib_string(ptr: int | None) -> str | None:
     if not ptr:
         return None
     return ctypes.string_at(ptr).decode("utf-8")
 
 
-def _free_lib_string(lib: ctypes.CDLL, ptr: c_char_p) -> None:
+def _free_lib_string(lib: ctypes.CDLL, ptr: int | None) -> None:
     if ptr and hasattr(lib, "projectm_free_string"):
         lib.projectm_free_string(ptr)
 
@@ -338,14 +346,14 @@ def _handle_log_message(message: str, level: int) -> None:
         return
     if level >= PROJECTM_LOG_LEVEL_WARN:
         queue = _log_owner._log_queue if _log_owner is not None else _log_message_queue
-        queue.append(stripped)
+        queue.append(ProjectMLogLine(level, stripped))
     if os.environ.get("CLEAVE_PROJECTM_LOG") == "1":
         print(stripped, file=sys.stderr)
 
 
 def drain_log_messages() -> list[str]:
     """Pop queued Warning+ libprojectM log lines no instance call claimed (FIFO)."""
-    messages = list(_log_message_queue)
+    messages = [line.text for line in _log_message_queue]
     _log_message_queue.clear()
     return messages
 
@@ -418,7 +426,7 @@ class ProjectM:
         # Presets whose last load failed, by preset_failure_key, with the reason.
         self._failed_presets: dict[str, str] = {}
         self._failure_revision = 0
-        self._log_queue: deque[str] = deque()
+        self._log_queue: deque[ProjectMLogLine] = deque()
         self._switch_failed_callback: PresetSwitchFailedEvent | None = None
         self._preset_changed = False
         self.set_preset_switch_failed_handler(self._enqueue_preset_failure)
@@ -445,9 +453,13 @@ class ProjectM:
 
     def drain_log_messages(self) -> list[str]:
         """Pop Warning+ log lines emitted while this instance was in a libprojectM call."""
-        messages = list(self._log_queue)
+        return [line.text for line in self.drain_log_lines()]
+
+    def drain_log_lines(self) -> list[ProjectMLogLine]:
+        """:meth:`drain_log_messages` with each line's level."""
+        lines = list(self._log_queue)
         self._log_queue.clear()
-        return messages
+        return lines
 
     def __enter__(self) -> ProjectM:
         return self
@@ -652,32 +664,45 @@ class ProjectM:
         return failures
 
     def version_info(self) -> dict[str, int | str]:
-        lib = _get_lib()
-        info: dict[str, int | str] = {}
-        if hasattr(lib, "projectm_get_version_components"):
-            major = c_int32()
-            minor = c_int32()
-            patch = c_int32()
-            lib.projectm_get_version_components(
-                byref(major), byref(minor), byref(patch)
-            )
-            info["major"] = major.value
-            info["minor"] = minor.value
-            info["patch"] = patch.value
-        if hasattr(lib, "projectm_get_version_string"):
-            ptr = lib.projectm_get_version_string()
-            try:
-                version = _decode_lib_string(ptr)
-                if version is not None:
-                    info["version"] = version
-            finally:
-                _free_lib_string(lib, ptr)
-        if hasattr(lib, "projectm_get_vcs_version_string"):
-            ptr = lib.projectm_get_vcs_version_string()
-            try:
-                vcs = _decode_lib_string(ptr)
-                if vcs is not None:
-                    info["vcs"] = vcs
-            finally:
-                _free_lib_string(lib, ptr)
-        return info
+        return library_version_info()
+
+
+def library_version_string() -> str:
+    """libprojectM's version and VCS build, such as ``4.1.4+a1b2c3``; needs no GL."""
+    info = library_version_info()
+    text = str(info.get("version", "unknown"))
+    vcs = info.get("vcs")
+    return f"{text}+{vcs}" if vcs else text
+
+
+def library_version_info() -> dict[str, int | str]:
+    """libprojectM version components and strings; needs no GL context."""
+    lib = _get_lib()
+    info: dict[str, int | str] = {}
+    if hasattr(lib, "projectm_get_version_components"):
+        major = c_int32()
+        minor = c_int32()
+        patch = c_int32()
+        lib.projectm_get_version_components(
+            byref(major), byref(minor), byref(patch)
+        )
+        info["major"] = major.value
+        info["minor"] = minor.value
+        info["patch"] = patch.value
+    if hasattr(lib, "projectm_get_version_string"):
+        ptr = lib.projectm_get_version_string()
+        try:
+            version = _decode_lib_string(ptr)
+            if version is not None:
+                info["version"] = version
+        finally:
+            _free_lib_string(lib, ptr)
+    if hasattr(lib, "projectm_get_vcs_version_string"):
+        ptr = lib.projectm_get_vcs_version_string()
+        try:
+            vcs = _decode_lib_string(ptr)
+            if vcs is not None:
+                info["vcs"] = vcs
+        finally:
+            _free_lib_string(lib, ptr)
+    return info
