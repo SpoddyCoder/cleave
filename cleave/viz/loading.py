@@ -188,7 +188,7 @@ _SPLASH_HEIGHT_FRACTION = 0.28
 _SPLASH_CENTRE_Y = 0.45
 _SPLASH_FPS = 60
 # Splash summary and credit sizes over the shell font size.
-_SPLASH_SUMMARY_SCALE = 2.0
+_SPLASH_SUMMARY_SCALE = 1.76
 _SPLASH_CREDIT_SCALE = 1.125
 
 
