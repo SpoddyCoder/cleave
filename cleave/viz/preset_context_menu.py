@@ -183,6 +183,27 @@ def browser_tag_menu(controls: TuningControls, tag: str | None) -> ContextMenuPr
     return entries
 
 
+def browser_restore_menu(
+    controls: TuningControls, folder: PresetCollection
+) -> ContextMenuProvider:
+    """Provider on a reason folder in curation's Blacklisted: Restore all."""
+
+    def entries() -> tuple[ContextMenuEntry, ...]:
+        empty = not controls.library.collection_paths(folder)
+        return (
+            ContextMenuItem(
+                id="blacklist.restore_folder",
+                label="Restore all in this folder…",
+                run=lambda: controls.preset_curation.prompt_restore_blacklist(folder),
+                shortcut="Delete",
+                enabled=not empty,
+                hint="No presets in this folder" if empty else None,
+            ),
+        )
+
+    return entries
+
+
 def _browse_item(
     controls: TuningControls, desc: RowDescriptor, slot: str
 ) -> ContextMenuItem:

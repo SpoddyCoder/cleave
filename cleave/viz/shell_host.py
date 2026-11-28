@@ -42,6 +42,7 @@ from cleave.viz.preset_browser_surface import PresetBrowserSurface
 from cleave.viz.preset_context_menu import (
     PRESET_MENU_KINDS,
     browser_preset_menu,
+    browser_restore_menu,
     browser_tag_menu,
     preset_list_page_menu,
     preset_row_menu,
@@ -719,8 +720,9 @@ class ShellHost:
         return True
 
     def _browser_menu_at(self, x: float, y: float) -> ContextMenuProvider | None:
-        """Menu for the browser row under (*x*, *y*): curation for a preset, or,
-        inside Favourites, the tag items."""
+        """Menu for the browser row under (*x*, *y*): curation for a preset,
+        inside Favourites the tag items, and on a curation reason folder
+        Restore all."""
         surface = self._browser_surface
         controls = self.context.controls
         browser = controls.preset_browser.browser
@@ -733,6 +735,11 @@ class ShellHost:
             return browser_preset_menu(controls, slot, row.path)
         if row is not None and isinstance(row.collection, FavouriteTag):
             return browser_tag_menu(controls, row.collection.name)
+        if row is not None and index is not None and browser.blacklist_folder:
+            browser.select_row(index)
+            folder = browser.selected_restore_folder
+            if folder is not None:
+                return browser_restore_menu(controls, folder)
         if browser.collection == "favourites" or (
             row is not None and row.collection == "favourites"
         ):

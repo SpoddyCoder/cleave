@@ -15,6 +15,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [Layers](#layers)
 - [Choosing presets](#choosing-presets)
 - [Curating your presets](#curating-your-presets)
+  - [Checking presets for problems](#checking-presets-for-problems)
   - [Backing up your curation](#backing-up-your-curation)
 - [The timeline](#the-timeline)
 - [Pattern Mask](#pattern-mask)
@@ -249,7 +250,7 @@ The preset browser shows every folder and preset at once, so you can see what a 
 
 ![The preset browser showing a folder's subfolders](images/preset-browser.png)
 
-The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites, Roles, Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. The path along the top shows where you are; click a part of it to jump back up. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
+The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites, Roles, Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. In preset curation mode, Blacklisted is a folder too, sorted by why each preset was blacklisted (see [Checking presets for problems](#checking-presets-for-problems)). The path along the top shows where you are; click a part of it to jump back up. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
 
 Click a row to select it, or double-click a folder to open it. Moving to a preset plays it on the layer straight away, so you can step through a folder and watch each one. This works while the song is paused too: the preview shows each preset as it would look at the paused position. When you find one you like, press Enter (or double-click it) to keep it; the layer then browses that preset's folder. Esc puts back the preset and folder you started with. The back arrow at the right of the browser's title bar closes it and keeps the preset that is playing.
 
@@ -367,7 +368,7 @@ Markers after a preset's name show its curation status and role. Hover over one 
 | Marker | Meaning |
 | --- | --- |
 | `[F]` | Favourite. |
-| `[B]` | Blacklisted. |
+| `[B]` | Blacklisted. On a preset a check blacklisted, the reminder says why, such as *load error (parse error)*. |
 | `[L]` | In this layer's preset list. |
 | `[R:B]` `[R:P]` `[R:L]` `[R:A]` | Role: bed, pulse, lead, or accent. |
 
@@ -384,7 +385,7 @@ Curation mode reduces the editor to a single layer playing the full song, so eac
 | Key | What it does |
 | --- | --- |
 | F | Toggle favourite. |
-| B | Toggle blacklist. Blacklisted presets are excluded from browsing, Populate, and random picks. |
+| B | Toggle blacklist. Blacklisted presets are excluded from browsing, Populate, and random picks. Taking a preset that a check blacklisted off the blacklist also tells checks to leave it alone from now on. |
 | C | Assign a role, or None to clear it. |
 | T | Tag the preset, or take a tag off. |
 
@@ -415,11 +416,41 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 - **Rename** keeps the tag on its presets, and a layer playing the tag stays on it. A new name can differ from the old one only in capital letters.
 - **Delete** asks first. The tag comes off its presets, which stay favourites, and a layer playing the tag moves to All favourites. Restoring a curation backup brings a deleted tag back.
 
+### Checking presets for problems
+
+Some presets in big packs are simply broken: they fail to load, or crash or hang projectM. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them.
+
+Choose **Settings > Check presets**. The dialog asks what to check:
+
+| Option | What it does |
+| --- | --- |
+| Scope | **All presets**, or **This layer's folder** (the folder or collection the selected layer is browsing). |
+| Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. |
+| Re-check presets checked before | Checks presets again even when they already have a result, for example after updating Cleave. Off by default. |
+
+Under the title the dialog says how many presets each check still needs to look at and about how long it will take. Presets checked before are skipped, so a second check is usually quick, and the estimate learns your computer's speed after each check. Choose **Check** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. A progress dialog shows how far it has got, the preset it is on, and the time left. **Cancel** keeps everything checked so far; the next check carries on from there.
+
+When it finishes, Cleave says how many presets it checked and how many it blacklisted, and why. **Review in curation mode** opens [preset curation mode](#curating-your-presets) (asking to save first if you have unsaved changes).
+
+**Reviewing what was found.** In preset curation mode, **Blacklisted** is a folder in the preset browser, holding **All blacklisted**, **Blacklisted by you**, and one folder per check (**Load errors**), each with how many presets it holds. Outside curation mode it stays one list. Hover over a preset's `[B]` marker to see why a check blacklisted it. If a check got one wrong, take it off the blacklist the usual way (B, or its right-click menu): checks will skip it from then on, though you can still blacklist it yourself. To restore a whole folder, right-click it in the browser and choose **Restore all in this folder**, or highlight it and press Delete; Cleave asks first.
+
+**Checking picks as they happen.** **Settings > Preset Checks > check picks for load errors** (off by default) checks each preset as Populate list, Generate timeline, or a new project picks it, and swaps any that fail for another from the same folder or role. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each picked preset not checked before. With it on, a preset that fails to load while it plays is blacklisted too. The page also has a **Check presets** button.
+
+**From the command line.** `cleave check-presets` runs the same check without the editor (close the editor first). It needs a display, since presets play off screen.
+
+| Command | What it does |
+| --- | --- |
+| `cleave check-presets` | Checks every preset in your presets folder and blacklists the ones that fail. |
+| `cleave check-presets --estimate` | Says how many presets need checking and how long it would take, then stops. |
+| `cleave check-presets --dry-run` | Lists what it would blacklist without changing anything. |
+| `cleave check-presets --folder PATH` | Checks one folder. |
+| `cleave check-presets --recheck` | Checks presets again even when they were checked before. |
+
 ### Backing up your curation
 
 Your favourites, tags, blacklist, and roles can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
 
-1. Choose **File > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks, and tags it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
+1. Choose **File > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones checks made), and tags it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
 2. On the other computer, choose **File > Restore preset curation** and pick the file. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere.
 3. Cleave shows what the backup holds, how many of its presets are in your presets folder, and how many would change role. Choose:
    - **Merge** to add the backup's favourites, tags, blacklist marks, and roles to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different role, the backup's role wins.
@@ -428,6 +459,8 @@ Your favourites, tags, blacklist, and roles can take a long time to build up. Ke
 Before either one changes anything, Cleave saves your current curation as another backup in the same folder, so you can always go back by restoring that file.
 
 Marks follow each preset's contents, not its file name or folder, so they still apply after a preset is renamed, moved, or copied to another computer, on Windows or Linux. A backup can be restored before you install the presets it names: their marks apply as soon as you add those packs.
+
+A backup keeps why each preset was blacklisted and which presets checks should skip. Backups from earlier versions of Cleave still restore, with every blacklist mark counted as your own.
 
 Backups hold only your marks, not the presets themselves, so install your preset packs on the new computer as well (**File > Download packages**, or copy your `presets` folder across).
 
@@ -822,8 +855,10 @@ The **Settings** menu holds preferences that apply to every project:
 - **Preview:** preview quality.
 - **UI:** the editor theme (Ultraviolet, Chocolate, Mint, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether a coloured bar swipes in behind the inspector title when a new page opens and stays there (highlight new page), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
+- **Preset Checks:** whether presets are checked for load errors as they are picked, with a **Check presets** button. See [Checking presets for problems](#checking-presets-for-problems).
 - **Manage preset tags:** see your favourite tags with how many presets each holds, and show, rename, delete, or add them. See [Tagging favourites](#tagging-favourites).
 - **Rescan presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open.
+- **Check presets:** finds presets that fail to load and blacklists them. See [Checking presets for problems](#checking-presets-for-problems).
 - **Dev Tools:** a crash log for bug reports.
 
 The **File** menu also holds two jobs that save or fetch files for every project:

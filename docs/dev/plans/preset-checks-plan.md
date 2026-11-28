@@ -206,10 +206,24 @@ Checking presets is mostly CPU work: parsing the file, translating and compiling
 
 ---
 
+## Phase 1 as built
+
+Phase 1 is implemented on `0.5.0`. Where it differs from the plan above:
+
+- **Estimates sit in the dialog's info line**, one line per check plus a total, not in each checkbox label: form labels are fixed while the dialog is open, and the info line updates as the scope and boxes change.
+- **Restore all** is on the reason folder's right-click menu in the preset browser and also on Delete, the way tag folders take F2 and Delete.
+- **Review in curation mode** enters curation mode (through the unsaved-changes prompt); it does not yet open the browser on the Blacklisted folder.
+- **Vet on pick** splits each populate into a plan (picks and the pool each came from) and an apply (copy into the project). Generate keeps its edit open with `EditHistory.begin` until vetting finishes, then commits, so it stays one undo step. Role pools now leave out blacklisted presets.
+- **A pass lifts a check's own mark.** When a re-check passes a preset that the same check blacklisted, the mark comes off without an exemption.
+- **Backups (format 3)** carry `blacklist_reason`, `blacklist_detail`, and `check_exempt`. Verdicts are not backed up; they depend on the machine's libprojectM build.
+- **Settings page.** *Settings > Preset Checks* holds `vet_load_errors` and a Check presets button. Later phases add their vet rows there.
+
+Measured on the dev machine (WSL2, libprojectM 4.2.0): 552 presets of the Milkdrop original pack in 32 s, about 0.06 s per preset for load errors including process overhead, with 11 failures (all per-frame or per-pixel code that does not compile). That is the provisional default in `estimate.py`.
+
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
 - Default thresholds for phases 2 and 3 wait on their calibration runs.
 - The whiteout window length (15 s for now) waits on the phase 3 timing run.
 - Whether parallel checks ship, and the default count, wait on the phase 1.1 measurements.
-- Per-preset costs for the estimates wait on phase 1 measurements, including the frozen build on Windows.
+- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.

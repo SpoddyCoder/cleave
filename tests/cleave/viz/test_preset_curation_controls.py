@@ -393,3 +393,16 @@ def test_restore_all_in_a_reason_folder_confirms_first(tmp_path: Path) -> None:
     assert not library.is_blacklisted(a) and library.is_check_exempt(a)
     assert library.is_blacklisted(b)
     assert notes == ["Restored 1 preset"]
+
+
+def test_restore_menu_is_disabled_on_an_empty_folder(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from cleave.viz.preset_context_menu import browser_restore_menu
+
+    _write(tmp_path / "pack" / "a.milk", "a")
+    controller, _session, _modal, library = _make_controller(tmp_path)
+    controls = SimpleNamespace(library=library, preset_curation=controller)
+    (item,) = browser_restore_menu(controls, "blacklisted_load_error")()
+    assert item.label == "Restore all in this folder…"
+    assert not item.enabled and item.hint == "No presets in this folder"

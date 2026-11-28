@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--113%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--114%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals and other stems (plus guitar and piano, if you like) - each driving Milkdrop presets to create your own unique visual masterpieces.
 
@@ -50,6 +50,7 @@ Available commands:
 * `separate` - run stem separation without opening the editor. Add `--stems 6` for guitar and piano stems (a different count splits an existing project again), `-hq` for the slower, higher quality 4-stem model, or `--force` to split again.
 * `render` - render a project to video. Accepts a project slug or path.
 * `backup` - archive a project directory to a `.cleave-tar.gz` file (projects are command line only for now). With `--presets`, it saves your preset curation (favourites and their tags, blacklist, and roles) to a `.json` file instead, the same as File > Back up preset curation in the editor. It goes in the `backups` folder unless you name a file or folder.
+* `check-presets` - check presets for ones that fail to load and blacklist them, the same as Settings > Check presets. `--folder PATH` checks one folder, `--estimate` only says how long it would take, `--dry-run` reports without blacklisting, and `--recheck` checks presets that were checked before. Close the editor first; it needs a display.
 * `restore` - unpack a `.cleave-tar.gz` archive into `projects/<slug>/`. Given a preset curation `.json` backup, it merges that into your curation instead, the same as File > Restore preset curation; add `--replace` to clear your current curation first. Your current curation is saved to the `backups` folder before anything changes.
 
 Moving your preset curation to a fresh install:
@@ -61,7 +62,7 @@ Moving your preset curation to a fresh install:
 ./cleave.py restore ~/cleave-curation-2026-11-28-140512.json
 ```
 
-Close the editor before restoring from the command line; it reads curation when it starts.
+Close the editor before restoring or checking presets from the command line; it reads curation when it starts.
 
 Use `--help` on any command for more options.
 
@@ -159,7 +160,7 @@ Cleave creates a project directory for each song, storing stems, configs and ren
 
 **Linux**: `~/.local/share/cleave/` (projects, presets, textures, themes, backups). Settings: `~/.config/cleave/config.yaml`.
 
-Preset curation (favourites and their tags, blacklist, roles) lives in `cleave.db` in the same folder. File > Back up preset curation, or `backup --presets`, saves it to `backups/` so it can move to another install.
+Preset curation (favourites and their tags, blacklist, roles) and preset check results live in `cleave.db` in the same folder. File > Back up preset curation, or `backup --presets`, saves it to `backups/` so it can move to another install.
 
 Override the data root with `CLEAVE_DATA` on any OS.
 
