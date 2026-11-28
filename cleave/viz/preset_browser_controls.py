@@ -6,7 +6,7 @@ the same path as stepping the preset row. Enter keeps the preset; Esc puts the
 snapshot back. Opened to replace a preset list entry, it starts in that
 entry's folder, and Enter also puts the chosen preset in the entry's place.
 Inside Favourites, the New tag… row, F2 (rename) and Delete on a tag folder
-hand off to :class:`TagActions`.
+hand off to :class:`FolderActions`.
 
 Listings build on a worker thread so the panel can show its spinner while a
 large folder or a library-wide search is read. One listing runs at a time;
@@ -113,12 +113,14 @@ class _ListingJob:
 
 
 @dataclass(frozen=True)
-class TagActions:
-    """What the browser's tag rows and keys run: each opens a dialog."""
+class FolderActions:
+    """What the browser's tag and blacklist folder rows and keys run: each opens a dialog."""
 
     new_tag: Callable[[], None]
     rename_tag: Callable[[str], None]
     delete_tag: Callable[[str], None]
+    restore_blacklist: Callable[[PresetCollection], None] | None = None
+    """Restore every preset in a curation reason folder (Delete on its row)."""
 
 
 class PresetBrowserControls:
@@ -135,7 +137,7 @@ class PresetBrowserControls:
         start_text_input: Callable[[], None],
         stop_text_input: Callable[[], None],
         text_input_shared: Callable[[], bool],
-        tag_actions: TagActions | None = None,
+        folder_actions: FolderActions | None = None,
         synchronous: bool = False,
     ) -> None:
         self._session = session
@@ -146,7 +148,7 @@ class PresetBrowserControls:
         self._start_text_input = start_text_input
         self._stop_text_input = stop_text_input
         self._text_input_shared = text_input_shared
-        self._tag_actions = tag_actions
+        self._folder_actions = folder_actions
         self._synchronous = synchronous
         self._repeat = KeyRepeatController()
         self._browser: PresetBrowser | None = None
@@ -250,6 +252,7 @@ class PresetBrowserControls:
             select=select,
             marker=self._marker(slot),
             synchronous=self._synchronous,
+            blacklist_folder=is_preset_curation_mode(self._session.settings.editor_mode),
         )
         self._slot = slot
         self._replace_index = replace_index
@@ -380,17 +383,22 @@ class PresetBrowserControls:
         if outcome is BrowserOutcome.CANCEL:
             self.cancel()
             return
-        self._run_tag_action(outcome)
+        self._run_folder_action(outcome)
         self._sync_text_input()
         self._pump()
         self._after_change()
 
-    def _run_tag_action(self, outcome: BrowserOutcome) -> None:
-        actions = self._tag_actions
+    def _run_folder_action(self, outcome: BrowserOutcome) -> None:
+        actions = self._folder_actions
         browser = self._browser
         if actions is None or browser is None:
             return
         tag = browser.selected_tag
+        if outcome is BrowserOutcome.RESTORE_FOLDER:
+            folder = browser.selected_restore_folder
+            if folder is not None and actions.restore_blacklist is not None:
+                actions.restore_blacklist(folder)
+            return
         if outcome is BrowserOutcome.NEW_TAG:
             actions.new_tag()
         elif outcome is BrowserOutcome.RENAME_TAG and tag is not None:

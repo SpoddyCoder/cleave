@@ -13,7 +13,7 @@ from cleave.config_schema.layers import (
     preset_switching_trigger_display,
 )
 from cleave.cue_roles import CUE_ROLE_MARKER_HELP_ENTRIES
-from cleave.preset_library import PRESET_FLAG_MARKERS
+from cleave.preset_library import PRESET_FLAG_MARKERS, BlacklistReason
 from cleave.stems import stem_control_label
 from cleave.viz.commands import command_by_id
 from cleave.viz.material_icons import ADD_GLYPH, ARROW_DOWNWARD_GLYPH, ARROW_UPWARD_GLYPH
@@ -302,6 +302,18 @@ def _format_track_preset_markers(
 
 def _track_preset_tags(state: TuningViewState, desc: RowDescriptor) -> tuple[str, ...]:
     return _track_block(state, desc).preset_tags
+
+def _track_preset_blacklist(
+    state: TuningViewState, desc: RowDescriptor
+) -> tuple[BlacklistReason, str] | None:
+    return _track_block(state, desc).preset_blacklist
+
+def _track_preset_list_item_blacklist(
+    state: TuningViewState, desc: RowDescriptor
+) -> tuple[BlacklistReason, str] | None:
+    assert desc.preset_index is not None
+    reasons = _track_block(state, desc).preset_list_blacklist
+    return reasons[desc.preset_index] if desc.preset_index < len(reasons) else None
 
 def _format_track_preset_list_count(
     state: TuningViewState, desc: RowDescriptor
@@ -702,6 +714,7 @@ SPECS: dict[RowKind, RowSpec] = {
         format_position=_format_track_preset_position,
         format_markers=_format_track_preset_markers,
         marker_tags=_track_preset_tags,
+        marker_blacklist=_track_preset_blacklist,
         nav_buttons=(
             RowNavButton(
                 ADD_GLYPH,
@@ -785,6 +798,7 @@ SPECS: dict[RowKind, RowSpec] = {
         format_position=_format_track_preset_list_item_position,
         format_markers=_format_track_preset_list_item_markers,
         marker_tags=_track_preset_list_item_tags,
+        marker_blacklist=_track_preset_list_item_blacklist,
         tooltip=_preset_list_item_tooltip,
         apply_action=_apply_preset_list_item_action,
         double_click_action=_open_preset_list_item_replace,

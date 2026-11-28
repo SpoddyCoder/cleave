@@ -14,6 +14,7 @@ from cleave.preset_library import (
     PresetCatalog,
     PresetCollection,
     collection_label,
+    in_blacklisted,
     in_favourites,
 )
 
@@ -279,6 +280,8 @@ class PresetPlaylist:
         else the top level."""
         if in_favourites(self.collection):
             return self.catalog.favourite_collections()
+        if in_blacklisted(self.collection):
+            return self.catalog.blacklist_collections()
         return top_level_entries(preset_root, self.catalog)
 
     def _at_top_level(self, preset_root: Path) -> bool:
@@ -306,7 +309,7 @@ class PresetPlaylist:
             return DirectoryDisplay(
                 collection_label(self.collection, full=True),
                 f"{position}/{max(len(entries), 1)}",
-                in_favourites(self.collection),
+                in_favourites(self.collection) or in_blacklisted(self.collection),
                 self.collection == "favourites"
                 and bool(self.catalog.favourite_collections()),
             )
@@ -489,6 +492,8 @@ class PresetPlaylist:
     ) -> bool:
         if in_favourites(self.collection):
             return self.enter_collection("favourites")
+        if in_blacklisted(self.collection):
+            return self.enter_collection("blacklisted")
         if self.collection is not None:
             return False
         if not _can_go_parent(

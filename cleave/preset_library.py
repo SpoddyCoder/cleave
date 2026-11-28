@@ -294,6 +294,8 @@ class PresetCatalog(Protocol):
 
     def favourite_collections(self) -> tuple[PresetCollection, ...]: ...
 
+    def blacklist_collections(self) -> tuple[PresetCollection, ...]: ...
+
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]: ...
 
     def collection_paths(self, collection: PresetCollection) -> tuple[Path, ...]: ...
@@ -310,6 +312,9 @@ class UnfilteredCatalog:
         return ()
 
     def favourite_collections(self) -> tuple[PresetCollection, ...]:
+        return ()
+
+    def blacklist_collections(self) -> tuple[PresetCollection, ...]:
         return ()
 
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]:

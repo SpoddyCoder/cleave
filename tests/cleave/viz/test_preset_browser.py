@@ -475,3 +475,33 @@ def test_tag_rows_ask_for_new_rename_and_delete(tree: Path) -> None:
     browser.select_row(3)
     assert browser.handle(BrowserAction.ENTER_FOLDER) is BrowserOutcome.NONE
     assert browser.open_selected() is BrowserOutcome.NEW_TAG
+
+
+def test_curation_browses_blacklisted_as_a_folder_of_reasons(tree: Path) -> None:
+    library = _indexed(tree)
+    beta = tree / "Pack B" / "beta.milk"
+    loose = tree / "Pack A" / "loose.milk"
+    library.set_blacklisted(beta, True, reason="load_error", detail="parse error")
+    library.set_blacklisted(loose, True)
+
+    flat = PresetBrowser(preset_root=tree, catalog=library, collection="blacklisted")
+    assert [row.kind for row in flat.rows][1:] == [BrowserRowKind.PRESET] * 2
+
+    browser = PresetBrowser(
+        preset_root=tree, catalog=library, collection="blacklisted", blacklist_folder=True
+    )
+    assert _kinds(browser)[1:] == [
+        (BrowserRowKind.COLLECTION, "All blacklisted", "2 presets"),
+        (BrowserRowKind.COLLECTION, "Blacklisted by you", "1 preset"),
+        (BrowserRowKind.COLLECTION, "Load errors", "1 preset"),
+    ]
+    browser.select_row(3)
+    assert browser.selected_restore_folder == "blacklisted_load_error"
+    assert browser.handle(BrowserAction.DELETE) is BrowserOutcome.RESTORE_FOLDER
+    browser.open_selected()
+    assert browser.collection == "blacklisted_load_error"
+    assert [crumb.label for crumb in browser.crumbs()][1:] == ["Blacklisted", "Load errors"]
+    browser.go_parent()
+    assert browser.collection == "blacklisted"
+    browser.select_row(1)
+    assert browser.selected_restore_folder is None

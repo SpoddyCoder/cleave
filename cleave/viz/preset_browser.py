@@ -32,6 +32,7 @@ from cleave.preset_library import (
     PresetCollection,
     collection_key,
     collection_label,
+    in_blacklisted,
     in_favourites,
 )
 from cleave.preset_playlist import list_navigable_dirs, milk_files_in_dir
@@ -101,6 +102,7 @@ class BrowserOutcome(Enum):
     NEW_TAG = "new-tag"
     RENAME_TAG = "rename-tag"
     DELETE_TAG = "delete-tag"
+    RESTORE_FOLDER = "restore-folder"
 
 
 class BrowserFocus(Enum):
@@ -225,6 +227,8 @@ class PresetLister:
     preset_root: Path
     catalog: PresetCatalog
     marker: Callable[[Path], str]
+    blacklist_folder: bool = False
+    """Preset curation: Blacklisted is a folder of reason collections."""
 
     def rows(
         self,
@@ -280,6 +284,18 @@ class PresetLister:
         if not at_top:
             rows.append(BrowserRow(BrowserRowKind.PARENT, PARENT_LABEL))
         if collection is not None:
+            if collection == "blacklisted" and self.blacklist_folder:
+                for inside in self.catalog.blacklist_collections():
+                    count = len(self.catalog.collection_paths(inside))
+                    rows.append(
+                        BrowserRow(
+                            BrowserRowKind.COLLECTION,
+                            collection_label(inside),
+                            detail=preset_count_text(count),
+                            collection=inside,
+                        )
+                    )
+                return tuple(rows)
             if collection == "favourites":
                 for inside in self.catalog.favourite_collections():
                     count = len(self.catalog.collection_paths(inside))
@@ -391,6 +407,8 @@ class PresetBrowser:
     select: Path | None = None
     marker: Callable[[Path], str] = field(default=lambda _path: "", repr=False)
     synchronous: bool = True
+    blacklist_folder: bool = False
+    """Preset curation: Blacklisted is a folder of reason collections."""
     filter_text: str = ""
     selected_index: int = 0
     focus: BrowserFocus = BrowserFocus.LIST
@@ -433,7 +451,9 @@ class PresetBrowser:
 
     @property
     def lister(self) -> PresetLister:
-        return PresetLister(self.preset_root, self.catalog, self.marker)
+        return PresetLister(
+            self.preset_root, self.catalog, self.marker, self.blacklist_folder
+        )
 
     def build(self, request: ListingRequest) -> tuple[BrowserRow, ...]:
         """Rows for *request*. Reads no browser state, so a worker may call it."""
@@ -511,6 +531,24 @@ class PresetBrowser:
             return None
         return row.collection.name if isinstance(row.collection, FavouriteTag) else None
 
+    @property
+    def selected_restore_folder(self) -> PresetCollection | None:
+        """The curation reason folder the list has selected (Blacklisted by
+        you, or one check's), whose presets Delete restores; else None."""
+        row = self.selected_row
+        if (
+            not self.blacklist_folder
+            or self.loading
+            or self.focus is not BrowserFocus.LIST
+            or row is None
+            or row.kind is not BrowserRowKind.COLLECTION
+        ):
+            return None
+        collection = row.collection
+        if in_blacklisted(collection) and collection != "all_blacklisted":
+            return collection
+        return None
+
     def selected_preset(self) -> Path | None:
         """The preset row the list has selected; None while loading or on the filter."""
         if self.loading or self.focus is not BrowserFocus.LIST:
@@ -539,6 +577,10 @@ class PresetBrowser:
             if in_favourites(self.collection):
                 out.append(
                     BrowserCrumb(collection_label("favourites"), collection="favourites")
+                )
+            elif in_blacklisted(self.collection) and self.blacklist_folder:
+                out.append(
+                    BrowserCrumb(collection_label("blacklisted"), collection="blacklisted")
                 )
             out.append(
                 BrowserCrumb(collection_label(self.collection), collection=self.collection)
@@ -625,6 +667,8 @@ class PresetBrowser:
             return BrowserOutcome.RENAME_TAG
         elif action is BrowserAction.DELETE and self.selected_tag is not None:
             return BrowserOutcome.DELETE_TAG
+        elif action is BrowserAction.DELETE and self.selected_restore_folder is not None:
+            return BrowserOutcome.RESTORE_FOLDER
         return BrowserOutcome.NONE
 
     def _move(self, delta: int) -> None:
@@ -666,6 +710,9 @@ class PresetBrowser:
         assert self.folder is not None
         if in_favourites(self.collection):
             self._show(collection="favourites", keep_collection=self.collection)
+            return
+        if in_blacklisted(self.collection) and self.blacklist_folder:
+            self._show(collection="blacklisted", keep_collection=self.collection)
             return
         if self.collection is not None:
             self._show(folder=self.preset_root, keep_collection=self.collection)

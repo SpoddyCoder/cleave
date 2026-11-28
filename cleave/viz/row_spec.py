@@ -13,6 +13,7 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 from cleave.choice import ChoiceKind, choice_kind
+from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
@@ -106,6 +107,10 @@ class RowSpec:
     format_markers: Callable[[TuningViewState, RowDescriptor], str] | None = None
     # The preset's tags, named in the ``[F]`` marker's tooltip.
     marker_tags: Callable[[TuningViewState, RowDescriptor], tuple[str, ...]] | None = None
+    marker_blacklist: (
+        Callable[[TuningViewState, RowDescriptor], tuple[BlacklistReason, str] | None]
+        | None
+    ) = None
     nav_buttons: tuple[RowNavButton, ...] = ()
     # A second dropdown just after ``choice``, on a list item. It needs ``jump``.
     second_choice: RowChoice | None = None
@@ -384,6 +389,16 @@ def row_marker_tags(state: TuningViewState, desc: RowDescriptor) -> tuple[str, .
     if spec.marker_tags is None:
         return ()
     return spec.marker_tags(state, desc)
+
+
+def row_marker_blacklist(
+    state: TuningViewState, desc: RowDescriptor
+) -> tuple[BlacklistReason, str] | None:
+    """Why the row's preset is blacklisted, for the ``[B]`` tooltip."""
+    spec = row_spec(desc.kind)
+    if spec.marker_blacklist is None:
+        return None
+    return spec.marker_blacklist(state, desc)
 
 
 def row_dynamic_panel_label(desc: RowDescriptor) -> str:

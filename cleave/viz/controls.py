@@ -33,7 +33,7 @@ from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_problems import layer_issues
 from cleave.viz.preset_clipboard import PresetClipboard, PresetEditTarget
-from cleave.viz.preset_browser_controls import PresetBrowserControls, TagActions
+from cleave.viz.preset_browser_controls import PresetBrowserControls, FolderActions
 from cleave.viz.tag_manager_controls import TagManagerController
 from cleave.viz.editor_mode_controls import (
     EditorModeController,
@@ -459,10 +459,13 @@ class TuningControls:
             text_input_shared=lambda: (
                 self._modal_host.active or self.inline_edit.text_target is not None
             ),
-            tag_actions=TagActions(
+            folder_actions=FolderActions(
                 new_tag=lambda: self._preset_curation.prompt_new_tag(),
                 rename_tag=lambda tag: self._preset_curation.prompt_rename_tag(tag),
                 delete_tag=lambda tag: self._preset_curation.prompt_delete_tag(tag),
+                restore_blacklist=lambda folder: (
+                    self._preset_curation.prompt_restore_blacklist(folder)
+                ),
             ),
         )
         self.tag_manager = TagManagerController(

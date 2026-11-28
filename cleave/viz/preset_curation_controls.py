@@ -21,6 +21,17 @@ NEW_TAG_LABEL = "New tag…"
 NOTIFICATION_FAVOURITED_TEXT = "Favourited"
 NOTIFICATION_UNFAVOURITED_TEXT = "Removed from favourites"
 NOTIFICATION_UNBLACKLISTED_TEXT = "Removed from blacklist"
+NOTIFICATION_UNBLACKLISTED_EXEMPT_TEXT = (
+    "Removed from blacklist; checks will skip this preset"
+)
+
+
+def restore_folder_body(count: int, checks: bool) -> str:
+    noun = "It comes" if count == 1 else "They come"
+    text = f"{noun} off the blacklist and can be picked again."
+    if checks:
+        text += " Checks will skip them from now on."
+    return text
 
 
 def unfavourited_text(tags_removed: int) -> str:
@@ -266,9 +277,44 @@ class PresetCurationController:
         if not self._library.is_blacklisted(src):
             self.prompt_blacklist(slot, src)
             return
+        why = self._library.blacklist_reason(src)
         self._library.set_blacklisted(src, False)
         self._refresh_collections()
-        self._notify(NOTIFICATION_UNBLACKLISTED_TEXT)
+        if why is not None and why[0] != "manual":
+            self._notify(NOTIFICATION_UNBLACKLISTED_EXEMPT_TEXT)
+        else:
+            self._notify(NOTIFICATION_UNBLACKLISTED_TEXT)
+
+    def prompt_restore_blacklist(
+        self, folder: PresetCollection, *, on_done: Callable[[], None] | None = None
+    ) -> None:
+        """Confirm, then take every preset in a curation reason folder off the
+        blacklist (restoring a check's marks exempts them from checks)."""
+        paths = self._library.collection_paths(folder)
+        if not paths:
+            self._notify("No presets in this folder")
+            self._finish(None, on_done)
+            return
+        checks = folder != "blacklisted_manual"
+
+        def confirm() -> None:
+            try:
+                for path in paths:
+                    self._library.set_blacklisted(path, False)
+                self._refresh_collections()
+                self._notify(f"Restored {preset_count_phrase(len(paths))}")
+            finally:
+                self._finish(None, on_done)
+
+        self._modal.prompt_buttons(
+            f"Restore {preset_count_phrase(len(paths))}?",
+            [
+                ModalOption("Restore", confirm, ButtonRole.PRIMARY),
+                ModalOption(_CANCEL_LABEL, lambda: self._finish(None, on_done)),
+            ],
+            on_dismiss=lambda: self._finish(None, on_done),
+            body=restore_folder_body(len(paths), checks),
+        )
 
     def prompt_blacklist(self, slot: str, src: Path) -> None:
         """Confirm, then hide *src* from browsing and picks."""
