@@ -558,7 +558,7 @@ class LayerFramePipeline:
         output_width = session.project.resolution.width
         sections_on = render_sections_active(session.settings.editor_mode)
         hr = session.layout.highlight_rolloff
-        cb = pp.chroma_boost
+        cb = session.layout.chroma_boost
         per_layer_rolloff = (
             sections_on
             and highlight_rolloff_active(session.layout)
@@ -567,7 +567,7 @@ class LayerFramePipeline:
         )
         per_layer_chroma = (
             sections_on
-            and chroma_boost_active(pp, solo=False)
+            and chroma_boost_active(session.layout)
             and cb.mode == "per_layer"
             and compositor is not None
         )

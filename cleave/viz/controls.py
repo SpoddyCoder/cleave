@@ -72,7 +72,7 @@ from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.overlay_controls import OverlaysControls
 from cleave.viz.layout_controls import LayoutControls
-from cleave.viz.post_fx_bindings import PostFxBindings
+from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.post_fx_controls import PostFxControls
 from cleave.viz.settings_controls import SettingsControls
 from cleave.viz.theme_file_controls import ThemeFileControls
@@ -184,7 +184,7 @@ class TuningControls:
         *,
         project_dir: Path | None = None,
         layer_bindings: LiveLayerBindings | None = None,
-        post_fx_bindings: PostFxBindings | None = None,
+        stack_bindings: StackBindings | None = None,
         on_save_config: Callable[[Path], str | None] | None = None,
         launch_config_path: Path | None = None,
         modal_host: ModalHost | None = None,
@@ -206,7 +206,7 @@ class TuningControls:
         self.playback = playback
         self.duration_sec = duration_sec
         self._layer_bindings = layer_bindings
-        self._post_fx_bindings = post_fx_bindings
+        self._stack_bindings = stack_bindings
         self._compositor = compositor
         self._post_process = post_process
         self._masked_compositor = masked_compositor
@@ -368,10 +368,8 @@ class TuningControls:
             get_preset_check_settings=self.preset_check_settings,
         )
         self.overlays = OverlaysControls(session)
-        self.post_fx = PostFxControls(
-            session, bindings=post_fx_bindings
-        )
-        self.layout = LayoutControls(session, bindings=post_fx_bindings)
+        self.post_fx = PostFxControls(session)
+        self.layout = LayoutControls(session, bindings=stack_bindings)
         self.settings = SettingsControls(
             session,
             cfg,

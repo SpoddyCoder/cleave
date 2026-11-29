@@ -5,6 +5,8 @@ from __future__ import annotations
 import random
 
 from cleave.config_schema.render import (
+    CHROMA_BOOST_APPLY_MODES,
+    CHROMA_BOOST_VARIANTS,
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
     LAYOUT_MODES,
@@ -15,6 +17,7 @@ from cleave.config_schema.render import (
     SPLIT_PATTERNS,
     SplitTransitionUnit,
     SplitPattern,
+    clamp_chroma_boost_amount_pct,
     clamp_highlight_rolloff_ceiling_pct,
     clamp_highlight_rolloff_desaturation_pct,
     clamp_highlight_rolloff_softness_pct,
@@ -31,7 +34,7 @@ from cleave.config_schema.render import (
 from cleave.choice import step_choice
 from cleave.config_schema.render.layout import SPLIT_SEED_MAX
 from cleave.split_transition import transition_seconds
-from cleave.viz.post_fx_bindings import PostFxBindings
+from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.session import LayoutRuntime, TuningSession
 
 
@@ -41,6 +44,12 @@ def per_layer_rolloff_live(layout: LayoutRuntime) -> bool:
     return not layout.split and hr.enabled and hr.mode == "per_layer"
 
 
+def per_layer_chroma_live(layout: LayoutRuntime) -> bool:
+    """Whether chroma boost runs on each layer: stack only, as set."""
+    cb = layout.chroma_boost
+    return not layout.split and cb.enabled and cb.mode == "per_layer"
+
+
 class LayoutControls:
     """Mutations for the Layout page, its Regions page, and its Stack page."""
 
@@ -48,32 +57,39 @@ class LayoutControls:
         self,
         session: TuningSession,
         *,
-        bindings: PostFxBindings | None = None,
+        bindings: StackBindings | None = None,
     ) -> None:
         self.session = session
         self._bindings = bindings
         self._per_layer_rolloff = per_layer_rolloff_live(session.layout)
+        self._per_layer_chroma = per_layer_chroma_live(session.layout)
 
     def reconcile(self) -> None:
-        """Once a frame: catch per-layer rolloff turning on or off while paused.
+        """Once a frame: catch per-layer rolloff or chroma boost turning on or off while paused.
 
-        Rolloff on each layer is baked into the held layer textures, so a
-        paused frame has to be redrawn or restored when it starts or stops,
-        whether the row, the mode, Generate, or Undo changed it.
+        Both passes on each layer are baked into the held layer textures, so
+        a paused frame has to be redrawn or restored when one starts or
+        stops, whether its row, the mode, Generate, or Undo changed it.
         """
-        now = per_layer_rolloff_live(self.session.layout)
-        if now == self._per_layer_rolloff:
-            return
-        self._per_layer_rolloff = now
+        layout = self.session.layout
+        rolloff = per_layer_rolloff_live(layout)
+        chroma = per_layer_chroma_live(layout)
+        rolloff_changed = rolloff != self._per_layer_rolloff
+        chroma_changed = chroma != self._per_layer_chroma
+        self._per_layer_rolloff = rolloff
+        self._per_layer_chroma = chroma
         bindings = self._bindings
         if (
             bindings is None
             or bindings.is_paused is None
+            or not (rolloff_changed or chroma_changed)
             or not bindings.is_paused()
-            or bindings.on_highlight_rolloff_per_layer_change is None
         ):
             return
-        bindings.on_highlight_rolloff_per_layer_change(now)
+        if rolloff_changed and bindings.on_highlight_rolloff_per_layer_change is not None:
+            bindings.on_highlight_rolloff_per_layer_change(rolloff)
+        if chroma_changed and bindings.on_chroma_boost_per_layer_change is not None:
+            bindings.on_chroma_boost_per_layer_change(chroma)
 
     def set_mode(self, mode: LayoutMode) -> None:
         if mode not in LAYOUT_MODES:
@@ -191,6 +207,24 @@ class LayoutControls:
     def set_highlight_rolloff_desaturation_pct(self, desaturation_pct: int) -> None:
         self.session.layout.highlight_rolloff.desaturation_pct = (
             clamp_highlight_rolloff_desaturation_pct(desaturation_pct)
+        )
+
+    def set_chroma_boost_enabled(self, enabled: bool) -> None:
+        self.session.layout.chroma_boost.enabled = enabled
+
+    def step_chroma_boost_mode(self, *, forward: bool) -> None:
+        cb = self.session.layout.chroma_boost
+        cb.mode = step_choice(CHROMA_BOOST_APPLY_MODES, cb.mode, 1 if forward else -1)
+
+    def step_chroma_boost_variant(self, *, forward: bool) -> None:
+        cb = self.session.layout.chroma_boost
+        cb.variant = step_choice(
+            CHROMA_BOOST_VARIANTS, cb.variant, 1 if forward else -1
+        )
+
+    def set_chroma_boost_amount_pct(self, amount_pct: int) -> None:
+        self.session.layout.chroma_boost.amount_pct = (
+            clamp_chroma_boost_amount_pct(amount_pct)
         )
 
     def set_limiter_enabled(self, enabled: bool) -> None:

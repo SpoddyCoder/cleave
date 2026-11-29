@@ -204,7 +204,7 @@ def _seed_rolloff_mode_off(controls) -> None:
 
 
 def _seed_chroma_mode_off(controls) -> None:
-    controls.session.post_fx.chroma_boost.mode = "off"
+    controls.session.layout.chroma_boost.mode = "off"
 
 
 def _seed_invert_off(controls) -> None:
@@ -259,9 +259,9 @@ def _preset_switching_trigger(controls) -> str:
             id="highlight_rolloff_mode",
         ),
         pytest.param(
-            RowDescriptor(RowKind.POST_FX_CHROMA_BOOST_MODE),
+            RowDescriptor(RowKind.STACK_CHROMA_BOOST_MODE),
             _seed_chroma_mode_off,
-            lambda controls: controls.session.post_fx.chroma_boost.mode,
+            lambda controls: controls.session.layout.chroma_boost.mode,
             id="chroma_boost_mode",
         ),
         pytest.param(

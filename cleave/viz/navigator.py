@@ -126,7 +126,6 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "post_fx": (
         ("post_fx.fade", "Fade"),
-        ("post_fx.chroma_boost", "Chroma Boost"),
     ),
     # One page per mode: Stack's guards against layers piling up, or the
     # split's Regions. _static_children lists only the current mode's.
@@ -528,10 +527,6 @@ def _static_child_toggles(
     post_fx = session.post_fx
     if node_id == "post_fx.fade":
         return (NavToggle(TOGGLE_ENABLED, post_fx.fade.enabled, post_fx.locked),)
-    if node_id == "post_fx.chroma_boost":
-        return (
-            NavToggle(TOGGLE_ENABLED, post_fx.chroma_boost.enabled, post_fx.locked),
-        )
     return ()
 
 

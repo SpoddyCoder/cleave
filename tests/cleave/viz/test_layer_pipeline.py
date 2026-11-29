@@ -6,6 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_pipeline import (
@@ -590,7 +592,7 @@ def test_render_frame_applies_per_layer_chroma_boost_when_playing() -> None:
     layer.fbo.texture_id = 11
     session = _session(("layer_1",))
     session.post_fx = default_post_fx_runtime()
-    cb = session.post_fx.chroma_boost
+    cb = session.layout.chroma_boost
     cb.enabled = True
     cb.mode = "per_layer"
     cb.amount_pct = 30
@@ -630,14 +632,19 @@ def test_render_frame_applies_per_layer_chroma_boost_when_playing() -> None:
     assert post_process.apply_chroma_boost.call_args.kwargs["source_texture_id"] == 33
 
 
-def test_render_frame_skips_per_layer_chroma_boost_when_amount_zero() -> None:
+@pytest.mark.parametrize(
+    "amount_pct,mode", ((0, "stack"), (30, "split")), ids=("amount_zero", "split")
+)
+def test_render_frame_skips_per_layer_chroma_boost(amount_pct: int, mode: str) -> None:
     layer = _stem_layer("layer_1")
     layer.fbo.enabled = True
     session = _session(("layer_1",))
     session.post_fx = default_post_fx_runtime()
-    cb = session.post_fx.chroma_boost
+    session.layout.mode = mode
+    cb = session.layout.chroma_boost
+    cb.enabled = True
     cb.mode = "per_layer"
-    cb.amount_pct = 0
+    cb.amount_pct = amount_pct
     compositor = MagicMock()
     post_process = MagicMock()
     effect_runtime = MagicMock()

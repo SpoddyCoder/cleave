@@ -1,7 +1,7 @@
 """Render layout YAML parse, serialize, and defaults.
 
 The mode (stack or split), the split's regions, and the stack-only highlight
-rolloff and visual limiter.
+rolloff, chroma boost, and visual limiter.
 """
 
 from __future__ import annotations
@@ -18,8 +18,10 @@ from cleave.config_schema.descriptors import (
     require_non_negative_number,
 )
 from cleave.config_schema.render.stack import (
+    CHROMA_BOOST_SECTION,
     HIGHLIGHT_ROLLOFF_SECTION,
     VISUAL_LIMITER_SECTION,
+    default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
     default_visual_limiter_runtime_values,
 )
@@ -221,6 +223,7 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     HIGHLIGHT_ROLLOFF_SECTION,
+    CHROMA_BOOST_SECTION,
     VISUAL_LIMITER_SECTION,
 )
 
@@ -267,6 +270,12 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
             "softness_pct": runtime.highlight_rolloff.softness_pct,
             "desaturation_pct": runtime.highlight_rolloff.desaturation_pct,
         },
+        "chroma_boost": {
+            "enabled": runtime.chroma_boost.enabled,
+            "mode": runtime.chroma_boost.mode,
+            "variant": runtime.chroma_boost.variant,
+            "amount_pct": runtime.chroma_boost.amount_pct,
+        },
         "limiter": {
             "enabled": runtime.limiter.enabled,
             "threshold": runtime.limiter.threshold,
@@ -288,5 +297,6 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
         "highlight_rolloff": default_highlight_rolloff_runtime_values(),
+        "chroma_boost": default_chroma_boost_runtime_values(),
         "limiter": default_visual_limiter_runtime_values(),
     }

@@ -987,6 +987,28 @@ def test_write_session_snapshot_persists_highlight_rolloff_curve(tmp_path: Path)
     assert round_trip.layout.highlight_rolloff.curve == "aces_fit"
 
 
+def test_write_session_snapshot_persists_chroma_boost_under_layout(tmp_path: Path) -> None:
+    cfg, session, out_path = _snapshot_fixture(tmp_path)
+    cb = session.layout.chroma_boost
+    cb.enabled = True
+    cb.mode = "per_layer"
+    cb.variant = "saturation"
+    cb.amount_pct = 60
+    write_session_snapshot(out_path, cfg=cfg, session=session)
+
+    data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
+    assert "chroma_boost" not in data["render"]["post_fx"]
+    assert data["render"]["layout"]["chroma_boost"] == {
+        "enabled": True,
+        "mode": "per_layer",
+        "variant": "saturation",
+        "amount_pct": 60,
+    }
+    round_trip = parse_render_section(data)
+    assert round_trip is not None and round_trip.layout is not None
+    assert round_trip.layout.chroma_boost.amount_pct == 60
+
+
 def test_post_fx_rolloff_and_limiter_are_dropped_for_layout(tmp_path: Path) -> None:
     """A project saved with them under post_fx loads defaults and saves them under layout."""
     cfg, session, out_path = _snapshot_fixture(tmp_path)
@@ -1005,13 +1027,19 @@ def test_post_fx_rolloff_and_limiter_are_dropped_for_layout(tmp_path: Path) -> N
     saved = yaml.safe_load(out_path.read_text(encoding="utf-8"))["render"]
     assert "highlight_rolloff" not in saved["post_fx"]
     assert "limiter" not in saved["post_fx"]
+    assert "chroma_boost" not in saved["post_fx"]
     assert saved["layout"]["highlight_rolloff"]["enabled"] is True
+    assert saved["layout"]["chroma_boost"]["enabled"] is False
     assert saved["layout"]["limiter"]["enabled"] is True
 
 
 def _without_stack_guards(layout: dict) -> dict:
-    """The layout block minus highlight rolloff and the limiter, tested on their own."""
-    return {k: v for k, v in layout.items() if k not in ("highlight_rolloff", "limiter")}
+    """The layout block minus the Stack page's blocks, tested on their own."""
+    return {
+        k: v
+        for k, v in layout.items()
+        if k not in ("highlight_rolloff", "chroma_boost", "limiter")
+    }
 
 
 def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:

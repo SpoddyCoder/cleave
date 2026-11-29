@@ -279,7 +279,6 @@ def default_visual_limiter_runtime() -> VisualLimiterRuntime:
 @dataclass
 class PostFxRuntime:
     fade: FadeRuntime
-    chroma_boost: ChromaBoostRuntime = field(default_factory=default_chroma_boost_runtime)
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -293,9 +292,8 @@ def _fade_runtime_from_values(values: dict[str, Any]) -> FadeRuntime:
 
 def default_post_fx_runtime() -> PostFxRuntime:
     values = default_render_post_fx_runtime_values()
-    chroma_boost = ChromaBoostRuntime(**values.pop("chroma_boost"))
     fade = _fade_runtime_from_values(values.pop("fade"))
-    return PostFxRuntime(chroma_boost=chroma_boost, fade=fade, **values)
+    return PostFxRuntime(fade=fade, **values)
 
 
 @dataclass
@@ -311,10 +309,11 @@ class LayoutRuntime:
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
-    # Stack only: both stand down while the layout is split.
+    # Stack only: all three stand down while the layout is split.
     highlight_rolloff: HighlightRolloffRuntime = field(
         default_factory=default_highlight_rolloff_runtime
     )
+    chroma_boost: ChromaBoostRuntime = field(default_factory=default_chroma_boost_runtime)
     limiter: VisualLimiterRuntime = field(default_factory=default_visual_limiter_runtime)
 
     @property
@@ -326,6 +325,7 @@ def default_layout_runtime() -> LayoutRuntime:
     values = default_render_layout_runtime_values()
     return LayoutRuntime(
         highlight_rolloff=HighlightRolloffRuntime(**values.pop("highlight_rolloff")),
+        chroma_boost=ChromaBoostRuntime(**values.pop("chroma_boost")),
         limiter=VisualLimiterRuntime(**values.pop("limiter")),
         **values,
     )
@@ -657,7 +657,6 @@ def post_fx_runtime_from_cfg(
 ) -> PostFxRuntime:
     post_fx = cfg.render.post_fx if cfg.render is not None else None
     if post_fx is not None:
-        cb = post_fx.chroma_boost
         base = default_post_fx_runtime()
         fin = post_fx.fade.fade_in
         fout = post_fx.fade.fade_out
@@ -679,13 +678,6 @@ def post_fx_runtime_from_cfg(
                     end=fout.end,
                     type=fout.type,
                 ),
-            ),
-            chroma_boost=replace(
-                default_chroma_boost_runtime(),
-                enabled=cb.enabled,
-                mode=cb.mode,
-                variant=cb.variant,
-                amount_pct=cb.amount_pct,
             ),
         )
     return default_post_fx_runtime()
@@ -717,6 +709,13 @@ def layout_runtime_from_cfg(
                 strength_pct=layout.highlight_rolloff.strength_pct,
                 softness_pct=layout.highlight_rolloff.softness_pct,
                 desaturation_pct=layout.highlight_rolloff.desaturation_pct,
+            ),
+            chroma_boost=replace(
+                default_chroma_boost_runtime(),
+                enabled=layout.chroma_boost.enabled,
+                mode=layout.chroma_boost.mode,
+                variant=layout.chroma_boost.variant,
+                amount_pct=layout.chroma_boost.amount_pct,
             ),
             limiter=replace(
                 default_visual_limiter_runtime(),

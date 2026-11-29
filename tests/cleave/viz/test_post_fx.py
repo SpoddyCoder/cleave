@@ -208,17 +208,19 @@ def test_apply_highlight_rolloff_rgb_matches_scalar_reference() -> None:
             assert np.allclose(out[y, x], expected, atol=1e-5), (y, x, out[y, x], expected)
 
 
-def test_chroma_boost_active() -> None:
-    pp = default_post_fx_runtime()
-    pp.chroma_boost.enabled = True
-    pp.chroma_boost.amount_pct = 25
-    assert chroma_boost_active(pp, solo=False) is True
-    assert chroma_boost_active(pp, solo=True) is False
-    pp.chroma_boost.enabled = False
-    assert chroma_boost_active(pp, solo=False) is False
-    pp.chroma_boost.enabled = True
-    pp.chroma_boost.amount_pct = 0
-    assert chroma_boost_active(pp, solo=False) is False
+def test_chroma_boost_active_only_while_stacked() -> None:
+    layout = default_layout_runtime()
+    layout.chroma_boost.enabled = True
+    layout.chroma_boost.amount_pct = 25
+    assert chroma_boost_active(layout) is True
+    layout.mode = "split"
+    assert chroma_boost_active(layout) is False
+    layout.mode = "stack"
+    layout.chroma_boost.enabled = False
+    assert chroma_boost_active(layout) is False
+    layout.chroma_boost.enabled = True
+    layout.chroma_boost.amount_pct = 0
+    assert chroma_boost_active(layout) is False
 
 
 def test_apply_chroma_boost_rgb_saturation_increases_spread() -> None:

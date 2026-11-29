@@ -421,13 +421,22 @@ STACK_HIGHLIGHT_ROLLOFF_SECTION = SectionDef(
     ),
 )
 
-POST_FX_CHROMA_BOOST_ACTIVE = ConditionalRowsDef(
+STACK_CHROMA_BOOST_ACTIVE = ConditionalRowsDef(
     name="chroma_boost_active",
-    predicate=lambda state, _desc: state.post_fx.chroma_boost.enabled,
+    predicate=lambda state, _desc: state.layout.chroma_boost.enabled,
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_CHROMA_BOOST_MODE),
-        SectionNode(leaf_kind=RowKind.POST_FX_CHROMA_BOOST_VARIANT),
-        SectionNode(leaf_kind=RowKind.POST_FX_CHROMA_BOOST_AMOUNT),
+        SectionNode(leaf_kind=RowKind.STACK_CHROMA_BOOST_MODE),
+        SectionNode(leaf_kind=RowKind.STACK_CHROMA_BOOST_VARIANT),
+        SectionNode(leaf_kind=RowKind.STACK_CHROMA_BOOST_AMOUNT),
+    ),
+)
+
+STACK_CHROMA_BOOST_SECTION = SectionDef(
+    header_kind=RowKind.STACK_CHROMA_BOOST_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.STACK_CHROMA_BOOST_ENABLED),
+        SectionNode(conditional=STACK_CHROMA_BOOST_ACTIVE),
     ),
 )
 
@@ -447,15 +456,6 @@ STACK_LIMITER_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.STACK_LIMITER_ENABLED),
         SectionNode(conditional=STACK_LIMITER_ACTIVE),
-    ),
-)
-
-POST_FX_CHROMA_BOOST_SECTION = SectionDef(
-    header_kind=RowKind.POST_FX_CHROMA_BOOST_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_CHROMA_BOOST_ENABLED),
-        SectionNode(conditional=POST_FX_CHROMA_BOOST_ACTIVE),
     ),
 )
 
@@ -502,7 +502,6 @@ POST_FX_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=POST_FX_FADE_SECTION),
-        SectionNode(subsection=POST_FX_CHROMA_BOOST_SECTION),
     ),
 )
 
@@ -531,13 +530,15 @@ LAYOUT_REGIONS_SECTION = SectionDef(
 )
 
 # The Stack page, listed in the navigator only while the layout is stack:
-# what guards against layers piling up, which only stacking does.
+# what guards against layers piling up, which only stacking does, and the
+# chroma boost that wins back the colour those guards take.
 LAYOUT_STACK_SECTION = SectionDef(
     header_kind=RowKind.STACK_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.STACK_HDR),
         SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
+        SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
         SectionNode(subsection=STACK_LIMITER_SECTION),
     ),
 )

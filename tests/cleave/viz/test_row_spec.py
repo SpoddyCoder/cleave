@@ -127,9 +127,9 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
-        RowKind.POST_FX_CHROMA_BOOST_MODE,
-        RowKind.POST_FX_CHROMA_BOOST_VARIANT,
-        RowKind.POST_FX_CHROMA_BOOST_AMOUNT,
+        RowKind.STACK_CHROMA_BOOST_MODE,
+        RowKind.STACK_CHROMA_BOOST_VARIANT,
+        RowKind.STACK_CHROMA_BOOST_AMOUNT,
         RowKind.LAYOUT_PATTERN,
         RowKind.LAYOUT_DENSITY,
         RowKind.LAYOUT_FEATHER,
@@ -481,7 +481,7 @@ def test_render_value_children_blocked_by_section_lock() -> None:
     ) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_BORDER_COLOUR) is True
     assert row_blocked_by_section_lock(RowKind.POST_FX_FADE_IN_START) is True
-    assert row_blocked_by_section_lock(RowKind.POST_FX_CHROMA_BOOST_AMOUNT) is True
+    assert row_blocked_by_section_lock(RowKind.STACK_CHROMA_BOOST_AMOUNT) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_GENERATE) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_BAR_PHASE) is True
     assert row_blocked_by_section_lock(RowKind.TIMELINE_SNAP_CUES) is True
@@ -497,7 +497,7 @@ def test_render_headers_navigable_when_section_locked() -> None:
         RowKind.POST_FX_HEADER,
         RowKind.TIMELINE_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
-        RowKind.POST_FX_CHROMA_BOOST_HEADER,
+        RowKind.STACK_CHROMA_BOOST_HEADER,
         RowKind.SONG_MARKERS_HEADER,
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     ):

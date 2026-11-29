@@ -330,33 +330,32 @@ def _mutate_stack_highlight_rolloff_desaturation(controls: TuningControls) -> No
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _expand_post_fx_chroma_boost(controls: TuningControls) -> None:
-    _expand_post_fx(controls)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_CHROMA_BOOST_HEADER)
+def _expand_stack_chroma_boost(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_CHROMA_BOOST_HEADER)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_chroma_boost_mode(controls: TuningControls) -> None:
-    _expand_post_fx_chroma_boost(controls)
-    controls.session.post_fx.chroma_boost.enabled = True
+def _mutate_stack_chroma_boost_mode(controls: TuningControls) -> None:
+    _expand_stack_chroma_boost(controls)
+    controls.session.layout.chroma_boost.enabled = True
     controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_CHROMA_BOOST_MODE)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_CHROMA_BOOST_MODE)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_chroma_boost_variant(controls: TuningControls) -> None:
-    _expand_post_fx_chroma_boost(controls)
-    controls.session.post_fx.chroma_boost.enabled = True
+def _mutate_stack_chroma_boost_variant(controls: TuningControls) -> None:
+    _expand_stack_chroma_boost(controls)
+    controls.session.layout.chroma_boost.enabled = True
     controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_CHROMA_BOOST_VARIANT)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_CHROMA_BOOST_VARIANT)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_chroma_boost_amount(controls: TuningControls) -> None:
-    _expand_post_fx_chroma_boost(controls)
-    controls.session.post_fx.chroma_boost.enabled = True
+def _mutate_stack_chroma_boost_amount(controls: TuningControls) -> None:
+    _expand_stack_chroma_boost(controls)
+    controls.session.layout.chroma_boost.enabled = True
     controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_CHROMA_BOOST_AMOUNT)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_CHROMA_BOOST_AMOUNT)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
@@ -450,9 +449,9 @@ _PERSISTED_MUTATIONS: list[
     ("layout.highlight_rolloff.strength_pct", _mutate_stack_highlight_rolloff_strength, ("layer_1",), {}),
     ("layout.highlight_rolloff.softness_pct", _mutate_stack_highlight_rolloff_softness, ("layer_1",), {}),
     ("layout.highlight_rolloff.desaturation_pct", _mutate_stack_highlight_rolloff_desaturation, ("layer_1",), {}),
-    ("post_fx.chroma_boost.mode", _mutate_post_fx_chroma_boost_mode, ("layer_1",), {}),
-    ("post_fx.chroma_boost.variant", _mutate_post_fx_chroma_boost_variant, ("layer_1",), {}),
-    ("post_fx.chroma_boost.amount_pct", _mutate_post_fx_chroma_boost_amount, ("layer_1",), {}),
+    ("layout.chroma_boost.mode", _mutate_stack_chroma_boost_mode, ("layer_1",), {}),
+    ("layout.chroma_boost.variant", _mutate_stack_chroma_boost_variant, ("layer_1",), {}),
+    ("layout.chroma_boost.amount_pct", _mutate_stack_chroma_boost_amount, ("layer_1",), {}),
     ("timeline.enabled", _mutate_timeline_enabled, ("layer_1",), {"timeline_enabled": True}),
     ("timeline.locked", _mutate_timeline_locked, ("layer_1",), {}),
     ("project.milkdrop_beat_sensitivity", _mutate_milkdrop_beat_sensitivity, ("layer_1",), {}),

@@ -93,14 +93,14 @@ def test_song_tempo_from_signals() -> None:
 def test_per_layer_rolloff_follows_the_mode_while_paused() -> None:
     from unittest.mock import MagicMock
 
-    from cleave.viz.post_fx_bindings import PostFxBindings
+    from cleave.viz.stack_bindings import StackBindings
 
     session = TuningSession(layer_z_order=[])
     session.layout.highlight_rolloff.mode = "per_layer"
     changes = MagicMock()
     controls = LayoutControls(
         session,
-        bindings=PostFxBindings(
+        bindings=StackBindings(
             on_highlight_rolloff_per_layer_change=changes, is_paused=lambda: True
         ),
     )
@@ -113,6 +113,43 @@ def test_per_layer_rolloff_follows_the_mode_while_paused() -> None:
     controls.set_mode("stack")
     controls.reconcile()
     changes.assert_called_with(True)
+
+
+def test_per_layer_chroma_boost_follows_the_mode_while_paused() -> None:
+    from unittest.mock import MagicMock
+
+    from cleave.viz.stack_bindings import StackBindings
+
+    session = TuningSession(layer_z_order=[])
+    session.layout.chroma_boost.mode = "per_layer"
+    rolloff = MagicMock()
+    chroma = MagicMock()
+    controls = LayoutControls(
+        session,
+        bindings=StackBindings(
+            on_highlight_rolloff_per_layer_change=rolloff,
+            on_chroma_boost_per_layer_change=chroma,
+            is_paused=lambda: True,
+        ),
+    )
+    controls.set_chroma_boost_enabled(True)
+    controls.reconcile()
+    chroma.assert_called_once_with(True)
+    session.layout.mode = "split"
+    controls.reconcile()
+    chroma.assert_called_with(False)
+    rolloff.assert_not_called()
+
+
+def test_chroma_boost_setters_write_the_layout() -> None:
+    controls = _controls()
+    controls.set_chroma_boost_amount_pct(150)
+    controls.step_chroma_boost_variant(forward=False)
+    controls.step_chroma_boost_mode(forward=False)
+    cb = controls.session.layout.chroma_boost
+    assert cb.amount_pct == 100
+    assert cb.variant == "saturation"
+    assert cb.mode == "per_layer"
 
 
 def test_stack_guard_setters_write_the_layout() -> None:

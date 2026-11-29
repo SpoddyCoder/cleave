@@ -1,8 +1,8 @@
-"""Stack page row specs: HDR compositing, highlight rolloff, and the visual limiter.
+"""Stack page row specs: HDR compositing, highlight rolloff, chroma boost, and the visual limiter.
 
-All three guard against layers piling up past white, which only stacking does,
-so the page is listed only while the layout is stack and none of them runs
-under split.
+Each guards against layers piling up past white, or wins back the colour that
+guarding takes, which only stacking needs, so the page is listed only while
+the layout is stack and none of them runs under split.
 """
 
 from __future__ import annotations
@@ -11,6 +11,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
+    CHROMA_BOOST_AMOUNT_PCT_MAX,
+    CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES,
+    CHROMA_BOOST_APPLY_MODES,
+    CHROMA_BOOST_VARIANT_HELP_ENTRIES,
+    CHROMA_BOOST_VARIANTS,
     HIGHLIGHT_ROLLOFF_APPLY_MODE_HELP_ENTRIES,
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVE_HELP_ENTRIES,
@@ -50,7 +55,7 @@ def _apply_stack_hdr(
 
 
 def _pct_entry(field: str, setter: str, maximum: int) -> NumericEntry:
-    """A whole percent on the highlight rolloff (``<block>.<field>``)."""
+    """A whole percent on a Stack block (``<block>.<field>``)."""
     block, _, name = field.partition(".")
     return NumericEntry(
         read=lambda c, _d: getattr(getattr(c.session.layout, block), name),
@@ -261,6 +266,67 @@ def _toggle_stack_highlight_rolloff_enabled(
     )
 
 
+def _format_stack_chroma_boost_enabled(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.layout.chroma_boost.enabled)
+
+
+def _apply_stack_chroma_boost_enabled(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.layout.set_chroma_boost_enabled(forward)
+
+
+def _toggle_stack_chroma_boost_enabled(
+    controls: TuningControls, _desc: RowDescriptor
+) -> None:
+    if controls.session.layout.locked:
+        return
+    controls.layout.set_chroma_boost_enabled(
+        not controls.session.layout.chroma_boost.enabled
+    )
+
+
+def _format_stack_chroma_boost_mode(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.layout.chroma_boost.mode
+
+
+def _format_stack_chroma_boost_variant(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.layout.chroma_boost.variant
+
+
+def _format_stack_chroma_boost_amount(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.layout.chroma_boost.amount_pct}%"
+
+
+def _apply_stack_chroma_boost_mode(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.layout.step_chroma_boost_mode(forward=forward)
+
+
+def _apply_stack_chroma_boost_variant(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.layout.step_chroma_boost_variant(forward=forward)
+
+
+def _apply_stack_chroma_boost_amount(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    cb = controls.session.layout.chroma_boost
+    controls.layout.set_chroma_boost_amount_pct(cb.amount_pct + delta)
+
+
 def _toggle_stack_limiter_enabled(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
@@ -309,6 +375,13 @@ _ROLLOFF_DESATURATION_ENTRY = _pct_entry(
 )
 
 
+_CHROMA_AMOUNT_ENTRY = _pct_entry(
+    "chroma_boost.amount_pct",
+    "set_chroma_boost_amount_pct",
+    CHROMA_BOOST_AMOUNT_PCT_MAX,
+)
+
+
 _LIMITER_THRESHOLD_ENTRY = NumericEntry(
     read=lambda c, _d: round(c.session.layout.limiter.threshold * 100.0),
     write=lambda c, _d, v: c.layout.set_limiter_threshold(round(v / 100.0, 2)),
@@ -346,7 +419,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Stack",
         help_description=(
-            "Guards for when layers lie on top of one another and bright ones pile up toward white.",
+            "Guards for when layers lie on top of one another and bright ones pile up toward white, and a boost to win back the colour they take.",
         ),
         parent_group="layout",
     ),
@@ -486,6 +559,75 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Desaturation",
         help_description=(
             "How much saturation the compressed highlights lose. Higher values push them towards white-grey, as film does.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+    ),
+    RowKind.STACK_CHROMA_BOOST_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="chroma boost",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        toggle_enabled=_toggle_stack_chroma_boost_enabled,
+        parent_group="layout",
+    ),
+    RowKind.STACK_CHROMA_BOOST_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_stack_chroma_boost_enabled,
+        apply_horizontal=_apply_stack_chroma_boost_enabled,
+        choice=bool_choice(lambda s, _d: s.layout.chroma_boost.enabled),
+        help_title="Chroma Boost",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Increases colour intensity. Useful after Highlight Rolloff to win back saturation the compression took out.",
+            "Switches the chroma boost on or off.",
+        ),
+        parent_group="layout",
+    ),
+    RowKind.STACK_CHROMA_BOOST_MODE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="mode",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_stack_chroma_boost_mode,
+        apply_horizontal=_apply_stack_chroma_boost_mode,
+        choice=options_choice(CHROMA_BOOST_APPLY_MODES, lambda s, _d: s.layout.chroma_boost.mode),
+        help_title="Mode",
+        help_entries=(("Left/Right", "choose mode"),),
+        help_description=(
+            "Where in the chain the boost runs.",
+        ),
+        help_mode_entries=CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="layout",
+    ),
+    RowKind.STACK_CHROMA_BOOST_VARIANT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="variant",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_stack_chroma_boost_variant,
+        apply_horizontal=_apply_stack_chroma_boost_variant,
+        choice=options_choice(CHROMA_BOOST_VARIANTS, lambda s, _d: s.layout.chroma_boost.variant),
+        help_title="Variant",
+        help_entries=(("Left/Right", "choose variant"),),
+        help_description=(
+            "How the boost treats different colours.",
+        ),
+        help_mode_entries=CHROMA_BOOST_VARIANT_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="layout",
+    ),
+    RowKind.STACK_CHROMA_BOOST_AMOUNT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="amount",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_stack_chroma_boost_amount,
+        apply_horizontal=_apply_stack_chroma_boost_amount,
+        numeric=_CHROMA_AMOUNT_ENTRY,
+        help_title="Amount",
+        help_description=(
+            "Boost intensity. 0% bypasses it.",
         ),
         repeatable=True,
         parent_group="layout",

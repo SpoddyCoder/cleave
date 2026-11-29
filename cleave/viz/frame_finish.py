@@ -220,10 +220,10 @@ def finish_content_frame(
                 hr.desaturation_pct / 100.0,
                 highlight_rolloff_curve_index(hr.curve),
             )
-        cb = pp.chroma_boost
+        cb = session.layout.chroma_boost
         if (
             sections_on
-            and chroma_boost_active(pp, solo=post_fx_solo)
+            and chroma_boost_active(session.layout)
             and cb.mode == "composite"
         ):
             core.post_process.apply_chroma_boost(

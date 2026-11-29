@@ -32,7 +32,7 @@ from cleave.viz.preset_switching import (
     advance_preset_switching,
     switching_list_index,
 )
-from cleave.viz.post_fx_bindings import PostFxBindings
+from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.session import TuningSession
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME
 
@@ -65,7 +65,7 @@ def sync_mix_player_solo(session: TuningSession, mix_player: MixPlayer) -> None:
 
 
 class LiveLayerBindingsFactory:
-    """Handlers for LiveLayerBindings, PostFxBindings, and config save."""
+    """Handlers for LiveLayerBindings, StackBindings, and config save."""
 
     def __init__(self, ctx: LiveLayerBindingContext) -> None:
         self.ctx = ctx
@@ -87,8 +87,8 @@ class LiveLayerBindingsFactory:
             on_seek=self.on_seek,
         )
 
-    def post_fx_bindings(self) -> PostFxBindings:
-        return PostFxBindings(
+    def stack_bindings(self) -> StackBindings:
+        return StackBindings(
             on_highlight_rolloff_per_layer_change=(
                 self.on_highlight_rolloff_per_layer_change
             ),
@@ -255,9 +255,7 @@ class LiveLayerBindingsFactory:
         ctx = self.ctx
         if ctx.compositor is None or ctx.post_process is None:
             return
-        if ctx.session.post_fx_solo:
-            return
-        cb = ctx.session.post_fx.chroma_boost
+        cb = ctx.session.layout.chroma_boost
         for layer in ctx.layers:
             if not layer.fbo.enabled:
                 continue

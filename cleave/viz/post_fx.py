@@ -14,7 +14,7 @@ from cleave.easing import fade_ramp_alpha
 from cleave.gl_color_format import resolve_live_compositor_format
 from cleave.layer_composite import apply_color_format
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import FadeRuntime, LayoutRuntime, PostFxRuntime
+from cleave.viz.session import FadeRuntime, LayoutRuntime
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -333,12 +333,10 @@ def apply_chroma_boost_rgba(
     return out.tobytes()
 
 
-def chroma_boost_active(pp: PostFxRuntime, *, solo: bool) -> bool:
-    return (
-        pp.chroma_boost.enabled
-        and not solo
-        and pp.chroma_boost.amount_pct > 0
-    )
+def chroma_boost_active(layout: LayoutRuntime) -> bool:
+    """Stack only: a split shows each layer as it is, with nothing to wash out."""
+    cb = layout.chroma_boost
+    return cb.enabled and cb.amount_pct > 0 and not layout.split
 
 
 def live_frame_fade_alpha(

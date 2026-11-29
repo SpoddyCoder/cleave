@@ -197,10 +197,10 @@ def test_structure_signature_invalidates_on_chroma_boost_enabled() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
-    session.post_fx.chroma_boost.enabled = True
+    session.layout.chroma_boost.enabled = True
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.post_fx.chroma_boost.enabled = False
+    session.layout.chroma_boost.enabled = False
     sig_after = view_state_structure_signature(
         session, config_save)
     assert sig_before != sig_after

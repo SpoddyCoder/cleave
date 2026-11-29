@@ -40,50 +40,6 @@ DEFAULT_FADE_OUT_START = 4.0
 DEFAULT_FADE_OUT_END = 0.0
 DEFAULT_FADE_CURVE: FadeCurve = "smoothstep"
 
-DEFAULT_CHROMA_BOOST_ENABLED = False
-
-ChromaBoostApplyMode = Literal["per_layer", "composite"]
-
-CHROMA_BOOST_APPLY_MODES: tuple[ChromaBoostApplyMode, ...] = (
-    "per_layer",
-    "composite",
-)
-
-CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES: tuple[
-    tuple[ChromaBoostApplyMode, str], ...
-] = (
-    ("per_layer", "on each layer, before the layers are combined."),
-    ("composite", "once, after the layers are combined (default)."),
-)
-
-DEFAULT_CHROMA_BOOST_APPLY_MODE: ChromaBoostApplyMode = "composite"
-
-ChromaBoostVariant = Literal["saturation", "vibrance"]
-
-CHROMA_BOOST_VARIANTS: tuple[ChromaBoostVariant, ...] = (
-    "saturation",
-    "vibrance",
-)
-
-CHROMA_BOOST_VARIANT_HELP_ENTRIES: tuple[tuple[ChromaBoostVariant, str], ...] = (
-    ("saturation", "boosts all colours by the same amount."),
-    ("vibrance", "boosts dull colours more than strong colours."),
-)
-
-DEFAULT_CHROMA_BOOST_VARIANT: ChromaBoostVariant = "vibrance"
-
-DEFAULT_CHROMA_BOOST_AMOUNT_PCT = 25
-
-CHROMA_BOOST_AMOUNT_PCT_MIN = 0
-CHROMA_BOOST_AMOUNT_PCT_MAX = 100
-
-
-def clamp_chroma_boost_amount_pct(value: int) -> int:
-    return max(
-        CHROMA_BOOST_AMOUNT_PCT_MIN,
-        min(CHROMA_BOOST_AMOUNT_PCT_MAX, int(value)),
-    )
-
 
 def clamp_fade_seconds(value: float) -> float:
     return max(0.0, float(value))
@@ -106,33 +62,6 @@ def reject_off_mode(value: object, label: str) -> None:
         )
 
 
-def _parse_chroma_boost_apply_mode(
-    value: object,
-    _ctx: ParseCtx,
-    label: str = "render.post_fx.chroma_boost.mode",
-) -> ChromaBoostApplyMode:
-    reject_off_mode(value, label)
-    if not isinstance(value, str):
-        raise ValueError(f"{label} must be a string")
-    if value not in CHROMA_BOOST_APPLY_MODES:
-        allowed = ", ".join(f"'{mode}'" for mode in CHROMA_BOOST_APPLY_MODES)
-        raise ValueError(f"{label} must be one of {allowed}, got {value!r}")
-    return value  # type: ignore[return-value]
-
-
-def _parse_chroma_boost_variant(
-    value: object,
-    _ctx: ParseCtx,
-    label: str = "render.post_fx.chroma_boost.variant",
-) -> ChromaBoostVariant:
-    if not isinstance(value, str):
-        raise ValueError(f"{label} must be a string")
-    if value not in CHROMA_BOOST_VARIANTS:
-        allowed = ", ".join(f"'{variant}'" for variant in CHROMA_BOOST_VARIANTS)
-        raise ValueError(f"{label} must be one of {allowed}, got {value!r}")
-    return value  # type: ignore[return-value]
-
-
 def _parse_fade_curve(
     value: Any,
     ctx: ParseCtx,
@@ -146,60 +75,9 @@ def _parse_fade_curve(
     return value
 
 
-def _build_chroma_boost_config(parsed: dict[str, Any]) -> Any:
-    from cleave.config import ChromaBoostConfig
-
-    return ChromaBoostConfig(
-        enabled=parsed["enabled"],
-        mode=parsed["mode"],
-        variant=parsed["variant"],
-        amount_pct=parsed["amount_pct"],
-    )
-
-
 def parse_enabled(raw: Any, _ctx: ParseCtx, _label: str) -> bool:
     return bool(raw)
 
-
-CHROMA_BOOST_SECTION = SectionDescriptor(
-    yaml_key="chroma_boost",
-    fields=(
-        FieldDescriptor(
-            "enabled",
-            DEFAULT_CHROMA_BOOST_ENABLED,
-            parse_enabled,
-            dump_scalar,
-        ),
-        FieldDescriptor(
-            "mode",
-            DEFAULT_CHROMA_BOOST_APPLY_MODE,
-            _parse_chroma_boost_apply_mode,
-            dump_scalar,
-        ),
-        FieldDescriptor(
-            "variant",
-            DEFAULT_CHROMA_BOOST_VARIANT,
-            _parse_chroma_boost_variant,
-            dump_scalar,
-        ),
-        FieldDescriptor(
-            "amount_pct",
-            DEFAULT_CHROMA_BOOST_AMOUNT_PCT,
-            lambda raw, _ctx, _label: clamp_chroma_boost_amount_pct(int(float(raw))),
-            dump_scalar,
-        ),
-    ),
-    build=_build_chroma_boost_config,
-    optional=True,
-    default_factory=lambda: _build_chroma_boost_config(
-        {
-            "enabled": DEFAULT_CHROMA_BOOST_ENABLED,
-            "mode": DEFAULT_CHROMA_BOOST_APPLY_MODE,
-            "variant": DEFAULT_CHROMA_BOOST_VARIANT,
-            "amount_pct": DEFAULT_CHROMA_BOOST_AMOUNT_PCT,
-        }
-    ),
-)
 
 def _fade_side_section(
     yaml_key: str,
@@ -319,7 +197,6 @@ RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FADE_SECTION,
-    CHROMA_BOOST_SECTION,
 )
 
 
@@ -356,21 +233,6 @@ def post_fx_persist_values(ctx: PersistCtx) -> dict[str, Any]:
                 "type": runtime.fade.fade_out.type,
             },
         },
-        "chroma_boost": {
-            "enabled": runtime.chroma_boost.enabled,
-            "mode": runtime.chroma_boost.mode,
-            "variant": runtime.chroma_boost.variant,
-            "amount_pct": runtime.chroma_boost.amount_pct,
-        },
-    }
-
-
-def default_chroma_boost_runtime_values() -> dict[str, Any]:
-    return {
-        "enabled": DEFAULT_CHROMA_BOOST_ENABLED,
-        "mode": DEFAULT_CHROMA_BOOST_APPLY_MODE,
-        "variant": DEFAULT_CHROMA_BOOST_VARIANT,
-        "amount_pct": DEFAULT_CHROMA_BOOST_AMOUNT_PCT,
     }
 
 
@@ -397,6 +259,5 @@ def default_fade_runtime_values() -> dict[str, Any]:
 def default_render_post_fx_runtime_values() -> dict[str, Any]:
     return {
         "fade": default_fade_runtime_values(),
-        "chroma_boost": default_chroma_boost_runtime_values(),
         "locked": DEFAULT_RENDER_POST_FX_LOCKED,
     }

@@ -1062,19 +1062,19 @@ render:
     assert hr.desaturation_pct == 30
 
 
-def test_parse_post_fx_chroma_boost_defaults() -> None:
+def test_parse_layout_chroma_boost_defaults() -> None:
     data = yaml.safe_load(
         """\
 render:
-  post_fx:
+  layout:
     chroma_boost:
       amount_pct: 40
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    cb = render.post_fx.chroma_boost
+    assert render.layout is not None
+    cb = render.layout.chroma_boost
     assert cb.enabled is False
     assert cb.mode == "composite"
     assert cb.variant == "vibrance"
@@ -1082,35 +1082,35 @@ render:
 
 
 @pytest.mark.parametrize("variant", ("saturation", "vibrance"))
-def test_parse_post_fx_chroma_boost_valid_variants(variant: str) -> None:
+def test_parse_layout_chroma_boost_valid_variants(variant: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  layout:
     chroma_boost:
       variant: {variant}
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    assert render.post_fx.chroma_boost.variant == variant
+    assert render.layout is not None
+    assert render.layout.chroma_boost.variant == variant
 
 
 @pytest.mark.parametrize("mode", ("per_layer", "composite"))
-def test_parse_post_fx_chroma_boost_valid_modes(mode: str) -> None:
+def test_parse_layout_chroma_boost_valid_modes(mode: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  layout:
     chroma_boost:
       mode: {mode}
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    assert render.post_fx.chroma_boost.mode == mode
+    assert render.layout is not None
+    assert render.layout.chroma_boost.mode == mode
 
 
 @pytest.mark.parametrize("curve", ("rolloff", "smoothstep", "aces_fit"))
@@ -1172,7 +1172,7 @@ render:
 
 
 @pytest.mark.parametrize(
-    "block,section", (("layout", "highlight_rolloff"), ("post_fx", "chroma_boost"))
+    "block,section", (("layout", "highlight_rolloff"), ("layout", "chroma_boost"))
 )
 def test_parse_mode_off_points_to_enabled(block: str, section: str) -> None:
     data = yaml.safe_load(
@@ -1192,7 +1192,7 @@ render:
     (
         ("post_fx", "fade"),
         ("layout", "highlight_rolloff"),
-        ("post_fx", "chroma_boost"),
+        ("layout", "chroma_boost"),
         ("layout", "limiter"),
     ),
 )

@@ -75,7 +75,6 @@ def default_fade_config() -> FadeConfig:
 def default_post_fx_config(**overrides: object) -> RenderPostFxConfig:
     values: dict[str, object] = {
         "fade": default_fade_config(),
-        "chroma_boost": default_chroma_boost_config(),
     }
     values.update(overrides)
     return RenderPostFxConfig(**values)  # type: ignore[arg-type]
@@ -89,10 +88,9 @@ def default_post_fx_runtime(**overrides: object) -> PostFxRuntime:
 
 
 def post_fx_runtime_all_off() -> PostFxRuntime:
-    """Post-FX with fade and chroma boost switched off."""
+    """Post-FX with fade switched off."""
     runtime = _session_default_post_fx_runtime()
     runtime.fade.enabled = False
-    runtime.chroma_boost.enabled = False
     return runtime
 
 

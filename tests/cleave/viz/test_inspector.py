@@ -300,6 +300,7 @@ def test_layout_stack_page_holds_the_stack_guards() -> None:
         RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
+        RowKind.STACK_CHROMA_BOOST_ENABLED,
         RowKind.STACK_LIMITER_ENABLED,
         RowKind.STACK_LIMITER_THRESHOLD,
         RowKind.STACK_LIMITER_RATIO,
@@ -399,16 +400,21 @@ def test_conditional_rows_follow_predicates() -> None:
     assert RowKind.OVERLAY_CARD_ANIMATION_TYPE in card
     assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION not in card
 
-    assert state.post_fx.chroma_boost.enabled is False
-    assert _kinds(build_inspector_rows(state, "post_fx.chroma_boost")) == [
-        RowKind.POST_FX_CHROMA_BOOST_ENABLED
-    ]
-    state.post_fx.chroma_boost.enabled = True
-    assert _kinds(build_inspector_rows(state, "post_fx.chroma_boost")) == [
-        RowKind.POST_FX_CHROMA_BOOST_ENABLED,
-        RowKind.POST_FX_CHROMA_BOOST_MODE,
-        RowKind.POST_FX_CHROMA_BOOST_VARIANT,
-        RowKind.POST_FX_CHROMA_BOOST_AMOUNT,
+    def chroma_rows() -> list[RowKind]:
+        return [
+            kind
+            for kind in _kinds(build_inspector_rows(state, "layout.stack"))
+            if kind.name.startswith("STACK_CHROMA_BOOST_")
+        ]
+
+    assert state.layout.chroma_boost.enabled is False
+    assert chroma_rows() == [RowKind.STACK_CHROMA_BOOST_ENABLED]
+    state.layout.chroma_boost.enabled = True
+    assert chroma_rows() == [
+        RowKind.STACK_CHROMA_BOOST_ENABLED,
+        RowKind.STACK_CHROMA_BOOST_MODE,
+        RowKind.STACK_CHROMA_BOOST_VARIANT,
+        RowKind.STACK_CHROMA_BOOST_AMOUNT,
     ]
 
 

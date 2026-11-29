@@ -5,14 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
-    CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES,
-    CHROMA_BOOST_APPLY_MODES,
-    CHROMA_BOOST_VARIANT_HELP_ENTRIES,
-    CHROMA_BOOST_VARIANTS,
     FADE_CURVE_HELP_ENTRIES,
     FADE_CURVES,
 )
-from cleave.config_schema.render.post_fx import CHROMA_BOOST_AMOUNT_PCT_MAX
 from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
@@ -54,21 +49,6 @@ def _format_post_fx_fade_out_type(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return state.post_fx.fade.fade_out.type
-
-def _format_post_fx_chroma_boost_mode(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return state.post_fx.chroma_boost.mode
-
-def _format_post_fx_chroma_boost_variant(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return state.post_fx.chroma_boost.variant
-
-def _format_post_fx_chroma_boost_amount(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.post_fx.chroma_boost.amount_pct}%"
 
 def _fade_step(forward: bool, large: bool) -> float:
     step = 10.0 if large else 1.0
@@ -116,24 +96,6 @@ def _apply_post_fx_fade_out_type(
 ) -> None:
     controls.post_fx.step_fade_type("fade_out", delta=1 if forward else -1)
 
-def _apply_post_fx_chroma_boost_mode(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
-) -> None:
-    controls.post_fx.step_chroma_boost_mode(forward=forward)
-
-def _apply_post_fx_chroma_boost_variant(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
-) -> None:
-    controls.post_fx.step_chroma_boost_variant(forward=forward)
-
-def _apply_post_fx_chroma_boost_amount(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    cb = controls.session.post_fx.chroma_boost
-    controls.post_fx.set_chroma_boost_amount_pct(cb.amount_pct + delta)
-
 def _format_post_fx_fade_enabled(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -150,25 +112,6 @@ def _toggle_post_fx_fade_enabled(
     if controls.session.post_fx.locked:
         return
     controls.post_fx.set_fade_enabled(not controls.session.post_fx.fade.enabled)
-
-def _format_post_fx_chroma_boost_enabled(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return on_off_text(state.post_fx.chroma_boost.enabled)
-
-def _apply_post_fx_chroma_boost_enabled(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
-) -> None:
-    controls.post_fx.set_chroma_boost_enabled(forward)
-
-def _toggle_post_fx_chroma_boost_enabled(
-    controls: TuningControls, _desc: RowDescriptor
-) -> None:
-    if controls.session.post_fx.locked:
-        return
-    controls.post_fx.set_chroma_boost_enabled(
-        not controls.session.post_fx.chroma_boost.enabled
-    )
 
 def _format_post_fx_locked(state: TuningViewState, _desc: RowDescriptor) -> str:
     return lock_text(state.post_fx.locked)
@@ -215,27 +158,10 @@ def _fade_entry(side: str, edge: str) -> NumericEntry:
         limits=limits,
     )
 
-def _pct_entry(field: str, setter: str, maximum: int) -> NumericEntry:
-    """A whole percent on a post-FX effect (``<effect>.<field>``)."""
-    effect, _, name = field.partition(".")
-    return NumericEntry(
-        read=lambda c, _d: getattr(getattr(c.session.post_fx, effect), name),
-        write=lambda c, _d, v: getattr(c.post_fx, setter)(int(v)),
-        minimum=0,
-        maximum=maximum,
-        unit="%",
-    )
-
 _FADE_IN_START_ENTRY = _fade_entry("fade_in", "start")
 _FADE_IN_END_ENTRY = _fade_entry("fade_in", "end")
 _FADE_OUT_START_ENTRY = _fade_entry("fade_out", "start")
 _FADE_OUT_END_ENTRY = _fade_entry("fade_out", "end")
-_CHROMA_AMOUNT_ENTRY = _pct_entry(
-    "chroma_boost.amount_pct",
-    "set_chroma_boost_amount_pct",
-    CHROMA_BOOST_AMOUNT_PCT_MAX,
-)
-# The limiter keeps its threshold as 0-1 and shows it as a percent.
 
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -246,7 +172,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Post FX",
         help_description=(
-            "Finishing effects applied to the combined picture, each with its own switch: fades, highlight control, colour, and a limiter for busy passages.",
+            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black.",
         ),
     ),
     RowKind.POST_FX_LOCKED: RowSpec(
@@ -397,77 +323,5 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=FADE_CURVE_HELP_ENTRIES,
         repeatable=True,
         parent_group="post_fx_fade_out",
-    ),
-    RowKind.POST_FX_CHROMA_BOOST_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="chroma boost",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Chroma Boost",
-        help_description=(
-            "Increases colour intensity. Useful after Highlight Rolloff to win back saturation the compression took out.",
-        ),
-        help_entries=(("E", "enable/disable"),),
-        toggle_enabled=_toggle_post_fx_chroma_boost_enabled,
-        parent_group="post_fx",
-    ),
-    RowKind.POST_FX_CHROMA_BOOST_ENABLED: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="enabled",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_post_fx_chroma_boost_enabled,
-        apply_horizontal=_apply_post_fx_chroma_boost_enabled,
-        choice=bool_choice(lambda s, _d: s.post_fx.chroma_boost.enabled),
-        help_title="Chroma Boost Enabled",
-        help_description=(
-            "Switches the chroma boost on or off.",
-        ),
-        parent_group="post_fx_chroma_boost",
-    ),
-    RowKind.POST_FX_CHROMA_BOOST_MODE: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="mode",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_post_fx_chroma_boost_mode,
-        apply_horizontal=_apply_post_fx_chroma_boost_mode,
-        choice=options_choice(CHROMA_BOOST_APPLY_MODES, lambda s, _d: s.post_fx.chroma_boost.mode),
-        help_title="Mode",
-        help_entries=(("Left/Right", "choose mode"),),
-        help_description=(
-            "Where in the chain the boost runs.",
-        ),
-        help_mode_entries=CHROMA_BOOST_APPLY_MODE_HELP_ENTRIES,
-        repeatable=True,
-        parent_group="post_fx_chroma_boost",
-    ),
-    RowKind.POST_FX_CHROMA_BOOST_VARIANT: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="variant",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_post_fx_chroma_boost_variant,
-        apply_horizontal=_apply_post_fx_chroma_boost_variant,
-        choice=options_choice(CHROMA_BOOST_VARIANTS, lambda s, _d: s.post_fx.chroma_boost.variant),
-        help_title="Variant",
-        help_entries=(("Left/Right", "choose variant"),),
-        help_description=(
-            "How the boost treats different colours.",
-        ),
-        help_mode_entries=CHROMA_BOOST_VARIANT_HELP_ENTRIES,
-        repeatable=True,
-        parent_group="post_fx_chroma_boost",
-    ),
-    RowKind.POST_FX_CHROMA_BOOST_AMOUNT: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="amount",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_post_fx_chroma_boost_amount,
-        apply_horizontal=_apply_post_fx_chroma_boost_amount,
-        numeric=_CHROMA_AMOUNT_ENTRY,
-        help_title="Amount",
-        help_description=(
-            "Boost intensity. 0% bypasses it.",
-        ),
-        repeatable=True,
-        parent_group="post_fx_chroma_boost",
     ),
 }

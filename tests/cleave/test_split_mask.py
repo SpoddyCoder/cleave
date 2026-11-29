@@ -687,7 +687,7 @@ def test_persist_layout_round_trip() -> None:
     session.layout = layout_runtime_from_cfg(cfg)
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert {
-        k: v for k, v in payload["layout"].items() if k not in ("highlight_rolloff", "limiter")
+        k: v for k, v in payload["layout"].items() if k not in ("highlight_rolloff", "chroma_boost", "limiter")
     } == {
         "mode": "split",
         "locked": True,

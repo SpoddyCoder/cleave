@@ -336,7 +336,6 @@ class VisualLimiterBlock:
 @dataclass
 class PostFxBlock:
     fade: FadeBlock = field(default_factory=FadeBlock)
-    chroma_boost: ChromaBoostBlock = field(default_factory=ChromaBoostBlock)
     solo: bool = False
     locked: bool = _RO_POST_FX_DEFAULTS["locked"]
 
@@ -345,7 +344,6 @@ class PostFxBlock:
         pp = session.post_fx
         return cls(
             fade=FadeBlock.from_runtime(pp.fade),
-            chroma_boost=ChromaBoostBlock.from_runtime(pp.chroma_boost),
             solo=session.post_fx_solo,
             locked=pp.locked,
         )
@@ -367,6 +365,7 @@ class LayoutBlock:
     highlight_rolloff: HighlightRolloffBlock = field(
         default_factory=HighlightRolloffBlock
     )
+    chroma_boost: ChromaBoostBlock = field(default_factory=ChromaBoostBlock)
     limiter: VisualLimiterBlock = field(default_factory=VisualLimiterBlock)
 
     @property
@@ -388,6 +387,7 @@ class LayoutBlock:
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
                 layout.highlight_rolloff
             ),
+            chroma_boost=ChromaBoostBlock.from_runtime(layout.chroma_boost),
             limiter=VisualLimiterBlock.from_runtime(layout.limiter),
         )
 
@@ -681,7 +681,6 @@ def view_state_structure_signature(
             "switching_list_index": layer.switching_list_index,
         }
     ro = session.overlays
-    pp = session.post_fx
     layout = session.layout
     tl = session.timeline
     payload = {
@@ -701,15 +700,13 @@ def view_state_structure_signature(
                 "animation_type": ro.closing_card.animation.type,
             },
         },
-        "post_fx": {
-            "chroma_boost_enabled": pp.chroma_boost.enabled,
-        },
         "layout": {
             # mode picks the Regions or Stack page and each layer's blend and
             # opacity rows; pattern gates the plasma-only seed row.
             "mode": layout.mode,
             "pattern": layout.pattern,
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
+            "chroma_boost_enabled": layout.chroma_boost.enabled,
             "limiter_enabled": layout.limiter.enabled,
         },
         "timeline": {

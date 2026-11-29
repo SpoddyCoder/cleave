@@ -162,7 +162,6 @@ def test_full_tree_order_and_labels() -> None:
         "Closing Card",
         "Post-FX",
         "Fade",
-        "Chroma Boost",
         "Timeline",
         "Beat / Bar Grid",
         "Clip Fades",
@@ -206,7 +205,7 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
     session.overlays.closing_card.enabled = False
     session.post_fx.fade.enabled = False
     session.layout.highlight_rolloff.enabled = False
-    session.post_fx.chroma_boost.enabled = False
+    session.layout.chroma_boost.enabled = False
     session.layout.limiter.enabled = False
     session.layout.mode = "stack"
     session.timeline.enabled = False
@@ -228,7 +227,7 @@ def test_initial_tree_opens_roots_that_are_on() -> None:
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.overlays.closing_card.enabled = True
-    session.post_fx.chroma_boost.enabled = True
+    session.post_fx.fade.enabled = True
     assert initial_expanded_ids(session) == {"layers", "layout", "overlay", "post_fx"}
 
 
@@ -454,7 +453,6 @@ def test_other_pages_have_no_toggles() -> None:
         "layout",
         "timeline",
         "post_fx.fade",
-        "post_fx.chroma_boost",
         *(layer_node_id(slot) for slot in session.layer_z_order),
     }
 
@@ -664,11 +662,10 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     def owners(node_id: str) -> list[tuple[str, str]]:
         return [(item.toggle.id, item.owner_id) for item in page_toggles(session, node_id)]
 
-    for child in ("post_fx.fade", "post_fx.chroma_boost"):
-        assert owners(child) == [
-            (TOGGLE_ENABLED, child),
-            (TOGGLE_LOCK, "post_fx"),
-        ]
+    assert owners("post_fx.fade") == [
+        (TOGGLE_ENABLED, "post_fx.fade"),
+        (TOGGLE_LOCK, "post_fx"),
+    ]
     assert owners("overlay.opening_card") == [
         (TOGGLE_ENABLED, "overlay.opening_card"),
         (TOGGLE_PREVIEW, "overlay"),
@@ -700,14 +697,10 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
 
 def test_post_fx_child_toggles_follow_their_switches() -> None:
     session = _session()
-    session.post_fx.chroma_boost.enabled = True
     session.post_fx.fade.enabled = False
     session.post_fx.locked = True
     nodes = {node.id: node for node in build_navigator(session, {"post_fx"})}
     assert nodes["post_fx.fade"].toggles == (NavToggle(TOGGLE_ENABLED, False, True),)
-    assert nodes["post_fx.chroma_boost"].toggles == (
-        NavToggle(TOGGLE_ENABLED, True, True),
-    )
 
 
 def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:

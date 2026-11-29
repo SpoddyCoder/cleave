@@ -163,7 +163,7 @@ def test_finish_content_frame_call_order_rolloff_fade_overlay_present() -> None:
 def test_finish_content_frame_applies_chroma_boost_when_active() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    cb = core.seed.session.post_fx.chroma_boost
+    cb = core.seed.session.layout.chroma_boost
     cb.enabled = True
     cb.mode = "composite"
     cb.variant = "vibrance"
@@ -184,11 +184,12 @@ def test_finish_content_frame_applies_chroma_boost_when_active() -> None:
     )
 
 
-def test_finish_content_frame_skips_chroma_boost_when_post_fx_disabled() -> None:
+def test_finish_content_frame_skips_chroma_boost_when_disabled() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = post_fx_runtime_all_off()
-    core.seed.session.post_fx.chroma_boost.mode = "composite"
-    core.seed.session.post_fx.chroma_boost.amount_pct = 25
+    core.seed.session.layout.chroma_boost.enabled = False
+    core.seed.session.layout.chroma_boost.mode = "composite"
+    core.seed.session.layout.chroma_boost.amount_pct = 25
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder"),
@@ -203,8 +204,8 @@ def test_finish_content_frame_call_order_rolloff_chroma_fade_overlay_present() -
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.layout.highlight_rolloff.mode = "composite"
-    core.seed.session.post_fx.chroma_boost.enabled = True
-    core.seed.session.post_fx.chroma_boost.amount_pct = 25
+    core.seed.session.layout.chroma_boost.enabled = True
+    core.seed.session.layout.chroma_boost.amount_pct = 25
     call_order: list[str] = []
 
     core.post_process.apply_highlight_rolloff.side_effect = (
@@ -318,11 +319,15 @@ def test_finish_content_frame_hdr_off_skips_display_shoulder() -> None:
     shoulder.assert_not_called()
 
 
-def test_finish_content_frame_skips_rolloff_and_hdr_shoulder_under_split() -> None:
+def test_finish_content_frame_skips_stack_passes_under_split() -> None:
     core = _make_core(hdr=True)
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.layout.mode = "split"
     core.seed.session.layout.highlight_rolloff.mode = "composite"
+    cb = core.seed.session.layout.chroma_boost
+    cb.enabled = True
+    cb.mode = "composite"
+    cb.amount_pct = 40
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -332,6 +337,7 @@ def test_finish_content_frame_skips_rolloff_and_hdr_shoulder_under_split() -> No
 
     shoulder.assert_not_called()
     core.post_process.apply_highlight_rolloff.assert_not_called()
+    core.post_process.apply_chroma_boost.assert_not_called()
 
 
 def test_finish_content_frame_hdr_on_rolloff_off_still_applies_display_shoulder() -> None:
@@ -350,10 +356,14 @@ def test_finish_content_frame_hdr_on_rolloff_off_still_applies_display_shoulder(
 
 
 def test_finish_content_frame_hdr_on_post_fx_solo_still_applies_display_shoulder() -> None:
-    """Post-FX solo leaves the stack guards running: they are not Post-FX."""
+    """Post-FX solo leaves the Stack passes running: they are not Post-FX."""
     core = _make_core(hdr=True)
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.layout.highlight_rolloff.mode = "composite"
+    cb = core.seed.session.layout.chroma_boost
+    cb.enabled = True
+    cb.mode = "composite"
+    cb.amount_pct = 40
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -363,6 +373,7 @@ def test_finish_content_frame_hdr_on_post_fx_solo_still_applies_display_shoulder
 
     shoulder.assert_called_once_with(core.post_process, 42, 1280, 720)
     core.post_process.apply_highlight_rolloff.assert_called_once()
+    core.post_process.apply_chroma_boost.assert_called_once()
 
 
 def test_finish_content_frame_skips_render_sections_in_curation() -> None:
@@ -373,8 +384,8 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
     core.seed.session.overlays.opening_card.enabled = True
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.layout.highlight_rolloff.mode = "composite"
-    core.seed.session.post_fx.chroma_boost.mode = "composite"
-    core.seed.session.post_fx.chroma_boost.amount_pct = 40
+    core.seed.session.layout.chroma_boost.mode = "composite"
+    core.seed.session.layout.chroma_boost.amount_pct = 40
     core.seed.session.post_fx.fade.fade_in.end = 2.0
     core.seed.session.post_fx.fade.fade_out.start = 2.0
 
