@@ -37,6 +37,10 @@ SPLITTER_HIT_PX = 6
 # Capsule grip drawn at the middle of each splitter, at factor 1.0.
 SPLITTER_GRIP_LENGTH_PX = 44.0
 SPLITTER_GRIP_THICKNESS_PX = 6.0
+# Notches across each grip: how many, their spacing, and their width.
+SPLITTER_GRIP_MARKS = 3
+SPLITTER_GRIP_MARK_GAP_PX = 4.0
+SPLITTER_GRIP_MARK_WIDTH_PX = 1.0
 
 # (x0, y0, x1, y1) in display pixels.
 GripRect = tuple[float, float, float, float]
@@ -315,6 +319,31 @@ def splitter_grips(
     if tl_h > 0 and tl_w > 0:
         along_x("timeline", float(tl_y) - half_b, float(tl_x), float(tl_w))
     return grips
+
+
+def grip_marks(
+    rect: GripRect, count: int, gap: float, width: float
+) -> list[GripRect]:
+    """*count* notches across *rect*, *gap* apart, centered along its long side.
+
+    Each notch is *width* wide and runs across the grip, a quarter of its
+    thickness in from each long edge.
+    """
+    x0, y0, x1, y1 = rect
+    horizontal = (x1 - x0) >= (y1 - y0)
+    thickness = (y1 - y0) if horizontal else (x1 - x0)
+    inset = thickness / 4.0
+    half_w = width / 2.0
+    mid = (x0 + x1) / 2.0 if horizontal else (y0 + y1) / 2.0
+    first = mid - gap * (count - 1) / 2.0
+    marks: list[GripRect] = []
+    for i in range(count):
+        at = first + gap * i
+        if horizontal:
+            marks.append((at - half_w, y0 + inset, at + half_w, y1 - inset))
+        else:
+            marks.append((x0 + inset, at - half_w, x1 - inset, at + half_w))
+    return marks
 
 
 def _into(side: ColumnSide, distance: float) -> float:

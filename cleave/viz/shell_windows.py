@@ -7,9 +7,15 @@ from collections.abc import Callable, Sequence
 from imgui_bundle import imgui
 
 from cleave.viz.imgui_theme import rgba
-from cleave.viz.shell_layout import GripRect
+from cleave.viz.shell_layout import (
+    SPLITTER_GRIP_MARK_GAP_PX,
+    SPLITTER_GRIP_MARK_WIDTH_PX,
+    SPLITTER_GRIP_MARKS,
+    GripRect,
+    grip_marks,
+)
 from cleave.viz.shell_widgets import PANEL_BORDER_PX, stroke_h_rule
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, ui_chrome_px
 
 HELP_WINDOW = "##shell-help"
 SHELL_FLAGS = (
@@ -265,7 +271,16 @@ def draw_shell_chrome(
         imgui.pop_style_var()
 
 
-_GRIP_IDLE_ALPHA = 0.55
+# Idle grips sit this far from muted toward the background, opaque.
+_GRIP_IDLE_DIM = 0.35
+
+
+def _toward(
+    rgb: tuple[int, int, int], target: tuple[int, int, int], amount: float
+) -> tuple[int, int, int]:
+    return tuple(  # type: ignore[return-value]
+        int(round(c + (t - c) * amount)) for c, t in zip(rgb, target)
+    )
 
 
 def _draw_grips(
@@ -273,9 +288,17 @@ def _draw_grips(
 ) -> None:
     if not grips:
         return
-    idle = imgui.get_color_u32(rgba(palette().muted, _GRIP_IDLE_ALPHA))
+    pal = palette()
+    idle = imgui.get_color_u32(
+        rgba(_toward(pal.muted, pal.background, _GRIP_IDLE_DIM))
+    )
     hot = imgui.get_color_u32(rgba(palette().panel_focus_edge))
-    for (x0, y0, x1, y1), is_hot in grips:
+    # Notches are the window background, so they read as cuts in the grip.
+    notch = imgui.get_color_u32(rgba(palette().background))
+    gap = ui_chrome_px(SPLITTER_GRIP_MARK_GAP_PX)
+    width = max(1.0, ui_chrome_px(SPLITTER_GRIP_MARK_WIDTH_PX))
+    for rect, is_hot in grips:
+        x0, y0, x1, y1 = rect
         rounding = min(x1 - x0, y1 - y0) / 2.0
         draw.add_rect_filled(
             imgui.ImVec2(x0, y0),
@@ -283,3 +306,7 @@ def _draw_grips(
             hot if is_hot else idle,
             rounding,
         )
+        for mx0, my0, mx1, my1 in grip_marks(rect, SPLITTER_GRIP_MARKS, gap, width):
+            draw.add_rect_filled(
+                imgui.ImVec2(mx0, my0), imgui.ImVec2(mx1, my1), notch
+            )

@@ -10,6 +10,7 @@ from cleave.viz.shell_layout import (
     ShellLayout,
     clamp_timeline_band_height,
     navigator_row_px,
+    grip_marks,
     splitter_grips,
     splitter_hit,
     splitter_request_height,
@@ -639,3 +640,12 @@ def test_splitter_grips_skip_closed_columns_and_fit_short_boundaries() -> None:
     ]
     _name, (_x0, y0, _x1, y1) = splitter_grips(layout, 10_000.0, 4.0)[0]
     assert y1 - y0 == layout.visualiser[3]
+
+
+def test_grip_marks_cross_the_grip_centred_along_it() -> None:
+    across = grip_marks((100.0, 10.0, 144.0, 16.0), 3, 4.0, 1.0)
+    assert [((x0 + x1) / 2.0) for x0, _y0, x1, _y1 in across] == [118.0, 122.0, 126.0]
+    assert all((y0, y1) == (11.5, 14.5) for _x0, y0, _x1, y1 in across)
+    down = grip_marks((10.0, 100.0, 16.0, 144.0), 4, 4.0, 1.0)
+    assert [((y0 + y1) / 2.0) for _x0, y0, _x1, y1 in down] == [116.0, 120.0, 124.0, 128.0]
+    assert all((x0, x1) == (11.5, 14.5) for x0, _y0, x1, _y1 in down)
