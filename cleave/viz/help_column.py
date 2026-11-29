@@ -50,11 +50,14 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
     start_x = imgui.get_cursor_pos().x
     avail = max(1.0, imgui.get_content_region_avail().x)
     wrap_x = start_x + avail
+    # Keys under a sub-heading sit one character in; descriptions share one column.
+    indent = imgui.calc_text_size(" ").x
     key_w = 0.0
     for section in sections:
-        for _subheading, entries in _groups(section):
+        for subheading, entries in _groups(section):
+            lead = indent if subheading is not None else 0.0
             for key, _description in entries:
-                key_w = max(key_w, imgui.calc_text_size(key).x)
+                key_w = max(key_w, lead + imgui.calc_text_size(key).x)
     gap = imgui.calc_text_size("  ").x
     for index, section in enumerate(sections):
         if index:
@@ -72,10 +75,12 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
             if position:
                 # Half a line between sub-headings.
                 imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height() * 0.5))
+            lead = 0.0
             if subheading is not None:
                 _draw_wrapped(subheading, palette().subheading, wrap_x)
+                lead = indent
             for key, description in entries:
-                _draw_key_value(key, description, start_x, key_w, gap, wrap_x)
+                _draw_key_value(key, description, start_x, lead, key_w, gap, wrap_x)
 
 
 def _draw_heading(text: str, wrap_x: float) -> None:
@@ -111,13 +116,14 @@ def _draw_wrapped(text: str, color: tuple[int, int, int], wrap_x: float) -> None
 def _draw_key_value(
     key: str,
     description: str,
-    key_x: float,
+    start_x: float,
+    lead: float,
     key_w: float,
     gap: float,
     wrap_x: float,
 ) -> None:
     row_y = imgui.get_cursor_pos().y
-    imgui.set_cursor_pos(imgui.ImVec2(key_x, row_y))
+    imgui.set_cursor_pos(imgui.ImVec2(start_x + lead, row_y))
     imgui.text_colored(rgba(palette().label), key)
-    imgui.set_cursor_pos(imgui.ImVec2(key_x + key_w + gap, row_y))
+    imgui.set_cursor_pos(imgui.ImVec2(start_x + key_w + gap, row_y))
     _draw_wrapped(description, palette().value, wrap_x)
