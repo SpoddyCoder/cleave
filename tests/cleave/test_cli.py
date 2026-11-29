@@ -47,6 +47,18 @@ def _mock_loading_window() -> MagicMock:
 
 
 @pytest.fixture(autouse=True)
+def _separate_in_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The editor splits in a child process; these tests split in this one."""
+
+    def in_process(target: Path, **kwargs: object) -> Path:
+        from cleave import separate
+
+        return separate.run_separate(target, **kwargs)
+
+    monkeypatch.setattr("cleave.separate_job.run_separate_in_child", in_process)
+
+
+@pytest.fixture(autouse=True)
 def _skip_welcome(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "cleave.first_run.welcome_needed", lambda _needed, _state, **_kw: False

@@ -180,8 +180,13 @@ def test_build_preview_resolutions_false_uses_render_output_size(
 def test_build_reports_each_layer_built(build_single: MagicMock) -> None:
     slots = ("layer_1", "layer_2", "layer_3")
     layers = {slot: _stem_layer(slot) for slot in slots}
-    build_single.side_effect = lambda slot, *_args, **_kwargs: layers[slot]
-    progress: list[tuple[int, int]] = []
+
+    def build(slot: str, *_args: object, **kwargs: object) -> StemLayer:
+        kwargs["on_projectm_ready"]()
+        return layers[slot]
+
+    build_single.side_effect = build
+    progress: list[tuple[float, int]] = []
 
     LayerFramePipeline.build(
         make_test_cfg(slots),
@@ -193,7 +198,51 @@ def test_build_reports_each_layer_built(build_single: MagicMock) -> None:
         on_layer_built=lambda done, total: progress.append((done, total)),
     )
 
-    assert progress == [(1, 3), (2, 3), (3, 3)]
+    assert progress == [(0.5, 3), (1, 3), (1.5, 3), (2, 3), (2.5, 3), (3, 3)]
+
+
+def _build_one(runtime: LayerRuntime, pm: MagicMock) -> StemLayer:
+    with patch("cleave.viz.layer_pipeline.ProjectM", return_value=pm):
+        return LayerFramePipeline.build_single(
+            "layer_1",
+            runtime,
+            MagicMock(),
+            runtime.playlist,
+            30,
+            [],
+            width=640,
+            height=360,
+            preset_root=Path("/tmp/presets"),
+            on_projectm_ready=lambda: pm.load_preset.assert_not_called(),
+        )
+
+
+def test_build_single_loads_only_the_switching_list_preset() -> None:
+    from cleave.preset_list_entry import PresetListEntry
+
+    pm = MagicMock()
+    listed = "/tmp/project/presets/listed.milk"
+    runtime = replace(
+        _session(("layer_1",)).layers["layer_1"],
+        preset_switching="on",
+        preset_switching_trigger="timer",
+        preset_list=[PresetListEntry(path=listed)],
+    )
+
+    _build_one(runtime, pm)
+
+    pm.load_preset.assert_called_once_with(Path(listed), smooth=False)
+
+
+def test_build_single_loads_the_browse_preset_without_switching() -> None:
+    pm = MagicMock()
+    runtime = replace(
+        _session(("layer_1",)).layers["layer_1"], preset_switching="off"
+    )
+
+    _build_one(runtime, pm)
+
+    pm.load_preset.assert_called_once_with(runtime.playlist.current, smooth=False)
 
 
 @patch.object(LayerFramePipeline, "build_single")

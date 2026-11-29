@@ -255,7 +255,7 @@ def init_gl_resources_heavy(
     on_progress: Callable[[str, float | None], None] | None = None,
 ) -> LiveVisualizerRuntime:
     """Layers, playback, and controls. *mix* is the loaded mix PCM and its rate."""
-    def report_layers(done: int, total: int) -> None:
+    def report_layers(done: float, total: int) -> None:
         if on_progress is not None:
             on_progress("Building layers…", done / total if total else None)
 

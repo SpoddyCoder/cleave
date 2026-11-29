@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 from collections.abc import Callable
@@ -311,14 +312,19 @@ class LayerFramePipeline:
         width: int,
         height: int,
         preset_root: Path,
+        on_projectm_ready: Callable[[], None] | None = None,
     ) -> StemLayer:
+        """Start projectM for *slot* and load its first preset once.
+
+        *on_projectm_ready* runs after projectM starts and before the preset
+        loads, so a loading screen can draw a frame between the two.
+        """
         w, h = width, height
 
         pm = ProjectM()
         pm.set_window_size(w, h)
         if texture_paths:
             pm.set_texture_paths(texture_paths)
-        playlist.load_into(pm)
         pm.set_fps(fps)
         pm.set_beat_sensitivity(runtime.beat_sensitivity)
 
@@ -336,6 +342,8 @@ class LayerFramePipeline:
             fbo=fbo,
             playlist=playlist,
         )
+        if on_projectm_ready is not None:
+            on_projectm_ready()
         apply_preset_switching(
             layer,
             mode=runtime.preset_switching,
@@ -349,6 +357,10 @@ class LayerFramePipeline:
             hard_cut_duration=runtime.hard_cut_duration,
             hard_cut_sensitivity=runtime.hard_cut_sensitivity,
         )
+        # Switching loads its first list preset itself; loading the browse
+        # preset too would compile a second preset's shaders for nothing.
+        if layer.auto_preset_path is None:
+            playlist.load_into(pm)
         return layer
 
     @staticmethod
@@ -376,9 +388,13 @@ class LayerFramePipeline:
         preview_resolutions: bool = True,
         viz_quality: bool = False,
         project_dir: Path | None = None,
-        on_layer_built: Callable[[int, int], None] | None = None,
+        on_layer_built: Callable[[float, int], None] | None = None,
     ) -> tuple[list[StemLayer], dict[str, StemLayer]]:
-        """Build every layer in z-order; *on_layer_built* gets (done, total)."""
+        """Build every layer in z-order.
+
+        *on_layer_built* gets (done, total) after each layer, and a half step
+        between a layer's projectM start and its preset load.
+        """
         texture_paths = list(cfg.paths.texture_paths)
         if project_dir is not None:
             texture_paths = project_texture_search_paths(project_dir, texture_paths)
@@ -413,6 +429,13 @@ class LayerFramePipeline:
                     width=width,
                     height=height,
                     preset_root=preset_root,
+                    on_projectm_ready=(
+                        None
+                        if on_layer_built is None
+                        else functools.partial(
+                            on_layer_built, len(runtimes) + 0.5, len(z_order)
+                        )
+                    ),
                 )
             )
             if on_layer_built is not None:

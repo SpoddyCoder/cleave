@@ -201,14 +201,25 @@ def cmd_separate(args: argparse.Namespace) -> None:
     )
 
     target = Path(args.target)
+    stem_count = _optional_stem_count(args)
+    beat_stem = _optional_beat_detection_stem(args)
+    if args.worker:
+        from cleave.separate_job import run_worker
+
+        raise SystemExit(
+            run_worker(
+                target,
+                high_quality=args.high_quality,
+                force=args.force,
+                stem_count=stem_count,
+                beat_detection_stem=beat_stem,
+            )
+        )
     try:
         project_dir, audio_path = resolve_separate_target(target)
     except (FileNotFoundError, ValueError) as e:
         _exit_error(f"error: {e}")
 
-    stem_count = _optional_stem_count(args)
-
-    beat_stem = _optional_beat_detection_stem(args)
     if (
         project_viz_config_path(project_dir).is_file()
         and project_stems_complete(project_dir)
@@ -768,6 +779,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_stems_arg(separate, editor=False)
     _add_beat_detection_stem_arg(separate)
+    separate.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     separate.set_defaults(func=cmd_separate)
 
     play = subparsers.add_parser(

@@ -118,7 +118,7 @@ def _project_dir_for(
     window.ensure_imgui()
     if target.kind is OpenTargetKind.PROJECT:
         return target.path
-    from cleave.separate import run_separate
+    from cleave.separate_job import run_separate_in_child
 
     reseparate = target.kind is OpenTargetKind.RESEPARATE
     title = RESEPARATE_PROGRESS_TITLE if reseparate else NEW_PROJECT_TITLE
@@ -126,12 +126,13 @@ def _project_dir_for(
         high_quality = target.high_quality
     path = target.path
     stem_count = target.stem_count
-    # The split runs to the end even if the window closes, so no project is
-    # left half written.
+    # The split runs in a child process, so its long GIL-holding stretches
+    # never stall the window, and runs to the end even if the window closes,
+    # so no project is left half written.
     project_dir = run_loading_job(
         window,
         title,
-        lambda progress: run_separate(
+        lambda progress: run_separate_in_child(
             path,
             high_quality=high_quality,
             force=reseparate,

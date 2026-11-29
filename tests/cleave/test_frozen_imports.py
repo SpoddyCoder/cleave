@@ -423,7 +423,14 @@ def test_frozen_cmd_play_raw_audio_uses_short_message(tmp_path: Path) -> None:
             shown.append(message)
             return False
 
+        def split_here(target, **kwargs):
+            # The editor splits in a child cleave.exe; run its side here.
+            from cleave.separate import run_separate
+
+            return run_separate(target, **kwargs)
+
         with (
+            patch("cleave.separate_job.run_separate_in_child", side_effect=split_here),
             patch("cleave.viz.open_loading_window", return_value=window),
             patch("cleave.viz.continue_launch"),
             patch("cleave.viz.file_picker_host.show_picker_error", side_effect=show_error),

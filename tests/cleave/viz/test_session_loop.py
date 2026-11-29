@@ -70,7 +70,7 @@ def test_switch_relaunches_without_closing_between_sessions() -> None:
         return None
 
     with (
-        patch("cleave.separate.run_separate", side_effect=separate) as run_separate,
+        patch("cleave.separate_job.run_separate_in_child", side_effect=separate) as run_separate,
         patch("cleave.viz.continue_launch", side_effect=launch),
         patch("cleave.viz.file_picker_host.run_file_picker") as picker,
     ):
@@ -99,7 +99,7 @@ def test_separate_failure_returns_to_new_project_picker() -> None:
         return True
 
     with (
-        patch("cleave.separate.run_separate", side_effect=RuntimeError("demucs blew up")),
+        patch("cleave.separate_job.run_separate_in_child", side_effect=RuntimeError("demucs blew up")),
         patch("cleave.viz.continue_launch") as launch,
         patch("cleave.viz.file_picker_host.show_picker_error", side_effect=show_error),
         patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
@@ -123,7 +123,7 @@ def test_launch_failure_returns_to_open_project_picker() -> None:
         return True
 
     with (
-        patch("cleave.separate.run_separate") as separate,
+        patch("cleave.separate_job.run_separate_in_child") as separate,
         patch("cleave.viz.continue_launch", side_effect=LaunchError("no projectM")),
         patch("cleave.viz.file_picker_host.show_picker_error", side_effect=show_error),
         patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
@@ -147,7 +147,7 @@ def test_cold_start_audio_failure_returns_to_new_project_picker() -> None:
             "cleave.viz.file_picker_host.run_file_picker",
             side_effect=[_audio(), None],
         ) as picker,
-        patch("cleave.separate.run_separate", side_effect=RuntimeError("nope")),
+        patch("cleave.separate_job.run_separate_in_child", side_effect=RuntimeError("nope")),
         patch("cleave.viz.file_picker_host.show_picker_error", side_effect=show_error),
         patch("cleave.viz.continue_launch") as launch,
     ):
@@ -166,7 +166,7 @@ def test_quit_closes_the_window_once() -> None:
     with (
         patch("cleave.viz.continue_launch", return_value=None) as launch,
         patch("cleave.viz.file_picker_host.run_file_picker") as picker,
-        patch("cleave.separate.run_separate") as separate,
+        patch("cleave.separate_job.run_separate_in_child") as separate,
     ):
         run_editor_sessions(window, project, config=None)
 
@@ -182,7 +182,7 @@ def test_cold_start_cancel_closes_once_and_does_not_launch() -> None:
     with (
         patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
         patch("cleave.viz.continue_launch") as launch,
-        patch("cleave.separate.run_separate") as separate,
+        patch("cleave.separate_job.run_separate_in_child") as separate,
     ):
         run_editor_sessions(window, None, config=None)
 
@@ -219,7 +219,7 @@ def test_new_project_asks_stem_count_and_splits_with_it(
     )
 
     with (
-        patch("cleave.separate.run_separate", return_value=Path("/projects/song")) as run_separate,
+        patch("cleave.separate_job.run_separate_in_child", return_value=Path("/projects/song")) as run_separate,
         patch("cleave.viz.continue_launch", return_value=None),
     ):
         run_editor_sessions(window, _audio(), config=None, high_quality=True)
@@ -239,7 +239,7 @@ def test_new_project_four_stems_hq_splits_with_high_quality(
     )
 
     with (
-        patch("cleave.separate.run_separate", return_value=Path("/projects/song")) as run_separate,
+        patch("cleave.separate_job.run_separate_in_child", return_value=Path("/projects/song")) as run_separate,
         patch("cleave.viz.continue_launch", return_value=None),
     ):
         run_editor_sessions(window, _audio(), config=None)
@@ -255,7 +255,7 @@ def test_stem_count_cancel_returns_to_new_project_picker(
     monkeypatch.setattr("cleave.viz.loading_modal.choose_split", lambda _w, _default: None)
 
     with (
-        patch("cleave.separate.run_separate") as run_separate,
+        patch("cleave.separate_job.run_separate_in_child") as run_separate,
         patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
     ):
         run_editor_sessions(window, _audio(), config=None)
@@ -275,7 +275,7 @@ def test_audio_with_stem_count_skips_the_prompt(
     monkeypatch.setattr("cleave.viz.loading_modal.choose_split", no_prompt)
     target = OpenTarget(Path("/song.wav"), OpenTargetKind.AUDIO, stem_count=4)
     with (
-        patch("cleave.separate.run_separate", return_value=Path("/projects/song")) as run_separate,
+        patch("cleave.separate_job.run_separate_in_child", return_value=Path("/projects/song")) as run_separate,
         patch("cleave.viz.continue_launch", return_value=None),
     ):
         run_editor_sessions(window, target, config=None, high_quality=True)
@@ -302,7 +302,7 @@ def test_reseparate_splits_with_force_then_reopens_the_project() -> None:
         return project_dir
 
     with (
-        patch("cleave.separate.run_separate", side_effect=separate),
+        patch("cleave.separate_job.run_separate_in_child", side_effect=separate),
         patch("cleave.viz.continue_launch", return_value=None) as launch,
     ):
         run_editor_sessions(window, target, config=None)
@@ -315,7 +315,7 @@ def test_reseparate_failure_returns_to_open_project_picker() -> None:
     target = OpenTarget(Path("/projects/song"), OpenTargetKind.RESEPARATE, stem_count=4)
 
     with (
-        patch("cleave.separate.run_separate", side_effect=RuntimeError("boom")),
+        patch("cleave.separate_job.run_separate_in_child", side_effect=RuntimeError("boom")),
         patch("cleave.viz.file_picker_host.show_picker_error", return_value=True),
         patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
     ):

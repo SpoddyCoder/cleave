@@ -121,7 +121,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
-- The projectM animation behind the splash and progress boxes no longer stalls while a project opens, stems split, or presets re-index. That work now runs alongside the window, so the animation keeps moving. A short hitch may remain as each layer starts up.
+- The projectM animation behind the splash and progress boxes no longer stalls while a project opens, stems split, signals are extracted, or presets re-index. That work now runs alongside the window, and the stem split and signal extraction run in a separate process, so the animation keeps moving. Each layer now loads its first preset once instead of twice, which shortens the hitch as each layer starts up and makes opening a project and adding a layer a little quicker.
 - H shows and hides the help column while a dialog is open, so you can turn on help partway through a dialog such as Generate. It still types an h in a text box.
 - Set cut type on clips, and the cut type option in Generate timeline, no longer take away clips' presets or make a clip that should change preset carry on with the one before.
 - An error in Generate timeline no longer ends the session. A message says why it failed, and the timeline and preset lists stay as they were.
