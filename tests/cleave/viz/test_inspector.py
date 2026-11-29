@@ -124,7 +124,7 @@ def test_layer_page_opens_with_its_switches() -> None:
         RowDescriptor(RowKind.TRACK_SOLO, slot=slot),
         RowDescriptor(RowKind.TRACK_LOCKED, slot=slot),
     )
-    for page in ("preset_switching", "compositing", "effects"):
+    for page in ("preset_switching", "compositing"):
         kinds = {
             row.descriptor.kind
             for row in build_inspector_rows(state, layer_page_node_id(slot, page))
@@ -516,8 +516,10 @@ def test_dynamic_effect_and_preset_rows_keep_slot_identity() -> None:
     effects = [
         row.descriptor
         for row in build_inspector_rows(
-            state, layer_page_node_id("layer_1", "effects")
+            state, layer_page_node_id("layer_1", "compositing")
         )
+        if row.descriptor is not None
+        and row.descriptor.kind is RowKind.TRACK_EFFECT
     ]
     roster = effect_roster(state.tracks["layer_1"].runtime.stem)
     assert [(desc.effect_id, desc.driver_slug, desc.slot) for desc in effects] == [

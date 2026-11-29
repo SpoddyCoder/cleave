@@ -158,7 +158,7 @@ _MASK_CHANGES_OPTION_HELP = {
 }
 _ON_OFF = (False, True)
 _OPACITY_HELP = (
-    "The layer's Compositing > opacity, which multiplies the opacity of its clips.",
+    "The layer's Compositing + Effects > opacity, which multiplies the opacity of its clips.",
 )
 _OPACITY_OPTION_HELP = {
     False: "layers below 100% look dimmer than planned.",

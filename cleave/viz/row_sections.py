@@ -714,20 +714,15 @@ TRACK_PRESET_SWITCHING_SECTION = SectionDef(
     title_command_when=_preset_switching_active,
 )
 
-TRACK_EFFECTS_SECTION = SectionDef(
-    header_kind=RowKind.TRACK_EFFECTS_HEADER,
-    context="per_slot",
-    children=(),
-    append_dynamic_children=_append_track_effect_rows,
-)
-
 TRACK_COMPOSITING_SECTION = SectionDef(
     header_kind=RowKind.TRACK_COMPOSITING_HEADER,
     context="per_slot",
     children=(
         SectionNode(leaf_kind=RowKind.TRACK_BLEND),
         SectionNode(leaf_kind=RowKind.TRACK_OPACITY),
+        SectionNode(divider=True),
     ),
+    append_dynamic_children=_append_track_effect_rows,
 )
 
 TRACK_SECTION = SectionDef(

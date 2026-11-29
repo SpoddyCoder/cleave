@@ -379,7 +379,6 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_OPACITY,
             RowKind.TRACK_BEAT,
             RowKind.TRACK_COMPOSITING_HEADER,
-            RowKind.TRACK_EFFECTS_HEADER,
             RowKind.TRACK_EFFECT,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
@@ -396,7 +395,6 @@ def test_locked_navigable_sub_row_kinds() -> None:
             RowKind.TRACK_PRESET_SWITCHING,
             RowKind.TRACK_PRESET_LIST,
             RowKind.TRACK_COMPOSITING_HEADER,
-            RowKind.TRACK_EFFECTS_HEADER,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
     )
@@ -434,13 +432,12 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
         assert section_lock_blocks_mutation(_track_lock_state(False), desc) is False
 
 
-def test_only_effects_header_navigable_when_section_locked() -> None:
+def test_only_page_headers_navigable_when_section_locked() -> None:
     navigable_when_locked = {
         RowKind.TRACK_MILKDROP_PRESET_HEADER,
         RowKind.TRACK_PRESET_SWITCHING,
         RowKind.TRACK_PRESET_LIST,
         RowKind.TRACK_COMPOSITING_HEADER,
-        RowKind.TRACK_EFFECTS_HEADER,
         RowKind.LAYER_MANAGEMENT_DELETE,
     }
     for kind in TRACK_SUB_ROW_KINDS:

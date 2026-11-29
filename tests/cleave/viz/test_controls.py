@@ -66,7 +66,6 @@ from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.navigator import (
     LAYER_PAGE_COMPOSITING,
-    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_PRESET_SWITCHING,
     layer_node_id,
     layer_page_node_id,
@@ -269,7 +268,6 @@ def _inspector_kinds(controls: TuningControls, slot: str) -> list[RowKind]:
             layer_node_id(slot),
             layer_page_node_id(slot, LAYER_PAGE_PRESET_SWITCHING),
             layer_page_node_id(slot, LAYER_PAGE_COMPOSITING),
-            layer_page_node_id(slot, LAYER_PAGE_EFFECTS),
         )
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None

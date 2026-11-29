@@ -151,14 +151,15 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
     ]
 
 
-def test_compositing_and_effect_pages() -> None:
+def test_compositing_page_holds_blend_opacity_then_effects() -> None:
     assert _page_kinds(layer_page_node_id("layer_1", "compositing")) == [
         RowKind.TRACK_BLEND,
         RowKind.TRACK_OPACITY,
-    ]
-    assert _page_kinds(layer_page_node_id("layer_1", "effects")) == [
-        RowKind.TRACK_EFFECT
-    ] * len(effect_roster("drums"))
+    ] + [RowKind.TRACK_EFFECT] * len(effect_roster("drums"))
+    state = minimal_view_state(tracks={"layer_1": _track_block()})
+    rows = build_inspector_rows(state, layer_page_node_id("layer_1", "compositing"))
+    assert rows[2].divider
+    assert rows[3].descriptor.kind is RowKind.TRACK_EFFECT
 
 
 def test_overlay_section_kinds_from_tree() -> None:

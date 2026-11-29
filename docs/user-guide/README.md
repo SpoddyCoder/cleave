@@ -197,8 +197,7 @@ Each layer has these pages in the navigator:
 | Milkdrop Preset | The preset the layer renders, and its beat sensitivity. |
 | Preset Switching | Whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
-| Compositing | Blend mode and opacity: how the layer combines with the ones below. |
-| Cleave Effects | Audio-reactive effects Cleave adds on top of the preset. |
+| Compositing + Effects | Blend mode and opacity (how the layer combines with the ones below), then the audio-reactive effects Cleave adds on top of the preset. |
 
 To manage layers:
 
@@ -208,13 +207,15 @@ To manage layers:
 - **Jump** to a layer with its number key, 1 to 8.
 - **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
 
-### Compositing
+### Compositing + Effects
+
+The page holds blend mode and opacity at the top, then, below a divider line, the layer's Cleave Effects.
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight the setting to see every mode described in the help column.
 
 **Opacity** scales the layer's overall visibility, down to 0% for hidden.
 
-### Cleave Effects
+#### Cleave Effects
 
 These effects react to the audio on top of whatever the preset is already doing. Each has a depth from 0% (bypassed) upwards.
 
@@ -353,7 +354,7 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | Presets change on each clip, but some clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
 | The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
-| The layer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the Compositing page. |
+| The layer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the layer's page. |
 
 An amber mark in the same place is a notice: the layer works, but a layer whose presets change on each clip has presets in its list that no clip holds. Add clips for them, or remove them from the list.
 
@@ -528,7 +529,7 @@ Under **Layer settings**, Generate can also change three settings on every unloc
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
-| **opacity** | Compositing > opacity | keep, or set to 100%. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
+| **opacity** | Compositing + Effects > opacity | keep, or set to 100%. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 | **change presets** | Preset Switching > change presets | keep, or each timeline clip. Generate plans new presets at song markers and every few bars, and they play only on layers set to each timeline clip. |
 | **preset list** | Preset List | use current list (the default) deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one. The other choices build a new list: shuffled or in order from the layer's folder, or by clip roles (offered once at least one preset in your library has a role). Shown only when some layer changes presets on each clip. |
 

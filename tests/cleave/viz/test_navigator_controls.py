@@ -146,7 +146,7 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     controls.navigator.quick_step(1)
     assert focus.selected_id == "pattern_mask"
 
-    controls.navigator.select(layer_page_node_id("layer_2", "effects"))
+    controls.navigator.select(layer_page_node_id("layer_2", "compositing"))
     controls.navigator.quick_step(-1)
     assert focus.selected_id == "timeline"
 

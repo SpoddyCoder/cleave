@@ -611,12 +611,12 @@ def test_compositing_header_and_opacity_help() -> None:
     opacity = _description_section(sections_for(RowKind.TRACK_OPACITY))
     mask = _description_section(sections_for(RowKind.PATTERN_MASK_HEADER))
     assert header is not None
-    assert header.title == "Compositing"
+    assert header.title == "Compositing + Effects"
     assert _says(header.lines, 'pattern mask overrides')
     assert opacity is not None
     assert _says(opacity.lines, 'opacity', 'pattern mask overrides')
     assert mask is not None
-    assert _says(mask.lines, "overrides each layer's compositing settings")
+    assert _says(mask.lines, "overrides each layer's blend mode and opacity")
 
 
 def test_cleave_effects_help() -> None:

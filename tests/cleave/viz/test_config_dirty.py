@@ -95,9 +95,6 @@ def _mutate_stem_beat_sensitivity(controls: TuningControls) -> None:
 def _mutate_stem_effects(controls: TuningControls) -> None:
     _expand_layer_1(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_EFFECTS_HEADER, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_EFFECTS_HEADER, slot="layer_1"), keydown(pygame.K_RIGHT))
-    view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_EFFECT, slot="layer_1", effect_id="pulse", driver_slug="onset")
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_EFFECT, slot="layer_1", effect_id="pulse", driver_slug="onset"), keydown(pygame.K_RIGHT))
 

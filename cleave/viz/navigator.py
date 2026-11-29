@@ -50,7 +50,6 @@ LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_SWITCHING = "preset_switching"
 LAYER_PAGE_PRESET_LIST = "preset_list"
 LAYER_PAGE_COMPOSITING = "compositing"
-LAYER_PAGE_EFFECTS = "effects"
 
 # Layer pages nested under another layer page, keyed by child page.
 _LAYER_SUBPAGE_PARENTS: dict[str, str] = {
@@ -61,8 +60,7 @@ _LAYER_PAGES: tuple[tuple[str, str], ...] = (
     (LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset"),
     (LAYER_PAGE_PRESET_SWITCHING, "Preset Switching"),
     (LAYER_PAGE_PRESET_LIST, "Preset List"),
-    (LAYER_PAGE_COMPOSITING, "Compositing"),
-    (LAYER_PAGE_EFFECTS, "Cleave Effects"),
+    (LAYER_PAGE_COMPOSITING, "Compositing + Effects"),
 )
 
 

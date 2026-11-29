@@ -120,7 +120,7 @@ def test_child_page_breadcrumbs() -> None:
     nodes = build_navigator(session, ancestor_ids(page))
     layer = next(node for node in nodes if node.id == layer_node_id("layer_3"))
 
-    assert inspector_title(nodes, page) == f"Layers > {layer.label} > Compositing"
+    assert inspector_title(nodes, page) == f"Layers > {layer.label} > Compositing + Effects"
     assert inspector_title(build_navigator(session), "layers") == "Layers"
     assert (
         inspector_title(build_navigator(session), "project.resolution")
@@ -347,7 +347,7 @@ def test_inspector_selectable_id_changes_with_effect_and_preset() -> None:
         preset_index=0,
     )
     other_preset = replace(preset, preset_index=1)
-    group = RowDescriptor(RowKind.TRACK_EFFECTS_HEADER, slot="layer_1")
+    group = RowDescriptor(RowKind.TRACK_COMPOSITING_HEADER, slot="layer_1")
     other_group = replace(group, slot="layer_2")
     card = RowDescriptor(
         RowKind.OVERLAY_CARD_HEADER,
@@ -639,7 +639,7 @@ def test_page_history_tooltips_name_the_target_and_key() -> None:
 def test_page_title_names_a_page_under_a_closed_parent() -> None:
     session = _session()
     page = layer_page_node_id("layer_1", "compositing")
-    assert page_title(session, set(), page).endswith("> Compositing")
+    assert page_title(session, set(), page).endswith("> Compositing + Effects")
     assert page_title(session, set(), "settings.ui") == inspector_title(
         build_navigator(session), "settings.ui"
     )

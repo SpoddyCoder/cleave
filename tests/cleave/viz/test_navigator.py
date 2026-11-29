@@ -102,10 +102,10 @@ def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
 
     assert rails[layer_node_id(first)] == (True,)
     assert rails[layer_page_node_id(first, "preset_switching")] == (True, True)
-    assert rails[layer_page_node_id(first, "effects")] == (True, False)
+    assert rails[layer_page_node_id(first, "compositing")] == (True, False)
     assert rails[layer_node_id(second)] == (False,)
     assert rails[layer_page_node_id(second, "preset_switching")] == (False, True)
-    assert rails[layer_page_node_id(second, "effects")] == (False, False)
+    assert rails[layer_page_node_id(second, "compositing")] == (False, False)
 
 
 def test_top_level_order_and_labels() -> None:
@@ -150,13 +150,11 @@ def test_full_tree_order_and_labels() -> None:
         "Milkdrop Preset",
         "Preset Switching",
         "Preset List",
-        "Compositing",
-        "Cleave Effects",
+        "Compositing + Effects",
         "2  BASS",
         "Milkdrop Preset",
         "Preset Switching",
-        "Compositing",
-        "Cleave Effects",
+        "Compositing + Effects",
         "Overlay",
         "Opening Card",
         "Closing Card",
@@ -316,7 +314,6 @@ def test_open_layer_shows_its_pages_only() -> None:
         layer_page_node_id("layer_1", "milkdrop_preset"),
         layer_page_node_id("layer_1", "preset_switching"),
         layer_page_node_id("layer_1", "compositing"),
-        layer_page_node_id("layer_1", "effects"),
     )
     assert all(node.parent_id == open_id for node in pages)
     assert all(node.slot == "layer_1" for node in pages)

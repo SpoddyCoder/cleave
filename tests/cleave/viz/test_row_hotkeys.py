@@ -93,7 +93,7 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
         RowKind.OVERLAY_CARD_HEADER, card="closing_card"
     )
     assert row_hotkeys.node_control_descriptor(
-        layer_page_node_id("layer_1", "effects")
+        layer_page_node_id("layer_1", "compositing")
     ) == RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     assert row_hotkeys.node_control_descriptor("settings.ui") is None
     assert row_hotkeys.node_control_descriptor("project.resolution") is None

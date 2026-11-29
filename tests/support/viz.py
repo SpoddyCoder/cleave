@@ -19,7 +19,6 @@ from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.navigator import (
     LAYER_PAGE_COMPOSITING,
-    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
     LAYER_PAGE_PRESET_SWITCHING,
@@ -315,10 +314,8 @@ def layer_page_id_for_row(slot: str, kind: RowKind) -> str:
         return layer_page_node_id(slot, LAYER_PAGE_PRESET_SWITCHING)
     if kind in _PRESET_LIST_PAGE_KINDS:
         return layer_page_node_id(slot, LAYER_PAGE_PRESET_LIST)
-    if kind in _COMPOSITING_PAGE_KINDS:
+    if kind in _COMPOSITING_PAGE_KINDS or kind is RowKind.TRACK_EFFECT:
         return layer_page_node_id(slot, LAYER_PAGE_COMPOSITING)
-    if kind is RowKind.TRACK_EFFECT:
-        return layer_page_node_id(slot, LAYER_PAGE_EFFECTS)
     return layer_node_id(slot)
 
 

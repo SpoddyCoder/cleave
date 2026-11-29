@@ -64,8 +64,7 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
     assert [item.label for item in go_to.items] == [
         "Milkdrop Preset",
         "Preset Switching",
-        "Compositing",
-        "Cleave Effects",
+        "Compositing + Effects",
     ]
     assert items["navigator.toggle.solo"].shortcut == "S"
     assert items["navigator.layer.move_up"].enabled is False

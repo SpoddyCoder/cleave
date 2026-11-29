@@ -215,7 +215,7 @@ SPECS: dict[RowKind, RowSpec] = {
         visibility_icon=_visibility_pattern_mask,
         help_title="Pattern Mask",
         help_description=(
-            "Divides the frame into regions, one per visible layer, so layers sit side by side instead of stacking. While on, it overrides each layer's Compositing settings.",
+            "Divides the frame into regions, one per visible layer, so layers sit side by side instead of stacking. While on, it overrides each layer's blend mode and opacity.",
         ),
         toggle_enabled=_toggle_pattern_mask_enabled,
     ),
@@ -250,7 +250,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, _d: s.pattern_mask.enabled),
         help_title="Pattern Mask Enabled",
         help_description=(
-            "Switches the mask on. While it is on, it overrides each layer's Compositing settings.",
+            "Switches the mask on. While it is on, it overrides each layer's blend mode and opacity.",
         ),
         blocked_by_section_lock=True,
     ),

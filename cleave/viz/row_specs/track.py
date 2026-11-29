@@ -1013,23 +1013,13 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TRACK_COMPOSITING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="compositing",
+        panel_label="compositing + effects",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Compositing",
+        help_title="Compositing + Effects",
         help_description=(
             "Blend mode and opacity: how this layer combines with the layers beneath it. Pattern Mask overrides both while it is on.",
-        ),
-        parent_group="track",
-    ),
-    RowKind.TRACK_EFFECTS_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="cleave effects",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Cleave Effects",
-        help_description=(
-            "Audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem.",
+            "Below them, the Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem.",
         ),
         parent_group="track",
     ),
