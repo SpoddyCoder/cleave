@@ -66,11 +66,12 @@ def _run(library: PresetLibrary, paths: list[Path], **kwargs):
     return run, run.run(on_result), got
 
 
-def test_a_crash_and_a_hang_fail_and_the_scan_carries_on(tmp_path: Path) -> None:
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_a_crash_and_a_hang_fail_and_the_scan_carries_on(tmp_path: Path, jobs: int) -> None:
     library, paths = _library(
         tmp_path, "a.milk", "bad.milk", "crash.milk", "hang.milk", "z.milk"
     )
-    _, result, got = _run(library, paths, timeout_sec=0.5)
+    _, result, got = _run(library, paths, timeout_sec=0.5, jobs=jobs)
 
     by_name = {name: v for name, v in got}
     assert set(by_name) == {"a.milk", "bad.milk", "crash.milk", "hang.milk", "z.milk"}
@@ -84,10 +85,11 @@ def test_a_crash_and_a_hang_fail_and_the_scan_carries_on(tmp_path: Path) -> None
     assert not library.is_blacklisted(paths[0])
 
 
-def test_cancel_keeps_finished_verdicts(tmp_path: Path) -> None:
-    library, paths = _library(tmp_path, *(f"slow{i}.milk" for i in range(8)))
+@pytest.mark.parametrize("jobs", [1, 3])
+def test_cancel_keeps_finished_verdicts(tmp_path: Path, jobs: int) -> None:
+    library, paths = _library(tmp_path, *(f"slow{i}.milk" for i in range(12)))
     work = select_work(library, paths, ("load_error",), KEYS)
-    run = CheckRun(work, KEYS, command=FAKE)
+    run = CheckRun(work, KEYS, command=FAKE, jobs=jobs)
     done: list[str] = []
 
     def on_result(job, verdicts) -> None:
@@ -98,14 +100,36 @@ def test_cancel_keeps_finished_verdicts(tmp_path: Path) -> None:
 
     result = run.run(on_result)
     assert result.cancelled
-    assert 2 <= result.checked < 8
+    assert 2 <= result.checked < 12
     left = select_work(library, paths, ("load_error",), KEYS)
-    assert left.total == 8 - result.checked
+    assert left.total == 12 - result.checked
 
 
-def test_a_checker_that_cannot_start_raises(tmp_path: Path) -> None:
-    library, paths = _library(tmp_path, "a.milk")
+def test_parallel_checkers_check_each_preset_once(tmp_path: Path) -> None:
+    names = [f"slow{i}.milk" for i in range(6)] + [f"p{i}.milk" for i in range(5)] + ["bad.milk"]
+    library, paths = _library(tmp_path, *names)
+    _, result, got = _run(library, paths, jobs=3)
+
+    assert sorted(name for name, _ in got) == sorted(names)
+    assert result.checked == 12
+    assert result.failed == {"load_error": 1}
+    assert result.restarts == 0
+    assert select_work(library, paths, ("load_error",), KEYS).total == 0
+
+
+def test_parallel_checkers_are_faster_than_one(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, *(f"slow{i}.milk" for i in range(6)))
+    _, one, _ = _run(library, paths, jobs=1)
+    library, paths = _library(tmp_path / "again", *(f"slow{i}.milk" for i in range(6)))
+    _, three, _ = _run(library, paths, jobs=3)
+    # Six 0.3 s presets: about 1.8 s on one checker, about 0.6 s on three.
+    assert three.elapsed < one.elapsed * 0.75
+
+
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_a_checker_that_cannot_start_raises(tmp_path: Path, jobs: int) -> None:
+    library, paths = _library(tmp_path, "a.milk", "b.milk")
     work = select_work(library, paths, ("load_error",), KEYS)
-    run = CheckRun(work, KEYS, command=[sys.executable, "-c", "pass"])
+    run = CheckRun(work, KEYS, command=[sys.executable, "-c", "pass"], jobs=jobs)
     with pytest.raises(CheckRunError):
         run.run(lambda job, verdicts: None)

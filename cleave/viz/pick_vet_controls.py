@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.scan import CheckRun, current_cache_keys
+from cleave.preset_checks.scan import VET_JOBS, CheckRun, current_cache_keys
 from cleave.preset_checks.vet import Pick, VetResult, VetSession, vetted_checks
 from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.viz.modal import ModalHost
@@ -90,7 +90,13 @@ class PickVetController:
                 labeled_lines=progress_lines(0, work.total, ""),
                 on_cancel=self._cancel,
             )
-        run = CheckRun(work, self._keys, texture_paths=self._textures, command=self._command)
+        run = CheckRun(
+            work,
+            self._keys,
+            texture_paths=self._textures,
+            command=self._command,
+            jobs=VET_JOBS,
+        )
         self._worker = CheckWorker(run)
 
     def tick(self) -> None:

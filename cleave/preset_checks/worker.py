@@ -18,6 +18,7 @@ from cleave.preset_checks.checks import CHECK_HEIGHT, CHECK_WIDTH
 from cleave.preset_checks.protocol import (
     ProtocolError,
     WorkerEvent,
+    decode_job,
     decode_request,
     encode_event,
 )
@@ -47,11 +48,12 @@ def _open_hidden_window() -> None:
 
 
 def run_worker(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int:
-    """Read one request, check every preset in it, and report each one."""
+    """Read the request, then check and report each preset line until stdin closes."""
     channel = _Channel(stdout or sys.stdout)
     # Stray prints from libraries must not corrupt the protocol stream.
     sys.stdout = sys.stderr
-    line = (stdin or sys.stdin).readline()
+    source = stdin or sys.stdin
+    line = source.readline()
     try:
         request = decode_request(line)
     except ProtocolError as exc:
@@ -75,7 +77,14 @@ def run_worker(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int
 
     threading.Thread(target=beat, name="cleave-check-heartbeat", daemon=True).start()
     try:
-        for job in request.presets:
+        for line in source:
+            if not line.strip():
+                continue
+            try:
+                job = decode_job(line)
+            except ProtocolError as exc:
+                channel.send(WorkerEvent("error", message=str(exc)))
+                return 2
             channel.send(WorkerEvent("start", hash=job.hash))
             started = time.perf_counter()
             outcomes = runner.check(Path(job.path), request.checks)

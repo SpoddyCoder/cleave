@@ -1,8 +1,10 @@
 """JSON lines between the editor (or CLI) and the checker child process.
 
-The parent sends one :class:`CheckRequest` line on stdin. The child answers
-on stdout with ``ready``, then ``start`` and ``result`` per preset,
-``heartbeat`` while it works, and ``done`` (or ``error``) at the end.
+The parent sends one :class:`CheckRequest` line on stdin, then one
+:class:`PresetJob` line per preset as the child becomes free, and closes
+stdin when there is no more work. The child answers on stdout with
+``ready``, then ``start`` and ``result`` per preset, ``heartbeat`` while it
+works, and ``done`` (or ``error``) at the end.
 """
 
 from __future__ import annotations
@@ -22,7 +24,8 @@ class PresetJob:
 
 @dataclass(frozen=True)
 class CheckRequest:
-    presets: tuple[PresetJob, ...]
+    """The first line: which checks to run and where textures live."""
+
     checks: tuple[CheckId, ...]
     texture_paths: tuple[str, ...] = ()
 
@@ -57,7 +60,6 @@ class ProtocolError(ValueError):
 def encode_request(request: CheckRequest) -> str:
     return json.dumps(
         {
-            "presets": [{"hash": job.hash, "path": job.path} for job in request.presets],
             "checks": list(request.checks),
             "texture_paths": list(request.texture_paths),
         }
@@ -67,15 +69,23 @@ def encode_request(request: CheckRequest) -> str:
 def decode_request(line: str) -> CheckRequest:
     try:
         raw = json.loads(line)
-        presets = tuple(
-            PresetJob(hash=str(item["hash"]), path=str(item["path"]))
-            for item in raw["presets"]
-        )
         checks = tuple(_check_id(item) for item in raw["checks"])
         textures = tuple(str(item) for item in raw.get("texture_paths", ()))
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ProtocolError(f"bad check request: {exc}") from exc
-    return CheckRequest(presets=presets, checks=checks, texture_paths=textures)
+    return CheckRequest(checks=checks, texture_paths=textures)
+
+
+def encode_job(job: PresetJob) -> str:
+    return json.dumps({"hash": job.hash, "path": job.path})
+
+
+def decode_job(line: str) -> PresetJob:
+    try:
+        raw = json.loads(line)
+        return PresetJob(hash=str(raw["hash"]), path=str(raw["path"]))
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ProtocolError(f"bad preset line: {line[:80]!r}") from exc
 
 
 def _check_id(raw: object) -> CheckId:

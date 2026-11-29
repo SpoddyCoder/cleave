@@ -1,12 +1,13 @@
 """Parent side of preset checks, shared by the editor and the CLI.
 
 :func:`select_work` decides which presets need checking. :class:`CheckRun`
-runs them through the checker child process, restarts it after a crash or a
-hang, and hands each preset's verdicts to a callback as they arrive.
+runs them through several checker child processes at once, replaces one after
+a crash or a hang, and hands each preset's verdicts to a callback as they arrive.
 """
 
 from __future__ import annotations
 
+import os
 import queue
 import subprocess
 import sys
@@ -31,12 +32,24 @@ from cleave.preset_checks.protocol import (
     ProtocolError,
     WorkerEvent,
     decode_event,
+    encode_job,
     encode_request,
 )
 from cleave.preset_library import CheckVerdict, PresetLibrary
 
 _POLL_SEC = 0.1
 _KILL_WAIT_SEC = 2.0
+
+MAX_JOBS = 3
+"""Most checker processes a scan runs at once; each holds its own projectM."""
+
+VET_JOBS = 2
+"""Checkers for vet on pick: its batches are small and a child costs startup time."""
+
+
+def default_jobs() -> int:
+    """About half the CPU cores, capped at :data:`MAX_JOBS`."""
+    return max(1, min((os.cpu_count() or 2) // 2, MAX_JOBS))
 
 
 class CheckRunError(RuntimeError):
@@ -133,7 +146,11 @@ ProgressCallback = Callable[[CheckProgress], None]
 
 
 class _Child:
-    """One checker process and a thread turning its stdout into events."""
+    """One checker process and a thread turning its stdout into events.
+
+    Stdin stays open: the request line goes first, then one preset line at a
+    time through :meth:`send`.
+    """
 
     def __init__(self, command: Sequence[str], request: CheckRequest) -> None:
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
@@ -149,13 +166,21 @@ class _Child:
             creationflags=flags,
         )
         self.events: queue.SimpleQueue[WorkerEvent | None] = queue.SimpleQueue()
-        assert self.proc.stdin is not None
-        try:
-            self.proc.stdin.write(encode_request(request) + "\n")
-            self.proc.stdin.close()
-        except OSError:
-            pass
+        self._write(encode_request(request))
         threading.Thread(target=self._read, name="cleave-check-reader", daemon=True).start()
+
+    def _write(self, line: str) -> bool:
+        stream = self.proc.stdin
+        assert stream is not None
+        try:
+            stream.write(line + "\n")
+            stream.flush()
+        except (OSError, ValueError):
+            return False
+        return True
+
+    def send(self, job: PresetJob) -> bool:
+        return self._write(encode_job(job))
 
     def _read(self) -> None:
         stream = self.proc.stdout
@@ -180,10 +205,48 @@ class _Child:
             self.proc.wait(_KILL_WAIT_SEC)
         except subprocess.TimeoutExpired:
             pass
+        try:
+            if self.proc.stdin is not None:
+                self.proc.stdin.close()
+        except OSError:
+            pass
+
+
+@dataclass(frozen=True)
+class _Started:
+    job: CheckJob
+
+
+@dataclass(frozen=True)
+class _Finished:
+    job: CheckJob
+    verdicts: list[CheckVerdict]
+    restarted: bool = False
+    """The child crashed or hung on this preset and was replaced."""
+
+
+@dataclass(frozen=True)
+class _StartFailed:
+    message: str
+    fatal: bool
+
+
+@dataclass(frozen=True)
+class _LaneEnded:
+    pass
+
+
+_LaneEvent = _Started | _Finished | _StartFailed | _LaneEnded
 
 
 class CheckRun:
-    """Check *work* in the child process; blocking, cancellable from any thread."""
+    """Check *work* in checker child processes; blocking, cancellable from any thread.
+
+    *jobs* children run at once (default :func:`default_jobs`), each taking
+    the next preset from a shared queue. A crash or hang fails the preset a
+    child was on and replaces only that child. Callbacks run on the thread
+    that called :meth:`run`.
+    """
 
     def __init__(
         self,
@@ -193,17 +256,123 @@ class CheckRun:
         texture_paths: Sequence[str] = (),
         command: Sequence[str] | None = None,
         timeout_sec: float = PRESET_TIMEOUT_SEC,
+        jobs: int | None = None,
     ) -> None:
         self._work = work
         self._keys = cache_keys
         self._textures = tuple(texture_paths)
         self._command = tuple(command or worker_command())
         self._timeout = timeout_sec
+        self._jobs = max(1, jobs or default_jobs())
         self.cancel = threading.Event()
+        self._stop = threading.Event()
+        self._ready = threading.Event()
 
     def _checks(self) -> tuple[CheckId, ...]:
         wanted = {check for job in self._work.jobs for check in job.checks}
         return tuple(check for check in CHECK_IDS if check in wanted)
+
+    def _stopping(self) -> bool:
+        return self.cancel.is_set() or self._stop.is_set()
+
+    def _failures(self, job: CheckJob, detail: str) -> list[CheckVerdict]:
+        return [
+            CheckVerdict(job.job.hash, check, self._keys[check], False, detail)
+            for check in job.checks
+        ]
+
+    def _start_failed(self, message: str) -> _StartFailed:
+        return _StartFailed(message, fatal=not self._ready.is_set())
+
+    def _lane(
+        self,
+        todo: queue.SimpleQueue[CheckJob],
+        post: Callable[[_LaneEvent], None],
+        request: CheckRequest,
+    ) -> None:
+        try:
+            while not self._stopping() and not todo.empty():
+                try:
+                    child = _Child(self._command, request)
+                except OSError as exc:
+                    post(_StartFailed(f"could not start the checker: {exc}", fatal=True))
+                    return
+                try:
+                    if not self._drive(child, todo, post):
+                        return
+                finally:
+                    child.kill()
+        except Exception as exc:  # noqa: BLE001 - surfaces as a scan error, not a silent stop
+            post(_StartFailed(f"the checker failed: {exc}", fatal=True))
+        finally:
+            post(_LaneEnded())
+
+    def _drive(
+        self,
+        child: _Child,
+        todo: queue.SimpleQueue[CheckJob],
+        post: Callable[[_LaneEvent], None],
+    ) -> bool:
+        """Feed *child* presets until the queue empties; True to restart it."""
+        last_event = time.monotonic()
+        while True:
+            try:
+                event = child.events.get(timeout=_POLL_SEC)
+            except queue.Empty:
+                if self._stopping():
+                    return False
+                if time.monotonic() - last_event > self._timeout:
+                    post(self._start_failed("the checker did not start in time"))
+                    return False
+                continue
+            last_event = time.monotonic()
+            if event is None:
+                post(self._start_failed("the checker stopped before it started"))
+                return False
+            if event.type == "error":
+                post(_StartFailed(event.message or "the checker failed", fatal=True))
+                return False
+            if event.type == "ready":
+                break
+        self._ready.set()
+        while not self._stopping():
+            try:
+                job = todo.get_nowait()
+            except queue.Empty:
+                return False
+            since = time.monotonic()
+            ended = "" if child.send(job.job) else DETAIL_CRASHED
+            while not ended:
+                try:
+                    event = child.events.get(timeout=_POLL_SEC)
+                except queue.Empty:
+                    if self._stopping():
+                        return False
+                    if time.monotonic() - since > self._timeout:
+                        ended = DETAIL_TIMED_OUT
+                    continue
+                if event is None:
+                    ended = DETAIL_CRASHED
+                elif event.type == "error":
+                    post(_StartFailed(event.message or "the checker failed", fatal=True))
+                    return False
+                elif event.type == "start" and event.hash == job.job.hash:
+                    since = time.monotonic()
+                    post(_Started(job))
+                elif event.type == "result" and event.hash == job.job.hash:
+                    verdicts = [
+                        CheckVerdict(
+                            job.job.hash, o.check, self._keys[o.check], o.passed, o.detail
+                        )
+                        for o in event.outcomes
+                        if o.check in job.checks
+                    ]
+                    post(_Finished(job, verdicts))
+                    break
+            if ended:
+                post(_Finished(job, self._failures(job, ended), restarted=True))
+                return True
+        return False
 
     def run(
         self,
@@ -212,11 +381,12 @@ class CheckRun:
     ) -> CheckRunResult:
         result = CheckRunResult()
         started = time.monotonic()
-        jobs = list(self._work.jobs)
-        by_hash = {job.job.hash: job for job in jobs}
-        checks = self._checks()
-        total = len(jobs)
-        position = 0
+        total = len(self._work.jobs)
+        request = CheckRequest(checks=self._checks(), texture_paths=self._textures)
+        todo: queue.SimpleQueue[CheckJob] = queue.SimpleQueue()
+        for job in self._work.jobs:
+            todo.put(job)
+        events: queue.SimpleQueue[_LaneEvent] = queue.SimpleQueue()
 
         def report(current: Path | None) -> None:
             if on_progress is not None:
@@ -224,97 +394,57 @@ class CheckRun:
                     CheckProgress(result.checked, total, current, time.monotonic() - started)
                 )
 
-        def deliver(job: CheckJob, verdicts: list[CheckVerdict]) -> None:
-            result.checked += 1
-            for verdict in verdicts:
-                if not verdict.passed:
-                    result.failed[verdict.check_id] = result.failed.get(verdict.check_id, 0) + 1
-            on_result(job.job, verdicts)
-
-        def failures(job: CheckJob, detail: str) -> list[CheckVerdict]:
-            return [
-                CheckVerdict(job.job.hash, check, self._keys[check], False, detail)
-                for check in job.checks
-            ]
-
         report(None)
-        while position < total and not self.cancel.is_set():
-            remaining = jobs[position:]
-            request = CheckRequest(
-                presets=tuple(job.job for job in remaining),
-                checks=checks,
-                texture_paths=self._textures,
+        lanes = [
+            threading.Thread(
+                target=self._lane,
+                args=(todo, events.put, request),
+                name=f"cleave-check-lane-{index}",
+                daemon=True,
             )
-            try:
-                child = _Child(self._command, request)
-            except OSError as exc:
-                raise CheckRunError(f"could not start the checker: {exc}") from exc
-            child_start = position
-            current: CheckJob | None = None
-            ready = False
-            last_event = time.monotonic()
-            current_since = last_event
-            ended = ""
-            try:
-                while not self.cancel.is_set():
-                    try:
-                        event = child.events.get(timeout=_POLL_SEC)
-                    except queue.Empty:
-                        now = time.monotonic()
-                        if current is not None and now - current_since > self._timeout:
-                            ended = DETAIL_TIMED_OUT
-                            break
-                        if current is None and now - last_event > self._timeout:
-                            ended = DETAIL_TIMED_OUT
-                            break
-                        continue
-                    last_event = time.monotonic()
-                    if event is None:
-                        ended = DETAIL_CRASHED
-                        break
-                    if event.type == "error":
-                        raise CheckRunError(event.message or "the checker failed")
-                    if event.type == "ready":
-                        ready = True
-                    elif event.type == "start":
-                        current = by_hash.get(event.hash)
-                        current_since = last_event
-                        if current is not None:
-                            report(Path(current.job.path))
-                    elif event.type == "result":
-                        job = by_hash.get(event.hash)
-                        if job is None:
-                            continue
-                        verdicts = [
-                            CheckVerdict(
-                                job.job.hash, o.check, self._keys[o.check], o.passed, o.detail
+            for index in range(min(self._jobs, total))
+        ]
+        for lane in lanes:
+            lane.start()
+        alive = len(lanes)
+        fatal = ""
+        retired = ""
+        try:
+            while alive:
+                try:
+                    # A timeout keeps Ctrl+C working on Windows.
+                    event = events.get(timeout=_POLL_SEC)
+                except queue.Empty:
+                    continue
+                if isinstance(event, _LaneEnded):
+                    alive -= 1
+                elif isinstance(event, _Started):
+                    report(Path(event.job.job.path))
+                elif isinstance(event, _Finished):
+                    result.checked += 1
+                    if event.restarted:
+                        result.restarts += 1
+                    for verdict in event.verdicts:
+                        if not verdict.passed:
+                            result.failed[verdict.check_id] = (
+                                result.failed.get(verdict.check_id, 0) + 1
                             )
-                            for o in event.outcomes
-                            if o.check in job.checks
-                        ]
-                        deliver(job, verdicts)
-                        position += 1
-                        current = None
-                        report(None)
-                    elif event.type == "done":
-                        break
-            finally:
-                child.kill()
-            if self.cancel.is_set():
-                break
-            if not ended:
-                break
-            if current is None:
-                if not ready or position == child_start:
-                    raise CheckRunError("the checker stopped before it started")
-                # Exited between presets: carry on from the next one.
-                result.restarts += 1
-                continue
-            deliver(current, failures(current, ended))
-            position += 1
-            result.restarts += 1
-            report(None)
-        result.cancelled = self.cancel.is_set() and position < total
+                    on_result(event.job.job, event.verdicts)
+                    report(None)
+                elif event.fatal:
+                    fatal = fatal or event.message
+                    self._stop.set()
+                else:
+                    retired = retired or event.message
+        finally:
+            self._stop.set()
+            for lane in lanes:
+                lane.join()
+        if fatal:
+            raise CheckRunError(fatal)
+        if not self.cancel.is_set() and result.checked < total:
+            raise CheckRunError(retired or "the checker stopped before it finished")
+        result.cancelled = self.cancel.is_set() and result.checked < total
         result.elapsed = time.monotonic() - started
         return result
 

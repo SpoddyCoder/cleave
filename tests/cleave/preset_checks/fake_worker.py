@@ -17,7 +17,10 @@ def main() -> None:
     out = sys.stdout
     out.write(json.dumps({"type": "ready", "message": "fake"}) + "\n")
     out.flush()
-    for job in request["presets"]:
+    for line in sys.stdin:
+        if not line.strip():
+            continue
+        job = json.loads(line)
         name = os.path.basename(job["path"])
         out.write(json.dumps({"type": "start", "hash": job["hash"]}) + "\n")
         out.flush()

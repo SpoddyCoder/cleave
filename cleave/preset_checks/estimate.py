@@ -3,7 +3,8 @@
 Costs are seconds per preset, measured as the average over a whole scan
 (early stopping makes most presets cheap). Defaults come from a reference
 machine; after each scan the measured rate is kept in the user config, so
-later estimates match this machine.
+later estimates match this machine. The rate is wall time per preset, so it
+already includes the speed-up from running several checkers at once.
 """
 
 from __future__ import annotations

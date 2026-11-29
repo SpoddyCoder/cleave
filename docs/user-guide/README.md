@@ -434,7 +434,7 @@ Choose **Settings > Preset Library > Check presets**. The dialog asks which pres
 
 To check just what you are working on, right-click a layer's preset directory row and choose **Check presets in this folder**, or right-click its preset list (an entry or the page) and choose **Check presets in this list**. The dialog then names what it will check in place of the choice.
 
-Under the title the dialog says how many presets each check still needs to look at and about how long it will take. Presets checked before are skipped, so a second check is usually quick, and the estimate learns your computer's speed after each check. Choose **Check** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. A progress dialog shows how far it has got, the preset it is on, and the time left. **Cancel** keeps everything checked so far; the next check carries on from there.
+Under the title the dialog says how many presets each check still needs to look at and about how long it will take. Presets checked before are skipped, so a second check is usually quick, and the estimate learns your computer's speed after each check. Choose **Check** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. On a computer with several cores, a few presets are checked at once. A progress dialog shows how far it has got, the preset it is on, and the time left. **Cancel** keeps everything checked so far; the next check carries on from there.
 
 When it finishes, Cleave says how many presets it checked and how many it blacklisted, how many of those are new to the blacklist (the rest were blacklisted by an earlier check, which happens when you re-check), and why. **Review in curation mode** opens [preset curation mode](#curating-your-presets) (asking to save first if you have unsaved changes) with the preset browser on the Blacklisted folder.
 
@@ -451,6 +451,7 @@ When it finishes, Cleave says how many presets it checked and how many it blackl
 | `cleave check-presets --dry-run` | Lists what it would blacklist without changing anything. |
 | `cleave check-presets --folder PATH` | Checks one folder. |
 | `cleave check-presets --recheck` | Checks presets again even when they were checked before. |
+| `cleave check-presets --jobs N` | Checks N presets at once (by default half your CPU cores, at most 3). |
 
 ### Starting the blacklist over
 

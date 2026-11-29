@@ -26,8 +26,10 @@ from cleave.preset_checks.protocol import (
     ProtocolError,
     WorkerEvent,
     decode_event,
+    decode_job,
     decode_request,
     encode_event,
+    encode_job,
     encode_request,
 )
 from cleave.preset_checks.runner import SHADER_ERROR_PREFIX, load_error_outcome
@@ -40,12 +42,12 @@ from cleave.projectm import (
 
 
 def test_request_and_events_round_trip() -> None:
-    request = CheckRequest(
-        presets=(PresetJob("a" * 32, "/p/a.milk"),),
-        checks=("load_error",),
-        texture_paths=("/t",),
-    )
+    request = CheckRequest(checks=("load_error",), texture_paths=("/t",))
     assert decode_request(encode_request(request)) == request
+    job = PresetJob("a" * 32, "/p/a.milk")
+    assert decode_job(encode_job(job)) == job
+    with pytest.raises(ProtocolError):
+        decode_job('{"hash": "a"}')
     event = WorkerEvent(
         "result",
         hash="a" * 32,

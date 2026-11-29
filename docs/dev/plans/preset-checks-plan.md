@@ -221,10 +221,20 @@ Phase 1 is implemented on `0.5.0`. Where it differs from the plan above:
 
 Measured on the dev machine (WSL2, libprojectM 4.2.0): 552 presets of the Milkdrop original pack in 32 s, about 0.06 s per preset for load errors including process overhead, with 11 failures (all per-frame or per-pixel code that does not compile). That is the provisional default in `estimate.py`.
 
+## Phase 1.1 as built
+
+Implemented without the measurement step; the user judges the speed-up by hand.
+
+- **Shared queue through job lines.** The child reads a request line (checks, textures), then one preset line at a time until stdin closes. Each child slot in `CheckRun` is a lane thread that feeds its child the next preset from a shared queue, so a child stuck on timeouts never holds up the others. A crash or timeout fails that preset and replaces only that child. Callbacks still run on the thread that called `run()`.
+- **How many.** `default_jobs()`: half the CPU cores, capped at `MAX_JOBS = 3`. Vet on pick uses `VET_JOBS = 2`. The CLI has `--jobs N`. No editor setting.
+- **Startup failures.** A child that cannot start fails the scan while no child has ever started; after that, the lane retires and the others carry on. If every lane retires with presets left, the scan fails.
+- **Estimates** need no speed-up model: learned rates are wall time per preset, so one parallel scan teaches the estimate. The provisional default is still a single-checker figure, so the first estimate errs long.
+- Dev machine (WSL2), 636 presets of the projectM classic pack, load errors: 9 s with one checker, 4 s with three, same 4 failures.
+
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
 - Default thresholds for phases 2 and 3 wait on their calibration runs.
 - The whiteout window length (15 s for now) waits on the phase 3 timing run.
-- Whether parallel checks ship, and the default count, wait on the phase 1.1 measurements.
+- The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
 - Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.

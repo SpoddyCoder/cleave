@@ -467,6 +467,16 @@ def _restore_presets(args: argparse.Namespace) -> None:
         print(f"Previous curation saved to {safety}")
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"expected a whole number of at least 1, got {text!r}")
+    return value
+
+
 def _check_preset_paths(args: argparse.Namespace, library) -> tuple[Path, ...]:
     from cleave.paths import default_preset_root
     from cleave.user_config import load_user_config
@@ -507,6 +517,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
         CheckRun,
         CheckRunError,
         current_cache_keys,
+        default_jobs,
         select_work,
     )
     from cleave.user_config import (
@@ -531,8 +542,11 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
                 f"{format_duration(estimate.per_check[check])}",
                 file=sys.stderr,
             )
+        jobs = args.jobs or default_jobs()
+        noun = "checker" if jobs == 1 else "checkers"
         print(
-            f"Total: {work.total:,} presets, {format_duration(estimate.total)}",
+            f"Total: {work.total:,} presets, {format_duration(estimate.total)}, "
+            f"{jobs} {noun} at once",
             file=sys.stderr,
             flush=True,
         )
@@ -540,7 +554,9 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
             return
         user = load_user_config()
         textures = user.texture_paths or default_texture_paths()
-        run = CheckRun(work, keys, texture_paths=[str(path) for path in textures])
+        run = CheckRun(
+            work, keys, texture_paths=[str(path) for path in textures], jobs=jobs
+        )
         collected = []
         fallback = max(rate_for(check, settings.rates) for check in checks)
         tty = sys.stderr.isatty()
@@ -952,6 +968,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="Report what would be blacklisted without changing anything",
+    )
+    check.add_argument(
+        "--jobs",
+        metavar="N",
+        type=_positive_int,
+        help="How many presets to check at once (default: half the CPU cores, at most 3)",
     )
     check.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     check.set_defaults(func=cmd_check_presets)

@@ -80,7 +80,12 @@ def _vet_picks(
     on_progress: ProgressFn | None,
 ) -> list[list[Path]]:
     """Vet each layer's picks with the user's vet settings (see ``cleave.preset_checks.vet``)."""
-    from cleave.preset_checks.scan import CheckRun, CheckRunError, current_cache_keys
+    from cleave.preset_checks.scan import (
+        VET_JOBS,
+        CheckRun,
+        CheckRunError,
+        current_cache_keys,
+    )
     from cleave.preset_checks.vet import VetSession, vet_blocking, vetted_checks
     from cleave.user_config import saved_preset_check_settings
 
@@ -99,7 +104,9 @@ def _vet_picks(
             if on_progress is not None and state.total:
                 on_progress(VET_MESSAGE, state.done / state.total)
 
-        CheckRun(work, keys, texture_paths=[str(p) for p in texture_paths]).run(
+        CheckRun(
+            work, keys, texture_paths=[str(p) for p in texture_paths], jobs=VET_JOBS
+        ).run(
             lambda _job, verdicts: collected.extend(verdicts), progress
         )
         return collected
