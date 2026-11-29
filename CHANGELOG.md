@@ -47,6 +47,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- In preset curation mode, a layer's page puts beat sensitivity last, and divider lines set off the driving stem, the preset rows, and beat sensitivity, as on the editor's Milkdrop Preset page.
 - The opening and closing card pages list position straight under the on/off row, then group the rest under Animation, Title, Body, Background, and Border headings. Background opacity joins the other background rows, and rows under a heading drop its name from their labels (Border > width, Title > colour).
 - Every inspector page with groups under subheadings (Settings > Preset Management and Dev Tools, the opening and closing card pages, and Post-FX > Fade) now draws a divider line above each subheading that follows other rows.
 - The help column no longer indents the keys and descriptions under its Mouse and Keyboard headings, leaving more room for text in a narrow column.

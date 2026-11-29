@@ -293,9 +293,11 @@ CURATION_LAYER_SECTION = SectionDef(
     context="per_slot",
     children=(
         SectionNode(leaf_kind=RowKind.TRACK_STEM),
-        SectionNode(leaf_kind=RowKind.TRACK_BEAT),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.TRACK_BEAT),
     ),
 )
 

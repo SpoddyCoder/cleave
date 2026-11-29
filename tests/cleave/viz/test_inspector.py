@@ -574,11 +574,16 @@ def test_layers_root_count_and_curation_omits_add() -> None:
     curation_rows = build_inspector_rows(state, "layers")
     assert _kinds(curation_rows) == [RowKind.LAYER_MANAGEMENT_COUNT]
     assert all("layers.add" not in row.command_ids for row in curation_rows)
-    assert _kinds(build_inspector_rows(state, layer_node_id("layer_1"))) == [
+    layer_rows = build_inspector_rows(state, layer_node_id("layer_1"))
+    assert [
+        "divider" if row.divider else row.descriptor.kind for row in layer_rows
+    ] == [
         RowKind.TRACK_STEM,
-        RowKind.TRACK_BEAT,
+        "divider",
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
+        "divider",
+        RowKind.TRACK_BEAT,
     ]
 
 
