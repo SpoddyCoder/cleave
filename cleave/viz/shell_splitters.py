@@ -5,14 +5,15 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from cleave.config_schema.editor import clamp_inspector_width
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_layout import (
+    clamp_navigator_split,
     clamp_timeline_band_height,
     splitter_hit,
     splitter_request_height,
     splitter_request_timeline_height,
     splitter_request_width,
+    splitter_width_bounds,
 )
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
@@ -59,20 +60,26 @@ class SplitterDrag:
         if layout is None:
             return
         if which == "nav":
-            self.navigator_height = splitter_request_height(layout, pointer[1])
+            self.navigator_height = clamp_navigator_split(
+                splitter_request_height(layout, pointer[1]),
+                layout.navigator[3] + layout.inspector[3],
+            )
             return
         if which == "timeline":
             self.timeline_height = splitter_request_timeline_height(
                 layout, pointer[1] - self._timeline_grab_dy
             )
             return
-        width = splitter_request_width(layout, which, pointer[0])
+        if which not in ("insp", "help"):
+            return
+        floor, ceiling = splitter_width_bounds(layout, which)
+        width = max(
+            floor, min(splitter_request_width(layout, which, pointer[0]), ceiling)
+        )
         if which == "help":
             self.help_width = width
-        elif which == "insp":
-            self.insp_width = clamp_inspector_width(
-                width, self._ctx.controls.cfg.editor.ui_scale
-            )
+        else:
+            self.insp_width = width
 
     def begin(self, pos: tuple[float, float]) -> bool:
         which = self.at(float(pos[0]), float(pos[1]))

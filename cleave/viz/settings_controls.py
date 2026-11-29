@@ -19,8 +19,8 @@ from cleave.config_schema.editor import (
     clamp_navigator_height,
     clamp_timeline_height,
     clamp_ui_scale,
+    clamp_help_width,
     clamp_inspector_width,
-    clamp_shell_column_width,
     clamp_notification_display_sec,
     default_inspector_width,
 )
@@ -162,7 +162,7 @@ class SettingsControls:
             inspector_width=clamp_inspector_width(
                 insp, self.cfg.editor.ui_scale
             ),
-            help_width=clamp_shell_column_width(help_width),
+            help_width=clamp_help_width(help_width, self.cfg.editor.ui_scale),
         )
         persist_editor_settings(self.cfg)
 

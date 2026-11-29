@@ -39,6 +39,7 @@ from cleave.config_schema.editor import (
     DEFAULT_INSPECTOR_WIDTH,
     DEFAULT_NAVIGATOR_SIDE,
     MIN_COLUMN_WIDTH,
+    MIN_HELP_WIDTH,
     MIN_INSPECTOR_WIDTH,
     DEFAULT_UI_SCALE,
     default_inspector_width,
@@ -4569,7 +4570,7 @@ def test_settings_set_shell_column_widths_clamps_and_persists(tmp_path: Path) ->
 
     controls.settings.set_shell_column_widths(40, 8)
     assert controls.cfg.editor.inspector_width == MIN_INSPECTOR_WIDTH
-    assert controls.cfg.editor.help_width == MIN_COLUMN_WIDTH
+    assert controls.cfg.editor.help_width == MIN_HELP_WIDTH
     assert controls.cfg.editor.navigator_side == navigator_side
     assert controls.cfg.editor.help_side == help_side
     assert controls.shell_focus.selected_id == selected_id
@@ -4578,7 +4579,7 @@ def test_settings_set_shell_column_widths_clamps_and_persists(tmp_path: Path) ->
     assert not controls.config_dirty
     loaded = load_user_config(user_path)
     assert loaded.editor.inspector_width == MIN_INSPECTOR_WIDTH
-    assert loaded.editor.help_width == MIN_COLUMN_WIDTH
+    assert loaded.editor.help_width == MIN_HELP_WIDTH
 
     controls.settings.set_shell_column_widths(510, 360)
     assert controls.cfg.editor.inspector_width == 510

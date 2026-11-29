@@ -35,7 +35,12 @@ from cleave.viz.shell_inspector import (
 from cleave.viz.shell_inspector_values import apply_value_drag
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, value_drag_steps
 from cleave.viz.value_nudge import value_parts
-from cleave.config_schema.editor import DEFAULT_UI_SCALE, MIN_INSPECTOR_WIDTH
+from cleave.config_schema.editor import (
+    DEFAULT_UI_SCALE,
+    MIN_INSPECTOR_WIDTH,
+    MIN_VISUALISER_WIDTH,
+)
+from cleave.viz.theme import set_ui_scale_percent
 from cleave.viz.shell_layout import (
     MIN_COLUMN_WIDTH,
     SPLITTER_HIT_PX,
@@ -486,7 +491,8 @@ def test_splitter_drag_release_persists_requested_widths() -> None:
         pointer_x = 2000
         host.process_event(_button(pygame.MOUSEBUTTONDOWN, (edge, 100)))
         host.process_event(_motion((pointer_x, 100)))
-        assert host.insp_width == pointer_x
+        # The drag stops where the preview keeps its minimum width.
+        assert host.insp_width == 1280 - MIN_VISUALISER_WIDTH
         request = host.insp_width
         host.process_event(_button(pygame.MOUSEBUTTONUP, (pointer_x, 120)))
         fitted = ShellLayout.compute(
@@ -497,7 +503,7 @@ def test_splitter_drag_release_persists_requested_widths() -> None:
             0,
             insp_width=request,
         )
-        assert fitted.inspector[2] != request
+        assert fitted.inspector[2] == request
         host.context.controls.settings.set_shell_column_widths.assert_called_once_with(
             request,
             DEFAULT_HELP_WIDTH,
@@ -512,8 +518,11 @@ def test_inspector_splitter_drag_stops_at_the_minimum_width() -> None:
         host.process_event(_button(pygame.MOUSEBUTTONDOWN, (edge, 100)))
         host.process_event(_motion((100, 100)))
         assert host.insp_width == MIN_INSPECTOR_WIDTH
-        host.context.controls.cfg.editor.ui_scale = 200
-        host.process_event(_motion((100, 100)))
+        set_ui_scale_percent(200)
+        try:
+            host.process_event(_motion((100, 100)))
+        finally:
+            set_ui_scale_percent(DEFAULT_UI_SCALE)
         assert host.insp_width == 2 * MIN_INSPECTOR_WIDTH
 
 

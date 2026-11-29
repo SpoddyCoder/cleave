@@ -22,9 +22,14 @@ from cleave.config_schema.editor import (
     DEFAULT_INSPECTOR_WIDTH,
     DEFAULT_NAVIGATOR_SIDE,
     MIN_COLUMN_WIDTH,
+    MIN_VISUALISER_WIDTH,
+    TIMELINE_MAX_SCREEN_FRACTION,
     ColumnSide,
+    min_help_width,
+    min_inspector_width,
+    min_pane_height,
 )
-from cleave.viz.theme import tuning_ui_metrics, ui_chrome_px
+from cleave.viz.theme import tuning_ui_metrics, ui_chrome_px, ui_scale_percent
 
 Rect = tuple[int, int, int, int]
 
@@ -152,6 +157,7 @@ def _column_widths(
         display_w,
         stack_w,
         min_column=floor,
+        min_visualiser=MIN_VISUALISER_WIDTH,
         help_width=help_request,
     )
 
@@ -164,7 +170,8 @@ def _stack_heights(
     """Navigator and inspector heights that sum to the column band.
 
     A positive *navigator_height* is the user's split. It is clamped so each
-    side keeps at least one row. Otherwise the navigator fits its rows: a
+    side keeps the minimum pane height, or one row in a band too short for
+    two minimum panes. Otherwise the navigator fits its rows: a
     missing or non-positive content height is one row, so the first frame can
     be measured, and the inspector keeps at least half the band. A band
     shorter than two rows gives the navigator one row and the inspector the
@@ -175,7 +182,7 @@ def _stack_heights(
         return (0, 0)
     row = navigator_row_px()
     if columns_h >= row * 2 and navigator_height is not None and navigator_height > 0:
-        nav_h = max(row, min(int(navigator_height), columns_h - row))
+        nav_h = clamp_navigator_split(navigator_height, columns_h)
         return (nav_h, columns_h - nav_h)
     if nav_content_h is None or int(nav_content_h) <= 0:
         requested = row
@@ -188,6 +195,39 @@ def _stack_heights(
     return (nav_h, columns_h - nav_h)
 
 
+def clamp_navigator_split(requested: int, columns_h: int) -> int:
+    """Navigator height for a dragged split of a *columns_h* tall stack.
+
+    Navigator and inspector each keep the minimum pane height at the live UI
+    scale. A stack too short for two of them keeps one row each instead.
+    """
+    columns_h = max(0, int(columns_h))
+    floor = min_pane_height(ui_scale_percent())
+    if columns_h < floor * 2:
+        floor = min(navigator_row_px(), columns_h // 2)
+    return max(floor, min(int(requested), columns_h - floor))
+
+
+def splitter_width_bounds(layout: ShellLayout, which: str) -> tuple[int, int]:
+    """Narrowest and widest *which* (``insp`` or ``help``) column a drag can ask for.
+
+    The floor is the column's minimum at the live UI scale. The ceiling
+    leaves the other open column its current width and the preview at
+    least MIN_VISUALISER_WIDTH, so the two column edges never meet. When
+    the window is too narrow for both, the floor wins.
+    """
+    scale = ui_scale_percent()
+    display_w = layout.navigator[2] + layout.visualiser[2] + layout.help[2]
+    if which == "help":
+        floor = min_help_width(scale)
+        other = layout.navigator[2]
+    else:
+        floor = min_inspector_width(scale)
+        other = layout.help[2]
+    ceiling = display_w - other - MIN_VISUALISER_WIDTH
+    return (floor, max(floor, ceiling))
+
+
 def clamp_timeline_band_height(
     requested: int,
     fit_h: int,
@@ -198,8 +238,10 @@ def clamp_timeline_band_height(
     """Timeline band height for a *requested* drag or saved height.
 
     The band is never shorter than *fit_h*, its rows at their nominal height.
-    It grows to *requested* while the columns above keep two navigator rows
-    under the *top_h* of menu and transport. 0 or less is the fit.
+    It grows to *requested*, up to TIMELINE_MAX_SCREEN_FRACTION of
+    *display_h*, while the columns above keep two minimum-height panes (at
+    least two navigator rows) under the *top_h* of menu and transport. 0 or
+    less is the fit.
     """
     fit_h = max(0, int(fit_h))
     if fit_h <= 0:
@@ -207,7 +249,11 @@ def clamp_timeline_band_height(
     requested = int(requested)
     if requested <= fit_h:
         return fit_h
-    max_h = int(display_h) - int(top_h) - navigator_row_px() * 2
+    panes = max(min_pane_height(ui_scale_percent()), navigator_row_px()) * 2
+    max_h = min(
+        int(int(display_h) * TIMELINE_MAX_SCREEN_FRACTION),
+        int(display_h) - int(top_h) - panes,
+    )
     return max(fit_h, min(requested, max_h))
 
 

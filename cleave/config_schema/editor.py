@@ -71,11 +71,20 @@ UI_SCALE_MAX = 200
 # its themes; an id it does not know shows the default theme.
 DEFAULT_THEME = "ultraviolet"
 # Side columns stay at least this wide once the display can hold every open
-# side column and a 1px visualiser. A narrower window skips the floor.
+# side column and the minimum visualiser. A narrower window skips the floor.
 MIN_COLUMN_WIDTH = 60
 # The navigator and inspector stack stays at least this wide at 100% UI
 # scale, so inspector rows keep room for their value controls.
 MIN_INSPECTOR_WIDTH = 390
+# The help column stays at least this wide at 100% UI scale.
+MIN_HELP_WIDTH = 240
+# Navigator and inspector each stay at least this tall at 100% UI scale once
+# the user drags the split between them.
+MIN_PANE_HEIGHT = 100
+# A splitter drag leaves the preview at least this wide.
+MIN_VISUALISER_WIDTH = 100
+# The timeline band can be dragged up to this share of the window height.
+TIMELINE_MAX_SCREEN_FRACTION = 0.5
 
 ColumnSide = Literal["left", "right"]
 
@@ -116,17 +125,29 @@ def clamp_beat_sensitivity(value: float) -> float:
     return max(BEAT_SENSITIVITY_MIN, min(BEAT_SENSITIVITY_MAX, float(value)))
 
 
-def clamp_shell_column_width(value: int | float) -> int:
-    return max(MIN_COLUMN_WIDTH, int(round(value)))
+def scaled_floor(px: int, ui_scale: int) -> int:
+    """*px* at *ui_scale* percent. Above 100% it grows so larger text still fits."""
+    percent = max(DEFAULT_UI_SCALE, clamp_ui_scale(ui_scale))
+    return int(round(px * percent / DEFAULT_UI_SCALE))
 
 
 def min_inspector_width(ui_scale: int) -> int:
-    """Narrowest navigator and inspector stack at *ui_scale* percent.
+    """Narrowest navigator and inspector stack at *ui_scale* percent."""
+    return scaled_floor(MIN_INSPECTOR_WIDTH, ui_scale)
 
-    Above 100% the floor grows with the scale so larger text still fits.
-    """
-    percent = max(DEFAULT_UI_SCALE, clamp_ui_scale(ui_scale))
-    return int(round(MIN_INSPECTOR_WIDTH * percent / DEFAULT_UI_SCALE))
+
+def min_help_width(ui_scale: int) -> int:
+    """Narrowest help column at *ui_scale* percent."""
+    return scaled_floor(MIN_HELP_WIDTH, ui_scale)
+
+
+def min_pane_height(ui_scale: int) -> int:
+    """Shortest dragged navigator or inspector at *ui_scale* percent."""
+    return scaled_floor(MIN_PANE_HEIGHT, ui_scale)
+
+
+def clamp_help_width(value: int | float, ui_scale: int = DEFAULT_UI_SCALE) -> int:
+    return max(min_help_width(ui_scale), int(round(value)))
 
 
 def clamp_inspector_width(
@@ -276,10 +297,10 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
     FieldDescriptor(
         "help_width",
         DEFAULT_HELP_WIDTH,
-        lambda raw, ctx, label: clamp_shell_column_width(
+        lambda raw, ctx, label: clamp_help_width(
             int(require_non_negative_number(raw, label, as_int=True))
         ),
-        lambda value, _ctx: clamp_shell_column_width(value),
+        lambda value, _ctx: clamp_help_width(value),
     ),
     FieldDescriptor(
         "navigator_height",

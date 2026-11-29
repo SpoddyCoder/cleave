@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from cleave.config_schema.editor import DEFAULT_HELP_WIDTH, DEFAULT_INSPECTOR_WIDTH
+from cleave.config_schema.editor import (
+    DEFAULT_HELP_WIDTH,
+    DEFAULT_INSPECTOR_WIDTH,
+    MIN_HELP_WIDTH,
+    MIN_INSPECTOR_WIDTH,
+    MIN_PANE_HEIGHT,
+    MIN_VISUALISER_WIDTH,
+)
 from cleave.gl_compositor import _present_dest_rect
 from cleave.viz.shell_layout import (
     INSPECTOR_WIDTH,
@@ -16,6 +23,7 @@ from cleave.viz.shell_layout import (
     splitter_request_height,
     splitter_request_timeline_height,
     splitter_request_width,
+    splitter_width_bounds,
 )
 
 
@@ -95,17 +103,17 @@ def test_narrow_display_keeps_widths_non_negative() -> None:
     assert viz_w >= 1
     assert stack_w + viz_w + layout.help[2] == 400
     assert stack_w < INSPECTOR_WIDTH
-    assert stack_w == 399
-    assert viz_w == 1
+    assert stack_w == 300
+    assert viz_w == MIN_VISUALISER_WIDTH
     assert layout.visualiser[3] == 300 - 20 - 20
     assert layout.timeline[2] == 400
     assert layout.navigator[0] == 0
     assert layout.visualiser[0] == stack_w
 
 
-def test_stack_shrinks_when_it_would_leave_no_visualiser() -> None:
+def test_stack_shrinks_to_leave_the_minimum_visualiser() -> None:
     layout = ShellLayout.compute(INSPECTOR_WIDTH, 200, 0, 0, 0)
-    assert layout.visualiser[2] == 1
+    assert layout.visualiser[2] == MIN_VISUALISER_WIDTH
     assert layout.navigator[2] + layout.visualiser[2] == INSPECTOR_WIDTH
     assert layout.navigator[2] == layout.inspector[2]
     assert layout.navigator[2] >= 0
@@ -309,7 +317,7 @@ def test_column_sides_keep_the_navigator_against_the_visualiser() -> None:
 
 
 def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
-    display_w = 100
+    display_w = 200
     default = ShellLayout.compute(
         display_w,
         200,
@@ -344,19 +352,19 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
     assert default.navigator[2] == 51
     assert default.inspector[0] == 0
     assert default.inspector[2] == 51
-    assert default.visualiser == (51, 0, 1, 200)
-    assert default.help == (52, 0, 48, 200)
+    assert default.visualiser == (51, 0, MIN_VISUALISER_WIDTH, 200)
+    assert default.help == (151, 0, 49, 200)
 
-    assert both_right.visualiser == (0, 0, 1, 200)
+    assert both_right.visualiser == (0, 0, MIN_VISUALISER_WIDTH, 200)
     assert both_right.navigator[2] == 51
-    assert both_right.navigator[0] == 1
+    assert both_right.navigator[0] == 100
     assert both_right.inspector == (
-        1,
+        100,
         both_right.navigator[3],
         51,
         200 - both_right.navigator[3],
     )
-    assert both_right.help == (52, 0, 48, 200)
+    assert both_right.help == (151, 0, 49, 200)
 
 
 def test_closed_help_matches_open_column_geometry() -> None:
@@ -401,11 +409,11 @@ def test_closed_help_matches_open_column_geometry() -> None:
 
 def test_closed_help_does_not_take_a_minimum_slot() -> None:
     closed = ShellLayout.compute(
-        121, 100, 0, 0, 0, insp_width=60, help_width=0
+        161, 100, 0, 0, 0, insp_width=60, help_width=0
     )
     assert (closed.navigator[2], closed.visualiser[2], closed.inspector[2]) == (
         60,
-        61,
+        101,
         60,
     )
     assert closed.help[2] == 0
@@ -496,11 +504,19 @@ def test_navigator_height_overrides_the_row_fit() -> None:
     assert layout.inspector[3] == columns_h - 450
 
 
-def test_navigator_height_leaves_each_side_one_row() -> None:
-    row = navigator_row_px()
+def test_navigator_height_leaves_each_side_the_minimum_pane() -> None:
     columns_h = 600
     tall = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=10_000)
-    assert tall.navigator[3] == columns_h - row
+    assert tall.navigator[3] == columns_h - MIN_PANE_HEIGHT
+    assert tall.inspector[3] == MIN_PANE_HEIGHT
+    short = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=1)
+    assert short.navigator[3] == MIN_PANE_HEIGHT
+
+
+def test_navigator_height_in_a_short_stack_leaves_each_side_one_row() -> None:
+    row = navigator_row_px()
+    columns_h = MIN_PANE_HEIGHT * 2 - 1
+    tall = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=10_000)
     assert tall.inspector[3] == row
     short = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=1)
     assert short.navigator[3] == row
@@ -590,15 +606,22 @@ def test_timeline_splitter_request_height_is_from_the_band_bottom() -> None:
     assert splitter_request_timeline_height(layout, 800.0) == 0
 
 
-def test_timeline_band_height_clamps_between_fit_and_two_rows_of_columns() -> None:
-    row = navigator_row_px()
+def test_timeline_band_height_clamps_between_fit_and_half_the_window() -> None:
     assert clamp_timeline_band_height(0, 120, display_h=720, top_h=46) == 120
     assert clamp_timeline_band_height(80, 120, display_h=720, top_h=46) == 120
     assert clamp_timeline_band_height(300, 120, display_h=720, top_h=46) == 300
+    assert clamp_timeline_band_height(5000, 120, display_h=720, top_h=46) == 360
+
+
+def test_timeline_band_height_keeps_two_minimum_panes_above_it() -> None:
+    top_h = 46
+    display_h = 400
     assert (
-        clamp_timeline_band_height(5000, 120, display_h=720, top_h=46)
-        == 720 - 46 - row * 2
+        clamp_timeline_band_height(5000, 60, display_h=display_h, top_h=top_h)
+        == display_h - top_h - MIN_PANE_HEIGHT * 2
     )
+    # A band whose fit already leaves less than that stays at its fit.
+    assert clamp_timeline_band_height(5000, 300, display_h=display_h, top_h=top_h) == 300
     assert clamp_timeline_band_height(300, 0, display_h=720, top_h=46) == 0
 
 
@@ -649,3 +672,34 @@ def test_grip_marks_cross_the_grip_centred_along_it() -> None:
     down = grip_marks((10.0, 100.0, 16.0, 144.0), 4, 4.0, 1.0)
     assert [((y0 + y1) / 2.0) for _x0, y0, _x1, y1 in down] == [116.0, 120.0, 124.0, 128.0]
     assert all((x0, x1) == (11.5, 14.5) for x0, _y0, x1, _y1 in down)
+
+
+def test_column_drags_stop_before_the_preview_closes() -> None:
+    for nav_side, help_side in (("left", "right"), ("left", "left"), ("right", "right")):
+        layout = ShellLayout.compute(
+            1280,
+            720,
+            0,
+            0,
+            0,
+            insp_width=DEFAULT_INSPECTOR_WIDTH,
+            help_width=DEFAULT_HELP_WIDTH,
+            navigator_side=nav_side,
+            help_side=help_side,
+        )
+        assert splitter_width_bounds(layout, "insp") == (
+            MIN_INSPECTOR_WIDTH,
+            1280 - layout.help[2] - MIN_VISUALISER_WIDTH,
+        )
+        assert splitter_width_bounds(layout, "help") == (
+            MIN_HELP_WIDTH,
+            1280 - layout.navigator[2] - MIN_VISUALISER_WIDTH,
+        )
+
+
+def test_column_drag_floor_wins_in_a_window_too_narrow_for_it() -> None:
+    layout = ShellLayout.compute(
+        600, 400, 0, 0, 0, insp_width=MIN_INSPECTOR_WIDTH, help_width=MIN_HELP_WIDTH
+    )
+    floor, ceiling = splitter_width_bounds(layout, "help")
+    assert floor == ceiling == MIN_HELP_WIDTH
