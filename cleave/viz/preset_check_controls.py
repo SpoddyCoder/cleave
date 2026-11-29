@@ -65,8 +65,12 @@ CHECKS_SECTION = "Checks"
 _OFF_ON = ("Off", "On")
 
 
-def summary_text(result: CheckRunResult, total: int) -> str:
-    """Such as ``Checked 9,812 presets in 41 min. Blacklisted 213: 120 load errors.``"""
+def summary_text(result: CheckRunResult, total: int, new: int) -> str:
+    """Such as ``Checked 9,812 presets in 41 min. Blacklisted 213 (180 new): 213 load errors.``
+
+    *new* counts the presets this run put on the blacklist; the rest of the
+    failures were blacklisted by an earlier check (a re-check finds them again).
+    """
     checked = f"Checked {result.checked:,} presets in {format_elapsed(result.elapsed)}."
     if result.cancelled:
         checked = (
@@ -79,7 +83,7 @@ def summary_text(result: CheckRunResult, total: int) -> str:
     parts = ", ".join(
         count_phrase(check, result.failed[check]) for check in CHECK_IDS if result.failed.get(check)
     )
-    return f"{checked} Blacklisted {found:,}: {parts}."
+    return f"{checked} Blacklisted {found:,} ({new:,} new): {parts}."
 
 
 LIVE_FAILURE_TEXT = "Blacklisted {name}: it failed to load. Review it in preset curation mode"
@@ -200,6 +204,8 @@ class PresetCheckController:
         self._cancelling = False
         self._latest: CheckProgress | None = None
         self._current_name = ""
+        # Presets this run added to the blacklist.
+        self._newly_blacklisted = 0
         self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
         self._work_cache: dict[tuple[int, int], ScanWork] = {}
@@ -343,6 +349,7 @@ class PresetCheckController:
         self._cancelling = False
         self._latest = None
         self._current_name = ""
+        self._newly_blacklisted = 0
         rates = self._load_settings().rates
         self._modal.prompt_progress(
             PROGRESS_TITLE,
@@ -376,7 +383,7 @@ class PresetCheckController:
                 finished = event
                 break
         if results:
-            self._library.apply_verdicts(results)
+            self._newly_blacklisted += len(self._library.apply_verdicts(results))
         if finished is not None:
             self._finish(finished)
             return
@@ -427,7 +434,7 @@ class PresetCheckController:
             rates = learned_rates(settings.rates, work, result.checked, result.elapsed)
             if rates != settings.rates:
                 self._save_settings(replace(settings, rates=rates))
-        body = summary_text(result, total)
+        body = summary_text(result, total, self._newly_blacklisted)
         if not sum(result.failed.values()):
             self._modal.prompt_notice(DONE_TITLE, body=body)
             return

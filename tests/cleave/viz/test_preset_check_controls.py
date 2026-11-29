@@ -135,7 +135,7 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     assert not library.is_blacklisted(good)
     view = harness.modal.view_state()
     assert view is not None and view.message == DONE_TITLE
-    assert "Blacklisted 1: 1 load error." in (view.body or "")
+    assert "Blacklisted 1 (1 new): 1 load error." in (view.body or "")
     assert view.options[0] == REVIEW_LABEL
     harness.modal.activate_option(0)
     assert harness.reviews == 1
@@ -144,6 +144,12 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     harness.controller.prompt()
     info = harness.modal.view_state().form_info or ""
     assert "checked before" in info
+
+    # A re-check finds the same failure, which an earlier check blacklisted.
+    harness.modal.set_form_value(1, 1)
+    harness.modal.activate_option(0)
+    harness.run_until_idle()
+    assert "Blacklisted 1 (0 new): 1 load error." in (harness.modal.view_state().body or "")
 
 
 def _total(harness: _Harness) -> str:
@@ -260,10 +266,10 @@ def test_a_given_scope_leaves_the_remembered_choice_alone(tmp_path: Path) -> Non
 
 def test_summary_text() -> None:
     result = CheckRunResult(checked=9812, failed={"load_error": 120}, elapsed=41 * 60)
-    assert summary_text(result, 9812) == (
-        "Checked 9,812 presets in 41 min. Blacklisted 120: 120 load errors."
+    assert summary_text(result, 9812, 95) == (
+        "Checked 9,812 presets in 41 min. Blacklisted 120 (95 new): 120 load errors."
     )
-    assert summary_text(CheckRunResult(checked=5, elapsed=3), 5) == (
+    assert summary_text(CheckRunResult(checked=5, elapsed=3), 5, 0) == (
         "Checked 5 presets in under a minute. No problems found."
     )
 
