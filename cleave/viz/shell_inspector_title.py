@@ -22,6 +22,7 @@ from cleave.viz.navigator import (
     PageToggle,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
+    TOGGLE_LAYOUT_MODE,
     TOGGLE_NOTICE,
     TOGGLE_WARN,
     TOGGLE_PREVIEW,
@@ -146,7 +147,7 @@ class TitleCommand:
 
 
 def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
-    """Hover text for a page's warning or notice, held-switching, on/off, solo, preview, or lock button on the title's icon line."""
+    """Hover text for a page's warning or notice, held-switching, on/off, solo, preview, layout mode, or lock button on the title's icon line."""
     toggle = item.toggle
     name = item.owner_label
     if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE):
@@ -170,6 +171,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         if toggle.active:
             return f"{name} is soloed: click to end solo"
         return f"Click to solo {name}"
+    if toggle.id == TOGGLE_LAYOUT_MODE:
+        return "Switch to stack" if toggle.active else "Switch to split"
     if toggle.id == TOGGLE_PREVIEW:
         if toggle.active:
             return "Previewing cards: click to end preview"

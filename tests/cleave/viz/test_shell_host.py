@@ -657,8 +657,14 @@ def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
     split = NavToggle(TOGGLE_LAYOUT_MODE, True)
     assert navigator_toggle_glyph(stack) == LAYERS_GLYPH
     assert navigator_toggle_glyph(split) == VERTICAL_SPLIT_GLYPH
-    assert navigator_toggle_tooltip(stack) == "Stack: click to split"
-    assert navigator_toggle_tooltip(split) == "Split: click to stack"
+    assert navigator_toggle_tooltip(stack) == "Switch to split"
+    assert navigator_toggle_tooltip(split) == "Switch to stack"
+    # The page title's copy of the icon says the same, not that it is locked.
+    for toggle, text in ((stack, "Switch to split"), (split, "Switch to stack")):
+        (button,) = page_toggle_buttons(
+            (PageToggle(toggle, "layout", "Layout"),), PageStatus()
+        )
+        assert button.tooltip() == text
     # An action, never lit, in the column left of the lock.
     assert navigator_toggle_fill(split) is None
     xs = navigator_toggle_xs(200.0, 10.0, 2.0)

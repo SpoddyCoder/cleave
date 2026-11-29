@@ -165,7 +165,7 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
     if toggle.id == TOGGLE_LAYOUT_MODE:
-        return "Split: click to stack" if toggle.active else "Stack: click to split"
+        return "Switch to stack" if toggle.active else "Switch to split"
     if toggle.id == TOGGLE_LOCK:
         return "Locked: click to unlock" if toggle.active else "Unlocked: click to lock"
     if toggle.id == TOGGLE_SOLO:
