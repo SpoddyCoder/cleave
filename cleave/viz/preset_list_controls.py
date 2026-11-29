@@ -440,7 +440,8 @@ class PresetListController:
 
     def audition(self, slot: str, index: int) -> None:
         """Preview list entry *index*. The scheduled entry is not a preview:
-        it does nothing while switching runs, and resumes while previewing."""
+        it does nothing while switching runs, and resumes while previewing.
+        The entry already previewing keeps playing."""
         layer = self.session.layers[slot]
         if index < 0 or index >= len(layer.preset_list):
             return
@@ -448,8 +449,16 @@ class PresetListController:
             if self._previewing(slot):
                 self.resume(slot)
             return
+        anchor = preview_anchor(layer.preset_list[index])
+        current = layer.playlist.current
+        if (
+            self._previewing(slot)
+            and current is not None
+            and current.resolve() == anchor.resolve()
+        ):
+            return
         playlist = scan_preset_playlist(
-            preview_anchor(layer.preset_list[index]),
+            anchor,
             catalog=layer.playlist.catalog,
         )
         layer.playlist = playlist

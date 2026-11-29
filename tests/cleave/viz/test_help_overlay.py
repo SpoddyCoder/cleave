@@ -535,6 +535,7 @@ def test_preset_list_entry_help() -> None:
         "T": "tag preset (tagging favourites it)",
     }
     assert dict(keyboard.mouse_entries) == {
+        "Click": "play this preset and pause switching",
         "Double-click": "replace from the preset browser",
         "Drag handle": "reorder in list",
     }

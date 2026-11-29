@@ -290,13 +290,13 @@ The layer's **preset** row is the layer's own preset while switching is off. Onc
 
 ### Previewing presets while switching is on
 
-Picking a preset yourself while switching is on, in the preset browser or with Enter on a preset list entry, starts a **preview**: the layer shows that preset and switching waits. While you preview:
+Picking a preset yourself while switching is on, in the preset browser or by clicking a preset list entry (or pressing Enter on it), starts a **preview**: the layer shows that preset and switching waits. Click other entries to preview them in turn. While you preview:
 
 - the preset row's label reads **previewing**;
 - a yellow pause icon shows on the layer's row in the navigator and in the icon line under the title of each of the layer's pages;
 - the preset list keeps highlighting the entry scheduled for this point in the song, not the one you are looking at.
 
-Editing the list or the Preset Switching settings keeps the preview on screen. To end it, click the pause icon (or **Resume switching** on the Preset Switching page). The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
+Editing the list or the Preset Switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Preset Switching page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
 
 - **on a timer and each clip:** the entry for the current song position, so your clips play their chosen presets.
 - **projectM decides:** the entry that was playing when the preview started, since projectM's own timing can't be worked out ahead of time.

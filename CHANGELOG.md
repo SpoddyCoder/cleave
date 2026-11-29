@@ -49,6 +49,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- A click on a Preset List entry now previews it: switching pauses and the layer plays that preset, as Enter does. Click the highlighted (scheduled) entry, or resume switching, to go back to the pattern. Double-click still replaces the entry from the preset browser.
 - View > Preset curation mode switches straight away in both directions, without asking you to confirm. Entering it with unsaved changes still asks whether to save them.
 - In preset curation mode, a layer's page puts beat sensitivity last, and divider lines set off the driving stem, the preset rows, and beat sensitivity, as on the editor's Milkdrop Preset page.
 - The opening and closing card pages list position straight under the on/off row, then group the rest under Animation, Title, Body, Background, and Border headings. Background opacity joins the other background rows, and rows under a heading drop its name from their labels (Border > width, Title > colour).

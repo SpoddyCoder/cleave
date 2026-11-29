@@ -474,6 +474,7 @@ def _bind_live_layer(
         notification_sink=seen.append,
     )
     controller._layer_bindings = LiveLayerBindingsFactory(ctx).layer_bindings()
+    controller._layers_by_slot = {"layer_1": stem}
     return stem, pm, seen
 
 
@@ -506,8 +507,11 @@ def test_audition_pauses_switching_and_resume_clears_it() -> None:
             "Layer 1: Previewing presets - preset switching is paused. Use the button to resume it."
         ]
 
+        loads = pm.load_preset.call_count
         controller.audition("layer_1", 0)
         assert len(seen) == 1
+        # Auditioning the entry already previewing does not restart it.
+        assert pm.load_preset.call_count == loads
 
         controller.resume("layer_1")
         assert stem.switching_paused is False

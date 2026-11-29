@@ -53,6 +53,7 @@ from cleave.viz.panel_notification import AttentionClock
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
 from cleave.viz.row_spec import (
+    apply_field_click,
     apply_field_double_click,
     format_row_markers,
     row_marker_blacklist,
@@ -959,11 +960,13 @@ class InspectorPanel:
             activated=item.activated,
             double_clicked=imgui.is_mouse_double_clicked(0),
         )
+        desc = look.row.descriptor
         if focus:
             self._ctx.controls.inspector.focus_row(look.row)
         if not activate:
+            if item.clicked and desc is not None:
+                apply_field_click(self._ctx.controls, desc)
             return
-        desc = look.row.descriptor
         if desc is None or not apply_field_double_click(self._ctx.controls, desc):
             self._ctx.controls.inspector.activate(look.row)
 

@@ -312,6 +312,7 @@ _PRESET_LIST_ITEM_SECTION = HelpSection(
         ("Ctrl + Z", "undo a list edit"),
     ),
     (
+        ("Click", "play this preset and pause switching"),
         ("Double-click", "replace from the preset browser"),
         ("Drag handle", "reorder in list"),
     ),

@@ -18,7 +18,12 @@ from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_browser_controls import PREVIEW_DELAY_SEC, PresetBrowserControls
 from cleave.viz.preset_browser_surface import BrowserPointerIntent, BrowserPointerKind
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.row_spec import apply_field_action, apply_field_double_click, row_spec
+from cleave.viz.row_spec import (
+    apply_field_action,
+    apply_field_click,
+    apply_field_double_click,
+    row_spec,
+)
 from cleave.viz.session import LayerRuntime, TuningSession
 from tests.support.viz import keydown, make_controls
 
@@ -560,3 +565,10 @@ def test_library_count_rows_open_the_browser_where_they_point() -> None:
     browse.assert_called_with("layer_1", select_collection="bed")
     press(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
     browse.assert_called_with("layer_1", collection="blacklisted")
+
+
+def test_click_on_a_list_entry_auditions_it(tmp_path: Path) -> None:
+    controls, entry = _controls_with_list_entry(tmp_path)
+    controls.preset_list.audition = MagicMock()
+    assert apply_field_click(controls, entry) is True
+    controls.preset_list.audition.assert_called_once_with("layer_1", 0)

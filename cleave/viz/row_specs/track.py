@@ -801,6 +801,7 @@ SPECS: dict[RowKind, RowSpec] = {
         marker_blacklist=_track_preset_list_item_blacklist,
         tooltip=_preset_list_item_tooltip,
         apply_action=_apply_preset_list_item_action,
+        click_action=_apply_preset_list_item_action,
         double_click_action=_open_preset_list_item_replace,
         fit_strategy=FitStrategy.NONE,
         help_title="Preset List Entry",
