@@ -1391,6 +1391,7 @@ def _shell_controls() -> SimpleNamespace:
             layer_z_order=(),
             help_visible=False,
             timeline=SimpleNamespace(panel_open=False),
+            settings=SimpleNamespace(editor_mode="visualizer"),
         ),
         value_nudge=SimpleNamespace(armed=False, desc=None, forward=False),
         disarm_value_nudge=MagicMock(),

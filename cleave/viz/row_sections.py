@@ -279,10 +279,6 @@ LAYERS_SHOW_ADD = ConditionalRowsDef(
     children=(SectionNode(commands=("layers.add",)),),
 )
 
-def _curation_mode(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return is_preset_curation_mode(state.settings.editor_mode)
-
-
 LAYERS_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -290,8 +286,6 @@ LAYERS_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.LAYER_MANAGEMENT_COUNT),
         SectionNode(conditional=LAYERS_SHOW_ADD),
     ),
-    title_command="view.back_to_editor",
-    title_command_when=_curation_mode,
 )
 
 CURATION_LAYER_SECTION = SectionDef(
@@ -305,7 +299,6 @@ CURATION_LAYER_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_BEAT),
     ),
-    title_command="view.back_to_editor",
 )
 
 def _build_overlay_card_section(card: str) -> SectionDef:

@@ -664,6 +664,77 @@ def test_navigator_height_follows_rows_opened_before_the_next_draw() -> None:
         assert predicted - host.nav_content_height_px in (0, 1)
 
 
+def test_curation_navigator_fits_back_to_editor_under_the_rows() -> None:
+    from cleave.viz import shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = make_controls(("layer_1",))
+    controls.session.settings.editor_mode = "preset_curation"
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        buttons: list[tuple[str, float, float, float]] = []
+        real = shell_navigator.draw_button
+
+        def record(label, **kwargs):
+            pressed = real(label, **kwargs)
+            buttons.append(
+                (
+                    label,
+                    imgui.get_item_rect_max().y,
+                    imgui.get_window_pos().y,
+                    imgui.get_style().window_padding.y,
+                )
+            )
+            return pressed
+
+        with patch.object(shell_navigator, "draw_button", record):
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+            measured = host.nav_content_height_px
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        assert host.nav_content_height_px == measured
+        label, bottom, window_top, pad = buttons[-1]
+        assert label.startswith("Back to editor##")
+        assert abs(bottom - (window_top + measured - pad)) <= 1.0
+
+
+def test_navigator_has_no_back_to_editor_outside_curation() -> None:
+    from cleave.viz import shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = make_controls(("layer_1",))
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        with patch.object(shell_navigator, "draw_button") as button:
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        button.assert_not_called()
+
+
+def test_back_to_editor_press_runs_the_command() -> None:
+    from cleave.viz import shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = make_controls(("layer_1",))
+    controls.session.settings.editor_mode = "preset_curation"
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        with (
+            patch.object(
+                shell_navigator,
+                "draw_button",
+                side_effect=lambda *_a, **_k: imgui.dummy(imgui.ImVec2(1.0, 1.0)) or True,
+            ),
+            patch.object(shell_navigator, "run_inspector_command") as run,
+        ):
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        run.assert_called_once_with(controls, "view.back_to_editor")
+
+
 def test_chrome_contains_open_help_column() -> None:
     with _host() as host:
         layout = ShellLayout.compute(

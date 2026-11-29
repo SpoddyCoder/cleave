@@ -225,19 +225,15 @@ def test_editor_mode_absent_from_persisted_payload() -> None:
         assert "editor_mode" not in settings_blob
 
 
-def test_back_to_editor_is_the_curation_page_title_button() -> None:
+def test_curation_pages_have_no_title_button() -> None:
     from cleave.viz.inspector import page_title_command
     from cleave.viz.navigator import layer_node_id
 
     controls = make_controls(("layer_1",))
+    controls.session.settings.editor_mode = "preset_curation"
     view = controls.build_view_state(paused=False)
     assert page_title_command(view, "layers") is None
     assert page_title_command(view, layer_node_id("layer_1")) is None
-
-    controls.session.settings.editor_mode = "preset_curation"
-    view = controls.build_view_state(paused=False)
-    assert page_title_command(view, "layers") == "view.back_to_editor"
-    assert page_title_command(view, layer_node_id("layer_1")) == "view.back_to_editor"
 
 
 def test_back_to_editor_leaves_curation() -> None:

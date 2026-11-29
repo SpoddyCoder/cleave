@@ -402,7 +402,7 @@ The same actions are in the preset's context menu.
 | lead | Busy, bright main visuals. |
 | accent | Short, bright hits. |
 
-Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** at the top of the inspector, or choose **View > Preset curation mode** again.
+Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** under the layer list in the navigator, or choose **View > Preset curation mode** again.
 
 ### Tagging favourites
 

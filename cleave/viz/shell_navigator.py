@@ -11,8 +11,10 @@ from imgui_bundle import imgui
 from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
+from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
+from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.imgui_theme import (
     padded_row_spacing_y,
     padded_rows,
@@ -55,6 +57,7 @@ from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import (
     draw_aligned_parts,
+    draw_button,
     drawn_row_rect,
     rect_has_point,
     row_text_y,
@@ -64,6 +67,8 @@ from cleave.viz.shell_widgets import (
 from cleave.viz.theme import palette
 
 _NAV_LOCK_MARK = "[lock]"
+# The button under the layer list in preset curation mode.
+_BACK_TO_EDITOR = "view.back_to_editor"
 # Fixed columns, so a row without solo keeps its icons under the rows that have it.
 _NAV_TOGGLE_COLUMNS = (
     TOGGLE_WARN,
@@ -296,6 +301,11 @@ def _navigator_content_height_px() -> int:
     return max(1, int(round(outer)))
 
 
+def _footer_height_px() -> float:
+    """Height the Back to editor button adds under the list: a row gap, then the button."""
+    return padded_row_spacing_y() + float(imgui.get_frame_height())
+
+
 def _nav_indent() -> float:
     """Navigator indent per level: one icon column, on whole pixels."""
     return float(round(row_band_side()))
@@ -432,13 +442,19 @@ class NavigatorPanel:
         if self._content_height_px <= 0:
             return 0
         style = imgui.get_style()
-        return navigator_height_for_rows(
+        rows_px = navigator_height_for_rows(
             self._content_height_px,
             self._measured_rows,
             len(self.visible_nodes()),
             chrome_px=2.0 * float(style.window_padding.y) + padded_row_spacing_y(),
             spacing_px=padded_row_spacing_y(),
         )
+        if not self._shows_back_to_editor():
+            return rows_px
+        return int(math.ceil(rows_px + _footer_height_px()))
+
+    def _shows_back_to_editor(self) -> bool:
+        return is_preset_curation_mode(self._ctx.controls.session.settings.editor_mode)
 
     def visible_nodes(self) -> tuple[NavNode, ...]:
         return build_navigator(
@@ -468,11 +484,24 @@ class NavigatorPanel:
                 imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - half)
                 # An empty item, so the space below the last row scrolls into view.
                 imgui.dummy(imgui.ImVec2(0.0, 0.0))
+                # The rows alone: ``content_height_px`` adds the button below.
                 self._content_height_px = _navigator_content_height_px()
+                if self._shows_back_to_editor():
+                    self._draw_back_to_editor()
         finally:
             imgui.pop_style_color()
         self._row_drag.finish(DRAG_LAYER)
         self._measured_rows = len(nodes)
+
+    def _draw_back_to_editor(self) -> None:
+        """The Back to editor button, one row gap under the last row."""
+        list_bottom = imgui.get_cursor_pos_y() - float(imgui.get_style().item_spacing.y)
+        imgui.set_cursor_pos_y(list_bottom + padded_row_spacing_y())
+        command = command_by_id(_BACK_TO_EDITOR)
+        if draw_button(
+            f"{command.label}##nav-{_BACK_TO_EDITOR}", text_role=palette().value
+        ):
+            run_inspector_command(self._ctx.controls, _BACK_TO_EDITOR)
 
     def _draw_node(self, node: NavNode, rails: tuple[bool, ...]) -> None:
         focus = self._ctx.controls.shell_focus
