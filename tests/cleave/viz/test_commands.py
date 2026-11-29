@@ -251,10 +251,10 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "project.restore",
     ]
     assert _row_ids(menus[4]) == [
-        "page.settings.preview",
+        "page.settings.presets",
         "page.settings.ui",
         "page.settings.latency",
-        "page.settings.presets",
+        "page.settings.preview",
         None,
         "page.settings.dev_tools",
     ]

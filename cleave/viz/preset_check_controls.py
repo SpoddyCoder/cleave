@@ -1,7 +1,7 @@
 """Check presets: find broken presets and blacklist them.
 
 The dialog picks a scope (``preset_check_scope``) and checks and shows how
-long they will take. Settings > Preset Management opens it on a choice of
+long they will take. Settings > Preset Library opens it on a choice of
 scopes; a right-click on a layer's folder or preset list opens it on that
 alone. The
 scan runs the checker child process (``cleave.preset_checks.scan``) on a

@@ -432,10 +432,10 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.SETTINGS_PRESETS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Preset Management",
+        panel_label="Preset Library",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Preset Management",
+        help_title="Preset Library",
         help_description=(
             "Everything that looks after your preset library: rescanning it, "
             "tags, checking for broken presets, and backing up your curation.",
