@@ -13,7 +13,7 @@ import os
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -273,6 +273,23 @@ class CurationEntry:
 
 
 @dataclass(frozen=True)
+class LibraryOverview:
+    """Counts across the indexed library; a preset copied twice counts once."""
+
+    presets: int = 0
+    favourites: int = 0
+    tags: int = 0
+    with_role: int = 0
+    blacklisted: dict[BlacklistReason, int] = field(
+        default_factory=lambda: {reason: 0 for reason in BLACKLIST_REASON_LABEL}
+    )
+
+    @property
+    def blacklisted_total(self) -> int:
+        return sum(self.blacklisted.values())
+
+
+@dataclass(frozen=True)
 class CheckVerdict:
     """One check's result for one preset.
 
@@ -514,6 +531,8 @@ class PresetLibrary:
         self._sorted_paths_source: dict[str, str] | None = None
         self._dir_counts: dict[Path, int] = {}
         self._dir_counts_revision = -1
+        self._overview = LibraryOverview()
+        self._overview_revision = -1
         self._load_curation()
 
     @classmethod
@@ -1195,6 +1214,26 @@ class PresetLibrary:
             self._dir_counts = counts
             self._dir_counts_revision = self.revision
         return self._dir_counts
+
+    def overview(self) -> LibraryOverview:
+        """Preset, favourite, tag, role, and blacklist counts for the indexed library."""
+        if self._overview_revision != self.revision:
+            hashes = set(self._path_hash.values())
+            blacklisted: dict[BlacklistReason, int] = {
+                reason: 0 for reason in BLACKLIST_REASON_LABEL
+            }
+            for digest in hashes & self._blacklist:
+                reason, _detail = self._blacklist_why.get(digest, ("manual", ""))
+                blacklisted[reason] += 1
+            self._overview = LibraryOverview(
+                presets=len(hashes),
+                favourites=len(hashes & self._favourites),
+                tags=len(self._tags),
+                with_role=len(hashes & self._roles.keys()),
+                blacklisted=blacklisted,
+            )
+            self._overview_revision = self.revision
+        return self._overview
 
     def marker(self, path: Path, *, in_preset_list: bool = False) -> str:
         """Panel marker such as ``" [F] [L] [R:B]"``; empty when uncurated.

@@ -239,6 +239,11 @@ def test_preset_management_page_groups_buttons_under_headings() -> None:
     ]
     assert layout == [
         (RowKind.SETTINGS_PRESETS_LIBRARY_HEADER, (), 0),
+        (RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS, (), 1),
+        (RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES, (), 1),
+        (RowKind.SETTINGS_PRESETS_LIBRARY_TAGS, (), 1),
+        (RowKind.SETTINGS_PRESETS_LIBRARY_ROLES, (), 1),
+        (RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED, (), 1),
         (None, ("settings.rescan_presets",), 1),
         (None, ("settings.manage_tags",), 1),
         "divider",

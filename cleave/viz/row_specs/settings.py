@@ -24,6 +24,39 @@ from cleave.viz.row_specs.common import bool_choice, on_off_text, options_choice
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
+def _format_library_presets(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.presets:,}"
+
+def _format_library_favourites(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.favourites:,}"
+
+def _format_library_tags(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.tags:,}"
+
+def _format_library_roles(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.with_role:,}"
+
+def _format_library_blacklisted(state: TuningViewState, _desc: RowDescriptor) -> str:
+    overview = state.preset_library
+    total = overview.blacklisted_total
+    if total == 0:
+        return "0"
+    by_you = overview.blacklisted["manual"]
+    load_errors = overview.blacklisted["load_error"]
+    return f"{total:,} ({by_you:,} by you, {load_errors:,} load errors)"
+
+def _library_count_spec(
+    label: str, format_value: Callable[[TuningViewState, RowDescriptor], str]
+) -> RowSpec:
+    return RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label=label,
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=format_value,
+        navigable=False,
+        parent_group="settings_presets",
+    )
+
 def _format_settings_preview_quality(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -386,9 +419,26 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Library",
         help_description=(
             "The presets Cleave knows about and the tags on your favourites.",
+            "The counts cover the presets folder; a preset with copies in "
+            "several packs counts once.",
         ),
         is_pinned=True,
         parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS: _library_count_spec(
+        "presets", _format_library_presets
+    ),
+    RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
+        "favourites", _format_library_favourites
+    ),
+    RowKind.SETTINGS_PRESETS_LIBRARY_TAGS: _library_count_spec(
+        "tags", _format_library_tags
+    ),
+    RowKind.SETTINGS_PRESETS_LIBRARY_ROLES: _library_count_spec(
+        "with a role", _format_library_roles
+    ),
+    RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED: _library_count_spec(
+        "blacklisted", _format_library_blacklisted
     ),
     RowKind.SETTINGS_PRESETS_RESCAN: RowSpec(
         affordance=RowAffordance.COMMAND,

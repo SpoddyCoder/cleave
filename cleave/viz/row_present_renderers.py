@@ -74,6 +74,7 @@ def row_value_color_for(
         affordance == RowAffordance.DISPLAY
         and field is not None
         and field.present_style == RowPresentStyle.LABELED_VALUE
+        and not field.panel_label
     ):
         return palette().label
 

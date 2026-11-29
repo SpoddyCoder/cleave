@@ -184,6 +184,11 @@ SETTINGS_PRESETS_LIBRARY_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_PRESETS_LIBRARY_HEADER,
     context="global",
     children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_TAGS),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_ROLES),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED),
         SectionNode(commands=("settings.rescan_presets",)),
         SectionNode(commands=("settings.manage_tags",)),
     ),

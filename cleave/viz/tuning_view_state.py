@@ -84,7 +84,12 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_GLIDE,
     DEFAULT_TIMELINE_SHOW_PRESET_NAMES,
 )
-from cleave.preset_library import BlacklistReason, PresetLibrary, collection_key
+from cleave.preset_library import (
+    BlacklistReason,
+    LibraryOverview,
+    PresetLibrary,
+    collection_key,
+)
 from cleave.viz.preset_schedule import timer_first_times
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
@@ -567,6 +572,7 @@ class TuningViewState:
     )
     settings: SettingsBlock = field(default_factory=SettingsBlock)
     project: ProjectBlock = field(default_factory=ProjectBlock)
+    preset_library: LibraryOverview = field(default_factory=LibraryOverview)
     timeline_recording: bool = False
     timeline_override_active: bool = False
     help_visible: bool = False
@@ -1120,6 +1126,7 @@ class TuningViewStateBuilder:
                 else self._get_preset_check_settings(),
             ),
             project=ProjectBlock.from_session(session),
+            preset_library=self._library.overview(),
             timeline_recording=tl.recording,
             timeline_override_active=bool(tl.override_slots),
             help_visible=self.session.help_visible,

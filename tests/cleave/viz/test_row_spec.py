@@ -1382,3 +1382,39 @@ def test_i_opens_the_intensity_list_on_the_focused_marker() -> None:
     assert view is not None and view.target == second_choice_target(desc)
     controls.inline_edit.pick_choice(0)
     assert controls.session.song_markers.markers[0].intensity == "very calm"
+
+
+def test_library_overview_rows_format_counts() -> None:
+    from dataclasses import replace
+
+    from cleave.preset_library import LibraryOverview
+
+    state = replace(
+        minimal_view_state(),
+        preset_library=LibraryOverview(
+            presets=12_345,
+            favourites=40,
+            tags=3,
+            with_role=7,
+            blacklisted={"manual": 2, "load_error": 1_204},
+        ),
+    )
+
+    def value(kind: RowKind) -> str:
+        return format_row_value(state, RowDescriptor(kind))
+
+    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS) == "12,345"
+    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES) == "40"
+    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_TAGS) == "3"
+    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_ROLES) == "7"
+    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED) == (
+        "1,206 (2 by you, 1,204 load errors)"
+    )
+    assert row_spec(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS).navigable is False
+
+
+def test_library_overview_blacklisted_row_reads_zero_without_breakdown() -> None:
+    state = minimal_view_state()
+    assert format_row_value(
+        state, RowDescriptor(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
+    ) == "0"
