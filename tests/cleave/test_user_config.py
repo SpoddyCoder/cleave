@@ -463,6 +463,34 @@ def test_show_tooltips_defaults_on_round_trips_and_rejects_non_bool(
         load_user_config(config_path)
 
 
+def test_animated_splash_defaults_on_round_trips_and_rejects_non_bool(
+    tmp_path: Path,
+) -> None:
+    from cleave.config_schema.editor import DEFAULT_ANIMATED_SPLASH
+
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"preview_quality": "balanced"}}, sort_keys=False),
+        encoding="utf-8",
+    )
+    assert load_user_config(config_path).editor.animated_splash is True
+    assert DEFAULT_ANIMATED_SPLASH is True
+
+    write_user_config(
+        replace(default_editor_settings(), animated_splash=False), config_path
+    )
+    saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    assert saved["editor"]["animated_splash"] is False
+    assert load_user_config(config_path).editor.animated_splash is False
+
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"animated_splash": "yes"}}, sort_keys=False),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="editor.animated_splash must be true or false"):
+        load_user_config(config_path)
+
+
 def test_crash_log_defaults_off_round_trips_and_rejects_non_bool(
     tmp_path: Path,
 ) -> None:

@@ -183,6 +183,16 @@ def _apply_settings_ui_show_tooltips(
 ) -> None:
     controls.settings.set_show_tooltips(forward)
 
+def _format_settings_ui_animated_splash(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.animated_splash)
+
+def _apply_settings_ui_animated_splash(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_animated_splash(forward)
+
 def _format_settings_presets_vet_load_errors(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -414,6 +424,21 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Shows short tips when hovering over icons and strip labels, and explains why a greyed-out menu item is unavailable.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_UI_ANIMATED_SPLASH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="animated splash",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_ui_animated_splash,
+        apply_horizontal=_apply_settings_ui_animated_splash,
+        choice=bool_choice(lambda s, _d: s.settings.animated_splash),
+        help_title="Animated Splash",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Plays a faint projectM animation behind the splash, the file picker, and the progress boxes before the editor opens. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
         ),
         is_pinned=True,
         parent_group="settings_ui",

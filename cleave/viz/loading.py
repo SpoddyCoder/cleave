@@ -452,6 +452,14 @@ class LoadingWindow:
                 return False
         return not self.quit_requested
 
+    def set_animated_splash(self, on: bool) -> None:
+        """Play the backdrop on the next frames here, or show the plain background."""
+        if on and self.backdrop is None:
+            self.backdrop = LaunchBackdrop()
+        elif not on and self.backdrop is not None:
+            self.backdrop.release()
+            self.backdrop = None
+
     def release_backdrop(self) -> None:
         """Stop the backdrop before the editor draws. The next frame here restarts it."""
         if self.backdrop is not None:
@@ -568,9 +576,9 @@ def open_loading_window() -> LoadingWindow:
         display_height=height,
         overlay_surface=overlay_surface,
         imgui=imgui_host,
-        backdrop=LaunchBackdrop(),
         restored_size=(width, height),
     )
+    window.set_animated_splash(editor.animated_splash)
     window.sync_minimum_size()
     if geometry.maximised:
         _maximise()

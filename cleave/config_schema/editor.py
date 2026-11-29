@@ -83,6 +83,8 @@ DEFAULT_HELP_SIDE: ColumnSide = "right"
 DEFAULT_HIGHLIGHT_NEW_PAGE = True
 # Show hover tooltips in the editor chrome.
 DEFAULT_SHOW_TOOLTIPS = True
+# Play projectM behind the screens shown before the editor opens.
+DEFAULT_ANIMATED_SPLASH = True
 # Write Python tracebacks to crash.log on a hard crash. Read at editor start.
 DEFAULT_CRASH_LOG = False
 
@@ -322,6 +324,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "animated_splash",
+        DEFAULT_ANIMATED_SPLASH,
+        _parse_bool,
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "crash_log",
         DEFAULT_CRASH_LOG,
         _parse_bool,
@@ -354,6 +362,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         navigator_expand_click=parsed["navigator_expand_click"],
         highlight_new_page=parsed["highlight_new_page"],
         show_tooltips=parsed["show_tooltips"],
+        animated_splash=parsed["animated_splash"],
         crash_log=parsed["crash_log"],
     )
 
@@ -375,6 +384,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "navigator_expand_click": editor.navigator_expand_click,
         "highlight_new_page": editor.highlight_new_page,
         "show_tooltips": editor.show_tooltips,
+        "animated_splash": editor.animated_splash,
         "crash_log": editor.crash_log,
     }
     ctx = PersistCtx(cfg=None, session=None)
@@ -404,5 +414,6 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         navigator_expand_click=editor.navigator_expand_click,
         highlight_new_page=editor.highlight_new_page,
         show_tooltips=editor.show_tooltips,
+        animated_splash=editor.animated_splash,
         crash_log=editor.crash_log,
     )

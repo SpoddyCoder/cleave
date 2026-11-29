@@ -166,6 +166,7 @@ SETTINGS_UI_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY),
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE),
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_SHOW_TOOLTIPS),
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_ANIMATED_SPLASH),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SIDE),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK),

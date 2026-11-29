@@ -22,6 +22,7 @@ from cleave.config_schema.editor import (
     DEFAULT_HELP_SIDE,
     DEFAULT_HIGHLIGHT_NEW_PAGE,
     DEFAULT_SHOW_TOOLTIPS,
+    DEFAULT_ANIMATED_SPLASH,
     DEFAULT_CRASH_LOG,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     NavigatorExpandClick,
@@ -93,6 +94,7 @@ class EditorSettings:
     navigator_expand_click: NavigatorExpandClick = DEFAULT_NAVIGATOR_EXPAND_CLICK
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
+    animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     crash_log: bool = DEFAULT_CRASH_LOG
 
 
@@ -121,6 +123,7 @@ def default_editor_settings() -> EditorSettings:
         navigator_expand_click=DEFAULT_NAVIGATOR_EXPAND_CLICK,
         highlight_new_page=DEFAULT_HIGHLIGHT_NEW_PAGE,
         show_tooltips=DEFAULT_SHOW_TOOLTIPS,
+        animated_splash=DEFAULT_ANIMATED_SPLASH,
         crash_log=DEFAULT_CRASH_LOG,
     )
 
@@ -207,6 +210,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         navigator_expand_click=cfg.navigator_expand_click,
         highlight_new_page=cfg.highlight_new_page,
         show_tooltips=cfg.show_tooltips,
+        animated_splash=cfg.animated_splash,
         crash_log=cfg.crash_log,
     )
 

@@ -125,6 +125,12 @@ class SettingsControls:
         set_tooltips_enabled(on)
         persist_editor_settings(self.cfg)
 
+    def set_animated_splash(self, on: bool) -> None:
+        if self.cfg.editor.animated_splash == on:
+            return
+        self.cfg.editor = replace(self.cfg.editor, animated_splash=on)
+        persist_editor_settings(self.cfg)
+
     def set_vet_load_errors(self, on: bool) -> None:
         """Turn vet on pick for load errors on or off (user config, app-wide)."""
         if self._preset_check_settings is None or self._save_preset_check_settings is None:

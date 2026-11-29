@@ -170,3 +170,22 @@ def test_present_frame_draws_backdrop_after_clear_before_imgui(
     assert order == ["clear", "backdrop", "begin"]
     window.release_backdrop()
     backdrop.release.assert_called_once_with()
+
+
+def test_animated_splash_setting_adds_and_removes_the_backdrop() -> None:
+    pygame.init()
+    window = LoadingWindow(
+        compositor=MagicMock(),
+        display_width=640,
+        display_height=360,
+        overlay_surface=pygame.Surface((640, 360), pygame.SRCALPHA),
+    )
+    window.set_animated_splash(True)
+    backdrop = window.backdrop
+    assert isinstance(backdrop, LaunchBackdrop)
+    window.set_animated_splash(True)
+    assert window.backdrop is backdrop
+    with patch.object(backdrop, "release") as release:
+        window.set_animated_splash(False)
+    release.assert_called_once_with()
+    assert window.backdrop is None

@@ -722,6 +722,7 @@ class VisualizerApp:
             window.release_imgui()
             if rt is not None:
                 persist_editor_settings(rt.seed.cfg)
+                window.set_animated_splash(rt.seed.cfg.editor.animated_splash)
                 LayerFramePipeline.destroy(rt.layers, rt.compositor)
                 rt.post_process.destroy()
                 rt.masked_compositor.release()
