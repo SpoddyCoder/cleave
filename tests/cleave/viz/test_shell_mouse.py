@@ -35,6 +35,7 @@ from cleave.viz.shell_inspector import (
 from cleave.viz.shell_inspector_values import apply_value_drag
 from cleave.viz.shell_widgets import VALUE_DRAG_THRESHOLD_PX, value_drag_steps
 from cleave.viz.value_nudge import value_parts
+from cleave.config_schema.editor import DEFAULT_UI_SCALE, MIN_INSPECTOR_WIDTH
 from cleave.viz.shell_layout import (
     MIN_COLUMN_WIDTH,
     SPLITTER_HIT_PX,
@@ -358,6 +359,7 @@ def _host() -> Iterator[ShellHost]:
     editor = SimpleNamespace(
         inspector_width=DEFAULT_INSPECTOR_WIDTH,
         help_width=DEFAULT_HELP_WIDTH,
+        ui_scale=DEFAULT_UI_SCALE,
     )
     controls = SimpleNamespace(
         cfg=SimpleNamespace(editor=editor),
@@ -502,6 +504,17 @@ def test_splitter_drag_release_persists_requested_widths() -> None:
         )
         assert host.insp_width is None
         assert host.help_width is None
+
+
+def test_inspector_splitter_drag_stops_at_the_minimum_width() -> None:
+    with _host() as host:
+        edge = _stack_edge(host)
+        host.process_event(_button(pygame.MOUSEBUTTONDOWN, (edge, 100)))
+        host.process_event(_motion((100, 100)))
+        assert host.insp_width == MIN_INSPECTOR_WIDTH
+        host.context.controls.cfg.editor.ui_scale = 200
+        host.process_event(_motion((100, 100)))
+        assert host.insp_width == 2 * MIN_INSPECTOR_WIDTH
 
 
 def test_splitter_drag_release_persists_the_other_columns_live_width() -> None:

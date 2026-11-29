@@ -51,6 +51,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The navigator and inspector column has a minimum width of 390 pixels at 100% UI scale (wider above 100%), so dragging its border can no longer squeeze the inspector's value controls out of view. A narrower saved width opens at the minimum.
 - The hard cut sens row on the Milkdrop Preset page is now labelled hard cut sensitivity.
 - A layer's preset switching settings now sit on its Milkdrop Preset page, below a divider line under the preset rows, and the separate Preset Switching page is gone. Preset List now sits under Milkdrop Preset in the navigator. The change presets setting is now called preset switching, here and in the Generate timeline dialog.
 - A layer's Compositing page is now Compositing + Effects: blend mode and opacity, then its Cleave Effects below a divider line. The separate Cleave Effects page is gone.

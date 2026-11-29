@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
+from cleave.config_schema.editor import clamp_inspector_width
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_layout import (
     clamp_timeline_band_height,
@@ -69,7 +70,9 @@ class SplitterDrag:
         if which == "help":
             self.help_width = width
         elif which == "insp":
-            self.insp_width = width
+            self.insp_width = clamp_inspector_width(
+                width, self._ctx.controls.cfg.editor.ui_scale
+            )
 
     def begin(self, pos: tuple[float, float]) -> bool:
         which = self.at(float(pos[0]), float(pos[1]))

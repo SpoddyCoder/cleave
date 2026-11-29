@@ -17,6 +17,7 @@ from cleave.config_schema.editor import (
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_AUDIO_LATENCY_MS,
     MIN_COLUMN_WIDTH,
+    MIN_INSPECTOR_WIDTH,
 )
 from dataclasses import replace
 
@@ -245,7 +246,7 @@ def test_shell_column_widths_clamp_and_reject_bad_values(tmp_path: Path) -> None
         encoding="utf-8",
     )
     cfg = load_user_config(config_path)
-    assert cfg.editor.inspector_width == MIN_COLUMN_WIDTH
+    assert cfg.editor.inspector_width == MIN_INSPECTOR_WIDTH
     assert cfg.editor.help_width == MIN_COLUMN_WIDTH
 
     config_path.write_text(

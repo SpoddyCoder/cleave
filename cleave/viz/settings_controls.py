@@ -19,6 +19,7 @@ from cleave.config_schema.editor import (
     clamp_navigator_height,
     clamp_timeline_height,
     clamp_ui_scale,
+    clamp_inspector_width,
     clamp_shell_column_width,
     clamp_notification_display_sec,
     default_inspector_width,
@@ -158,7 +159,9 @@ class SettingsControls:
     def set_shell_column_widths(self, insp: int, help_width: int) -> None:
         self.cfg.editor = replace(
             self.cfg.editor,
-            inspector_width=clamp_shell_column_width(insp),
+            inspector_width=clamp_inspector_width(
+                insp, self.cfg.editor.ui_scale
+            ),
             help_width=clamp_shell_column_width(help_width),
         )
         persist_editor_settings(self.cfg)
