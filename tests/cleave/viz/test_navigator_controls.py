@@ -37,7 +37,7 @@ def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     assert focus.selected_id == "layout"
     controls.navigator.open_page("settings.ui")
     controls.navigator.quick_step(-1)
-    assert focus.selected_id == "timeline"
+    assert focus.selected_id == "overlay"
 
 
 def test_enter_on_root_page_focuses_its_enabled_row() -> None:
@@ -130,7 +130,7 @@ def test_selecting_nodes_does_not_move_the_leftover_cursor() -> None:
 def test_quick_step_stays_on_top_level_ids() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     focus = controls.shell_focus
-    controls.navigator.select("timeline")
+    controls.navigator.select("overlay")
     controls.navigator.quick_step(1)
     assert focus.selected_id == "layout"
     controls.navigator.quick_step(1)
@@ -144,7 +144,7 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     focus = controls.shell_focus
     controls.navigator.select("post_fx.fade")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "timeline"
+    assert focus.selected_id == "overlay"
 
     controls.navigator.select(layer_page_node_id("layer_2", "compositing"))
     controls.navigator.quick_step(-1)

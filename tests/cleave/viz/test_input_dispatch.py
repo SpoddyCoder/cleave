@@ -700,9 +700,9 @@ def test_ctrl_up_down_cycles_visible_top_level_ids() -> None:
     assert list(ids) == [
         "layout",
         "layers",
-        "overlay",
-        "post_fx",
         "timeline",
+        "post_fx",
+        "overlay",
     ]
     controls.shell_focus.selected_id = ids[0]
     seen = [controls.shell_focus.selected_id]
@@ -882,7 +882,7 @@ def test_h_toggle_does_not_move_region() -> None:
 def test_ctrl_down_from_timeline_moves_to_navigator() -> None:
     runtime = _make_runtime(submenu_focused=True, panel_open=True)
     controls = runtime.controls
-    controls.shell_focus.selected_id = "overlay"
+    controls.shell_focus.selected_id = "timeline"
     assert dispatch_keydown(keydown(pygame.K_DOWN, mod=pygame.KMOD_CTRL), runtime) is True
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
     assert isinstance(controls.focus_cursor, MainFocus)

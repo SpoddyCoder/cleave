@@ -118,18 +118,18 @@ def test_top_level_order_and_labels() -> None:
     assert TOP_LEVEL_IDS == (
         "layout",
         "layers",
-        "overlay",
-        "post_fx",
         "timeline",
+        "post_fx",
+        "overlay",
     )
     assert visible_top_level_ids(session) == TOP_LEVEL_IDS
     assert tuple(node.id for node in top) == TOP_LEVEL_IDS
     assert tuple(node.label for node in top) == (
         "Layout",
         "Layers",
-        "Overlay",
-        "Post-FX",
         "Timeline",
+        "Post-FX",
+        "Overlay",
     )
     # The mode follows the label, as Layout: stack; the label stays the name.
     assert top[0].label_value == "STACK"
@@ -157,15 +157,15 @@ def test_full_tree_order_and_labels() -> None:
         "2  BASS",
         "Milkdrop Preset",
         "Effects",
-        "Overlay",
-        "Opening Card",
-        "Closing Card",
-        "Post-FX",
-        "Fade",
         "Timeline",
         "Beat / Bar Grid",
         "Clip Fades",
         "Song Markers",
+        "Post-FX",
+        "Fade",
+        "Overlay",
+        "Opening Card",
+        "Closing Card",
     )
     assert "render" not in {node.id for node in nodes}
 
@@ -194,9 +194,9 @@ def test_default_tree_opens_only_layers() -> None:
         "layers",
         layer_node_id("layer_2"),
         layer_node_id("layer_1"),
-        "overlay",
-        "post_fx",
         "timeline",
+        "post_fx",
+        "overlay",
     )
 
 
@@ -543,7 +543,7 @@ def test_tree_up_down_does_not_wrap() -> None:
         assert focus.region is ShellRegion.NAVIGATOR
 
     assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
-    last = "timeline"
+    last = "overlay.closing_card"
     assert seen[-1] == last
     nav.handle_keydown(keydown(pygame.K_DOWN))
     assert focus.selected_id == last
