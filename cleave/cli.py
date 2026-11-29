@@ -41,7 +41,15 @@ _PLAY_TARGET_HELP = (
     "Omit to browse for one in the editor window"
 )
 _PROJECT_DIR_HELP = "Cleave project directory (path or slug)"
-COMMANDS = ("separate", "play", "render", "backup", "restore", "check-presets")
+COMMANDS = (
+    "separate",
+    "play",
+    "render",
+    "backup",
+    "restore",
+    "check-presets",
+    "reset-blacklists",
+)
 _PAUSE_PROMPT = "Press Enter to close…"
 _MB_ICONERROR = 0x00000010
 _parent_console_attached = False
@@ -594,6 +602,42 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
         library.close()
 
 
+def cmd_reset_blacklists(args: argparse.Namespace) -> None:
+    from cleave.paths import backups_dir
+    from cleave.preset_curation import CurationBackupError, reset_blacklists
+    from cleave.preset_library import BLACKLIST_REASON_LABEL
+
+    chosen = [reason for reason in BLACKLIST_REASON_LABEL if getattr(args, reason)]
+    exemptions = args.exemptions
+    if not chosen and not exemptions:
+        chosen, exemptions = list(BLACKLIST_REASON_LABEL), True
+    library = _open_library()
+    try:
+        counts = library.blacklist_counts()
+        presets = sum(counts[reason] for reason in chosen)
+        exempt = library.check_exempt_count() if exemptions else 0
+        if args.dry_run:
+            for reason in chosen:
+                print(f"Would take {counts[reason]:,} off the blacklist: "
+                      f"{BLACKLIST_REASON_LABEL[reason]}")
+            if exemptions:
+                print(f"Would clear {exempt:,} check exemptions")
+            return
+        if not presets and not exempt:
+            print("Nothing to reset")
+            return
+        result = reset_blacklists(
+            library, chosen, exemptions=exemptions, safety_dir=backups_dir()
+        )
+    except (CurationBackupError, OSError, sqlite3.Error) as e:
+        _exit_error(f"error: {e}")
+    finally:
+        library.close()
+    print(f"Reset blacklists: {result.summary()}")
+    if result.safety is not None:
+        print(f"Previous curation saved to {result.safety}")
+
+
 def cmd_backup(args: argparse.Namespace) -> None:
     from cleave.archive import backup_project
     from cleave.paths import resolve_project
@@ -911,6 +955,37 @@ def build_parser() -> argparse.ArgumentParser:
     )
     check.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     check.set_defaults(func=cmd_check_presets)
+
+    reset = subparsers.add_parser(
+        "reset-blacklists",
+        prog="cleave reset-blacklists",
+        help=(
+            "Take presets off the blacklist by reason, after backing up preset "
+            "curation (close the editor first)"
+        ),
+    )
+    reset.add_argument(
+        "--manual",
+        action="store_true",
+        help="Presets you blacklisted (default: every reason, and --exemptions)",
+    )
+    reset.add_argument(
+        "--load-errors",
+        dest="load_error",
+        action="store_true",
+        help="Presets a check found failing to load; also forgets those check results",
+    )
+    reset.add_argument(
+        "--exemptions",
+        action="store_true",
+        help="Presets you took off a check's blacklist, so checks look at them again",
+    )
+    reset.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would be reset without changing anything",
+    )
+    reset.set_defaults(func=cmd_reset_blacklists)
 
     return parser
 

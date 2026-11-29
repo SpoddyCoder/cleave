@@ -44,6 +44,7 @@ from cleave.viz.post_fx import sync_live_compositor_format
 from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_switching import layer_notification, panel_layer_number
+from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.curation_backup_controls import CurationBackupController
 from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.user_config import (
@@ -438,6 +439,12 @@ class TuningControls:
                 self.project_switch.prompt_restore_curation(on_accept)
             ),
             open_folder=open_folder,
+            on_notification=self.show_notification,
+        )
+        self.blacklist_reset = BlacklistResetController(
+            self.library,
+            self._modal_host,
+            backups_dir=backups_dir,
             on_notification=self.show_notification,
         )
         self.layer_mutations = LayerMutations(

@@ -89,6 +89,7 @@ _OFF_MENU_IDS = (
     "settings.check_presets",
     "settings.back_up_curation",
     "settings.restore_curation",
+    "settings.reset_blacklists",
     "settings.measure_latency",
     "settings.calibrate_tap_timing",
     "project.settings",
@@ -171,6 +172,7 @@ def _fake_controls(
         prompt_welcome=MagicMock(),
         preset_rescan=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
+        blacklist_reset=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
         editor_mode=SimpleNamespace(prompt_change_editor_mode=MagicMock()),
         tap_sync=SimpleNamespace(prompt_start=MagicMock()),
@@ -461,6 +463,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("settings.rescan_presets", menus).run(controls)
     command_by_id("settings.back_up_curation", menus).run(controls)
     command_by_id("settings.restore_curation", menus).run(controls)
+    command_by_id("settings.reset_blacklists", menus).run(controls)
     command_by_id("file.download_packages", menus).run(controls)
     command_by_id("help.about", menus).run(controls)
     controls.prompt_save_config.assert_called_once_with()
@@ -471,6 +474,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.preset_rescan.prompt.assert_called_once_with()
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()
+    controls.blacklist_reset.prompt.assert_called_once_with()
     controls.prompt_about.assert_called_once_with()
     controls.tap_sync.prompt_start.assert_called_once_with()
     controls.av_sync.prompt_start.assert_called_once_with()

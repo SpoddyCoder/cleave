@@ -218,13 +218,30 @@ SETTINGS_PRESETS_SECTION = SectionDef(
     commands_in_place=True,
 )
 
-SETTINGS_DEV_TOOLS_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
+SETTINGS_DEV_TOOLS_CRASH_LOG_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
         SectionNode(commands=("settings.open_crash_log_folder",)),
     ),
+)
+
+SETTINGS_DEV_TOOLS_BLACKLISTS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_DEV_TOOLS_BLACKLISTS_HEADER,
+    context="global",
+    children=(SectionNode(commands=("settings.reset_blacklists",)),),
+)
+
+SETTINGS_DEV_TOOLS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=SETTINGS_DEV_TOOLS_CRASH_LOG_SECTION),
+        SectionNode(divider=True),
+        SectionNode(subsection=SETTINGS_DEV_TOOLS_BLACKLISTS_SECTION),
+    ),
+    commands_in_place=True,
 )
 
 PROJECT_MILKDROP_SECTION = SectionDef(

@@ -16,6 +16,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [Choosing presets](#choosing-presets)
 - [Curating your presets](#curating-your-presets)
   - [Checking presets for problems](#checking-presets-for-problems)
+  - [Starting the blacklist over](#starting-the-blacklist-over)
   - [Backing up your curation](#backing-up-your-curation)
 - [The timeline](#the-timeline)
 - [Pattern Mask](#pattern-mask)
@@ -449,6 +450,28 @@ When it finishes, Cleave says how many presets it checked and how many it blackl
 | `cleave check-presets --folder PATH` | Checks one folder. |
 | `cleave check-presets --recheck` | Checks presets again even when they were checked before. |
 
+### Starting the blacklist over
+
+If the blacklist no longer fits, for instance after an update to projectM fixes presets that used to fail, choose **Settings > Dev Tools > Reset blacklists**. The dialog lists each blacklist with how many presets it holds; set each to **Include** to reset it or **Exclude** to leave it alone:
+
+| List | What resetting it does |
+|------|------------------------|
+| Blacklisted by you | Takes the presets you blacklisted yourself off the blacklist. |
+| Load errors | Takes the presets Check presets found failing to load off the blacklist, and forgets which presets were checked, so the next check looks at every preset again. Presets that still fail are blacklisted again. |
+| Restored from checks | Forgets which presets you took off a check's blacklist, so checks look at them again. |
+
+A list with nothing in it shows Exclude. The yellow line under the title says how many presets your choice frees. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Favourites, tags, and roles stay as they are.
+
+Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get the marks back, choose it in **Restore preset curation** (see [Backing up your curation](#backing-up-your-curation)).
+
+`cleave reset-blacklists` does the same from the command line; close the editor first.
+
+| Command | What it does |
+|---------|--------------|
+| `cleave reset-blacklists` | Resets all three lists. |
+| `cleave reset-blacklists --load-errors` | Resets only Load errors. Combine `--manual`, `--load-errors`, and `--exemptions` to pick lists. |
+| `cleave reset-blacklists --dry-run` | Says how many presets each list holds without changing anything. |
+
 ### Backing up your curation
 
 Your favourites, tags, blacklist, and roles can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
@@ -862,7 +885,9 @@ The **Settings** menu holds preferences that apply to every project:
   - **Library:** **Rescan presets** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm. **Manage preset tags** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
   - **Checks:** whether presets are checked for load errors as they are picked, and **Check presets**, which finds presets in your library that fail to load and blacklists them (see [Checking presets for problems](#checking-presets-for-problems)).
   - **Curation Backup:** **Back up preset curation** and **Restore preset curation** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
-- **Dev Tools:** a crash log for bug reports.
+- **Dev Tools:** tools for tracking down problems, kept out of the way, in two groups:
+  - **Crash Log:** the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)).
+  - **Preset Blacklists:** **Reset blacklists** takes presets off the blacklist, by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
 The **File** menu also holds **Download packages**, which fetches anything you skipped on first launch. Presets downloaded here are indexed immediately, ready to curate.
 
@@ -959,4 +984,4 @@ Presets added to an existing pack folder, or added while Cleave is open, are not
 
 ### Reporting a crash
 
-Turn on **Settings > Dev Tools > crash log**; it takes effect the next time Cleave starts. After a crash, **Open crash log folder** on the same page takes you to the file to attach to your report. Include the version from **Help > About Cleave** too.
+Turn on **Settings > Dev Tools > crash log**; it takes effect the next time Cleave starts. After a crash, **Open crash log folder** just under it takes you to the file to attach to your report. Include the version from **Help > About Cleave** too.

@@ -362,6 +362,10 @@ def _run_restore_curation(controls: TuningControls) -> None:
     controls.curation_backup.prompt_restore()
 
 
+def _run_reset_blacklists(controls: TuningControls) -> None:
+    controls.blacklist_reset.prompt()
+
+
 def _run_download_packages(controls: TuningControls) -> None:
     controls.prompt_welcome()
 
@@ -922,6 +926,14 @@ _RESTORE_CURATION = Command(
     run=_run_restore_curation,
 )
 
+_RESET_BLACKLISTS = Command(
+    id="settings.reset_blacklists",
+    label="Reset blacklists…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_reset_blacklists,
+)
+
 _DOWNLOAD_PACKAGES = Command(
     id="file.download_packages",
     label="Download packages…",
@@ -1228,6 +1240,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _BACK_UP_CURATION,
     _RESTORE_CURATION,
     _OPEN_CRASH_LOG_FOLDER,
+    _RESET_BLACKLISTS,
     _OPEN_THEMES_FOLDER,
     _RELOAD_THEMES,
 )

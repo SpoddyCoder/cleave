@@ -856,6 +856,54 @@ class PresetLibrary:
                     self._check_exempt.add(digest)
         self.revision += 1
 
+    def blacklist_counts(self) -> dict[BlacklistReason, int]:
+        """How many presets are blacklisted for each reason (every reason listed)."""
+        counts: dict[BlacklistReason, int] = {
+            reason: 0 for reason in BLACKLIST_REASON_LABEL
+        }
+        for reason, _detail in self._blacklist_why.values():
+            counts[reason] += 1
+        return counts
+
+    def check_exempt_count(self) -> int:
+        return len(self._check_exempt)
+
+    def clear_blacklists(
+        self, reasons: Iterable[BlacklistReason], *, exemptions: bool
+    ) -> tuple[int, int]:
+        """Take presets blacklisted for any of *reasons* off the blacklist.
+
+        A check reason also forgets that check's stored verdicts, so the next
+        check looks at every preset again. *exemptions* forgets which presets
+        checks skip, and their verdicts. Returns ``(presets taken off the
+        blacklist, exemptions cleared)``.
+        """
+        chosen = set(reasons)
+        digests = [
+            digest for digest, why in self._blacklist_why.items() if why[0] in chosen
+        ]
+        exempt = list(self._check_exempt) if exemptions else []
+        with self._db_lock, self._conn:
+            self._conn.executemany(
+                "DELETE FROM blacklist WHERE hash = ?", [(d,) for d in digests]
+            )
+            self._conn.executemany(
+                "DELETE FROM check_verdicts WHERE check_id = ?",
+                [(reason,) for reason in CHECK_REASONS if reason in chosen],
+            )
+            self._conn.executemany(
+                "DELETE FROM check_exempt WHERE hash = ?", [(d,) for d in exempt]
+            )
+            self._conn.executemany(
+                "DELETE FROM check_verdicts WHERE hash = ?", [(d,) for d in exempt]
+            )
+        for digest in digests:
+            self._blacklist.discard(digest)
+            self._blacklist_why.pop(digest, None)
+        self._check_exempt.difference_update(exempt)
+        self.revision += 1
+        return len(digests), len(exempt)
+
     def blacklist_reason(self, path: Path) -> tuple[BlacklistReason, str] | None:
         """``(reason, detail)`` while *path* is blacklisted, else None."""
         digest = self.hash_of(path)

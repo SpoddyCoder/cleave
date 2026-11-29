@@ -1586,6 +1586,43 @@ def test_cli_preset_curation_backup_and_restore_round_trip(
         library.close()
 
 
+def test_cli_reset_blacklists_by_reason_backs_up_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from cleave.cli import cmd_reset_blacklists
+    from cleave.paths import backups_dir, default_preset_root, library_db_path
+    from cleave.preset_library import PresetLibrary
+
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    preset = default_preset_root() / "pack" / "a.milk"
+    preset.parent.mkdir(parents=True)
+    preset.write_text("a", encoding="utf-8")
+    library = PresetLibrary.open(library_db_path())
+    library.index(default_preset_root())
+    library.set_blacklisted(preset, True)
+    library.close()
+
+    cmd_reset_blacklists(
+        build_parser().parse_args(["reset-blacklists", "--manual", "--dry-run"])
+    )
+    assert "Would take 1 off the blacklist: blacklisted by you" in capsys.readouterr().out
+    assert not backups_dir().exists()
+
+    cmd_reset_blacklists(build_parser().parse_args(["reset-blacklists", "--load-errors"]))
+    assert "0 presets taken off" not in capsys.readouterr().out
+
+    cmd_reset_blacklists(build_parser().parse_args(["reset-blacklists"]))
+    out = capsys.readouterr().out
+    assert "Reset blacklists: 1 preset taken off the blacklist" in out
+    (backup,) = backups_dir().glob("*.json")
+    assert str(backup) in out
+    library = PresetLibrary.open(library_db_path())
+    try:
+        assert not library.is_blacklisted(preset)
+    finally:
+        library.close()
+
+
 def test_cli_backup_without_presets_needs_project_and_destination() -> None:
     with pytest.raises(SystemExit):
         cmd_backup(build_parser().parse_args(["backup", "my-track"]))

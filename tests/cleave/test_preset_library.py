@@ -603,6 +603,45 @@ def test_verdicts_blacklist_failures_and_stale_keys_count_as_unchecked(
     assert not library.is_check_exempt(a)
 
 
+def _blacklist_by_every_reason(tmp_path: Path):
+    library, a, b = _checked_library(tmp_path)
+    ha, hb = preset_hash(a), preset_hash(b)
+    library.set_favourite(a, True)
+    library.apply_verdicts(
+        [
+            (CheckVerdict(ha, "load_error", "k1", False, "parse error"), "a.milk"),
+            (CheckVerdict(hb, "load_error", "k1", False, "parse error"), "b.milk"),
+        ]
+    )
+    library.set_blacklisted(a, False)  # a: exempt from checks
+    library.set_blacklisted(b, True)  # b: blacklisted by you
+    return library, a, b
+
+
+def test_blacklist_counts_by_reason(tmp_path: Path) -> None:
+    library, _, _ = _blacklist_by_every_reason(tmp_path)
+    assert library.blacklist_counts() == {"manual": 1, "load_error": 0}
+    assert library.check_exempt_count() == 1
+
+
+def test_clear_blacklists_by_reason_keeps_the_rest(tmp_path: Path) -> None:
+    library, a, b = _blacklist_by_every_reason(tmp_path)
+    assert library.clear_blacklists(["load_error"], exemptions=False) == (0, 0)
+    assert library.is_blacklisted(b) and library.is_check_exempt(a)
+    assert library.stored_verdicts("load_error", "k1") == {}
+
+    assert library.clear_blacklists(["manual"], exemptions=False) == (1, 0)
+    assert not library.is_blacklisted(b) and library.is_check_exempt(a)
+
+
+def test_clear_exemptions_forgets_their_verdicts(tmp_path: Path) -> None:
+    library, a, b = _blacklist_by_every_reason(tmp_path)
+    assert library.clear_blacklists([], exemptions=True) == (0, 1)
+    assert not library.is_check_exempt(a)
+    assert set(library.stored_verdicts("load_error", "k1")) == {preset_hash(b)}
+    assert library.is_blacklisted(b) and library.is_favourite(a)
+
+
 def test_verdicts_leave_exempt_and_manual_presets_alone(tmp_path: Path) -> None:
     library, a, b = _checked_library(tmp_path)
     library.set_blacklisted(a, True, reason="load_error")

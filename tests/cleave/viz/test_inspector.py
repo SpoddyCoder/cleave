@@ -223,9 +223,6 @@ def test_settings_pages() -> None:
         "settings.open_themes_folder",
         "settings.reload_themes",
     )
-    assert _kinds(build_inspector_rows(state, "settings.dev_tools")) == [
-        RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG,
-    ]
 
 
 def test_preset_management_page_groups_buttons_under_headings() -> None:
@@ -248,6 +245,28 @@ def test_preset_management_page_groups_buttons_under_headings() -> None:
         (RowKind.SETTINGS_PRESETS_BACKUP_HEADER, (), 0),
         (None, ("settings.back_up_curation",), 1),
         (None, ("settings.restore_curation",), 1),
+    ]
+
+
+def test_dev_tools_page_groups_buttons_under_headings() -> None:
+    rows = build_inspector_rows(_view_state(), "settings.dev_tools")
+    layout = [
+        "divider"
+        if row.divider
+        else (
+            row.descriptor.kind if row.is_heading or not row.command_ids else None,
+            row.command_ids,
+            row.depth,
+        )
+        for row in rows
+    ]
+    assert layout == [
+        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG_HEADER, (), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 1),
+        (None, ("settings.open_crash_log_folder",), 1),
+        "divider",
+        (RowKind.SETTINGS_DEV_TOOLS_BLACKLISTS_HEADER, (), 0),
+        (None, ("settings.reset_blacklists",), 1),
     ]
 
 

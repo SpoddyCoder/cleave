@@ -151,11 +151,6 @@ def _apply_settings_dev_tools_crash_log(
 ) -> None:
     controls.settings.set_crash_log(forward)
 
-def _apply_settings_dev_tools_open_crash_log_folder(
-    controls: TuningControls, _desc: RowDescriptor
-) -> None:
-    command_by_id("settings.open_crash_log_folder").run(controls)
-
 def _apply_settings_ui_open_themes_folder(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
@@ -526,10 +521,22 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Dev Tools",
         help_description=(
-            "Diagnostics for tracking down problems in Cleave itself.",
+            "Diagnostics and resets for tracking down problems in Cleave itself.",
         ),
         is_pinned=True,
         parent_group="settings",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Crash Log",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Crash Log",
+        help_description=(
+            "Records what Cleave was doing when it crashed, for a bug report.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
     ),
     RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -553,7 +560,7 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.COMMAND,
         panel_label="Open crash log folder",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_apply_settings_dev_tools_open_crash_log_folder,
+        apply_action=_run_command("settings.open_crash_log_folder"),
         fit_strategy=FitStrategy.NONE,
         help_title="Open Crash Log Folder",
         help_entries=(("Enter", "open the folder"),),
@@ -561,6 +568,38 @@ SPECS: dict[RowKind, RowSpec] = {
             "Opens the folder holding crash.log and config.yaml. Once crash.log passes 1 MB, Cleave trims it to the newest entries on the next start.",
         ),
         is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_BLACKLISTS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Preset Blacklists",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Preset Blacklists",
+        help_description=(
+            "Starts the preset blacklist over, for instance after a projectM "
+            "update fixes presets that used to fail.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_RESET_BLACKLISTS: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Reset blacklists",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.reset_blacklists"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Reset Blacklists",
+        help_entries=(("Enter", "choose which blacklists to reset"),),
+        help_description=(
+            "Takes presets off the blacklist by why they are there: blacklisted "
+            "by you, or by each check. Resetting a check's list also forgets its "
+            "results, so the next check looks at every preset again.",
+            "Your preset curation is saved to the backups folder first, so "
+            "Restore preset curation can bring the marks back.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
     ),
     RowKind.SETTINGS_UI_THEME: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

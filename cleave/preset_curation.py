@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -21,6 +22,7 @@ from cleave import __version__
 from cleave.cue_roles import CUE_ROLES
 from cleave.preset_library import (
     BLACKLIST_REASON_LABEL,
+    BlacklistReason,
     CurationEntry,
     PresetLibrary,
     clean_tag_name,
@@ -335,3 +337,43 @@ def restore_into(
         safety = write_backup(current, safety_dir, now=now)
     library.apply_curation(curation.entries, tags=curation.tags, replace=replace)
     return safety
+
+
+@dataclass(frozen=True)
+class BlacklistResetResult:
+    """What :func:`reset_blacklists` cleared, and the safety backup it saved."""
+
+    presets: int
+    """Presets taken off the blacklist."""
+    exemptions: int
+    """Presets checks no longer skip."""
+    safety: Path | None
+
+    def summary(self) -> str:
+        """Such as ``12 presets taken off the blacklist, 3 exemptions cleared``."""
+        text = f"{_plural(self.presets, 'preset')} taken off the blacklist"
+        if self.exemptions:
+            text += f", {_plural(self.exemptions, 'exemption')} cleared"
+        return text
+
+
+def reset_blacklists(
+    library: PresetLibrary,
+    reasons: Iterable[BlacklistReason],
+    *,
+    exemptions: bool,
+    safety_dir: Path,
+    now: datetime | None = None,
+) -> BlacklistResetResult:
+    """Save the library's curation to *safety_dir*, then clear the chosen marks.
+
+    See :meth:`PresetLibrary.clear_blacklists`. Raises
+    :class:`CurationBackupError` when the safety backup fails; nothing is
+    cleared then.
+    """
+    safety: Path | None = None
+    current = library_curation(library)
+    if not current.empty:
+        safety = write_backup(current, safety_dir, now=now)
+    presets, cleared = library.clear_blacklists(reasons, exemptions=exemptions)
+    return BlacklistResetResult(presets=presets, exemptions=cleared, safety=safety)
