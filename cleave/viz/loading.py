@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import functools
 import os
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -142,11 +143,26 @@ def present_frame(
         window.backdrop.draw(
             window.compositor, window.display_width, window.display_height
         )
+    fade_in = 1.0
     host.begin_frame(dt)
     try:
-        if scrim:
-            _draw_scrim()
-        draw()
+        outro = window.splash_outro
+        if outro is not None:
+            fade_in = outro.progress()
+            if fade_in >= 1.0:
+                window.splash_outro = None
+            else:
+                outro.draw(1.0 - fade_in)
+        imgui = _imgui()
+        if fade_in < 1.0:
+            imgui.push_style_var(imgui.StyleVar_.alpha, fade_in)
+        try:
+            if scrim:
+                _draw_scrim()
+            draw()
+        finally:
+            if fade_in < 1.0:
+                imgui.pop_style_var()
     finally:
         host.end_frame()
     pygame.display.flip()
@@ -181,10 +197,11 @@ class _ProgressDraw:
 
 
 _SPLASH_FADE_IN_SEC = 0.6
-_SPLASH_HOLD_SEC = 2.95
-_SPLASH_FADE_OUT_SEC = 0.3
+_SPLASH_HOLD_SEC = 2.65
+SPLASH_CROSSFADE_SEC = 0.6
+"""How long the splash fades out while the next screen fades in over it."""
 
-SPLASH_SEC = _SPLASH_FADE_IN_SEC + _SPLASH_HOLD_SEC + _SPLASH_FADE_OUT_SEC
+SPLASH_SEC = _SPLASH_FADE_IN_SEC + _SPLASH_HOLD_SEC + SPLASH_CROSSFADE_SEC
 """How long the launch splash shows unless a key or click ends it."""
 
 # Splash logo size as a fraction of the window: the smaller fit wins.
@@ -201,8 +218,30 @@ _SPLASH_CREDIT_SCALE = 1.125
 def splash_alpha(elapsed: float) -> float:
     """Opacity of the splash *elapsed* seconds in: fade in, hold, fade out."""
     fade_in = elapsed / _SPLASH_FADE_IN_SEC
-    fade_out = (SPLASH_SEC - elapsed) / _SPLASH_FADE_OUT_SEC
+    fade_out = (SPLASH_SEC - elapsed) / SPLASH_CROSSFADE_SEC
     return max(0.0, min(1.0, fade_in, fade_out))
+
+
+@dataclass
+class SplashOutro:
+    """The splash fading out under whatever the window draws next.
+
+    The clock starts on the first frame that draws it, so a slow next
+    screen still gets the whole crossfade.
+    """
+
+    splash: Callable[[float], Callable[[], None]]
+    started: float | None = None
+
+    def progress(self) -> float:
+        """0 at the first frame, 1 once the crossfade has run."""
+        now = time.monotonic()
+        if self.started is None:
+            self.started = now
+        return min(1.0, (now - self.started) / SPLASH_CROSSFADE_SEC)
+
+    def draw(self, alpha: float) -> None:
+        self.splash(alpha)()
 
 
 @dataclass(frozen=True)
@@ -271,9 +310,11 @@ class _SplashDraw:
 def show_splash(window: LoadingWindow) -> None:
     """Show the full logo and version on the open window for a moment.
 
-    The summary, credit, and version sit under the logo. It fades in, holds,
-    and fades out over :data:`SPLASH_SEC`. A key or click
-    ends it at once; closing the window ends it and sets ``quit_requested``.
+    The summary, credit, and version sit under the logo. It fades in and
+    holds, then returns with ``window.splash_outro`` set, so the next screen
+    fades in while the splash fades out under it (:data:`SPLASH_CROSSFADE_SEC`).
+    A key or click ends it at once; closing the window ends it and sets
+    ``quit_requested``.
     """
     from cleave.about import ABOUT_SUMMARY, about_credit
     from cleave.build_version import display_version
@@ -283,7 +324,8 @@ def show_splash(window: LoadingWindow) -> None:
     )
     clock = pygame.time.Clock()
     elapsed = 0.0
-    while elapsed < SPLASH_SEC:
+    hold_end = SPLASH_SEC - SPLASH_CROSSFADE_SEC
+    while elapsed < hold_end:
         for event in pygame.event.get():
             window.note_event(event)
             if event.type == pygame.QUIT:
@@ -295,7 +337,7 @@ def show_splash(window: LoadingWindow) -> None:
         dt = clock.tick(_SPLASH_FPS) / 1000.0
         elapsed += dt
         present_frame(window, splash(splash_alpha(elapsed)), dt=dt)
-    window.clear()
+    window.splash_outro = SplashOutro(splash)
 
 
 _GL_DISPLAY_FLAGS = pygame.OPENGL | pygame.DOUBLEBUF | pygame.RESIZABLE
@@ -325,6 +367,8 @@ class LoadingWindow:
     imgui: ImGuiHost | None = None
     # projectM behind the pre-editor screens; None draws the plain background.
     backdrop: LaunchBackdrop | None = None
+    # The splash crossfading out under the next screen; None once it is done.
+    splash_outro: SplashOutro | None = None
     # Latest size from a drag or maximise, applied once before the next draw.
     pending_size: tuple[int, int] | None = None
     # Size to reopen at: the last size while neither maximised nor fullscreen.
@@ -461,7 +505,11 @@ class LoadingWindow:
             self.backdrop = None
 
     def release_backdrop(self) -> None:
-        """Stop the backdrop before the editor draws. The next frame here restarts it."""
+        """Stop the backdrop before the editor draws. The next frame here restarts it.
+
+        Drops an unfinished splash crossfade, so it never shows after the editor.
+        """
+        self.splash_outro = None
         if self.backdrop is not None:
             self.backdrop.release()
 

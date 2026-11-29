@@ -59,7 +59,7 @@ When you want the screen space back for the preview, press **H** again. Your pla
 
 ## First launch
 
-Cleave opens on a short splash with its logo, credit, and version; press any key or click to skip it. Until the editor opens, projectM's own animation plays faintly behind the splash, the Welcome to Cleave step, the file picker, and the progress boxes. To show them on a plain background, turn off **Settings > UI > animated splash**. On first start, the **Welcome to Cleave** step then lists the downloads Cleave needs and what each one is for:
+Cleave opens on a short splash with its logo, credit, and version, which fades out as the next screen fades in; press any key or click to skip it. Until the editor opens, projectM's own animation plays faintly behind the splash, the Welcome to Cleave step, the file picker, and the progress boxes. To show them on a plain background, turn off **Settings > UI > animated splash**. On first start, the **Welcome to Cleave** step then lists the downloads Cleave needs and what each one is for:
 
 | Download | What it is for | Ticked by default |
 | --- | --- | --- |

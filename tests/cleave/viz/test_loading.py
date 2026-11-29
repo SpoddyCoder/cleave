@@ -14,7 +14,9 @@ from imgui_bundle import imgui
 from cleave.viz.loading import (
     LoadingWindow,
     open_loading_window,
+    SPLASH_CROSSFADE_SEC,
     SPLASH_SEC,
+    SplashOutro,
     present_frame,
     show_splash,
     splash_alpha,
@@ -508,6 +510,77 @@ def test_splash_fades_in_holds_and_fades_out() -> None:
     assert splash_alpha(SPLASH_SEC / 2) == 1.0
     assert splash_alpha(SPLASH_SEC) == 0.0
     assert 0.0 < splash_alpha(0.1) < 1.0
+
+
+
+@patch("cleave.viz.loading.present_frame")
+@patch("cleave.viz.loading.pygame.time.Clock")
+@patch("cleave.viz.loading.pygame.event.get", return_value=[])
+def test_splash_hands_its_fade_out_to_the_next_screen(
+    _mock_get: MagicMock, mock_clock: MagicMock, mock_present: MagicMock
+) -> None:
+    pygame.init()
+    window = MagicMock()
+    window.quit_requested = False
+    window.splash_outro = None
+    mock_clock.return_value.tick.return_value = 100
+    show_splash(window)
+    assert mock_present.called
+    window.clear.assert_not_called()
+    assert isinstance(window.splash_outro, SplashOutro)
+
+
+@patch("cleave.viz.loading.pygame.display.flip")
+@patch("cleave.viz.loading.glClear")
+@patch("cleave.viz.loading.glClearColor")
+@patch("cleave.viz.loading.glViewport")
+@patch("cleave.viz.loading.glBindFramebuffer")
+def test_present_frame_crossfades_the_splash_into_the_next_screen(
+    _mock_bind: MagicMock,
+    _mock_viewport: MagicMock,
+    _mock_clear_color: MagicMock,
+    _mock_clear: MagicMock,
+    _mock_flip: MagicMock,
+) -> None:
+    splash_alphas: list[float] = []
+    screen_alphas: list[float] = []
+
+    def splash(alpha: float):
+        return lambda: splash_alphas.append(alpha)
+
+    with _host() as host:
+        window = LoadingWindow(
+            compositor=MagicMock(),
+            display_width=640,
+            display_height=360,
+            overlay_surface=pygame.Surface((640, 360), pygame.SRCALPHA),
+            imgui=host,
+            splash_outro=SplashOutro(splash),
+        )
+
+        def draw() -> None:
+            screen_alphas.append(imgui.get_style().alpha)
+
+        with patch("cleave.viz.loading.time.monotonic") as clock:
+            for now in (10.0, 10.0 + SPLASH_CROSSFADE_SEC / 2, 11.0 + SPLASH_CROSSFADE_SEC):
+                clock.return_value = now
+                present_frame(window, draw)
+
+    assert splash_alphas == [pytest.approx(1.0), pytest.approx(0.5)]
+    assert screen_alphas == [pytest.approx(0.0), pytest.approx(0.5), pytest.approx(1.0)]
+    assert window.splash_outro is None
+
+
+def test_release_backdrop_drops_an_unfinished_crossfade() -> None:
+    window = LoadingWindow(
+        compositor=MagicMock(),
+        display_width=640,
+        display_height=360,
+        overlay_surface=MagicMock(),
+        splash_outro=SplashOutro(MagicMock()),
+    )
+    window.release_backdrop()
+    assert window.splash_outro is None
 
 
 @patch("cleave.viz.loading.present_frame")
