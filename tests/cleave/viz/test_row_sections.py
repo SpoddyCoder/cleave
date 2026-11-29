@@ -210,7 +210,7 @@ def test_overlay_body_colour_follows_body_text() -> None:
     )
 
 
-def test_overlay_card_colours_follow_opacity_and_border() -> None:
+def test_overlay_card_background_rows_group_with_opacity() -> None:
     leaf_kinds = [
         child.leaf_kind for child in OVERLAY_OPENING_CARD_SECTION.children
     ]
@@ -220,7 +220,7 @@ def test_overlay_card_colours_follow_opacity_and_border() -> None:
     padding = leaf_kinds.index(RowKind.OVERLAY_CARD_BACKGROUND_PADDING)
     border_width = leaf_kinds.index(RowKind.OVERLAY_CARD_BORDER_WIDTH)
     border_colour = leaf_kinds.index(RowKind.OVERLAY_CARD_BORDER_COLOUR)
-    assert opacity < background < margin < padding < border_width < border_colour
+    assert background < opacity < margin < padding < border_width < border_colour
 
 
 def test_overlay_body_text_is_first_body_child() -> None:

@@ -667,7 +667,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_TITLE_TEXT: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
-        panel_label="title text",
+        panel_label="text",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_title_content,
         apply_action=_apply_overlay_card_title_text_action,
@@ -681,7 +681,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_TITLE_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="title colour",
+        panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_title_colour,
         apply_action=_colour_action("title_colour"),
@@ -696,7 +696,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="title background",
+        panel_label="background",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_title_background_colour,
         apply_action=_colour_action("title_background_colour", optional=True),
@@ -750,7 +750,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BODY_TEXT: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
-        panel_label="body text",
+        panel_label="text",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_body_content,
         apply_action=_apply_overlay_card_body_text_action,
@@ -764,7 +764,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BODY_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="body colour",
+        panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_body_colour,
         apply_action=_colour_action("body_colour"),
@@ -779,7 +779,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="body background",
+        panel_label="background",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_body_background_colour,
         apply_action=_colour_action("body_background_colour", optional=True),

@@ -204,7 +204,7 @@ def test_overlay_title_text_is_locked_action() -> None:
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
-    assert spec.panel_label == "title text"
+    assert spec.panel_label == "text"
     assert spec.parent_group == "overlay_title"
 
 
@@ -214,7 +214,7 @@ def test_overlay_title_colour_is_locked_action() -> None:
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
-    assert spec.panel_label == "title colour"
+    assert spec.panel_label == "colour"
     assert spec.parent_group == "overlay_title"
 
 
@@ -222,17 +222,17 @@ def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
     for kind, label, group in (
         (
             RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
-            "title background",
+            "background",
             "overlay_title",
         ),
         (
             RowKind.OVERLAY_CARD_BODY_COLOUR,
-            "body colour",
+            "colour",
             "overlay_body",
         ),
         (
             RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-            "body background",
+            "background",
             "overlay_body",
         ),
         (
@@ -276,7 +276,7 @@ def test_overlay_body_text_is_locked_action() -> None:
     assert spec.present_style == RowPresentStyle.LABELED_VALUE
     assert spec.apply_action is not None
     assert spec.blocked_by_section_lock is True
-    assert spec.panel_label == "body text"
+    assert spec.panel_label == "text"
     assert spec.parent_group == "overlay_body"
 
 

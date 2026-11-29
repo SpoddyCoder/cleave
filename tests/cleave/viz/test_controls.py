@@ -903,7 +903,7 @@ def test_overlay_title_text_formats_newlines_as_spaces() -> None:
     controls.session.overlays.opening_card.title_content = "Line one\nLine two"
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
-    assert _row_text(view, row) == "title text: Line one Line two"
+    assert _row_text(view, row) == "text: Line one Line two"
 
 
 def test_overlay_title_text_enter_edits_in_place() -> None:
@@ -1003,7 +1003,7 @@ def test_overlay_title_colour_formats_hex() -> None:
     controls.session.overlays.opening_card.title_colour = (255, 0, 0)
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
-    assert _row_text(view, row) == "title colour: #ff0000"
+    assert _row_text(view, row) == "colour: #ff0000"
 
 
 def test_overlay_title_colour_enter_edits_hex_in_place() -> None:
@@ -1107,7 +1107,7 @@ def test_overlay_body_text_formats_newlines_as_spaces() -> None:
     controls.session.overlays.opening_card.body_content = "Line one\nLine two"
     view = controls.build_view_state(paused=False)
     row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
-    assert _row_text(view, row) == "body text: Line one Line two"
+    assert _row_text(view, row) == "text: Line one Line two"
 
 
 def test_overlay_body_text_enter_opens_multiline_modal() -> None:
@@ -1246,7 +1246,7 @@ def test_overlay_title_background_colour_row_present_and_confirm_cancel() -> Non
         expand="title",
         after_kind=RowKind.OVERLAY_CARD_TITLE_COLOUR,
         before_kind=RowKind.OVERLAY_CARD_TITLE_FONT,
-        label="title background",
+        label="background",
         nested=True,
     )
 
@@ -1258,7 +1258,7 @@ def test_overlay_body_colour_row_present_and_confirm_cancel() -> None:
         expand="body",
         after_kind=RowKind.OVERLAY_CARD_BODY_TEXT,
         before_kind=RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-        label="body colour",
+        label="colour",
         nested=True,
     )
 
@@ -1270,7 +1270,7 @@ def test_overlay_body_background_colour_row_present_and_confirm_cancel() -> None
         expand="body",
         after_kind=RowKind.OVERLAY_CARD_BODY_COLOUR,
         before_kind=RowKind.OVERLAY_CARD_BODY_FONT,
-        label="body background",
+        label="background",
         nested=True,
     )
 
@@ -1280,8 +1280,8 @@ def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
         kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
         field="background_colour",
         expand="card",
-        after_kind=RowKind.OVERLAY_CARD_OPACITY,
-        before_kind=RowKind.OVERLAY_CARD_BACKGROUND_MARGIN,
+        after_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
+        before_kind=RowKind.OVERLAY_CARD_OPACITY,
         label="background colour",
         nested=False,
     )
@@ -1308,8 +1308,8 @@ def test_overlay_optional_colour_formats_none() -> None:
     view = controls.build_view_state(paused=False)
     title_bg = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR, card="opening_card")
     body_bg = RowDescriptor(RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR, card="opening_card")
-    assert _row_text(view, title_bg) == "title background: none"
-    assert _row_text(view, body_bg) == "body background: none"
+    assert _row_text(view, title_bg) == "background: none"
+    assert _row_text(view, body_bg) == "background: none"
     controls.focus_descriptor = _desc(view, title_bg)
     _press_focused(controls, keydown(pygame.K_RETURN))
     edit = controls.inline_edit.text_view()

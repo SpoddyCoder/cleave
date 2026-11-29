@@ -778,11 +778,11 @@ The **Overlay** adds a credits card at the start of the song and another near th
 
 Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card has its own on/off switch and settings for:
 
+- **position:** any of the four corners or the centre
 - **timing:** when it appears and how long it stays
 - **animation:** fade, slide, wipe, and more
-- **position:** any of the four corners or the centre
-- **text:** title and body copy, fonts, sizes, and colours
-- **panel:** background, margin, padding, and border
+- **panel:** background colour and opacity, margin, padding, and border
+- **title and body:** each has its own text, colour, background, font, and size
 
 Click a text row to edit it in place, or a colour swatch to pick a colour with a live preview. The body text can run over several lines.
 
