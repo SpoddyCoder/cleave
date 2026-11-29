@@ -959,7 +959,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
         ctx = CommandContext(fullscreen=True)
         _paint_shell(host, menu, ctx, frames=1)
         menu.open_menu(view_index, MENUS)
-        menu.item_index = 6
+        menu.item_index = 8
         lists = _paint_shell(host, menu, ctx)
         content = _content_lists(lists)
         names = [draw_list._owner_name for draw_list in content]
@@ -978,7 +978,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
         idle_title = _draw_list_has_color(bar, _color_u32(palette().label))
         shortcut_on_current = _ink_on_fill(popup, _color_u32(palette().muted), lit)
         # Full screen editor: check, label, and shortcut.
-        menu.item_index = 4
+        menu.item_index = 6
         lists = _paint_shell(host, menu, ctx)
         content = _content_lists(lists)
         names = [draw_list._owner_name for draw_list in content]

@@ -231,6 +231,8 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "edit.duplicate",
     ]
     assert _row_ids(menus[2]) == [
+        "view.preset_curation",
+        None,
         "view.page_back",
         "view.page_forward",
         None,
@@ -238,8 +240,6 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "view.fullscreen_editor",
         None,
         "view.reset_panel_layout",
-        None,
-        "view.preset_curation",
     ]
     assert _row_ids(menus[3]) == [
         *_PROJECT_PAGE_IDS,

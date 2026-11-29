@@ -1191,6 +1191,8 @@ def build_menus(
             Menu(
                 "View",
                 (
+                    _CURATION,
+                    SEPARATOR,
                     _PAGE_BACK,
                     _PAGE_FORWARD,
                     SEPARATOR,
@@ -1198,8 +1200,6 @@ def build_menus(
                     _FULLSCREEN_EDITOR,
                     SEPARATOR,
                     _RESET_PANEL_LAYOUT,
-                    SEPARATOR,
-                    _CURATION,
                 ),
             ),
             Menu(
