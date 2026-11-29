@@ -574,12 +574,16 @@ def test_highlight_rolloff_curve_help_lists_curves() -> None:
     assert [curve for curve, _ in description.entries] == list(HIGHLIGHT_ROLLOFF_CURVES)
 
 
-def test_highlight_rolloff_header_help() -> None:
-    description = _description_section(
-        sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER)
-    )
-    assert description is not None
-    assert _says(description.lines, "compresses highlights", "flat white")
+def test_stack_guard_help_sits_on_their_enabled_rows() -> None:
+    """The Stack page's headings are static titles, so each enabled row explains its guard."""
+    rolloff = _description_section(sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED))
+    assert rolloff is not None
+    assert rolloff.title == "Highlight Rolloff"
+    assert _says(rolloff.lines, "compresses highlights", "flat white", "on or off")
+    limiter = _description_section(sections_for(RowKind.STACK_LIMITER_ENABLED))
+    assert limiter is not None
+    assert limiter.title == "Visual Limiter"
+    assert _says(limiter.lines, "audio compressor", "on or off")
 
 
 def test_post_fx_header_help() -> None:
