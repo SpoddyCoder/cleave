@@ -781,8 +781,9 @@ Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card 
 - **position:** any of the four corners or the centre
 - **timing:** when it appears and how long it stays
 - **animation:** fade, slide, wipe, and more
-- **panel:** background colour and opacity, margin, padding, and border
 - **title and body:** each has its own text, colour, background, font, and size
+- **background:** the panel's colour, opacity, margin, and padding
+- **border:** its width and colour
 
 Click a text row to edit it in place, or a colour swatch to pick a colour with a live preview. The body text can run over several lines.
 

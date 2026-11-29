@@ -210,17 +210,37 @@ def test_overlay_body_colour_follows_body_text() -> None:
     )
 
 
-def test_overlay_card_background_rows_group_with_opacity() -> None:
-    leaf_kinds = [
-        child.leaf_kind for child in OVERLAY_OPENING_CARD_SECTION.children
+def test_overlay_card_page_order() -> None:
+    children = OVERLAY_OPENING_CARD_SECTION.children
+    assert [child.leaf_kind for child in children[:2]] == [
+        RowKind.OVERLAY_CARD_ENABLED,
+        RowKind.OVERLAY_CARD_POSITION,
     ]
-    opacity = leaf_kinds.index(RowKind.OVERLAY_CARD_OPACITY)
-    background = leaf_kinds.index(RowKind.OVERLAY_CARD_BACKGROUND_COLOUR)
-    margin = leaf_kinds.index(RowKind.OVERLAY_CARD_BACKGROUND_MARGIN)
-    padding = leaf_kinds.index(RowKind.OVERLAY_CARD_BACKGROUND_PADDING)
-    border_width = leaf_kinds.index(RowKind.OVERLAY_CARD_BORDER_WIDTH)
-    border_colour = leaf_kinds.index(RowKind.OVERLAY_CARD_BORDER_COLOUR)
-    assert background < opacity < margin < padding < border_width < border_colour
+    blocks = {
+        child.subsection.header_kind: [
+            node.leaf_kind for node in child.subsection.children
+        ]
+        for child in children[2:]
+        if child.subsection is not None
+    }
+    assert list(blocks) == [
+        RowKind.OVERLAY_CARD_ANIMATION_HEADER,
+        RowKind.OVERLAY_CARD_TITLE_HEADER,
+        RowKind.OVERLAY_CARD_BODY_HEADER,
+        RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
+        RowKind.OVERLAY_CARD_BORDER_HEADER,
+    ]
+    assert blocks[RowKind.OVERLAY_CARD_BACKGROUND_HEADER] == [
+        RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
+        RowKind.OVERLAY_CARD_OPACITY,
+        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN,
+        RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
+    ]
+    assert blocks[RowKind.OVERLAY_CARD_BORDER_HEADER] == [
+        RowKind.OVERLAY_CARD_BORDER_WIDTH,
+        RowKind.OVERLAY_CARD_BORDER_COLOUR,
+    ]
+    assert all(child.subsection is not None for child in children[2:])
 
 
 def test_overlay_body_text_is_first_body_child() -> None:

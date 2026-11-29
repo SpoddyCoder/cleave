@@ -348,6 +348,8 @@ def test_card_page_has_headings_and_card_identity() -> None:
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
+        RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
+        RowKind.OVERLAY_CARD_BORDER_HEADER,
     ]
     for kind in (
         RowKind.OVERLAY_CARD_POSITION,

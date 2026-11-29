@@ -325,6 +325,26 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_FONT_SIZE),
         ),
     )
+    background_section = SectionDef(
+        header_kind=RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
+        context="global",
+        card=card,
+        children=(
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_OPACITY),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_MARGIN),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_PADDING),
+        ),
+    )
+    border_section = SectionDef(
+        header_kind=RowKind.OVERLAY_CARD_BORDER_HEADER,
+        context="global",
+        card=card,
+        children=(
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_WIDTH),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_COLOUR),
+        ),
+    )
     slide_conditional = ConditionalRowsDef(
         name=f"overlay_{card}_animation_slide_direction",
         predicate=(
@@ -358,16 +378,10 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ENABLED),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_POSITION),
             SectionNode(subsection=animation_section),
-            SectionNode(divider=True),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_OPACITY),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_MARGIN),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_PADDING),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_WIDTH),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_COLOUR),
-            SectionNode(divider=True),
             SectionNode(subsection=title_section),
             SectionNode(subsection=body_section),
+            SectionNode(subsection=background_section),
+            SectionNode(subsection=border_section),
         ),
     )
 

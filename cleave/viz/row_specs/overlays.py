@@ -792,9 +792,20 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="overlay_body",
         blocked_by_section_lock=True,
     ),
+    RowKind.OVERLAY_CARD_BACKGROUND_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="background",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Card Background",
+        help_description=(
+            "The panel behind the card's text: its colour, opacity, and spacing.",
+        ),
+        parent_group="overlay",
+    ),
     RowKind.OVERLAY_CARD_OPACITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="background opacity",
+        panel_label="opacity",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_opacity,
         apply_horizontal=_apply_overlay_card_opacity,
@@ -807,7 +818,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BACKGROUND_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="background colour",
+        panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_background_colour,
         apply_action=_colour_action("background_colour"),
@@ -822,7 +833,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BACKGROUND_MARGIN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="background margin",
+        panel_label="margin",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_background_margin,
         apply_horizontal=_apply_overlay_card_background_margin,
@@ -835,7 +846,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BACKGROUND_PADDING: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="background padding",
+        panel_label="padding",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_background_padding,
         apply_horizontal=_apply_overlay_card_background_padding,
@@ -846,9 +857,20 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay",
     ),
+    RowKind.OVERLAY_CARD_BORDER_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="border",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Card Border",
+        help_description=(
+            "The line around the card's background panel.",
+        ),
+        parent_group="overlay",
+    ),
     RowKind.OVERLAY_CARD_BORDER_WIDTH: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="border width",
+        panel_label="width",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_border_width,
         apply_horizontal=_apply_overlay_card_border_width,
@@ -861,7 +883,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BORDER_COLOUR: RowSpec(
         affordance=RowAffordance.VALUE_COLOUR,
-        panel_label="border colour",
+        panel_label="colour",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_border_colour,
         apply_action=_colour_action("border_colour"),

@@ -855,7 +855,7 @@ def test_overlay_background_margin_row() -> None:
     controls.session.overlays.opening_card.background_margin = 40
     view = controls.build_view_state(paused=False)
     margin_row = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card")
-    assert _row_text(view, margin_row) == "background margin: 40px"
+    assert _row_text(view, margin_row) == "margin: 40px"
 
     controls.focus_descriptor = _desc(view, margin_row)
     _press_focused(controls, keydown(pygame.K_RIGHT))
@@ -869,7 +869,7 @@ def test_overlay_background_padding_row() -> None:
     controls.session.overlays.opening_card.background_padding = 20
     view = controls.build_view_state(paused=False)
     padding_row = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_PADDING, card="opening_card")
-    assert _row_text(view, padding_row) == "background padding: 20px"
+    assert _row_text(view, padding_row) == "padding: 20px"
 
     controls.focus_descriptor = _desc(view, padding_row)
     _press_focused(controls, keydown(pygame.K_LEFT))
@@ -1192,7 +1192,7 @@ def _assert_overlay_colour_row_present_confirm_cancel(
     field: str,
     expand: str,
     after_kind: RowKind,
-    before_kind: RowKind,
+    before_kind: RowKind | None,
     label: str,
     nested: bool,
 ) -> None:
@@ -1215,8 +1215,9 @@ def _assert_overlay_colour_row_present_confirm_cancel(
     closing_colour = RowDescriptor(kind, card="closing_card")
     assert opening_colour.card == "opening_card"
     assert closing_colour.card == "closing_card"
-    _assert_card_order(view, "opening_card", after_kind, kind, before_kind)
-    _assert_card_order(view, "closing_card", after_kind, kind, before_kind)
+    order = (after_kind, kind) + ((before_kind,) if before_kind else ())
+    _assert_card_order(view, "opening_card", *order)
+    _assert_card_order(view, "closing_card", *order)
     assert _row_text(view, opening_colour) == f"{label}: #ffffff"
 
     controls.focus_descriptor = _desc(view, opening_colour)
@@ -1280,9 +1281,9 @@ def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
         kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
         field="background_colour",
         expand="card",
-        after_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
+        after_kind=RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
         before_kind=RowKind.OVERLAY_CARD_OPACITY,
-        label="background colour",
+        label="colour",
         nested=False,
     )
 
@@ -1293,8 +1294,8 @@ def test_overlay_border_colour_row_present_and_confirm_cancel() -> None:
         field="border_colour",
         expand="card",
         after_kind=RowKind.OVERLAY_CARD_BORDER_WIDTH,
-        before_kind=RowKind.OVERLAY_CARD_TITLE_HEADER,
-        label="border colour",
+        before_kind=None,
+        label="colour",
         nested=False,
     )
 

@@ -47,7 +47,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- The opening and closing card pages list position straight under the on/off row, keep background opacity with the other background rows, and label the rows under the Title and Body headings plain text, colour, and background.
+- The opening and closing card pages list position straight under the on/off row, then group the rest under Animation, Title, Body, Background, and Border headings. Background opacity joins the other background rows, and rows under a heading drop its name from their labels (Border > width, Title > colour).
 - Every inspector page with groups under subheadings (Settings > Preset Management and Dev Tools, the opening and closing card pages, and Post-FX > Fade) now draws a divider line above each subheading that follows other rows.
 - The help column no longer indents the keys and descriptions under its Mouse and Keyboard headings, leaving more room for text in a narrow column.
 - projectM's messages (such as a missing texture) now show in preset curation mode too, as they do in normal editing.

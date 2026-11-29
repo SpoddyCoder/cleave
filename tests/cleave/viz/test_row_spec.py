@@ -237,12 +237,12 @@ def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
         ),
         (
             RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
-            "background colour",
+            "colour",
             "overlay",
         ),
         (
             RowKind.OVERLAY_CARD_BORDER_COLOUR,
-            "border colour",
+            "colour",
             "overlay",
         ),
     ):
@@ -257,8 +257,8 @@ def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
 
 def test_overlay_background_margin_and_padding_are_value_steps() -> None:
     for kind, label in (
-        (RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, "background margin"),
-        (RowKind.OVERLAY_CARD_BACKGROUND_PADDING, "background padding"),
+        (RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, "margin"),
+        (RowKind.OVERLAY_CARD_BACKGROUND_PADDING, "padding"),
     ):
         spec = row_spec(kind)
         assert spec.affordance == RowAffordance.VALUE_STEP
