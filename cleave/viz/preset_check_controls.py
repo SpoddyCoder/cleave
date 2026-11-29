@@ -19,7 +19,14 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL, CheckId, count_phrase
+from cleave.preset_checks.checks import (
+    CHECK_IDS,
+    CHECK_LABEL,
+    DETAIL_CRASHED,
+    DETAIL_TIMED_OUT,
+    CheckId,
+    count_phrase,
+)
 from cleave.preset_checks.estimate import (
     estimate_scan,
     format_duration,
@@ -106,16 +113,47 @@ def blacklist_live_failure(
 
 
 STARTING_PRESET = "starting the checker…"
+NONE_BLACKLISTED = "none yet"
+
+_CRASHED = "crashed"
+_TIMED_OUT = "timed out"
+
+
+def failure_reason(verdict: CheckVerdict) -> str:
+    """What a failed verdict is counted under while a scan runs: a crash or a
+    hang by itself, otherwise its check."""
+    if verdict.detail == DETAIL_CRASHED:
+        return _CRASHED
+    if verdict.detail == DETAIL_TIMED_OUT:
+        return _TIMED_OUT
+    return verdict.check_id
+
+
+def blacklisted_text(reasons: dict[str, int]) -> str:
+    """Such as ``12: 9 load errors, 2 timed out, 1 crashed``."""
+    found = sum(reasons.values())
+    if not found:
+        return NONE_BLACKLISTED
+    parts = [count_phrase(check, reasons[check]) for check in CHECK_IDS if reasons.get(check)]
+    parts += [
+        f"{reasons[reason]:,} {reason}" for reason in (_TIMED_OUT, _CRASHED) if reasons.get(reason)
+    ]
+    return f"{found:,}: {', '.join(parts)}"
 
 
 def progress_lines(
-    done: int, total: int, name: str, time_left: str | None = None
+    done: int,
+    total: int,
+    name: str,
+    time_left: str | None = None,
+    reasons: dict[str, int] | None = None,
 ) -> tuple[ModalLabeledLine, ...]:
     """Progress dialog lines. The dialog shortens each value to fit, and the
     line count stays fixed, so a long preset name never resizes the panel."""
     lines = [
         ModalLabeledLine("Checked", f"{done:,} / {total:,}"),
         ModalLabeledLine("Preset", name or STARTING_PRESET),
+        ModalLabeledLine("Blacklisted", blacklisted_text(reasons or {})),
     ]
     if time_left is not None:
         lines.append(ModalLabeledLine("Time left", time_left))
@@ -206,6 +244,8 @@ class PresetCheckController:
         self._current_name = ""
         # Presets this run added to the blacklist.
         self._newly_blacklisted = 0
+        # Failures this run found, by :func:`failure_reason`.
+        self._reasons: dict[str, int] = {}
         self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
         self._work_cache: dict[tuple[int, int], ScanWork] = {}
@@ -350,6 +390,7 @@ class PresetCheckController:
         self._latest = None
         self._current_name = ""
         self._newly_blacklisted = 0
+        self._reasons = {}
         rates = self._load_settings().rates
         self._modal.prompt_progress(
             PROGRESS_TITLE,
@@ -375,6 +416,10 @@ class PresetCheckController:
             if isinstance(event, CheckResultEvent):
                 name = Path(event.job.path).name
                 results.extend((verdict, name) for verdict in event.verdicts)
+                for verdict in event.verdicts:
+                    if not verdict.passed:
+                        reason = failure_reason(verdict)
+                        self._reasons[reason] = self._reasons.get(reason, 0) + 1
             elif isinstance(event, CheckProgress):
                 self._latest = event
                 if event.current is not None:
@@ -400,7 +445,11 @@ class PresetCheckController:
         self._modal.update_progress(
             fraction,
             labeled_lines=progress_lines(
-                progress.done, progress.total, self._current_name, format_duration(left)
+                progress.done,
+                progress.total,
+                self._current_name,
+                format_duration(left),
+                self._reasons,
             ),
         )
 

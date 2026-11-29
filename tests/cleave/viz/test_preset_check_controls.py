@@ -12,7 +12,7 @@ import pytest
 from cleave.choice import ChoiceKind
 from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.preset_checks.scan import CheckRunResult
-from cleave.preset_library import PresetLibrary
+from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import playlist_at_dir
 from cleave.viz import preset_check_controls
@@ -293,5 +293,21 @@ def test_progress_keeps_a_fixed_line_count() -> None:
 
     start = progress_lines(0, 10, "", "about 2 min")
     later = progress_lines(3, 10, "x" * 300 + ".milk", "under a minute")
-    assert len(start) == len(later) == 3
-    assert [line.label for line in later] == ["Checked", "Preset", "Time left"]
+    assert len(start) == len(later) == 4
+    assert [line.label for line in later] == ["Checked", "Preset", "Blacklisted", "Time left"]
+    assert start[2].value == "none yet"
+
+
+def test_blacklisted_line_counts_failures_by_reason() -> None:
+    from cleave.preset_checks.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
+    from cleave.viz.preset_check_controls import blacklisted_text, failure_reason
+
+    def fail(detail: str) -> CheckVerdict:
+        return CheckVerdict("h", "load_error", "k", False, detail)
+
+    reasons: dict[str, int] = {}
+    for detail in ("parse error", "bad shader", DETAIL_TIMED_OUT, DETAIL_CRASHED, "x"):
+        key = failure_reason(fail(detail))
+        reasons[key] = reasons.get(key, 0) + 1
+    assert blacklisted_text(reasons) == "5: 3 load errors, 1 timed out, 1 crashed"
+    assert blacklisted_text({"load_error": 1}) == "1: 1 load error"
