@@ -13,6 +13,7 @@ from cleave.viz.navigator import (
     HIDDEN_BADGE,
     SOLO_BADGE,
     TOGGLE_ENABLED,
+    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_PREVIEW,
     TOGGLE_SOLO,
@@ -131,12 +132,12 @@ def test_top_level_order_and_labels() -> None:
         "Timeline",
     )
     # The mode follows the label, as Layout: stack; the label stays the name.
-    assert top[0].label_value == "stack"
+    assert top[0].label_value == "STACK"
     assert all(node.label_value == "" for node in top[1:])
     assert all(node.expandable for node in top)
     session.layout.mode = "split"
     layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")
-    assert layout.label_value == "split"
+    assert layout.label_value == "SPLIT"
 
 
 def test_full_tree_order_and_labels() -> None:
@@ -214,7 +215,7 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
 
 def test_initial_tree_opens_only_layers_when_everything_is_off() -> None:
     session = _all_switches_off(_two_layers())
-    assert initial_expanded_ids(session) == {"layers"}
+    assert initial_expanded_ids(session) == {"layers", "layout"}
 
 
 def test_initial_tree_opens_roots_that_are_on() -> None:
@@ -228,7 +229,7 @@ def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.overlays.closing_card.enabled = True
     session.post_fx.chroma_boost.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "overlay", "post_fx"}
+    assert initial_expanded_ids(session) == {"layers", "layout", "overlay", "post_fx"}
 
 
 def test_controls_start_with_the_initial_tree() -> None:
@@ -410,9 +411,13 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     assert overlay[TOGGLE_PREVIEW] == NavToggle(TOGGLE_PREVIEW, True)
     assert overlay[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
-    # Layout is never off: only its lock, with the mode as its badge.
-    assert _toggles(nodes["layout"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
-    assert nodes["layout"].label_value == "stack"
+    # Layout is never off: a stack / split switch left of its lock, with the
+    # mode after its name.
+    assert _toggles(nodes["layout"]) == {
+        TOGGLE_LAYOUT_MODE: NavToggle(TOGGLE_LAYOUT_MODE, False, True),
+        TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True),
+    }
+    assert nodes["layout"].label_value == "STACK"
     toggles = _toggles(nodes["timeline"])
     assert tuple(toggles) == (TOGGLE_ENABLED, TOGGLE_LOCK)
     assert toggles[TOGGLE_ENABLED] == NavToggle(TOGGLE_ENABLED, False, True)
@@ -685,7 +690,10 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_LOCK, "timeline"),
     ]
     # The Stack page has no switch of its own: only Layout's lock.
-    assert owners("layout.stack") == [(TOGGLE_LOCK, "layout")]
+    assert owners("layout.stack") == [
+        (TOGGLE_LAYOUT_MODE, "layout"),
+        (TOGGLE_LOCK, "layout"),
+    ]
     assert owners("layers") == []
     assert owners("settings.ui") == []
 

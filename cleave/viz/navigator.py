@@ -45,6 +45,8 @@ TOGGLE_ADD = "add"
 TOGGLE_HOLD = "hold"
 TOGGLE_WARN = "warn"
 TOGGLE_NOTICE = "notice"
+# Layout's stack / split switch: active while split, so the icon shows the mode.
+TOGGLE_LAYOUT_MODE = "layout_mode"
 
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
@@ -258,13 +260,12 @@ def build_navigator(
 def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
     """Navigator ids open when a project opens.
 
-    Layers is always open. Another root starts open when its own on/off
-    switch is on or any of its child rows' switches is on, and Layout when it
-    is split. Layer rows start closed.
+    Layers and Layout are always open. Another root starts open when its own
+    on/off switch is on or any of its child rows' switches is on. Layer rows
+    start closed.
     """
     expanded = set(DEFAULT_EXPANDED_IDS)
-    if session.layout.split:
-        expanded.add("layout")
+    expanded.add("layout")
     for node in build_navigator(session, TOP_LEVEL_IDS):
         if node.id == "layers" or node.parent_id == "layers":
             continue
@@ -369,6 +370,7 @@ _PAGE_TOGGLE_ORDER = (
     TOGGLE_ENABLED,
     TOGGLE_SOLO,
     TOGGLE_PREVIEW,
+    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
 )
 
@@ -460,13 +462,16 @@ def _root_node(session: TuningSession, node: NavNode) -> NavNode:
             node, toggles=(NavToggle(TOGGLE_LOCK, session.post_fx.locked),)
         )
     if node.id == "layout":
-        # Never off, so no on/off icon: the label shows the mode.
+        # Never off, so no on/off icon: the label shows the mode, and a
+        # switch left of the lock flips it.
         layout = session.layout
         return replace(
             node,
-            label_value=layout.mode,
-
-            toggles=(NavToggle(TOGGLE_LOCK, layout.locked),),
+            label_value=layout.mode.upper(),
+            toggles=(
+                NavToggle(TOGGLE_LAYOUT_MODE, layout.split, layout.locked),
+                NavToggle(TOGGLE_LOCK, layout.locked),
+            ),
         )
     if node.id == "timeline":
         return replace(node, toggles=_block_toggles(session.timeline))

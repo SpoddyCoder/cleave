@@ -24,6 +24,7 @@ from cleave.viz.imgui_theme import (
 from cleave.viz.material_icons import (
     ADD_GLYPH,
     DRAG_INDICATOR_GLYPH,
+    LAYERS_GLYPH,
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
     PAUSE_GLYPH,
@@ -31,6 +32,7 @@ from cleave.viz.material_icons import (
     POWER_GLYPH,
     PREVIEW_GLYPH,
     SOLO_GLYPH,
+    VERTICAL_SPLIT_GLYPH,
 )
 from cleave.viz.navigator import (
     build_navigator,
@@ -42,6 +44,7 @@ from cleave.viz.navigator import (
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
+    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_PREVIEW,
@@ -107,6 +110,8 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return SOLO_GLYPH
     if toggle.id == TOGGLE_PREVIEW:
         return PREVIEW_GLYPH
+    if toggle.id == TOGGLE_LAYOUT_MODE:
+        return VERTICAL_SPLIT_GLYPH if toggle.active else LAYERS_GLYPH
     return POWER_GLYPH
 
 
@@ -114,7 +119,8 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
     """Solid square behind a lit toggle: green on, red solo or preview, amber
     lock, yellow held switching (a manual override, as on the timeline strip),
     red warning, amber notice."""
-    if toggle.id == TOGGLE_ADD or not toggle.active:
+    # Add and the layout switch are actions, not states: never lit.
+    if toggle.id in (TOGGLE_ADD, TOGGLE_LAYOUT_MODE) or not toggle.active:
         return None
     if toggle.id == TOGGLE_WARN:
         return palette().button_danger_bg
@@ -133,6 +139,8 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. Muted while inactive; a lit icon sits on its fill."""
     if toggle.id == TOGGLE_ADD:
         return palette().disabled if toggle.blocked else palette().value
+    if toggle.id == TOGGLE_LAYOUT_MODE:
+        return palette().locked if toggle.blocked else palette().value
     if not toggle.active:
         return palette().locked if toggle.blocked else palette().muted
     if toggle.id == TOGGLE_HOLD:
@@ -156,6 +164,8 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
+    if toggle.id == TOGGLE_LAYOUT_MODE:
+        return "Split: click to stack" if toggle.active else "Stack: click to split"
     if toggle.id == TOGGLE_LOCK:
         return "Locked: click to unlock" if toggle.active else "Unlocked: click to lock"
     if toggle.id == TOGGLE_SOLO:
@@ -174,13 +184,14 @@ def navigator_toggle_xs(right_x: float, side: float, gap: float) -> dict[str, fl
 
     Columns are fixed, so a row without solo keeps its icons under the rows
     that have it, a held layer's pause icon sits left of its on/off, and a
-    layer's warning or notice icon left of that. Add shares the lock column, and Overlay's preview the solo
-    column.
+    layer's warning or notice icon left of that. Add shares the lock column, and Overlay's preview and
+    Layout's stack / split switch the solo column.
     """
     xs = dict(zip(_NAV_TOGGLE_COLUMNS, icon_columns(right_x, len(_NAV_TOGGLE_COLUMNS), side, gap)))
     xs[TOGGLE_ADD] = xs[TOGGLE_LOCK]
     xs[TOGGLE_NOTICE] = xs[TOGGLE_WARN]
     xs[TOGGLE_PREVIEW] = xs[TOGGLE_SOLO]
+    xs[TOGGLE_LAYOUT_MODE] = xs[TOGGLE_SOLO]
     return xs
 
 

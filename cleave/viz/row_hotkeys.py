@@ -18,6 +18,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
+    TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
     TOGGLE_PREVIEW,
@@ -172,6 +173,11 @@ def activate_header_toggle(
         return
     if toggle_id == TOGGLE_PREVIEW:
         apply_field_toggle_preview(controls, desc)
+        return
+    if toggle_id == TOGGLE_LAYOUT_MODE:
+        layout = controls.session.layout
+        if not layout.locked:
+            controls.layout.set_mode("stack" if layout.split else "split")
         return
     if toggle_id == TOGGLE_LOCK:
         toggle_header_locked(controls, desc)

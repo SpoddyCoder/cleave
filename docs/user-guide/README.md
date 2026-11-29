@@ -127,7 +127,7 @@ The numbers below refer to the screenshot at the top of this guide.
 
 1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** rewind and forward buttons, play state, current time, and current bar. Click PLAYING / PAUSED to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show in the middle of the bar; a long one scrolls to show the rest. Click a warning to dismiss it.
-3. **Navigator:** the structure of your show: Layout, Layers, Overlay, Post-FX, and Timeline. Click a row to open its page. When a project opens, Layers is expanded, plus any section that is on or has something under it switched on, and Layout when it is split.
+3. **Navigator:** the structure of your show: Layout, Layers, Overlay, Post-FX, and Timeline. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on.
 4. **Inspector:** the settings for the page selected in the navigator.
 5. **Preview:** the live output, at your video's aspect ratio.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
@@ -762,7 +762,7 @@ The **Layout** page decides how your layers share the frame. Its **mode** is one
 - **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity on its [Compositing + Effects](#compositing--effects) page set how it combines with the ones below.
 - **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply and are hidden from the layer's page and from the clip rows on the timeline.
 
-Layout sits at the top of the navigator, with its current mode after its name, as **Layout: stack**. You can also switch it from the Layout row's right-click menu, or from **Layout** in the preview's right-click menu.
+Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
 Layout has one page under it, for the current mode: **Stack** while it is stack, **Regions** while it is split.
 

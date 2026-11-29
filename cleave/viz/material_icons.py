@@ -46,6 +46,8 @@ ARROW_DOWNWARD_GLYPH = "\ue5db"
 ARROW_BACK_GLYPH = "\ue5c4"
 ARROW_FORWARD_GLYPH = "\ue5c8"
 DRAG_INDICATOR_GLYPH = "\ue945"
+LAYERS_GLYPH = "\ue53b"
+VERTICAL_SPLIT_GLYPH = "\ue949"
 # Classic ↵ return corner (subdirectory_arrow_left). Material Icons is single-weight;
 # bold is faked in render_action_enter_icon via offset blits.
 RETURN_ARROW_GLYPH = "\ue5d9"

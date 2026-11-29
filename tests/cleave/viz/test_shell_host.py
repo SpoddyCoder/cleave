@@ -643,3 +643,33 @@ def test_page_title_names_a_page_under_a_closed_parent() -> None:
     assert page_title(session, set(), "settings.ui") == inspector_title(
         build_navigator(session), "settings.ui"
     )
+
+
+def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
+    from cleave.viz.material_icons import LAYERS_GLYPH, VERTICAL_SPLIT_GLYPH
+    from cleave.viz.navigator import TOGGLE_LAYOUT_MODE, TOGGLE_LOCK, TOGGLE_SOLO
+    from cleave.viz.shell_navigator import (
+        navigator_toggle_fill,
+        navigator_toggle_glyph,
+    )
+
+    stack = NavToggle(TOGGLE_LAYOUT_MODE, False)
+    split = NavToggle(TOGGLE_LAYOUT_MODE, True)
+    assert navigator_toggle_glyph(stack) == LAYERS_GLYPH
+    assert navigator_toggle_glyph(split) == VERTICAL_SPLIT_GLYPH
+    assert navigator_toggle_tooltip(stack) == "Stack: click to split"
+    assert navigator_toggle_tooltip(split) == "Split: click to stack"
+    # An action, never lit, in the column left of the lock.
+    assert navigator_toggle_fill(split) is None
+    xs = navigator_toggle_xs(200.0, 10.0, 2.0)
+    assert xs[TOGGLE_LAYOUT_MODE] == xs[TOGGLE_SOLO] < xs[TOGGLE_LOCK]
+
+    controls = make_controls(("layer_1",))
+    desc = RowDescriptor(RowKind.LAYOUT_HEADER)
+    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
+    assert controls.session.layout.mode == "split"
+    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
+    assert controls.session.layout.mode == "stack"
+    controls.session.layout.locked = True
+    activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
+    assert controls.session.layout.mode == "stack"
