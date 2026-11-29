@@ -939,7 +939,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TRACK_HARD_CUT_SENSITIVITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="hard cut sens",
+        panel_label="hard cut sensitivity",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_hard_cut_sensitivity,
         apply_horizontal=_apply_track_hard_cut_sensitivity,
