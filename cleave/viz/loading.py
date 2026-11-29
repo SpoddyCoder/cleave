@@ -1,7 +1,8 @@
 """The pre-project window, its splash, and its progress dialog.
 
 ``LoadingWindow`` is the pre-project pygame/GL handle: open the window,
-show the splash (:func:`show_splash`), show each phase as a progress dialog
+play the projectM backdrop behind everything it draws
+(:mod:`cleave.viz.launch_backdrop`), show the splash (:func:`show_splash`), show each phase as a progress dialog
 (the same panel the editor uses, under the full logo), then hand the same
 display to ``continue_launch``. A job that reports a fraction gets a bar; a
 named wait has none.
@@ -33,6 +34,7 @@ from cleave.config_schema.window import (
 from cleave.gl_color_format import RGBA8
 from cleave.gl_compositor import GlCompositor
 from cleave.paths import themes_dir
+from cleave.viz.launch_backdrop import LaunchBackdrop
 from cleave.viz.theme import (
     palette,
     palette_for_theme,
@@ -126,7 +128,7 @@ def present_frame(
     scrim: bool = False,
     dt: float = 1.0 / 60.0,
 ) -> None:
-    """Clear the framebuffer, run one ImGui frame, and flip.
+    """Clear the framebuffer, play the backdrop, run one ImGui frame, and flip.
 
     ``draw`` runs inside the frame, after the scrim when ``scrim`` is set.
     No ImGui host skips the clear, the frame, and the callback.
@@ -136,6 +138,10 @@ def present_frame(
     if host is None:
         return
     _clear_display(window.display_width, window.display_height)
+    if window.backdrop is not None:
+        window.backdrop.draw(
+            window.compositor, window.display_width, window.display_height
+        )
     host.begin_frame(dt)
     try:
         if scrim:
@@ -317,6 +323,8 @@ class LoadingWindow:
     quit_requested: bool = field(default=False)
     video_quit: bool = field(default=False)
     imgui: ImGuiHost | None = None
+    # projectM behind the pre-editor screens; None draws the plain background.
+    backdrop: LaunchBackdrop | None = None
     # Latest size from a drag or maximise, applied once before the next draw.
     pending_size: tuple[int, int] | None = None
     # Size to reopen at: the last size while neither maximised nor fullscreen.
@@ -444,6 +452,11 @@ class LoadingWindow:
                 return False
         return not self.quit_requested
 
+    def release_backdrop(self) -> None:
+        """Stop the backdrop before the editor draws. The next frame here restarts it."""
+        if self.backdrop is not None:
+            self.backdrop.release()
+
     def release_imgui(self) -> None:
         """Destroy the ImGui host. A second call is a no-op."""
         host = self.imgui
@@ -467,6 +480,7 @@ class LoadingWindow:
     def close(self) -> None:
         if not self.video_quit:
             _persist_geometry(self.geometry())
+        self.release_backdrop()
         self.release_imgui()
         self.compositor.destroy()
         self.video_quit = True
@@ -554,6 +568,7 @@ def open_loading_window() -> LoadingWindow:
         display_height=height,
         overlay_surface=overlay_surface,
         imgui=imgui_host,
+        backdrop=LaunchBackdrop(),
         restored_size=(width, height),
     )
     window.sync_minimum_size()

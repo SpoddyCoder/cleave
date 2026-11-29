@@ -708,6 +708,7 @@ class VisualizerApp:
             from cleave.viz.live_frame_loop import LiveFrameLoop
 
             loop = LiveFrameLoop(rt, window, self.tick_frame)
+            window.release_backdrop()
             loop.draw_first_frame()
             rt.mix_player.start()
             while loop.running:

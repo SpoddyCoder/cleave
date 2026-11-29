@@ -137,6 +137,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 from cleave.config_schema.editor import DEFAULT_UI_SCALE, clamp_ui_scale
 
@@ -1037,6 +1038,29 @@ def theme_label(theme_id: str) -> str:
 def palette_generation() -> int:
     """Changes whenever the palette changes, so caches can rebuild."""
     return _palette_generation
+
+
+@dataclass(frozen=True)
+class LaunchBackdrop:
+    """The projectM animation behind the screens shown before the editor opens.
+
+    The splash, the file picker, and the progress dialogs draw over it.
+    ``preset`` is a ``.milk`` file, or None for projectM's own idle animation.
+    ``opacity`` is how strongly it shows over the background (0 hides it).
+    Kept apart from ``Palette`` so a theme can carry it later without it
+    becoming a colour role.
+    """
+
+    preset: Path | None = None
+    opacity: float = 0.3
+
+
+LAUNCH_BACKDROP = LaunchBackdrop()
+
+
+def launch_backdrop() -> LaunchBackdrop:
+    """The live launch backdrop. Call at draw time, never at import."""
+    return LAUNCH_BACKDROP
 
 
 BORDER_WIDTH: int = 2

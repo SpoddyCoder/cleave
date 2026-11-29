@@ -1,0 +1,172 @@
+"""Launch backdrop: projectM behind the pre-editor screens."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pygame
+import pytest
+
+from cleave.projectm import ProjectMLibraryError
+from cleave.viz import launch_backdrop as backdrop_mod
+from cleave.viz.launch_backdrop import LAYER_NAME, LaunchBackdrop
+from cleave.viz.loading import LoadingWindow, present_frame
+from cleave.viz.theme import LaunchBackdrop as BackdropStyle
+
+
+@pytest.fixture(autouse=True)
+def _no_gl():
+    with (
+        patch.object(backdrop_mod, "glViewport"),
+        patch.object(backdrop_mod, "glClearColor"),
+        patch.object(backdrop_mod, "glClear"),
+        patch.object(backdrop_mod.GlCompositor, "reset_blend_for_external_render"),
+    ):
+        yield
+
+
+def _compositor(width: int = 640, height: int = 360) -> MagicMock:
+    compositor = MagicMock()
+    fbo = MagicMock(width=width, height=height, fbo_id=7)
+    compositor.create_layer_fbo.return_value = fbo
+    return compositor
+
+
+def _style(**kwargs) -> BackdropStyle:
+    return BackdropStyle(**kwargs)
+
+
+def test_default_style_plays_idle_animation_at_thirty_percent() -> None:
+    style = backdrop_mod.launch_backdrop()
+    assert style.preset is None
+    assert style.opacity == pytest.approx(0.3)
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_first_draw_starts_projectm_and_blends_its_frame(pm_cls: MagicMock) -> None:
+    pm = pm_cls.return_value
+    pm.load_failed = False
+    compositor = _compositor()
+    backdrop = LaunchBackdrop()
+
+    backdrop.draw(compositor, 640, 360)
+
+    assert backdrop.running
+    pm.set_window_size.assert_called_once_with(640, 360)
+    pm.load_preset.assert_not_called()
+    compositor.create_layer_fbo.assert_called_once_with(LAYER_NAME, 640, 360)
+    pm.render_to_fbo.assert_called_once_with(7)
+    compositor.draw_layer_to_display.assert_called_once()
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_opacity_fades_up_to_the_style_opacity(pm_cls: MagicMock) -> None:
+    pm_cls.return_value.load_failed = False
+    compositor = _compositor()
+    backdrop = LaunchBackdrop()
+    clock = iter([0.0] + [0.1 * n for n in range(1, 40)])
+    with patch.object(backdrop_mod.time, "perf_counter", side_effect=lambda: next(clock)):
+        for _ in range(40):
+            backdrop.draw(compositor, 640, 360)
+    opacities = [c.args[1] for c in compositor.draw_layer_to_display.call_args_list]
+    assert opacities[0] == 0.0
+    assert opacities == sorted(opacities)
+    assert opacities[-1] == pytest.approx(0.3)
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_named_preset_loads(pm_cls: MagicMock) -> None:
+    pm_cls.return_value.load_failed = False
+    preset = Path("/presets/a.milk")
+    with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(preset=preset)):
+        LaunchBackdrop().draw(_compositor(), 640, 360)
+    pm_cls.return_value.load_preset.assert_called_once_with(preset)
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_zero_opacity_starts_nothing(pm_cls: MagicMock) -> None:
+    compositor = _compositor()
+    with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(opacity=0.0)):
+        LaunchBackdrop().draw(compositor, 640, 360)
+    pm_cls.assert_not_called()
+    compositor.draw_layer_to_display.assert_not_called()
+
+
+@patch.object(backdrop_mod, "ProjectM", side_effect=ProjectMLibraryError("missing"))
+def test_projectm_failure_leaves_plain_background_without_retrying(
+    pm_cls: MagicMock,
+) -> None:
+    compositor = _compositor()
+    backdrop = LaunchBackdrop()
+    backdrop.draw(compositor, 640, 360)
+    backdrop.draw(compositor, 640, 360)
+    assert pm_cls.call_count == 1
+    compositor.draw_layer_to_display.assert_not_called()
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_resize_follows_the_window(pm_cls: MagicMock) -> None:
+    pm = pm_cls.return_value
+    pm.load_failed = False
+    compositor = _compositor()
+    backdrop = LaunchBackdrop()
+    backdrop.draw(compositor, 640, 360)
+    backdrop.draw(compositor, 800, 600)
+    compositor.resize_layer_fbo.assert_called_once_with(LAYER_NAME, 800, 600)
+    pm.set_window_size.assert_called_with(800, 600)
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_release_frees_projectm_and_framebuffer_then_restarts(
+    pm_cls: MagicMock,
+) -> None:
+    pm_cls.return_value.load_failed = False
+    compositor = _compositor()
+    backdrop = LaunchBackdrop()
+    backdrop.draw(compositor, 640, 360)
+
+    backdrop.release()
+
+    assert not backdrop.running
+    pm_cls.return_value.destroy.assert_called_once_with()
+    compositor.remove_layer_fbo.assert_called_once_with(LAYER_NAME)
+    backdrop.draw(compositor, 640, 360)
+    assert pm_cls.call_count == 2
+
+
+@patch("cleave.viz.loading.pygame.display.flip")
+@patch("cleave.viz.loading.glClear")
+@patch("cleave.viz.loading.glClearColor")
+@patch("cleave.viz.loading.glViewport")
+@patch("cleave.viz.loading.glBindFramebuffer")
+def test_present_frame_draws_backdrop_after_clear_before_imgui(
+    _bind: MagicMock,
+    _viewport: MagicMock,
+    mock_clear_color: MagicMock,
+    mock_clear: MagicMock,
+    _flip: MagicMock,
+) -> None:
+    pygame.init()
+    order: list[str] = []
+    host = MagicMock()
+    host.begin_frame.side_effect = lambda _dt: order.append("begin")
+    backdrop = MagicMock()
+    backdrop.draw.side_effect = lambda *_args: order.append("backdrop")
+    mock_clear.side_effect = lambda *_args: order.append("clear")
+    compositor = MagicMock()
+    window = LoadingWindow(
+        compositor=compositor,
+        display_width=640,
+        display_height=360,
+        overlay_surface=pygame.Surface((640, 360), pygame.SRCALPHA),
+        imgui=host,
+        backdrop=backdrop,
+    )
+
+    present_frame(window, lambda: None)
+
+    backdrop.draw.assert_called_once_with(compositor, 640, 360)
+    assert order == ["clear", "backdrop", "begin"]
+    window.release_backdrop()
+    backdrop.release.assert_called_once_with()

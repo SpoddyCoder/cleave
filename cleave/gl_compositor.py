@@ -944,6 +944,27 @@ class GlCompositor:
             )
         glEnable(GL_BLEND)
 
+    def draw_layer_to_display(self, layer: LayerFbo, opacity: float) -> None:
+        """Blend *layer* over the whole default framebuffer at *opacity*.
+
+        Does not clear: the caller has already painted what it draws over.
+        """
+        if opacity <= 0.0:
+            return
+        self._ensure_init()
+        self._bind_default_framebuffer()
+        glEnable(GL_BLEND)
+        self._apply_src_alpha_blend()
+        self._draw_textured_quad(
+            layer.texture_id,
+            0.0,
+            0.0,
+            self.display_width,
+            self.display_height,
+            (1.0, 1.0, 1.0, min(1.0, opacity)),
+        )
+        glColor4f(1.0, 1.0, 1.0, 1.0)
+
     def read_rgba_frame(self) -> bytes:
         """Read RGBA pixels from the default framebuffer for ffmpeg rawvideo."""
         self._ensure_init()

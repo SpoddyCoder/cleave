@@ -1,0 +1,129 @@
+"""A projectM animation behind the screens shown before the editor opens.
+
+The splash, the file picker, and the progress dialogs on the loading window
+draw over it. What it plays and how strongly it shows come from
+:func:`cleave.viz.theme.launch_backdrop`, read every frame. projectM and its
+framebuffer start on the first frame and are released before the editor draws,
+so the editor never runs one more projectM than its layers.
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+from OpenGL.GL import (
+    GL_COLOR_BUFFER_BIT,
+    GL_DEPTH_BUFFER_BIT,
+    glClear,
+    glClearColor,
+    glViewport,
+)
+
+from cleave.gl_compositor import GlCompositor, LayerFbo
+from cleave.projectm import ProjectM, ProjectMLibraryError
+from cleave.viz.theme import launch_backdrop
+
+LAYER_NAME = "launch-backdrop"
+_FPS = 60
+# The animation fades up from the background over this long once it starts.
+FADE_IN_SEC = 1.5
+# A long blocking step does not make projectM leap forward when it resumes.
+_MAX_STEP_SEC = 0.1
+
+
+class LaunchBackdrop:
+    """projectM playing into its own framebuffer, blended over the background.
+
+    A projectM that fails to start leaves the background plain and is not
+    retried until :meth:`release`.
+    """
+
+    def __init__(self) -> None:
+        self._pm: ProjectM | None = None
+        self._fbo: LayerFbo | None = None
+        self._compositor: GlCompositor | None = None
+        self._preset: Path | None = None
+        self._failed = False
+        self._frame_time = 0.0
+        self._last_tick: float | None = None
+
+    @property
+    def running(self) -> bool:
+        return self._pm is not None
+
+    def draw(self, compositor: GlCompositor, width: int, height: int) -> None:
+        """Render one projectM frame and blend it over the default framebuffer."""
+        style = launch_backdrop()
+        if style.opacity <= 0.0 or width <= 0 or height <= 0:
+            return
+        if self._pm is not None and style.preset != self._preset:
+            self.release()
+        if not self._start(compositor, width, height, style.preset):
+            return
+        pm, fbo = self._pm, self._fbo
+        assert pm is not None and fbo is not None
+        if (fbo.width, fbo.height) != (width, height):
+            compositor.resize_layer_fbo(LAYER_NAME, width, height)
+            pm.set_window_size(width, height)
+        self._advance()
+        with fbo:
+            glViewport(0, 0, fbo.width, fbo.height)
+            glClearColor(0.0, 0.0, 0.0, 1.0)
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+            if not pm.load_failed:
+                GlCompositor.reset_blend_for_external_render()
+                pm.set_frame_time(self._frame_time)
+                pm.render_to_fbo(fbo.fbo_id)
+        pm.drain_log_lines()
+        fade = min(1.0, self._frame_time / FADE_IN_SEC)
+        compositor.draw_layer_to_display(fbo, style.opacity * fade)
+
+    def release(self) -> None:
+        """Destroy projectM and the framebuffer. The next :meth:`draw` starts over."""
+        if self._pm is not None:
+            self._pm.destroy()
+            self._pm = None
+        if self._fbo is not None and self._compositor is not None:
+            try:
+                self._compositor.remove_layer_fbo(LAYER_NAME)
+            except ValueError:
+                pass
+        self._fbo = None
+        self._compositor = None
+        self._preset = None
+        self._failed = False
+        self._frame_time = 0.0
+        self._last_tick = None
+
+    def _start(
+        self,
+        compositor: GlCompositor,
+        width: int,
+        height: int,
+        preset: Path | None,
+    ) -> bool:
+        if self._pm is not None:
+            return True
+        if self._failed:
+            return False
+        try:
+            pm = ProjectM()
+        except (ProjectMLibraryError, RuntimeError, OSError):
+            self._failed = True
+            return False
+        pm.set_window_size(width, height)
+        pm.set_fps(_FPS)
+        if preset is not None:
+            pm.load_preset(preset)
+        self._pm = pm
+        self._preset = preset
+        self._compositor = compositor
+        self._fbo = compositor.create_layer_fbo(LAYER_NAME, width, height)
+        return True
+
+    def _advance(self) -> None:
+        now = time.perf_counter()
+        if self._last_tick is not None:
+            self._frame_time += min(_MAX_STEP_SEC, max(0.0, now - self._last_tick))
+        self._last_tick = now
