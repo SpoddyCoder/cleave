@@ -92,8 +92,9 @@ def form_label_gap() -> int:
     return ui_px(24)
 
 
-def form_section_indent() -> int:
-    return ui_px(16)
+def form_section_indent(measure: TextSizer) -> int:
+    """One character: how far a sectioned field sits in from its heading."""
+    return int(round(measure.size(" ")[0]))
 
 
 def form_section_gap() -> int:
@@ -260,7 +261,7 @@ def form_value_offset(measure: TextMeasure, rows: tuple[FormRowView, ...]) -> in
     """
     widest = max(
         (
-            (form_section_indent() if row.indented else 0) + measure.size(row.label)[0]
+            (form_section_indent(measure) if row.indented else 0) + measure.size(row.label)[0]
             for row in rows
         ),
         default=0,

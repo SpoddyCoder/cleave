@@ -254,7 +254,7 @@ def test_form_values_start_in_one_column_past_the_widest_label() -> None:
         ),
         FormRowView("fps", ChoiceKind.SEGMENT, ("30", "60"), 0, False, indented=True),
     )
-    widest = max(100, form_section_indent() + 30)
+    widest = max(100, form_section_indent(measure) + 30)
     assert form_value_offset(measure, rows) == widest + form_label_gap()
 
 

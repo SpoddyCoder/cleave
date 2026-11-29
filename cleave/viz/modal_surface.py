@@ -511,7 +511,7 @@ def _draw_form_rows(
             _text(draw, left, heading_y, row.heading, palette().subheading)
             y += heading_h
         height = form_field_height(line_h, row)
-        row_left = left + (form_section_indent() if row.indented else 0)
+        row_left = left + (form_section_indent(measure) if row.indented else 0)
         rect = (row_left, y, right - row_left, height)
         hits.append(_FormHit(rect, ModalPointerKind.FOCUS_FORM_ROW, index))
         if row.focused:
