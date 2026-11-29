@@ -596,6 +596,7 @@ class ShellHost:
                 ui_chrome_px(SPLITTER_GRIP_LENGTH_PX),
                 ui_chrome_px(SPLITTER_GRIP_THICKNESS_PX),
                 PANEL_BORDER_PX,
+                stack_split=self.splitters.stack_split,
             )
         ]
 

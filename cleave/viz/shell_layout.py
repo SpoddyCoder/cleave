@@ -263,6 +263,7 @@ def splitter_hit(
     y: float,
     *,
     hit_px: float = SPLITTER_HIT_PX,
+    stack_split: bool = True,
 ) -> str | None:
     """``insp``, ``help``, ``nav``, or ``timeline`` at (*x*, *y*).
 
@@ -272,7 +273,8 @@ def splitter_hit(
     positive width. The stack zone exists only when the stack has positive
     width. ``nav`` is the horizontal navigator/inspector boundary, only as
     wide as the stack, and exists only when the inspector has positive
-    height. ``timeline`` is the top edge of the timeline band, as wide as
+    height and *stack_split* holds (False while the preset browser fills
+    the column). ``timeline`` is the top edge of the timeline band, as wide as
     the window, and exists only when the band is open. The band's border
     rule sits on the pixel above its top edge, inside the zone. The nearest
     boundary wins. The hit-rects role is
@@ -300,7 +302,11 @@ def splitter_hit(
                 half,
             )
         )
-        if layout.inspector[3] > 0 and stack_x <= x < stack_x + stack_w:
+        if (
+            stack_split
+            and layout.inspector[3] > 0
+            and stack_x <= x < stack_x + stack_w
+        ):
             zones.append(("nav", float(layout.inspector[1]), y, -half, half))
     if layout.help[2] > 0:
         zones.append(
@@ -310,7 +316,12 @@ def splitter_hit(
 
 
 def splitter_grips(
-    layout: ShellLayout, length: float, thickness: float, border: float = 0.0
+    layout: ShellLayout,
+    length: float,
+    thickness: float,
+    border: float = 0.0,
+    *,
+    stack_split: bool = True,
 ) -> list[tuple[str, GripRect]]:
     """Capsule grip rect centered on the drawn rule of each splitter.
 
@@ -346,7 +357,7 @@ def splitter_grips(
                 float(band_y),
                 float(band_h),
             )
-            if layout.inspector[3] > 0:
+            if stack_split and layout.inspector[3] > 0:
                 along_x(
                     "nav",
                     float(layout.inspector[1]) - half_b,

@@ -51,7 +51,12 @@ class SplitterDrag:
         layout = self._ctx.layout
         if layout is None:
             return None
-        return splitter_hit(layout, x, y)
+        return splitter_hit(layout, x, y, stack_split=self.stack_split)
+
+    @property
+    def stack_split(self) -> bool:
+        """False while the preset browser fills the navigator column."""
+        return not self._ctx.controls.preset_browser.active
 
     def _assign_request(
         self, which: str, pointer: tuple[float, float]

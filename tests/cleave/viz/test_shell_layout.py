@@ -258,6 +258,11 @@ def test_splitter_resizes_the_stack_not_a_navigator_column() -> None:
     assert splitter_hit(left, boundary_x, boundary_y + 10) is None
     viz_x = left.visualiser[0] + 20
     assert splitter_hit(left, viz_x, boundary_y) is None
+    # The preset browser fills the column, so it has no boundary to drag.
+    assert splitter_hit(left, boundary_x, boundary_y, stack_split=False) is None
+    assert splitter_hit(left, left_edge, y_nav, stack_split=False) == "insp"
+    grips = dict(splitter_grips(left, 36.0, 4.0, stack_split=False))
+    assert "nav" not in grips and "insp" in grips
 
     assert splitter_request_width(left, "insp", left_edge + 40) == (
         left.inspector[2] + 40
