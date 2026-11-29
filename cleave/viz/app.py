@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import numpy as np
 import pygame
 
 from cleave.config import (
@@ -32,7 +33,7 @@ from cleave.stem_pcm import StemPcmBank, load_stem_pcm, LIVE_PROJECTM_FPS
 from cleave.open_target import OpenTarget
 from cleave.paths import themes_dir
 from cleave.project import load_manifest
-from cleave.viz import OPENING_TITLE
+from cleave.viz import LOADING_MESSAGE, OPENING_TITLE
 from cleave.viz.bootstrap import load_stem_signals
 from cleave.viz.controls import TuningControls
 from cleave.viz.session import TuningSession, session_from_cfg
@@ -48,6 +49,7 @@ from cleave.viz.preset_switching import advance_preset_switching
 from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_draw import OverlayDrawer
 from cleave.viz.loading import LoadingWindow, open_loading_window
+from cleave.viz.loading_job import run_loading_job
 from cleave.viz.theme import palette_for_theme, set_palette, set_ui_scale_percent
 from cleave.viz.user_themes import install_user_themes
 from cleave.viz.tooltips import set_tooltips_enabled
@@ -249,8 +251,10 @@ def init_gl_resources_heavy(
     post_process: GlPostProcess,
     masked_compositor: GlMaskedCompositor,
     overlay_surface: pygame.Surface,
+    mix: tuple[np.ndarray, int],
     on_progress: Callable[[str, float | None], None] | None = None,
 ) -> LiveVisualizerRuntime:
+    """Layers, playback, and controls. *mix* is the loaded mix PCM and its rate."""
     def report_layers(done: int, total: int) -> None:
         if on_progress is not None:
             on_progress("Building layers…", done / total if total else None)
@@ -267,7 +271,7 @@ def init_gl_resources_heavy(
         on_layer_built=report_layers,
     )
 
-    mix_pcm, sample_rate = load_mix_pcm(seed.audio_path)
+    mix_pcm, sample_rate = mix
     mix_player = MixPlayer(mix_pcm, sample_rate)
     playback = init_playback(mix_player)
 
@@ -686,7 +690,16 @@ class VisualizerApp:
             )
             window.compositor = compositor
             window.overlay_surface = overlay_surface
-            window.update(OPENING_TITLE, "Loading…")
+            # Decoding the mix is plain CPU work, so it runs off the main
+            # thread while the window keeps drawing.
+            mix = run_loading_job(
+                window,
+                OPENING_TITLE,
+                lambda _progress: load_mix_pcm(seed.audio_path),
+                body=LOADING_MESSAGE,
+            )
+            if window.quit_requested:
+                return None
 
             def on_progress(message: str, fraction: float | None) -> None:
                 window.update(OPENING_TITLE, message, fraction)
@@ -697,6 +710,7 @@ class VisualizerApp:
                 post_process,
                 masked_compositor,
                 overlay_surface,
+                mix,
                 on_progress=on_progress,
             )
             self._runtime = rt

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from unittest.mock import MagicMock, call, patch
 
+import numpy as np
 import pygame
 import pytest
 
@@ -45,6 +46,10 @@ def _stub_shell_draw(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "cleave.viz.live_frame_loop.draw_shell_frame",
         lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(
+        "cleave.viz.app.load_mix_pcm",
+        lambda _path: (np.zeros(2, dtype=np.float32), 44_100),
     )
 
 
@@ -251,6 +256,7 @@ def _heavy_init_side_effect(
     post_process: MagicMock,
     masked_compositor: MagicMock,
     overlay_surface: pygame.Surface,
+    mix: object,
     on_progress=None,
 ) -> LiveVisualizerRuntime:
     if on_progress is not None:
@@ -322,9 +328,10 @@ def test_run_boot_order_audio_starts_after_first_frame(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.mix_player.start.side_effect = lambda: call_order.append("mix_start")
         return live
 
@@ -398,9 +405,10 @@ def test_run_pygame_quit_clean_exits_via_try_quit(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 
@@ -458,9 +466,10 @@ def test_run_carries_out_a_fullscreen_request_on_the_window(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls.window = window_controls
         live.controls.try_quit.return_value = True
         live.controls.consume_pending_exit.return_value = False
@@ -527,9 +536,10 @@ def test_run_pending_switch_returns_target_and_keeps_compositor(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 
@@ -596,9 +606,10 @@ def test_run_ctrl_q_clean_exits(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 
@@ -660,9 +671,10 @@ def test_run_pygame_quit_dirty_stays_open(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 
@@ -727,9 +739,10 @@ def test_run_main_loop_stays_open_without_quit_event(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 
@@ -831,9 +844,10 @@ def test_run_holds_content_and_overlay_while_project_render_busy(
         post: MagicMock,
         masked: MagicMock,
         surface: pygame.Surface,
+        mix: object,
         on_progress=None,
     ) -> LiveVisualizerRuntime:
-        live = _heavy_init_side_effect(rt, comp, post, masked, surface, on_progress)
+        live = _heavy_init_side_effect(rt, comp, post, masked, surface, mix, on_progress)
         live.controls = controls
         return live
 

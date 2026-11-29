@@ -23,6 +23,9 @@ __all__ = [
 OPENING_TITLE = "Opening project"
 """Progress dialog title while a project loads."""
 
+LOADING_MESSAGE = "Loading…"
+"""Opening status while the project's files load."""
+
 REINDEX_MESSAGE = "New Milkdrop presets found, re-indexing…"
 """Opening status while the preset folder's top level has changed."""
 
@@ -75,29 +78,38 @@ def continue_launch(
     from cleave.preset_library import PresetLibrary, PresetLibraryError
     from cleave.preset_playlist import scan_all_layers
     from cleave.projectm import ProjectMLibraryError
-    from cleave.viz.app import VisualizerApp, build_runtime_base
+    from cleave.viz.app import VisualizerApp, VisualizerSeed, build_runtime_base
     from cleave.viz.bootstrap import resolve_config_path, resolve_mix_path
+    from cleave.viz.loading_job import JobProgress, run_loading_job
     from cleave.viz.user_presets import cleanup_unreferenced_user_presets
 
     audio_path = resolve_mix_path(project_dir)
     config_path = resolve_config_path(config, project_dir)
 
-    try:
+    def load(progress: JobProgress) -> VisualizerSeed | None:
         cleanup_unreferenced_user_presets(project_dir)
         cfg = load_config(config_path, resource_dir())
         library = PresetLibrary.open(library_db_path())
-        if not library.load_index(cfg.paths.preset_root) and not library.index(
-            cfg.paths.preset_root,
-            lambda done, total: window.update(
-                OPENING_TITLE, REINDEX_MESSAGE, done / total if total else None
-            ),
-        ):
+        if not library.load_index(cfg.paths.preset_root):
+            progress(REINDEX_MESSAGE, None)
+            if not library.index(
+                cfg.paths.preset_root,
+                lambda done, total: progress(
+                    REINDEX_MESSAGE, done / total if total else None
+                ),
+            ):
+                return None
+            progress(LOADING_MESSAGE, None)
+        if progress.cancelled:
             return None
         playlists = scan_all_layers(cfg, catalog=library)
-        runtime = build_runtime_base(
-            cfg, project_dir, audio_path, playlists, library
-        )
-        return VisualizerApp(runtime).run(window)
+        return build_runtime_base(cfg, project_dir, audio_path, playlists, library)
+
+    try:
+        seed = run_loading_job(window, OPENING_TITLE, load, body=LOADING_MESSAGE)
+        if seed is None or window.quit_requested:
+            return None
+        return VisualizerApp(seed).run(window)
     except (
         ProjectMLibraryError,
         PresetLibraryError,

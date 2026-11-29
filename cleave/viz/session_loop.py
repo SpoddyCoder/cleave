@@ -14,6 +14,7 @@ from cleave.open_target import OpenTarget, OpenTargetKind
 from cleave.stems import StemSource
 from cleave.viz.file_picker import PickerMode
 from cleave.viz.loading import LoadingWindow
+from cleave.viz.loading_job import run_loading_job
 from cleave.viz.stem_count_prompt import SplitChoice
 
 NEW_PROJECT_TITLE = "Creating project"
@@ -123,14 +124,20 @@ def _project_dir_for(
     title = RESEPARATE_PROGRESS_TITLE if reseparate else NEW_PROJECT_TITLE
     if target.high_quality is not None:
         high_quality = target.high_quality
-    project_dir = run_separate(
-        target.path,
-        high_quality=high_quality,
-        force=reseparate,
-        stem_count=target.stem_count,
-        beat_detection_stem=beat_detection_stem,
-        on_progress=lambda message, fraction: window.update(
-            title, message, fraction
+    path = target.path
+    stem_count = target.stem_count
+    # The split runs to the end even if the window closes, so no project is
+    # left half written.
+    project_dir = run_loading_job(
+        window,
+        title,
+        lambda progress: run_separate(
+            path,
+            high_quality=high_quality,
+            force=reseparate,
+            stem_count=stem_count,
+            beat_detection_stem=beat_detection_stem,
+            on_progress=progress,
         ),
     )
     if window.quit_requested:

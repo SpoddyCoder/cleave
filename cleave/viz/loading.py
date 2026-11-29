@@ -476,19 +476,31 @@ class LoadingWindow:
 
         *fraction* draws a bar; None is a named wait. False if the user quit.
         """
-        if not self._pump():
+        if not self.pump():
             return False
-        present_frame(self, _ProgressDraw(title, body, fraction))
+        self.show_progress(title, body, fraction)
         return True
+
+    def show_progress(
+        self,
+        title: str,
+        body: str | None = None,
+        fraction: float | None = None,
+        *,
+        dt: float = 1.0 / 60.0,
+    ) -> None:
+        """Draw one frame of the progress dialog without pumping events."""
+        present_frame(self, _ProgressDraw(title, body, fraction), dt=dt)
 
     def clear(self) -> bool:
         """Paint the empty window and pump events. False if the user quit."""
-        if not self._pump():
+        if not self.pump():
             return False
         present_frame(self, lambda: None)
         return True
 
-    def _pump(self) -> bool:
+    def pump(self) -> bool:
+        """Handle pending window events. False once the user has quit."""
         for event in pygame.event.get():
             self.note_event(event)
             if event.type == pygame.QUIT:

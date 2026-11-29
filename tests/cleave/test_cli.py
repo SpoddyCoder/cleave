@@ -544,7 +544,7 @@ def test_cmd_play_opens_window_before_separate(
     continue_launch.assert_called_once_with(window, project.resolve(), config=None)
     on_progress = run_separate.call_args.kwargs["on_progress"]
     on_progress("Separating stems…", 0.5)
-    window.update.assert_called_with("Creating project", "Separating stems…", 0.5)
+    assert on_progress.latest() == ("Separating stems…", 0.5)
 
 
 def test_cmd_play_continues_into_existing_project(

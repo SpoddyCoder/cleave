@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -18,6 +19,20 @@ def _window() -> MagicMock:
     window.quit_requested = False
     window.video_quit = False
     return window
+
+
+def _wait_for_progress(
+    window: MagicMock, title: str, body: str, fraction: float
+) -> None:
+    """Block the job until the window draws *body* under *title*."""
+    drawn = threading.Event()
+
+    def show_progress(*args: object, **_kwargs: object) -> None:
+        if args == (title, body, fraction):
+            drawn.set()
+
+    window.show_progress.side_effect = show_progress
+    assert drawn.wait(5.0)
 
 
 def _audio(path: Path | None = None) -> OpenTarget:
@@ -40,8 +55,9 @@ def test_switch_relaunches_without_closing_between_sessions() -> None:
         assert path == audio.path
         assert kwargs["high_quality"] is True
         assert kwargs["beat_detection_stem"] == "vocals"
+        assert threading.current_thread() is not threading.main_thread()
         kwargs["on_progress"]("Separating stems…", 0.5)
-        window.update.assert_called_with(NEW_PROJECT_TITLE, "Separating stems…", 0.5)
+        _wait_for_progress(window, NEW_PROJECT_TITLE, "Separating stems…", 0.5)
         return project_dir
 
     def launch(host: MagicMock, project: Path, *, config: Path | None = None) -> OpenTarget | None:
@@ -280,8 +296,8 @@ def test_reseparate_splits_with_force_then_reopens_the_project() -> None:
         assert kwargs["force"] is True
         assert kwargs["stem_count"] == 6
         kwargs["on_progress"]("Separating stems…", 0.25)
-        window.update.assert_called_with(
-            RESEPARATE_PROGRESS_TITLE, "Separating stems…", 0.25
+        _wait_for_progress(
+            window, RESEPARATE_PROGRESS_TITLE, "Separating stems…", 0.25
         )
         return project_dir
 
