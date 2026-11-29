@@ -2011,6 +2011,8 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TrackBlock", "preset_empty"),
         ("TrackBlock", "stem_silent"),
         ("TrackBlock", "visible"),
+        ("TrackBlock", "muted"),
+        ("TrackBlock", "mute_override"),
         ("OverlaysBlock", "preview"),
         ("PostFxBlock", "solo"),
         ("SettingsBlock", "editor_mode"),

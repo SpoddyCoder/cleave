@@ -204,6 +204,15 @@ class TrackBlock:
     stem_silent: bool = False
     preset_empty: bool = False
     visible: bool = True
+    # Layout > Mixer, while the timeline drives the layer at the playhead:
+    # opacity times the clip level, and the clip's blend mode (None: the
+    # layer's own). Both None while the timeline does not drive it.
+    mixer_level_pct: int | None = None
+    mixer_clip_blend: str | None = None
+    # The mixer's M: the user has hidden the layer (its switch, or a timeline
+    # override that hides it). mute_override: M holds a timeline override.
+    muted: bool = False
+    mute_override: bool = False
     # Index into runtime.preset_list of the currently playing preset, when present.
     # Baked at structure build (signature includes auto_preset_path / playlist).
     active_preset_list_index: int | None = None
@@ -1040,6 +1049,7 @@ class TuningViewStateBuilder:
         position_sec: float,
     ) -> dict[str, TrackBlock]:
         from cleave.viz.layer_visibility import effective_layer_enabled
+        from cleave.viz.mixer_controls import mixer_channel_state
 
         tracks: dict[str, TrackBlock] = {}
         for slot in structure.layer_z_order:
@@ -1047,9 +1057,14 @@ class TuningViewStateBuilder:
             layer = self.session.layers[slot]
             display = self._display_playlist(layer)
             visible = effective_layer_enabled(self.session, slot, position_sec)
+            channel = mixer_channel_state(self.session, slot, position_sec)
             tracks[slot] = replace(
                 base,
                 visible=visible,
+                mixer_level_pct=channel.level_pct,
+                mixer_clip_blend=channel.clip_blend,
+                muted=channel.muted,
+                mute_override=channel.mute_override,
                 preset_label=preset_filename_display(display),
                 preset_position=preset_position_display(display),
                 preset_markers=self._preset_markers(layer, display),

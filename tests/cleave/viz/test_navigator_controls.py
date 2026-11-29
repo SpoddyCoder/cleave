@@ -65,7 +65,7 @@ def test_enter_on_pages_focuses_first_navigable_row() -> None:
         "post_fx.fade",
         "layout",
         "timeline.grid",
-        layer_page_node_id("layer_1", "compositing"),
+        layer_page_node_id("layer_1", "effects"),
     ):
         controls.navigator.select(node_id)
         controls.navigator.activate()
@@ -146,7 +146,7 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     controls.navigator.quick_step(1)
     assert focus.selected_id == "overlay"
 
-    controls.navigator.select(layer_page_node_id("layer_2", "compositing"))
+    controls.navigator.select(layer_page_node_id("layer_2", "effects"))
     controls.navigator.quick_step(-1)
     assert focus.selected_id == "layout"
 
@@ -170,7 +170,7 @@ def test_delete_reconciles_to_nearest_layer_sibling() -> None:
 
 def test_delete_from_a_layer_page_lands_on_a_sibling_layer() -> None:
     controls, manager = make_controls_with_manager(("layer_1", "layer_2"))
-    controls.navigator.select(layer_page_node_id("layer_2", "compositing"))
+    controls.navigator.select(layer_page_node_id("layer_2", "effects"))
 
     def remove(slot: str) -> None:
         controls.session.layer_z_order.remove(slot)
@@ -215,7 +215,7 @@ def _visit(controls, page_id: str) -> None:
 def test_back_selects_the_previous_page_and_opens_its_ancestors() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
-    page = layer_page_node_id("layer_1", "compositing")
+    page = layer_page_node_id("layer_1", "effects")
     _visit(controls, "layers")
     _visit(controls, page)
     _visit(controls, "post_fx")

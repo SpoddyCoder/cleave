@@ -1,0 +1,297 @@
+"""Layout > Mixer cards in the inspector.
+
+Each card is one two-line row. The first line names the layer and labels the
+columns; the second holds solo and mute, the blend mode combo, and the opacity
+fader with a yellow tick where the timeline puts the layer at the playhead.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from imgui_bundle import imgui
+
+from cleave.blend_modes import BLEND_MODES
+from cleave.stems import stem_overlay_header
+from cleave.viz.choice_layout import choice_width
+from cleave.viz.choice_widgets import ChoiceTone
+from cleave.viz.icon_button import icon_gap
+from cleave.viz.imgui_icon_button import icon_button
+from cleave.viz.imgui_theme import rgba, row_band_side, second_line_drop
+from cleave.viz.inspector import InspectorRow
+from cleave.viz.pointer_cursor import PointerShape, request_pointer
+from cleave.viz.row_kinds import RowDescriptor
+from cleave.viz.row_specs.mixer import mixer_playhead_text
+from cleave.viz.shell_context import ShellContext
+from cleave.viz.shell_widgets import ImguiTextSizer, row_text_y, selectable_label_origin
+from cleave.viz.theme import palette
+from cleave.viz.tooltips import show_tooltip
+
+if TYPE_CHECKING:
+    from cleave.viz.shell_inspector_values import ValueControls
+    from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
+
+BLEND_HEADING = "blend mode"
+OPACITY_HEADING = "opacity"
+SOLO_TOOLTIP = "Solo: show only this layer"
+MUTE_TOOLTIP = "Mute: hide this layer"
+MUTE_TIMELINE_TOOLTIP = "Mute: hide this layer over the timeline"
+UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
+# Fader rail height and playhead tick overhang, as fractions of the text line.
+_RAIL_LINES = 0.4
+_TICK_OVERHANG_LINES = 0.15
+
+
+def mixer_layer_label(state: TuningViewState, slot: str) -> str:
+    """The card's name, as the strip numbers its rows: ``1  Drums``."""
+    index = state.layer_z_order.index(slot)
+    return f"{index + 1}  {stem_overlay_header(state.tracks[slot].runtime.stem)}"
+
+
+def opacity_at(left: float, width: float, mouse_x: float) -> int:
+    """Opacity percent for a press at *mouse_x* on a rail *width* wide from *left*."""
+    if width <= 0:
+        return 0
+    return max(0, min(100, round((mouse_x - left) / width * 100)))
+
+
+def layer_colour(state: TuningViewState, slot: str) -> tuple[int, int, int]:
+    """The layer's strip row colour, so a card matches its timeline row."""
+    colours = palette().timeline_track_colors
+    return colours[state.layer_z_order.index(slot) % len(colours)]
+
+
+class MixerCards:
+    """Draws Layout > Mixer cards and takes their presses."""
+
+    def __init__(self, context: ShellContext, values: ValueControls) -> None:
+        self._ctx = context
+        self._values = values
+        # The card whose fader the held press is dragging.
+        self._fader_drag: RowDescriptor | None = None
+
+    def _name_column(self, state: TuningViewState) -> float:
+        names = max(
+            (imgui.calc_text_size(mixer_layer_label(state, slot)).x for slot in state.layer_z_order),
+            default=0.0,
+        )
+        buttons = 2 * row_band_side() + icon_gap()
+        return max(names, buttons) + imgui.calc_text_size("  ").x
+
+    def draw(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        *,
+        activated: bool,
+        active: bool,
+        hovered: bool,
+        stepped: bool,
+        tone: ChoiceTone,
+    ) -> None:
+        assert desc.slot is not None
+        slot = desc.slot
+        block = state.tracks[slot]
+        pal = palette()
+        rect_min = imgui.get_item_rect_min()
+        rect_max = imgui.get_item_rect_max()
+        origin_x, line1_y = selectable_label_origin()
+        line2_y = row_text_y(rect_min.y + second_line_drop())
+        space = imgui.calc_text_size(" ").x
+        blend_x = origin_x + self._name_column(state)
+        blend_w = max(
+            choice_width(ImguiTextSizer(), tuple(BLEND_MODES), combo=True),
+            imgui.calc_text_size(BLEND_HEADING).x,
+        )
+        fader_x = blend_x + blend_w + 2 * space
+        right = rect_max.x - imgui.get_style().frame_padding.x
+        dimmed = block.muted or not block.visible
+        draw = imgui.get_window_draw_list()
+
+        # Line 1: the layer's name, the column headings, and the layer's
+        # colour centred over the percentage below it.
+        line = imgui.get_text_line_height()
+        radius = line * 0.25
+        percent_w = imgui.calc_text_size(f"{block.runtime.opacity_pct}%").x
+        draw.add_circle_filled(
+            imgui.ImVec2(right - percent_w * 0.5, line1_y + line * 0.5),
+            radius,
+            imgui.get_color_u32(rgba(layer_colour(state, slot))),
+        )
+        name_colour = pal.disabled if dimmed else pal.value
+        draw.add_text(
+            imgui.ImVec2(origin_x, line1_y),
+            imgui.get_color_u32(rgba(name_colour)),
+            mixer_layer_label(state, slot),
+        )
+        heading = imgui.get_color_u32(rgba(pal.muted))
+        draw.add_text(imgui.ImVec2(blend_x, line1_y), heading, BLEND_HEADING)
+        draw.add_text(imgui.ImVec2(fader_x, line1_y), heading, OPACITY_HEADING)
+
+        # Line 2: the blend mode combo, starred while a clip sets another. It
+        # places itself from the last item's rect, so it draws while that is
+        # still the card's selectable, before the S and M buttons add theirs.
+        blend = block.runtime.blend_mode
+        clip_blend = block.mixer_clip_blend
+        shown = f"{blend}*" if clip_blend is not None and clip_blend != blend else blend
+        self._values.draw_choice_value(
+            state,
+            row,
+            desc,
+            tuple(BLEND_MODES),
+            shown,
+            enabled=stepped,
+            tone=tone,
+            activated=activated,
+            second=True,
+            left_x=blend_x,
+            second_line=True,
+        )
+
+        # Line 2: solo and mute.
+        band = (rect_max.y - row_band_side(), rect_max.y)
+        self._draw_solo(state, slot, origin_x, band)
+        self._draw_mute(state, block, slot, origin_x + row_band_side() + icon_gap(), band, stepped)
+
+        # Line 2: the opacity fader and its value.
+        value = f"{block.runtime.opacity_pct}%"
+        value_w = imgui.calc_text_size("100%").x
+        rail_left = fader_x
+        rail_right = right - value_w - space
+        self._draw_fader(state, row, desc, block, rail_left, rail_right, line2_y, dimmed, stepped, activated, active)
+        draw.add_text(
+            imgui.ImVec2(right - imgui.calc_text_size(value).x, line2_y),
+            imgui.get_color_u32(rgba(pal.disabled if not stepped else pal.value)),
+            value,
+        )
+        if hovered and not self._values.control_hovered:
+            text = mixer_playhead_text(block)
+            if text:
+                show_tooltip(text)
+                self._values.control_hovered = True
+
+    def _draw_solo(
+        self, state: TuningViewState, slot: str, x: float, band: tuple[float, float]
+    ) -> None:
+        pal = palette()
+        lit = state.solo_slot == slot
+        press = icon_button(
+            f"##mixer-solo-{slot}",
+            "S",
+            x,
+            band,
+            color=pal.on_lit_icon if lit else pal.label,
+            fill=pal.solo_bg if lit else None,
+            enabled=not self._ctx.input_blocked(),
+            tooltip=SOLO_TOOLTIP,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed:
+            self._ctx.controls.mixer.toggle_solo(slot)
+            self._values.press_swallowed = True
+
+    def _draw_mute(
+        self,
+        state: TuningViewState,
+        block: TrackBlock,
+        slot: str,
+        x: float,
+        band: tuple[float, float],
+        stepped: bool,
+    ) -> None:
+        pal = palette()
+        tl = self._ctx.controls.session.timeline
+        lit = block.muted
+        inert = tl.enabled and (tl.recording or slot in tl.armed_slots)
+        if not tl.enabled:
+            tooltip = MUTE_TOOLTIP
+        else:
+            tooltip = UNMUTE_TIMELINE_TOOLTIP if lit else MUTE_TIMELINE_TOOLTIP
+        press = icon_button(
+            f"##mixer-mute-{slot}",
+            "M",
+            x,
+            band,
+            color=pal.override_glyph if lit else pal.label,
+            fill=pal.override_bg if lit else None,
+            enabled=stepped and not self._ctx.input_blocked(),
+            inert=inert,
+            tooltip=tooltip,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed and not inert:
+            self._ctx.controls.mixer.toggle_mute(slot)
+            self._values.press_swallowed = True
+
+    def _draw_fader(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        block: TrackBlock,
+        left: float,
+        right: float,
+        text_y: float,
+        dimmed: bool,
+        stepped: bool,
+        activated: bool,
+        active: bool,
+    ) -> None:
+        pal = palette()
+        draw = imgui.get_window_draw_list()
+        line = imgui.get_text_line_height()
+        width = max(0.0, right - left)
+        rail_h = max(2.0, round(line * _RAIL_LINES))
+        top = round(text_y + (line - rail_h) * 0.5)
+        bottom = top + rail_h
+        fill_colour = pal.disabled if dimmed or not stepped else layer_colour(state, desc.slot or "")
+        draw.add_rect_filled(
+            imgui.ImVec2(left, top),
+            imgui.ImVec2(left + width, bottom),
+            imgui.get_color_u32(rgba(pal.fader_track)),
+        )
+        filled = width * block.runtime.opacity_pct / 100.0
+        if filled > 0:
+            draw.add_rect_filled(
+                imgui.ImVec2(left, top),
+                imgui.ImVec2(left + filled, bottom),
+                imgui.get_color_u32(rgba(fill_colour)),
+            )
+        level = block.mixer_level_pct
+        if level is not None and level != block.runtime.opacity_pct:
+            tick_x = round(left + width * level / 100.0)
+            overhang = round(line * _TICK_OVERHANG_LINES)
+            draw.add_rect_filled(
+                imgui.ImVec2(tick_x - 1, top - overhang),
+                imgui.ImVec2(tick_x + 1, bottom + overhang),
+                imgui.get_color_u32(rgba(pal.highlight)),
+            )
+
+        # Press or drag on the rail sets the opacity where the pointer is.
+        mouse = imgui.get_mouse_pos()
+        band_top = text_y - line * 0.5
+        band_bottom = text_y + line * 1.5
+        over = left <= mouse.x <= right and band_top <= mouse.y <= band_bottom
+        controls = self._ctx.controls
+        if not stepped or self._ctx.input_blocked():
+            if self._fader_drag == desc:
+                self._fader_drag = None
+            return
+        if over or self._fader_drag == desc:
+            request_pointer(PointerShape.RESIZE_EW)
+            self._values.control_hovered = True
+        if activated and over:
+            self._fader_drag = desc
+            controls.inspector.focus_row(row)
+        if self._fader_drag == desc:
+            if not (active or imgui.is_mouse_down(0)):
+                self._fader_drag = None
+                return
+            assert desc.slot is not None
+            pct = opacity_at(left, width, mouse.x)
+            if pct != controls.session.layers[desc.slot].opacity_pct:
+                controls.mixer.set_opacity(desc.slot, pct)
+            self._values.press_swallowed = True

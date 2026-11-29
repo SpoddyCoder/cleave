@@ -357,7 +357,7 @@ def test_global_seek_arms_repeat_on_timeline_handler() -> None:
 def test_ctrl_arrows_seek_from_value_row_without_changing_value() -> None:
     runtime = _make_runtime(submenu_focused=False)
     runtime.controls.focus_cursor = MainFocus(
-        RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     )
     before = runtime.controls.session.layers["layer_1"].opacity_pct
     player = runtime.playback.player
@@ -788,10 +788,10 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
     session.timeline.selected_clip_t["layer_1"] = 4.0
     session.layers["layer_1"].opacity_pct = 50
     controls = runtime.controls
-    controls.shell_focus.selected_id = layer_page_node_id("layer_1", "compositing")
+    controls.shell_focus.selected_id = "layout.mixer"
     controls.inspector.focus_row(
         InspectorRow(
-            descriptor=RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1"),
+            descriptor=RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"),
             is_heading=False,
             depth=1,
             navigable=True,

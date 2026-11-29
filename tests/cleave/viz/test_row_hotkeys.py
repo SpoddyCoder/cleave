@@ -77,8 +77,8 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
         RowKind.SONG_MARKERS_HEADER
     )
     assert header("post_fx.fade") == RowDescriptor(RowKind.POST_FX_FADE_HEADER)
-    assert header(layer_page_node_id("layer_1", "compositing")) == RowDescriptor(
-        RowKind.TRACK_COMPOSITING_HEADER, slot="layer_1"
+    assert header(layer_page_node_id("layer_1", "effects")) == RowDescriptor(
+        RowKind.TRACK_EFFECTS_HEADER, slot="layer_1"
     )
 
 
@@ -93,7 +93,7 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
         RowKind.OVERLAY_CARD_HEADER, card="closing_card"
     )
     assert row_hotkeys.node_control_descriptor(
-        layer_page_node_id("layer_1", "compositing")
+        layer_page_node_id("layer_1", "effects")
     ) == RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     assert row_hotkeys.node_control_descriptor("settings.ui") is None
     assert row_hotkeys.node_control_descriptor("project.resolution") is None
@@ -101,7 +101,7 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
 
 def test_hotkeys_on_a_child_page_reach_the_owner() -> None:
     controls, _manager = make_controls_with_manager(("layer_1",))
-    controls.navigator.select(layer_page_node_id("layer_1", "compositing"))
+    controls.navigator.select(layer_page_node_id("layer_1", "effects"))
     assert controls.navigator.handle_hotkey(keydown(pygame.K_l)) is True
     assert controls.session.layers["layer_1"].locked is True
 
@@ -175,7 +175,7 @@ def test_inspector_preset_item_delete_and_move_stay_on_the_item() -> None:
 
 def test_inspector_value_row_l_locks_the_page_layer() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    opacity = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+    opacity = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     controls.focus_cursor = MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER))
     _select_layer(controls, "layer_1", region=ShellRegion.INSPECTOR)
     controls.shell_focus.inspector_cursor = opacity
@@ -236,7 +236,7 @@ def test_section_lock_inspector_refuses_edits_and_delete_still_prompts() -> None
     layer.preset_switching_trigger = "timer"
     layer.preset_list = entries("/tmp/presets/a.milk", "/tmp/presets/b.milk")
     runtime = _runtime(controls)
-    opacity = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+    opacity = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     _focus_inspector(controls, "layer_1", opacity)
 
     before = layer.opacity_pct

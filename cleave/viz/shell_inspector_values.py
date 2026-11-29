@@ -520,11 +520,15 @@ class ValueControls:
         activated: bool,
         after_label: str | None = None,
         second: bool = False,
+        left_x: float | None = None,
+        second_line: bool = False,
     ) -> None:
         """Segments or a combo at the row's right edge, and their clicks.
 
         With *after_label*, the control sits just after that label instead.
         With *second*, it is the row's second dropdown, just after the first.
+        With *left_x*, it starts there; with *second_line*, it sits on a
+        two-line row's second line.
         A segment click chooses that option; a combo click opens its list. Either
         press skips the row's own click.
         """
@@ -544,14 +548,17 @@ class ValueControls:
         if kind is ChoiceKind.COMBO:
             width = max(width, combo_width(measure, (value,)))
         first = self.choice_rects.get(desc) if second else None
-        if first is not None:
+        if left_x is not None:
+            left = int(round(left_x))
+        elif first is not None:
             left = first[0] + first[2] + int(round(ui_chrome_px(_CHOICE_GAP_X)))
         elif after_label is None:
             left = int(rect_max.x - imgui.get_style().frame_padding.x) - width
         else:
             origin_x, _origin_y = selectable_label_origin()
             left = int(origin_x + imgui.calc_text_size(f"{after_label}  ").x)
-        top = int(row_text_y(rect_min.y)) - pad_y
+        line_top = rect_min.y + (second_line_drop() if second_line else 0.0)
+        top = int(row_text_y(line_top)) - pad_y
         rect = (left, top, width, int(line) + pad_y * 2)
         index = choice.index(state, desc)
         draw = imgui.get_window_draw_list()

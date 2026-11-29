@@ -16,7 +16,7 @@ from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, row_spec
 from tests.support.viz import keydown, make_controls, press_layer_row
 
-_OPACITY = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+_OPACITY = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 
 
 def _entry(**kwargs) -> NumericEntry:

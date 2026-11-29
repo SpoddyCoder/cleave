@@ -81,7 +81,7 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
     go_to = items["navigator.go_to"]
     assert [item.label for item in go_to.items] == [
         "Milkdrop Preset",
-        "Compositing + Effects",
+        "Effects",
     ]
     assert items["navigator.toggle.solo"].shortcut == "S"
     assert items["navigator.layer.move_up"].enabled is False
@@ -120,7 +120,7 @@ def _labels(controls, node_id: str) -> list[str]:
 def test_layer_page_lists_its_layers_switches() -> None:
     controls = make_controls(("layer_1",))
     _open(controls, "layer:layer_1")
-    items = _entries(controls, "layer:layer_1:compositing")
+    items = _entries(controls, "layer:layer_1:effects")
     assert list(items) == [
         "navigator.toggle.enabled",
         "navigator.toggle.solo",
@@ -131,7 +131,7 @@ def test_layer_page_lists_its_layers_switches() -> None:
     assert solo.shortcut == "S"
     solo.run()
     assert controls.session.solo_slot == "layer_1"
-    assert _entries(controls, "layer:layer_1:compositing")[
+    assert _entries(controls, "layer:layer_1:effects")[
         "navigator.toggle.solo"
     ].checked
 

@@ -1,0 +1,99 @@
+"""Layout > Mixer: each layer's blend mode, opacity, solo, and mute in one place."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from cleave.viz.layer_mutations import LayerMutations
+from cleave.viz.layer_visibility import (
+    timeline_blend_at,
+    timeline_drives_level,
+    timeline_level_multiplier,
+)
+from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_spec import section_lock_blocks_mutation
+from cleave.viz.session import TuningSession
+
+
+@dataclass(frozen=True)
+class MixerChannelState:
+    """What one mixer card shows beyond the layer's own settings."""
+
+    # Opacity times the clip level while the timeline drives the layer; None otherwise.
+    level_pct: int | None
+    # The clip's blend mode at the playhead; None keeps the layer's own.
+    clip_blend: str | None
+    # The user has hidden the layer: its switch, or a timeline override that hides it.
+    muted: bool
+    # M holds a timeline override.
+    mute_override: bool
+
+
+def mixer_channel_state(
+    session: TuningSession, slot: str, t_sec: float
+) -> MixerChannelState:
+    """The mixer card state for *slot* at song time *t_sec*."""
+    layer = session.layers[slot]
+    tl = session.timeline
+    level_pct: int | None = None
+    clip_blend: str | None = None
+    if timeline_drives_level(session, slot):
+        level = timeline_level_multiplier(session, slot, t_sec)
+        level_pct = round(layer.opacity_pct * level)
+        clip_blend = timeline_blend_at(session, slot, t_sec)
+    if tl.enabled:
+        overridden = slot in tl.override_slots
+        muted = overridden and not tl.override_visible.get(slot, True)
+        return MixerChannelState(level_pct, clip_blend, muted, overridden)
+    return MixerChannelState(level_pct, clip_blend, not layer.enabled, False)
+
+
+class MixerControls:
+    """Edits from the mixer cards, refused while the Layout or the layer is locked."""
+
+    def __init__(
+        self,
+        session: TuningSession,
+        layer_mutations: LayerMutations,
+    ) -> None:
+        self.session = session
+        self._layer_mutations = layer_mutations
+
+    def _locked(self, slot: str) -> bool:
+        return section_lock_blocks_mutation(
+            self.session, RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot)
+        )
+
+    def set_opacity(self, slot: str, pct: int) -> None:
+        if not self._locked(slot):
+            self._layer_mutations.set_opacity(slot, pct)
+
+    def step_opacity(self, slot: str, delta: int) -> None:
+        self.set_opacity(slot, self.session.layers[slot].opacity_pct + delta)
+
+    def step_blend(self, slot: str, delta: int) -> None:
+        if not self._locked(slot):
+            self._layer_mutations.step_blend(slot, delta=delta)
+
+    def toggle_solo(self, slot: str) -> None:
+        """Solo plays one layer on its own, so the locks do not hold it."""
+        if self.session.solo_slot == slot:
+            self._layer_mutations.exit_solo(slot)
+        else:
+            self._layer_mutations.enter_solo(slot)
+
+    def toggle_mute(self, slot: str) -> None:
+        """Hide or show *slot*.
+
+        With the timeline off this is the layer's switch. With it on, muting
+        holds a hidden override and unmuting hands the layer back to the timeline.
+        """
+        if self._locked(slot):
+            return
+        tl = self.session.timeline
+        if not tl.enabled:
+            layer = self.session.layers[slot]
+            self._layer_mutations.set_enabled(slot, not layer.enabled)
+            return
+        muted = slot in tl.override_slots and not tl.override_visible.get(slot, True)
+        self._layer_mutations.set_timeline_mute(slot, not muted)

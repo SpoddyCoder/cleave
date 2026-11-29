@@ -52,7 +52,7 @@ from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
 
-_OPACITY = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+_OPACITY = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 
 
 def _opacity(controls) -> int:

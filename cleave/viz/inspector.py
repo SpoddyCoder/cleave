@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.navigator import (
-    LAYER_PAGE_COMPOSITING,
+    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
     layer_page_of,
@@ -27,6 +27,7 @@ from cleave.viz.row_sections import (
     OVERLAY_CLOSING_CARD_SECTION,
     OVERLAY_OPENING_CARD_SECTION,
     OVERLAY_PAGE_SECTION,
+    LAYOUT_MIXER_SECTION,
     LAYOUT_PAGE_SECTION,
     LAYOUT_REGIONS_SECTION,
     LAYOUT_WASHOUT_GUARDS_SECTION,
@@ -41,7 +42,7 @@ from cleave.viz.row_sections import (
     TIMELINE_CUTS_SECTION,
     TIMELINE_PAGE_SECTION,
     TIMELINE_ROW_SECTION,
-    TRACK_COMPOSITING_SECTION,
+    TRACK_EFFECTS_SECTION,
     TRACK_MILKDROP_PRESET_SECTION,
     TRACK_PRESET_LIST_SECTION,
     TRACK_SECTION,
@@ -93,6 +94,7 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
     "post_fx.fade": POST_FX_FADE_SECTION,
     "layout": LAYOUT_PAGE_SECTION,
     "layout.regions": LAYOUT_REGIONS_SECTION,
+    "layout.mixer": LAYOUT_MIXER_SECTION,
     "layout.washout_guards": LAYOUT_WASHOUT_GUARDS_SECTION,
     "timeline": TIMELINE_PAGE_SECTION,
     "timeline.grid": BEAT_BAR_GRID_SECTION,
@@ -104,7 +106,7 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
 _LAYER_PAGE_SECTIONS: dict[str, SectionDef] = {
     LAYER_PAGE_MILKDROP_PRESET: TRACK_MILKDROP_PRESET_SECTION,
     LAYER_PAGE_PRESET_LIST: TRACK_PRESET_LIST_SECTION,
-    LAYER_PAGE_COMPOSITING: TRACK_COMPOSITING_SECTION,
+    LAYER_PAGE_EFFECTS: TRACK_EFFECTS_SECTION,
 }
 
 

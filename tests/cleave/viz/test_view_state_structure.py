@@ -87,11 +87,11 @@ def test_structure_signature_unchanged_when_notification_shows() -> None:
 
 def test_reused_structure_keeps_focus() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     view_a = controls.build_view_state(paused=False, fps=30.0)
     view_b = controls.build_view_state(paused=True, fps=60.0, position_sec=42.0)
     assert view_a.focus_descriptor == view_b.focus_descriptor
-    assert view_a.focus_descriptor == RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
+    assert view_a.focus_descriptor == RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 
 
 def test_builder_patches_highlight_rolloff_curve_without_structure_rebuild() -> None:

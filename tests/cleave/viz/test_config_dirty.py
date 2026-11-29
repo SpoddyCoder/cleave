@@ -67,16 +67,16 @@ def _mutate_stem_opacity(controls: TuningControls) -> None:
     _expand_layer_1(controls)
     _expand_compositing(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1"), keydown(pygame.K_RIGHT))
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_RIGHT))
 
 
 def _mutate_stem_blend_mode(controls: TuningControls) -> None:
     _expand_layer_1(controls)
     _expand_compositing(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1"), keydown(pygame.K_RIGHT))
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_b))
 
 
 def _mutate_stem_locked(controls: TuningControls) -> None:

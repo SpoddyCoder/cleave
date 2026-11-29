@@ -18,7 +18,7 @@ from cleave.viz.controls import TuningControls
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.navigator import (
-    LAYER_PAGE_COMPOSITING,
+    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
     layer_node_id,
@@ -302,7 +302,7 @@ _MILKDROP_PRESET_PAGE_KINDS = frozenset(
         RowKind.TRACK_BEAT,
     }
 )
-_COMPOSITING_PAGE_KINDS = frozenset({RowKind.TRACK_BLEND, RowKind.TRACK_OPACITY})
+_EFFECTS_PAGE_KINDS = frozenset({RowKind.TRACK_MIXER_NOTE, RowKind.TRACK_EFFECT})
 
 
 def layer_page_id_for_row(slot: str, kind: RowKind) -> str:
@@ -311,8 +311,10 @@ def layer_page_id_for_row(slot: str, kind: RowKind) -> str:
         return layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET)
     if kind in _PRESET_LIST_PAGE_KINDS:
         return layer_page_node_id(slot, LAYER_PAGE_PRESET_LIST)
-    if kind in _COMPOSITING_PAGE_KINDS or kind is RowKind.TRACK_EFFECT:
-        return layer_page_node_id(slot, LAYER_PAGE_COMPOSITING)
+    if kind in _EFFECTS_PAGE_KINDS:
+        return layer_page_node_id(slot, LAYER_PAGE_EFFECTS)
+    if kind is RowKind.MIXER_CHANNEL:
+        return "layout.mixer"
     return layer_node_id(slot)
 
 

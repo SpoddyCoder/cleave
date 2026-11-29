@@ -93,8 +93,7 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TRACK_HARD_CUT_DURATION,
         RowKind.TRACK_HARD_CUT_SENSITIVITY,
         RowKind.TRACK_STEM,
-        RowKind.TRACK_BLEND,
-        RowKind.TRACK_OPACITY,
+        RowKind.MIXER_CHANNEL,
         RowKind.TIMELINE_CLIP_START,
         RowKind.TIMELINE_CLIP_END,
         RowKind.TIMELINE_CLIP_OPACITY,
@@ -372,11 +371,9 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_HARD_CUT_DURATION,
             RowKind.TRACK_HARD_CUT_SENSITIVITY,
             RowKind.TRACK_STEM,
-            RowKind.TRACK_BLEND,
-            RowKind.TRACK_OPACITY,
-            RowKind.TRACK_SPLIT_NOTE,
+            RowKind.TRACK_MIXER_NOTE,
             RowKind.TRACK_BEAT,
-            RowKind.TRACK_COMPOSITING_HEADER,
+            RowKind.TRACK_EFFECTS_HEADER,
             RowKind.TRACK_EFFECT,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
@@ -391,7 +388,7 @@ def test_locked_navigable_sub_row_kinds() -> None:
         {
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
             RowKind.TRACK_PRESET_LIST,
-            RowKind.TRACK_COMPOSITING_HEADER,
+            RowKind.TRACK_EFFECTS_HEADER,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
     )
@@ -415,8 +412,6 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
             RowKind.TRACK_HARD_CUT_DURATION,
             RowKind.TRACK_HARD_CUT_SENSITIVITY,
             RowKind.TRACK_STEM,
-            RowKind.TRACK_BLEND,
-            RowKind.TRACK_OPACITY,
             RowKind.TRACK_BEAT,
             RowKind.TRACK_EFFECT,
             RowKind.TRACK_PRESET_LIST_ITEM,
@@ -433,7 +428,7 @@ def test_only_page_headers_navigable_when_section_locked() -> None:
     navigable_when_locked = {
         RowKind.TRACK_MILKDROP_PRESET_HEADER,
         RowKind.TRACK_PRESET_LIST,
-        RowKind.TRACK_COMPOSITING_HEADER,
+        RowKind.TRACK_EFFECTS_HEADER,
         RowKind.LAYER_MANAGEMENT_DELETE,
     }
     for kind in TRACK_SUB_ROW_KINDS:
@@ -628,8 +623,8 @@ def test_format_row_value_track_and_render() -> None:
         post_fx=PostFxBlock(
             fade=FadeBlock(fade_in=FadeSideBlock(start=2.5))),
     )
-    slot_desc = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    assert format_row_value(state, slot_desc) == "add"
+    slot_desc = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
+    assert format_row_value(state, slot_desc).startswith("add, ")
     mode_desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1")
     assert format_row_value(state, mode_desc) == "on a timer"
     duration_desc = RowDescriptor(RowKind.TRACK_PRESET_DURATION, slot="layer_1")
@@ -771,13 +766,15 @@ def test_apply_field_horizontal_preview_quality_calls_preview_resolutions() -> N
     layer_manager.apply_preview_resolutions.assert_called_once()
 
 
-def test_apply_field_horizontal_track_blend() -> None:
+def test_apply_field_horizontal_mixer_channel_steps_opacity() -> None:
     controls = make_controls(("layer_1",))
-    desc = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    before = controls.session.layers["layer_1"].blend_mode
+    desc = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    controls.session.layers["layer_1"].opacity_pct = 50
 
     assert apply_field_horizontal(controls, desc, True, False) is True
-    assert controls.session.layers["layer_1"].blend_mode != before
+    assert controls.session.layers["layer_1"].opacity_pct == 51
+    assert apply_field_horizontal(controls, desc, False, True) is True
+    assert controls.session.layers["layer_1"].opacity_pct == 41
 
 
 def test_apply_field_horizontal_overlay_opacity() -> None:

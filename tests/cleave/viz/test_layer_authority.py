@@ -213,14 +213,18 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
         "preset_empty",
         "visible",
         "active_preset_list_index",
+        "mixer_level_pct",
+        "mixer_clip_blend",
+        "muted",
+        "mute_override",
     }
     assert {field.name for field in fields(OverlayCardBlock)} == {"runtime"}
     assert format_row_value(
-        view, RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+        view, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     ) == "41%"
     assert format_row_value(
-        view, RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    ) == "add"
+        view, RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
+    ) == "add, 41%"
     assert format_row_value(
         view,
         RowDescriptor(RowKind.OVERLAY_CARD_POSITION, card="opening_card"),

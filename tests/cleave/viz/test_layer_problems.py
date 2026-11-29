@@ -208,7 +208,7 @@ def test_a_silent_driving_stem_is_a_problem() -> None:
     session = _session(_layer())
     session.silent_stems = frozenset({"drums"})
     (problem,) = layer_problems(session, "layer_1")
-    assert problem.page is ProblemPage.COMPOSITING
+    assert problem.page is ProblemPage.EFFECTS
     assert "drums stem is silent" in problem.message
 
 
@@ -339,7 +339,7 @@ def test_issue_target_reaches_any_issue_not_only_the_first(monkeypatch) -> None:
     session.silent_stems = frozenset({"drums"})
     problem, notice = layer_issues(session, "layer_1").items()
     assert issue_target(session, "layer_1", problem) == ProblemTarget(
-        layer_page_node_id("layer_1", "compositing"),
+        layer_page_node_id("layer_1", "effects"),
         RowDescriptor(RowKind.TRACK_STEM, slot="layer_1"),
     )
     assert issue_target(session, "layer_1", notice) == ProblemTarget(
@@ -379,7 +379,7 @@ def test_view_all_problems_leads_the_layer_menu_only_with_several_issues() -> No
     ]
     first.items[1].run()
     focus = controls.shell_focus
-    assert focus.selected_id == layer_page_node_id("layer_1", "compositing")
+    assert focus.selected_id == layer_page_node_id("layer_1", "effects")
     assert focus.inspector_cursor == RowDescriptor(RowKind.TRACK_STEM, slot="layer_1")
 
 
@@ -402,7 +402,7 @@ def test_a_problem_puts_a_warning_icon_first_on_the_layer_and_its_pages() -> Non
     assert toggles[0].active is True
     assert MISSING.name in toggles[0].detail
     assert toggles[1].id == TOGGLE_ENABLED
-    page = layer_page_node_id("layer_1", "compositing")
+    page = layer_page_node_id("layer_1", "effects")
     assert page_toggles(session, page)[0].toggle.id == TOGGLE_WARN
 
     layer.playlist = PresetPlaylist(current_dir=GOOD.parent, paths=(GOOD,), index=0)

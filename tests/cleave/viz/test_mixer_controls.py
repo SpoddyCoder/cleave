@@ -1,0 +1,124 @@
+"""Layout > Mixer: mute, solo, opacity, blend, locks, and the playhead readout."""
+
+from __future__ import annotations
+
+import pygame
+
+from cleave.timeline import SlotCue, TimelineLane
+from cleave.viz.mixer_controls import mixer_channel_state
+from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_specs.mixer import mixer_playhead_text
+from cleave.viz.shell_inspector_mixer import opacity_at
+from tests.support.viz import keydown, make_controls, press_layer_row
+
+_CARD = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+
+
+def test_mute_flips_the_layer_switch_while_the_timeline_is_off() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    assert layer.enabled
+    controls.mixer.toggle_mute("layer_1")
+    assert not layer.enabled
+    assert mixer_channel_state(controls.session, "layer_1", 0.0).muted
+    controls.mixer.toggle_mute("layer_1")
+    assert layer.enabled
+
+
+def test_mute_holds_a_hidden_override_then_hands_back_to_the_timeline() -> None:
+    controls = make_controls(("layer_1",), timeline_enabled=True)
+    tl = controls.session.timeline
+    controls.mixer.toggle_mute("layer_1")
+    assert "layer_1" in tl.override_slots
+    assert tl.override_visible["layer_1"] is False
+    state = mixer_channel_state(controls.session, "layer_1", 0.0)
+    assert state.muted and state.mute_override
+    controls.mixer.toggle_mute("layer_1")
+    assert "layer_1" not in tl.override_slots
+    assert not mixer_channel_state(controls.session, "layer_1", 0.0).muted
+
+
+def test_mute_refuses_an_armed_layer() -> None:
+    controls = make_controls(("layer_1",), timeline_enabled=True)
+    controls.session.timeline.armed_slots.add("layer_1")
+    controls.mixer.toggle_mute("layer_1")
+    assert "layer_1" not in controls.session.timeline.override_slots
+
+
+def test_solo_enters_and_exits() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.mixer.toggle_solo("layer_2")
+    assert controls.session.solo_slot == "layer_2"
+    controls.mixer.toggle_solo("layer_2")
+    assert controls.session.solo_slot is None
+
+
+def test_layout_lock_and_layer_lock_both_hold_the_card() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    layer.opacity_pct = 50
+    controls.session.layout.locked = True
+    controls.mixer.step_opacity("layer_1", 5)
+    controls.mixer.step_blend("layer_1", 1)
+    controls.mixer.toggle_mute("layer_1")
+    assert layer.opacity_pct == 50 and layer.enabled
+    controls.session.layout.locked = False
+    layer.locked = True
+    before = layer.blend_mode
+    controls.mixer.step_opacity("layer_1", 5)
+    controls.mixer.step_blend("layer_1", 1)
+    assert layer.opacity_pct == 50 and layer.blend_mode == before
+    layer.locked = False
+    controls.mixer.step_opacity("layer_1", 5)
+    assert layer.opacity_pct == 55
+
+
+def test_card_keys_step_opacity_cycle_blend_and_mute() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    layer.opacity_pct = 50
+    press_layer_row(controls, _CARD, keydown(pygame.K_RIGHT))
+    assert layer.opacity_pct == 51
+    press_layer_row(controls, _CARD, keydown(pygame.K_PAGEDOWN))
+    assert layer.opacity_pct == 41
+    before = layer.blend_mode
+    press_layer_row(controls, _CARD, keydown(pygame.K_b))
+    assert layer.blend_mode != before
+    press_layer_row(controls, _CARD, keydown(pygame.K_b, mod=pygame.KMOD_SHIFT))
+    assert layer.blend_mode == before
+    press_layer_row(controls, _CARD, keydown(pygame.K_m))
+    assert not layer.enabled
+    press_layer_row(controls, _CARD, keydown(pygame.K_s))
+    assert controls.session.solo_slot == "layer_1"
+
+
+def test_playhead_level_and_clip_blend_follow_the_timeline() -> None:
+    controls = make_controls(("layer_1",), timeline_enabled=True)
+    session = controls.session
+    session.layers["layer_1"].opacity_pct = 60
+    session.layers["layer_1"].blend_mode = "add"
+    session.timeline.glide = 0.0
+    session.timeline.lanes["layer_1"] = TimelineLane(
+        baseline=None,
+        cues=[SlotCue(0.0, 0.5, blend="multiply")],
+    )
+    state = mixer_channel_state(session, "layer_1", 5.0)
+    assert state.level_pct == 30
+    assert state.clip_blend == "multiply"
+    view = controls.build_view_state(paused=True, position_sec=5.0)
+    text = mixer_playhead_text(view.tracks["layer_1"])
+    assert "30% at the playhead" in text
+    assert "multiply" in text
+
+
+def test_no_playhead_readout_while_the_timeline_is_off() -> None:
+    controls = make_controls(("layer_1",))
+    state = mixer_channel_state(controls.session, "layer_1", 5.0)
+    assert state.level_pct is None and state.clip_blend is None
+
+
+def test_opacity_at_maps_the_rail_and_clamps() -> None:
+    assert opacity_at(100.0, 200.0, 100.0) == 0
+    assert opacity_at(100.0, 200.0, 200.0) == 50
+    assert opacity_at(100.0, 200.0, 400.0) == 100
+    assert opacity_at(100.0, 200.0, 50.0) == 0

@@ -50,7 +50,7 @@ TOGGLE_LAYOUT_MODE = "layout_mode"
 
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
-LAYER_PAGE_COMPOSITING = "compositing"
+LAYER_PAGE_EFFECTS = "effects"
 
 # Layer pages nested under another layer page, keyed by child page.
 _LAYER_SUBPAGE_PARENTS: dict[str, str] = {
@@ -60,7 +60,7 @@ _LAYER_SUBPAGE_PARENTS: dict[str, str] = {
 _LAYER_PAGES: tuple[tuple[str, str], ...] = (
     (LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset"),
     (LAYER_PAGE_PRESET_LIST, "Preset List"),
-    (LAYER_PAGE_COMPOSITING, "Compositing + Effects"),
+    (LAYER_PAGE_EFFECTS, "Effects"),
 )
 
 
@@ -127,9 +127,13 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     "post_fx": (
         ("post_fx.fade", "Fade"),
     ),
-    # One page per mode: Washout Guards against layers piling up, or the
-    # split's Regions. _static_children lists only the current mode's.
-    "layout": (("layout.washout_guards", "Washout Guards"), ("layout.regions", "Regions")),
+    # Stack lists the Mixer and Washout Guards against layers piling up; split
+    # lists its Regions. _static_children lists only the current mode's.
+    "layout": (
+        ("layout.mixer", "Mixer"),
+        ("layout.washout_guards", "Washout Guards"),
+        ("layout.regions", "Regions"),
+    ),
     "timeline": (
         ("timeline.grid", "Beat / Bar Grid"),
         ("timeline.cue_fades", "Clip Fades"),
@@ -505,7 +509,7 @@ def _static_children(session: TuningSession, parent_id: str) -> tuple[NavNode, .
 
 
 def _static_child_visible(session: TuningSession, node_id: str) -> bool:
-    if node_id == "layout.washout_guards":
+    if node_id in ("layout.mixer", "layout.washout_guards"):
         return not session.layout.split
     if node_id == "layout.regions":
         return session.layout.split
@@ -617,7 +621,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
 _PROBLEM_PAGES = {
     ProblemPage.MILKDROP_PRESET: LAYER_PAGE_MILKDROP_PRESET,
     ProblemPage.PRESET_LIST: LAYER_PAGE_PRESET_LIST,
-    ProblemPage.COMPOSITING: LAYER_PAGE_COMPOSITING,
+    ProblemPage.EFFECTS: LAYER_PAGE_EFFECTS,
 }
 
 
@@ -665,7 +669,7 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
     return tuple(
         NavNode(
             id=layer_page_node_id(slot, page),
-            label=_layer_page_label(session, page, label),
+            label=label,
             depth=3 if page in _LAYER_SUBPAGE_PARENTS else 2,
             badge=None,
             parent_id=parent_id_of(layer_page_node_id(slot, page)),
@@ -674,13 +678,6 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
         for page, label in _LAYER_PAGES
         if _layer_page_visible(session, slot, page)
     )
-
-
-def _layer_page_label(session: TuningSession, page: str, label: str) -> str:
-    """Under the split layout the compositing rows give way to the region."""
-    if page == LAYER_PAGE_COMPOSITING and session.layout.split:
-        return "Effects"
-    return label
 
 
 def _layer_badge(session: TuningSession, slot: str) -> str | None:

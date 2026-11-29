@@ -407,6 +407,27 @@ class LayerMutations:
         if bindings is not None:
             bindings.on_layer_enabled_change(slot, layer.enabled)
 
+    def set_timeline_mute(self, slot: str, muted: bool) -> None:
+        """Hide *slot* over the timeline, or hand it back to the timeline.
+
+        Muting holds a hidden visibility override, as the strip row's eye
+        does; unmuting releases the row's override. Refused during a take
+        and on an armed row.
+        """
+        tl = self.session.timeline
+        if tl.recording or slot in tl.armed_slots:
+            self._notify("Armed layers follow the take")
+            return
+        if muted:
+            tl.override_slots.add(slot)
+            tl.override_visible[slot] = False
+        else:
+            tl.override_slots.discard(slot)
+            tl.override_visible.pop(slot, None)
+        bindings = self._bindings()
+        if bindings is not None:
+            bindings.on_layer_enabled_change(slot, not muted)
+
     def set_opacity(self, slot: str, pct: int) -> None:
         layer = self.session.layers[slot]
         layer.opacity_pct = max(0, min(100, pct))

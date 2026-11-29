@@ -240,6 +240,18 @@ def timeline_level_multiplier(
     return lane_level_envelope(t_sec, breakpoints)
 
 
+def timeline_drives_level(session: TuningSession, slot: str) -> bool:
+    """True when the timeline's clip levels set *slot*'s opacity and blend now."""
+    from cleave.viz.visual_limiter import LimiterFrameState
+
+    return timeline_levels_apply(LimiterFrameState.from_session(session), slot)
+
+
+def timeline_blend_at(session: TuningSession, slot: str, t_sec: float) -> str | None:
+    """The clip blend mode *slot* holds at *t_sec*; None keeps the layer's own."""
+    return lane_blend_at(_lane_for_slot(session, slot), t_sec)
+
+
 def apply_layer_visibility(
     session: TuningSession,
     layers_by_slot: dict[str, StemLayer],

@@ -103,7 +103,7 @@ class ProblemPage(Enum):
 
     MILKDROP_PRESET = auto()
     PRESET_LIST = auto()
-    COMPOSITING = auto()
+    EFFECTS = auto()
 
 
 @dataclass(frozen=True)
@@ -214,7 +214,7 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
             LayerProblem(
                 f"The {stem_control_label(layer.stem)} stem is silent, "
                 "so this layer has no audio to react to",
-                ProblemPage.COMPOSITING,
+                ProblemPage.EFFECTS,
                 RowKind.TRACK_STEM,
             )
         )

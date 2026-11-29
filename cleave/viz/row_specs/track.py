@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES
 from cleave.config_schema.layers import (
     MAX_LAYER_COUNT,
     PRESET_SWITCHING_TRIGGER_HELP_ENTRIES,
@@ -39,7 +38,6 @@ from cleave.viz.row_spec import FitStrategy, RowNavButton, RowPresentStyle, RowS
 from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 
-from cleave.blend_modes import BLEND_MODES
 from cleave.config_schema.layers import PRESET_SWITCHING_TRIGGERS
 from cleave.viz.row_specs.common import bool_choice, options_choice
 from cleave.viz.session import active_stem_sources
@@ -52,12 +50,6 @@ def _track_block(state: TuningViewState, desc: RowDescriptor) -> TrackBlock:
 
 def _format_track_stem(state: TuningViewState, desc: RowDescriptor) -> str:
     return stem_control_label(_track_block(state, desc).runtime.stem)
-
-def _format_track_blend(state: TuningViewState, desc: RowDescriptor) -> str:
-    return _track_block(state, desc).runtime.blend_mode
-
-def _format_track_opacity(state: TuningViewState, desc: RowDescriptor) -> str:
-    return f"{_track_block(state, desc).runtime.opacity_pct}%"
 
 def _format_track_beat(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{_track_block(state, desc).runtime.beat_sensitivity:.2f}"
@@ -97,22 +89,29 @@ def _apply_preset_switching_summary_action(
         )
         focus.inspector_command_id = None
 
-def _format_track_split_note(_state: TuningViewState, _desc: RowDescriptor) -> str:
-    return "split"
+def _format_track_mixer_note(state: TuningViewState, desc: RowDescriptor) -> str:
+    if state.layout.split:
+        return "full strength (split)"
+    runtime = _track_block(state, desc).runtime
+    return f"{runtime.blend_mode}, {runtime.opacity_pct}%"
 
 
-def _apply_split_note_action(controls: TuningControls, _desc: RowDescriptor) -> None:
-    """Open the Layout page, where the split is set."""
-    controls.navigator.select("layout")
+def _apply_mixer_note_action(controls: TuningControls, desc: RowDescriptor) -> None:
+    """Open Layout > Mixer on this layer's card, or Layout under split."""
+    if controls.session.layout.split:
+        controls.navigator.select("layout")
+        controls.navigator.activate()
+        focus = controls.shell_focus
+        if focus.selected_id == "layout":
+            focus.inspector_cursor = RowDescriptor(RowKind.LAYOUT_MODE)
+            focus.inspector_command_id = None
+        return
+    controls.navigator.select("layout.mixer")
     controls.navigator.activate()
     focus = controls.shell_focus
-    if focus.selected_id == "layout":
-        focus.inspector_cursor = RowDescriptor(RowKind.LAYOUT_MODE)
+    if focus.selected_id == "layout.mixer":
+        focus.inspector_cursor = RowDescriptor(RowKind.MIXER_CHANNEL, slot=desc.slot)
         focus.inspector_command_id = None
-
-
-def _format_compositing_heading(state: TuningViewState, _desc: RowDescriptor) -> str:
-    return "effects" if state.layout.split else "compositing + effects"
 
 
 def _format_track_preset_duration(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -156,24 +155,6 @@ def _apply_track_stem(
     if desc.slot is None:
         return
     controls.layer_mutations.step_stem(desc.slot, delta=1 if forward else -1)
-
-def _apply_track_blend(
-    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool,
-) -> None:
-    if desc.slot is None:
-        return
-    controls.layer_mutations.step_blend(desc.slot, delta=1 if forward else -1)
-
-def _apply_track_opacity(
-    controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool,
-) -> None:
-    if desc.slot is None:
-        return
-    step = 10 if large else 1
-    delta = step if forward else -step
-    controls.layer_mutations.set_opacity(
-        desc.slot, controls.session.layers[desc.slot].opacity_pct + delta
-    )
 
 def _apply_track_beat(
     controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool,
@@ -661,10 +642,6 @@ def _jump_track_stem(controls: TuningControls, desc: RowDescriptor, delta: int) 
     if desc.slot is not None:
         controls.layer_mutations.step_stem(desc.slot, delta=delta)
 
-def _jump_track_blend(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
-    if desc.slot is not None:
-        controls.layer_mutations.step_blend(desc.slot, delta=delta)
-
 def _layer_entry(
     field: str,
     setter: str,
@@ -749,9 +726,6 @@ _HARD_CUT_SENSITIVITY_ENTRY = _layer_entry(
     minimum=HARD_CUT_SENSITIVITY_MIN,
     maximum=HARD_CUT_SENSITIVITY_MAX,
     decimals=2,
-)
-_OPACITY_ENTRY = _layer_entry(
-    "opacity_pct", "set_opacity", minimum=0, maximum=100, unit="%"
 )
 _BEAT_ENTRY = _layer_entry(
     "beat_sensitivity",
@@ -1110,46 +1084,17 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="track",
     ),
-    RowKind.TRACK_BLEND: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="blend mode",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_track_blend,
-        apply_horizontal=_apply_track_blend,
-        choice=options_choice(BLEND_MODES, lambda s, d: _track_block(s, d).runtime.blend_mode, jump=_jump_track_blend),
-        help_title="Blend Mode",
-        help_description=(
-            "How this layer combines with everything beneath it.",
-        ),
-        help_mode_entries=BLEND_MODE_HELP_ENTRIES,
-        repeatable=True,
-        parent_group="track",
-    ),
-    RowKind.TRACK_OPACITY: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="opacity",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_track_opacity,
-        apply_horizontal=_apply_track_opacity,
-        numeric=_OPACITY_ENTRY,
-        help_title="Opacity",
-        help_description=(
-            "The layer's overall opacity.",
-        ),
-        repeatable=True,
-        parent_group="track",
-    ),
-    RowKind.TRACK_SPLIT_NOTE: RowSpec(
+    RowKind.TRACK_MIXER_NOTE: RowSpec(
         affordance=RowAffordance.DISPLAY,
-        panel_label="layout",
+        panel_label="mixer",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_track_split_note,
-        apply_action=_apply_split_note_action,
+        format_value=_format_track_mixer_note,
+        apply_action=_apply_mixer_note_action,
         activate_on_double_click=True,
-        help_title="Layout",
-        help_entries=(("Enter", "open the Layout page"),),
+        help_title="Mixer",
+        help_entries=(("Enter", "open Layout > Mixer"),),
         help_description=(
-            "The Layout is split, so this layer fills its own region of the frame and its blend mode and opacity do not apply. Set the Layout back to stack to use them.",
+            "The layer's blend mode and opacity, set on Layout > Mixer with every other layer's. Under the split layout each layer fills its own region at full strength, so they do not apply.",
         ),
         parent_group="track",
     ),
@@ -1167,16 +1112,14 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="track",
     ),
-    RowKind.TRACK_COMPOSITING_HEADER: RowSpec(
+    RowKind.TRACK_EFFECTS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="compositing + effects",
+        panel_label="effects",
         present_style=RowPresentStyle.HEADING,
-        format_label=_format_compositing_heading,
         fit_strategy=FitStrategy.NONE,
-        help_title="Compositing + Effects",
+        help_title="Effects",
         help_description=(
-            "Blend mode and opacity: how this layer combines with the layers beneath it. They apply while the Layout is stack; under split each layer fills its own region instead.",
-            "Below them, the Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem.",
+            "The Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem. The layer's blend mode and opacity are on Layout > Mixer.",
         ),
         parent_group="track",
     ),

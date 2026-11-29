@@ -545,6 +545,25 @@ LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
     ),
 )
 
+def _append_mixer_channel_rows(
+    row_list: list[RowDescriptor],
+    state: TuningViewState,
+    _slot: str | None,
+) -> None:
+    for slot in state.layer_z_order:
+        row_list.append(RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot))
+
+
+# The Mixer page, listed in the navigator only while the layout is stack: one
+# card per layer, in the order the navigator lists them, with its blend mode,
+# opacity, solo, and mute.
+LAYOUT_MIXER_SECTION = SectionDef(
+    header_kind=RowKind.MIXER_HEADER,
+    context="global",
+    children=(),
+    append_dynamic_children=_append_mixer_channel_rows,
+)
+
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -558,6 +577,7 @@ LAYOUT_SECTION = SectionDef(
     header_kind=RowKind.LAYOUT_HEADER,
     context="global",
     children=(
+        SectionNode(subsection=LAYOUT_MIXER_SECTION),
         SectionNode(subsection=LAYOUT_WASHOUT_GUARDS_SECTION),
         SectionNode(subsection=LAYOUT_REGIONS_SECTION),
     ),
@@ -689,37 +709,13 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     title_command_when=_preset_switching_active,
 )
 
-def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return not state.layout.split
-
-
-def _layout_split(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return state.layout.split
-
-
-# Blend mode and opacity apply only while layers stack; under split a note
-# stands in for them and opens the Layout page.
-TRACK_LAYOUT_STACK = ConditionalRowsDef(
-    name="track_layout_stack",
-    predicate=_layout_stack,
-    children=(
-        SectionNode(leaf_kind=RowKind.TRACK_BLEND),
-        SectionNode(leaf_kind=RowKind.TRACK_OPACITY),
-    ),
-)
-
-TRACK_LAYOUT_SPLIT = ConditionalRowsDef(
-    name="track_layout_split",
-    predicate=_layout_split,
-    children=(SectionNode(leaf_kind=RowKind.TRACK_SPLIT_NOTE),),
-)
-
-TRACK_COMPOSITING_SECTION = SectionDef(
-    header_kind=RowKind.TRACK_COMPOSITING_HEADER,
+# Blend mode and opacity live on Layout > Mixer; the note row says what they
+# are for this layer and opens that page.
+TRACK_EFFECTS_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_EFFECTS_HEADER,
     context="per_slot",
     children=(
-        SectionNode(conditional=TRACK_LAYOUT_STACK),
-        SectionNode(conditional=TRACK_LAYOUT_SPLIT),
+        SectionNode(leaf_kind=RowKind.TRACK_MIXER_NOTE),
         SectionNode(divider=True),
     ),
     append_dynamic_children=_append_track_effect_rows,
@@ -755,6 +751,10 @@ TIMELINE_CLIP_PRESET_ROWS = ConditionalRowsDef(
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_STARTS),
     ),
 )
+
+def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    return not state.layout.split
+
 
 # Clip opacity and blend mode apply only while layers stack.
 TIMELINE_CLIP_STACK_ROWS = ConditionalRowsDef(

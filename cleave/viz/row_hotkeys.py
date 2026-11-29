@@ -13,7 +13,7 @@ from cleave.viz.key_repeat import (
     mod_ctrl,
 )
 from cleave.viz.navigator import (
-    LAYER_PAGE_COMPOSITING,
+    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
     TOGGLE_ENABLED,
@@ -56,6 +56,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "layout": RowKind.LAYOUT_HEADER,
     "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
+    "layout.mixer": RowKind.MIXER_HEADER,
     "layout.washout_guards": RowKind.WASHOUT_GUARDS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
@@ -86,6 +87,7 @@ _POST_FX_CHILD_HEADER_KINDS = frozenset(
 _LAYOUT_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.LAYOUT_REGIONS_HEADER,
+        RowKind.MIXER_HEADER,
         RowKind.WASHOUT_GUARDS_HEADER,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
         RowKind.STACK_CHROMA_BOOST_HEADER,
@@ -96,7 +98,7 @@ _LAYOUT_CHILD_HEADER_KINDS = frozenset(
 _LAYER_PAGE_HEADER_KINDS: dict[str, RowKind] = {
     LAYER_PAGE_MILKDROP_PRESET: RowKind.TRACK_MILKDROP_PRESET_HEADER,
     LAYER_PAGE_PRESET_LIST: RowKind.TRACK_PRESET_LIST,
-    LAYER_PAGE_COMPOSITING: RowKind.TRACK_COMPOSITING_HEADER,
+    LAYER_PAGE_EFFECTS: RowKind.TRACK_EFFECTS_HEADER,
 }
 
 
@@ -235,6 +237,15 @@ def _hotkey_for_descriptor(
                 controls.layer_lifecycle.prompt_delete(slot)
             return True
         return False
+
+    if kind == RowKind.MIXER_CHANNEL and desc.slot is not None:
+        if event.key == pygame.K_m and not mod_ctrl(event.mod):
+            controls.mixer.toggle_mute(desc.slot)
+            return True
+        if event.key == pygame.K_b and not mod_ctrl(event.mod):
+            delta = -1 if event.mod & pygame.KMOD_SHIFT else 1
+            controls.mixer.step_blend(desc.slot, delta)
+            return True
 
     if event.key == pygame.K_m:
         if kind == RowKind.TRACK_HEADER:

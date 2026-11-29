@@ -124,7 +124,7 @@ def test_layer_page_opens_with_its_switches() -> None:
         RowDescriptor(RowKind.TRACK_SOLO, slot=slot),
         RowDescriptor(RowKind.TRACK_LOCKED, slot=slot),
     )
-    for page in ("milkdrop_preset", "compositing"):
+    for page in ("milkdrop_preset", "effects"):
         kinds = {
             row.descriptor.kind
             for row in build_inspector_rows(state, layer_page_node_id(slot, page))
@@ -536,7 +536,7 @@ def test_dynamic_effect_and_preset_rows_keep_slot_identity() -> None:
     effects = [
         row.descriptor
         for row in build_inspector_rows(
-            state, layer_page_node_id("layer_1", "compositing")
+            state, layer_page_node_id("layer_1", "effects")
         )
         if row.descriptor is not None
         and row.descriptor.kind is RowKind.TRACK_EFFECT
@@ -579,9 +579,9 @@ def test_section_lock_inspector_field_colors() -> None:
     state = _layer_view(("layer_1", "layer_2"))
     state.tracks["layer_1"].runtime.locked = True
     state.focus_cursor = MainFocus(
-        RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     )
-    opacity = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+    opacity = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     delete = RowDescriptor(RowKind.LAYER_MANAGEMENT_DELETE, slot="layer_1")
     assert inspector_field_colors(state, opacity) == (palette().locked, palette().locked)
     label, value = inspector_field_colors(state, delete)

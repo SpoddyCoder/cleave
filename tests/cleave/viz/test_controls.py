@@ -67,7 +67,7 @@ from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.navigator import (
-    LAYER_PAGE_COMPOSITING,
+    LAYER_PAGE_EFFECTS,
     LAYER_PAGE_MILKDROP_PRESET,
     layer_node_id,
     layer_page_node_id,
@@ -269,7 +269,7 @@ def _inspector_kinds(controls: TuningControls, slot: str) -> list[RowKind]:
         for node_id in (
             layer_node_id(slot),
             layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET),
-            layer_page_node_id(slot, LAYER_PAGE_COMPOSITING),
+            layer_page_node_id(slot, LAYER_PAGE_EFFECTS),
         )
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None
@@ -466,13 +466,13 @@ def test_beat_sensitivity_clamps() -> None:
 def test_opacity_ctrl_step_is_ten_percent() -> None:
     controls = make_controls(("layer_1",))
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     controls.session.layers["layer_1"].opacity_pct = 50
 
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1"), keydown(pygame.K_PAGEUP),)
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_PAGEUP),)
     assert controls.session.layers["layer_1"].opacity_pct == 60
 
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1"), keydown(pygame.K_PAGEDOWN),)
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_PAGEDOWN),)
     assert controls.session.layers["layer_1"].opacity_pct == 50
 
 
@@ -573,12 +573,12 @@ def test_blend_and_opacity_change_sets_dirty_save_clears() -> None:
     assert not controls.config_dirty
 
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1"), keydown(pygame.K_RIGHT))
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_b))
     assert controls.config_dirty
 
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1"), keydown(pygame.K_RIGHT))
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
+    press_layer_row(controls, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"), keydown(pygame.K_RIGHT))
     assert controls.config_dirty
 
     save_now(controls)
@@ -3912,7 +3912,7 @@ def test_locked_blocks_enable_disable() -> None:
 def test_ctrl_arrow_on_value_row_does_not_change_value() -> None:
     controls = make_controls(("layer_1",))
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+    controls.focus_descriptor = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     before = controls.session.layers["layer_1"].opacity_pct
     _press_focused(controls, keydown(pygame.K_RIGHT, mod=pygame.KMOD_CTRL))
     _press_focused(controls, keydown(pygame.K_LEFT, mod=pygame.KMOD_SHIFT))
@@ -4071,10 +4071,10 @@ def test_effect_pulse_row_label() -> None:
     assert _row_text(view, pulse_row) == "pulse (onset): 35%"
 
 
-def test_compositing_page_follows_the_layout_mode() -> None:
+def test_effects_page_links_to_the_mixer() -> None:
     controls = make_controls(("layer_1",))
-    page = layer_page_node_id("layer_1", LAYER_PAGE_COMPOSITING)
-    heading = RowDescriptor(RowKind.TRACK_COMPOSITING_HEADER, slot="layer_1")
+    page = layer_page_node_id("layer_1", LAYER_PAGE_EFFECTS)
+    heading = RowDescriptor(RowKind.TRACK_EFFECTS_HEADER, slot="layer_1")
 
     def kinds() -> list[RowKind]:
         view = controls.build_view_state(paused=False)
@@ -4084,27 +4084,35 @@ def test_compositing_page_follows_the_layout_mode() -> None:
             if row.descriptor is not None
         ]
 
+    note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
     view = controls.build_view_state(paused=False)
-    assert row_label(view, heading) == "compositing + effects"
-    assert RowKind.TRACK_BLEND in kinds()
-    assert RowKind.TRACK_OPACITY in kinds()
-    assert RowKind.TRACK_SPLIT_NOTE not in kinds()
-    for kind in (RowKind.TRACK_BLEND, RowKind.TRACK_OPACITY):
-        assert _row_value_color(view, _row(view, "layer_1", kind)) != palette().disabled
+    assert row_label(view, heading) == "effects"
+    assert RowKind.TRACK_MIXER_NOTE in kinds()
+    assert RowKind.MIXER_CHANNEL not in kinds()
+    layer = controls.session.layers["layer_1"]
+    assert format_row_value(view, note) == f"{layer.blend_mode}, {layer.opacity_pct}%"
 
     controls.session.layout.mode = "split"
     view = controls.build_view_state(paused=False)
-    assert row_label(view, heading) == "effects"
-    assert RowKind.TRACK_BLEND not in kinds()
-    assert RowKind.TRACK_OPACITY not in kinds()
-    assert RowKind.TRACK_SPLIT_NOTE in kinds()
+    assert RowKind.TRACK_MIXER_NOTE in kinds()
+    assert format_row_value(view, note) == "full strength (split)"
+
+
+def test_mixer_note_opens_the_mixer_on_its_card() -> None:
+    controls = make_controls(("layer_1",))
+    note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
+    row_spec(RowKind.TRACK_MIXER_NOTE).apply_action(controls, note)
+    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(
+        RowKind.MIXER_CHANNEL, slot="layer_1"
+    )
 
 
 def test_split_note_opens_the_layout_page() -> None:
     controls = make_controls(("layer_1",))
     controls.session.layout.mode = "split"
-    note = RowDescriptor(RowKind.TRACK_SPLIT_NOTE, slot="layer_1")
-    row_spec(RowKind.TRACK_SPLIT_NOTE).apply_action(controls, note)
+    note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
+    row_spec(RowKind.TRACK_MIXER_NOTE).apply_action(controls, note)
     assert controls.shell_focus.selected_id == "layout"
     assert controls.shell_focus.inspector_cursor == RowDescriptor(RowKind.LAYOUT_MODE)
 

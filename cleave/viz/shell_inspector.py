@@ -74,6 +74,7 @@ from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector_values import ValueControls, stepper_value_box
+from cleave.viz.shell_inspector_mixer import MixerCards
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
     inspector_title_height,
@@ -507,6 +508,7 @@ class InspectorPanel:
         self._row_drag = row_drag
         self._inline = inline_field
         self.values = ValueControls(context)
+        self._mixer = MixerCards(context, self.values)
         self._follow = ScrollFollow()
         # Swipes the toast's accent bar under the inspector title when the
         # selection changes.
@@ -687,7 +689,8 @@ class InspectorPanel:
                 value_color=value_color,
                 selected=selected,
                 band_left=band_left,
-                two_line=row_is_two_line(desc.kind),
+                two_line=row_is_two_line(desc.kind)
+                or spec.present_style is RowPresentStyle.MIXER_CHANNEL,
                 stepped=inspector_row_stepped(state, desc),
             )
             item = self._draw_row_selectable(look)
@@ -721,7 +724,9 @@ class InspectorPanel:
                 clicked, _selected = imgui.selectable(
                     f"{look.lead}{look.label}{inspector_selectable_id(desc)}",
                     look.selected,
-                    imgui.SelectableFlags_.allow_overlap if look.lead else 0,
+                    imgui.SelectableFlags_.allow_overlap
+                    if look.lead or look.spec.present_style is RowPresentStyle.MIXER_CHANNEL
+                    else 0,
                     imgui.ImVec2(0.0, row_height),
                 )
                 mark_band(look.band_left)
@@ -760,6 +765,22 @@ class InspectorPanel:
         click on the colour swatch), so the row's own click does not run.
         """
         row, desc, spec = look.row, look.desc, look.spec
+        if spec.present_style is RowPresentStyle.MIXER_CHANNEL:
+            inline = self._ctx.controls.inline_edit
+            if inline.text_target == desc:
+                self.draw_inline_field(inline.text_view())
+                return True
+            self._mixer.draw(
+                state,
+                row,
+                desc,
+                activated=item.activated,
+                active=item.active,
+                hovered=item.hovered,
+                stepped=look.stepped,
+                tone=choice_tone(look.value_color),
+            )
+            return False
         two_line = look.two_line
         list_item = spec.present_style is RowPresentStyle.LIST_ITEM
         value = format_row_value(state, desc) if spec.format_value else ""

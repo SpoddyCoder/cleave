@@ -42,7 +42,8 @@ Accent colors for modes and icons (not label/value roles):
   preset_icon, preset_file_icon,
   timeline_track_colors, timeline_off_segment, timeline_clip_text, bar_grid, song_bound,
   playhead, playhead_flash,
-  song_marker, song_marker_selected, song_section_colors, calibration_flash
+  song_marker, song_marker_selected, song_section_colors, calibration_flash,
+  fader_track
 
 Buttons (fills, not text roles). Each tone has a rest fill, a lit hover fill
 and border, and a pressed fill; button_paint.button_look() turns them into a
@@ -444,6 +445,8 @@ class Palette:
     # read as a layer row's level bar.
     timeline_scroll_rail: RGB
     timeline_scroll_thumb: RGB
+    # Layout > Mixer opacity fader: the empty rail under the layer's colour.
+    fader_track: RGB
 
     # ImGui scrollbars
     scrollbar_track: RGB
@@ -581,6 +584,7 @@ def _ultraviolet() -> Palette:
         calibration_flash=(255, 255, 255),
         timeline_scroll_rail=song_bound,
         timeline_scroll_thumb=muted,
+        fader_track=song_bound,
         scrollbar_track=(26, 29, 38),
         scrollbar_thumb=(88, 98, 126),
         scrollbar_thumb_hover=button_hover_border,
@@ -709,6 +713,7 @@ def _chocolate() -> Palette:
         calibration_flash=(255, 255, 255),
         timeline_scroll_rail=(74, 52, 38),
         timeline_scroll_thumb=(171, 146, 124),
+        fader_track=(74, 52, 38),
         scrollbar_track=(30, 20, 14),
         scrollbar_thumb=(108, 80, 64),
         scrollbar_thumb_hover=(230, 172, 108),
@@ -835,6 +840,7 @@ def _mint() -> Palette:
         calibration_flash=(255, 255, 255),
         timeline_scroll_rail=(36, 68, 60),
         timeline_scroll_thumb=(134, 168, 158),
+        fader_track=(36, 68, 60),
         scrollbar_track=(14, 26, 23),
         scrollbar_thumb=(62, 100, 89),
         scrollbar_thumb_hover=(142, 240, 204),
@@ -972,6 +978,7 @@ def _daylight() -> Palette:
         calibration_flash=(255, 255, 255),
         timeline_scroll_rail=song_bound,
         timeline_scroll_thumb=muted,
+        fader_track=song_bound,
         scrollbar_track=(232, 234, 240),
         scrollbar_thumb=(180, 186, 204),
         scrollbar_thumb_hover=(140, 110, 230),

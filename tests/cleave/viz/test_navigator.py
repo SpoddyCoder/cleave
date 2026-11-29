@@ -103,10 +103,10 @@ def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
 
     assert rails[layer_node_id(first)] == (True,)
     assert rails[layer_page_node_id(first, "milkdrop_preset")] == (True, True)
-    assert rails[layer_page_node_id(first, "compositing")] == (True, False)
+    assert rails[layer_page_node_id(first, "effects")] == (True, False)
     assert rails[layer_node_id(second)] == (False,)
     assert rails[layer_page_node_id(second, "milkdrop_preset")] == (False, True)
-    assert rails[layer_page_node_id(second, "compositing")] == (False, False)
+    assert rails[layer_page_node_id(second, "effects")] == (False, False)
 
 
 def test_top_level_order_and_labels() -> None:
@@ -174,17 +174,16 @@ def test_layout_lists_the_page_for_its_mode() -> None:
     session = _two_layers()
     session.layout.mode = "stack"
     nodes = build_navigator(session, _all_open(session))
-    ids = {node.id for node in nodes}
-    assert "layout.washout_guards" in ids
+    ids = [node.id for node in nodes]
+    assert ids.index("layout.mixer") < ids.index("layout.washout_guards")
     assert "layout.regions" not in ids
     session.layout.mode = "split"
-    ids = {node.id for node in build_navigator(session, _all_open(session))}
+    ids = [node.id for node in build_navigator(session, _all_open(session))]
     assert "layout.regions" in ids
+    assert "layout.mixer" not in ids
     assert "layout.washout_guards" not in ids
-    session.layout.mode = "stack"
-    labels = [node.label for node in nodes]
-    assert "Compositing + Effects" in labels
-    assert "Effects" not in labels
+    labels = [node.label for node in build_navigator(session, _all_open(session))]
+    assert "Effects" in labels
 
 
 def test_default_tree_opens_only_layers() -> None:
@@ -239,12 +238,12 @@ def test_controls_start_with_the_initial_tree() -> None:
 
 
 def test_node_id_helpers() -> None:
-    page = layer_page_node_id("layer_1", "compositing")
-    assert page == "layer:layer_1:compositing"
+    page = layer_page_node_id("layer_1", "effects")
+    assert page == "layer:layer_1:effects"
     assert layer_slot_of(page) == "layer_1"
     assert layer_slot_of(layer_node_id("layer_1")) == "layer_1"
     assert layer_slot_of("settings") is None
-    assert layer_page_of(page) == "compositing"
+    assert layer_page_of(page) == "effects"
     assert layer_page_of(layer_node_id("layer_1")) is None
     assert parent_id_of(page) == layer_node_id("layer_1")
     assert parent_id_of(layer_node_id("layer_1")) == "layers"
@@ -325,7 +324,7 @@ def test_open_layer_shows_its_pages_only() -> None:
 
     assert tuple(node.id for node in pages) == (
         layer_page_node_id("layer_1", "milkdrop_preset"),
-        layer_page_node_id("layer_1", "compositing"),
+        layer_page_node_id("layer_1", "effects"),
     )
     assert all(node.parent_id == open_id for node in pages)
     assert all(node.slot == "layer_1" for node in pages)
@@ -502,7 +501,7 @@ def test_select_opens_ancestors_and_closes_nothing() -> None:
     nav.select("post_fx.fade")
     assert focus.nav_expanded == {"timeline", "post_fx"}
 
-    page = layer_page_node_id("layer_2", "compositing")
+    page = layer_page_node_id("layer_2", "effects")
     nav.select(page)
     assert focus.selected_id == page
     assert focus.nav_expanded == {
@@ -608,7 +607,7 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
         layer_z_order=["layer_1"],
         layers={"layer_1": _layer("drums", enabled=False, locked=True)},
     )
-    compositing = layer_page_node_id("layer_1", "compositing")
+    effects = layer_page_node_id("layer_1", "effects")
     layer_node = next(
         node
         for node in build_navigator(session)
@@ -616,21 +615,21 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     )
     layer_name = " ".join(layer_node.label.split())
     # The timeline owns layer visibility, so the layer's switch does not count.
-    assert page_status(session, compositing) == PageStatus(locked_by=layer_name)
+    assert page_status(session, effects) == PageStatus(locked_by=layer_name)
     # A navigator built with the page showing answers without a rebuild; one
     # that does not hold the page is ignored.
     opened = build_navigator(session, {"layers", layer_node_id("layer_1")})
-    assert page_status(session, compositing, opened) == PageStatus(
+    assert page_status(session, effects, opened) == PageStatus(
         locked_by=layer_name
     )
-    assert page_status(session, compositing, build_navigator(session)) == PageStatus(
+    assert page_status(session, effects, build_navigator(session)) == PageStatus(
         locked_by=layer_name
     )
     session.timeline.enabled = False
     assert page_status(session, layer_node_id("layer_1")) == PageStatus(
         off_by=layer_name, locked_by=layer_name
     )
-    assert page_status(session, compositing).off_by == layer_name
+    assert page_status(session, effects).off_by == layer_name
     assert page_status(session, timeline_row_node_id("layer_1")) == PageStatus(
         off_by="Timeline"
     )
@@ -672,15 +671,15 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_LOCK, "overlay"),
     ]
     assert owners("overlay") == [(TOGGLE_PREVIEW, "overlay"), (TOGGLE_LOCK, "overlay")]
-    compositing = layer_page_node_id("layer_1", "compositing")
+    effects = layer_page_node_id("layer_1", "effects")
     layer = layer_node_id("layer_1")
-    assert owners(compositing) == [
+    assert owners(effects) == [
         (TOGGLE_ENABLED, layer),
         (TOGGLE_SOLO, layer),
         (TOGGLE_LOCK, layer),
     ]
-    assert owners(layer) == owners(compositing)
-    lock = page_toggles(session, compositing)[2]
+    assert owners(layer) == owners(effects)
+    lock = page_toggles(session, effects)[2]
     assert lock.toggle.active and lock.owner_label.startswith("1")
     assert owners(timeline_row_node_id("layer_1")) == [
         (TOGGLE_ENABLED, "timeline"),
@@ -733,8 +732,8 @@ def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:
     assert TOGGLE_HOLD not in toggle_ids()
     layer.switching_paused = True
     assert toggle_ids() == (TOGGLE_HOLD, TOGGLE_ENABLED, TOGGLE_SOLO, TOGGLE_LOCK)
-    compositing = layer_page_node_id("layer_1", "compositing")
-    first = page_toggles(session, compositing)[0]
+    effects = layer_page_node_id("layer_1", "effects")
+    first = page_toggles(session, effects)[0]
     assert first.toggle == NavToggle(
         TOGGLE_HOLD,
         True,

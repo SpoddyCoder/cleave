@@ -5,7 +5,7 @@ from __future__ import annotations
 from cleave.effects.registry import effect_roster
 from cleave.viz.inspector import build_inspector_rows, page_title_command
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
-from cleave.viz.row_kinds import RowKind
+from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     OVERLAY_OPENING_CARD_SECTION,
     OVERLAY_SECTION_KINDS,
@@ -188,15 +188,26 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
     ]
 
 
-def test_compositing_page_holds_blend_opacity_then_effects() -> None:
-    assert _page_kinds(layer_page_node_id("layer_1", "compositing")) == [
-        RowKind.TRACK_BLEND,
-        RowKind.TRACK_OPACITY,
+def test_effects_page_holds_mixer_note_then_effects() -> None:
+    assert _page_kinds(layer_page_node_id("layer_1", "effects")) == [
+        RowKind.TRACK_MIXER_NOTE,
     ] + [RowKind.TRACK_EFFECT] * len(effect_roster("drums"))
     state = minimal_view_state(tracks={"layer_1": _track_block()})
-    rows = build_inspector_rows(state, layer_page_node_id("layer_1", "compositing"))
-    assert rows[2].divider
-    assert rows[3].descriptor.kind is RowKind.TRACK_EFFECT
+    rows = build_inspector_rows(state, layer_page_node_id("layer_1", "effects"))
+    assert rows[1].divider
+    assert rows[2].descriptor.kind is RowKind.TRACK_EFFECT
+
+
+def test_mixer_page_lists_one_card_per_layer_in_order() -> None:
+    state = minimal_view_state(
+        layer_z_order=("layer_2", "layer_1"),
+        tracks={"layer_1": _track_block(), "layer_2": _track_block()},
+    )
+    rows = build_inspector_rows(state, "layout.mixer")
+    assert [row.descriptor for row in rows if row.descriptor is not None] == [
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_2"),
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"),
+    ]
 
 
 def test_overlay_section_kinds_from_tree() -> None:

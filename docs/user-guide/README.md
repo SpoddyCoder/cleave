@@ -187,7 +187,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
 
-Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode keys black out, so the bright parts of each layer show through over the ones below. To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
+Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode keys black out, so the bright parts of each layer show through over the ones below. Every layer's blend mode and opacity are set together on Layout > [Mixer](#mixer). To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
 
 Each layer has these pages in the navigator:
 
@@ -196,7 +196,7 @@ Each layer has these pages in the navigator:
 | (the layer itself) | On/off, solo, lock, and the stem that drives the layer. |
 | Milkdrop Preset | The preset the layer renders and its beat sensitivity, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
-| Compositing + Effects | Blend mode and opacity (how the layer combines with the ones below), then the audio-reactive effects Cleave adds on top of the preset. Under a split layout it is called Effects. |
+| Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
 
 To manage layers:
 
@@ -206,13 +206,9 @@ To manage layers:
 - **Jump** to a layer with its number key, 1 to 8.
 - **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
 
-### Compositing + Effects
+### Effects
 
-The page holds blend mode and opacity at the top, then, below a divider line, the layer's Cleave Effects. When the [Layout](#layout-stack-or-split) is split, each layer fills its own region instead, so blend mode and opacity are hidden: the page is called **Effects**, and a **layout** row in their place opens the Layout page (press Enter or double-click it).
-
-**Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight the setting to see every mode described in the help column.
-
-**Opacity** scales the layer's overall visibility, down to 0% for hidden.
+The page opens with a **mixer** row that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead and opens the Layout page. Below a divider line are the layer's Cleave Effects.
 
 #### Cleave Effects
 
@@ -530,7 +526,7 @@ Under **Layer settings**, Generate can also change three settings on every unloc
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
-| **opacity** | Compositing + Effects > opacity | keep, or set to 100%. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
+| **opacity** | Layout > Mixer > opacity | keep, or set to 100%. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 | **preset switching** | Milkdrop Preset > preset switching | keep, or each timeline clip. Generate plans new presets at song markers and every few bars, and they play only on layers set to each timeline clip. |
 | **preset list** | Preset List | use current list (the default) deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one. The other choices build a new list: shuffled or in order from the layer's folder, or by clip roles (offered once at least one preset in your library has a role). Shown only when some layer changes presets on each clip. |
 
@@ -759,12 +755,31 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
-- **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity on its [Compositing + Effects](#compositing--effects) page set how it combines with the ones below.
-- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply and are hidden from the layer's page and from the clip rows on the timeline.
+- **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
+- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: the Mixer page is not listed, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
-Layout has one page under it, for the current mode: **Washout Guards** while it is stack, **Regions** while it is split.
+Layout lists the pages for its current mode: **Mixer** and **Washout Guards** while it is stack, **Regions** while it is split.
+
+### Mixer
+
+While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. Each card has two lines:
+
+- The layer's number and stem, the names of the two controls below, and a dot in the layer's colour (the same as its row on the timeline) above the percentage.
+- **S** and **M**, then the **blend mode** list, then the **opacity** fader with its percentage.
+
+**Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
+
+**Opacity** sets how strongly the layer shows, down to 0% for hidden. Click or drag along the fader to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
+
+**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline.
+
+Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for the next and previous blend mode, S for solo, and M (or E) for mute.
+
+While the timeline is on, the clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
+
+The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
 ### Washout Guards
 

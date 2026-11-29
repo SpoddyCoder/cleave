@@ -29,7 +29,7 @@ from cleave.viz.value_nudge import (
 from tests.support.viz import make_controls
 
 
-_OPACITY = RowDescriptor(RowKind.TRACK_OPACITY, slot="layer_1")
+_OPACITY = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 _SNAP = RowDescriptor(RowKind.TIMELINE_PLACEMENT_SNAP)
 
 

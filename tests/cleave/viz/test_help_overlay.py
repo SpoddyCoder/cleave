@@ -213,14 +213,14 @@ def test_help_follows_inspector_row_not_leftover() -> None:
     shell = ShellFocusState(
         region=ShellRegion.INSPECTOR,
         selected_id="layer:drums",
-        inspector_cursor=RowDescriptor(RowKind.TRACK_OPACITY, slot="drums"),
+        inspector_cursor=RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums"),
     )
     sections = help_sections(leftover, shell_focus=shell)
     description = _description_section(sections)
     assert description is not None
-    assert description.title == "Opacity"
+    assert description.title == "Mixer"
     keyboard = dict(_keyboard_section(sections).entries)
-    assert keyboard["Left/Right"] == "adjust value"
+    assert keyboard["Left/Right"] == "opacity +/- 1%"
     assert "jump to layer" not in keyboard.values()
     assert "Credits overlays" not in _help_text(sections)
     assert "Ctrl + Q" not in _help_text(sections)
@@ -260,7 +260,7 @@ def test_help_follows_navigator_layer() -> None:
 
 
 def test_help_follows_navigator_render_node() -> None:
-    leftover = RowDescriptor(RowKind.TRACK_OPACITY, slot="drums")
+    leftover = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     overlays = help_sections(
         leftover,
         shell_focus=ShellFocusState(
@@ -309,7 +309,7 @@ def test_navigator_other_nodes_keep_navigation_only() -> None:
 
 
 def test_inspector_command_rows_use_layer_management_help() -> None:
-    leftover = RowDescriptor(RowKind.TRACK_OPACITY, slot="drums")
+    leftover = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     add = help_sections(
         leftover,
         shell_focus=ShellFocusState(
@@ -440,9 +440,9 @@ def test_preset_file_help_includes_add_shortcut_when_switching_on() -> None:
 
 
 def test_blend_mode_help_lists_modes() -> None:
-    description = _description_section(sections_for(RowKind.TRACK_BLEND))
+    description = _description_section(sections_for(RowKind.MIXER_CHANNEL))
     assert description is not None
-    assert description.title == "Blend Mode"
+    assert description.title == "Mixer"
     assert description.entries == BLEND_MODE_HELP_ENTRIES
     assert [mode for mode, _ in description.entries] == list(BLEND_MODES)
 
@@ -609,20 +609,20 @@ def test_stem_row_help() -> None:
     assert _says(description.lines, "resets the layer's cleave effects")
 
 
-def test_compositing_header_and_opacity_help() -> None:
-    header = _description_section(sections_for(RowKind.TRACK_COMPOSITING_HEADER))
-    opacity = _description_section(sections_for(RowKind.TRACK_OPACITY))
+def test_effects_header_and_mixer_help() -> None:
+    header = _description_section(sections_for(RowKind.TRACK_EFFECTS_HEADER))
+    opacity = _description_section(sections_for(RowKind.MIXER_CHANNEL))
     layout = _description_section(sections_for(RowKind.LAYOUT_HEADER))
-    note = _description_section(sections_for(RowKind.TRACK_SPLIT_NOTE))
+    note = _description_section(sections_for(RowKind.TRACK_MIXER_NOTE))
     assert header is not None
-    assert header.title == "Compositing + Effects"
-    assert _says(header.lines, "while the layout is stack")
+    assert header.title == "Effects"
+    assert _says(header.lines, "layout > mixer")
     assert opacity is not None
-    assert _says(opacity.lines, "overall opacity")
+    assert _says(opacity.lines, "opacity is how strongly it shows")
     assert layout is not None
     assert _says(layout.lines, "stack", "split")
     assert note is not None
-    assert _says(note.lines, "blend mode and opacity do not apply")
+    assert _says(note.lines, "so they do not apply")
 
 
 def test_cleave_effects_help() -> None:
@@ -820,7 +820,7 @@ def test_timeline_stop_help_is_the_strip_only() -> None:
 
 
 def test_each_stop_has_its_own_shortcut_section() -> None:
-    focus = RowDescriptor(RowKind.TRACK_OPACITY, slot="drums")
+    focus = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     shell = ShellFocusState(
         region=ShellRegion.INSPECTOR,
         selected_id="layer:drums",
@@ -853,14 +853,14 @@ def test_each_stop_has_its_own_shortcut_section() -> None:
         for section in navigator
     )
     assert _description_section(inspector) is not None
-    assert _description_section(inspector).title == "Opacity"
+    assert _description_section(inspector).title == "Mixer"
     assert "Ctrl + Q" not in _help_text(inspector)
     assert timeline[0].title == "Timeline"
     assert "Ctrl + Q" not in _help_text(timeline)
     assert {menu[0].title, navigator[-1].title, inspector[0].title, timeline[0].title} == {
         "Navigation / Global",
         "Navigator",
-        "Opacity",
+        "Mixer",
         "Timeline",
     }
 
@@ -1102,7 +1102,7 @@ def test_help_titles_are_capital_case() -> None:
 
 
 def test_preview_stop_lists_its_menu_and_keys() -> None:
-    focus = RowDescriptor(RowKind.TRACK_OPACITY, slot="drums")
+    focus = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     shell = ShellFocusState(region=ShellRegion.PREVIEW, selected_id="layer:drums")
     sections = help_sections(focus, shell_focus=shell)
     assert [section.title for section in sections] == ["Preview"]

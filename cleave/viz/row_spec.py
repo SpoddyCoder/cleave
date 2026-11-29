@@ -38,6 +38,8 @@ class RowPresentStyle(Enum):
     # A list entry: label, then the choice right after it, then the nav
     # buttons at the row's right edge.
     LIST_ITEM = auto()
+    # A Layout > Mixer card: two lines, its own controls (shell_inspector_mixer).
+    MIXER_CHANNEL = auto()
 
 
 class FitStrategy(Enum):
@@ -181,6 +183,7 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 # Domain modules import RowSpec from this module, so assembly happens after the
 # dataclass is defined.
 from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
+from cleave.viz.row_specs.mixer import SPECS as _MIXER_SPECS
 from cleave.viz.row_specs.stack import SPECS as _STACK_SPECS
 from cleave.viz.row_specs.overlays import (
     SPECS as _OVERLAY_SPECS,
@@ -199,6 +202,7 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_OVERLAY_SPECS,
     **_POST_FX_SPECS,
     **_LAYOUT_SPECS,
+    **_MIXER_SPECS,
     **_STACK_SPECS,
     **_TIMELINE_SPECS,
 }
@@ -211,6 +215,7 @@ _duplicate_overlap = (
     + len(_OVERLAY_SPECS)
     + len(_POST_FX_SPECS)
     + len(_LAYOUT_SPECS)
+    + len(_MIXER_SPECS)
     + len(_STACK_SPECS)
     + len(_TIMELINE_SPECS)
 ) - len(ROW_SPECS)
@@ -296,6 +301,8 @@ def _state_track_locked(state: object, slot: str) -> bool:
 
 
 def row_lock_section(kind: RowKind) -> str | None:
+    if kind == RowKind.MIXER_CHANNEL:
+        return "mixer"
     if kind in TRACK_LOCK_KINDS:
         return "track"
     if kind in OVERLAY_SECTION_KINDS:
@@ -330,6 +337,11 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
         if slot is None:
             return False
         return _state_track_locked(state, slot)
+    if section == "mixer":
+        # A mixer card edits its layer from the Layout page: either lock holds it.
+        if bool(state.layout.locked):
+            return True
+        return desc.slot is not None and _state_track_locked(state, desc.slot)
     if section == "overlay":
         return bool(state.overlays.locked)
     if section == "post_fx":
