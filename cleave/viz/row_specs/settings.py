@@ -707,18 +707,6 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
-    RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Crash Log",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Crash Log",
-        help_description=(
-            "Records what Cleave was doing when it crashed, for a bug report.",
-        ),
-        is_pinned=True,
-        parent_group="settings_dev_tools",
-    ),
     RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="crash log",
@@ -747,19 +735,6 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "open the folder"),),
         help_description=(
             "Opens the folder holding crash.log and config.yaml. Once crash.log passes 1 MB, Cleave trims it to the newest entries on the next start.",
-        ),
-        is_pinned=True,
-        parent_group="settings_dev_tools",
-    ),
-    RowKind.SETTINGS_DEV_TOOLS_BLACKLISTS_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Preset Blacklists",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Preset Blacklists",
-        help_description=(
-            "Starts the preset blacklist over, for instance after a projectM "
-            "update fixes presets that used to fail.",
         ),
         is_pinned=True,
         parent_group="settings_dev_tools",

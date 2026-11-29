@@ -258,7 +258,7 @@ def test_preset_management_page_groups_buttons_under_headings() -> None:
     ]
 
 
-def test_dev_tools_page_groups_buttons_under_headings() -> None:
+def test_dev_tools_page_rules_off_reset_blacklists() -> None:
     rows = build_inspector_rows(_view_state(), "settings.dev_tools")
     layout = [
         "divider"
@@ -271,12 +271,10 @@ def test_dev_tools_page_groups_buttons_under_headings() -> None:
         for row in rows
     ]
     assert layout == [
-        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG_HEADER, (), 0),
-        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 1),
-        (None, ("settings.open_crash_log_folder",), 1),
+        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 0),
+        (None, ("settings.open_crash_log_folder",), 0),
         "divider",
-        (RowKind.SETTINGS_DEV_TOOLS_BLACKLISTS_HEADER, (), 0),
-        (None, ("settings.reset_blacklists",), 1),
+        (None, ("settings.reset_blacklists",), 0),
     ]
 
 

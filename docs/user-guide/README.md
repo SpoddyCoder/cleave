@@ -891,9 +891,7 @@ The **Settings** menu holds preferences that apply to every project:
 - **UI:** the editor theme (Ultraviolet, Chocolate, Mint, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether a coloured bar swipes in behind the inspector title when a new page opens and stays there (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
 - **Preview:** preview quality.
-- **Dev Tools:** tools for tracking down problems, kept out of the way, in two groups:
-  - **Crash Log:** the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)).
-  - **Preset Blacklists:** **Reset blacklists** takes presets off the blacklist, by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Dev Tools:** tools for tracking down problems, kept out of the way: the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
 The **File** menu also holds **Download packages**, which fetches anything you skipped on first launch. Presets downloaded here are indexed immediately, ready to curate.
 
