@@ -142,7 +142,7 @@ def test_quick_step_stays_on_top_level_ids() -> None:
 def test_quick_step_from_a_child_moves_from_its_root() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     focus = controls.shell_focus
-    controls.navigator.select("post_fx.limiter")
+    controls.navigator.select("post_fx.chroma_boost")
     controls.navigator.quick_step(1)
     assert focus.selected_id == "timeline"
 

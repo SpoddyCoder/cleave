@@ -59,24 +59,24 @@ def test_structure_signature_stable_for_compositor_hdr() -> None:
     assert sig_before == sig_after
 
 
-def test_compositor_page_shows_hdr() -> None:
+def test_layout_stack_page_shows_hdr() -> None:
     from cleave.viz.inspector import build_inspector_rows
 
     controls = make_controls(("layer_1",))
     view = controls.build_view_state(paused=False)
-    shown = build_inspector_rows(view, "project.compositor")
+    shown = build_inspector_rows(view, "layout.stack")
     hdr = next(
         row.descriptor
         for row in shown
         if row.descriptor is not None
-        and row.descriptor.kind == RowKind.PROJECT_COMPOSITOR_HDR
+        and row.descriptor.kind == RowKind.STACK_HDR
     )
     assert format_row_value(view, hdr) == "on"
 
 
-def test_compositor_hdr_keyboard_left_off_right_on() -> None:
+def test_stack_hdr_keyboard_left_off_right_on() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_COMPOSITOR_HDR)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HDR)
     assert controls.session.project.compositor_hdr is True
     press_main_row(controls, keydown(pygame.K_RIGHT))
     assert controls.session.project.compositor_hdr is True
@@ -89,6 +89,7 @@ def test_compositor_hdr_keyboard_left_off_right_on() -> None:
 
 
 def test_compositor_hdr_toggle_resyncs_live_format() -> None:
+    """HDR follows its row while stacked; the split test covers the mode."""
     from unittest.mock import MagicMock
 
     from cleave.gl_color_format import RGBA8, RGBA16F
@@ -110,11 +111,31 @@ def test_compositor_hdr_toggle_resyncs_live_format() -> None:
     post_process.set_color_format.assert_called_with(RGBA16F)
 
 
-def test_compositor_header_has_no_toggles() -> None:
-    spec = row_spec(RowKind.PROJECT_COMPOSITOR_HEADER)
-    assert spec.toggle_enabled is None
-    assert spec.toggle_solo is None
-    assert spec.affordance == RowAffordance.HEADING
+def test_split_layout_drops_hdr_to_8bit_each_tick() -> None:
+    from unittest.mock import MagicMock
+
+    from cleave.gl_color_format import RGBA8, RGBA16F
+
+    controls = make_controls(("layer_1",))
+    compositor = MagicMock()
+    post_process = MagicMock()
+    controls._compositor = compositor
+    controls._post_process = post_process
+    controls.session.project.compositor_hdr = True
+    controls.session.layout.mode = "split"
+    controls.tick(0.0)
+    compositor.set_color_format.assert_called_with(RGBA8)
+    post_process.set_color_format.assert_called_with(RGBA8)
+    controls.session.layout.mode = "stack"
+    controls.tick(0.0)
+    compositor.set_color_format.assert_called_with(RGBA16F)
+    assert controls.session.project.compositor_hdr is True
+
+
+def test_project_menu_has_no_compositor_page() -> None:
+    from cleave.viz.config_pages import CONFIG_PAGES
+
+    assert "project.compositor" not in {page.id for page in CONFIG_PAGES}
 
 
 def test_milkdrop_beat_sensitivity_keyboard_steps() -> None:

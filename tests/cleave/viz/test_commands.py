@@ -43,7 +43,6 @@ _SLOTS = (("slot_a", "snare"), ("slot_b", "pad"))
 
 _PROJECT_PAGE_IDS = (
     "page.project.resolution",
-    "page.project.compositor",
     "page.project.projectm",
 )
 _SETTINGS_PAGE_IDS = (

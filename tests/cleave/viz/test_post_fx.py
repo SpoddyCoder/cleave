@@ -14,6 +14,7 @@ from cleave.viz.post_fx import (
     highlight_rolloff_active,
     live_frame_fade_alpha,
 )
+from cleave.viz.session import default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 
 HIGHLIGHT_ROLLOFF_CURVES = ("rolloff", "smoothstep", "aces_fit")
@@ -40,13 +41,15 @@ def test_live_frame_fade_alpha_solo() -> None:
     assert live_frame_fade_alpha(0.0, 100.0, fade, enabled=True, solo=True) == 1.0
 
 
-def test_highlight_rolloff_active() -> None:
-    pp = default_post_fx_runtime()
-    pp.highlight_rolloff.mode = "composite"
-    assert highlight_rolloff_active(pp, solo=False) is True
-    assert highlight_rolloff_active(pp, solo=True) is False
-    pp.highlight_rolloff.enabled = False
-    assert highlight_rolloff_active(pp, solo=False) is False
+def test_highlight_rolloff_active_only_while_stacked() -> None:
+    layout = default_layout_runtime()
+    layout.highlight_rolloff.mode = "composite"
+    assert highlight_rolloff_active(layout) is True
+    layout.mode = "split"
+    assert highlight_rolloff_active(layout) is False
+    layout.mode = "stack"
+    layout.highlight_rolloff.enabled = False
+    assert highlight_rolloff_active(layout) is False
 
 
 def test_compress_highlight_luminance_below_threshold() -> None:
@@ -240,22 +243,18 @@ def test_apply_chroma_boost_rgb_vibrance_spares_saturated_pixels() -> None:
     assert saturated_vib_delta < saturated_sat_delta
 
 
-def test_effective_hdr_compositing_off_in_preset_curation() -> None:
-    assert effective_hdr_compositing(True, "visualizer") is True
-    assert effective_hdr_compositing(True, "preset_curation") is False
-    assert effective_hdr_compositing(False, "visualizer") is False
+def test_effective_hdr_compositing_only_while_stacked_outside_curation() -> None:
+    assert effective_hdr_compositing(True, "visualizer", "stack") is True
+    assert effective_hdr_compositing(True, "preset_curation", "stack") is False
+    assert effective_hdr_compositing(True, "visualizer", "split") is False
+    assert effective_hdr_compositing(False, "visualizer", "stack") is False
 
 
 
 def test_child_switches_gate_their_passes() -> None:
-    from cleave.viz.post_fx import highlight_rolloff_active, live_frame_fade_alpha
+    from cleave.viz.post_fx import live_frame_fade_alpha
 
     pp = default_post_fx_runtime()
-    pp.highlight_rolloff.enabled = True
-    assert highlight_rolloff_active(pp, solo=False) is True
-    pp.highlight_rolloff.enabled = False
-    assert highlight_rolloff_active(pp, solo=False) is False
-
     assert live_frame_fade_alpha(0.0, 100.0, pp.fade, enabled=True, solo=False) < 1.0
     pp.fade.enabled = False
     assert live_frame_fade_alpha(0.0, 100.0, pp.fade, enabled=True, solo=False) == 1.0

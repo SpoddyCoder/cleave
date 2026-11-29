@@ -181,6 +181,7 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 # Domain modules import RowSpec from this module, so assembly happens after the
 # dataclass is defined.
 from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
+from cleave.viz.row_specs.stack import SPECS as _STACK_SPECS
 from cleave.viz.row_specs.overlays import (
     SPECS as _OVERLAY_SPECS,
     overlay_card_panel_label,
@@ -198,6 +199,7 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_OVERLAY_SPECS,
     **_POST_FX_SPECS,
     **_LAYOUT_SPECS,
+    **_STACK_SPECS,
     **_TIMELINE_SPECS,
 }
 
@@ -209,6 +211,7 @@ _duplicate_overlap = (
     + len(_OVERLAY_SPECS)
     + len(_POST_FX_SPECS)
     + len(_LAYOUT_SPECS)
+    + len(_STACK_SPECS)
     + len(_TIMELINE_SPECS)
 ) - len(ROW_SPECS)
 assert not _missing and _duplicate_overlap == 0, (

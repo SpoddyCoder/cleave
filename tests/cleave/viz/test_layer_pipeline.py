@@ -354,7 +354,7 @@ def test_render_frame_applies_per_layer_highlight_rolloff_when_playing() -> None
     layer.fbo.texture_id = 11
     session = _session(("layer_1",))
     session.post_fx = default_post_fx_runtime()
-    hr = session.post_fx.highlight_rolloff
+    hr = session.layout.highlight_rolloff
     hr.mode = "per_layer"
     compositor = MagicMock()
     compositor.rolloff_source_texture_id.return_value = 22
@@ -395,13 +395,56 @@ def test_render_frame_applies_per_layer_highlight_rolloff_when_playing() -> None
     assert post_process.apply_highlight_rolloff.call_args.kwargs["source_texture_id"] == 22
 
 
-def test_render_frame_skips_per_layer_highlight_rolloff_when_post_fx_disabled() -> None:
+def test_render_frame_skips_per_layer_highlight_rolloff_when_disabled() -> None:
     layer = _stem_layer("layer_1")
     layer.fbo.enabled = True
     layer.fbo.texture_id = 11
     session = _session(("layer_1",))
     session.post_fx = post_fx_runtime_all_off()
-    session.post_fx.highlight_rolloff.mode = "per_layer"
+    session.layout.highlight_rolloff.enabled = False
+    session.layout.highlight_rolloff.mode = "per_layer"
+    compositor = MagicMock()
+    post_process = MagicMock()
+    effect_runtime = MagicMock()
+    effect_runtime.modifiers.return_value = {"layer_1": MagicMock(
+        opacity=1.0, flash_alpha=0.0, bloom_strength=0.0, hue_rgb=(1, 1, 1),
+        hue_mix=0.0, grit_strength=0.0, aberration_px=0.0,
+    )}
+
+    with (
+        patch("cleave.viz.layer_pipeline._render_layer_fbo"),
+        patch(
+            "cleave.viz.layer_pipeline.pcm_max_samples_per_channel",
+            return_value=2048,
+        ),
+    ):
+        LayerFramePipeline.render_frame(
+            session,
+            [layer],
+            {"layer_1": layer},
+            MagicMock(),
+            512,
+            post_process,
+            effect_runtime,
+            None,
+            1.0,
+            paused=False,
+            pm_time_sec=1.0,
+            compositor=compositor,
+        )
+
+    compositor.copy_layer_to_rolloff_source.assert_not_called()
+    post_process.apply_highlight_rolloff.assert_not_called()
+
+
+def test_render_frame_skips_per_layer_highlight_rolloff_under_split() -> None:
+    layer = _stem_layer("layer_1")
+    layer.fbo.enabled = True
+    layer.fbo.texture_id = 11
+    session = _session(("layer_1",))
+    session.post_fx = post_fx_runtime_all_off()
+    session.layout.mode = "split"
+    session.layout.highlight_rolloff.mode = "per_layer"
     compositor = MagicMock()
     post_process = MagicMock()
     effect_runtime = MagicMock()
@@ -442,7 +485,7 @@ def test_render_frame_paused_per_layer_uses_frozen_rolloff_source() -> None:
     layer.fbo.texture_id = 11
     session = _session(("layer_1",))
     session.post_fx = default_post_fx_runtime()
-    hr = session.post_fx.highlight_rolloff
+    hr = session.layout.highlight_rolloff
     hr.mode = "per_layer"
     compositor = MagicMock()
     compositor.rolloff_source_texture_id.return_value = 22
@@ -497,6 +540,7 @@ def test_render_frame_paused_warms_up_only_a_layer_whose_preset_changed() -> Non
     changed.pm.consume_preset_changed.return_value = True
     session = _session(("layer_1", "layer_2"))
     session.post_fx = post_fx_runtime_all_off()
+    session.layout.highlight_rolloff.enabled = False
     pcm_bank = MagicMock()
     pcm_bank.channels.return_value = 2
 

@@ -1,4 +1,8 @@
-"""Render layout YAML parse, serialize, and defaults: stack, or split into regions."""
+"""Render layout YAML parse, serialize, and defaults.
+
+The mode (stack or split), the split's regions, and the stack-only highlight
+rolloff and visual limiter.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,12 @@ from cleave.config_schema.descriptors import (
     dump_scalar,
     parse_section_fields,
     require_non_negative_number,
+)
+from cleave.config_schema.render.stack import (
+    HIGHLIGHT_ROLLOFF_SECTION,
+    VISUAL_LIMITER_SECTION,
+    default_highlight_rolloff_runtime_values,
+    default_visual_limiter_runtime_values,
 )
 
 # How layers share the frame: stacked with their own blend mode and opacity,
@@ -210,6 +220,8 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         _parse_split_seed,
         dump_scalar,
     ),
+    HIGHLIGHT_ROLLOFF_SECTION,
+    VISUAL_LIMITER_SECTION,
 )
 
 
@@ -245,6 +257,22 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
         "seed": runtime.seed,
+        "highlight_rolloff": {
+            "enabled": runtime.highlight_rolloff.enabled,
+            "mode": runtime.highlight_rolloff.mode,
+            "curve": runtime.highlight_rolloff.curve,
+            "threshold_pct": runtime.highlight_rolloff.threshold_pct,
+            "ceiling_pct": runtime.highlight_rolloff.ceiling_pct,
+            "strength_pct": runtime.highlight_rolloff.strength_pct,
+            "softness_pct": runtime.highlight_rolloff.softness_pct,
+            "desaturation_pct": runtime.highlight_rolloff.desaturation_pct,
+        },
+        "limiter": {
+            "enabled": runtime.limiter.enabled,
+            "threshold": runtime.limiter.threshold,
+            "ratio": runtime.limiter.ratio,
+            "release": runtime.limiter.release,
+        },
     }
 
 
@@ -259,4 +287,6 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
+        "highlight_rolloff": default_highlight_rolloff_runtime_values(),
+        "limiter": default_visual_limiter_runtime_values(),
     }

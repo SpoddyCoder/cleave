@@ -1040,19 +1040,19 @@ def test_post_fx_runtime_from_cfg_copies_fade() -> None:
     assert runtime.fade.enabled is False
 
 
-def test_parse_post_fx_highlight_rolloff_defaults() -> None:
+def test_parse_layout_highlight_rolloff_defaults() -> None:
     data = yaml.safe_load(
         """\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       threshold_pct: 82
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    hr = render.post_fx.highlight_rolloff
+    assert render.layout is not None
+    hr = render.layout.highlight_rolloff
     assert hr.mode == "composite"
     assert hr.curve == "rolloff"
     assert hr.threshold_pct == 82
@@ -1114,42 +1114,42 @@ render:
 
 
 @pytest.mark.parametrize("curve", ("rolloff", "smoothstep", "aces_fit"))
-def test_parse_post_fx_highlight_rolloff_valid_curves(curve: str) -> None:
+def test_parse_layout_highlight_rolloff_valid_curves(curve: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       curve: {curve}
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    assert render.post_fx.highlight_rolloff.curve == curve
+    assert render.layout is not None
+    assert render.layout.highlight_rolloff.curve == curve
 
 
 @pytest.mark.parametrize("mode", ("per_layer", "composite"))
-def test_parse_post_fx_highlight_rolloff_valid_modes(mode: str) -> None:
+def test_parse_layout_highlight_rolloff_valid_modes(mode: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       mode: {mode}
 """
     )
     render = parse_render_section(data)
     assert render is not None
-    assert render.post_fx is not None
-    assert render.post_fx.highlight_rolloff.mode == mode
+    assert render.layout is not None
+    assert render.layout.highlight_rolloff.mode == mode
 
 
-def test_parse_post_fx_highlight_rolloff_rejects_invalid_curve() -> None:
+def test_parse_layout_highlight_rolloff_rejects_invalid_curve() -> None:
     data = yaml.safe_load(
         """\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       curve: reinhard
 """
@@ -1158,11 +1158,11 @@ render:
         parse_render_section(data)
 
 
-def test_parse_post_fx_highlight_rolloff_rejects_invalid_mode() -> None:
+def test_parse_layout_highlight_rolloff_rejects_invalid_mode() -> None:
     data = yaml.safe_load(
         """\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       mode: reinhard
 """
@@ -1171,12 +1171,14 @@ render:
         parse_render_section(data)
 
 
-@pytest.mark.parametrize("section", ("highlight_rolloff", "chroma_boost"))
-def test_parse_post_fx_mode_off_points_to_enabled(section: str) -> None:
+@pytest.mark.parametrize(
+    "block,section", (("layout", "highlight_rolloff"), ("post_fx", "chroma_boost"))
+)
+def test_parse_mode_off_points_to_enabled(block: str, section: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  {block}:
     {section}:
       mode: off
 """
@@ -1185,26 +1187,34 @@ render:
         parse_render_section(data)
 
 
-@pytest.mark.parametrize("section", ("fade", "highlight_rolloff", "chroma_boost"))
-def test_parse_post_fx_child_enabled(section: str) -> None:
+@pytest.mark.parametrize(
+    "block,section",
+    (
+        ("post_fx", "fade"),
+        ("layout", "highlight_rolloff"),
+        ("post_fx", "chroma_boost"),
+        ("layout", "limiter"),
+    ),
+)
+def test_parse_child_enabled(block: str, section: str) -> None:
     data = yaml.safe_load(
         f"""\
 render:
-  post_fx:
+  {block}:
     {section}:
       enabled: false
 """
     )
     render = parse_render_section(data)
-    assert render is not None and render.post_fx is not None
-    assert getattr(render.post_fx, section).enabled is False
+    assert render is not None and getattr(render, block) is not None
+    assert getattr(getattr(render, block), section).enabled is False
 
 
-def test_parse_post_fx_highlight_rolloff_clamps() -> None:
+def test_parse_layout_highlight_rolloff_clamps() -> None:
     data = yaml.safe_load(
         """\
 render:
-  post_fx:
+  layout:
     highlight_rolloff:
       threshold_pct: 10
       ceiling_pct: 80
@@ -1215,7 +1225,7 @@ render:
     )
     render = parse_render_section(data)
     assert render is not None
-    hr = render.post_fx.highlight_rolloff
+    hr = render.layout.highlight_rolloff
     assert hr.threshold_pct == 10
     assert hr.ceiling_pct == 10
     assert hr.strength_pct == 200
@@ -1423,13 +1433,13 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     assert runtime.show_preset_names is False
 
 
-def test_persist_post_fx_limiter_round_trip() -> None:
+def test_persist_layout_limiter_round_trip() -> None:
     from cleave.viz.session import VisualLimiterRuntime
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
     )
-    session.post_fx.limiter = VisualLimiterRuntime(
+    session.layout.limiter = VisualLimiterRuntime(
         enabled=False,
         threshold=0.72,
         ratio=4.0,
@@ -1447,7 +1457,8 @@ def test_persist_post_fx_limiter_round_trip() -> None:
     timeline_payload = persist_timeline(ctx)
     assert "limiter" not in timeline_payload
     payload = persist_render(ctx)
-    assert payload["post_fx"]["limiter"] == {
+    assert "limiter" not in payload["post_fx"]
+    assert payload["layout"]["limiter"] == {
         "enabled": False,
         "threshold": 0.72,
         "ratio": 4.0,
@@ -1455,8 +1466,8 @@ def test_persist_post_fx_limiter_round_trip() -> None:
     }
     round_trip = parse_render_section({"render": payload})
     assert round_trip is not None
-    assert round_trip.post_fx is not None
-    assert round_trip.post_fx.limiter == VisualLimiterConfig(
+    assert round_trip.layout is not None
+    assert round_trip.layout.limiter == VisualLimiterConfig(
         enabled=False,
         threshold=0.72,
         ratio=4.0,

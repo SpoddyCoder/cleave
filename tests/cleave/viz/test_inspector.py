@@ -281,12 +281,29 @@ def test_project_pages() -> None:
     assert _kinds(build_inspector_rows(state, "project.projectm")) == [
         RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY
     ]
-    assert _kinds(build_inspector_rows(state, "project.compositor")) == [
-        RowKind.PROJECT_COMPOSITOR_HDR
-    ]
+    assert build_inspector_rows(state, "project.compositor") == ()
     assert _kinds(build_inspector_rows(state, "project.resolution")) == [
         RowKind.PROJECT_RESOLUTION_WIDTH,
         RowKind.PROJECT_RESOLUTION_HEIGHT,
+    ]
+
+
+def test_layout_stack_page_holds_the_stack_guards() -> None:
+    state = _view_state()
+    assert _kinds(build_inspector_rows(state, "layout.stack")) == [
+        RowKind.STACK_HDR,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
+        RowKind.STACK_LIMITER_ENABLED,
+        RowKind.STACK_LIMITER_THRESHOLD,
+        RowKind.STACK_LIMITER_RATIO,
+        RowKind.STACK_LIMITER_RELEASE,
     ]
 
 

@@ -276,58 +276,57 @@ def _mutate_post_fx_fade_out(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _expand_post_fx_highlight_rolloff(controls: TuningControls) -> None:
-    _expand_post_fx(controls)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER)
+def _expand_stack_highlight_rolloff(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_mode(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_mode(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE)
     press_main_row(controls, keydown(pygame.K_LEFT))
 
 
-def _mutate_post_fx_highlight_rolloff_curve(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_curve(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CURVE)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_threshold(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_threshold(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_ceiling(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_ceiling(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CEILING)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_strength(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_strength(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_STRENGTH)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_softness(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_softness(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_SOFTNESS)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_post_fx_highlight_rolloff_desaturation(controls: TuningControls) -> None:
-    _expand_post_fx_highlight_rolloff(controls)
+def _mutate_stack_highlight_rolloff_desaturation(controls: TuningControls) -> None:
+    _expand_stack_highlight_rolloff(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_DESATURATION)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
@@ -372,7 +371,7 @@ def _mutate_milkdrop_beat_sensitivity(controls: TuningControls) -> None:
 
 
 def _mutate_compositor_hdr(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_COMPOSITOR_HDR)
+    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HDR)
     press_main_row(controls, keydown(pygame.K_LEFT))
 
 
@@ -444,13 +443,13 @@ _PERSISTED_MUTATIONS: list[
     ("post_fx.locked", _mutate_post_fx_locked, ("layer_1",), {}),
     ("post_fx.fade.fade_in.end", _mutate_post_fx_fade_in, ("layer_1",), {}),
     ("post_fx.fade.fade_out.start", _mutate_post_fx_fade_out, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.mode", _mutate_post_fx_highlight_rolloff_mode, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.curve", _mutate_post_fx_highlight_rolloff_curve, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.threshold_pct", _mutate_post_fx_highlight_rolloff_threshold, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.ceiling_pct", _mutate_post_fx_highlight_rolloff_ceiling, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.strength_pct", _mutate_post_fx_highlight_rolloff_strength, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.softness_pct", _mutate_post_fx_highlight_rolloff_softness, ("layer_1",), {}),
-    ("post_fx.highlight_rolloff.desaturation_pct", _mutate_post_fx_highlight_rolloff_desaturation, ("layer_1",), {}),
+    ("layout.highlight_rolloff.mode", _mutate_stack_highlight_rolloff_mode, ("layer_1",), {}),
+    ("layout.highlight_rolloff.curve", _mutate_stack_highlight_rolloff_curve, ("layer_1",), {}),
+    ("layout.highlight_rolloff.threshold_pct", _mutate_stack_highlight_rolloff_threshold, ("layer_1",), {}),
+    ("layout.highlight_rolloff.ceiling_pct", _mutate_stack_highlight_rolloff_ceiling, ("layer_1",), {}),
+    ("layout.highlight_rolloff.strength_pct", _mutate_stack_highlight_rolloff_strength, ("layer_1",), {}),
+    ("layout.highlight_rolloff.softness_pct", _mutate_stack_highlight_rolloff_softness, ("layer_1",), {}),
+    ("layout.highlight_rolloff.desaturation_pct", _mutate_stack_highlight_rolloff_desaturation, ("layer_1",), {}),
     ("post_fx.chroma_boost.mode", _mutate_post_fx_chroma_boost_mode, ("layer_1",), {}),
     ("post_fx.chroma_boost.variant", _mutate_post_fx_chroma_boost_variant, ("layer_1",), {}),
     ("post_fx.chroma_boost.amount_pct", _mutate_post_fx_chroma_boost_amount, ("layer_1",), {}),

@@ -110,6 +110,7 @@ def test_render_frame_feeds_pm_time_not_song_time() -> None:
     layer = _stem_layer("layer_1")
     session = _session(("layer_1",))
     session.post_fx = post_fx_runtime_all_off()
+    session.layout.highlight_rolloff.enabled = False
     pcm_bank = MagicMock()
     pcm_bank.slice_pcm.return_value = b""
     pcm_bank.channels.return_value = 2

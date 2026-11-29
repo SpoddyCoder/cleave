@@ -191,7 +191,9 @@ def finish_content_frame(
     # The shoulder, the limiter sample, rolloff and chroma boost are all
     # GlPostProcess passes in a row: one GL state save covers them.
     with core.post_process.batch():
-        if hdr_display_shoulder_active(session.project.compositor_hdr, editor_mode):
+        if hdr_display_shoulder_active(
+            session.project.compositor_hdr, editor_mode, session.layout.mode
+        ):
             apply_hdr_display_shoulder(
                 core.post_process,
                 compositor.content_texture_id,
@@ -201,10 +203,10 @@ def finish_content_frame(
 
         observe_frame_busyness(core, t_sec, LimiterFrameState.from_session(session))
 
-        hr = pp.highlight_rolloff
+        hr = session.layout.highlight_rolloff
         if (
             sections_on
-            and highlight_rolloff_active(pp, solo=post_fx_solo)
+            and highlight_rolloff_active(session.layout)
             and hr.mode == "composite"
         ):
             core.post_process.apply_highlight_rolloff(

@@ -120,13 +120,13 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.POST_FX_FADE_OUT_START,
         RowKind.POST_FX_FADE_OUT_END,
         RowKind.POST_FX_FADE_OUT_TYPE,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CURVE,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CEILING,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_STRENGTH,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_SOFTNESS,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_DESATURATION,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
         RowKind.POST_FX_CHROMA_BOOST_MODE,
         RowKind.POST_FX_CHROMA_BOOST_VARIANT,
         RowKind.POST_FX_CHROMA_BOOST_AMOUNT,
@@ -147,7 +147,7 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.PROJECT_RESOLUTION_WIDTH,
         RowKind.PROJECT_RESOLUTION_HEIGHT,
         RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY,
-        RowKind.PROJECT_COMPOSITOR_HDR,
+        RowKind.STACK_HDR,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_HARD_CUTS,
         RowKind.TIMELINE_HARD_CUT_FADE_IN,
@@ -158,9 +158,9 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
         RowKind.TIMELINE_GLIDE,
-        RowKind.POST_FX_LIMITER_THRESHOLD,
-        RowKind.POST_FX_LIMITER_RATIO,
-        RowKind.POST_FX_LIMITER_RELEASE,
+        RowKind.STACK_LIMITER_THRESHOLD,
+        RowKind.STACK_LIMITER_RATIO,
+        RowKind.STACK_LIMITER_RELEASE,
     }
 )
 
@@ -180,8 +180,6 @@ def test_header_row_kinds() -> None:
 
 def test_row_is_pinned() -> None:
     assert row_is_pinned(RowKind.PROJECT_RESOLUTION_HEADER) is True
-    assert row_is_pinned(RowKind.PROJECT_COMPOSITOR_HEADER) is True
-    assert row_is_pinned(RowKind.PROJECT_COMPOSITOR_HDR) is True
     assert row_is_pinned(RowKind.PROJECT_RESOLUTION_WIDTH) is True
     assert row_is_pinned(RowKind.SETTINGS_PREVIEW_QUALITY) is True
     assert row_is_pinned(RowKind.SETTINGS_PREVIEW_HEADER) is True
@@ -565,7 +563,6 @@ def test_row_panel_label_names_a_track_effect() -> None:
 
 def test_row_panel_label_settings_header() -> None:
     assert row_panel_label(RowKind.PROJECT_MILKDROP_HEADER) == "projectM"
-    assert row_panel_label(RowKind.PROJECT_COMPOSITOR_HEADER) == "Compositor"
     assert row_panel_label(RowKind.PROJECT_RESOLUTION_HEADER) == "Resolution"
 
 
@@ -704,10 +701,10 @@ def test_format_row_value_track_and_render() -> None:
         state, RowDescriptor(RowKind.POST_FX_FADE_IN_START)
     ) == ("2.5s")
     assert format_row_value(
-        state, RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD)
+        state, RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD)
     ) == "78%"
     assert format_row_value(
-        state, RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE)
+        state, RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE)
     ) == "composite"
 
 
@@ -1106,25 +1103,25 @@ def test_track_effect_dynamic_label_and_prefix() -> None:
 
 def test_apply_field_horizontal_visual_limiter_enabled() -> None:
     controls = make_controls()
-    controls.session.post_fx.limiter.enabled = True
-    desc = RowDescriptor(RowKind.POST_FX_LIMITER_ENABLED)
+    controls.session.layout.limiter.enabled = True
+    desc = RowDescriptor(RowKind.STACK_LIMITER_ENABLED)
 
     apply_field_horizontal(controls, desc, False, False)
-    assert controls.session.post_fx.limiter.enabled is False
+    assert controls.session.layout.limiter.enabled is False
 
     apply_field_horizontal(controls, desc, True, False)
-    assert controls.session.post_fx.limiter.enabled is True
+    assert controls.session.layout.limiter.enabled is True
 
 
 def test_apply_field_horizontal_visual_limiter_header_expands() -> None:
     controls = make_controls()
-    desc = RowDescriptor(RowKind.POST_FX_LIMITER_HEADER)
+    desc = RowDescriptor(RowKind.STACK_LIMITER_HEADER)
 
     apply_field_horizontal(controls, desc, True, False)
-    assert controls.session.post_fx.limiter.enabled is True
+    assert controls.session.layout.limiter.enabled is True
 
     apply_field_horizontal(controls, desc, False, False)
-    assert controls.session.post_fx.limiter.enabled is True
+    assert controls.session.layout.limiter.enabled is True
 
 
 class _RecordingControls:

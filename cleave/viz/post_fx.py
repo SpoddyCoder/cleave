@@ -14,7 +14,7 @@ from cleave.easing import fade_ramp_alpha
 from cleave.gl_color_format import resolve_live_compositor_format
 from cleave.layer_composite import apply_color_format
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import FadeRuntime, PostFxRuntime
+from cleave.viz.session import FadeRuntime, LayoutRuntime, PostFxRuntime
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -227,29 +227,38 @@ def apply_highlight_rolloff_rgba(
     return out.tobytes()
 
 
-def effective_hdr_compositing(hdr: bool, editor_mode: str) -> bool:
-    """True when the live/offline path should use RGBA16F compositing."""
-    if is_preset_curation_mode(editor_mode):
+def effective_hdr_compositing(hdr: bool, editor_mode: str, layout_mode: str) -> bool:
+    """True when the live/offline path should use RGBA16F compositing.
+
+    Stack only, and never in preset curation: see
+    ``gl_color_format.resolve_live_compositor_format``.
+    """
+    if is_preset_curation_mode(editor_mode) or layout_mode != "stack":
         return False
     return hdr
 
 
-def hdr_display_shoulder_active(hdr: bool, editor_mode: str) -> bool:
-    return effective_hdr_compositing(hdr, editor_mode)
+def hdr_display_shoulder_active(hdr: bool, editor_mode: str, layout_mode: str) -> bool:
+    return effective_hdr_compositing(hdr, editor_mode, layout_mode)
 
 
 def sync_live_compositor_format(
     hdr: bool,
     editor_mode: str,
+    layout_mode: str,
     compositor: GlCompositor,
     post_process: GlPostProcess,
     *,
     masked_compositor: GlMaskedCompositor | None = None,
 ) -> None:
-    """Match compositor/post-process attachments to editor mode (8-bit in curation)."""
+    """Match compositor/post-process attachments to editor mode and layout.
+
+    8-bit in curation and under split; a no-op when the format already matches.
+    """
     fmt = resolve_live_compositor_format(
         hdr,
         preset_curation=is_preset_curation_mode(editor_mode),
+        split=layout_mode != "stack",
     )
     apply_color_format(fmt, compositor, post_process, masked_compositor)
 
@@ -273,8 +282,9 @@ def apply_hdr_display_shoulder(
     )
 
 
-def highlight_rolloff_active(pp: PostFxRuntime, *, solo: bool) -> bool:
-    return pp.highlight_rolloff.enabled and not solo
+def highlight_rolloff_active(layout: LayoutRuntime) -> bool:
+    """Stack only: under split no pixel sums past its brightest layer."""
+    return layout.highlight_rolloff.enabled and not layout.split
 
 
 def chroma_boost_variant_index(variant: str) -> int:

@@ -143,10 +143,10 @@ def test_seconds_row_takes_minutes_and_seconds() -> None:
 
 def test_limiter_threshold_enters_as_percent() -> None:
     controls = make_controls()
-    desc = RowDescriptor(RowKind.POST_FX_LIMITER_THRESHOLD)
+    desc = RowDescriptor(RowKind.STACK_LIMITER_THRESHOLD)
     entry = row_spec(desc.kind).numeric
     assert entry is not None
     begin_numeric_entry(controls, desc, entry)
     _type(controls, "80")
     controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
-    assert controls.session.post_fx.limiter.threshold == pytest.approx(0.80)
+    assert controls.session.layout.limiter.threshold == pytest.approx(0.80)

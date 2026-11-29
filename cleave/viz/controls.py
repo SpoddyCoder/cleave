@@ -371,7 +371,7 @@ class TuningControls:
         self.post_fx = PostFxControls(
             session, bindings=post_fx_bindings
         )
-        self.layout = LayoutControls(session)
+        self.layout = LayoutControls(session, bindings=post_fx_bindings)
         self.settings = SettingsControls(
             session,
             cfg,
@@ -860,6 +860,10 @@ class TuningControls:
         self.preset_check.tick()
         self.pick_vet.tick()
         self.latency_setup.tick()
+        # The layout mode can change from its row, Generate, or Undo; HDR and
+        # per-layer rolloff follow it here (both no-ops when nothing changed).
+        self.layout.reconcile()
+        self._sync_live_compositor_format()
 
     def _browser_slot(self) -> str | None:
         """The layer the preset browser opens on from outside a layer page."""
@@ -974,6 +978,7 @@ class TuningControls:
         sync_live_compositor_format(
             self.session.project.compositor_hdr,
             self.session.settings.editor_mode,
+            self.session.layout.mode,
             self._compositor,
             self._post_process,
             masked_compositor=self._masked_compositor,

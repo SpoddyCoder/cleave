@@ -279,9 +279,7 @@ def default_visual_limiter_runtime() -> VisualLimiterRuntime:
 @dataclass
 class PostFxRuntime:
     fade: FadeRuntime
-    highlight_rolloff: HighlightRolloffRuntime
     chroma_boost: ChromaBoostRuntime = field(default_factory=default_chroma_boost_runtime)
-    limiter: VisualLimiterRuntime = field(default_factory=default_visual_limiter_runtime)
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -295,17 +293,9 @@ def _fade_runtime_from_values(values: dict[str, Any]) -> FadeRuntime:
 
 def default_post_fx_runtime() -> PostFxRuntime:
     values = default_render_post_fx_runtime_values()
-    highlight_rolloff = HighlightRolloffRuntime(**values.pop("highlight_rolloff"))
     chroma_boost = ChromaBoostRuntime(**values.pop("chroma_boost"))
     fade = _fade_runtime_from_values(values.pop("fade"))
-    limiter = VisualLimiterRuntime(**values.pop("limiter"))
-    return PostFxRuntime(
-        highlight_rolloff=highlight_rolloff,
-        chroma_boost=chroma_boost,
-        fade=fade,
-        limiter=limiter,
-        **values,
-    )
+    return PostFxRuntime(chroma_boost=chroma_boost, fade=fade, **values)
 
 
 @dataclass
@@ -321,6 +311,11 @@ class LayoutRuntime:
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
+    # Stack only: both stand down while the layout is split.
+    highlight_rolloff: HighlightRolloffRuntime = field(
+        default_factory=default_highlight_rolloff_runtime
+    )
+    limiter: VisualLimiterRuntime = field(default_factory=default_visual_limiter_runtime)
 
     @property
     def split(self) -> bool:
@@ -328,7 +323,12 @@ class LayoutRuntime:
 
 
 def default_layout_runtime() -> LayoutRuntime:
-    return LayoutRuntime(**default_render_layout_runtime_values())
+    values = default_render_layout_runtime_values()
+    return LayoutRuntime(
+        highlight_rolloff=HighlightRolloffRuntime(**values.pop("highlight_rolloff")),
+        limiter=VisualLimiterRuntime(**values.pop("limiter")),
+        **values,
+    )
 
 
 @dataclass
@@ -657,9 +657,7 @@ def post_fx_runtime_from_cfg(
 ) -> PostFxRuntime:
     post_fx = cfg.render.post_fx if cfg.render is not None else None
     if post_fx is not None:
-        hr = post_fx.highlight_rolloff
         cb = post_fx.chroma_boost
-        lim = post_fx.limiter
         base = default_post_fx_runtime()
         fin = post_fx.fade.fade_in
         fout = post_fx.fade.fade_out
@@ -682,30 +680,12 @@ def post_fx_runtime_from_cfg(
                     type=fout.type,
                 ),
             ),
-            highlight_rolloff=replace(
-                default_highlight_rolloff_runtime(),
-                enabled=hr.enabled,
-                mode=hr.mode,
-                curve=hr.curve,
-                threshold_pct=hr.threshold_pct,
-                ceiling_pct=hr.ceiling_pct,
-                strength_pct=hr.strength_pct,
-                softness_pct=hr.softness_pct,
-                desaturation_pct=hr.desaturation_pct,
-            ),
             chroma_boost=replace(
                 default_chroma_boost_runtime(),
                 enabled=cb.enabled,
                 mode=cb.mode,
                 variant=cb.variant,
                 amount_pct=cb.amount_pct,
-            ),
-            limiter=replace(
-                default_visual_limiter_runtime(),
-                enabled=lim.enabled,
-                threshold=lim.threshold,
-                ratio=lim.ratio,
-                release=lim.release,
             ),
         )
     return default_post_fx_runtime()
@@ -727,6 +707,24 @@ def layout_runtime_from_cfg(
             transition=layout.transition,
             transition_unit=layout.transition_unit,
             seed=layout.seed,
+            highlight_rolloff=replace(
+                default_highlight_rolloff_runtime(),
+                enabled=layout.highlight_rolloff.enabled,
+                mode=layout.highlight_rolloff.mode,
+                curve=layout.highlight_rolloff.curve,
+                threshold_pct=layout.highlight_rolloff.threshold_pct,
+                ceiling_pct=layout.highlight_rolloff.ceiling_pct,
+                strength_pct=layout.highlight_rolloff.strength_pct,
+                softness_pct=layout.highlight_rolloff.softness_pct,
+                desaturation_pct=layout.highlight_rolloff.desaturation_pct,
+            ),
+            limiter=replace(
+                default_visual_limiter_runtime(),
+                enabled=layout.limiter.enabled,
+                threshold=layout.limiter.threshold,
+                ratio=layout.limiter.ratio,
+                release=layout.limiter.release,
+            ),
         )
     return default_layout_runtime()
 

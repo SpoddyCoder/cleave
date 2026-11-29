@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 from cleave.viz.frame_finish import _composite_one_overlay_card, finish_content_frame
+from cleave.viz.session import default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 from tests.support.config import post_fx_runtime_all_off
 
@@ -15,6 +16,7 @@ def _make_core(*, hdr: bool = False) -> MagicMock:
     core.seed.height = 720
     core.seed.duration_sec = 60.0
     core.seed.session.project.compositor_hdr = hdr
+    core.seed.session.layout = default_layout_runtime()
     core.compositor.content_texture_id = 42
     core.compositor.content_width = 1280
     core.compositor.content_height = 720
@@ -50,7 +52,7 @@ def test_overlay_card_layout_uses_output_size() -> None:
 def test_finish_content_frame_applies_highlight_rolloff_when_active() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    hr = core.seed.session.post_fx.highlight_rolloff
+    hr = core.seed.session.layout.highlight_rolloff
     hr.mode = "composite"
     hr.curve = "rolloff"
     hr.threshold_pct = 80
@@ -82,7 +84,7 @@ def test_finish_content_frame_applies_highlight_rolloff_when_active() -> None:
 def test_finish_content_frame_passes_highlight_rolloff_curve_index() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    hr = core.seed.session.post_fx.highlight_rolloff
+    hr = core.seed.session.layout.highlight_rolloff
     hr.mode = "composite"
     hr.curve = "aces_fit"
 
@@ -96,10 +98,10 @@ def test_finish_content_frame_passes_highlight_rolloff_curve_index() -> None:
     assert core.post_process.apply_highlight_rolloff.call_args.args[-1] == 2
 
 
-def test_finish_content_frame_skips_highlight_rolloff_when_solo() -> None:
+def test_finish_content_frame_rolloff_ignores_post_fx_solo() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder"),
@@ -107,13 +109,14 @@ def test_finish_content_frame_skips_highlight_rolloff_when_solo() -> None:
     ):
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
-    core.post_process.apply_highlight_rolloff.assert_not_called()
+    core.post_process.apply_highlight_rolloff.assert_called_once()
 
 
-def test_finish_content_frame_skips_highlight_rolloff_when_post_fx_disabled() -> None:
+def test_finish_content_frame_skips_highlight_rolloff_when_disabled() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = post_fx_runtime_all_off()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.enabled = False
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder"),
@@ -127,7 +130,7 @@ def test_finish_content_frame_skips_highlight_rolloff_when_post_fx_disabled() ->
 def test_finish_content_frame_call_order_rolloff_fade_overlay_present() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
     call_order: list[str] = []
 
     core.post_process.apply_highlight_rolloff.side_effect = (
@@ -199,7 +202,7 @@ def test_finish_content_frame_skips_chroma_boost_when_post_fx_disabled() -> None
 def test_finish_content_frame_call_order_rolloff_chroma_fade_overlay_present() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
     core.seed.session.post_fx.chroma_boost.enabled = True
     core.seed.session.post_fx.chroma_boost.amount_pct = 25
     call_order: list[str] = []
@@ -238,7 +241,7 @@ def test_finish_content_frame_call_order_rolloff_chroma_fade_overlay_present() -
 def test_finish_content_frame_skips_composite_rolloff_when_per_layer() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    hr = core.seed.session.post_fx.highlight_rolloff
+    hr = core.seed.session.layout.highlight_rolloff
     hr.mode = "per_layer"
 
     with (
@@ -253,7 +256,7 @@ def test_finish_content_frame_skips_composite_rolloff_when_per_layer() -> None:
 def test_finish_content_frame_hdr_on_rolloff_off_applies_display_shoulder_only() -> None:
     core = _make_core(hdr=True)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "off"
+    core.seed.session.layout.highlight_rolloff.mode = "off"
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -268,7 +271,7 @@ def test_finish_content_frame_hdr_on_rolloff_off_applies_display_shoulder_only()
 def test_finish_content_frame_hdr_on_rolloff_on_call_order() -> None:
     core = _make_core(hdr=True)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
     call_order: list[str] = []
 
     with (
@@ -304,7 +307,7 @@ def test_finish_content_frame_hdr_on_rolloff_on_call_order() -> None:
 def test_finish_content_frame_hdr_off_skips_display_shoulder() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "off"
+    core.seed.session.layout.highlight_rolloff.mode = "off"
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -315,10 +318,26 @@ def test_finish_content_frame_hdr_off_skips_display_shoulder() -> None:
     shoulder.assert_not_called()
 
 
-def test_finish_content_frame_hdr_on_post_fx_disabled_still_applies_display_shoulder() -> None:
+def test_finish_content_frame_skips_rolloff_and_hdr_shoulder_under_split() -> None:
+    core = _make_core(hdr=True)
+    core.seed.session.post_fx = default_post_fx_runtime()
+    core.seed.session.layout.mode = "split"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
+
+    with (
+        patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
+        patch("cleave.viz.frame_finish._composite_overlay"),
+    ):
+        finish_content_frame(core, 1.0)
+
+    shoulder.assert_not_called()
+    core.post_process.apply_highlight_rolloff.assert_not_called()
+
+
+def test_finish_content_frame_hdr_on_rolloff_off_still_applies_display_shoulder() -> None:
     core = _make_core(hdr=True)
     core.seed.session.post_fx = post_fx_runtime_all_off()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.enabled = False
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -331,9 +350,10 @@ def test_finish_content_frame_hdr_on_post_fx_disabled_still_applies_display_shou
 
 
 def test_finish_content_frame_hdr_on_post_fx_solo_still_applies_display_shoulder() -> None:
+    """Post-FX solo leaves the stack guards running: they are not Post-FX."""
     core = _make_core(hdr=True)
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -342,7 +362,7 @@ def test_finish_content_frame_hdr_on_post_fx_solo_still_applies_display_shoulder
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     shoulder.assert_called_once_with(core.post_process, 42, 1280, 720)
-    core.post_process.apply_highlight_rolloff.assert_not_called()
+    core.post_process.apply_highlight_rolloff.assert_called_once()
 
 
 def test_finish_content_frame_skips_render_sections_in_curation() -> None:
@@ -352,7 +372,7 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
     core.seed.session.settings.editor_mode = "preset_curation"
     core.seed.session.overlays.opening_card.enabled = True
     core.seed.session.post_fx = default_post_fx_runtime()
-    core.seed.session.post_fx.highlight_rolloff.mode = "composite"
+    core.seed.session.layout.highlight_rolloff.mode = "composite"
     core.seed.session.post_fx.chroma_boost.mode = "composite"
     core.seed.session.post_fx.chroma_boost.amount_pct = 40
     core.seed.session.post_fx.fade.fade_in.end = 2.0

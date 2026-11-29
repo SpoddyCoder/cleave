@@ -764,9 +764,21 @@ The **Layout** page decides how your layers share the frame. Its **mode** is one
 
 Layout sits at the top of the navigator, with its current mode after its name, as **Layout: stack**. You can also switch it from the Layout row's right-click menu, or from **Layout** in the preview's right-click menu.
 
+Layout has one page under it, for the current mode: **Stack** while it is stack, **Regions** while it is split.
+
+### Stack
+
+While the Layout is stack, its **Stack** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another:
+
+- **hdr compositing:** combines layers at higher bit depth to avoid banding and clipping when bright layers stack. The output video is 8-bit either way. It also adds a gentle highlight rolloff of its own.
+- **highlight rolloff:** compresses highlights so stacked layers, black-key layers especially, do not clip to flat white, keeping their hue.
+- **visual limiter:** works like an audio compressor for visual density, dimming the layers when the picture gets too busy and letting them recover afterwards. With the timeline on, clip roles decide which layers give way most.
+
+None of these run while the Layout is split. Each pixel of a split is a mix of the layers that meet there, never brighter than the brightest of them, so there is nothing to pile up, and dimming a layer would only darken its region. Their settings are kept, and come back when you switch to stack.
+
 ### Regions
 
-While the Layout is split, it has one page under it, **Regions**, which holds every split setting:
+While the Layout is split, its **Regions** page holds every split setting:
 
 - **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma.
 - **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region.
@@ -815,9 +827,9 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | Effect | What it does |
 | --- | --- |
 | Fade | Fades up from black at the start of the song and down to black at the end. |
-| Highlight Rolloff | Compresses highlights so stacked layers don't clip to flat white. |
-| Chroma Boost | Increases colour intensity; useful for winning back saturation after Highlight Rolloff. |
-| Visual Limiter | Works like an audio compressor for visual density, dimming the layers when the picture gets too busy and letting them recover afterwards. |
+| Chroma Boost | Increases colour intensity; useful for winning back saturation after highlight rolloff. |
+
+Highlight rolloff and the visual limiter, which guard against stacked layers piling up, are on the Layout's [Stack](#stack) page.
 
 Every setting on these pages is described in the help column.
 
@@ -908,7 +920,6 @@ The **File** menu also holds **Download packages**, which fetches anything you s
 The **Project** menu holds settings saved with the current song:
 
 - **Resolution:** the output frame size.
-- **Compositor:** HDR compositing, which combines layers at higher bit depth to avoid banding and clipping when bright layers stack.
 - **projectM:** the default beat sensitivity for layers.
 
 ---

@@ -1535,13 +1535,13 @@ def test_post_fx_fade_setters_clamp_and_cycle() -> None:
     assert fade.fade_in.type == "smoothstep"
 
 
-def test_post_fx_highlight_rolloff_mode_clamps_at_per_layer() -> None:
+def test_stack_highlight_rolloff_mode_clamps_at_per_layer() -> None:
     controls = make_controls()
-    controls.session.post_fx.highlight_rolloff.mode = "per_layer"
+    controls.session.layout.highlight_rolloff.mode = "per_layer"
 
-    controls.post_fx.step_highlight_rolloff_mode(forward=False)
+    controls.layout.step_highlight_rolloff_mode(forward=False)
 
-    assert controls.session.post_fx.highlight_rolloff.mode == "per_layer"
+    assert controls.session.layout.highlight_rolloff.mode == "per_layer"
 
 
 def _focus_timeline_presets(controls: TuningControls) -> None:

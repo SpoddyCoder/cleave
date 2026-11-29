@@ -52,8 +52,9 @@ def test_root_row_offers_expand_and_its_icons() -> None:
 def test_layout_row_picks_stack_or_split() -> None:
     controls = make_controls(("layer_1",))
     items = _entries(controls, "layout")
-    # Stack has no Regions page to expand, and Layout has no on/off.
+    # Layout has no on/off: its lock, then the two modes.
     assert list(items) == [
+        "navigator.expand",
         "navigator.toggle.lock",
         "navigator.layout.stack",
         "navigator.layout.split",

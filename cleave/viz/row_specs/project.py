@@ -16,7 +16,6 @@ from cleave.config_schema.project_resolution import (
 )
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import bool_choice
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -47,12 +46,6 @@ def _format_project_milkdrop_beat(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return f"{state.project.milkdrop_beat_sensitivity:.2f}"
-
-
-def _format_project_compositor_hdr(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return "on" if state.project.compositor_hdr else "off"
 
 
 def _apply_project_resolution_width(
@@ -88,15 +81,6 @@ def _apply_project_milkdrop_beat(
     large: bool,
 ) -> None:
     controls.project.adjust_milkdrop_beat_sensitivity(forward=forward, large=large)
-
-
-def _apply_project_compositor_hdr(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    controls.project.set_compositor_hdr(forward)
 
 
 _MILKDROP_BEAT_ENTRY = NumericEntry(
@@ -151,34 +135,6 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         repeatable=True,
         parent_group="project_milkdrop",
-    ),
-    RowKind.PROJECT_COMPOSITOR_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Compositor",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Compositor",
-        help_description=(
-            "The bit depth used when combining layers. Preset curation always uses 8-bit.",
-        ),
-        is_pinned=True,
-        parent_group="project",
-    ),
-    RowKind.PROJECT_COMPOSITOR_HDR: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="hdr compositing",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_project_compositor_hdr,
-        apply_horizontal=_apply_project_compositor_hdr,
-        choice=bool_choice(lambda s, _d: s.project.compositor_hdr),
-        help_title="HDR Compositing",
-        help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Composites layers at 16 bits per channel instead of 8, in both the live view and the render, which avoids banding and clipping when many bright layers stack. The output video is 8-bit either way. Also enables a gentle highlight rolloff.",
-        ),
-        is_pinned=True,
-        repeatable=True,
-        parent_group="project_compositor",
     ),
     RowKind.PROJECT_RESOLUTION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

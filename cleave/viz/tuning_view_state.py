@@ -336,11 +336,7 @@ class VisualLimiterBlock:
 @dataclass
 class PostFxBlock:
     fade: FadeBlock = field(default_factory=FadeBlock)
-    highlight_rolloff: HighlightRolloffBlock = field(
-        default_factory=HighlightRolloffBlock
-    )
     chroma_boost: ChromaBoostBlock = field(default_factory=ChromaBoostBlock)
-    limiter: VisualLimiterBlock = field(default_factory=VisualLimiterBlock)
     solo: bool = False
     locked: bool = _RO_POST_FX_DEFAULTS["locked"]
 
@@ -349,11 +345,7 @@ class PostFxBlock:
         pp = session.post_fx
         return cls(
             fade=FadeBlock.from_runtime(pp.fade),
-            highlight_rolloff=HighlightRolloffBlock.from_runtime(
-                pp.highlight_rolloff
-            ),
             chroma_boost=ChromaBoostBlock.from_runtime(pp.chroma_boost),
-            limiter=VisualLimiterBlock.from_runtime(pp.limiter),
             solo=session.post_fx_solo,
             locked=pp.locked,
         )
@@ -372,6 +364,10 @@ class LayoutBlock:
     ]
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
+    highlight_rolloff: HighlightRolloffBlock = field(
+        default_factory=HighlightRolloffBlock
+    )
+    limiter: VisualLimiterBlock = field(default_factory=VisualLimiterBlock)
 
     @property
     def split(self) -> bool:
@@ -389,6 +385,10 @@ class LayoutBlock:
             transition_unit=layout.transition_unit,
             seed=layout.seed,
             locked=layout.locked,
+            highlight_rolloff=HighlightRolloffBlock.from_runtime(
+                layout.highlight_rolloff
+            ),
+            limiter=VisualLimiterBlock.from_runtime(layout.limiter),
         )
 
 
@@ -702,15 +702,15 @@ def view_state_structure_signature(
             },
         },
         "post_fx": {
-            "highlight_rolloff_enabled": pp.highlight_rolloff.enabled,
             "chroma_boost_enabled": pp.chroma_boost.enabled,
-            "limiter_enabled": pp.limiter.enabled,
         },
         "layout": {
-            # mode gates the Regions page and each layer's blend and opacity
-            # rows; pattern gates the plasma-only seed row.
+            # mode picks the Regions or Stack page and each layer's blend and
+            # opacity rows; pattern gates the plasma-only seed row.
             "mode": layout.mode,
             "pattern": layout.pattern,
+            "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
+            "limiter_enabled": layout.limiter.enabled,
         },
         "timeline": {
             "enabled": tl.enabled,

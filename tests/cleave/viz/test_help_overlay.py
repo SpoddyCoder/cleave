@@ -552,7 +552,7 @@ def test_resume_switching_help() -> None:
 
 def test_highlight_rolloff_mode_help_lists_modes() -> None:
     description = _description_section(
-        sections_for(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE)
+        sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE)
     )
     assert description is not None
     assert description.title == "Mode"
@@ -565,7 +565,7 @@ def test_highlight_rolloff_mode_help_lists_modes() -> None:
 
 def test_highlight_rolloff_curve_help_lists_curves() -> None:
     description = _description_section(
-        sections_for(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CURVE)
+        sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE)
     )
     assert description is not None
     assert description.title == "Curve"
@@ -576,7 +576,7 @@ def test_highlight_rolloff_curve_help_lists_curves() -> None:
 
 def test_highlight_rolloff_header_help() -> None:
     description = _description_section(
-        sections_for(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER)
+        sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER)
     )
     assert description is not None
     assert _says(description.lines, "compresses highlights", "flat white")

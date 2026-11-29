@@ -124,11 +124,11 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "post_fx": (
         ("post_fx.fade", "Fade"),
-        ("post_fx.highlight_rolloff", "Highlight Rolloff"),
         ("post_fx.chroma_boost", "Chroma Boost"),
-        ("post_fx.limiter", "Visual Limiter"),
     ),
-    "layout": (("layout.regions", "Regions"),),
+    # One page per mode: Stack's guards against layers piling up, or the
+    # split's Regions. _static_children lists only the current mode's.
+    "layout": (("layout.stack", "Stack"), ("layout.regions", "Regions")),
     "timeline": (
         ("timeline.grid", "Beat / Bar Grid"),
         ("timeline.cue_fades", "Clip Fades"),
@@ -250,8 +250,6 @@ def build_navigator(
             continue
         if node.id == "layers":
             nodes.extend(_layer_children(session, expanded))
-        elif node.id == "layout" and not session.layout.split:
-            continue
         else:
             nodes.extend(_static_children(session, node.id))
     return tuple(nodes)
@@ -462,13 +460,12 @@ def _root_node(session: TuningSession, node: NavNode) -> NavNode:
             node, toggles=(NavToggle(TOGGLE_LOCK, session.post_fx.locked),)
         )
     if node.id == "layout":
-        # Never off, so no on/off icon: the label shows the mode, and only
-        # split has a Regions page to open.
+        # Never off, so no on/off icon: the label shows the mode.
         layout = session.layout
         return replace(
             node,
             label_value=layout.mode,
-            expandable=layout.split,
+
             toggles=(NavToggle(TOGGLE_LOCK, layout.locked),),
         )
     if node.id == "timeline":
@@ -499,7 +496,16 @@ def _static_children(session: TuningSession, parent_id: str) -> tuple[NavNode, .
             toggles=_static_child_toggles(session, node_id),
         )
         for node_id, label in _STATIC_CHILDREN.get(parent_id, ())
+        if _static_child_visible(session, node_id)
     )
+
+
+def _static_child_visible(session: TuningSession, node_id: str) -> bool:
+    if node_id == "layout.stack":
+        return not session.layout.split
+    if node_id == "layout.regions":
+        return session.layout.split
+    return True
 
 
 def _static_child_toggles(
@@ -517,19 +523,10 @@ def _static_child_toggles(
     post_fx = session.post_fx
     if node_id == "post_fx.fade":
         return (NavToggle(TOGGLE_ENABLED, post_fx.fade.enabled, post_fx.locked),)
-    if node_id == "post_fx.highlight_rolloff":
-        return (
-            NavToggle(
-                TOGGLE_ENABLED, post_fx.highlight_rolloff.enabled, post_fx.locked
-            ),
-        )
     if node_id == "post_fx.chroma_boost":
         return (
             NavToggle(TOGGLE_ENABLED, post_fx.chroma_boost.enabled, post_fx.locked),
         )
-    if node_id == "post_fx.limiter":
-        # The limiter ignores the Post-FX lock and switch.
-        return (NavToggle(TOGGLE_ENABLED, post_fx.limiter.enabled),)
     return ()
 
 

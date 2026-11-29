@@ -226,9 +226,7 @@ class LiveLayerBindingsFactory:
         ctx = self.ctx
         if ctx.compositor is None or ctx.post_process is None:
             return
-        if ctx.session.post_fx_solo:
-            return
-        hr = ctx.session.post_fx.highlight_rolloff
+        hr = ctx.session.layout.highlight_rolloff
         for layer in ctx.layers:
             if not layer.fbo.enabled:
                 continue

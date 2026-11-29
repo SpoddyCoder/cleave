@@ -330,7 +330,14 @@ def test_apply_effect_modifiers_includes_limiter_gain() -> None:
 def test_visual_limiter_inactive_when_disabled() -> None:
     session = _session(timeline_enabled=False)
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is True
-    session.post_fx.limiter.enabled = False
+    session.layout.limiter.enabled = False
+    assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
+
+
+def test_visual_limiter_inactive_under_split() -> None:
+    session = _session(timeline_enabled=False)
+    session.layout.mode = "split"
+    assert session.layout.limiter.enabled is True
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
@@ -407,7 +414,7 @@ def test_visual_limiter_ignores_post_fx_master_and_solo() -> None:
 
 def test_apply_visual_limiter_gains_resets_when_disabled() -> None:
     session = _session(timeline_enabled=False)
-    session.post_fx.limiter.enabled = False
+    session.layout.limiter.enabled = False
     state = VisualLimiterState()
     state.gains["layer_1"] = _SAMPLE_GAIN
     layer = _stem("layer_1", timeline_level=1.0)
@@ -497,7 +504,7 @@ def test_observe_frame_busyness_drops_queued_grid_on_seek() -> None:
 
 def test_observe_frame_busyness_drops_queued_grid_while_inactive() -> None:
     session = _session(timeline_enabled=False)
-    session.post_fx.limiter.enabled = False
+    session.layout.limiter.enabled = False
     core = _busyness_core(session, [])
 
     observe_frame_busyness(core, 1.0, LimiterFrameState.from_session(session))

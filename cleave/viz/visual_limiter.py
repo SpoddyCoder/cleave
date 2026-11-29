@@ -6,7 +6,8 @@ ratio-based gain reduction, and multiplies ``StemLayer.limiter_gain`` into
 opacity. Detection is always composite busyness. Cue roles weight which hot
 layers absorb the cut when the timeline is on; with the timeline off every
 enabled composited layer ducks at the pulse weight. Persisted knobs live under
-``render.post_fx.limiter``. The Post FX master and solo do not gate this path.
+``render.layout.limiter``, and only while the layout is stack. Post-FX solo does
+not gate this path.
 Attack and delta weight stay fixed module constants.
 """
 
@@ -66,6 +67,7 @@ _PRIORITY_WEIGHT_BY_RANK: tuple[float, ...] = (1.0, 0.7, 0.4, 0.15)
 class LimiterFrameState:
     timeline: TimelineRuntime
     limiter: VisualLimiterRuntime
+    layout_mode: str
     solo_slot: str | None
     editor_mode: str
     layer_z_order: Sequence[str]
@@ -74,7 +76,8 @@ class LimiterFrameState:
     def from_session(cls, session: TuningSession) -> LimiterFrameState:
         return cls(
             timeline=session.timeline,
-            limiter=session.post_fx.limiter,
+            limiter=session.layout.limiter,
+            layout_mode=session.layout.mode,
             solo_slot=session.solo_slot,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
@@ -143,6 +146,9 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
     if frame.solo_slot is not None:
         return False
     if not frame.limiter.enabled:
+        return False
+    # Stack only: split regions never pile up, and dimming one leaves a dark patch.
+    if frame.layout_mode != "stack":
         return False
     tl = frame.timeline
     if tl.recording:

@@ -88,3 +88,39 @@ def test_song_tempo_from_signals() -> None:
     assert abs(tempo.beat_sec - 0.4) < 1e-9
     assert abs(tempo.bar_sec - 1.6) < 1e-9
     assert song_tempo_from_signals(None) == SongTempo()
+
+
+def test_per_layer_rolloff_follows_the_mode_while_paused() -> None:
+    from unittest.mock import MagicMock
+
+    from cleave.viz.post_fx_bindings import PostFxBindings
+
+    session = TuningSession(layer_z_order=[])
+    session.layout.highlight_rolloff.mode = "per_layer"
+    changes = MagicMock()
+    controls = LayoutControls(
+        session,
+        bindings=PostFxBindings(
+            on_highlight_rolloff_per_layer_change=changes, is_paused=lambda: True
+        ),
+    )
+    controls.reconcile()
+    changes.assert_not_called()
+    # Split from anywhere (row, Generate, Undo): the held layers lose it.
+    session.layout.mode = "split"
+    controls.reconcile()
+    changes.assert_called_once_with(False)
+    controls.set_mode("stack")
+    controls.reconcile()
+    changes.assert_called_with(True)
+
+
+def test_stack_guard_setters_write_the_layout() -> None:
+    controls = _controls()
+    controls.set_limiter_enabled(False)
+    controls.set_highlight_rolloff_threshold_pct(50)
+    controls.set_highlight_rolloff_ceiling_pct(90)
+    layout = controls.session.layout
+    assert layout.limiter.enabled is False
+    assert layout.highlight_rolloff.threshold_pct == 50
+    assert layout.highlight_rolloff.ceiling_pct == 50

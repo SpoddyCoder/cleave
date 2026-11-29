@@ -98,16 +98,16 @@ def test_builder_patches_highlight_rolloff_curve_without_structure_rebuild() -> 
     controls = make_controls(("layer_1",))
     builder = controls._view_state
     session = controls.session
-    session.post_fx.highlight_rolloff.curve = "rolloff"
+    session.layout.highlight_rolloff.curve = "rolloff"
 
     view_a = builder.build(paused=False)
     structure = builder._structure
-    assert view_a.post_fx.highlight_rolloff.curve == "rolloff"
+    assert view_a.layout.highlight_rolloff.curve == "rolloff"
 
-    session.post_fx.highlight_rolloff.curve = "smoothstep"
+    session.layout.highlight_rolloff.curve = "smoothstep"
     view_b = builder.build(paused=False)
     assert builder._structure is structure
-    assert view_b.post_fx.highlight_rolloff.curve == "smoothstep"
+    assert view_b.layout.highlight_rolloff.curve == "smoothstep"
 
 
 def test_structure_signature_ignores_timeline_panel_open() -> None:
@@ -136,10 +136,10 @@ def test_structure_signature_invalidates_on_highlight_rolloff_enabled() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
-    session.post_fx.highlight_rolloff.enabled = True
+    session.layout.highlight_rolloff.enabled = True
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.post_fx.highlight_rolloff.enabled = False
+    session.layout.highlight_rolloff.enabled = False
     sig_after = view_state_structure_signature(
         session, config_save)
     assert sig_before != sig_after
@@ -209,19 +209,19 @@ def test_structure_signature_invalidates_on_chroma_boost_enabled() -> None:
 def test_builder_rebuilds_layout_when_highlight_rolloff_enabled_changes() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
-    session.post_fx.highlight_rolloff.enabled = True
+    session.layout.highlight_rolloff.enabled = True
     builder = controls._view_state
 
     view_on = builder.build(paused=False)
-    on_page = _inspector_kinds(view_on, "post_fx.highlight_rolloff")
-    assert RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD in on_page
+    on_page = _inspector_kinds(view_on, "layout.stack")
+    assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD in on_page
     on_structure = builder._structure
 
-    session.post_fx.highlight_rolloff.enabled = False
+    session.layout.highlight_rolloff.enabled = False
     view_off = builder.build(paused=False)
     assert builder._structure is not on_structure
-    assert RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD not in _inspector_kinds(
-        view_off, "post_fx"
+    assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD not in _inspector_kinds(
+        view_off, "layout.stack"
     )
 
 
@@ -492,10 +492,10 @@ def test_structure_signature_invalidates_on_visual_limiter_enabled() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
-    session.post_fx.limiter.enabled = True
+    session.layout.limiter.enabled = True
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.post_fx.limiter.enabled = False
+    session.layout.limiter.enabled = False
     sig_after = view_state_structure_signature(
         session, config_save)
     assert sig_before != sig_after

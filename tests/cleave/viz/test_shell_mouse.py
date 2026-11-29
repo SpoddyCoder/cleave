@@ -171,10 +171,12 @@ def test_off_value_keeps_side_arrows_and_stepped_ignores_the_text() -> None:
     assert row_spec(display.kind).apply_horizontal is None
     assert inspector_row_stepped(unlocked.session, display) is False
 
-    limiter = RowDescriptor(RowKind.POST_FX_LIMITER_ENABLED)
-    assert row_spec(limiter.kind).blocked_by_section_lock is False
+    # The limiter sits under Layout's lock, not Post-FX's.
+    limiter = RowDescriptor(RowKind.STACK_LIMITER_ENABLED)
     unlocked.session.post_fx.locked = True
     assert inspector_row_stepped(unlocked.session, limiter) is True
+    unlocked.session.layout.locked = True
+    assert inspector_row_stepped(unlocked.session, limiter) is False
 
 
 def _seed_placement_snap_off(controls) -> None:
@@ -194,11 +196,11 @@ def _seed_compositor_hdr_off(controls) -> None:
 
 
 def _seed_limiter_off(controls) -> None:
-    controls.session.post_fx.limiter.enabled = False
+    controls.session.layout.limiter.enabled = False
 
 
 def _seed_rolloff_mode_off(controls) -> None:
-    controls.session.post_fx.highlight_rolloff.mode = "off"
+    controls.session.layout.highlight_rolloff.mode = "off"
 
 
 def _seed_chroma_mode_off(controls) -> None:
@@ -239,21 +241,21 @@ def _preset_switching_trigger(controls) -> str:
             id="soft_cut_crossfade",
         ),
         pytest.param(
-            RowDescriptor(RowKind.PROJECT_COMPOSITOR_HDR),
+            RowDescriptor(RowKind.STACK_HDR),
             _seed_compositor_hdr_off,
             lambda controls: controls.session.project.compositor_hdr,
             id="compositor_hdr",
         ),
         pytest.param(
-            RowDescriptor(RowKind.POST_FX_LIMITER_ENABLED),
+            RowDescriptor(RowKind.STACK_LIMITER_ENABLED),
             _seed_limiter_off,
-            lambda controls: controls.session.post_fx.limiter.enabled,
+            lambda controls: controls.session.layout.limiter.enabled,
             id="limiter_enabled",
         ),
         pytest.param(
-            RowDescriptor(RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE),
+            RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE),
             _seed_rolloff_mode_off,
-            lambda controls: controls.session.post_fx.highlight_rolloff.mode,
+            lambda controls: controls.session.layout.highlight_rolloff.mode,
             id="highlight_rolloff_mode",
         ),
         pytest.param(

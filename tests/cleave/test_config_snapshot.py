@@ -961,28 +961,57 @@ def test_write_session_snapshot_persists_post_fx(tmp_path: Path) -> None:
     assert round_trip.post_fx.fade.fade_in.end == 12.0
     assert round_trip.post_fx.fade.fade_out.start == 3.0
     assert round_trip.post_fx.fade.fade_out.end == 0.0
-    hr = post_fx["highlight_rolloff"]
+    assert "highlight_rolloff" not in post_fx
+    assert "limiter" not in post_fx
+    hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["mode"] == "composite"
     assert hr["curve"] == "rolloff"
     assert hr["threshold_pct"] == 78
-    assert round_trip.post_fx.highlight_rolloff.threshold_pct == 78
-    assert round_trip.post_fx.highlight_rolloff.mode == "composite"
-    assert round_trip.post_fx.highlight_rolloff.curve == "rolloff"
+    assert round_trip.layout.highlight_rolloff.threshold_pct == 78
+    assert round_trip.layout.highlight_rolloff.mode == "composite"
+    assert round_trip.layout.highlight_rolloff.curve == "rolloff"
 
 
 def test_write_session_snapshot_persists_highlight_rolloff_curve(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.post_fx.highlight_rolloff.curve = "aces_fit"
+    session.layout.highlight_rolloff.curve = "aces_fit"
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    hr = data["render"]["post_fx"]["highlight_rolloff"]
+    hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["curve"] == "aces_fit"
 
     round_trip = parse_render_section(data)
     assert round_trip is not None
     assert round_trip.post_fx is not None
-    assert round_trip.post_fx.highlight_rolloff.curve == "aces_fit"
+    assert round_trip.layout.highlight_rolloff.curve == "aces_fit"
+
+
+def test_post_fx_rolloff_and_limiter_are_dropped_for_layout(tmp_path: Path) -> None:
+    """A project saved with them under post_fx loads defaults and saves them under layout."""
+    cfg, session, out_path = _snapshot_fixture(tmp_path)
+    data = {
+        "render": {
+            "post_fx": {
+                "highlight_rolloff": {"enabled": False, "threshold_pct": 40},
+                "limiter": {"enabled": False},
+            }
+        }
+    }
+    render = parse_render_section(data)
+    assert render is not None
+    assert render.layout is None
+    write_session_snapshot(out_path, cfg=cfg, session=session)
+    saved = yaml.safe_load(out_path.read_text(encoding="utf-8"))["render"]
+    assert "highlight_rolloff" not in saved["post_fx"]
+    assert "limiter" not in saved["post_fx"]
+    assert saved["layout"]["highlight_rolloff"]["enabled"] is True
+    assert saved["layout"]["limiter"]["enabled"] is True
+
+
+def _without_stack_guards(layout: dict) -> dict:
+    """The layout block minus highlight rolloff and the limiter, tested on their own."""
+    return {k: v for k, v in layout.items() if k not in ("highlight_rolloff", "limiter")}
 
 
 def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
@@ -1000,7 +1029,7 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     layout = data["render"]["layout"]
-    assert layout == {
+    assert _without_stack_guards(layout) == {
         "mode": "split",
         "locked": True,
         "pattern": "plasma",
@@ -1065,7 +1094,7 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     snapshot = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert snapshot["render"]["layout"] == {
+    assert _without_stack_guards(snapshot["render"]["layout"]) == {
         "mode": "stack",
         "locked": False,
         "pattern": "strips",
@@ -1082,14 +1111,14 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     session.overlays.locked = True
     session.post_fx.locked = True
-    session.post_fx.highlight_rolloff.ceiling_pct = 40
-    session.post_fx.highlight_rolloff.desaturation_pct = 55
+    session.layout.highlight_rolloff.ceiling_pct = 40
+    session.layout.highlight_rolloff.desaturation_pct = 55
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     assert data["render"]["overlays"]["locked"] is True
     assert data["render"]["post_fx"]["locked"] is True
-    hr = data["render"]["post_fx"]["highlight_rolloff"]
+    hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["ceiling_pct"] == 40
     assert hr["desaturation_pct"] == 55
 
@@ -1099,8 +1128,8 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     assert round_trip.overlays.locked is True
     assert round_trip.post_fx is not None
     assert round_trip.post_fx.locked is True
-    assert round_trip.post_fx.highlight_rolloff.ceiling_pct == 40
-    assert round_trip.post_fx.highlight_rolloff.desaturation_pct == 55
+    assert round_trip.layout.highlight_rolloff.ceiling_pct == 40
+    assert round_trip.layout.highlight_rolloff.desaturation_pct == 55
 
 
 def test_write_session_snapshot_preserves_unknown_render_keys(tmp_path: Path) -> None:

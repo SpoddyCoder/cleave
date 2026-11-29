@@ -1,10 +1,12 @@
-"""Render layout row mutations for live tuning: stack or split, and the regions."""
+"""Render layout row mutations: stack or split, the Regions page, and the Stack page."""
 
 from __future__ import annotations
 
 import random
 
 from cleave.config_schema.render import (
+    HIGHLIGHT_ROLLOFF_APPLY_MODES,
+    HIGHLIGHT_ROLLOFF_CURVES,
     LAYOUT_MODES,
     LayoutMode,
     SPLIT_TRANSITION_STEP,
@@ -13,7 +15,15 @@ from cleave.config_schema.render import (
     SPLIT_PATTERNS,
     SplitTransitionUnit,
     SplitPattern,
+    clamp_highlight_rolloff_ceiling_pct,
+    clamp_highlight_rolloff_desaturation_pct,
+    clamp_highlight_rolloff_softness_pct,
+    clamp_highlight_rolloff_strength_pct,
+    clamp_highlight_rolloff_threshold_pct,
     clamp_split_density,
+    clamp_visual_limiter_ratio,
+    clamp_visual_limiter_release,
+    clamp_visual_limiter_threshold,
     clamp_split_feather_pct,
     clamp_split_transition,
     split_transition_steps,
@@ -21,14 +31,49 @@ from cleave.config_schema.render import (
 from cleave.choice import step_choice
 from cleave.config_schema.render.layout import SPLIT_SEED_MAX
 from cleave.split_transition import transition_seconds
-from cleave.viz.session import TuningSession
+from cleave.viz.post_fx_bindings import PostFxBindings
+from cleave.viz.session import LayoutRuntime, TuningSession
+
+
+def per_layer_rolloff_live(layout: LayoutRuntime) -> bool:
+    """Whether highlight rolloff runs on each layer: stack only, as set."""
+    hr = layout.highlight_rolloff
+    return not layout.split and hr.enabled and hr.mode == "per_layer"
 
 
 class LayoutControls:
-    """Mutations for the Layout page and its Regions page."""
+    """Mutations for the Layout page, its Regions page, and its Stack page."""
 
-    def __init__(self, session: TuningSession) -> None:
+    def __init__(
+        self,
+        session: TuningSession,
+        *,
+        bindings: PostFxBindings | None = None,
+    ) -> None:
         self.session = session
+        self._bindings = bindings
+        self._per_layer_rolloff = per_layer_rolloff_live(session.layout)
+
+    def reconcile(self) -> None:
+        """Once a frame: catch per-layer rolloff turning on or off while paused.
+
+        Rolloff on each layer is baked into the held layer textures, so a
+        paused frame has to be redrawn or restored when it starts or stops,
+        whether the row, the mode, Generate, or Undo changed it.
+        """
+        now = per_layer_rolloff_live(self.session.layout)
+        if now == self._per_layer_rolloff:
+            return
+        self._per_layer_rolloff = now
+        bindings = self._bindings
+        if (
+            bindings is None
+            or bindings.is_paused is None
+            or not bindings.is_paused()
+            or bindings.on_highlight_rolloff_per_layer_change is None
+        ):
+            return
+        bindings.on_highlight_rolloff_per_layer_change(now)
 
     def set_mode(self, mode: LayoutMode) -> None:
         if mode not in LAYOUT_MODES:
@@ -106,3 +151,56 @@ class LayoutControls:
     def toggle_locked(self) -> None:
         layout = self.session.layout
         layout.locked = not layout.locked
+
+    def set_highlight_rolloff_enabled(self, enabled: bool) -> None:
+        self.session.layout.highlight_rolloff.enabled = enabled
+
+    def step_highlight_rolloff_mode(self, *, forward: bool) -> None:
+        hr = self.session.layout.highlight_rolloff
+        hr.mode = step_choice(
+            HIGHLIGHT_ROLLOFF_APPLY_MODES, hr.mode, 1 if forward else -1
+        )
+
+    def step_highlight_rolloff_curve(self, *, forward: bool) -> None:
+        hr = self.session.layout.highlight_rolloff
+        hr.curve = step_choice(HIGHLIGHT_ROLLOFF_CURVES, hr.curve, 1 if forward else -1)
+
+    def set_highlight_rolloff_threshold_pct(self, threshold_pct: int) -> None:
+        hr = self.session.layout.highlight_rolloff
+        hr.threshold_pct = clamp_highlight_rolloff_threshold_pct(threshold_pct)
+        hr.ceiling_pct = clamp_highlight_rolloff_ceiling_pct(
+            hr.ceiling_pct, threshold_pct=hr.threshold_pct
+        )
+
+    def set_highlight_rolloff_ceiling_pct(self, ceiling_pct: int) -> None:
+        hr = self.session.layout.highlight_rolloff
+        hr.ceiling_pct = clamp_highlight_rolloff_ceiling_pct(
+            ceiling_pct, threshold_pct=hr.threshold_pct
+        )
+
+    def set_highlight_rolloff_strength_pct(self, strength_pct: int) -> None:
+        self.session.layout.highlight_rolloff.strength_pct = (
+            clamp_highlight_rolloff_strength_pct(strength_pct)
+        )
+
+    def set_highlight_rolloff_softness_pct(self, softness_pct: int) -> None:
+        self.session.layout.highlight_rolloff.softness_pct = (
+            clamp_highlight_rolloff_softness_pct(softness_pct)
+        )
+
+    def set_highlight_rolloff_desaturation_pct(self, desaturation_pct: int) -> None:
+        self.session.layout.highlight_rolloff.desaturation_pct = (
+            clamp_highlight_rolloff_desaturation_pct(desaturation_pct)
+        )
+
+    def set_limiter_enabled(self, enabled: bool) -> None:
+        self.session.layout.limiter.enabled = enabled
+
+    def set_limiter_threshold(self, value: float) -> None:
+        self.session.layout.limiter.threshold = clamp_visual_limiter_threshold(value)
+
+    def set_limiter_ratio(self, value: float) -> None:
+        self.session.layout.limiter.ratio = clamp_visual_limiter_ratio(value)
+
+    def set_limiter_release(self, value: float) -> None:
+        self.session.layout.limiter.release = clamp_visual_limiter_release(value)

@@ -133,17 +133,9 @@ def test_top_level_order_and_labels() -> None:
     # The mode follows the label, as Layout: stack; the label stays the name.
     assert top[0].label_value == "stack"
     assert all(node.label_value == "" for node in top[1:])
-    # Stack has no Regions page, so Layout has nothing to open.
-    assert tuple(node.expandable for node in top) == (
-        False,
-        True,
-        True,
-        True,
-        True,
-    )
+    assert all(node.expandable for node in top)
     session.layout.mode = "split"
     layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")
-    assert layout.expandable is True
     assert layout.label_value == "split"
 
 
@@ -169,9 +161,7 @@ def test_full_tree_order_and_labels() -> None:
         "Closing Card",
         "Post-FX",
         "Fade",
-        "Highlight Rolloff",
         "Chroma Boost",
-        "Visual Limiter",
         "Timeline",
         "Beat / Bar Grid",
         "Clip Fades",
@@ -180,13 +170,18 @@ def test_full_tree_order_and_labels() -> None:
     assert "render" not in {node.id for node in nodes}
 
 
-def test_stack_layout_lists_no_regions_page() -> None:
+def test_layout_lists_the_page_for_its_mode() -> None:
     session = _two_layers()
     session.layout.mode = "stack"
     nodes = build_navigator(session, _all_open(session))
     ids = {node.id for node in nodes}
-    assert "layout" in ids
+    assert "layout.stack" in ids
     assert "layout.regions" not in ids
+    session.layout.mode = "split"
+    ids = {node.id for node in build_navigator(session, _all_open(session))}
+    assert "layout.regions" in ids
+    assert "layout.stack" not in ids
+    session.layout.mode = "stack"
     labels = [node.label for node in nodes]
     assert "Compositing + Effects" in labels
     assert "Effects" not in labels
@@ -209,9 +204,9 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
     session.overlays.opening_card.enabled = False
     session.overlays.closing_card.enabled = False
     session.post_fx.fade.enabled = False
-    session.post_fx.highlight_rolloff.enabled = False
+    session.layout.highlight_rolloff.enabled = False
     session.post_fx.chroma_boost.enabled = False
-    session.post_fx.limiter.enabled = False
+    session.layout.limiter.enabled = False
     session.layout.mode = "stack"
     session.timeline.enabled = False
     return session
@@ -232,7 +227,7 @@ def test_initial_tree_opens_roots_that_are_on() -> None:
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
     session.overlays.closing_card.enabled = True
-    session.post_fx.limiter.enabled = True
+    session.post_fx.chroma_boost.enabled = True
     assert initial_expanded_ids(session) == {"layers", "overlay", "post_fx"}
 
 
@@ -454,9 +449,7 @@ def test_other_pages_have_no_toggles() -> None:
         "layout",
         "timeline",
         "post_fx.fade",
-        "post_fx.highlight_rolloff",
         "post_fx.chroma_boost",
-        "post_fx.limiter",
         *(layer_node_id(slot) for slot in session.layer_z_order),
     }
 
@@ -666,12 +659,7 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     def owners(node_id: str) -> list[tuple[str, str]]:
         return [(item.toggle.id, item.owner_id) for item in page_toggles(session, node_id)]
 
-    for child in (
-        "post_fx.fade",
-        "post_fx.highlight_rolloff",
-        "post_fx.chroma_boost",
-        "post_fx.limiter",
-    ):
+    for child in ("post_fx.fade", "post_fx.chroma_boost"):
         assert owners(child) == [
             (TOGGLE_ENABLED, child),
             (TOGGLE_LOCK, "post_fx"),
@@ -696,6 +684,8 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "timeline"),
         (TOGGLE_LOCK, "timeline"),
     ]
+    # The Stack page has no switch of its own: only Layout's lock.
+    assert owners("layout.stack") == [(TOGGLE_LOCK, "layout")]
     assert owners("layers") == []
     assert owners("settings.ui") == []
 
@@ -710,8 +700,6 @@ def test_post_fx_child_toggles_follow_their_switches() -> None:
     assert nodes["post_fx.chroma_boost"].toggles == (
         NavToggle(TOGGLE_ENABLED, True, True),
     )
-    # The limiter ignores the Post-FX lock.
-    assert nodes["post_fx.limiter"].toggles == (NavToggle(TOGGLE_ENABLED, True),)
 
 
 def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:

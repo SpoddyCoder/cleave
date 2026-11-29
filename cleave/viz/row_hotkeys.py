@@ -49,16 +49,14 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "settings.presets": RowKind.SETTINGS_PRESETS_HEADER,
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.projectm": RowKind.PROJECT_MILKDROP_HEADER,
-    "project.compositor": RowKind.PROJECT_COMPOSITOR_HEADER,
     "project.resolution": RowKind.PROJECT_RESOLUTION_HEADER,
     "overlay": RowKind.OVERLAYS_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
-    "post_fx.highlight_rolloff": RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER,
     "post_fx.chroma_boost": RowKind.POST_FX_CHROMA_BOOST_HEADER,
-    "post_fx.limiter": RowKind.POST_FX_LIMITER_HEADER,
     "layout": RowKind.LAYOUT_HEADER,
     "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
+    "layout.stack": RowKind.STACK_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     "timeline.cue_fades": RowKind.TIMELINE_CUTS_HEADER,
@@ -75,18 +73,23 @@ _NODES_WITH_OWN_SWITCH = frozenset(
     {
         *_NODE_CARDS,
         "post_fx.fade",
-        "post_fx.highlight_rolloff",
         "post_fx.chroma_boost",
-        "post_fx.limiter",
     }
 )
 
 _POST_FX_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.POST_FX_FADE_HEADER,
-        RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER,
         RowKind.POST_FX_CHROMA_BOOST_HEADER,
-        RowKind.POST_FX_LIMITER_HEADER,
+    }
+)
+
+_LAYOUT_CHILD_HEADER_KINDS = frozenset(
+    {
+        RowKind.LAYOUT_REGIONS_HEADER,
+        RowKind.STACK_HEADER,
+        RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
+        RowKind.STACK_LIMITER_HEADER,
     }
 )
 
@@ -140,7 +143,7 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
     if kind == RowKind.POST_FX_HEADER or kind in _POST_FX_CHILD_HEADER_KINDS:
         controls.toggle_post_fx_locked()
         return True
-    if kind == RowKind.LAYOUT_HEADER:
+    if kind == RowKind.LAYOUT_HEADER or kind in _LAYOUT_CHILD_HEADER_KINDS:
         controls.toggle_layout_locked()
         return True
     if kind == RowKind.TIMELINE_HEADER:

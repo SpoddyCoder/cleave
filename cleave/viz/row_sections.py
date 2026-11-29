@@ -244,14 +244,6 @@ PROJECT_MILKDROP_SECTION = SectionDef(
     ),
 )
 
-PROJECT_COMPOSITOR_SECTION = SectionDef(
-    header_kind=RowKind.PROJECT_COMPOSITOR_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.PROJECT_COMPOSITOR_HDR),
-    ),
-)
-
 PROJECT_RESOLUTION_SECTION = SectionDef(
     header_kind=RowKind.PROJECT_RESOLUTION_HEADER,
     context="global",
@@ -406,26 +398,26 @@ OVERLAYS_SECTION = SectionDef(
     ),
 )
 
-POST_FX_HIGHLIGHT_ROLLOFF_ACTIVE = ConditionalRowsDef(
+STACK_HIGHLIGHT_ROLLOFF_ACTIVE = ConditionalRowsDef(
     name="highlight_rolloff_active",
-    predicate=lambda state, _desc: state.post_fx.highlight_rolloff.enabled,
+    predicate=lambda state, _desc: state.layout.highlight_rolloff.enabled,
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_MODE),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CURVE),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_CEILING),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_STRENGTH),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_SOFTNESS),
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_DESATURATION),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION),
     ),
 )
 
-POST_FX_HIGHLIGHT_ROLLOFF_SECTION = SectionDef(
-    header_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER,
+STACK_HIGHLIGHT_ROLLOFF_SECTION = SectionDef(
+    header_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_HIGHLIGHT_ROLLOFF_ENABLED),
-        SectionNode(conditional=POST_FX_HIGHLIGHT_ROLLOFF_ACTIVE),
+        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED),
+        SectionNode(conditional=STACK_HIGHLIGHT_ROLLOFF_ACTIVE),
     ),
 )
 
@@ -439,28 +431,22 @@ POST_FX_CHROMA_BOOST_ACTIVE = ConditionalRowsDef(
     ),
 )
 
-def _post_fx_limiter_enabled(
-    state: TuningViewState, _desc: RowDescriptor
-) -> bool:
-    return state.post_fx.limiter.enabled
-
-
-POST_FX_LIMITER_ACTIVE = ConditionalRowsDef(
+STACK_LIMITER_ACTIVE = ConditionalRowsDef(
     name="visual_limiter_enabled",
-    predicate=_post_fx_limiter_enabled,
+    predicate=lambda state, _desc: state.layout.limiter.enabled,
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_LIMITER_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.POST_FX_LIMITER_RATIO),
-        SectionNode(leaf_kind=RowKind.POST_FX_LIMITER_RELEASE),
+        SectionNode(leaf_kind=RowKind.STACK_LIMITER_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.STACK_LIMITER_RATIO),
+        SectionNode(leaf_kind=RowKind.STACK_LIMITER_RELEASE),
     ),
 )
 
-POST_FX_LIMITER_SECTION = SectionDef(
-    header_kind=RowKind.POST_FX_LIMITER_HEADER,
+STACK_LIMITER_SECTION = SectionDef(
+    header_kind=RowKind.STACK_LIMITER_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_LIMITER_ENABLED),
-        SectionNode(conditional=POST_FX_LIMITER_ACTIVE),
+        SectionNode(leaf_kind=RowKind.STACK_LIMITER_ENABLED),
+        SectionNode(conditional=STACK_LIMITER_ACTIVE),
     ),
 )
 
@@ -516,9 +502,7 @@ POST_FX_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=POST_FX_FADE_SECTION),
-        SectionNode(subsection=POST_FX_HIGHLIGHT_ROLLOFF_SECTION),
         SectionNode(subsection=POST_FX_CHROMA_BOOST_SECTION),
-        SectionNode(subsection=POST_FX_LIMITER_SECTION),
     ),
 )
 
@@ -546,6 +530,18 @@ LAYOUT_REGIONS_SECTION = SectionDef(
     ),
 )
 
+# The Stack page, listed in the navigator only while the layout is stack:
+# what guards against layers piling up, which only stacking does.
+LAYOUT_STACK_SECTION = SectionDef(
+    header_kind=RowKind.STACK_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.STACK_HDR),
+        SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
+        SectionNode(subsection=STACK_LIMITER_SECTION),
+    ),
+)
+
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -559,6 +555,7 @@ LAYOUT_SECTION = SectionDef(
     header_kind=RowKind.LAYOUT_HEADER,
     context="global",
     children=(
+        SectionNode(subsection=LAYOUT_STACK_SECTION),
         SectionNode(subsection=LAYOUT_REGIONS_SECTION),
     ),
 )

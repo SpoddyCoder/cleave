@@ -96,6 +96,7 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_WIDTH,
 )
 from cleave.config_schema.render import (
+    default_highlight_rolloff_runtime_values,
     CHROMA_BOOST_APPLY_MODES,
     CHROMA_BOOST_VARIANTS,
     DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE,
@@ -324,7 +325,7 @@ class FadeConfig:
 
 @dataclass(frozen=True)
 class VisualLimiterConfig:
-    """Live visual limiter knobs under ``render.post_fx.limiter``."""
+    """Live visual limiter knobs under ``render.layout.limiter``."""
 
     enabled: bool = DEFAULT_VISUAL_LIMITER_ENABLED
     threshold: float = DEFAULT_VISUAL_LIMITER_THRESHOLD
@@ -335,9 +336,7 @@ class VisualLimiterConfig:
 @dataclass(frozen=True)
 class RenderPostFxConfig:
     fade: FadeConfig
-    highlight_rolloff: HighlightRolloffConfig
     chroma_boost: ChromaBoostConfig
-    limiter: VisualLimiterConfig = field(default_factory=VisualLimiterConfig)
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -354,6 +353,13 @@ class RenderLayoutConfig:
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
+    # Stack only: both stand down while the layout is split.
+    highlight_rolloff: HighlightRolloffConfig = field(
+        default_factory=lambda: HighlightRolloffConfig(
+            **default_highlight_rolloff_runtime_values()
+        )
+    )
+    limiter: VisualLimiterConfig = field(default_factory=VisualLimiterConfig)
 
 
 @dataclass(frozen=True)

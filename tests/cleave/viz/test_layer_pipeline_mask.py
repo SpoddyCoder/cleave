@@ -260,6 +260,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
     session.layout.transition_unit = "seconds"
     session.layout.transition = 1.0
     session.post_fx = post_fx_runtime_all_off()
+    session.layout.highlight_rolloff.enabled = False
     live = _stem_layer("layer_1")
     departing = _stem_layer("layer_2", enabled=False)
     pcm_bank = MagicMock()
@@ -310,6 +311,7 @@ def test_render_frame_skips_disabled_slot_that_is_not_live() -> None:
     session.layout.transition_unit = "seconds"
     session.layout.transition = 1.0
     session.post_fx = post_fx_runtime_all_off()
+    session.layout.highlight_rolloff.enabled = False
     live = _stem_layer("layer_1")
     idle = _stem_layer("layer_2", enabled=False)
     pcm_bank = MagicMock()
