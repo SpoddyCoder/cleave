@@ -145,6 +145,7 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
         preset_list=["a.milk", "b.milk"],
     ) == [
         RowKind.TRACK_PRESET_DIR,
+        RowKind.TRACK_PRESET_SWITCHING_SUMMARY,
         RowKind.TRACK_PRESET_LIST_ITEM,
         RowKind.TRACK_PRESET_LIST_ITEM,
     ]

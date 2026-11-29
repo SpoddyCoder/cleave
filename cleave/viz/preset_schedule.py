@@ -5,7 +5,7 @@ part of its clips. Slices are never stored: they follow the clips, the preset
 list, and the preset duration. ``row_labels`` gives the parts a row names, for
 every way a layer can change presets, so the strip and its tooltips agree.
 ``bake_timer_slices`` turns the slices into clips when a timer layer moves to
-"each clip".
+"each timeline clip".
 """
 
 from __future__ import annotations
@@ -356,7 +356,7 @@ def bake_timer_slices(
 def enter_each_clip(
     session: TuningSession, slot: str, previous: str, duration_sec: float
 ) -> None:
-    """Give the row's clips presets as the layer moves to "each clip".
+    """Give the row's clips presets as the layer moves to "each timeline clip".
 
     From the timer, the row is cut where the timer changes preset. Otherwise
     the clips stay and take the list's presets in order, unless they already
@@ -374,7 +374,7 @@ def enter_each_clip(
 
 @dataclass(frozen=True)
 class EachClipChange:
-    """What moving a layer to "each clip" would do to what the user has made."""
+    """What moving a layer to "each timeline clip" would do to what the user has made."""
 
     turns_timeline_on: bool
     clips_before: int
@@ -434,7 +434,7 @@ def _count(count: int, noun: str) -> str:
 def each_clip_change(
     session: TuningSession, slot: str, duration_sec: float
 ) -> EachClipChange:
-    """Try moving the layer to "each clip", and put everything back."""
+    """Try moving the layer to "each timeline clip", and put everything back."""
     layer = session.layers[slot]
     timeline = session.timeline
     lanes, entries = timeline.lanes, list(layer.preset_list)

@@ -1,6 +1,6 @@
 """Presets held on timeline clips, for layers whose presets change on each clip.
 
-With the ``timeline`` trigger ("each clip"), a clip that starts a preset holds
+With the ``timeline`` trigger ("each timeline clip"), a clip that starts a preset holds
 it on its start cue (``SlotCue.preset``); a clip butting the one before may
 instead continue that clip's preset. The layer's ``preset_list`` is those
 presets in clip order, then the spares: presets no clip holds. A clip that

@@ -1208,7 +1208,7 @@ class TuningControls:
             return
         number = panel_layer_number(self.session.layer_z_order, slot)
         self._modal_host.prompt_confirm(
-            f"Switch layer {number} to each clip?",
+            f"Switch layer {number} to each timeline clip?",
             "Switch",
             apply,
             body=change.summary(),

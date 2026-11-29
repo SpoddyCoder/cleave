@@ -639,6 +639,8 @@ TRACK_PRESET_LIST_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
         SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_SUMMARY),
+        SectionNode(divider=True),
     ),
     append_dynamic_children=_append_preset_list_rows,
     title_command="layers.populate_presets",

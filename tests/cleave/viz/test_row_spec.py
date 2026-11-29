@@ -34,6 +34,7 @@ from cleave.viz.row_spec import (
     ROW_SPECS,
     TRACK_SUB_ROW_KINDS,
     RowPresentStyle,
+    apply_field_action,
     apply_field_horizontal,
     apply_field_toggle_enabled,
     apply_field_toggle_solo,
@@ -362,6 +363,7 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_PRESET_SWITCHING,
             RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
             RowKind.TRACK_PRESET_SWITCHING_RESUME,
+            RowKind.TRACK_PRESET_SWITCHING_SUMMARY,
             RowKind.TRACK_PRESET_LIST,
             RowKind.TRACK_PRESET_LIST_ITEM,
             RowKind.TRACK_PRESET_DURATION,
@@ -1418,3 +1420,37 @@ def test_library_overview_blacklisted_row_reads_zero_without_breakdown() -> None
     assert format_row_value(
         state, RowDescriptor(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
     ) == "0"
+
+
+@pytest.mark.parametrize(
+    ("trigger", "expected"),
+    [
+        ("timer", "on a timer (43s)"),
+        ("projectm", "projectM decides (43s)"),
+        ("timeline", "each timeline clip"),
+    ],
+)
+def test_preset_list_page_names_the_switching_in_use(trigger: str, expected: str) -> None:
+    state = minimal_view_state(
+        tracks={
+            "layer_1": make_track_block(
+                stem=TEST_LAYER_STEMS["layer_1"],
+                preset_switching="on",
+                preset_switching_trigger=trigger,
+                preset_duration=43.0,
+            )
+        },
+    )
+    desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_SUMMARY, slot="layer_1")
+    assert format_row_value(state, desc) == expected
+
+
+def test_preset_switching_summary_opens_the_preset_switching_page() -> None:
+    from cleave.viz.navigator import LAYER_PAGE_PRESET_SWITCHING, layer_page_node_id
+
+    controls = make_controls(("layer_1",))
+    desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_SUMMARY, slot="layer_1")
+    assert apply_field_action(controls, desc) is True
+    assert controls.shell_focus.selected_id == layer_page_node_id(
+        "layer_1", LAYER_PAGE_PRESET_SWITCHING
+    )

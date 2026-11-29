@@ -203,7 +203,7 @@ class LayerMutations:
     ) -> None:
         layer = self.session.layers[slot]
         previous = layer.preset_switching_trigger
-        # Entering or leaving "each clip" moves presets between the list and
+        # Entering or leaving "each timeline clip" moves presets between the list and
         # the clips, so it is one undo step with them. Otherwise a run of
         # steps folds into one, and one made during a take joins the take's.
         follows_clips = "timeline" in (trigger, previous)

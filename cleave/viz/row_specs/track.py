@@ -54,6 +54,27 @@ def _format_track_preset_switching_trigger(
         _track_block(state, desc).runtime.preset_switching_trigger
     )
 
+def _format_track_preset_switching_summary(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    runtime = _track_block(state, desc).runtime
+    trigger = runtime.preset_switching_trigger
+    text = preset_switching_trigger_display(trigger)
+    if trigger in ("timer", "projectm"):
+        return f"{text} ({runtime.preset_duration:g}s)"
+    return text
+
+def _apply_preset_switching_summary_action(
+    controls: TuningControls, desc: RowDescriptor
+) -> None:
+    # navigator imports the row specs, so it loads here.
+    from cleave.viz.navigator import LAYER_PAGE_PRESET_SWITCHING, layer_page_node_id
+
+    if desc.slot is None:
+        return
+    controls.navigator.select(layer_page_node_id(desc.slot, LAYER_PAGE_PRESET_SWITCHING))
+    controls.navigator.activate()
+
 def _format_track_preset_duration(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{_track_block(state, desc).runtime.preset_duration:g}s"
 
@@ -776,6 +797,20 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=PRESET_SWITCHING_TRIGGER_HELP_ENTRIES,
         repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PRESET_SWITCHING_SUMMARY: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="preset switching",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_preset_switching_summary,
+        apply_action=_apply_preset_switching_summary_action,
+        activate_on_double_click=True,
+        help_title="Preset Switching",
+        help_entries=(("Enter", "open the Preset Switching page"),),
+        help_description=(
+            "When this layer's presets change, and for how long each plays. Set it on the Preset Switching page.",
+        ),
         parent_group="track",
     ),
     RowKind.TRACK_PRESET_LIST: RowSpec(

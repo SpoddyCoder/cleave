@@ -15,4 +15,4 @@ def opacity_display(full: bool) -> str:
 
 
 def change_presets_display(each_clip: bool) -> str:
-    return "each clip" if each_clip else "keep"
+    return "each timeline clip" if each_clip else "keep"

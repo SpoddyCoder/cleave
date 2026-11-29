@@ -165,7 +165,7 @@ _OPACITY_OPTION_HELP = {
     True: "the brightness Generate plans shows as planned.",
 }
 _CHANGE_PRESETS_HELP = (
-    "The layer's Preset Switching > change presets. Generate plans a new preset at song markers and every few bars, and those changes play only on layers set to each clip.",
+    "The layer's Preset Switching > change presets. Generate plans a new preset at song markers and every few bars, and those changes play only on layers set to each timeline clip.",
 )
 _CHANGE_PRESETS_OPTION_HELP = {
     False: "layers on a timer, projectM decides, or never keep it, and their preset lists.",

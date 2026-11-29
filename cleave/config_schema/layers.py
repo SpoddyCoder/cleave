@@ -173,7 +173,7 @@ def preset_switching_trigger_display(trigger: PresetSwitchingTrigger) -> str:
     if trigger == "projectm":
         return "projectM decides"
     if trigger == "timeline":
-        return "each clip"
+        return "each timeline clip"
     return "on a timer"
 
 

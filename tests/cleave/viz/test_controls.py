@@ -1661,7 +1661,7 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
     controls.session.timeline.timeline_preset_repopulate = "cue roles"
     _focus_timeline_presets(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
-    _set_form_field(controls, "change presets", "each clip")
+    _set_form_field(controls, "change presets", "each timeline clip")
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     refill = next(
@@ -1680,7 +1680,7 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
         return [row.label for row in controls.modal_host.view_state().form_rows]
 
     assert "preset list" not in labels()
-    _set_form_field(controls, "change presets", "each clip")
+    _set_form_field(controls, "change presets", "each timeline clip")
     assert labels()[-1] == "preset list"
     choose_modal_option(controls, "Cancel")
 
@@ -1717,7 +1717,7 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "opacity", "set to 100%")
-    _set_form_field(controls, "change presets", "each clip")
+    _set_form_field(controls, "change presets", "each timeline clip")
     assert controls.modal_host.view_state().form_info is None
     choose_modal_option(controls, "Generate")
     for slot in ("layer_1", "layer_2"):

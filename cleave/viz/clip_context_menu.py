@@ -238,7 +238,7 @@ def _timer_preset_entries(
         ),
         ContextMenuItem(
             id="timeline.clip.convert_to_each_clip",
-            label="Convert to each clip",
+            label="Convert to each timeline clip",
             run=convert_to_each_clip,
             enabled=convert_hint is None,
             hint=convert_hint,
