@@ -441,6 +441,7 @@ def test_first_problem_target_is_the_first_bad_list_entry() -> None:
 def test_warning_toggle_focuses_the_row_of_the_first_problem() -> None:
     controls = make_controls(("layer_1",))
     layer = controls.session.layers["layer_1"]
+    layer.playlist = PresetPlaylist(current_dir=GOOD.parent, paths=(GOOD,), index=0)
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timer"
     layer.preset_list = entries(str(GOOD), str(MISSING))
