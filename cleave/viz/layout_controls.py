@@ -39,15 +39,15 @@ from cleave.viz.session import LayoutRuntime, TuningSession
 
 
 def per_layer_rolloff_live(layout: LayoutRuntime) -> bool:
-    """Whether highlight rolloff runs on each layer: stack only, as set."""
+    """Whether highlight rolloff runs on each layer: Washout Guards live, as set."""
     hr = layout.highlight_rolloff
-    return not layout.split and hr.enabled and hr.mode == "per_layer"
+    return layout.guards_live and hr.enabled and hr.mode == "per_layer"
 
 
 def per_layer_chroma_live(layout: LayoutRuntime) -> bool:
-    """Whether chroma boost runs on each layer: stack only, as set."""
+    """Whether chroma boost runs on each layer: Washout Guards live, as set."""
     cb = layout.chroma_boost
-    return not layout.split and cb.enabled and cb.mode == "per_layer"
+    return layout.guards_live and cb.enabled and cb.mode == "per_layer"
 
 
 class LayoutControls:
@@ -95,6 +95,10 @@ class LayoutControls:
         if mode not in LAYOUT_MODES:
             raise ValueError(f"unknown layout mode: {mode!r}")
         self.session.layout.mode = mode
+
+    def set_washout_guards(self, enabled: bool) -> None:
+        """Switch every Washout Guard on or off; each keeps its own setting."""
+        self.session.layout.washout_guards = bool(enabled)
 
     def step_mode(self, *, delta: int) -> None:
         layout = self.session.layout

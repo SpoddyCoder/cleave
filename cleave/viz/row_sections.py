@@ -536,6 +536,8 @@ LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
+        SectionNode(leaf_kind=RowKind.WASHOUT_GUARDS_ENABLED),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.STACK_HDR),
         SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
         SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
@@ -916,6 +918,7 @@ POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION
 )
 POST_FX_FADE_KINDS = kinds_in_section(POST_FX_FADE_SECTION)
+WASHOUT_GUARDS_KINDS = kinds_in_section(LAYOUT_WASHOUT_GUARDS_SECTION)
 LAYOUT_SECTION_KINDS = kinds_in_section(
     LAYOUT_SECTION
 ) | kinds_in_section(LAYOUT_PAGE_SECTION)

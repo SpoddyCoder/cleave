@@ -192,7 +192,7 @@ def finish_content_frame(
     # GlPostProcess passes in a row: one GL state save covers them.
     with core.post_process.batch():
         if hdr_display_shoulder_active(
-            session.project.compositor_hdr, editor_mode, session.layout.mode
+            session.project.compositor_hdr, editor_mode, session.layout
         ):
             apply_hdr_display_shoulder(
                 core.post_process,

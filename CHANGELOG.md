@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- Layout > Washout Guards has its own on/off switch: an icon on its navigator row, an **enabled** row at the top of its page, and E on the page. It turns HDR compositing, highlight rolloff, chroma boost, and the visual limiter off together so you can see the layers stacked raw, and each keeps its own setting for when you turn them back on.
 - Every number setting in the inspector (opacity, durations and times, font sizes, percentages, latencies, and the rest) lights up between its arrows and shows a left-right arrow pointer when you hover it, like the time and bar in the transport bar, so you can see it drags sideways. Double-click one, or select it and press Enter, to type a value in a field between its arrows, with or without its unit (`75` or `75%`); times also take minutes and seconds (`1:30`). A value out of range keeps the field open in red and says what the setting accepts. Esc keeps the old value.
 - A small rounded handle at the middle of each panel border you can drag (the navigator and inspector column, the navigator / inspector divider, the help column, and the top of the timeline) shows where to resize. It lights up when the pointer is over it or while you drag.
 - The Preset List page shows how the layer changes presets, under its preset directory row: preset switching reads on a timer or projectM decides with the preset duration (such as on a timer (43s)), or each timeline clip. Enter or a double-click opens the Preset Switching page.

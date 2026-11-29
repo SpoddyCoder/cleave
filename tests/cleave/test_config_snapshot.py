@@ -1053,6 +1053,7 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
     pm.invert = True
     pm.transition = 1.0
     pm.seed = 77
+    pm.washout_guards = False
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
@@ -1067,6 +1068,7 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
         "transition_unit": "beats",
         "transition": 1.0,
         "seed": 77,
+        "washout_guards": False,
     }
 
     round_trip = parse_render_section(data)
@@ -1081,6 +1083,7 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
     assert round_trip.layout.transition == 1.0
     assert round_trip.layout.transition_unit == "beats"
     assert round_trip.layout.seed == 77
+    assert round_trip.layout.washout_guards is False
 
 
 def test_write_session_snapshot_persists_layout_stack(tmp_path: Path) -> None:
@@ -1132,6 +1135,7 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
         "transition_unit": "beats",
         "transition": 0.0,
         "seed": 0,
+        "washout_guards": True,
     }
 
 

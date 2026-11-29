@@ -67,7 +67,7 @@ _PRIORITY_WEIGHT_BY_RANK: tuple[float, ...] = (1.0, 0.7, 0.4, 0.15)
 class LimiterFrameState:
     timeline: TimelineRuntime
     limiter: VisualLimiterRuntime
-    layout_mode: str
+    guards_live: bool
     solo_slot: str | None
     editor_mode: str
     layer_z_order: Sequence[str]
@@ -77,7 +77,7 @@ class LimiterFrameState:
         return cls(
             timeline=session.timeline,
             limiter=session.layout.limiter,
-            layout_mode=session.layout.mode,
+            guards_live=session.layout.guards_live,
             solo_slot=session.solo_slot,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
@@ -147,8 +147,9 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
         return False
     if not frame.limiter.enabled:
         return False
-    # Stack only: split regions never pile up, and dimming one leaves a dark patch.
-    if frame.layout_mode != "stack":
+    # Washout Guards only: split regions never pile up, and dimming one leaves
+    # a dark patch; the Washout Guards switch turns the limiter off with them.
+    if not frame.guards_live:
         return False
     tl = frame.timeline
     if tl.recording:

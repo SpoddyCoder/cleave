@@ -73,6 +73,7 @@ _NODES_WITH_OWN_SWITCH = frozenset(
     {
         *_NODE_CARDS,
         "post_fx.fade",
+        "layout.washout_guards",
     }
 )
 

@@ -34,17 +34,17 @@ def test_resolve_compositor_format_hdr_path() -> None:
 
 
 def test_resolve_live_compositor_format_forces_8bit_in_curation() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=True, split=False) is RGBA8
-    assert resolve_live_compositor_format(False, preset_curation=True, split=False) is RGBA8
+    assert resolve_live_compositor_format(True, preset_curation=True, guards_live=True) is RGBA8
+    assert resolve_live_compositor_format(False, preset_curation=True, guards_live=True) is RGBA8
 
 
-def test_resolve_live_compositor_format_forces_8bit_under_split() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=False, split=True) is RGBA8
+def test_resolve_live_compositor_format_forces_8bit_unless_guards_live() -> None:
+    assert resolve_live_compositor_format(True, preset_curation=False, guards_live=False) is RGBA8
 
 
 def test_resolve_live_compositor_format_follows_hdr_when_stacked() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=False, split=False) is RGBA16F
-    assert resolve_live_compositor_format(False, preset_curation=False, split=False) is RGBA8
+    assert resolve_live_compositor_format(True, preset_curation=False, guards_live=True) is RGBA16F
+    assert resolve_live_compositor_format(False, preset_curation=False, guards_live=True) is RGBA8
 
 
 def test_require_supported_color_format_accepts_rgba8_without_gl() -> None:

@@ -200,6 +200,29 @@ def test_finish_content_frame_skips_chroma_boost_when_disabled() -> None:
     core.post_process.apply_chroma_boost.assert_not_called()
 
 
+def test_finish_content_frame_skips_every_guard_while_washout_guards_are_off() -> None:
+    core = _make_core(hdr=True)
+    core.seed.session.settings.editor_mode = "visualizer"
+    core.seed.session.post_fx = post_fx_runtime_all_off()
+    layout = core.seed.session.layout
+    layout.washout_guards = False
+    layout.highlight_rolloff.enabled = True
+    layout.highlight_rolloff.mode = "composite"
+    layout.chroma_boost.enabled = True
+    layout.chroma_boost.mode = "composite"
+    layout.chroma_boost.amount_pct = 25
+
+    with (
+        patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
+        patch("cleave.viz.frame_finish._composite_overlay"),
+    ):
+        finish_content_frame(core, 1.0)
+
+    shoulder.assert_not_called()
+    core.post_process.apply_highlight_rolloff.assert_not_called()
+    core.post_process.apply_chroma_boost.assert_not_called()
+
+
 def test_finish_content_frame_call_order_rolloff_chroma_fade_overlay_present() -> None:
     core = _make_core(hdr=False)
     core.seed.session.post_fx = default_post_fx_runtime()

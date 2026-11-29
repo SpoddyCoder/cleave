@@ -291,6 +291,7 @@ def test_project_pages() -> None:
 def test_layout_stack_page_holds_the_stack_guards() -> None:
     state = _view_state()
     assert _kinds(build_inspector_rows(state, "layout.washout_guards")) == [
+        RowKind.WASHOUT_GUARDS_ENABLED,
         RowKind.STACK_HDR,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE,

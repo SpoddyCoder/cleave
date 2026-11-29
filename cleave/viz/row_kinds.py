@@ -106,6 +106,7 @@ class RowKind(Enum):
     LAYOUT_HEADER = auto()
     LAYOUT_REGIONS_HEADER = auto()
     WASHOUT_GUARDS_HEADER = auto()
+    WASHOUT_GUARDS_ENABLED = auto()
     STACK_HDR = auto()
     LAYOUT_MODE = auto()
     LAYOUT_LOCKED = auto()

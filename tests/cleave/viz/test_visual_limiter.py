@@ -341,6 +341,13 @@ def test_visual_limiter_inactive_under_split() -> None:
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
+def test_visual_limiter_inactive_while_washout_guards_are_off() -> None:
+    session = _session(timeline_enabled=False)
+    session.layout.washout_guards = False
+    assert session.layout.limiter.enabled is True
+    assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
+
+
 def test_visual_limiter_active_when_timeline_disabled() -> None:
     session = _session(timeline_enabled=False)
     frame = LimiterFrameState.from_session(session)

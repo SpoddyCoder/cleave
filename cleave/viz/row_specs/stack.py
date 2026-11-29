@@ -54,6 +54,26 @@ def _apply_stack_hdr(
     controls.project.set_compositor_hdr(forward)
 
 
+def _format_washout_guards_enabled(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.layout.washout_guards)
+
+
+def _apply_washout_guards_enabled(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.layout.set_washout_guards(forward)
+
+
+def _toggle_washout_guards_enabled(
+    controls: TuningControls, _desc: RowDescriptor
+) -> None:
+    if controls.session.layout.locked:
+        return
+    controls.layout.set_washout_guards(not controls.session.layout.washout_guards)
+
+
 def _pct_entry(field: str, setter: str, maximum: int) -> NumericEntry:
     """A whole percent on a Stack block (``<block>.<field>``)."""
     block, _, name = field.partition(".")
@@ -420,6 +440,22 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Washout Guards",
         help_description=(
             "Guards for when layers lie on top of one another and bright ones pile up toward white: HDR compositing keeps headroom as they combine, then highlight rolloff, chroma boost, and the visual limiter tame what is left.",
+        ),
+        help_entries=(("E", "enable/disable"),),
+        toggle_enabled=_toggle_washout_guards_enabled,
+        parent_group="layout",
+    ),
+    RowKind.WASHOUT_GUARDS_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_washout_guards_enabled,
+        apply_horizontal=_apply_washout_guards_enabled,
+        choice=bool_choice(lambda s, _d: s.layout.washout_guards),
+        help_title="Washout Guards Enabled",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Switches every guard on this page at once: HDR compositing, highlight rolloff, chroma boost, and the visual limiter. Each keeps its own setting, so turning the guards back on restores them as they were.",
         ),
         parent_group="layout",
     ),

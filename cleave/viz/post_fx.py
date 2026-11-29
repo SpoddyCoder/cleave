@@ -227,25 +227,25 @@ def apply_highlight_rolloff_rgba(
     return out.tobytes()
 
 
-def effective_hdr_compositing(hdr: bool, editor_mode: str, layout_mode: str) -> bool:
+def effective_hdr_compositing(hdr: bool, editor_mode: str, layout: LayoutRuntime) -> bool:
     """True when the live/offline path should use RGBA16F compositing.
 
-    Stack only, and never in preset curation: see
-    ``gl_color_format.resolve_live_compositor_format``.
+    Only while the Washout Guards run (stack, switch on), and never in preset
+    curation: see ``gl_color_format.resolve_live_compositor_format``.
     """
-    if is_preset_curation_mode(editor_mode) or layout_mode != "stack":
+    if is_preset_curation_mode(editor_mode) or not layout.guards_live:
         return False
     return hdr
 
 
-def hdr_display_shoulder_active(hdr: bool, editor_mode: str, layout_mode: str) -> bool:
-    return effective_hdr_compositing(hdr, editor_mode, layout_mode)
+def hdr_display_shoulder_active(hdr: bool, editor_mode: str, layout: LayoutRuntime) -> bool:
+    return effective_hdr_compositing(hdr, editor_mode, layout)
 
 
 def sync_live_compositor_format(
     hdr: bool,
     editor_mode: str,
-    layout_mode: str,
+    layout: LayoutRuntime,
     compositor: GlCompositor,
     post_process: GlPostProcess,
     *,
@@ -253,12 +253,13 @@ def sync_live_compositor_format(
 ) -> None:
     """Match compositor/post-process attachments to editor mode and layout.
 
-    8-bit in curation and under split; a no-op when the format already matches.
+    8-bit in curation, under split, and while the Washout Guards are off; a
+    no-op when the format already matches.
     """
     fmt = resolve_live_compositor_format(
         hdr,
         preset_curation=is_preset_curation_mode(editor_mode),
-        split=layout_mode != "stack",
+        guards_live=layout.guards_live,
     )
     apply_color_format(fmt, compositor, post_process, masked_compositor)
 
@@ -283,8 +284,8 @@ def apply_hdr_display_shoulder(
 
 
 def highlight_rolloff_active(layout: LayoutRuntime) -> bool:
-    """Stack only: under split no pixel sums past its brightest layer."""
-    return layout.highlight_rolloff.enabled and not layout.split
+    """Stack only, with the Washout Guards on: under split no pixel sums past its brightest layer."""
+    return layout.highlight_rolloff.enabled and layout.guards_live
 
 
 def chroma_boost_variant_index(variant: str) -> int:
@@ -334,9 +335,9 @@ def apply_chroma_boost_rgba(
 
 
 def chroma_boost_active(layout: LayoutRuntime) -> bool:
-    """Stack only: a split shows each layer as it is, with nothing to wash out."""
+    """Stack only, with the Washout Guards on: a split shows each layer as it is."""
     cb = layout.chroma_boost
-    return cb.enabled and cb.amount_pct > 0 and not layout.split
+    return cb.enabled and cb.amount_pct > 0 and layout.guards_live
 
 
 def live_frame_fade_alpha(

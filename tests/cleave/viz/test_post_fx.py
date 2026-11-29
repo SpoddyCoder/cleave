@@ -245,11 +245,31 @@ def test_apply_chroma_boost_rgb_vibrance_spares_saturated_pixels() -> None:
     assert saturated_vib_delta < saturated_sat_delta
 
 
-def test_effective_hdr_compositing_only_while_stacked_outside_curation() -> None:
-    assert effective_hdr_compositing(True, "visualizer", "stack") is True
-    assert effective_hdr_compositing(True, "preset_curation", "stack") is False
-    assert effective_hdr_compositing(True, "visualizer", "split") is False
-    assert effective_hdr_compositing(False, "visualizer", "stack") is False
+def test_effective_hdr_compositing_only_while_guards_live_outside_curation() -> None:
+    layout = default_layout_runtime()
+    assert effective_hdr_compositing(True, "visualizer", layout) is True
+    assert effective_hdr_compositing(True, "preset_curation", layout) is False
+    assert effective_hdr_compositing(False, "visualizer", layout) is False
+    layout.mode = "split"
+    assert effective_hdr_compositing(True, "visualizer", layout) is False
+    layout.mode = "stack"
+    layout.washout_guards = False
+    assert effective_hdr_compositing(True, "visualizer", layout) is False
+
+
+def test_washout_guards_switch_gates_rolloff_and_chroma_boost() -> None:
+    layout = default_layout_runtime()
+    layout.highlight_rolloff.enabled = True
+    layout.chroma_boost.enabled = True
+    layout.chroma_boost.amount_pct = 25
+    assert highlight_rolloff_active(layout) is True
+    assert chroma_boost_active(layout) is True
+    layout.washout_guards = False
+    assert highlight_rolloff_active(layout) is False
+    assert chroma_boost_active(layout) is False
+    # Each guard keeps its own switch.
+    assert layout.highlight_rolloff.enabled is True
+    assert layout.chroma_boost.enabled is True
 
 
 

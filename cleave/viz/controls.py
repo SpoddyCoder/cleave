@@ -976,7 +976,7 @@ class TuningControls:
         sync_live_compositor_format(
             self.session.project.compositor_hdr,
             self.session.settings.editor_mode,
-            self.session.layout.mode,
+            self.session.layout,
             self._compositor,
             self._post_process,
             masked_compositor=self._masked_compositor,

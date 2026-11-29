@@ -175,7 +175,7 @@ def _compositor_color_format(seed: VisualizerSeed) -> GlColorFormat:
     return resolve_live_compositor_format(
         seed.session.project.compositor_hdr,
         preset_curation=is_preset_curation_mode(seed.session.settings.editor_mode),
-        split=seed.session.layout.split,
+        guards_live=seed.session.layout.guards_live,
     )
 
 

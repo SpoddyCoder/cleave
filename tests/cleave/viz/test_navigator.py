@@ -686,8 +686,9 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "timeline"),
         (TOGGLE_LOCK, "timeline"),
     ]
-    # The Washout Guards page has no switch of its own: only Layout's lock.
+    # The Washout Guards page has its own switch, and Layout's mode and lock.
     assert owners("layout.washout_guards") == [
+        (TOGGLE_ENABLED, "layout.washout_guards"),
         (TOGGLE_LAYOUT_MODE, "layout"),
         (TOGGLE_LOCK, "layout"),
     ]
@@ -701,6 +702,16 @@ def test_post_fx_child_toggles_follow_their_switches() -> None:
     session.post_fx.locked = True
     nodes = {node.id: node for node in build_navigator(session, {"post_fx"})}
     assert nodes["post_fx.fade"].toggles == (NavToggle(TOGGLE_ENABLED, False, True),)
+
+
+def test_washout_guards_toggle_follows_its_switch() -> None:
+    session = _session()
+    session.layout.washout_guards = False
+    session.layout.locked = True
+    nodes = {node.id: node for node in build_navigator(session, {"layout"})}
+    assert nodes["layout.washout_guards"].toggles == (
+        NavToggle(TOGGLE_ENABLED, False, True),
+    )
 
 
 def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:

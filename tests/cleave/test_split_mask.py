@@ -698,6 +698,7 @@ def test_persist_layout_round_trip() -> None:
         "transition_unit": "seconds",
         "transition": 0.8,
         "seed": 99,
+        "washout_guards": True,
     }
     round_trip = parse_render_section({"render": payload})
     assert round_trip is not None

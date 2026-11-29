@@ -30,6 +30,7 @@ from cleave.viz.row_sections import (
     POST_FX_SECTION_KINDS,
     SECTION_SWITCH_KINDS,
     TIMELINE_SECTION_KINDS,
+    WASHOUT_GUARDS_KINDS,
 )
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import TuningViewState
@@ -103,6 +104,9 @@ def row_value_color_for(
             return palette().disabled
 
     if kind in POST_FX_FADE_KINDS and not state.post_fx.fade.enabled:
+        return palette().disabled
+
+    if kind in WASHOUT_GUARDS_KINDS and not state.layout.washout_guards:
         return palette().disabled
 
     if (

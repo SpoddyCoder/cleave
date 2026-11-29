@@ -775,6 +775,8 @@ While the Layout is stack, its **Washout Guards** page holds what keeps bright l
 - **chroma boost:** increases colour intensity, to win back the saturation highlight rolloff takes out. It is off in a new project.
 - **visual limiter:** works like an audio compressor for visual density, dimming the layers when the picture gets too busy and letting them recover afterwards. With the timeline on, clip roles decide which layers give way most.
 
+The page opens with an **enabled** row that switches all four at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
+
 None of these run while the Layout is split. Each pixel of a split is a mix of the layers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a layer would only darken its region. Their settings are kept, and come back when you switch to stack.
 
 ### Regions

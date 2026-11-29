@@ -35,11 +35,11 @@ Shader passes in `cleave/gl_post_process.py` share the pygame GL context with th
 
 ## Runtime gating
 
-`*_active()` helpers in `post_fx.py` must check the effect's own `enabled`, its strength, and `post_fx_solo`. Panel dimming is not enough. Test `enabled=False` on the frame path. The Stack passes (highlight rolloff, chroma boost, the visual limiter, and HDR) are not Post-FX: they live on `session.layout`, ignore `post_fx_solo`, and run only while `layout.mode` is `stack` (`highlight_rolloff_active`, `chroma_boost_active`, `visual_limiter_active`, `effective_hdr_compositing`). Test split on the frame path too.
+`*_active()` helpers in `post_fx.py` must check the effect's own `enabled`, its strength, and `post_fx_solo`. Panel dimming is not enough. Test `enabled=False` on the frame path. The Stack passes (highlight rolloff, chroma boost, the visual limiter, and HDR) are not Post-FX: they live on `session.layout`, ignore `post_fx_solo`, and run only while `layout.guards_live` holds (`stack` with the Washout Guards switch on; `highlight_rolloff_active`, `chroma_boost_active`, `visual_limiter_active`, `effective_hdr_compositing`). Test split on the frame path too.
 
 ## HDR (`compositor.hdr`)
 
-When enabled (project.yaml `compositor.hdr`, default on), compositor FBOs use `GL_RGBA16F`. `GlPostProcess` must match (`f2` half-float, `f1` for 8-bit internal). Never `u1` for 8-bit internal buffers. Skip output clamp when wired for `RGBA16F`. 8-bit black-key stacking washes bright layers before tone curves. Preset curation and the split layout always use 8-bit regardless of the flag; `TuningControls.tick` resyncs the format each frame, so a mode change from its row, Generate, or Undo takes effect at once.
+When enabled (project.yaml `compositor.hdr`, default on), compositor FBOs use `GL_RGBA16F`. `GlPostProcess` must match (`f2` half-float, `f1` for 8-bit internal). Never `u1` for 8-bit internal buffers. Skip output clamp when wired for `RGBA16F`. 8-bit black-key stacking washes bright layers before tone curves. Preset curation, the split layout, and Washout Guards off always use 8-bit regardless of the flag; `TuningControls.tick` resyncs the format each frame, so a mode change from its row, Generate, or Undo takes effect at once.
 
 `finish_content_frame` order: HDR display shoulder (not gated on post-FX `enabled`) -> visual-limiter sample -> user highlight rolloff -> user chroma boost -> frame fade -> overlay -> present. Per-layer rolloff/chroma_boost keep frozen compositor source textures for paused live tuning.
 

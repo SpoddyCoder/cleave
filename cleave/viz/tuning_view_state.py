@@ -362,6 +362,7 @@ class LayoutBlock:
     ]
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
+    washout_guards: bool = _RO_LAYOUT_DEFAULTS["washout_guards"]
     highlight_rolloff: HighlightRolloffBlock = field(
         default_factory=HighlightRolloffBlock
     )
@@ -384,6 +385,7 @@ class LayoutBlock:
             transition_unit=layout.transition_unit,
             seed=layout.seed,
             locked=layout.locked,
+            washout_guards=layout.washout_guards,
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
                 layout.highlight_rolloff
             ),

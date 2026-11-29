@@ -233,6 +233,14 @@ def test_header_toggle_changes_the_header_flag() -> None:
     activate_header_toggle(controls, "lock", post)
     assert controls.session.post_fx.locked is True
 
+    guards = RowDescriptor(RowKind.WASHOUT_GUARDS_HEADER)
+    assert controls.session.layout.washout_guards is True
+    activate_header_toggle(controls, "enabled", guards)
+    assert controls.session.layout.washout_guards is False
+    controls.session.layout.locked = True
+    activate_header_toggle(controls, "enabled", guards)
+    assert controls.session.layout.washout_guards is False
+
     overlays = RowDescriptor(RowKind.OVERLAYS_HEADER)
     activate_header_toggle(controls, "preview", overlays)
     assert controls.session.overlay_preview is True

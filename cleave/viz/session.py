@@ -46,6 +46,7 @@ from cleave.config_schema.layers import (
 from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAYS_LOCKED,
     DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_POST_FX_LOCKED,
@@ -309,7 +310,9 @@ class LayoutRuntime:
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
-    # Stack only: all three stand down while the layout is split.
+    washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
+    # Stack only: all three stand down while the layout is split or the
+    # Washout Guards are off.
     highlight_rolloff: HighlightRolloffRuntime = field(
         default_factory=default_highlight_rolloff_runtime
     )
@@ -319,6 +322,11 @@ class LayoutRuntime:
     @property
     def split(self) -> bool:
         return self.mode == "split"
+
+    @property
+    def guards_live(self) -> bool:
+        """Whether the Washout Guards may run: stack, with their switch on."""
+        return self.washout_guards and not self.split
 
 
 def default_layout_runtime() -> LayoutRuntime:
@@ -692,6 +700,7 @@ def layout_runtime_from_cfg(
             default_layout_runtime(),
             mode=layout.mode,
             locked=layout.locked,
+            washout_guards=layout.washout_guards,
             pattern=layout.pattern,
             feather_pct=layout.feather_pct,
             density=layout.density,

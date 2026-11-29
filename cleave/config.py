@@ -123,6 +123,7 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
     DEFAULT_RENDER_OVERLAYS_LOCKED,
     DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_POST_FX_LOCKED,
@@ -353,7 +354,9 @@ class RenderLayoutConfig:
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
-    # Stack only: all three stand down while the layout is split.
+    washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
+    # Stack only: all three stand down while the layout is split or the
+    # Washout Guards are off.
     highlight_rolloff: HighlightRolloffConfig = field(
         default_factory=lambda: HighlightRolloffConfig(
             **default_highlight_rolloff_runtime_values()

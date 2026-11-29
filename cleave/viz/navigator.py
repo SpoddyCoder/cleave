@@ -527,6 +527,9 @@ def _static_child_toggles(
     post_fx = session.post_fx
     if node_id == "post_fx.fade":
         return (NavToggle(TOGGLE_ENABLED, post_fx.fade.enabled, post_fx.locked),)
+    layout = session.layout
+    if node_id == "layout.washout_guards":
+        return (NavToggle(TOGGLE_ENABLED, layout.washout_guards, layout.locked),)
     return ()
 
 

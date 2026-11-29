@@ -61,6 +61,9 @@ SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
 DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SplitTransitionUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
+# One switch for every Washout Guard: HDR compositing, highlight rolloff,
+# chroma boost, and the visual limiter. Each keeps its own setting.
+DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS = True
 SPLIT_DENSITY_MIN = 1.0
 SPLIT_DENSITY_MAX = 10.0
 SPLIT_DENSITY_STEP = 0.1
@@ -222,6 +225,12 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         _parse_split_seed,
         dump_scalar,
     ),
+    FieldDescriptor(
+        "washout_guards",
+        DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
     HIGHLIGHT_ROLLOFF_SECTION,
     CHROMA_BOOST_SECTION,
     VISUAL_LIMITER_SECTION,
@@ -260,6 +269,7 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
         "seed": runtime.seed,
+        "washout_guards": runtime.washout_guards,
         "highlight_rolloff": {
             "enabled": runtime.highlight_rolloff.enabled,
             "mode": runtime.highlight_rolloff.mode,
@@ -296,6 +306,7 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
+        "washout_guards": DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
         "highlight_rolloff": default_highlight_rolloff_runtime_values(),
         "chroma_boost": default_chroma_boost_runtime_values(),
         "limiter": default_visual_limiter_runtime_values(),

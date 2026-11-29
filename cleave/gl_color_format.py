@@ -67,15 +67,15 @@ def resolve_live_compositor_format(
     hdr: bool,
     *,
     preset_curation: bool,
-    split: bool,
+    guards_live: bool,
 ) -> GlColorFormat:
-    """Live play format: 8-bit in curation and under the split layout.
+    """Live play format: 8-bit in curation and unless the Washout Guards run.
 
     HDR guards against layers piling up past white, which only stacking does:
     curation shows one layer, and split mixes each pixel from weights that sum
-    to one.
+    to one. *guards_live* is false under split and while the guards are off.
     """
-    if preset_curation or split:
+    if preset_curation or not guards_live:
         return RGBA8
     return resolve_compositor_format(hdr)
 
