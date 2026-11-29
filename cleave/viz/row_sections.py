@@ -651,6 +651,7 @@ PRESET_SWITCHING_USES_DURATION = ConditionalRowsDef(
     name="preset_switching_uses_duration",
     predicate=_preset_switching_uses_duration,
     children=(
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DURATION),
     ),
 )
@@ -681,10 +682,12 @@ PRESET_SWITCHING_PAUSED = ConditionalRowsDef(
 PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
     name="preset_switching_active",
     predicate=_preset_switching_active,
+    # Start clean sits under the trigger; the timing rows, when the
+    # trigger has any, follow under a divider.
     children=(
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
         SectionNode(conditional=PRESET_SWITCHING_USES_DURATION),
         SectionNode(conditional=PRESET_SWITCHING_PROJECTM_TRIGGER),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
     ),
 )
 

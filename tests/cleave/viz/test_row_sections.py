@@ -136,13 +136,42 @@ def test_preset_switching_row_order() -> None:
         preset_list=["a.milk", "b.milk"],
     ) == [
         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
+        RowKind.TRACK_PRESET_START_CLEAN,
         RowKind.TRACK_PRESET_DURATION,
         RowKind.TRACK_EASTER_EGG,
         RowKind.TRACK_SOFT_CUT_DURATION,
         RowKind.TRACK_HARD_CUT_ENABLED,
         RowKind.TRACK_HARD_CUT_DURATION,
         RowKind.TRACK_HARD_CUT_SENSITIVITY,
-        RowKind.TRACK_PRESET_START_CLEAN,
+    ]
+
+
+def _rows_after_switching(trigger: str) -> list[str]:
+    """Rows from preset switching on, a divider as ``"-"``."""
+    state = minimal_view_state(
+        tracks={"layer_1": _track_block(preset_switching_trigger=trigger)}
+    )
+    rows = build_inspector_rows(
+        state, layer_page_node_id("layer_1", "milkdrop_preset")
+    )
+    names = [
+        "-" if row.divider else row.descriptor.kind.name
+        for row in rows
+        if row.divider or row.descriptor is not None
+    ]
+    return names[names.index("TRACK_PRESET_SWITCHING_TRIGGER") :]
+
+
+def test_start_clean_sits_under_switching_and_timing_rows_are_ruled_off() -> None:
+    assert _rows_after_switching("timer") == [
+        "TRACK_PRESET_SWITCHING_TRIGGER",
+        "TRACK_PRESET_START_CLEAN",
+        "-",
+        "TRACK_PRESET_DURATION",
+    ]
+    assert _rows_after_switching("timeline") == [
+        "TRACK_PRESET_SWITCHING_TRIGGER",
+        "TRACK_PRESET_START_CLEAN",
     ]
 
 
