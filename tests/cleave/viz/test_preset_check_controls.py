@@ -1,10 +1,11 @@
-"""Tests for Settings > Check presets (dialog, scan under a progress dialog, summary)."""
+"""Tests for Check presets (dialog and its scopes, scan under a progress dialog, summary)."""
 
 from __future__ import annotations
 
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -12,18 +13,22 @@ from cleave.choice import ChoiceKind
 from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.preset_checks.scan import CheckRunResult
 from cleave.preset_library import PresetLibrary
+from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import playlist_at_dir
 from cleave.viz import preset_check_controls
 from cleave.viz.modal import ModalHost, ModalKind
 from cleave.viz.preset_check_controls import (
-    SCOPE_ALL,
-    SCOPE_LAYER,
     DONE_TITLE,
     PROGRESS_TITLE,
     REVIEW_LABEL,
     PresetCheckController,
     blacklist_live_failure,
     summary_text,
+)
+from cleave.viz.preset_check_scope import (
+    dialog_scopes,
+    layer_folder_scope,
+    layer_list_scope,
 )
 
 FAKE = [
@@ -38,8 +43,25 @@ def _write(path: Path, content: str) -> Path:
     return path.resolve()
 
 
+def _session(library: PresetLibrary, layers: dict[str, tuple[Path, list[Path]]]):
+    """A session stand-in: each slot browses a folder and holds a preset list."""
+    return SimpleNamespace(
+        layer_z_order=list(layers),
+        layers={
+            slot: SimpleNamespace(
+                stem=stem,
+                playlist=playlist_at_dir(folder, catalog=library),
+                preset_list=[PresetListEntry(str(path)) for path in presets],
+            )
+            for (slot, (folder, presets)), stem in zip(
+                layers.items(), ("drums", "bass", "vocals", "other")
+            )
+        },
+    )
+
+
 class _Harness:
-    def __init__(self, library: PresetLibrary, playlist=None) -> None:
+    def __init__(self, library: PresetLibrary, session=None) -> None:
         self.modal = ModalHost()
         self.settings = PresetCheckSettings()
         self.reviews = 0
@@ -48,7 +70,9 @@ class _Harness:
         self.controller = PresetCheckController(
             library,
             self.modal,
-            layer_playlist=lambda: playlist,
+            scopes=lambda: dialog_scopes(
+                session or _session(library, {}), library
+            ),
             texture_paths=(),
             load_settings=lambda: self.settings,
             save_settings=self._save,
@@ -122,26 +146,26 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     assert "checked before" in info
 
 
-def test_layer_scope_checks_only_the_layer_folder(tmp_path: Path) -> None:
+def _total(harness: _Harness) -> str:
+    return harness.modal.view_state().form_info or ""
+
+
+def _two_layer_library(tmp_path: Path):
     root = tmp_path / "presets"
-    _write(root / "a" / "one.milk", "one")
-    _write(root / "b" / "two.milk", "two")
+    one = _write(root / "a" / "one.milk", "one")
+    two = _write(root / "b" / "two.milk", "two")
+    _write(root / "c" / "three.milk", "three")
+    _write(root / "c" / "four.milk", "four")
     library = PresetLibrary.in_memory()
     library.index(root)
-    harness = _Harness(library, playlist_at_dir(root / "b", catalog=library))
-
-    harness.controller.prompt()
-    assert "Total: 2 presets" in (harness.modal.view_state().form_info or "")
-    harness.modal.press_form_step(0, 1)
-    assert "Total: 1 presets" in (harness.modal.view_state().form_info or "")
+    # Layer 1 browses a/ and lists two.milk; layer 2 browses b/ with an empty list.
+    session = _session(library, {"layer_1": (root / "a", [two]), "layer_2": (root / "b", [])})
+    return library, session, one, two
 
 
-def test_scope_is_one_segmented_row_with_recheck_under_it(tmp_path: Path) -> None:
-    root = tmp_path / "presets"
-    _write(root / "b" / "two.milk", "two")
-    library = PresetLibrary.in_memory()
-    library.index(root)
-    harness = _Harness(library, playlist_at_dir(root / "b", catalog=library))
+def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) -> None:
+    library, session, _one, _two = _two_layer_library(tmp_path)
+    harness = _Harness(library, session)
 
     harness.controller.prompt()
     rows = harness.modal.view_state().form_rows
@@ -149,23 +173,89 @@ def test_scope_is_one_segmented_row_with_recheck_under_it(tmp_path: Path) -> Non
         ("Presets", "Scope"),
         ("Re-check presets checked before", None),
     ]
-    assert rows[0].options == (SCOPE_ALL, SCOPE_LAYER)
-    assert rows[0].kind is ChoiceKind.SEGMENT
-    assert not rows[0].vertical and not rows[0].locked
+    assert rows[0].options == (
+        "All presets",
+        "All layers: folders and preset lists",
+        "Layer 1 (drums): folder and preset list",
+        "Layer 2 (bass): folder and preset list",
+    )
+    assert rows[0].kind is ChoiceKind.COMBO
+    assert not rows[0].locked
     assert rows[2].heading == "Checks"
+    assert "Total: 4 presets" in _total(harness)
+    harness.modal.set_form_value(0, 1)
+    assert "Total: 2 presets" in _total(harness)
+    harness.modal.set_form_value(0, 2)
+    assert "Total: 2 presets" in _total(harness)
+    harness.modal.set_form_value(0, 3)
+    assert "Total: 1 presets" in _total(harness)
 
 
-def test_scope_is_locked_to_all_presets_without_a_layer(tmp_path: Path) -> None:
+def test_dialog_remembers_the_confirmed_scope(tmp_path: Path) -> None:
+    library, session, _one, _two = _two_layer_library(tmp_path)
+    harness = _Harness(library, session)
+
+    harness.controller.prompt()
+    harness.modal.set_form_value(0, 3)
+    harness.modal.activate_option(0)
+    harness.run_until_idle()
+    harness.modal.dismiss()
+
+    harness.controller.prompt()
+    assert harness.modal.view_state().form_rows[0].value == 3
+
+
+def test_without_layers_the_dialog_offers_only_all_presets(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     _write(root / "a.milk", "a")
     library = PresetLibrary.in_memory()
     library.index(root)
-    harness = _Harness(library, None)
+    harness = _Harness(library)
 
     harness.controller.prompt()
+    assert harness.modal.view_state().form_rows[0].options == ("All presets",)
+
+
+def test_a_given_scope_is_shown_locked(tmp_path: Path) -> None:
+    library, session, _one, _two = _two_layer_library(tmp_path)
+    harness = _Harness(library, session)
+
+    harness.controller.prompt(layer_folder_scope(session, library, "layer_1"))
     row = harness.modal.view_state().form_rows[0]
     assert row.locked
-    assert row.options == (SCOPE_ALL,)
+    assert row.options == ("Layer 1 (drums) folder: a",)
+    assert "Total: 1 presets" in _total(harness)
+
+
+def test_list_scope_checks_the_list_and_empty_says_so(tmp_path: Path) -> None:
+    library, session, _one, _two = _two_layer_library(tmp_path)
+    harness = _Harness(library, session)
+
+    harness.controller.prompt(layer_list_scope(session, "layer_1"))
+    assert harness.modal.view_state().form_rows[0].options == ("Layer 1 (drums) preset list",)
+    assert "Total: 1 presets" in _total(harness)
+    harness.modal.dismiss()
+
+    harness.controller.prompt(layer_list_scope(session, "layer_2"))
+    assert "No presets here" in _total(harness)
+
+
+def test_a_given_scope_leaves_the_remembered_choice_alone(tmp_path: Path) -> None:
+    library, session, _one, _two = _two_layer_library(tmp_path)
+    harness = _Harness(library, session)
+
+    harness.controller.prompt()
+    harness.modal.set_form_value(0, 2)
+    harness.modal.activate_option(0)
+    harness.run_until_idle()
+    harness.modal.dismiss()
+
+    harness.controller.prompt(layer_list_scope(session, "layer_1"))
+    harness.modal.activate_option(0)
+    harness.modal.dismiss()
+
+    harness.controller.prompt()
+    assert harness.modal.view_state().form_rows[0].value == 2
 
 
 def test_summary_text() -> None:

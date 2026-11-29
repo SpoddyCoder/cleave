@@ -79,6 +79,8 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
             "preset.populate",
             "preset.clear",
             None,
+            "preset.check_list",
+            None,
             "preset.move_up",
             "preset.move_down",
             "preset.remove",
@@ -300,7 +302,7 @@ def test_clear_asks_first_and_undo_restores_the_list() -> None:
         assert view.message == "Clear preset list?"
         modal.cancel()
         assert _names(controls) == ["a.milk", "b.milk", "c.milk"]
-        preset_list_page_menu(controls, "layer_1")()[-1].run()
+        _flatten(preset_list_page_menu(controls, "layer_1")())["preset.clear"].run()
         modal.activate_option(0)
         assert not modal.active
         assert _names(controls) == []
@@ -354,6 +356,7 @@ def test_list_page_menu_pastes_into_an_empty_list() -> None:
             "preset.add_current",
             "preset.populate",
             "preset.clear",
+            "preset.check_list",
         }
         assert page["preset.clear"].enabled is False
         assert page["preset.clear"].hint == "The list is already empty"
@@ -370,6 +373,8 @@ def test_list_page_menu_is_disabled_when_locked() -> None:
         controls.preset_clipboard.copy_entry("layer_1", 0)
         controls.session.layers["layer_1"].locked = True
         page = _flatten(preset_list_page_menu(controls, "layer_1")())
+        # Checking presets changes nothing on the layer, so the lock allows it.
+        assert page.pop("preset.check_list").enabled is True
         for item in page.values():
             assert item.enabled is False, item.id
             assert item.hint == "Locked: unlock to change"
@@ -448,12 +453,16 @@ def _controls_with_library(tmp: str):
     return controls, paths
 
 
-def test_directory_row_has_only_browse_without_collections() -> None:
+def test_directory_row_has_browse_and_check_without_collections() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_list(tmp)
         controls.session.layers["layer_1"].playlist.catalog = UNFILTERED_CATALOG
         entries = preset_row_menu_entries(controls, _dir_desc())
-        assert [entry.id for entry in entries] == ["preset.browse"]
+        assert [getattr(entry, "id", None) for entry in entries] == [
+            "preset.browse",
+            None,
+            "preset.check_folder",
+        ]
 
 
 def test_directory_row_jumps_to_a_collection() -> None:
@@ -463,7 +472,7 @@ def test_directory_row_jumps_to_a_collection() -> None:
         assert [
             getattr(entry, "id", None)
             for entry in preset_row_menu_entries(controls, _dir_desc())
-        ] == ["preset.browse", None, "preset.jump"]
+        ] == ["preset.browse", None, "preset.jump", None, "preset.check_folder"]
         assert items["preset.browse"].label == "Browse presets…"
         jump = items["preset.jump"]
         assert jump.label == "Jump to directory"
@@ -512,3 +521,26 @@ def test_browser_tag_menu_offers_rename_delete_and_new() -> None:
         assert [entry.id for entry in browser_tag_menu(controls, None)()] == ["tag.new"]
         items[1].run()
         assert controls.modal_host.active
+
+
+def test_check_items_open_the_dialog_on_their_scope() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        controls, _paths = _controls_with_list(tmp, slots=("layer_1", "layer_2"))
+        folder = _entries(controls, _dir_desc())["preset.check_folder"]
+        assert folder.label == "Check presets in this folder…"
+        folder.run()
+        row = controls.modal_host.view_state().form_rows[0]
+        assert row.locked and row.options[0].startswith("Layer 1 (")
+        assert " folder: " in row.options[0]
+        controls.modal_host.cancel()
+
+        listed = _entries(controls, _item_desc(1))["preset.check_list"]
+        assert listed.label == "Check presets in this list…"
+        listed.run()
+        row = controls.modal_host.view_state().form_rows[0]
+        assert row.locked and row.options[0].endswith("preset list")
+        controls.modal_host.cancel()
+
+        empty = _flatten(preset_list_page_menu(controls, "layer_2")())["preset.check_list"]
+        assert empty.enabled is False
+        assert empty.hint == "The preset list is empty"

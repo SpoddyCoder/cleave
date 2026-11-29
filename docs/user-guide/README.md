@@ -242,7 +242,7 @@ On a layer's **Milkdrop Preset** page:
 
 Many preset packs keep their presets in subfolders. When the folder you are in has none of its own, the **preset** row says how many subfolders are below and how many presets they hold: press Enter (or the down arrow) on **preset directory** to open the first one. Hover over either row, or the arrows, for a reminder of what they do.
 
-At the top level of the preset folders, Left/Right also reaches your collections: **Favourites**, one per **Role**, and **Blacklisted**. Favourites is a folder holding **All favourites** (every favourite) and one folder per favourite tag. Like a pack folder that only holds folders, it plays nothing itself: the down arrow goes from Favourites into All favourites, Left/Right then moves through All favourites and the tags, and the up arrow goes back to Favourites. To go straight to a collection or a tag, right-click the preset directory row and choose **Jump to directory**. See [Curating your presets](#curating-your-presets).
+At the top level of the preset folders, Left/Right also reaches your collections: **Favourites**, one per **Role**, and **Blacklisted**. Favourites is a folder holding **All favourites** (every favourite) and one folder per favourite tag. Like a pack folder that only holds folders, it plays nothing itself: the down arrow goes from Favourites into All favourites, Left/Right then moves through All favourites and the tags, and the up arrow goes back to Favourites. To go straight to a collection or a tag, right-click the preset directory row and choose **Jump to directory**. The same menu has **Check presets in this folder**. See [Curating your presets](#curating-your-presets).
 
 ### Browsing presets
 
@@ -328,8 +328,9 @@ Right-click an entry to rework the list without starting over:
 | Paste > Before this entry / After this entry (Ctrl+Shift+V) | Insert the copied preset next to this entry. |
 | Replace with (or double-click the entry) | Open the preset browser in this entry's folder. The layer previews presets as you move through them; Enter (or a double-click) puts the one you pick in the entry's place and keeps it playing as a preview, and Esc leaves the list as it was. |
 | Current preset > Replace this entry / Insert after this entry / Add to end of list | Use the preset the layer is showing now. |
+| Check presets in this list | Check every preset in the list for problems. See [Checking presets for problems](#checking-presets-for-problems). |
 
-To paste into an empty list, or at the end of any list, right-click the Preset List page away from its entries: that menu has **Paste** (to the end of the list), **Add current preset**, **Populate list**, and **Clear list…**.
+To paste into an empty list, or at the end of any list, right-click the Preset List page away from its entries: that menu has **Paste** (to the end of the list), **Add current preset**, **Populate list**, **Clear list**, and **Check presets in this list**.
 
 The same commands are in the **Edit** menu, acting on the highlighted entry. You can also copy the preset on the Milkdrop Preset page's preset row, or a preset in the preset browser (right-click it). Paste on the preset row plays the copied preset as a preview without touching the list. Copy and paste work between layers and between projects: a pasted preset is copied into the project, like any other list preset.
 
@@ -424,9 +425,11 @@ Choose **Settings > Preset Management > Check presets**. The dialog asks which p
 
 | Option | What it does |
 | --- | --- |
-| Presets | **All presets** checks your whole library. **This layer's folder** checks only the folder or collection the selected layer is browsing, which is handy for one pack. With no layer selected, it checks all presets. |
+| Presets | **All presets** checks your whole library. **All layers** checks the folder each layer is browsing (and the folders inside it) plus each layer's preset list. **Layer 1**, **Layer 2**, and so on check one layer's folder and preset list. The dialog remembers your choice until you close Cleave. |
 | Re-check presets checked before | Checks presets again even when they already have a result, for example after updating Cleave. Off by default. |
 | Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. |
+
+To check just what you are working on, right-click a layer's preset directory row and choose **Check presets in this folder**, or right-click its preset list (an entry or the page) and choose **Check presets in this list**. The dialog then names what it will check in place of the choice.
 
 Under the title the dialog says how many presets each check still needs to look at and about how long it will take. Presets checked before are skipped, so a second check is usually quick, and the estimate learns your computer's speed after each check. Choose **Check** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. A progress dialog shows how far it has got, the preset it is on, and the time left. **Cancel** keeps everything checked so far; the next check carries on from there.
 

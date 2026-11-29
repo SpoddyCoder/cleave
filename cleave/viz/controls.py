@@ -46,12 +46,12 @@ from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_switching import layer_notification, panel_layer_number
 from cleave.viz.curation_backup_controls import CurationBackupController
 from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_playlist import PresetPlaylist
 from cleave.user_config import (
     persist_preset_check_settings,
     saved_preset_check_settings,
 )
 from cleave.viz.pick_vet_controls import PickVetController
+from cleave.viz.preset_check_scope import dialog_scopes
 from cleave.viz.preset_check_controls import (
     LIVE_FAILURE_TEXT,
     PresetCheckController,
@@ -421,7 +421,7 @@ class TuningControls:
         self.preset_check = PresetCheckController(
             self.library,
             self._modal_host,
-            layer_playlist=self._selected_layer_playlist,
+            scopes=lambda: dialog_scopes(self.session, self.library),
             texture_paths=cfg.paths.texture_paths,
             load_settings=self.preset_check_settings,
             save_settings=self.save_preset_check_settings,
@@ -733,12 +733,6 @@ class TuningControls:
         slot = curation_focus_slot(self.session)
         if slot is not None:
             self.preset_browser.open(slot, collection="blacklisted")
-
-    def _selected_layer_playlist(self) -> PresetPlaylist | None:
-        slot = layer_slot_of(self.shell_focus.selected_id)
-        if slot is None or slot not in self.session.layers:
-            return None
-        return self.session.layers[slot].playlist
 
     @property
     def preset_jobs_busy(self) -> bool:

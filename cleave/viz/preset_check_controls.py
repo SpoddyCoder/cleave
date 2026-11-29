@@ -1,6 +1,9 @@
-"""Settings > Check presets: find broken presets and blacklist them.
+"""Check presets: find broken presets and blacklist them.
 
-The dialog picks a scope and checks and shows how long they will take. The
+The dialog picks a scope (``preset_check_scope``) and checks and shows how
+long they will take. Settings > Preset Management opens it on a choice of
+scopes; a right-click on a layer's folder or preset list opens it on that
+alone. The
 scan runs the checker child process (``cleave.preset_checks.scan``) on a
 worker thread under a progress dialog with Cancel; verdicts and blacklist
 marks are written on the main thread as they arrive, so Cancel keeps
@@ -9,7 +12,6 @@ everything checked so far and the next scan carries on from there.
 
 from __future__ import annotations
 
-import os
 import queue
 import threading
 from collections.abc import Callable, Sequence
@@ -37,7 +39,7 @@ from cleave.preset_checks.scan import (
     select_work,
 )
 from cleave.preset_library import CheckVerdict, PresetLibrary
-from cleave.preset_playlist import PresetPlaylist
+from cleave.viz.preset_check_scope import CheckScope
 from cleave.viz.modal import (
     ButtonRole,
     FormField,
@@ -55,12 +57,11 @@ FAILED_TITLE = "Could not check presets"
 DONE_TITLE = "Presets checked"
 REVIEW_LABEL = "Review in curation mode"
 NOTHING_TO_CHECK = "Every preset here was checked before"
+NO_PRESETS = "No presets here"
 _ABORT_JOIN_SEC = 1.0
 
 SCOPE_SECTION = "Scope"
 CHECKS_SECTION = "Checks"
-SCOPE_ALL = "All presets"
-SCOPE_LAYER = "This layer's folder"
 _OFF_ON = ("Off", "On")
 
 
@@ -160,8 +161,8 @@ class CheckWorker:
 class PresetCheckController:
     """The Check presets dialog, scan, and summary. Call :meth:`tick` every frame.
 
-    ``layer_playlist`` gives the selected layer's browse location, for the
-    *This layer's folder* scope. ``on_review`` enters preset curation mode
+    ``scopes`` gives the scope choices for a dialog opened without one
+    (``preset_check_scope.dialog_scopes``). ``on_review`` enters preset curation mode
     (through the unsaved-changes prompt).
     """
 
@@ -170,7 +171,7 @@ class PresetCheckController:
         library: PresetLibrary,
         modal_host: ModalHost,
         *,
-        layer_playlist: Callable[[], PresetPlaylist | None],
+        scopes: Callable[[], tuple[CheckScope, ...]],
         texture_paths: Sequence[Path],
         load_settings: Callable[[], PresetCheckSettings],
         save_settings: Callable[[PresetCheckSettings], None],
@@ -180,7 +181,13 @@ class PresetCheckController:
     ) -> None:
         self._library = library
         self._modal = modal_host
-        self._layer_playlist = layer_playlist
+        self._scopes = scopes
+        # The scopes the open dialog offers, and their paths once gathered.
+        self._open_scopes: tuple[CheckScope, ...] = ()
+        self._scope_paths: dict[int, tuple[Path, ...]] = {}
+        self._fixed_scope = False
+        # The scope last confirmed from the choice, for the next dialog.
+        self._chosen_scope_id: str | None = None
         self._textures = tuple(str(path) for path in texture_paths)
         self._load_settings = load_settings
         self._save_settings = save_settings
@@ -193,7 +200,7 @@ class PresetCheckController:
         self._cancelling = False
         self._latest: CheckProgress | None = None
         self._current_name = ""
-        self._draft: FormValues = {"scope": 0, "recheck": 0} | {c: 1 for c in CHECK_IDS}
+        self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
         self._work_cache: dict[tuple[int, int], ScanWork] = {}
 
@@ -203,17 +210,12 @@ class PresetCheckController:
 
     # Dialog -------------------------------------------------------------
 
-    def _scope_paths(self, scope: int) -> tuple[Path, ...]:
-        if scope == 0:
-            return self._library.indexed_paths()
-        playlist = self._layer_playlist()
-        if playlist is None:
-            return ()
-        if playlist.collection is not None:
-            return self._library.collection_paths(playlist.collection)
-        folder = playlist.current_dir.resolve()
-        prefix = os.path.join(str(folder), "")
-        return tuple(p for p in self._library.indexed_paths() if str(p).startswith(prefix))
+    def _paths_for(self, scope: int) -> tuple[Path, ...]:
+        paths = self._scope_paths.get(scope)
+        if paths is None:
+            paths = self._open_scopes[scope].paths()
+            self._scope_paths[scope] = paths
+        return paths
 
     def _work_for(self, values: FormValues) -> ScanWork:
         checks = tuple(check for check in CHECK_IDS if values.get(check))
@@ -223,7 +225,7 @@ class PresetCheckController:
         if full is None:
             full = select_work(
                 self._library,
-                self._scope_paths(scope),
+                self._paths_for(scope),
                 CHECK_IDS,
                 self._keys,
                 recheck=bool(values["recheck"]),
@@ -246,7 +248,9 @@ class PresetCheckController:
             for check in CHECK_IDS
             if check in work.pending
         ]
-        if not work.jobs:
+        if not self._paths_for(values["scope"]):
+            lines.append(NO_PRESETS)
+        elif not work.jobs:
             lines.append(NOTHING_TO_CHECK)
         else:
             lines.append(
@@ -254,34 +258,33 @@ class PresetCheckController:
             )
         return "\n".join(lines)
 
-    def prompt(self) -> None:
+    def prompt(self, scope: CheckScope | None = None) -> None:
+        """Open the dialog. With *scope* it checks only that, and says so;
+        without, it offers the choice from ``scopes``."""
         if self.busy:
             return
         self._keys = current_cache_keys(CHECK_IDS)
         self._work_cache = {}
-        has_layer = self._layer_playlist() is not None
-        scope_options = (SCOPE_ALL, SCOPE_LAYER) if has_layer else (SCOPE_ALL,)
+        self._scope_paths = {}
+        self._fixed_scope = scope is not None
+        self._open_scopes = (scope,) if scope is not None else self._scopes()
+        ids = [option.id for option in self._open_scopes]
+        chosen = ids.index(self._chosen_scope_id) if self._chosen_scope_id in ids else 0
         draft = dict(self._draft)
-        draft["scope"] = min(draft["scope"], len(scope_options) - 1)
         fields = [
             FormField(
                 "scope",
                 "Presets",
-                scope_options,
-                value=draft["scope"],
+                tuple(option.label for option in self._open_scopes),
+                value=chosen,
                 section=SCOPE_SECTION,
-                locked=not has_layer,
+                locked=scope is not None,
                 help=(
-                    "Which presets to check: every preset in your library, or "
-                    "only the folder or collection the selected layer is browsing.",
-                    "With no layer selected, it checks all presets.",
+                    "The presets this check looks at."
+                    if scope is not None
+                    else "Which presets to check: your whole library, the folder "
+                    "and preset list of every layer, or one layer's.",
                 ),
-                option_help=(
-                    "every preset in your library",
-                    "the selected layer's folder or collection",
-                )
-                if has_layer
-                else (),
             ),
             FormField(
                 "recheck",
@@ -321,7 +324,9 @@ class PresetCheckController:
         )
 
     def _confirm(self, values: FormValues) -> None:
-        self._draft = dict(values)
+        self._draft = {key: value for key, value in values.items() if key != "scope"}
+        if not self._fixed_scope:
+            self._chosen_scope_id = self._open_scopes[values["scope"]].id
         work = self._work_for(values)
         if not work.jobs:
             self._modal.prompt_notice(DONE_TITLE, body=f"{NOTHING_TO_CHECK}. No problems found.")
