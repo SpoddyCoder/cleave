@@ -19,7 +19,7 @@ from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.timeline_strip_state import TimelineViewState
 from tests.support.config import TEST_LAYER_STEMS
-from tests.support.viz import make_playlist, stub_playback_state
+from tests.support.viz import make_playlist, scratch_preset_root, stub_playback_state
 
 
 def as_level(value):
@@ -59,7 +59,7 @@ def make_timeline_controls(
     list[float],
     list[str],
 ]:
-    preset_root = Path("/tmp/presets")
+    preset_root = scratch_preset_root()
     session = TuningSession(
         layer_z_order=list(slots),
         layers={

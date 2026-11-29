@@ -103,6 +103,20 @@ class StubMixPlayer:
 
 DEFAULT_ACTIVE_CONFIG = Path("/tmp/projects/my-track/active.yaml")
 
+_preset_root: Path | None = None
+
+
+def use_preset_root(root: Path) -> None:
+    """Set the preset folder the helpers build layers under (conftest gives each test its own)."""
+    global _preset_root
+    _preset_root = root
+
+
+def scratch_preset_root() -> Path:
+    """This test's own preset folder; nothing under it exists until the test writes it."""
+    assert _preset_root is not None, "use_preset_root() runs from tests/conftest.py"
+    return _preset_root
+
 
 def keydown(key: int, *, mod: int = 0) -> pygame.event.Event:
     return pygame.event.Event(pygame.KEYDOWN, key=key, mod=mod)
@@ -113,7 +127,7 @@ def overlay_font() -> pygame.font.Font:
 
 
 def make_playlist(name: str, count: int = 3) -> PresetPlaylist:
-    current_dir = Path(f"/tmp/presets/{name}")
+    current_dir = scratch_preset_root() / name
     paths = tuple(current_dir / f"preset-{i}.milk" for i in range(count))
     return PresetPlaylist(current_dir=current_dir, paths=paths, index=0)
 
@@ -141,7 +155,7 @@ def make_track_block(**kwargs) -> TrackBlock:
     runtime = LayerRuntime(
         playlist=playlist if playlist is not None else make_playlist("layer"),
         browse_floor=(
-            browse_floor if browse_floor is not None else Path("/tmp/presets/layer")
+            browse_floor if browse_floor is not None else scratch_preset_root() / "layer"
         ),
         stem=stem,
         **kwargs,
@@ -202,7 +216,7 @@ def make_test_cfg(
     preset_root: Path | None = None,
     config_path: Path | None = None,
 ) -> CleaveConfig:
-    root = preset_root or Path("/tmp/presets")
+    root = preset_root or scratch_preset_root()
     return CleaveConfig(
         paths=PathsConfig(preset_root=root, texture_paths=()),
         layers={
@@ -231,7 +245,7 @@ def make_controls(
     signals=None,
     preset_root: Path | None = None,
 ) -> TuningControls:
-    preset_root = preset_root if preset_root is not None else Path("/tmp/presets")
+    preset_root = preset_root if preset_root is not None else scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
     session = TuningSession(
         layer_z_order=list(slots),
@@ -394,7 +408,7 @@ def make_controls_with_manager(
     can_remove: bool = True,
     launch_config_path: Path | None = DEFAULT_ACTIVE_CONFIG,
 ) -> tuple[TuningControls, MagicMock]:
-    preset_root = Path("/tmp/presets")
+    preset_root = scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
     session = TuningSession(
         layer_z_order=list(slots),

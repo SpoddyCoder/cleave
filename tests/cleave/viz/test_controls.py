@@ -4831,14 +4831,12 @@ def _focus_preset_file_row(controls: TuningControls) -> Path:
 
 
 def _focus_user_preset_item_row(
-    controls: TuningControls,
-    *,
-    preset_path: Path | None = None,
+    controls: TuningControls, project_dir: Path
 ) -> tuple[RowDescriptor, Path]:
     layer = controls.session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timer"
-    path = preset_path or Path("/tmp/projects/my-track/user-preset-0.milk")
+    path = project_dir / "user-preset-0.milk"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("milk", encoding="utf-8")
     layer.preset_list = entries(str(path))
@@ -4887,9 +4885,9 @@ def test_b_on_preset_file_prompts_blacklist() -> None:
     mock_curation.toggle_blacklist.assert_called_once_with("layer_1", current)
 
 
-def test_f_on_user_preset_item_toggles_favourite() -> None:
+def test_f_on_user_preset_item_toggles_favourite(tmp_path: Path) -> None:
     controls = make_controls(("layer_1",))
-    desc, path = _focus_user_preset_item_row(controls)
+    desc, path = _focus_user_preset_item_row(controls, tmp_path)
     mock_curation = MagicMock()
     controls._preset_curation = mock_curation
 
@@ -4898,9 +4896,9 @@ def test_f_on_user_preset_item_toggles_favourite() -> None:
     mock_curation.toggle_favourite.assert_called_once_with(path)
 
 
-def test_b_on_user_preset_item_prompts_blacklist() -> None:
+def test_b_on_user_preset_item_prompts_blacklist(tmp_path: Path) -> None:
     controls = make_controls(("layer_1",))
-    desc, path = _focus_user_preset_item_row(controls)
+    desc, path = _focus_user_preset_item_row(controls, tmp_path)
     mock_curation = MagicMock()
     controls._preset_curation = mock_curation
 
@@ -5433,10 +5431,14 @@ def test_populate_modal_options_keyed_by_timeline_trigger() -> None:
     ]
 
     controls.modal_host.cancel()
+    current = controls.session.layers["layer_1"].playlist.current
+    assert current is not None
+    current.parent.mkdir(parents=True, exist_ok=True)
+    current.write_text("milk", encoding="utf-8")
     controls.session.layers["layer_1"].preset_switching_trigger = "timer"
     controls.session.timeline.enabled = True
     controls.preset_list.prompt_populate("layer_1")
-    # 120s song / 30s duration = 4 needed; fixture browse dir has 1 milk
+    # 120s song / 30s duration = 4 needed; the browse dir has 1 milk
     view = controls.modal_host.view_state()
     assert view.body == "Replaces the whole list with 1 preset."
     labels = list(view.form_rows[0].options)

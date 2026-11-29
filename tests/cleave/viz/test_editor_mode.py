@@ -125,8 +125,17 @@ def test_enter_curation_defaults_full_mix_and_disables_rotation() -> None:
     mock_bindings.on_solo_change.assert_called_once_with()
 
 
+def _write_current_preset(controls) -> None:
+    """Put layer_1's current preset on disk, so curation keys act on it."""
+    current = controls.session.layers["layer_1"].playlist.current
+    assert current is not None
+    current.parent.mkdir(parents=True, exist_ok=True)
+    current.write_text("milk", encoding="utf-8")
+
+
 def test_curation_allowlisted_keys_still_work() -> None:
     controls = make_controls(("layer_1",))
+    _write_current_preset(controls)
     controls.session.settings.editor_mode = "preset_curation"
     controls.focus_cursor = MainFocus(
         RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
@@ -147,6 +156,7 @@ def test_curation_ignores_layer_lock() -> None:
     from cleave.viz.row_spec import section_locked
 
     controls = make_controls(("layer_1",))
+    _write_current_preset(controls)
     controls.session.settings.editor_mode = "preset_curation"
     layer = controls.session.layers["layer_1"]
     layer.locked = True

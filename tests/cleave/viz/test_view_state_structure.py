@@ -542,7 +542,7 @@ def test_song_marker_items_stay_on_the_inspector() -> None:
     ]
     assert [desc.marker_index for desc in items] == [0, 1, 2]
 
-def test_builder_appends_curation_markers_without_structure_change() -> None:
+def test_builder_appends_curation_markers_without_structure_change(tmp_path: Path) -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
@@ -552,7 +552,7 @@ def test_builder_appends_curation_markers_without_structure_change() -> None:
     assert current is not None
     current.parent.mkdir(parents=True, exist_ok=True)
     current.write_text("current milk", encoding="utf-8")
-    user_path = Path("/tmp/projects/my-track/user.milk")
+    user_path = tmp_path / "user.milk"
     user_path.parent.mkdir(parents=True, exist_ok=True)
     user_path.write_text("milk", encoding="utf-8")
     layer.preset_list = entries(str(user_path))
@@ -607,7 +607,7 @@ def test_builder_highlights_a_list_entry_previewed_from_its_original() -> None:
     ]
 
 
-def test_builder_marks_current_preset_in_this_layers_preset_list() -> None:
+def test_builder_marks_current_preset_in_this_layers_preset_list(tmp_path: Path) -> None:
     controls = make_controls(("layer_1", "layer_2"))
     session = controls.session
     config_save = controls._config_save
@@ -620,7 +620,7 @@ def test_builder_marks_current_preset_in_this_layers_preset_list() -> None:
     current.write_text("milk", encoding="utf-8")
     current_name = current.name
 
-    listed = Path("/tmp/projects/my-track") / current_name
+    listed = tmp_path / current_name
     listed.parent.mkdir(parents=True, exist_ok=True)
     listed.write_text("milk", encoding="utf-8")
 
@@ -647,11 +647,11 @@ def test_builder_marks_current_preset_in_this_layers_preset_list() -> None:
     assert view.tracks["layer_1"].preset_markers == "[F]"
 
 
-def test_builder_caches_preset_list_base_labels(monkeypatch) -> None:
+def test_builder_caches_preset_list_base_labels(monkeypatch, tmp_path: Path) -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     layer = session.layers["layer_1"]
-    user_path = Path("/tmp/projects/my-track/user.milk")
+    user_path = tmp_path / "user.milk"
     user_path.parent.mkdir(parents=True, exist_ok=True)
     user_path.write_text("milk", encoding="utf-8")
     layer.preset_list = entries(str(user_path))

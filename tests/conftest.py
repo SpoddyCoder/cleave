@@ -13,6 +13,7 @@ from cleave.stems import FOUR_STEM_NAMES, stems_dir
 from cleave.signals import Signals
 from tests.support.config import write_minimal_config
 from tests.support.signals import make_onset_signals, make_signals
+from tests.support.viz import use_preset_root
 
 _FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
@@ -30,6 +31,12 @@ def _isolated_user_config(tmp_path_factory, monkeypatch) -> None:
     config_home = tmp_path_factory.mktemp("user_config")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
     monkeypatch.setenv("APPDATA", str(config_home))
+
+
+@pytest.fixture(autouse=True)
+def _scratch_preset_root(tmp_path_factory) -> None:
+    """Give each test an empty preset folder for the shared layer helpers to build under."""
+    use_preset_root(tmp_path_factory.mktemp("presets"))
 
 
 @pytest.fixture(autouse=True)
