@@ -53,6 +53,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Rows under a heading in the inspector (such as Fade In and Fade Out on Post-FX > Fade, or Library and Checks on Settings > Preset Library) now sit one character in from the heading instead of two.
 - The Hard Cut Min row on a layer's Milkdrop Preset page is now called Hard Cut Min Gap, to say what it sets.
 - The Soft Cut row on a layer's Milkdrop Preset page is now called Soft Cut Length.
 - The help for a layer's Easter Egg setting now says what the number means and what raising or lowering it does.

@@ -114,8 +114,6 @@ if TYPE_CHECKING:
     from cleave.viz.shell_focus import ShellFocusState
     from cleave.viz.tuning_view_state import TuningViewState
 
-# Indent per nesting level of an inspector row.
-_INSPECTOR_INDENT = 16.0
 _INSPECTOR_ROWS = "##inspector-rows"
 # Height of an inspector divider, as a fraction of the text line.
 _INSPECTOR_DIVIDER_LINES = 0.5
@@ -656,7 +654,8 @@ class InspectorPanel:
 
     def draw_row(self, state: TuningViewState, row: InspectorRow) -> None:
         """One inspector row: a button row, a heading, or a label with its value."""
-        indent = row.depth * ui_chrome_px(_INSPECTOR_INDENT)
+        # One character of indent per nesting level.
+        indent = row.depth * imgui.calc_text_size(" ").x
         # A focused row's band runs the full width, under its indent.
         band_left = imgui.get_cursor_screen_pos().x - math.floor(
             imgui.get_style().item_spacing.x * 0.5

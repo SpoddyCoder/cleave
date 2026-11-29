@@ -29,7 +29,7 @@ A new field is a page child or a command. Pages are `SectionDef`s in `row_sectio
 
 A new page needs a navigator entry in `navigator.py` (or, for a Settings or Project page, an entry in `config_pages.CONFIG_PAGES`, which adds its menu item), a section mapping in `inspector.py`, and a header mapping in `row_hotkeys.py`.
 
-The inspector has no open or closed state. A block nested in a page through `SectionNode.subsection` draws a static, non-navigable heading (in `subheading`) with its rows indented under it. When rows sit above the heading, `_append_subsection` puts a divider before it, so every block after the first on a page is ruled off; do not add a `SectionNode(divider=True)` before a subsection.
+The inspector has no open or closed state. A block nested in a page through `SectionNode.subsection` draws a static, non-navigable heading (in `subheading`) with its rows indented one character under it. When rows sit above the heading, `_append_subsection` puts a divider before it, so every block after the first on a page is ruled off; do not add a `SectionNode(divider=True)` before a subsection.
 
 Conditional rows are siblings shown or hidden by a value predicate. The view-state structure includes or omits them at build time and rebuilds only when `view_state_structure_signature()` changes. A field that gates row presence belongs in that signature; leave value-only fields out. Add a `test_structure_signature_invalidates_on_*` test in `tests/cleave/viz/test_view_state_structure.py`.
 
