@@ -456,6 +456,12 @@ def timeline_strip_section(
     return HelpSection("Timeline", tuple(entries), tuple(mouse))
 
 
+_NUMERIC_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (
+    ("Drag left/right", "adjust"),
+    ("Double-click", "type a value"),
+)
+
+
 def _value_step_section(row_kind: RowKind) -> HelpSection:
     behavior = row_spec(row_kind)
     if behavior.help_entries is not None:
@@ -473,6 +479,11 @@ def _value_step_section(row_kind: RowKind) -> HelpSection:
         and row_choice_kind(row_kind) is ChoiceKind.COMBO
     ):
         entries = (*entries, ("Enter", "open the list"))
+    if behavior.numeric is not None and behavior.apply_action is None:
+        entries = (*entries, ("Enter", "type a value"))
+        return HelpSection(
+            behavior.help_title or "Edit", entries, _NUMERIC_MOUSE_ENTRIES
+        )
     return HelpSection(behavior.help_title or "Edit", entries)
 
 

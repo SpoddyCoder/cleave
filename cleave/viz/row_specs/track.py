@@ -20,6 +20,21 @@ from cleave.viz.material_icons import ADD_GLYPH, ARROW_DOWNWARD_GLYPH, ARROW_UPW
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.song_markers import format_marker_time
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.config_schema.editor import BEAT_SENSITIVITY_MAX, BEAT_SENSITIVITY_MIN
+from cleave.config_schema.layers import (
+    EASTER_EGG_MAX,
+    EASTER_EGG_MIN,
+    HARD_CUT_DURATION_MAX,
+    HARD_CUT_DURATION_MIN,
+    HARD_CUT_SENSITIVITY_MAX,
+    HARD_CUT_SENSITIVITY_MIN,
+    PRESET_DURATION_MAX,
+    PRESET_DURATION_MIN,
+    SOFT_CUT_DURATION_MAX,
+    SOFT_CUT_DURATION_MIN,
+)
+from cleave.effects.constants import EFFECT_PCT_MAX, EFFECT_PCT_MIN
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowNavButton, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
@@ -632,6 +647,110 @@ def _jump_track_blend(controls: TuningControls, desc: RowDescriptor, delta: int)
     if desc.slot is not None:
         controls.layer_mutations.step_blend(desc.slot, delta=delta)
 
+def _layer_entry(
+    field: str,
+    setter: str,
+    *,
+    minimum: float,
+    maximum: float,
+    decimals: int = 0,
+    unit: str = "",
+) -> NumericEntry:
+    """A layer number read from *field* and written through ``LayerMutations.<setter>``."""
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        assert desc.slot is not None
+        return float(getattr(controls.session.layers[desc.slot], field))
+
+    def write(controls: TuningControls, desc: RowDescriptor, value: float) -> None:
+        if desc.slot is None:
+            return
+        set_value = getattr(controls.layer_mutations, setter)
+        set_value(desc.slot, int(value) if decimals == 0 else value)
+
+    return NumericEntry(
+        read=read,
+        write=write,
+        minimum=minimum,
+        maximum=maximum,
+        decimals=decimals,
+        unit=unit,
+    )
+
+
+def _read_effect_pct(controls: TuningControls, desc: RowDescriptor) -> float:
+    assert desc.slot is not None and desc.effect_id is not None
+    drivers = controls.session.layers[desc.slot].effects.get(desc.effect_id, {})
+    return float(drivers.get(desc.driver_slug or "", 0))
+
+
+def _write_effect_pct(
+    controls: TuningControls, desc: RowDescriptor, value: float
+) -> None:
+    if desc.slot is None or desc.effect_id is None or desc.driver_slug is None:
+        return
+    controls.layer_mutations.set_effect(
+        desc.slot, desc.effect_id, desc.driver_slug, int(value)
+    )
+
+
+_PRESET_DURATION_ENTRY = _layer_entry(
+    "preset_duration",
+    "set_preset_duration",
+    minimum=PRESET_DURATION_MIN,
+    maximum=PRESET_DURATION_MAX,
+    decimals=1,
+    unit="s",
+)
+_SOFT_CUT_DURATION_ENTRY = _layer_entry(
+    "soft_cut_duration",
+    "set_soft_cut_duration",
+    minimum=SOFT_CUT_DURATION_MIN,
+    maximum=SOFT_CUT_DURATION_MAX,
+    decimals=1,
+    unit="s",
+)
+_HARD_CUT_DURATION_ENTRY = _layer_entry(
+    "hard_cut_duration",
+    "set_hard_cut_duration",
+    minimum=HARD_CUT_DURATION_MIN,
+    maximum=HARD_CUT_DURATION_MAX,
+    decimals=1,
+    unit="s",
+)
+_EASTER_EGG_ENTRY = _layer_entry(
+    "easter_egg",
+    "set_easter_egg",
+    minimum=EASTER_EGG_MIN,
+    maximum=EASTER_EGG_MAX,
+    decimals=2,
+)
+_HARD_CUT_SENSITIVITY_ENTRY = _layer_entry(
+    "hard_cut_sensitivity",
+    "set_hard_cut_sensitivity",
+    minimum=HARD_CUT_SENSITIVITY_MIN,
+    maximum=HARD_CUT_SENSITIVITY_MAX,
+    decimals=2,
+)
+_OPACITY_ENTRY = _layer_entry(
+    "opacity_pct", "set_opacity", minimum=0, maximum=100, unit="%"
+)
+_BEAT_ENTRY = _layer_entry(
+    "beat_sensitivity",
+    "set_beat",
+    minimum=BEAT_SENSITIVITY_MIN,
+    maximum=BEAT_SENSITIVITY_MAX,
+    decimals=2,
+)
+_EFFECT_ENTRY = NumericEntry(
+    read=_read_effect_pct,
+    write=_write_effect_pct,
+    minimum=EFFECT_PCT_MIN,
+    maximum=EFFECT_PCT_MAX,
+    unit="%",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TRACK_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -854,6 +973,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_preset_duration,
         apply_horizontal=_apply_track_preset_duration,
+        numeric=_PRESET_DURATION_ENTRY,
         help_title="Preset Duration",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
@@ -868,6 +988,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_soft_cut_duration,
         apply_horizontal=_apply_track_soft_cut_duration,
+        numeric=_SOFT_CUT_DURATION_ENTRY,
         help_title="Soft Cut Length",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
@@ -882,6 +1003,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_easter_egg,
         apply_horizontal=_apply_track_easter_egg,
+        numeric=_EASTER_EGG_ENTRY,
         help_title="Easter Egg",
         help_entries=(
             ("Left/Right", "adjust value"),
@@ -930,6 +1052,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_hard_cut_duration,
         apply_horizontal=_apply_track_hard_cut_duration,
+        numeric=_HARD_CUT_DURATION_ENTRY,
         help_title="Hard Cut Min Gap",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
@@ -944,6 +1067,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_hard_cut_sensitivity,
         apply_horizontal=_apply_track_hard_cut_sensitivity,
+        numeric=_HARD_CUT_SENSITIVITY_ENTRY,
         help_title="Hard Cut Sens",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
@@ -989,6 +1113,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_opacity,
         apply_horizontal=_apply_track_opacity,
+        numeric=_OPACITY_ENTRY,
         help_title="Opacity",
         help_description=(
             "The layer's overall opacity. Pattern Mask overrides this while it is on.",
@@ -1002,6 +1127,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_beat,
         apply_horizontal=_apply_track_beat,
+        numeric=_BEAT_ENTRY,
         help_title="Beat Sensitivity",
         help_description=(
             "How hard the preset responds to the beat. Higher values give more movement; lower values suit calmer, ambient layers.",
@@ -1027,6 +1153,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.DYNAMIC,
         format_value=_format_track_effect,
         apply_horizontal=_apply_track_effect,
+        numeric=_EFFECT_ENTRY,
         help_title="Cleave Effects",
         help_description=(
             "Effect depth. 0 bypasses it.",

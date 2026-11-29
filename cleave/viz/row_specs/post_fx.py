@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
@@ -15,6 +16,18 @@ from cleave.config_schema.render import (
     VISUAL_LIMITER_THRESHOLD_STEP,
 )
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.config_schema.render.post_fx import (
+    CHROMA_BOOST_AMOUNT_PCT_MAX,
+    HIGHLIGHT_ROLLOFF_STRENGTH_PCT_MAX,
+    HIGHLIGHT_ROLLOFF_THRESHOLD_PCT_MAX,
+    VISUAL_LIMITER_RATIO_MAX,
+    VISUAL_LIMITER_RATIO_MIN,
+    VISUAL_LIMITER_RELEASE_MAX,
+    VISUAL_LIMITER_RELEASE_MIN,
+    VISUAL_LIMITER_THRESHOLD_MAX,
+    VISUAL_LIMITER_THRESHOLD_MIN,
+)
+from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
@@ -378,6 +391,105 @@ def _jump_post_fx_fade_out_type(
 ) -> None:
     controls.post_fx.step_fade_type("fade_out", delta=delta)
 
+def _fade_entry(side: str, edge: str) -> NumericEntry:
+    """A fade window's start or end, in seconds. Fade in ends after it starts;
+    fade out, counted back from the song end, starts before it ends."""
+
+    def window(controls: TuningControls):
+        return getattr(controls.session.post_fx.fade, side)
+
+    def limits(controls: TuningControls, _desc: RowDescriptor) -> Limits:
+        win = window(controls)
+        if side == "fade_in" and edge == "end":
+            return win.start, None
+        if side == "fade_out" and edge == "start":
+            return win.end, None
+        return 0.0, None
+
+    return NumericEntry(
+        read=lambda c, _d: getattr(window(c), edge),
+        write=lambda c, _d, v: getattr(c.post_fx, f"set_fade_{edge}")(side, v),
+        decimals=1,
+        unit="s",
+        limits=limits,
+    )
+
+
+def _pct_entry(field: str, setter: str, maximum: int) -> NumericEntry:
+    """A whole percent on a post-FX effect (``<effect>.<field>``)."""
+    effect, _, name = field.partition(".")
+    return NumericEntry(
+        read=lambda c, _d: getattr(getattr(c.session.post_fx, effect), name),
+        write=lambda c, _d, v: getattr(c.post_fx, setter)(int(v)),
+        minimum=0,
+        maximum=maximum,
+        unit="%",
+    )
+
+
+def _ceiling_limits(controls: TuningControls, _desc: RowDescriptor) -> Limits:
+    return 0, controls.session.post_fx.highlight_rolloff.threshold_pct
+
+
+_FADE_IN_START_ENTRY = _fade_entry("fade_in", "start")
+_FADE_IN_END_ENTRY = _fade_entry("fade_in", "end")
+_FADE_OUT_START_ENTRY = _fade_entry("fade_out", "start")
+_FADE_OUT_END_ENTRY = _fade_entry("fade_out", "end")
+_ROLLOFF_THRESHOLD_ENTRY = _pct_entry(
+    "highlight_rolloff.threshold_pct",
+    "set_highlight_rolloff_threshold_pct",
+    HIGHLIGHT_ROLLOFF_THRESHOLD_PCT_MAX,
+)
+_ROLLOFF_CEILING_ENTRY = replace(
+    _pct_entry(
+        "highlight_rolloff.ceiling_pct", "set_highlight_rolloff_ceiling_pct", 100
+    ),
+    limits=_ceiling_limits,
+)
+_ROLLOFF_STRENGTH_ENTRY = _pct_entry(
+    "highlight_rolloff.strength_pct",
+    "set_highlight_rolloff_strength_pct",
+    HIGHLIGHT_ROLLOFF_STRENGTH_PCT_MAX,
+)
+_ROLLOFF_SOFTNESS_ENTRY = _pct_entry(
+    "highlight_rolloff.softness_pct", "set_highlight_rolloff_softness_pct", 100
+)
+_ROLLOFF_DESATURATION_ENTRY = _pct_entry(
+    "highlight_rolloff.desaturation_pct",
+    "set_highlight_rolloff_desaturation_pct",
+    100,
+)
+_CHROMA_AMOUNT_ENTRY = _pct_entry(
+    "chroma_boost.amount_pct",
+    "set_chroma_boost_amount_pct",
+    CHROMA_BOOST_AMOUNT_PCT_MAX,
+)
+# The limiter keeps its threshold as 0-1 and shows it as a percent.
+_LIMITER_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: round(c.session.post_fx.limiter.threshold * 100.0),
+    write=lambda c, _d, v: c.post_fx.set_limiter_threshold(round(v / 100.0, 2)),
+    minimum=round(VISUAL_LIMITER_THRESHOLD_MIN * 100),
+    maximum=round(VISUAL_LIMITER_THRESHOLD_MAX * 100),
+    unit="%",
+)
+_LIMITER_RATIO_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.limiter.ratio,
+    write=lambda c, _d, v: c.post_fx.set_limiter_ratio(v),
+    minimum=VISUAL_LIMITER_RATIO_MIN,
+    maximum=VISUAL_LIMITER_RATIO_MAX,
+    decimals=1,
+    unit=":1",
+)
+_LIMITER_RELEASE_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.limiter.release,
+    write=lambda c, _d, v: c.post_fx.set_limiter_release(v),
+    minimum=VISUAL_LIMITER_RELEASE_MIN,
+    maximum=VISUAL_LIMITER_RELEASE_MAX,
+    decimals=1,
+    unit="s",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.POST_FX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -445,6 +557,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_fade_in_start,
         apply_horizontal=_apply_post_fx_fade_in_start,
+        numeric=_FADE_IN_START_ENTRY,
         help_title="Start",
         help_description=(
             "When the fade-in begins, in seconds from the start of the song.",
@@ -458,6 +571,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_fade_in_end,
         apply_horizontal=_apply_post_fx_fade_in_end,
+        numeric=_FADE_IN_END_ENTRY,
         help_title="End",
         help_description=(
             "When the picture reaches full brightness, in seconds from the start of the song. It cannot come before Start.",
@@ -498,6 +612,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_fade_out_start,
         apply_horizontal=_apply_post_fx_fade_out_start,
+        numeric=_FADE_OUT_START_ENTRY,
         help_title="Start",
         help_description=(
             "When the fade-out begins, in seconds before the song ends. It is always larger than End.",
@@ -511,6 +626,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_fade_out_end,
         apply_horizontal=_apply_post_fx_fade_out_end,
+        numeric=_FADE_OUT_END_ENTRY,
         help_title="End",
         help_description=(
             "When the picture reaches black, in seconds before the song ends.",
@@ -598,6 +714,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_highlight_rolloff_threshold,
         apply_horizontal=_apply_post_fx_highlight_rolloff_threshold,
+        numeric=_ROLLOFF_THRESHOLD_ENTRY,
         help_title="Threshold",
         help_description=(
             "The brightness where compression begins. Lower values touch more of the image; higher values affect only the hottest highlights.",
@@ -611,6 +728,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_highlight_rolloff_ceiling,
         apply_horizontal=_apply_post_fx_highlight_rolloff_ceiling,
+        numeric=_ROLLOFF_CEILING_ENTRY,
         help_title="Ceiling",
         help_description=(
             "The brightness highlights are compressed towards; at 100% strength they land exactly on it. Keep it at or below the threshold.",
@@ -624,6 +742,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_highlight_rolloff_strength,
         apply_horizontal=_apply_post_fx_highlight_rolloff_strength,
+        numeric=_ROLLOFF_STRENGTH_ENTRY,
         help_title="Strength",
         help_description=(
             "How far highlights are pulled towards the ceiling. 100% reaches it, values above push harder, and lower values keep more of the original brightness.",
@@ -637,6 +756,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_highlight_rolloff_softness,
         apply_horizontal=_apply_post_fx_highlight_rolloff_softness,
+        numeric=_ROLLOFF_SOFTNESS_ENTRY,
         help_title="Softness",
         help_description=(
             "Width of the knee at the threshold. Higher values ease into compression; lower values give a hard knee.",
@@ -650,6 +770,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_highlight_rolloff_desaturation,
         apply_horizontal=_apply_post_fx_highlight_rolloff_desaturation,
+        numeric=_ROLLOFF_DESATURATION_ENTRY,
         help_title="Desaturation",
         help_description=(
             "How much saturation the compressed highlights lose. Higher values push them towards white-grey, as film does.",
@@ -721,6 +842,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_chroma_boost_amount,
         apply_horizontal=_apply_post_fx_chroma_boost_amount,
+        numeric=_CHROMA_AMOUNT_ENTRY,
         help_title="Amount",
         help_description=(
             "Boost intensity. 0% bypasses it.",
@@ -763,6 +885,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_limiter_threshold,
         apply_horizontal=_apply_post_fx_limiter_threshold,
+        numeric=_LIMITER_THRESHOLD_ENTRY,
         help_title="Visual Limiter Threshold",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -780,6 +903,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_limiter_ratio,
         apply_horizontal=_apply_post_fx_limiter_ratio,
+        numeric=_LIMITER_RATIO_ENTRY,
         help_title="Visual Limiter Ratio",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -797,6 +921,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_post_fx_limiter_release,
         apply_horizontal=_apply_post_fx_limiter_release,
+        numeric=_LIMITER_RELEASE_ENTRY,
         help_title="Visual Limiter Release",
         help_entries=(
             ("Left/Right", "decrease / increase"),

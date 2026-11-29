@@ -9,6 +9,12 @@ from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP_LARGE,
 )
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.config_schema.editor import BEAT_SENSITIVITY_MAX, BEAT_SENSITIVITY_MIN
+from cleave.config_schema.project_resolution import (
+    RESOLUTION_HEIGHT_MIN,
+    RESOLUTION_WIDTH_MIN,
+)
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import bool_choice
 from cleave.viz.tuning_view_state import TuningViewState
@@ -93,6 +99,27 @@ def _apply_project_compositor_hdr(
     controls.project.set_compositor_hdr(forward)
 
 
+_MILKDROP_BEAT_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.milkdrop_beat_sensitivity,
+    write=lambda c, _d, v: c.project.set_milkdrop_beat_sensitivity(v),
+    minimum=BEAT_SENSITIVITY_MIN,
+    maximum=BEAT_SENSITIVITY_MAX,
+    decimals=2,
+)
+_RESOLUTION_WIDTH_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.resolution.width,
+    write=lambda c, _d, v: c.project.set_width(v),
+    minimum=RESOLUTION_WIDTH_MIN,
+    unit="px",
+)
+_RESOLUTION_HEIGHT_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.resolution.height,
+    write=lambda c, _d, v: c.project.set_height(v),
+    minimum=RESOLUTION_HEIGHT_MIN,
+    unit="px",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.PROJECT_MILKDROP_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -112,6 +139,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_project_milkdrop_beat,
         apply_horizontal=_apply_project_milkdrop_beat,
+        numeric=_MILKDROP_BEAT_ENTRY,
         help_title="Default Beat Sensitivity",
         help_entries=(
             ("Left/Right", "adjust (0.1)"),
@@ -170,6 +198,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_project_resolution_width,
         apply_horizontal=_apply_project_resolution_width,
+        numeric=_RESOLUTION_WIDTH_ENTRY,
         help_title="Resolution Width",
         help_entries=(
             ("Left/Right", f"adjust width ({RESOLUTION_STEP} px)"),
@@ -188,6 +217,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_project_resolution_height,
         apply_horizontal=_apply_project_resolution_height,
+        numeric=_RESOLUTION_HEIGHT_ENTRY,
         help_title="Resolution Height",
         help_entries=(
             ("Left/Right", f"adjust height ({RESOLUTION_STEP} px)"),

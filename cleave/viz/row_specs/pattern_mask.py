@@ -14,6 +14,17 @@ from cleave.config_schema.render import (
 )
 from cleave.pattern_mask import pattern_mask_invert_display
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.config_schema.render.pattern_mask import (
+    PATTERN_MASK_DENSITY_MAX,
+    PATTERN_MASK_DENSITY_MIN,
+    PATTERN_MASK_FEATHER_PCT_MAX,
+    PATTERN_MASK_FEATHER_PCT_MIN,
+    PATTERN_MASK_SEED_MAX,
+    PATTERN_MASK_TRANSITION_MAX,
+    PATTERN_MASK_TRANSITION_MIN,
+    pattern_mask_transition_steps,
+)
+from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
@@ -206,6 +217,53 @@ def _jump_pattern_mask_type(
 ) -> None:
     controls.pattern_mask.step_type(delta=delta)
 
+def _transition_limits(controls: TuningControls, _desc: RowDescriptor) -> Limits:
+    return PATTERN_MASK_TRANSITION_MIN, PATTERN_MASK_TRANSITION_MAX
+
+
+def _transition_steps(
+    controls: TuningControls, _desc: RowDescriptor
+) -> tuple[float, ...] | None:
+    return pattern_mask_transition_steps(controls.session.pattern_mask.transition_unit)
+
+
+def _transition_unit(controls: TuningControls, _desc: RowDescriptor) -> str:
+    unit = controls.session.pattern_mask.transition_unit
+    return "s" if unit == "seconds" else unit
+
+
+_DENSITY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.pattern_mask.density,
+    write=lambda c, _d, v: c.pattern_mask.set_density(v),
+    minimum=PATTERN_MASK_DENSITY_MIN,
+    maximum=PATTERN_MASK_DENSITY_MAX,
+    decimals=1,
+    unit="x",
+)
+_FEATHER_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.pattern_mask.feather_pct,
+    write=lambda c, _d, v: c.pattern_mask.set_feather_pct(int(v)),
+    minimum=PATTERN_MASK_FEATHER_PCT_MIN,
+    maximum=PATTERN_MASK_FEATHER_PCT_MAX,
+    unit="%",
+)
+# Seconds take any length in range; beats and bars only their listed steps.
+_TRANSITION_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.pattern_mask.transition,
+    write=lambda c, _d, v: c.pattern_mask.set_transition(v),
+    decimals=2,
+    limits=_transition_limits,
+    allowed=_transition_steps,
+    unit_for=_transition_unit,
+)
+_SEED_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.pattern_mask.seed,
+    write=lambda c, _d, v: c.pattern_mask.set_seed(int(v)),
+    minimum=0,
+    maximum=PATTERN_MASK_SEED_MAX,
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.PATTERN_MASK_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -288,6 +346,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_pattern_mask_density,
         apply_horizontal=_apply_pattern_mask_density,
+        numeric=_DENSITY_ENTRY,
         help_title="Density",
         help_description=(
             "How many times the pattern repeats across the frame. At 1.0x each layer gets a single region.",
@@ -301,6 +360,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_pattern_mask_feather,
         apply_horizontal=_apply_pattern_mask_feather,
+        numeric=_FEATHER_ENTRY,
         help_title="Feather",
         help_entries=(
             ("Left/Right", "+/- 1%"),
@@ -353,6 +413,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_pattern_mask_transition,
         apply_horizontal=_apply_pattern_mask_transition,
+        numeric=_TRANSITION_ENTRY,
         help_title="Transition",
         help_entries=(
             ("Left/Right", "next / previous length"),
@@ -370,6 +431,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_pattern_mask_seed,
         apply_horizontal=_apply_pattern_mask_seed,
+        numeric=_SEED_ENTRY,
         help_title="Seed",
         help_entries=(("Left/Right", "new random seed"),),
         help_description=(

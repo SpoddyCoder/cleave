@@ -216,8 +216,11 @@ class SettingsControls:
 
     def adjust_ui_scale(self, *, forward: bool, large: bool) -> None:
         step = 50 if large else 10
+        self.set_ui_scale(self.cfg.editor.ui_scale + (step if forward else -step))
+
+    def set_ui_scale(self, percent: int | float) -> None:
         current = self.cfg.editor.ui_scale
-        new_value = clamp_ui_scale(current + (step if forward else -step))
+        new_value = clamp_ui_scale(percent)
         if new_value == current:
             return
         self.cfg.editor = replace(
@@ -231,8 +234,13 @@ class SettingsControls:
     def adjust_notification_display_sec(self, *, forward: bool, large: bool) -> None:
         step = 5 if large else 1
         delta = step if forward else -step
+        self.set_notification_display_sec(
+            self.cfg.editor.notification_display_sec + delta
+        )
+
+    def set_notification_display_sec(self, sec: int | float) -> None:
         current = self.cfg.editor.notification_display_sec
-        new_value = clamp_notification_display_sec(current + delta)
+        new_value = clamp_notification_display_sec(sec)
         if new_value == current:
             return
         self.cfg.editor = replace(

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from cleave.choice import ChoiceKind, choice_kind
 from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     OVERLAY_SECTION_KINDS,
@@ -160,6 +161,9 @@ class RowSpec:
     # lock (the timeline owns layer visibility). The row draws as usual and
     # its mutator explains itself; the pointer stays an arrow over it.
     inert: Callable[[TuningViewState, RowDescriptor], bool] | None = None
+    # Set on a number stepper: the pointer shows it drags sideways, and a
+    # double-click or Enter opens a field to type the value.
+    numeric: NumericEntry | None = None
 
 
 def row_inert(state: object, desc: RowDescriptor) -> bool:

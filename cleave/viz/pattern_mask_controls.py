@@ -17,6 +17,7 @@ from cleave.config_schema.render import (
     pattern_mask_transition_steps,
 )
 from cleave.choice import step_choice
+from cleave.config_schema.render.pattern_mask import PATTERN_MASK_SEED_MAX
 from cleave.pattern_mask_transition import transition_seconds
 from cleave.viz.session import TuningSession
 
@@ -95,7 +96,7 @@ class PatternMaskControls:
         self.session.pattern_mask.seed = int(seed)
 
     def respin_seed(self) -> None:
-        self.session.pattern_mask.seed = random.randint(0, 2_147_483_647)
+        self.session.pattern_mask.seed = random.randint(0, PATTERN_MASK_SEED_MAX)
 
     def toggle_locked(self) -> None:
         pm = self.session.pattern_mask

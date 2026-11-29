@@ -50,6 +50,7 @@ from cleave.viz.navigator import (
     timeline_row_title,
 )
 from cleave.viz.panel_notification import AttentionClock
+from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
 from cleave.viz.row_spec import (
@@ -839,6 +840,15 @@ class InspectorPanel:
                 item.span,
                 blocked=section_lock_blocks_mutation(state, desc),
             )
+        if (
+            look.stepped
+            and spec.numeric is not None
+            and item.hovered
+            and not self.values.control_hovered
+            and not self._ctx.input_blocked()
+            and not row_inert(state, desc)
+        ):
+            request_pointer(PointerShape.RESIZE_EW)
         if look.stepped and not labels and not self.values.press_swallowed:
             self.values.track_value_drag(
                 row,
@@ -955,6 +965,7 @@ class InspectorPanel:
             double_click_row=(
                 look.spec.activate_on_double_click
                 or look.spec.double_click_action is not None
+                or look.spec.numeric is not None
             ),
             clicked=item.clicked,
             activated=item.activated,
@@ -969,6 +980,10 @@ class InspectorPanel:
             return
         if desc is None or not apply_field_double_click(self._ctx.controls, desc):
             self._ctx.controls.inspector.activate(look.row)
+        # The press that opened a text field must not also close it as a
+        # click outside the field.
+        if self._ctx.controls.inline_edit.text_target is not None:
+            self._inline.began = True
 
     def _preset_row_drag(
         self,

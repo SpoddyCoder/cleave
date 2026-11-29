@@ -9,7 +9,15 @@ from pathlib import Path
 from cleave.blend_modes import BLEND_MODES
 from cleave.config import clamp_beat_sensitivity, clamp_effect_pct
 from cleave.config_schema.layers import (
+    HARD_CUT_DURATION_MAX,
+    HARD_CUT_DURATION_MIN,
+    HARD_CUT_SENSITIVITY_MAX,
+    HARD_CUT_SENSITIVITY_MIN,
+    PRESET_DURATION_MAX,
+    PRESET_DURATION_MIN,
     PRESET_SWITCHING_TRIGGERS,
+    SOFT_CUT_DURATION_MAX,
+    SOFT_CUT_DURATION_MIN,
     PresetSwitchingTrigger,
     clamp_easter_egg,
     preset_switching_mode_for_trigger,
@@ -247,10 +255,17 @@ class LayerMutations:
     def step_preset_duration(
         self, slot: str, *, forward: bool, large: bool = False
     ) -> None:
-        layer = self.session.layers[slot]
         step = 10.0 if large else 1.0
         delta = step if forward else -step
-        layer.preset_duration = max(5.0, min(300.0, layer.preset_duration + delta))
+        self.set_preset_duration(
+            slot, self.session.layers[slot].preset_duration + delta
+        )
+
+    def set_preset_duration(self, slot: str, seconds: float) -> None:
+        layer = self.session.layers[slot]
+        layer.preset_duration = max(
+            PRESET_DURATION_MIN, min(PRESET_DURATION_MAX, float(seconds))
+        )
         if (
             layer.preset_switching_trigger != "timeline"
             and layer.preset_list
@@ -275,19 +290,29 @@ class LayerMutations:
     def step_soft_cut_duration(
         self, slot: str, *, forward: bool, large: bool = False
     ) -> None:
-        layer = self.session.layers[slot]
         step = 10.0 if large else 1.0
         delta = step if forward else -step
-        layer.soft_cut_duration = max(0.0, min(60.0, layer.soft_cut_duration + delta))
+        self.set_soft_cut_duration(
+            slot, self.session.layers[slot].soft_cut_duration + delta
+        )
+
+    def set_soft_cut_duration(self, slot: str, seconds: float) -> None:
+        layer = self.session.layers[slot]
+        layer.soft_cut_duration = max(
+            SOFT_CUT_DURATION_MIN, min(SOFT_CUT_DURATION_MAX, float(seconds))
+        )
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_preset_switching_change(slot)
 
     def step_easter_egg(self, slot: str, *, forward: bool, large: bool = False) -> None:
-        layer = self.session.layers[slot]
         step = 0.1 if large else 0.01
         delta = step if forward else -step
-        layer.easter_egg = clamp_easter_egg(layer.easter_egg + delta)
+        self.set_easter_egg(slot, self.session.layers[slot].easter_egg + delta)
+
+    def set_easter_egg(self, slot: str, value: float) -> None:
+        layer = self.session.layers[slot]
+        layer.easter_egg = clamp_easter_egg(value)
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_preset_switching_change(slot)
@@ -313,17 +338,26 @@ class LayerMutations:
     def step_hard_cut_duration(
         self, slot: str, *, forward: bool, large: bool = False
     ) -> None:
-        layer = self.session.layers[slot]
         step = 10.0 if large else 1.0
         delta = step if forward else -step
-        layer.hard_cut_duration = max(5.0, min(300.0, layer.hard_cut_duration + delta))
+        self.set_hard_cut_duration(
+            slot, self.session.layers[slot].hard_cut_duration + delta
+        )
+
+    def set_hard_cut_duration(self, slot: str, seconds: float) -> None:
+        layer = self.session.layers[slot]
+        layer.hard_cut_duration = max(
+            HARD_CUT_DURATION_MIN, min(HARD_CUT_DURATION_MAX, float(seconds))
+        )
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_preset_switching_change(slot)
 
     def set_hard_cut_sensitivity(self, slot: str, value: float) -> None:
         layer = self.session.layers[slot]
-        layer.hard_cut_sensitivity = max(0.1, min(2.0, float(value)))
+        layer.hard_cut_sensitivity = max(
+            HARD_CUT_SENSITIVITY_MIN, min(HARD_CUT_SENSITIVITY_MAX, float(value))
+        )
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_preset_switching_change(slot)

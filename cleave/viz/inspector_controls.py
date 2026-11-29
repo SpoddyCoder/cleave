@@ -18,10 +18,12 @@ from cleave.viz.row_spec import (
     apply_field_horizontal,
     apply_field_second_choice,
     row_available,
+    row_inert,
     row_spec,
     second_choice_target,
     section_lock_blocks_mutation,
 )
+from cleave.viz.numeric_entry import begin_numeric_entry
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.shell_focus import ShellFocusState, ShellRegion
 
@@ -117,7 +119,31 @@ class InspectorControls:
             return
         if apply_field_action(self._controls, row.descriptor):
             return
+        if self.open_numeric_entry(row):
+            return
         self.open_choice(row)
+
+    def open_numeric_entry(self, row: InspectorRow) -> bool:
+        """Focus a number stepper row and open a field to type its value.
+
+        False when the row is not a number. A locked or empty row only takes focus.
+        """
+        desc = row.descriptor
+        if desc is None:
+            return False
+        entry = row_spec(desc.kind).numeric
+        if entry is None:
+            return False
+        self.focus_row(row)
+        view = self._view()
+        if (
+            section_lock_blocks_mutation(self._controls.session, desc)
+            or not row_available(view, desc)
+            or row_inert(view, desc)
+        ):
+            return True
+        begin_numeric_entry(self._controls, desc, entry)
+        return True
 
     def open_choice(self, row: InspectorRow, *, second: bool = False) -> None:
         """Focus a combo row and open its list. Other rows only take focus.

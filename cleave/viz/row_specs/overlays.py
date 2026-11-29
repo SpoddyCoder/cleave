@@ -18,6 +18,7 @@ from cleave.viz.colour_parse import (
 from cleave.viz.fonts import overlay_font_display
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
@@ -488,6 +489,63 @@ def _jump_overlay_card_body_font(
 ) -> None:
     _overlay_card_controls(controls, desc).step_body_font(delta=delta)
 
+def _card_entry(
+    field: str,
+    *,
+    minimum: float,
+    maximum: float | None = None,
+    unit: str = "px",
+) -> NumericEntry:
+    """A whole-number card field, written through its ``set_<field>`` control."""
+    setter = "set_opacity" if field == "opacity_pct" else f"set_{field}"
+    return NumericEntry(
+        read=lambda c, d: float(getattr(_overlay_card_block_session(c, d), field)),
+        write=lambda c, d, v: getattr(_overlay_card_controls(c, d), setter)(int(v)),
+        minimum=minimum,
+        maximum=maximum,
+        unit=unit,
+    )
+
+
+def _card_time_field(desc: RowDescriptor) -> str:
+    return "appear_at" if desc.card == "opening_card" else "disappear_at"
+
+
+def _read_card_time(controls: TuningControls, desc: RowDescriptor) -> float:
+    anim = _overlay_card_block_session(controls, desc).animation
+    return float(getattr(anim, _card_time_field(desc), 0.0))
+
+
+def _write_card_time(
+    controls: TuningControls, desc: RowDescriptor, value: float
+) -> None:
+    card_controls = _overlay_card_controls(controls, desc)
+    getattr(card_controls, f"set_{_card_time_field(desc)}")(value)
+
+
+_TITLE_FONT_SIZE_ENTRY = _card_entry("title_font_size", minimum=1)
+_TITLE_MARGIN_BOTTOM_ENTRY = _card_entry("title_margin_bottom", minimum=0)
+_BODY_FONT_SIZE_ENTRY = _card_entry("body_font_size", minimum=1)
+_CARD_OPACITY_ENTRY = _card_entry("opacity_pct", minimum=0, maximum=100, unit="%")
+_BACKGROUND_MARGIN_ENTRY = _card_entry("background_margin", minimum=0)
+_BACKGROUND_PADDING_ENTRY = _card_entry("background_padding", minimum=0)
+_BORDER_WIDTH_ENTRY = _card_entry("border_width", minimum=0)
+_CARD_TIME_ENTRY = NumericEntry(
+    read=_read_card_time,
+    write=_write_card_time,
+    minimum=0.0,
+    decimals=1,
+    unit="s",
+)
+_DISPLAY_TIME_ENTRY = NumericEntry(
+    read=lambda c, d: _overlay_card_block_session(c, d).animation.display_time,
+    write=lambda c, d, v: _overlay_card_controls(c, d).set_display_time(v),
+    minimum=0.0,
+    decimals=1,
+    unit="s",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.OVERLAYS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -630,6 +688,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_title_font_size,
         apply_horizontal=_apply_overlay_card_title_font_size,
+        numeric=_TITLE_FONT_SIZE_ENTRY,
         help_title="Title Font Size",
         help_description=(
             "Title text size.",
@@ -658,6 +717,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_title_margin_bottom,
         apply_horizontal=_apply_overlay_card_title_margin_bottom,
+        numeric=_TITLE_MARGIN_BOTTOM_ENTRY,
         help_title="Title Margin Bottom",
         help_description=(
             "Gap between the title and the body text.",
@@ -726,6 +786,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_body_font_size,
         apply_horizontal=_apply_overlay_card_body_font_size,
+        numeric=_BODY_FONT_SIZE_ENTRY,
         help_title="Body Font Size",
         help_description=(
             "Body text size.",
@@ -809,6 +870,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_opacity,
         apply_horizontal=_apply_overlay_card_opacity,
+        numeric=_CARD_OPACITY_ENTRY,
         help_title="Background Opacity",
         help_description=(
             "Opacity of the card's background panel.",
@@ -837,6 +899,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_background_margin,
         apply_horizontal=_apply_overlay_card_background_margin,
+        numeric=_BACKGROUND_MARGIN_ENTRY,
         help_title="Background Margin",
         help_description=(
             "Distance between the card and the edge of the frame.",
@@ -850,6 +913,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_background_padding,
         apply_horizontal=_apply_overlay_card_background_padding,
+        numeric=_BACKGROUND_PADDING_ENTRY,
         help_title="Background Padding",
         help_description=(
             "Space between the card's border and its text.",
@@ -874,6 +938,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_border_width,
         apply_horizontal=_apply_overlay_card_border_width,
+        numeric=_BORDER_WIDTH_ENTRY,
         help_title="Border Width",
         help_description=(
             "Card border thickness.",
@@ -902,6 +967,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_time,
         apply_horizontal=_apply_overlay_card_time,
+        numeric=_CARD_TIME_ENTRY,
         help_title="Card Time",
         help_description=(
             "When the card appears. The opening card counts in seconds from the start of the song; the closing card counts back from the end.",
@@ -915,6 +981,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_display_time,
         apply_horizontal=_apply_overlay_card_display_time,
+        numeric=_DISPLAY_TIME_ENTRY,
         help_title="Display Time",
         help_description=(
             "How long the card stays up, in seconds, including its animation. 0 keeps it on screen for good once it appears.",

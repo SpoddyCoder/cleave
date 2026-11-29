@@ -32,10 +32,12 @@ class ProjectControls:
     def adjust_milkdrop_beat_sensitivity(self, *, forward: bool, large: bool) -> None:
         step = _BEAT_SENSITIVITY_LARGE_STEP if large else _BEAT_SENSITIVITY_STEP
         delta = step if forward else -step
-        project = self.session.project
-        project.milkdrop_beat_sensitivity = clamp_beat_sensitivity(
-            project.milkdrop_beat_sensitivity + delta
+        self.set_milkdrop_beat_sensitivity(
+            self.session.project.milkdrop_beat_sensitivity + delta
         )
+
+    def set_milkdrop_beat_sensitivity(self, value: float) -> None:
+        self.session.project.milkdrop_beat_sensitivity = clamp_beat_sensitivity(value)
 
     def set_compositor_hdr(self, enabled: bool) -> None:
         project = self.session.project
@@ -48,11 +50,15 @@ class ProjectControls:
     def adjust_width(self, *, forward: bool, large: bool) -> None:
         step = RESOLUTION_STEP_LARGE if large else RESOLUTION_STEP
         delta = step if forward else -step
-        resolution = self.session.project.resolution
-        resolution.width = clamp_resolution_width(resolution.width + delta)
+        self.set_width(self.session.project.resolution.width + delta)
+
+    def set_width(self, width: int | float) -> None:
+        self.session.project.resolution.width = clamp_resolution_width(width)
 
     def adjust_height(self, *, forward: bool, large: bool) -> None:
         step = RESOLUTION_STEP_LARGE if large else RESOLUTION_STEP
         delta = step if forward else -step
-        resolution = self.session.project.resolution
-        resolution.height = clamp_resolution_height(resolution.height + delta)
+        self.set_height(self.session.project.resolution.height + delta)
+
+    def set_height(self, height: int | float) -> None:
+        self.session.project.resolution.height = clamp_resolution_height(height)

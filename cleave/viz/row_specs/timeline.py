@@ -39,6 +39,13 @@ from cleave.viz.playback import format_mmss
 from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import DELETE_GLYPH
+from cleave.config_schema.timeline import (
+    TIMELINE_BAR_PHASE_BEATS,
+    TIMELINE_FADE_DURATION_MAX,
+    TIMELINE_FADE_DURATION_MIN,
+)
+from cleave.viz.numeric_entry import Limits, NumericEntry
+from cleave.viz.timeline_clip_edits import clip_level_min_pct
 from cleave.viz.row_spec import (
     ChoiceJump,
     FieldMutator,
@@ -679,6 +686,7 @@ def _clip_spec(
     repeatable: bool = False,
     blocked_by_section_lock: bool = True,
     tooltip: Callable[[TuningViewState, RowDescriptor], str] | None = None,
+    numeric: NumericEntry | None = None,
 ) -> RowSpec:
     """One field of the selected strip clip. Edits match the strip's clip keys."""
     return RowSpec(
@@ -697,7 +705,97 @@ def _clip_spec(
         help_mode_entries=help_mode_entries,
         blocked_by_section_lock=blocked_by_section_lock,
         tooltip=tooltip,
+        numeric=numeric,
     )
+
+
+def _fade_group_entry(group: str, edge: str) -> NumericEntry:
+    """A timeline cut fade length (``<group>.<edge>``), in seconds."""
+
+    def write(controls: TuningControls, _desc: RowDescriptor, value: float) -> None:
+        fades = getattr(controls.session.timeline, group)
+        setattr(fades, edge, clamp_timeline_fade_duration(round(value, 1)))
+
+    return NumericEntry(
+        read=lambda c, _d: getattr(getattr(c.session.timeline, group), edge),
+        write=write,
+        minimum=TIMELINE_FADE_DURATION_MIN,
+        maximum=TIMELINE_FADE_DURATION_MAX,
+        decimals=1,
+        unit="s",
+    )
+
+
+def _write_glide(controls: TuningControls, _desc: RowDescriptor, value: float) -> None:
+    controls.session.timeline.glide = clamp_timeline_fade_duration(round(value, 1))
+
+
+def _write_bar_phase(
+    controls: TuningControls, _desc: RowDescriptor, value: float
+) -> None:
+    """Nudge forward to *value*, so cues shift with the phase as Right does."""
+    current = controls.session.timeline.bar_phase_offset
+    for _ in range((int(value) - current) % TIMELINE_BAR_PHASE_BEATS):
+        controls.timeline_phase.nudge(forward=True)
+
+
+def _clip_edge_entry(edge: ClipEdge) -> NumericEntry:
+    """The selected clip's start or end, typed as M:SS.cc or seconds."""
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        assert desc.slot is not None
+        clip = controls.clip_editor.selected(desc.slot)
+        if clip is None:
+            return 0.0
+        return clip.start if edge == "start" else clip.end
+
+    def limits(controls: TuningControls, desc: RowDescriptor) -> Limits:
+        assert desc.slot is not None
+        bounds = controls.clip_editor.trim_limits(desc.slot, edge)
+        return (None, None) if bounds is None else bounds
+
+    def write(controls: TuningControls, desc: RowDescriptor, value: float) -> None:
+        assert desc.slot is not None
+        controls.clip_editor.trim_to(desc.slot, edge, value)
+
+    return NumericEntry(
+        read=read, write=write, decimals=2, unit="s", clock=True, limits=limits
+    )
+
+
+def _read_clip_opacity(controls: TuningControls, desc: RowDescriptor) -> float:
+    assert desc.slot is not None
+    clip = controls.clip_editor.selected(desc.slot)
+    return 0.0 if clip is None else round(float(clip.level) * 100.0)
+
+
+_HARD_CUT_FADE_IN_ENTRY = _fade_group_entry("hard_cut_fades", "fade_in")
+_HARD_CUT_FADE_OUT_ENTRY = _fade_group_entry("hard_cut_fades", "fade_out")
+_SOFT_CUT_FADE_IN_ENTRY = _fade_group_entry("soft_cut_fades", "fade_in")
+_SOFT_CUT_FADE_OUT_ENTRY = _fade_group_entry("soft_cut_fades", "fade_out")
+_GLIDE_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.timeline.glide,
+    write=_write_glide,
+    minimum=TIMELINE_FADE_DURATION_MIN,
+    maximum=TIMELINE_FADE_DURATION_MAX,
+    decimals=1,
+    unit="s",
+)
+_BAR_PHASE_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.timeline.bar_phase_offset,
+    write=_write_bar_phase,
+    minimum=0,
+    maximum=TIMELINE_BAR_PHASE_BEATS - 1,
+)
+_CLIP_START_ENTRY = _clip_edge_entry("start")
+_CLIP_END_ENTRY = _clip_edge_entry("end")
+_CLIP_OPACITY_ENTRY = NumericEntry(
+    read=_read_clip_opacity,
+    write=lambda c, d, v: c.clip_editor.set_level_pct(d.slot or "", int(v)),
+    minimum=clip_level_min_pct(),
+    maximum=100,
+    unit="%",
+)
 
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -813,6 +911,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_bar_phase,
         apply_horizontal=_apply_timeline_bar_phase,
+        numeric=_BAR_PHASE_ENTRY,
         help_title="Bar Phase",
         help_entries=(
             ("Left/Right", "move grid and clips -1 / +1 beat"),
@@ -910,6 +1009,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_hard_cut_fade_in,
         apply_horizontal=_apply_timeline_hard_cut_fade_in,
+        numeric=_HARD_CUT_FADE_IN_ENTRY,
         help_title="Hard Cut Fade In",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -926,6 +1026,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_hard_cut_fade_out,
         apply_horizontal=_apply_timeline_hard_cut_fade_out,
+        numeric=_HARD_CUT_FADE_OUT_ENTRY,
         help_title="Hard Cut Fade Out",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -972,6 +1073,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_soft_cut_fade_in,
         apply_horizontal=_apply_timeline_soft_cut_fade_in,
+        numeric=_SOFT_CUT_FADE_IN_ENTRY,
         help_title="Soft Cut Fade In",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -988,6 +1090,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_soft_cut_fade_out,
         apply_horizontal=_apply_timeline_soft_cut_fade_out,
+        numeric=_SOFT_CUT_FADE_OUT_ENTRY,
         help_title="Soft Cut Fade Out",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -1004,6 +1107,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_glide,
         apply_horizontal=_apply_timeline_glide,
+        numeric=_GLIDE_ENTRY,
         help_title="Glide",
         help_entries=(
             ("Left/Right", "decrease / increase"),
@@ -1126,6 +1230,7 @@ SPECS: dict[RowKind, RowSpec] = {
         _format_clip_start,
         _clip_trim_row("start"),
         _clip_edits_available,
+        numeric=_CLIP_START_ENTRY,
         repeatable=True,
         help_title="Clip Start",
         help_entries=(
@@ -1141,6 +1246,7 @@ SPECS: dict[RowKind, RowSpec] = {
         _format_clip_end,
         _clip_trim_row("end"),
         _clip_edits_available,
+        numeric=_CLIP_END_ENTRY,
         repeatable=True,
         help_title="Clip End",
         help_entries=(
@@ -1156,6 +1262,7 @@ SPECS: dict[RowKind, RowSpec] = {
         _format_clip_opacity,
         _apply_clip_opacity,
         _clip_edits_available,
+        numeric=_CLIP_OPACITY_ENTRY,
         repeatable=True,
         help_title="Clip Opacity",
         help_entries=(

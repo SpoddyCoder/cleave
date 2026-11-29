@@ -16,6 +16,15 @@ from cleave.crash_log import crash_log_active
 from cleave.preset_library import PresetCollection
 from cleave.viz.commands import command_by_id
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.config_schema.editor import (
+    MAX_AUDIO_LATENCY_MS,
+    MAX_TAP_LATENCY_MS,
+    MIN_TAP_LATENCY_MS,
+    NOTIFICATION_DISPLAY_MAX_SEC,
+    UI_SCALE_MAX,
+    UI_SCALE_MIN,
+)
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.theme import theme_ids, theme_label
 from cleave.viz.tuning_view_state import TuningViewState
@@ -280,6 +289,50 @@ def _jump_settings_preview_quality(
     controls.settings.step_preview_quality(delta=delta)
     controls.layer_lifecycle.apply_preview_resolutions()
 
+def _write_audio_latency_ms(
+    controls: TuningControls, _desc: RowDescriptor, value: float
+) -> None:
+    controls.settings.set_audio_latency_ms(int(value))
+    controls.on_audio_latency_changed()
+
+
+def _write_tap_latency_ms(
+    controls: TuningControls, _desc: RowDescriptor, value: float
+) -> None:
+    controls.settings.set_tap_latency_ms(int(value))
+    controls.on_tap_latency_changed()
+
+
+_NOTIFICATION_DISPLAY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.cfg.editor.notification_display_sec,
+    write=lambda c, _d, v: c.settings.set_notification_display_sec(v),
+    minimum=0,
+    maximum=NOTIFICATION_DISPLAY_MAX_SEC,
+    unit="s",
+)
+_UI_SCALE_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.cfg.editor.ui_scale,
+    write=lambda c, _d, v: c.settings.set_ui_scale(v),
+    minimum=UI_SCALE_MIN,
+    maximum=UI_SCALE_MAX,
+    unit="%",
+)
+_AUDIO_LATENCY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.cfg.editor.audio_latency_ms,
+    write=_write_audio_latency_ms,
+    minimum=0,
+    maximum=MAX_AUDIO_LATENCY_MS,
+    unit="ms",
+)
+_TAP_LATENCY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.cfg.editor.tap_latency_ms,
+    write=_write_tap_latency_ms,
+    minimum=MIN_TAP_LATENCY_MS,
+    maximum=MAX_TAP_LATENCY_MS,
+    unit="ms",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.SETTINGS_PREVIEW_QUALITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -386,6 +439,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_settings_ui_notification_display,
         apply_horizontal=_apply_settings_ui_notification_display,
+        numeric=_NOTIFICATION_DISPLAY_ENTRY,
         help_title="Notification Time",
         help_entries=(
             ("Left/Right", "adjust time"),
@@ -783,6 +837,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_settings_ui_scale,
         apply_horizontal=_apply_settings_ui_scale,
+        numeric=_UI_SCALE_ENTRY,
         help_title="UI Scale",
         help_entries=(
             ("Left/Right", "adjust scale (10%)"),
@@ -801,6 +856,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_settings_audio_latency_ms,
         apply_horizontal=_apply_settings_audio_latency_ms,
+        numeric=_AUDIO_LATENCY_ENTRY,
         help_title="Audio Latency",
         help_entries=(
             ("Left/Right", "adjust audio latency (10 ms)"),
@@ -847,6 +903,7 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_settings_tap_latency_ms,
         apply_horizontal=_apply_settings_tap_latency_ms,
+        numeric=_TAP_LATENCY_ENTRY,
         help_title="Tap Latency",
         help_entries=(
             ("Left/Right", "adjust tap latency (10 ms)"),

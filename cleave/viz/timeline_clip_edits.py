@@ -355,9 +355,17 @@ class ClipEditor:
         step_pct = int(
             round((LEVEL_STEP_LARGE if large else LEVEL_STEP_SMALL) * 100.0)
         )
-        min_pct = int(round(LEVEL_EDIT_MIN * 100.0))
         pct = int(round(float(clip.level) * 100.0))
-        new_pct = max(min_pct, min(100, pct + (step_pct if forward else -step_pct)))
+        self.set_level_pct(slot, pct + (step_pct if forward else -step_pct))
+
+    def set_level_pct(self, slot: str, pct: int) -> None:
+        """Set the selected clip's opacity in percent, clamped to its range."""
+        if not clip_edits_allowed(self.session):
+            return
+        clip = self.selected(slot)
+        if clip is None:
+            return
+        new_pct = max(clip_level_min_pct(), min(100, int(pct)))
         new_level = new_pct / 100.0
         if levels_equal(new_level, clip.level):
             return
@@ -486,6 +494,23 @@ class ClipEditor:
         target = self._step_time(current, forward=forward, large=large)
         with self.history.recording("Trim clip", merge_key=("trim", slot, edge)):
             self._trim(slot, clip, edge, target)
+
+    def trim_to(self, slot: str, edge: ClipEdge, t_sec: float) -> None:
+        """Move one edge of the selected clip to *t_sec*, within its trim bounds."""
+        clip = self._editable(slot)
+        if clip is None:
+            return
+        with self.history.recording("Trim clip", merge_key=("trim", slot, edge)):
+            self._trim(slot, clip, edge, t_sec)
+
+    def trim_limits(self, slot: str, edge: ClipEdge) -> tuple[float, float] | None:
+        """Where the selected clip's *edge* can go, or None with no clip to trim."""
+        clip = self._editable(slot)
+        if clip is None:
+            return None
+        return clip_trim_bounds(
+            self.clips(slot), clip, edge, MIN_CLIP_SEC, self.duration_sec, roll=True
+        )
 
     # A drag spans frames: begin on the first motion, update per motion, then
     # end on release or cancel on Esc.
@@ -669,6 +694,11 @@ class ClipEditor:
             # A level change can merge the clip into a matching neighbour.
             if self.selected(slot) is None:
                 deselect_clip(session, slot)
+
+
+def clip_level_min_pct() -> int:
+    """The lowest opacity, in percent, a clip edit can set."""
+    return int(round(LEVEL_EDIT_MIN * 100.0))
 
 
 def cut_out_unavailable_hint(clip: TimelineClip) -> str:
