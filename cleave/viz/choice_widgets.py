@@ -1,5 +1,5 @@
 """Draw choice controls with ImGui: segments, a combo box, its open list, a stepper,
-and a vertical radio list.
+a vertical radio list, and a checklist tickbox.
 
 Draw only. Callers turn the returned hit rects and ``ChoiceListPointer`` into
 their own mutations, so the inspector and form dialogs share the look.
@@ -26,6 +26,7 @@ from cleave.viz.choice_layout import (
     segment_rects,
     stepper_arrow_box,
     stepper_arrow_rects,
+    tickbox_side,
 )
 from cleave.viz.button_paint import (
     ButtonState,
@@ -39,7 +40,7 @@ from cleave.viz.imgui_theme import floating_surface, rgba
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_paint import RowState, paint_row
 from cleave.viz.text_fit import TextSizer
-from cleave.viz.theme import BORDER_WIDTH, palette
+from cleave.viz.theme import BORDER_WIDTH, palette, ui_px
 
 _LIST_WINDOW_FLAGS = (
     int(imgui.WindowFlags_.no_title_bar)
@@ -475,4 +476,44 @@ def _draw_list_rows(
     moved = delta.x != 0.0 or delta.y != 0.0
     return ChoiceListPointer(
         hovered=hovered if moved else None, picked=picked, rows=rects
+    )
+
+
+def draw_tickbox(
+    draw: imgui.ImDrawList,
+    *,
+    x: int,
+    y: int,
+    row_h: int,
+    line_h: int,
+    checked: bool,
+    lit: bool,
+) -> None:
+    """A square tickbox at *x*, centred in a row *row_h* tall from *y*.
+
+    The box is muted at rest and takes the value colour when ticked or *lit*
+    (hovered or focused); a tick draws in highlight, never as a fill.
+    """
+    side = tickbox_side(line_h)
+    top = y + (row_h - side) // 2
+    role = palette().value if checked or lit else palette().muted
+    draw.add_rect(
+        _vec(x, top),
+        _vec(x + side, top + side),
+        _u32(role),
+        rounding=0.0,
+        thickness=float(BORDER_WIDTH),
+    )
+    if not checked:
+        return
+    inset = side * 0.22
+    left, right = x + inset, x + side - inset
+    upper, lower = top + inset, top + side - inset
+    points = [
+        imgui.ImVec2(left, top + side * 0.52),
+        imgui.ImVec2(x + side * 0.42, lower),
+        imgui.ImVec2(right, upper),
+    ]
+    draw.add_polyline(
+        points, _u32(palette().highlight), thickness=max(1.5, float(ui_px(2))), flags=0
     )

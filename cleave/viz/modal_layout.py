@@ -13,8 +13,14 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
+    list_detail_text,
 )
-from cleave.viz.choice_layout import choice_width, radio_width, stepper_width
+from cleave.viz.choice_layout import (
+    choice_width,
+    radio_width,
+    stepper_width,
+    tickbox_width,
+)
 from cleave.viz.progress_bar import progress_bar_height
 from cleave.viz.text_fit import TextSizer, fit_text_to_width, wrap_text_to_width
 from cleave.viz.theme import BORDER_WIDTH, row_half_pad_px, tuning_ui_metrics, ui_px
@@ -296,11 +302,6 @@ def measure_form(
     return width, height
 
 
-def list_detail_text(detail: str) -> str:
-    """A list row's detail, after a space."""
-    return f" {detail}" if detail else ""
-
-
 def list_scrollbar_width() -> int:
     return ui_px(6)
 
@@ -317,13 +318,9 @@ def measure_list(measure: TextMeasure, state: ModalViewState) -> tuple[int, int]
     while it scrolls: it holds every row, up to ``LIST_VISIBLE_ROWS``.
     """
     line_h = measure.get_linesize()
-    widest = max(
-        (
-            measure.size(row.label + list_detail_text(row.detail))[0]
-            for row in state.list_rows
-        ),
-        default=0,
-    )
+    widest = max((measure.size(text)[0] for text in state.list_texts), default=0)
+    if state.list_checklist:
+        widest += tickbox_width(line_h)
     width = widest + form_label_gap() + list_icons_width(state, line_h)
     if state.list_count > LIST_VISIBLE_ROWS:
         width += list_scrollbar_width() + button_gap()

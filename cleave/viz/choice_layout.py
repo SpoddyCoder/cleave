@@ -88,6 +88,16 @@ def radio_width(measure: TextSizer, labels: Sequence[str]) -> int:
     return measure.size(RADIO_OFF)[0] + widest
 
 
+def tickbox_side(line_h: int) -> int:
+    """A checklist tickbox: a square a little smaller than a line of text."""
+    return max(ui_px(8), round(line_h * 0.75))
+
+
+def tickbox_width(line_h: int) -> int:
+    """A tickbox and the gap before the label beside it."""
+    return tickbox_side(line_h) + ui_px(6)
+
+
 def stepper_arrow_rects(rect: Rect) -> tuple[Rect, Rect]:
     """The back and forward arrow slots at either end of a stepper ``rect``.
 

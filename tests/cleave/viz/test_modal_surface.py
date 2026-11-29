@@ -1162,3 +1162,37 @@ def test_list_click_on_a_row_gives_it_the_keys() -> None:
         apply_modal_pointer(modal, surface.intent)
     view = modal.view_state()
     assert view is not None and view.list_rows[1].focused
+
+
+def test_checklist_click_on_a_row_flips_its_tick() -> None:
+    from cleave.viz.modal import ListRow, ListSpec
+
+    flips: list[tuple[int, bool]] = []
+    modal = ModalHost()
+    modal.prompt_list(
+        ListSpec(
+            title="Tag preset: demo.milk",
+            rows=(ListRow("bright"), ListRow("dark", checked=True)),
+            actions=(),
+            buttons=(ModalOption("Confirm", lambda: None, ButtonRole.PRIMARY),),
+            on_check=lambda row, on: flips.append((row, on)),
+        )
+    )
+    view = modal.view_state()
+    assert view is not None and view.list_checklist
+    assert [row.checked for row in view.list_rows] == [False, True]
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        row = next(hit for hit in surface._list_hits if hit.row == 1)
+        x, y, _w, h = row.rect
+        _pointer(host, surface, (x + 4, y + h // 2), click=True)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.TOGGLE_LIST_ROW, index=1
+        )
+        apply_modal_pointer(modal, surface.intent)
+    assert flips == [(1, False)]
+    view = modal.view_state()
+    assert view is not None
+    assert [row.checked for row in view.list_rows] == [False, False]
+    assert view.list_rows[1].focused

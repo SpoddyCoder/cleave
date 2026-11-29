@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 import pygame
@@ -191,6 +191,11 @@ def _form_row_views(form: FormState) -> tuple[FormRowView, ...]:
 LIST_VISIBLE_ROWS = 10
 
 
+def list_detail_text(detail: str) -> str:
+    """A list row's detail, after a space."""
+    return f" {detail}" if detail else ""
+
+
 @dataclass(frozen=True)
 class ListAction:
     """An icon button on every row of a list dialog.
@@ -209,10 +214,14 @@ class ListAction:
 
 @dataclass(frozen=True)
 class ListRow:
-    """One row of a list dialog: its name, then a muted detail after it."""
+    """One row of a list dialog: its name, then a muted detail after it.
+
+    ``checked`` is the row's starting tick in a checklist.
+    """
 
     label: str
     detail: str = ""
+    checked: bool = False
 
 
 @dataclass(frozen=True)
@@ -222,6 +231,11 @@ class ListSpec:
 
     ``empty`` is the body shown while there are no rows. ``focus_row`` and
     ``focus_action`` pick the starting icon; Enter runs the focused one.
+
+    With ``on_check`` it is a checklist: each row leads with a tickbox that a
+    click, Space, or Enter flips, and ``on_check(row, checked)`` reports each
+    flip so the caller keeps the draft its buttons apply. A checklist has no
+    icons.
     """
 
     title: str
@@ -233,6 +247,11 @@ class ListSpec:
     focus_row: int = 0
     focus_action: int = 0
     help: tuple[str, ...] = ()
+    on_check: Callable[[int, bool], None] | None = None
+
+    @property
+    def checklist(self) -> bool:
+        return self.on_check is not None
 
 
 @dataclass(frozen=True)
@@ -240,6 +259,8 @@ class ListRowView:
     label: str
     detail: str
     focused: bool
+    # The row's tick in a checklist, else None.
+    checked: bool | None = None
 
 
 @dataclass
@@ -249,6 +270,12 @@ class ListState:
     row: int | None
     action: int
     top: int = 0
+    checked: list[bool] = field(default_factory=list)
+
+    @property
+    def navigable(self) -> bool:
+        """The keys can rest on a row: it has icons or a tickbox."""
+        return bool(self.spec.actions) or self.spec.checklist
 
     def scroll_to_row(self) -> None:
         if self.row is None:
@@ -364,6 +391,10 @@ class ModalViewState:
     banner: Logo | None = None
     # A list dialog's visible rows, from row ``list_top`` of ``list_count``.
     list_rows: tuple[ListRowView, ...] = ()
+    # Every row's name and detail, shown or not, so the width never changes
+    # while the rows scroll.
+    list_texts: tuple[str, ...] = ()
+    list_checklist: bool = False
     list_glyphs: tuple[str, ...] = ()
     list_action_labels: tuple[str, ...] = ()
     list_action: int = 0
@@ -461,8 +492,14 @@ class ModalHost:
         list_rows: tuple[ListRowView, ...] = ()
         if listing is not None:
             shown = listing.spec.rows[listing.top : listing.top + LIST_VISIBLE_ROWS]
+            checklist = listing.spec.checklist
             list_rows = tuple(
-                ListRowView(row.label, row.detail, listing.top + index == listing.row)
+                ListRowView(
+                    row.label,
+                    row.detail,
+                    listing.top + index == listing.row,
+                    listing.checked[listing.top + index] if checklist else None,
+                )
                 for index, row in enumerate(shown)
             )
         return ModalViewState(
@@ -485,6 +522,12 @@ class ModalHost:
             ),
             banner=self._request.banner,
             list_rows=list_rows,
+            list_texts=(
+                ()
+                if listing is None
+                else tuple(row.label + list_detail_text(row.detail) for row in listing.spec.rows)
+            ),
+            list_checklist=listing is not None and listing.spec.checklist,
             list_glyphs=(
                 () if listing is None else tuple(a.glyph for a in listing.spec.actions)
             ),
@@ -745,10 +788,12 @@ class ModalHost:
         """Open a list dialog. With no rows the keys start on the buttons."""
         count = len(spec.rows)
         actions = len(spec.actions)
+        navigable = bool(actions) or spec.checklist
         state = ListState(
             spec=spec,
-            row=max(0, min(spec.focus_row, count - 1)) if count and actions else None,
+            row=max(0, min(spec.focus_row, count - 1)) if count and navigable else None,
             action=max(0, min(spec.focus_action, actions - 1)) if actions else 0,
+            checked=[row.checked for row in spec.rows],
         )
         state.scroll_to_row()
         self.prompt(
@@ -765,11 +810,22 @@ class ModalHost:
     def focus_list_row(self, row: int) -> None:
         """Give the keys to row ``row``, keeping the focused icon's column."""
         state = self._list_state
-        if state is None or not state.spec.actions:
+        if state is None or not state.navigable:
             return
         if 0 <= row < len(state.spec.rows):
             state.row = row
             state.scroll_to_row()
+
+    def toggle_list_row(self, row: int) -> None:
+        """Flip the tick on checklist row ``row`` and give it the keys."""
+        state = self._list_state
+        on_check = None if state is None else state.spec.on_check
+        if state is None or on_check is None or not 0 <= row < len(state.spec.rows):
+            return
+        state.row = row
+        state.scroll_to_row()
+        state.checked[row] = not state.checked[row]
+        on_check(row, state.checked[row])
 
     def hover_list_action(self, row: int, action: int) -> None:
         """Focus icon ``action`` of row ``row`` under the pointer."""
@@ -805,7 +861,7 @@ class ModalHost:
         assert state is not None
         key = event.key
         self.enter_keyboard_modality()
-        count = len(state.spec.rows) if state.spec.actions else 0
+        count = len(state.spec.rows) if state.navigable else 0
         if key == pygame.K_ESCAPE:
             self.cancel()
         elif key == pygame.K_TAB:
@@ -823,12 +879,18 @@ class ModalHost:
             delta = -LIST_VISIBLE_ROWS if key == pygame.K_PAGEUP else LIST_VISIBLE_ROWS
             state.row = max(0, min(state.row + delta, count - 1))
             state.scroll_to_row()
+        elif state.spec.checklist and state.row is not None and key in (
+            pygame.K_SPACE,
+            pygame.K_RETURN,
+            pygame.K_KP_ENTER,
+        ):
+            self.toggle_list_row(state.row)
         elif key in (pygame.K_LEFT, pygame.K_RIGHT):
             delta = -1 if key == pygame.K_LEFT else 1
             if state.row is None:
                 if self._option_count():
                     self._focus_index = (self._focus_index + delta) % self._option_count()
-            else:
+            elif state.spec.actions:
                 state.action = max(0, min(state.action + delta, len(state.spec.actions) - 1))
         elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             if state.row is None:
@@ -847,7 +909,12 @@ class ModalHost:
         assert state is not None
         spec = state.spec
         keys: list[tuple[str, str]] = []
-        if spec.rows and spec.actions:
+        if spec.rows and spec.checklist:
+            keys.append(("Up/Down", "move between rows and the buttons"))
+            keys.append(("Space/Enter", "tick or untick the focused row"))
+            keys.append(("Left/Right", "choose a button"))
+            keys.append(("Enter", "press the focused button"))
+        elif spec.rows and spec.actions:
             keys.append(("Up/Down", "move between rows and the buttons"))
             keys.append(("Left/Right", "choose a button"))
             keys.append(("Enter", "press the focused button"))

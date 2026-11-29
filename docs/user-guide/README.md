@@ -393,7 +393,7 @@ Curation mode reduces the editor to a single layer playing the full song, so eac
 | F | Toggle favourite. |
 | B | Toggle blacklist. Blacklisted presets are excluded from browsing, Populate, and random picks. Taking a preset that a check blacklisted off the blacklist also tells checks to leave it alone from now on. |
 | C | Assign a role, or None to clear it. |
-| T | Tag the preset, or take a tag off. |
+| T | Choose the preset's tags: tick or untick them, then Confirm. |
 
 The same actions are in the preset's context menu.
 
@@ -412,7 +412,7 @@ Curation never moves, copies, or deletes preset files, and your marks survive re
 
 Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, or `lots-of-black`. A preset can have as many tags as you like, so one tag can say how good a preset is while another says what it looks like.
 
-- **Tag a preset:** right-click it and open **Tags**, then tick a tag, or choose **New tag…** to name a new one. Or press T: a dialog shows the preset's tags and has a button for each tag. A tag the preset already has reads **Remove** and its name. **New tag…** asks for a name.
+- **Tag a preset:** right-click it and open **Tags**, then tick a tag, or choose **New tag** to name a new one. Or press T: a dialog lists every tag with a tickbox, ticked for the tags the preset already has. Click a tag, or highlight it and press Space or Enter, to tick or untick it, then choose **Confirm**. Nothing changes until you confirm; **Cancel** or Esc leaves the preset's tags as they were. The list scrolls when you have more tags than fit. **New tag** asks for a name, then brings you back to the list with the new tag ticked and your other ticks kept.
 - **Tags are for favourites:** tagging a preset also makes it a favourite. Unfavouriting a preset (F) also takes off its tags, and the message says how many.
 - **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A layer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too.
 - **Names:** a tag name can be up to 40 characters, cannot contain `/` or `\`, and must differ from your other tags by more than capital letters.

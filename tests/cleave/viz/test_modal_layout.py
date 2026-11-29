@@ -282,6 +282,7 @@ def test_list_rows_hold_their_height_while_scrolling() -> None:
         options=("New tag", "Close"),
         focus_index=0,
         list_rows=rows,
+        list_texts=tuple(f"tag{i} (3)" for i in range(LIST_VISIBLE_ROWS + 20)),
         list_glyphs=("a", "b", "c"),
         list_count=LIST_VISIBLE_ROWS + 20,
     )
@@ -291,3 +292,26 @@ def test_list_rows_hold_their_height_while_scrolling() -> None:
     # A scrollbar widens the rows; the icons fit on every row.
     assert measure_list(measure, view)[0] > measure_list(measure, short)[0]
     assert measure_list(measure, short)[0] > 3 * form_row_height(line_h)
+
+
+def test_list_width_fits_every_row_and_a_checklist_adds_its_tickbox() -> None:
+    from cleave.viz.choice_layout import tickbox_width
+    from cleave.viz.modal import ListRowView
+    from cleave.viz.modal_layout import measure_list
+
+    measure = _FixedMeasure()
+    view = ModalViewState(
+        kind=ModalKind.LIST,
+        message="Tag preset: demo.milk",
+        options=("Confirm", "Cancel"),
+        focus_index=0,
+        list_rows=(ListRowView("a", "", True, False),),
+        list_texts=("a", "a much longer tag scrolled out of view"),
+        list_count=2,
+    )
+    plain = replace(view, list_checklist=False)
+    checklist = replace(view, list_checklist=True)
+    assert measure_list(measure, plain)[0] >= measure.size(view.list_texts[1])[0]
+    assert measure_list(measure, checklist)[0] - measure_list(measure, plain)[0] == (
+        tickbox_width(measure.get_linesize())
+    )

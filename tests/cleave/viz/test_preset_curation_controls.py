@@ -236,7 +236,7 @@ def test_clearing_one_flag_keeps_the_other(tmp_path: Path) -> None:
         assert library.is_favourite(b) and library.is_blacklisted(b)
 
 
-def test_tag_picker_toggles_a_tag_and_favourites_the_preset(tmp_path: Path) -> None:
+def test_tag_picker_applies_ticks_only_on_confirm(tmp_path: Path) -> None:
     src = tmp_path / "pack" / "demo.milk"
     _write(src, "milk")
     notes: list[str] = []
@@ -245,35 +245,84 @@ def test_tag_picker_toggles_a_tag_and_favourites_the_preset(tmp_path: Path) -> N
     )
     library.add_tag("a-tier")
     library.add_tag("dark")
+    library.add_tag("wash")
 
     controller.prompt_tag("layer_1", src)
     view = modal.view_state()
-    assert view is not None
-    assert view.options == ("a-tier", "dark", "New tag…", "Cancel")
-    assert view.labeled_lines == (ModalLabeledLine("tags", "none"),)
+    assert view is not None and view.kind == ModalKind.LIST
+    assert view.options == ("Confirm", "New tag…", "Cancel")
+    assert [(row.label, row.checked) for row in view.list_rows] == [
+        ("a-tier", False),
+        ("dark", False),
+        ("wash", False),
+    ]
+    assert view.list_rows[0].focused
+    # Space and Enter tick rows; nothing changes before Confirm.
+    modal.handle_keydown(keydown(pygame.K_SPACE))
+    modal.handle_keydown(keydown(pygame.K_DOWN))
     modal.handle_keydown(keydown(pygame.K_RETURN))
+    view = modal.view_state()
+    assert view is not None
+    assert [row.checked for row in view.list_rows] == [True, True, False]
+    assert library.tags_of(src) == ()
+    # Down past the last row reaches the buttons, which start on Confirm.
+    modal.handle_keydown(keydown(pygame.K_DOWN))
+    modal.handle_keydown(keydown(pygame.K_DOWN))
+    modal.handle_keydown(keydown(pygame.K_RETURN))
+    assert modal.view_state() is None
     assert library.is_favourite(src)
-    assert library.tags_of(src) == ("a-tier",)
-    assert notes[-1] == "Favourited and tagged a-tier"
+    assert library.tags_of(src) == ("a-tier", "dark")
+    assert notes == ["Favourited and tagged a-tier, dark"]
 
     controller.prompt_tag("layer_1", src)
     view = modal.view_state()
     assert view is not None
-    assert view.options == ("Remove a-tier", "dark", "New tag…", "Cancel")
-    assert view.labeled_lines == (ModalLabeledLine("tags", "a-tier"),)
-    modal.handle_keydown(keydown(pygame.K_RIGHT))
-    modal.handle_keydown(keydown(pygame.K_RETURN))
-    assert library.tags_of(src) == ("a-tier", "dark")
-    assert notes[-1] == "Tagged dark"
+    assert [row.checked for row in view.list_rows] == [True, True, False]
+    modal.toggle_list_row(0)
+    modal.toggle_list_row(2)
+    modal.activate_option(0)
+    assert library.tags_of(src) == ("dark", "wash")
+    assert notes[-1] == "Tagged wash; removed tag a-tier"
 
-    controller.toggle_tag(src, "a-tier")
-    assert notes[-1] == "Removed tag a-tier"
+    controller.toggle_tag(src, "dark")
+    assert notes[-1] == "Removed tag dark"
     controller.toggle_favourite(src)
     assert notes[-1] == "Removed from favourites and 1 tag"
     assert library.tags_of(src) == ()
 
 
-def test_new_tag_rejects_a_taken_name_then_tags_the_preset(tmp_path: Path) -> None:
+def test_tag_picker_cancel_drops_the_ticks(tmp_path: Path) -> None:
+    src = tmp_path / "pack" / "demo.milk"
+    _write(src, "milk")
+    notes: list[str] = []
+    controller, _session, modal, library = _make_controller(
+        tmp_path, notifications=notes
+    )
+    library.add_tag("dark")
+
+    controller.prompt_tag("layer_1", src)
+    modal.handle_keydown(keydown(pygame.K_SPACE))
+    modal.handle_keydown(keydown(pygame.K_ESCAPE))
+    assert modal.view_state() is None
+    assert library.tags_of(src) == ()
+    assert not library.is_favourite(src)
+    assert notes == []
+
+
+def test_tag_picker_with_no_tags_starts_on_the_buttons(tmp_path: Path) -> None:
+    src = tmp_path / "pack" / "demo.milk"
+    _write(src, "milk")
+    controller, _session, modal, _library = _make_controller(tmp_path)
+
+    controller.prompt_tag("layer_1", src)
+    view = modal.view_state()
+    assert view is not None
+    assert view.list_rows == ()
+    assert view.body == "No tags yet. Make one with New tag."
+    assert view.list_buttons_focused
+
+
+def test_new_tag_rejects_a_taken_name_then_returns_ticked(tmp_path: Path) -> None:
     src = tmp_path / "pack" / "demo.milk"
     _write(src, "milk")
     notes: list[str] = []
@@ -283,6 +332,9 @@ def test_new_tag_rejects_a_taken_name_then_tags_the_preset(tmp_path: Path) -> No
     library.add_tag("Dark")
 
     controller.prompt_tag("layer_1", src)
+    # Tick Dark, then open New tag from the buttons.
+    modal.handle_keydown(keydown(pygame.K_SPACE))
+    modal.handle_keydown(keydown(pygame.K_TAB))
     modal.handle_keydown(keydown(pygame.K_RIGHT))
     modal.handle_keydown(keydown(pygame.K_RETURN))
     view = modal.view_state()
@@ -297,10 +349,19 @@ def test_new_tag_rejects_a_taken_name_then_tags_the_preset(tmp_path: Path) -> No
     modal.handle_keydown(keydown(pygame.K_RETURN))
     # Enter leaves the field for the buttons; Enter again confirms.
     modal.handle_keydown(keydown(pygame.K_RETURN))
-    assert modal.view_state() is None
     assert library.tags() == ("Dark", "dark wash")
-    assert library.tags_of(src) == ("dark wash",)
-    assert notes[-1] == "Favourited and tagged dark wash"
+    assert notes[-1] == "Added tag dark wash"
+    # Back in the picker with the earlier tick kept and the new tag ticked.
+    view = modal.view_state()
+    assert view is not None and view.kind == ModalKind.LIST
+    assert [(row.label, row.checked) for row in view.list_rows] == [
+        ("Dark", True),
+        ("dark wash", True),
+    ]
+    assert library.tags_of(src) == ()
+    modal.activate_option(0)
+    assert library.tags_of(src) == ("Dark", "dark wash")
+    assert notes[-1] == "Favourited and tagged Dark, dark wash"
 
 
 def test_rename_and_delete_tag_move_layers_playing_it(tmp_path: Path) -> None:

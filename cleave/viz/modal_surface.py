@@ -13,10 +13,12 @@ from imgui_bundle import imgui
 from cleave.choice import ChoiceKind
 from cleave.viz.brand import draw_logo
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
+from cleave.viz.choice_layout import tickbox_width
 from cleave.viz.choice_widgets import (
     draw_choice_list,
     draw_combo,
     draw_radio_list,
+    draw_tickbox,
     draw_segments,
     draw_stepper,
 )
@@ -37,6 +39,7 @@ from cleave.viz.modal import (
     ModalLabeledLine,
     ModalViewState,
     TextFocusRegion,
+    list_detail_text,
 )
 from cleave.viz.modal_layout import (
     CARET_WIDTH,
@@ -55,7 +58,6 @@ from cleave.viz.modal_layout import (
     form_row_pad_y,
     form_value_x,
     form_section_indent,
-    list_detail_text,
     list_scrollbar_width,
     lines_block_height,
     measure_button_row,
@@ -116,6 +118,7 @@ class ModalPointerKind(Enum):
     HOVER_LIST_ACTION = "hover_list_action"
     RUN_LIST_ACTION = "run_list_action"
     SCROLL_LIST = "scroll_list"
+    TOGGLE_LIST_ROW = "toggle_list_row"
 
 
 @dataclass(frozen=True)
@@ -183,6 +186,8 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
         host.run_list_action(_intent_index(intent), intent.value)
     elif kind is ModalPointerKind.SCROLL_LIST:
         host.scroll_list(intent.value)
+    elif kind is ModalPointerKind.TOGGLE_LIST_ROW:
+        host.toggle_list_row(_intent_index(intent))
 
 
 @dataclass(frozen=True)
@@ -575,7 +580,8 @@ def _draw_list_rows(
     y: int,
     line_h: int,
 ) -> tuple[int, tuple[_ListHit, ...], Rect]:
-    """Draw the shown rows: name, muted detail, then the icons flush right.
+    """Draw the shown rows: a checklist's tickbox, the name, a muted detail,
+    then the icons flush right.
 
     Returns the y below them, the clickable parts, and the rows' whole rect
     (where the wheel scrolls).
@@ -600,11 +606,20 @@ def _draw_list_rows(
             paint_row(draw, band, RowState.HOVER)
         hits.append(_ListHit(band, index))
         text_y = y + form_row_pad_y()
-        _text(draw, left, text_y, row.label, palette().value)
+        text_x = left
+        label_role = palette().value
+        if row.checked is not None:
+            lit = row.focused or hovered_row
+            draw_tickbox(
+                draw, x=left, y=y, row_h=row_h, line_h=line_h, checked=row.checked, lit=lit
+            )
+            text_x += tickbox_width(line_h)
+            label_role = palette().value if row.checked or lit else palette().label
+        _text(draw, text_x, text_y, row.label, label_role)
         detail = list_detail_text(row.detail)
         if detail:
             _text(
-                draw, left + measure.size(row.label)[0], text_y, detail, palette().muted
+                draw, text_x + measure.size(row.label)[0], text_y, detail, palette().muted
             )
         for action, (glyph, column) in enumerate(zip(view.list_glyphs, columns)):
             box = (float(column), float(y), float(row_h), float(row_h))
@@ -1107,8 +1122,9 @@ class ModalSurface:
             )
 
     def _record_list(self, x: float, y: float, clicked: bool) -> bool:
-        """A click on an icon runs it; on a row it takes the keys. Hovering
-        an icon focuses it; the wheel scrolls the rows."""
+        """A click on an icon runs it; on a row it takes the keys, or flips a
+        checklist row's tick. Hovering an icon focuses it; the wheel scrolls
+        the rows."""
         rows = self._list_rect
         wheel = imgui.get_io().mouse_wheel
         if rows is not None and wheel and _contains(rows, x, y):
@@ -1119,6 +1135,13 @@ class ModalSurface:
         for hit in reversed(self._list_hits):
             if not _contains(hit.rect, x, y):
                 continue
+            if hit.action is None and self.view.list_checklist:
+                request_pointer(PointerShape.HAND)
+                if clicked:
+                    self.intent = ModalPointerIntent(
+                        ModalPointerKind.TOGGLE_LIST_ROW, index=hit.row
+                    )
+                return True
             if hit.action is None:
                 if clicked:
                     self.intent = ModalPointerIntent(

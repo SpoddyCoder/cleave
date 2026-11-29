@@ -5,18 +5,26 @@ Curation flips flags in the preset library; preset files are never touched.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.viz.live_layer_bindings import LiveLayerBindings
-from cleave.viz.modal import ButtonRole, ModalHost, ModalLabeledLine, ModalOption
+from cleave.viz.modal import (
+    ButtonRole,
+    ListRow,
+    ListSpec,
+    ModalHost,
+    ModalLabeledLine,
+    ModalOption,
+)
 from cleave.viz.session import TuningSession
 
 _CANCEL_LABEL = "Cancel"
 _NO_ROLE_LABEL = "None"
-_NO_TAGS_LABEL = "none"
 NEW_TAG_LABEL = "New tag…"
+TAG_CONFIRM_LABEL = "Confirm"
+NO_TAGS_PICKER_BODY = "No tags yet. Make one with New tag."
 
 NOTIFICATION_FAVOURITED_TEXT = "Favourited"
 NOTIFICATION_UNFAVOURITED_TEXT = "Removed from favourites"
@@ -42,8 +50,22 @@ def unfavourited_text(tags_removed: int) -> str:
     return f"{NOTIFICATION_UNFAVOURITED_TEXT} and {tags_removed} {noun}"
 
 
-def tag_untag_label(tag: str) -> str:
-    return f"Remove {tag}"
+def tags_changed_text(
+    added: Sequence[str], removed: Sequence[str], *, favourited: bool
+) -> str | None:
+    """One toast for a tag edit: ``Tagged a, b; removed tag c``. None when
+    nothing changed."""
+    parts: list[str] = []
+    if added:
+        verb = "Favourited and tagged" if favourited else "Tagged"
+        parts.append(f"{verb} {', '.join(added)}")
+    if removed:
+        noun = "tag" if len(removed) == 1 else "tags"
+        parts.append(f"removed {noun} {', '.join(removed)}")
+    if not parts:
+        return None
+    text = "; ".join(parts)
+    return text[0].upper() + text[1:]
 
 
 def preset_count_phrase(count: int) -> str:
@@ -113,16 +135,26 @@ class PresetCurationController:
 
     def toggle_tag(self, src: Path, tag: str) -> None:
         """Put *tag* on *src*, favouriting it, or take it off."""
-        on = tag not in self._library.tags_of(src)
+        current = set(self._library.tags_of(src))
+        self.set_tags(src, current ^ {tag})
+
+    def set_tags(self, src: Path, tags: Collection[str]) -> None:
+        """Give *src* exactly *tags* (any that exist), favouriting it when one
+        is added, then show one toast for the change."""
+        current = set(self._library.tags_of(src))
+        added = [tag for tag in self._library.tags() if tag in tags and tag not in current]
+        removed = [tag for tag in self._library.tags() if tag in current and tag not in tags]
+        if not added and not removed:
+            return
         was_favourite = self._library.is_favourite(src)
-        self._library.set_tagged(src, tag, on)
+        for tag in added:
+            self._library.set_tagged(src, tag, True)
+        for tag in removed:
+            self._library.set_tagged(src, tag, False)
         self._refresh_collections()
-        if not on:
-            self._notify(f"Removed tag {tag}")
-        elif was_favourite:
-            self._notify(f"Tagged {tag}")
-        else:
-            self._notify(f"Favourited and tagged {tag}")
+        text = tags_changed_text(added, removed, favourited=bool(added) and not was_favourite)
+        if text is not None:
+            self._notify(text)
 
     def prompt_new_tag(
         self,
@@ -233,43 +265,62 @@ class PresetCurationController:
         if on_done is not None:
             on_done()
 
-    def prompt_tag(self, slot: str, src: Path) -> None:
-        """Put a tag on *src* or take one off, or make a new one (hotkey **t**).
+    def prompt_tag(
+        self, slot: str, src: Path, *, ticked: Collection[str] | None = None
+    ) -> None:
+        """Tick the tags *src* should have, then Confirm (hotkey **t**).
 
-        One button per tag; a tag the preset has reads *Remove <tag>*.
+        The dialog starts on the preset's tags, or on *ticked* when it reopens
+        after New tag. Nothing changes until Confirm; Cancel drops the ticks.
         """
-        current = self._library.tags_of(src)
+        tags = self._library.tags()
+        draft = set(self._library.tags_of(src) if ticked is None else ticked)
         self._lock_preset(slot)
         dismiss = lambda: self._unlock_preset(slot)
 
-        def choose(tag: str) -> None:
+        def check(row: int, on: bool) -> None:
+            if on:
+                draft.add(tags[row])
+            else:
+                draft.discard(tags[row])
+
+        def confirm() -> None:
             try:
-                self.toggle_tag(src, tag)
+                self.set_tags(src, draft)
             finally:
                 self._unlock_preset(slot)
 
         def new_tag() -> None:
-            self._unlock_preset(slot)
-            self.prompt_new_tag(slot, src)
+            before = set(self._library.tags())
 
-        options: list[ModalOption] = [
-            ModalOption(
-                tag_untag_label(tag) if tag in current else tag,
-                lambda t=tag: choose(t),
-            )
-            for tag in self._library.tags()
-        ]
-        options.append(ModalOption(NEW_TAG_LABEL, new_tag))
-        options.append(ModalOption(_CANCEL_LABEL, dismiss))
-        self._modal.prompt_buttons(
-            f"Tag preset: {src.name}?",
-            options,
-            on_dismiss=dismiss,
-            labeled_lines=(
-                ModalLabeledLine(
-                    "tags", ", ".join(current) if current else _NO_TAGS_LABEL
+            def reopen() -> None:
+                draft.update(set(self._library.tags()) - before)
+                self.prompt_tag(slot, src, ticked=draft)
+
+            self._unlock_preset(slot)
+            self.prompt_new_tag(slot, on_done=reopen)
+
+        self._modal.prompt_list(
+            ListSpec(
+                title=f"Tag preset: {src.name}",
+                rows=tuple(ListRow(tag, checked=tag in draft) for tag in tags),
+                actions=(),
+                buttons=(
+                    ModalOption(TAG_CONFIRM_LABEL, confirm, ButtonRole.PRIMARY),
+                    ModalOption(NEW_TAG_LABEL, new_tag),
+                    ModalOption(_CANCEL_LABEL, dismiss),
                 ),
-            ),
+                on_cancel=dismiss,
+                empty=NO_TAGS_PICKER_BODY,
+                on_check=check,
+                help=(
+                    "Tick each tag this preset should have and untick the ones "
+                    "it should lose, then Confirm. Cancel leaves its tags as "
+                    "they were.",
+                    "Tagging a preset also makes it a favourite. New tag names "
+                    "a tag and comes back here with it ticked.",
+                ),
+            )
         )
 
     def toggle_blacklist(self, slot: str, src: Path) -> None:
