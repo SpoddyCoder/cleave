@@ -238,7 +238,6 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=SETTINGS_DEV_TOOLS_CRASH_LOG_SECTION),
-        SectionNode(divider=True),
         SectionNode(subsection=SETTINGS_DEV_TOOLS_BLACKLISTS_SECTION),
     ),
     commands_in_place=True,

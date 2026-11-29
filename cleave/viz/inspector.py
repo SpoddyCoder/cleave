@@ -278,7 +278,10 @@ def _append_subsection(
     depth: int,
     slot: str | None,
 ) -> None:
+    """A heading and its rows, under a divider when rows sit above it."""
     assert section.header_kind is not None
+    if rows and rows[-1] is not DIVIDER_ROW:
+        rows.append(DIVIDER_ROW)
     rows.append(
         InspectorRow(
             descriptor=RowDescriptor(

@@ -228,7 +228,9 @@ def test_settings_pages() -> None:
 def test_preset_management_page_groups_buttons_under_headings() -> None:
     rows = build_inspector_rows(_view_state(), "settings.presets")
     layout = [
-        (
+        "divider"
+        if row.divider
+        else (
             row.descriptor.kind if row.is_heading or not row.command_ids else None,
             row.command_ids,
             row.depth,
@@ -239,9 +241,11 @@ def test_preset_management_page_groups_buttons_under_headings() -> None:
         (RowKind.SETTINGS_PRESETS_LIBRARY_HEADER, (), 0),
         (None, ("settings.rescan_presets",), 1),
         (None, ("settings.manage_tags",), 1),
+        "divider",
         (RowKind.SETTINGS_PRESETS_CHECKS_HEADER, (), 0),
         (RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS, (), 1),
         (None, ("settings.check_presets",), 1),
+        "divider",
         (RowKind.SETTINGS_PRESETS_BACKUP_HEADER, (), 0),
         (None, ("settings.back_up_curation",), 1),
         (None, ("settings.restore_curation",), 1),
@@ -310,10 +314,30 @@ def test_headings_are_static_and_show_their_rows() -> None:
     assert all(
         row.depth == 1
         for row in rows
-        if not row.is_heading and row.descriptor.kind != RowKind.POST_FX_FADE_ENABLED
+        if not row.is_heading
+        and not row.divider
+        and row.descriptor.kind != RowKind.POST_FX_FADE_ENABLED
     )
     assert RowKind.POST_FX_FADE_IN_START in _kinds(rows)
     assert RowKind.POST_FX_FADE_OUT_TYPE in _kinds(rows)
+
+
+@pytest.mark.parametrize(
+    "node_id",
+    [
+        "settings.presets",
+        "settings.dev_tools",
+        "post_fx.fade",
+        "overlay.opening_card",
+        "overlay.closing_card",
+    ],
+)
+def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> None:
+    rows = build_inspector_rows(_view_state(), node_id)
+    for index, row in enumerate(rows):
+        if row.is_heading and index > 0:
+            assert rows[index - 1].divider, (node_id, row.descriptor)
+    assert not any(a.divider and b.divider for a, b in zip(rows, rows[1:]))
 
 
 def test_card_page_has_headings_and_card_identity() -> None:
@@ -450,14 +474,14 @@ def test_locked_blocks_still_build() -> None:
     fade_start = next(
         row.descriptor
         for row in build_inspector_rows(state, "post_fx.fade")
-        if row.descriptor.kind is RowKind.POST_FX_FADE_IN_START
+        if not row.divider and row.descriptor.kind is RowKind.POST_FX_FADE_IN_START
     )
     assert inspector_field_colors(state, fade_start) == (palette().locked, palette().locked)
 
     density = next(
         row.descriptor
         for row in build_inspector_rows(state, "pattern_mask.pattern")
-        if row.descriptor.kind is RowKind.PATTERN_MASK_DENSITY
+        if not row.divider and row.descriptor.kind is RowKind.PATTERN_MASK_DENSITY
     )
     assert inspector_field_colors(state, density) == (palette().locked, palette().locked)
 
