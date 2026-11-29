@@ -14,7 +14,7 @@ from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_PRESET
 from cleave.viz.icon_button import box_contains, icon_box, icon_gap
-from cleave.viz.imgui_icon_button import glyph_drop, paint_box
+from cleave.viz.imgui_icon_button import glyph_drop, paint_box, paint_hover
 from cleave.viz.imgui_theme import (
     first_line_band,
     padded_row_spacing_y,
@@ -73,7 +73,7 @@ from cleave.viz.row_specs.track import preset_row_problem
 from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.shell_inspector_values import ValueControls
+from cleave.viz.shell_inspector_values import ValueControls, stepper_value_box
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
     inspector_title_height,
@@ -769,7 +769,10 @@ class InspectorPanel:
         cluster = format_row_position(state, desc) if two_line else value
         inline = self._ctx.controls.inline_edit
         if inline.text_target == desc:
-            self.draw_inline_field(inline.text_view())
+            self.draw_inline_field(
+                inline.text_view(),
+                self._numeric_field_box(state, look, value),
+            )
             return True
         labels = (
             spec.choice.labels() if spec.choice is not None and not two_line else ()
@@ -874,6 +877,19 @@ class InspectorPanel:
         row, desc, spec = look.row, look.desc, look.spec
         list_item = spec.present_style is RowPresentStyle.LIST_ITEM
         parts = value_parts(cluster, rgba(look.value_color), stepped=look.stepped)
+        if (
+            look.stepped
+            and spec.numeric is not None
+            and not look.two_line
+            and len(parts) == 3
+            and not row_inert(state, desc)
+        ):
+            box, back, forward = stepper_value_box(parts)
+            if self.values.numeric_value_lit(
+                desc, back, forward, hovered=item.hovered, held=item.active
+            ):
+                paint_hover(box)
+                parts[1] = (parts[1][0], rgba(palette().icon_hover_fg))
         draw_aligned_parts(parts)
         buttons_end_x: float | None = None
         buttons_reserve = 0.0
@@ -1010,18 +1026,39 @@ class InspectorPanel:
         if drag is not None and drag.kind == DRAG_PRESET and drag.slot == slot:
             drag.record_span(index, *span)
 
-    def draw_inline_field(self, view: InlineTextView) -> None:
-        """The value area of the row just drawn, as a text field with a caret."""
+    def _numeric_field_box(
+        self, state: TuningViewState, look: _RowLook, value: str
+    ) -> tuple[float, float, float, float] | None:
+        """Where a number row's open field goes: between its arrows. None otherwise."""
+        if look.spec.numeric is None or not look.stepped or look.two_line:
+            return None
+        cluster = self.values.fixed_width_value(look.desc.kind, value)
+        cluster = _fit_value_after_label(look, cluster)
+        parts = value_parts(cluster, rgba(look.value_color), stepped=True)
+        box, _back, _forward = stepper_value_box(parts)
+        return box
+
+    def draw_inline_field(
+        self,
+        view: InlineTextView,
+        box: tuple[float, float, float, float] | None = None,
+    ) -> None:
+        """The value area of the row just drawn, as a text field with a caret.
+
+        *box* places it (a number between its arrows); otherwise it takes the
+        right part of the row.
+        """
         rect_min = imgui.get_item_rect_min()
         rect_max = imgui.get_item_rect_max()
-        pad = imgui.get_style().frame_padding.x
-        width = (rect_max.x - rect_min.x) * _INLINE_FIELD_WIDTH_FRACTION
-        self._inline.paint(
-            imgui.ImVec2(rect_max.x - pad - width, rect_min.y),
-            imgui.ImVec2(rect_max.x - pad, rect_max.y),
-            view,
-            text_y=row_text_y(rect_min.y),
-        )
+        if box is not None:
+            x, y, w, h = box
+            field_min, field_max = imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h)
+        else:
+            pad = imgui.get_style().frame_padding.x
+            width = (rect_max.x - rect_min.x) * _INLINE_FIELD_WIDTH_FRACTION
+            field_min = imgui.ImVec2(rect_max.x - pad - width, rect_min.y)
+            field_max = imgui.ImVec2(rect_max.x - pad, rect_max.y)
+        self._inline.paint(field_min, field_max, view, text_y=row_text_y(rect_min.y))
 
     def _draw_command_row(self, row: InspectorRow) -> None:
         """One row of buttons. A click focuses that button, then runs it."""

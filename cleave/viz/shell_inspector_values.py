@@ -30,7 +30,7 @@ from cleave.viz.icon_button import (
     text_box,
 )
 from cleave.viz.imgui_icon_button import glyph_drop, paint_box, paint_hover
-from cleave.viz.imgui_theme import first_line_band, rgba, second_line_drop
+from cleave.viz.imgui_theme import first_line_band, rgba, row_band_side, second_line_drop
 from cleave.viz.inspector import InspectorRow
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -116,6 +116,30 @@ def apply_value_drag(
     for _ in range(abs(steps)):
         apply_field_horizontal(controls, desc, forward, False)
     return remaining, True
+
+
+def stepper_value_box(
+    parts: list[tuple[str, imgui.ImVec4]],
+) -> tuple[tuple[float, float, float, float], NudgeRect, NudgeRect]:
+    """The value's box between a stepper's two arrows, and the arrows' hit rects.
+
+    Read while the row's selectable is the current item. The box runs from
+    the back arrow's square to the forward arrow's, one band tall.
+    """
+    rect_min = imgui.get_item_rect_min()
+    rect_max = imgui.get_item_rect_max()
+    back, forward = nudge_arrow_rects(
+        rect_min.x,
+        rect_min.y,
+        rect_max.x,
+        rect_max.y,
+        cluster_widths(parts),
+        frame_pad_x=imgui.get_style().frame_padding.x,
+    )
+    side = row_band_side()
+    left = back.min_x + side
+    right = forward.max_x - side
+    return (left, rect_min.y, right - left, side), back, forward
 
 
 def row_icon_boxes(
@@ -449,6 +473,32 @@ class ValueControls:
             color=palette().disabled,
             hovered=True,
         )
+
+    def numeric_value_lit(
+        self,
+        desc: RowDescriptor,
+        back: NudgeRect,
+        forward: NudgeRect,
+        *,
+        hovered: bool,
+        held: bool,
+    ) -> bool:
+        """Whether a number row's value draws lit, as one you can drag or type.
+
+        Lit while the row is held, or hovered away from its arrows, so it
+        lights wherever the pointer shows the sideways drag.
+        """
+        if self._ctx.input_blocked():
+            return False
+        hold = self._ctx.controls.value_nudge
+        if hold.armed and hold.desc == desc:
+            return False
+        if held:
+            return True
+        if not hovered:
+            return False
+        mouse = imgui.get_mouse_pos()
+        return nudge_hit_at(mouse.x, mouse.y, back, forward) is None
 
     def fixed_width_value(self, kind: RowKind, text: str) -> str:
         """``text`` centred in the widest value this row has shown."""
