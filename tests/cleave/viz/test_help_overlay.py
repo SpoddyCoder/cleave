@@ -575,7 +575,7 @@ def test_highlight_rolloff_curve_help_lists_curves() -> None:
 
 
 def test_stack_guard_help_sits_on_their_enabled_rows() -> None:
-    """The Stack page's headings are static titles, so each enabled row explains its guard."""
+    """The Washout Guards page's headings are static titles, so each enabled row explains its guard."""
     rolloff = _description_section(sections_for(RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED))
     assert rolloff is not None
     assert rolloff.title == "Highlight Rolloff"

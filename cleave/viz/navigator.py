@@ -127,9 +127,9 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     "post_fx": (
         ("post_fx.fade", "Fade"),
     ),
-    # One page per mode: Stack's guards against layers piling up, or the
+    # One page per mode: Washout Guards against layers piling up, or the
     # split's Regions. _static_children lists only the current mode's.
-    "layout": (("layout.stack", "Stack"), ("layout.regions", "Regions")),
+    "layout": (("layout.washout_guards", "Washout Guards"), ("layout.regions", "Regions")),
     "timeline": (
         ("timeline.grid", "Beat / Bar Grid"),
         ("timeline.cue_fades", "Clip Fades"),
@@ -505,7 +505,7 @@ def _static_children(session: TuningSession, parent_id: str) -> tuple[NavNode, .
 
 
 def _static_child_visible(session: TuningSession, node_id: str) -> bool:
-    if node_id == "layout.stack":
+    if node_id == "layout.washout_guards":
         return not session.layout.split
     if node_id == "layout.regions":
         return session.layout.split

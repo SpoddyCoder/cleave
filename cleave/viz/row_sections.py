@@ -529,11 +529,11 @@ LAYOUT_REGIONS_SECTION = SectionDef(
     ),
 )
 
-# The Stack page, listed in the navigator only while the layout is stack:
+# The Washout Guards page, listed in the navigator only while the layout is stack:
 # what guards against layers piling up, which only stacking does, and the
 # chroma boost that wins back the colour those guards take.
-LAYOUT_STACK_SECTION = SectionDef(
-    header_kind=RowKind.STACK_HEADER,
+LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
+    header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.STACK_HDR),
@@ -556,7 +556,7 @@ LAYOUT_SECTION = SectionDef(
     header_kind=RowKind.LAYOUT_HEADER,
     context="global",
     children=(
-        SectionNode(subsection=LAYOUT_STACK_SECTION),
+        SectionNode(subsection=LAYOUT_WASHOUT_GUARDS_SECTION),
         SectionNode(subsection=LAYOUT_REGIONS_SECTION),
     ),
 )

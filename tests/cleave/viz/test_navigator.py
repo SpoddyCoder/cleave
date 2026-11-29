@@ -175,12 +175,12 @@ def test_layout_lists_the_page_for_its_mode() -> None:
     session.layout.mode = "stack"
     nodes = build_navigator(session, _all_open(session))
     ids = {node.id for node in nodes}
-    assert "layout.stack" in ids
+    assert "layout.washout_guards" in ids
     assert "layout.regions" not in ids
     session.layout.mode = "split"
     ids = {node.id for node in build_navigator(session, _all_open(session))}
     assert "layout.regions" in ids
-    assert "layout.stack" not in ids
+    assert "layout.washout_guards" not in ids
     session.layout.mode = "stack"
     labels = [node.label for node in nodes]
     assert "Compositing + Effects" in labels
@@ -686,8 +686,8 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "timeline"),
         (TOGGLE_LOCK, "timeline"),
     ]
-    # The Stack page has no switch of its own: only Layout's lock.
-    assert owners("layout.stack") == [
+    # The Washout Guards page has no switch of its own: only Layout's lock.
+    assert owners("layout.washout_guards") == [
         (TOGGLE_LAYOUT_MODE, "layout"),
         (TOGGLE_LOCK, "layout"),
     ]

@@ -701,7 +701,7 @@ def view_state_structure_signature(
             },
         },
         "layout": {
-            # mode picks the Regions or Stack page and each layer's blend and
+            # mode picks the Regions or Washout Guards page and each layer's blend and
             # opacity rows; pattern gates the plasma-only seed row.
             "mode": layout.mode,
             "pattern": layout.pattern,

@@ -1,4 +1,4 @@
-"""Stack page row specs: HDR compositing, highlight rolloff, chroma boost, and the visual limiter.
+"""Washout Guards page row specs: HDR compositing, highlight rolloff, chroma boost, and the visual limiter.
 
 Each guards against layers piling up past white, or wins back the colour that
 guarding takes, which only stacking needs, so the page is listed only while
@@ -412,14 +412,14 @@ _LIMITER_RELEASE_ENTRY = NumericEntry(
 
 
 SPECS: dict[RowKind, RowSpec] = {
-    RowKind.STACK_HEADER: RowSpec(
+    RowKind.WASHOUT_GUARDS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="stack",
+        panel_label="washout guards",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Stack",
+        help_title="Washout Guards",
         help_description=(
-            "Guards for when layers lie on top of one another and bright ones pile up toward white, and a boost to win back the colour they take.",
+            "Guards for when layers lie on top of one another and bright ones pile up toward white: HDR compositing keeps headroom as they combine, then highlight rolloff, chroma boost, and the visual limiter tame what is left.",
         ),
         parent_group="layout",
     ),

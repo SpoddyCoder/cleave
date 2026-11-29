@@ -56,7 +56,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "layout": RowKind.LAYOUT_HEADER,
     "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
-    "layout.stack": RowKind.STACK_HEADER,
+    "layout.washout_guards": RowKind.WASHOUT_GUARDS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     "timeline.cue_fades": RowKind.TIMELINE_CUTS_HEADER,
@@ -85,7 +85,7 @@ _POST_FX_CHILD_HEADER_KINDS = frozenset(
 _LAYOUT_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.LAYOUT_REGIONS_HEADER,
-        RowKind.STACK_HEADER,
+        RowKind.WASHOUT_GUARDS_HEADER,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER,
         RowKind.STACK_CHROMA_BOOST_HEADER,
         RowKind.STACK_LIMITER_HEADER,

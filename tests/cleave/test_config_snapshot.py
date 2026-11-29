@@ -1034,7 +1034,7 @@ def test_post_fx_rolloff_and_limiter_are_dropped_for_layout(tmp_path: Path) -> N
 
 
 def _without_stack_guards(layout: dict) -> dict:
-    """The layout block minus the Stack page's blocks, tested on their own."""
+    """The layout block minus the Washout Guards page's blocks, tested on their own."""
     return {
         k: v
         for k, v in layout.items()

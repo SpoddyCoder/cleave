@@ -64,7 +64,7 @@ def test_layout_stack_page_shows_hdr() -> None:
 
     controls = make_controls(("layer_1",))
     view = controls.build_view_state(paused=False)
-    shown = build_inspector_rows(view, "layout.stack")
+    shown = build_inspector_rows(view, "layout.washout_guards")
     hdr = next(
         row.descriptor
         for row in shown

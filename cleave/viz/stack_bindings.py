@@ -1,4 +1,4 @@
-"""Live sync handlers for the Stack page's per-layer passes."""
+"""Live sync handlers for the Washout Guards page's per-layer passes."""
 
 from __future__ import annotations
 

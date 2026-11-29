@@ -213,7 +213,7 @@ def test_builder_rebuilds_layout_when_highlight_rolloff_enabled_changes() -> Non
     builder = controls._view_state
 
     view_on = builder.build(paused=False)
-    on_page = _inspector_kinds(view_on, "layout.stack")
+    on_page = _inspector_kinds(view_on, "layout.washout_guards")
     assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD in on_page
     on_structure = builder._structure
 
@@ -221,7 +221,7 @@ def test_builder_rebuilds_layout_when_highlight_rolloff_enabled_changes() -> Non
     view_off = builder.build(paused=False)
     assert builder._structure is not on_structure
     assert RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD not in _inspector_kinds(
-        view_off, "layout.stack"
+        view_off, "layout.washout_guards"
     )
 
 

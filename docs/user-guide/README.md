@@ -764,11 +764,11 @@ The **Layout** page decides how your layers share the frame. Its **mode** is one
 
 Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
-Layout has one page under it, for the current mode: **Stack** while it is stack, **Regions** while it is split.
+Layout has one page under it, for the current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 
-### Stack
+### Washout Guards
 
-While the Layout is stack, its **Stack** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
+While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
 
 - **hdr compositing:** combines layers at higher bit depth to avoid banding and clipping when bright layers stack. The output video is 8-bit either way. It also adds a gentle highlight rolloff of its own.
 - **highlight rolloff:** compresses highlights so stacked layers, black-key layers especially, do not clip to flat white, keeping their hue.
@@ -829,7 +829,7 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | --- | --- |
 | Fade | Fades up from black at the start of the song and down to black at the end. |
 
-Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked layers piling up, are on the Layout's [Stack](#stack) page.
+Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked layers piling up, are on the Layout's [Washout Guards](#washout-guards) page.
 
 Every setting on these pages is described in the help column.
 

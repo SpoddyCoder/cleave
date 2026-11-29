@@ -1,4 +1,4 @@
-"""Render layout row mutations: stack or split, the Regions page, and the Stack page."""
+"""Render layout row mutations: stack or split, the Regions page, and the Washout Guards page."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def per_layer_chroma_live(layout: LayoutRuntime) -> bool:
 
 
 class LayoutControls:
-    """Mutations for the Layout page, its Regions page, and its Stack page."""
+    """Mutations for the Layout page, its Regions page, and its Washout Guards page."""
 
     def __init__(
         self,

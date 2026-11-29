@@ -290,7 +290,7 @@ def test_project_pages() -> None:
 
 def test_layout_stack_page_holds_the_stack_guards() -> None:
     state = _view_state()
-    assert _kinds(build_inspector_rows(state, "layout.stack")) == [
+    assert _kinds(build_inspector_rows(state, "layout.washout_guards")) == [
         RowKind.STACK_HDR,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE,
@@ -403,7 +403,7 @@ def test_conditional_rows_follow_predicates() -> None:
     def chroma_rows() -> list[RowKind]:
         return [
             kind
-            for kind in _kinds(build_inspector_rows(state, "layout.stack"))
+            for kind in _kinds(build_inspector_rows(state, "layout.washout_guards"))
             if kind.name.startswith("STACK_CHROMA_BOOST_")
         ]
 
