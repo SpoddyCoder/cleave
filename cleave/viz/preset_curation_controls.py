@@ -23,6 +23,7 @@ from cleave.viz.session import TuningSession
 _CANCEL_LABEL = "Cancel"
 _NO_ROLE_LABEL = "None"
 NEW_TAG_LABEL = "New tag…"
+TAGS_LABEL = "Tags…"
 TAG_CONFIRM_LABEL = "Confirm"
 NO_TAGS_PICKER_BODY = "No tags yet. Make one with New tag."
 
@@ -133,11 +134,6 @@ class PresetCurationController:
         self._refresh_collections()
         self._notify(NOTIFICATION_FAVOURITED_TEXT if on else unfavourited_text(removed))
 
-    def toggle_tag(self, src: Path, tag: str) -> None:
-        """Put *tag* on *src*, favouriting it, or take it off."""
-        current = set(self._library.tags_of(src))
-        self.set_tags(src, current ^ {tag})
-
     def set_tags(self, src: Path, tags: Collection[str]) -> None:
         """Give *src* exactly *tags* (any that exist), favouriting it when one
         is added, then show one toast for the change."""
@@ -159,11 +155,10 @@ class PresetCurationController:
     def prompt_new_tag(
         self,
         slot: str | None = None,
-        src: Path | None = None,
         *,
         on_done: Callable[[], None] | None = None,
     ) -> None:
-        """Name a new tag, then put it on *src* when given.
+        """Name a new tag.
 
         *on_done* runs after the dialog closes, confirmed or not.
         """
@@ -179,11 +174,8 @@ class PresetCurationController:
         def confirm(text: str) -> None:
             try:
                 tag = self._library.add_tag(text)
-                if src is not None:
-                    self.toggle_tag(src, tag)
-                else:
-                    self._refresh_collections()
-                    self._notify(f"Added tag {tag}")
+                self._refresh_collections()
+                self._notify(f"Added tag {tag}")
             finally:
                 self._finish(slot, on_done)
 

@@ -168,35 +168,23 @@ def test_curation_items_undo_themselves() -> None:
         assert library.role_of(Path(a)) is None
 
 
-def test_tags_submenu_ticks_tags_and_offers_new_tag() -> None:
+def test_tags_item_opens_the_tag_picker() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, (a, _b, _c) = _controls_with_list(tmp)
         library = controls.library
-        desc = _item_desc(0)
-        assert [item.id for item in _entries(controls, desc)["preset.tags"].items] == [
-            "preset.tags.new",
-        ]
-
-        library.add_tag("lots-of-black")
         library.add_tag("a-tier")
+        desc = _item_desc(0)
         tags = _entries(controls, desc)["preset.tags"]
-        assert [item.label for item in tags.items] == ["a-tier", "lots-of-black", "New tag…"]
-        assert [item.checked for item in tags.items[:2]] == [False, False]
-        assert tags.items[0].hint == "Also favourites the preset"
+        assert tags.label == "Tags…"
+        assert tags.shortcut == "T"
 
-        tags.items[0].run()
-        assert library.is_favourite(Path(a))
+        tags.run()
+        view = controls.modal_host.view_state()
+        assert view is not None and view.list_checklist
+        assert view.message == f"Tag preset: {Path(a).name}"
+        controls.modal_host.toggle_list_row(0)
+        controls.modal_host.activate_option(0)
         assert library.tags_of(Path(a)) == ("a-tier",)
-        tags = _entries(controls, desc)["preset.tags"]
-        assert [item.checked for item in tags.items[:2]] == [True, False]
-        assert tags.items[0].hint is None
-        tags.items[0].run()
-        assert library.tags_of(Path(a)) == ()
-        assert library.is_favourite(Path(a))
-
-        _entries(controls, desc)["preset.tags.new"].run()
-        assert controls.modal_host.active
-
 
 def test_jump_menu_lists_all_favourites_and_tags_after_favourites() -> None:
     with tempfile.TemporaryDirectory() as tmp:
@@ -427,7 +415,6 @@ def test_current_preset_row_offers_add_and_curate() -> None:
         "preset.add_current",
         "preset.favourite",
         "preset.tags",
-        "preset.tags.new",
         "preset.blacklist",
         "preset.role",
     ]

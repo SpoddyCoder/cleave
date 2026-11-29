@@ -7,8 +7,8 @@ offers Audition; Cut, Copy, a Paste submenu (over, before, after), and
 Duplicate; Replace with (the browser), a Current preset submenu (replace this
 entry, insert after it, add to the end of the list); Populate and Clear list
 (after a confirmation); Check presets in this list; Move up and down, and
-Remove; then Favourite, a Tags
-submenu, Blacklist, and a Role submenu. The layer's current preset row offers Browse
+Remove; then Favourite, Tags (the
+tag picker), Blacklist, and a Role submenu. The layer's current preset row offers Browse
 presets, Copy and Paste, Add to preset list, and the same curation items. A
 preset in the browser offers Copy and the curation items. Inside the
 browser's Favourites folder, a tag folder offers Rename and Delete, and
@@ -41,7 +41,7 @@ from cleave.viz.preset_check_scope import (
     layer_folder_scope,
     layer_list_scope,
 )
-from cleave.viz.preset_curation_controls import NEW_TAG_LABEL
+from cleave.viz.preset_curation_controls import NEW_TAG_LABEL, TAGS_LABEL
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.clip_presets import clip_preset_list, clip_preset_lock_reason
 from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -596,7 +596,6 @@ def _curate_path_items(
     favourited = ready and curation.is_favourite(src)
     blacklisted = ready and curation.is_blacklisted(src)
     role = curation.role_of(src) if ready else None
-    tags_on = curation.tags_of(src) if ready else ()
 
     def act(run_with_src: Callable[[Path], None]) -> None:
         if src is not None:
@@ -612,28 +611,10 @@ def _curate_path_items(
             shortcut="F",
             hint=hint,
         ),
-        ContextSubmenu(
+        ContextMenuItem(
             id="preset.tags",
-            label="Tags",
-            items=(
-                *(
-                    ContextMenuItem(
-                        id=f"preset.tags.{tag}",
-                        label=tag,
-                        run=lambda tag=tag: act(
-                            lambda path: curation.toggle_tag(path, tag)
-                        ),
-                        checked=tag in tags_on,
-                        hint=None if favourited else "Also favourites the preset",
-                    )
-                    for tag in curation.tags()
-                ),
-                ContextMenuItem(
-                    id="preset.tags.new",
-                    label=NEW_TAG_LABEL,
-                    run=lambda: act(lambda path: curation.prompt_new_tag(slot, path)),
-                ),
-            ),
+            label=TAGS_LABEL,
+            run=lambda: act(lambda path: curation.prompt_tag(slot, path)),
             enabled=ready,
             shortcut="T",
             hint=hint,

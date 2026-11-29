@@ -284,7 +284,7 @@ def test_tag_picker_applies_ticks_only_on_confirm(tmp_path: Path) -> None:
     assert library.tags_of(src) == ("dark", "wash")
     assert notes[-1] == "Tagged wash; removed tag a-tier"
 
-    controller.toggle_tag(src, "dark")
+    controller.set_tags(src, {"wash"})
     assert notes[-1] == "Removed tag dark"
     controller.toggle_favourite(src)
     assert notes[-1] == "Removed from favourites and 1 tag"
