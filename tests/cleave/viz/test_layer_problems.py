@@ -145,7 +145,7 @@ def test_timeline_trigger_needs_the_timeline_on_and_clips_on_the_layer() -> None
     session = _session(layer)
     session.timeline.enabled = False
     assert _messages(session) == [
-        "Presets change on each clip, but the timeline is off"
+        "Preset switching is set to each timeline clip, but the timeline is off"
     ]
     session.timeline.enabled = True
     session.timeline.lanes["layer_1"] = TimelineLane(baseline=0.0, cues=[])
