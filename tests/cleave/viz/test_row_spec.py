@@ -361,7 +361,6 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
             RowKind.TRACK_PRESET_DIR,
             RowKind.TRACK_PRESET,
-            RowKind.TRACK_PRESET_SWITCHING,
             RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
             RowKind.TRACK_PRESET_SWITCHING_RESUME,
             RowKind.TRACK_PRESET_SWITCHING_SUMMARY,
@@ -392,7 +391,6 @@ def test_locked_navigable_sub_row_kinds() -> None:
     assert navigable == frozenset(
         {
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
-            RowKind.TRACK_PRESET_SWITCHING,
             RowKind.TRACK_PRESET_LIST,
             RowKind.TRACK_COMPOSITING_HEADER,
             RowKind.LAYER_MANAGEMENT_DELETE,
@@ -435,7 +433,6 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
 def test_only_page_headers_navigable_when_section_locked() -> None:
     navigable_when_locked = {
         RowKind.TRACK_MILKDROP_PRESET_HEADER,
-        RowKind.TRACK_PRESET_SWITCHING,
         RowKind.TRACK_PRESET_LIST,
         RowKind.TRACK_COMPOSITING_HEADER,
         RowKind.LAYER_MANAGEMENT_DELETE,
@@ -1443,12 +1440,15 @@ def test_preset_list_page_names_the_switching_in_use(trigger: str, expected: str
     assert format_row_value(state, desc) == expected
 
 
-def test_preset_switching_summary_opens_the_preset_switching_page() -> None:
-    from cleave.viz.navigator import LAYER_PAGE_PRESET_SWITCHING, layer_page_node_id
+def test_preset_switching_summary_opens_the_milkdrop_preset_page() -> None:
+    from cleave.viz.navigator import LAYER_PAGE_MILKDROP_PRESET, layer_page_node_id
 
     controls = make_controls(("layer_1",))
     desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_SUMMARY, slot="layer_1")
     assert apply_field_action(controls, desc) is True
     assert controls.shell_focus.selected_id == layer_page_node_id(
-        "layer_1", LAYER_PAGE_PRESET_SWITCHING
+        "layer_1", LAYER_PAGE_MILKDROP_PRESET
+    )
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(
+        RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1"
     )

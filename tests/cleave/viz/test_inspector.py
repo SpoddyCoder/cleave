@@ -124,7 +124,7 @@ def test_layer_page_opens_with_its_switches() -> None:
         RowDescriptor(RowKind.TRACK_SOLO, slot=slot),
         RowDescriptor(RowKind.TRACK_LOCKED, slot=slot),
     )
-    for page in ("preset_switching", "compositing"):
+    for page in ("milkdrop_preset", "compositing"):
         kinds = {
             row.descriptor.kind
             for row in build_inspector_rows(state, layer_page_node_id(slot, page))

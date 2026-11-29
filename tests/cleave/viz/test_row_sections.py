@@ -44,9 +44,11 @@ def _page_kinds(node_id: str, **overrides: object) -> list[RowKind]:
 
 
 def _switching_kinds(**overrides: object) -> list[RowKind]:
-    return _page_kinds(
-        layer_page_node_id("layer_1", "preset_switching"), **overrides
+    """The Milkdrop Preset page's rows from preset switching on."""
+    kinds = _page_kinds(
+        layer_page_node_id("layer_1", "milkdrop_preset"), **overrides
     )
+    return kinds[kinds.index(RowKind.TRACK_PRESET_SWITCHING_TRIGGER) :]
 
 
 def test_layer_page_holds_only_its_own_rows() -> None:
@@ -58,14 +60,27 @@ def test_layer_page_holds_only_its_own_rows() -> None:
     ]
 
 
-def test_milkdrop_preset_page_holds_dir_preset_and_beat() -> None:
-    assert _page_kinds(layer_page_node_id("layer_1", "milkdrop_preset")) == [
+def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
+    kinds = _page_kinds(
+        layer_page_node_id("layer_1", "milkdrop_preset"),
+        preset_switching="off",
+        preset_switching_trigger="off",
+    )
+    assert kinds == [
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
         RowKind.TRACK_BEAT,
+        RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
     ]
     page_id = layer_page_node_id("layer_1", "milkdrop_preset")
     state = minimal_view_state(tracks={"layer_1": _track_block()})
+    rows = build_inspector_rows(state, page_id)
+    beat = next(
+        i for i, row in enumerate(rows)
+        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_BEAT
+    )
+    assert rows[beat + 1].divider
+    assert rows[beat + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
     assert all(not row.command_ids for row in build_inspector_rows(state, page_id))
     assert page_title_command(state, page_id) == "layers.go_to_preset_list"
 
@@ -78,15 +93,8 @@ def test_go_to_preset_list_hides_while_switching_is_off() -> None:
             )
         }
     )
-    for page in ("milkdrop_preset", "preset_switching"):
-        page_id = layer_page_node_id("layer_1", page)
-        assert page_title_command(state, page_id) is None
-
-
-def test_preset_switching_page_has_go_to_preset_list() -> None:
-    state = minimal_view_state(tracks={"layer_1": _track_block()})
-    page_id = layer_page_node_id("layer_1", "preset_switching")
-    assert page_title_command(state, page_id) == "layers.go_to_preset_list"
+    page_id = layer_page_node_id("layer_1", "milkdrop_preset")
+    assert page_title_command(state, page_id) is None
 
 
 def test_preset_switching_trigger_off_hides_switching_rows() -> None:

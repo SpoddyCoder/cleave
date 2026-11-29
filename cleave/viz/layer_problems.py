@@ -102,7 +102,6 @@ class ProblemPage(Enum):
     """The layer page where a problem or notice is dealt with."""
 
     MILKDROP_PRESET = auto()
-    PRESET_SWITCHING = auto()
     PRESET_LIST = auto()
     COMPOSITING = auto()
 
@@ -185,7 +184,7 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
                 problems.append(
                     LayerProblem(
                         "Preset switching is set to each timeline clip, but the timeline is off",
-                        ProblemPage.PRESET_SWITCHING,
+                        ProblemPage.MILKDROP_PRESET,
                         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
                     )
                 )
@@ -193,7 +192,7 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
                 problems.append(
                     LayerProblem(
                         "Presets change on each clip, but this layer has no clips",
-                        ProblemPage.PRESET_SWITCHING,
+                        ProblemPage.MILKDROP_PRESET,
                         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
                     )
                 )

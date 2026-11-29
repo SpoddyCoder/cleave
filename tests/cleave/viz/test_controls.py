@@ -66,7 +66,7 @@ from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.navigator import (
     LAYER_PAGE_COMPOSITING,
-    LAYER_PAGE_PRESET_SWITCHING,
+    LAYER_PAGE_MILKDROP_PRESET,
     layer_node_id,
     layer_page_node_id,
 )
@@ -266,7 +266,7 @@ def _inspector_kinds(controls: TuningControls, slot: str) -> list[RowKind]:
         row.descriptor.kind
         for node_id in (
             layer_node_id(slot),
-            layer_page_node_id(slot, LAYER_PAGE_PRESET_SWITCHING),
+            layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET),
             layer_page_node_id(slot, LAYER_PAGE_COMPOSITING),
         )
         for row in build_inspector_rows(view, node_id)
@@ -1639,7 +1639,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("snap to song markers", "none"),
         ("cut type", "by marker"),
         ("opacity", "keep"),
-        ("change presets", "keep"),
+        ("preset switching", "keep"),
     ]
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
@@ -1659,7 +1659,7 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
     controls.session.timeline.timeline_preset_repopulate = "cue roles"
     _focus_timeline_presets(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
-    _set_form_field(controls, "change presets", "each timeline clip")
+    _set_form_field(controls, "preset switching", "each timeline clip")
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     refill = next(
@@ -1678,7 +1678,7 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
         return [row.label for row in controls.modal_host.view_state().form_rows]
 
     assert "preset list" not in labels()
-    _set_form_field(controls, "change presets", "each timeline clip")
+    _set_form_field(controls, "preset switching", "each timeline clip")
     assert labels()[-1] == "preset list"
     choose_modal_option(controls, "Cancel")
 
@@ -1715,7 +1715,7 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "opacity", "set to 100%")
-    _set_form_field(controls, "change presets", "each timeline clip")
+    _set_form_field(controls, "preset switching", "each timeline clip")
     assert controls.modal_host.view_state().form_info is None
     choose_modal_option(controls, "Generate")
     for slot in ("layer_1", "layer_2"):
@@ -3685,14 +3685,14 @@ def test_preset_list_enter_auditions_item_and_resumes() -> None:
 
     layer.locked = False
     controls.shell_focus.selected_id = layer_page_node_id(
-        "layer_1", "preset_switching"
+        "layer_1", "milkdrop_preset"
     )
     command_by_id("layers.resume_switching").run(controls)
     assert resumed == ["layer_1"]
 
     layer.locked = True
     controls.shell_focus.selected_id = layer_page_node_id(
-        "layer_1", "preset_switching"
+        "layer_1", "milkdrop_preset"
     )
     command_by_id("layers.resume_switching").run(controls)
     assert resumed == ["layer_1"]

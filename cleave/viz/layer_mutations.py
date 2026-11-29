@@ -212,7 +212,7 @@ class LayerMutations:
             nullcontext()
             if history is None or (history.pending and not follows_clips)
             else history.recording(
-                f"Change presets: {preset_switching_trigger_display(trigger)}",
+                f"Preset switching: {preset_switching_trigger_display(trigger)}",
                 merge_key=None if follows_clips else ("change_presets", slot),
                 scope=preset_list_scope(slot),
             )

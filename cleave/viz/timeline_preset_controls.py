@@ -165,7 +165,7 @@ _OPACITY_OPTION_HELP = {
     True: "the brightness Generate plans shows as planned.",
 }
 _CHANGE_PRESETS_HELP = (
-    "The layer's Preset Switching > change presets. Generate plans a new preset at song markers and every few bars, and those changes play only on layers set to each timeline clip.",
+    "The layer's Milkdrop Preset > preset switching. Generate plans a new preset at song markers and every few bars, and those changes play only on layers set to each timeline clip.",
 )
 _CHANGE_PRESETS_OPTION_HELP = {
     False: "layers on a timer, projectM decides, or never keep it, and their preset lists.",
@@ -364,7 +364,7 @@ class TimelinePresetController:
                     ),
                     _choice_field(
                         "change_presets",
-                        "change presets",
+                        "preset switching",
                         _ON_OFF,
                         tl.timeline_preset_each_clip,
                         change_presets_display,

@@ -420,7 +420,7 @@ def test_first_problem_page_falls_back_when_the_list_page_is_hidden() -> None:
     )
     layer.preset_switching_trigger = "off"
     assert first_problem_target(session, "layer_1") == ProblemTarget(
-        layer_page_node_id("layer_1", "preset_switching")
+        layer_page_node_id("layer_1", "milkdrop_preset")
     )
     layer.preset_switching = "off"
     assert first_problem_target(session, "layer_1") is None

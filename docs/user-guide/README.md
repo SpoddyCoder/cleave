@@ -142,7 +142,7 @@ The whole editor works with the mouse:
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Pattern Mask page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset and Preset Switching pages, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Fades, and Drop song marker at playhead and Snap clips to markers on Song Markers.
+  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Pattern Mask page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset page, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Fades, and Drop song marker at playhead and Snap clips to markers on Song Markers.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Above 100% UI scale, the navigator and inspector column resets to a wider width so the larger text fits.
 - **Scroll** long lists with the mouse wheel.
 
@@ -179,7 +179,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, and deleting clips, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline) and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's change presets setting (a quick run of arrow presses is one step). The menu item names the step it would undo. A step that changes a locked layer's presets, or a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, and deleting clips, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline) and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo. A step that changes a locked layer's presets, or a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -194,8 +194,7 @@ Each layer has these pages in the navigator:
 | Page | What it holds |
 | --- | --- |
 | (the layer itself) | On/off, solo, lock, and the stem that drives the layer. |
-| Milkdrop Preset | The preset the layer renders, and its beat sensitivity. |
-| Preset Switching | Whether and how the layer changes presets automatically. |
+| Milkdrop Preset | The preset the layer renders and its beat sensitivity, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Compositing + Effects | Blend mode and opacity (how the layer combines with the ones below), then the audio-reactive effects Cleave adds on top of the preset. |
 
@@ -242,6 +241,8 @@ On a layer's **Milkdrop Preset** page:
 - **preset** is the preset currently rendering. Left/Right steps through the folder, and PgUp/PgDn jumps further. Enter or a double-click opens the [preset browser](#browsing-presets).
 - **beat sensitivity** sets how hard the preset responds to the beat.
 
+Below a divider line, the same page holds the layer's [preset switching](#preset-switching) settings.
+
 Many preset packs keep their presets in subfolders. When the folder you are in has none of its own, the **preset** row says how many subfolders are below and how many presets they hold: press Enter (or the down arrow) on **preset directory** to open the first one. Hover over either row, or the arrows, for a reminder of what they do.
 
 At the top level of the preset folders, Left/Right also reaches your collections: **Favourites**, one per **Role**, and **Blacklisted**. Favourites is a folder holding **All favourites** (every favourite) and one folder per favourite tag. Like a pack folder that only holds folders, it plays nothing itself: the down arrow goes from Favourites into All favourites, Left/Right then moves through All favourites and the tags, and the up arrow goes back to Favourites. To go straight to a collection or a tag, right-click the preset directory row and choose **Jump to directory**. The same menu has **Check presets in this folder**. See [Curating your presets](#curating-your-presets).
@@ -272,9 +273,9 @@ Right-click a preset in the browser to favourite it, tag it, blacklist it, or gi
 
 ### Preset switching
 
-A layer can move through presets on its own. Two settings work together here: the [timeline](#the-timeline) decides **when** a layer is on screen, and preset switching decides **which preset** it shows. On the **Preset Switching** page, **change presets** sets when the layer moves on to another preset:
+A layer can move through presets on its own. Two settings work together here: the [timeline](#the-timeline) decides **when** a layer is on screen, and preset switching decides **which preset** it shows. On the **Milkdrop Preset** page, below the preset rows, **preset switching** sets when the layer moves on to another preset:
 
-| Change presets | What happens |
+| Preset switching | What happens |
 | --- | --- |
 | never | The layer keeps its own preset. |
 | on a timer | The next preset in the list starts after a fixed number of seconds. |
@@ -283,7 +284,7 @@ A layer can move through presets on its own. Two settings work together here: th
 
 While the timeline is on, the timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
-The rest of the page controls how long each preset plays and how it transitions into the next; the help column describes each setting.
+The rows under it control how long each preset plays and how it transitions into the next; the help column describes each setting.
 
 Switching always starts at the first preset in the list when the song starts, in the editor and in renders. On the Preset List page, the entry scheduled for the current point in the song is highlighted.
 
@@ -297,22 +298,22 @@ Picking a preset yourself while switching is on, in the preset browser or by cli
 - a yellow pause icon shows on the layer's row in the navigator and in the icon line under the title of each of the layer's pages;
 - the preset list keeps highlighting the entry scheduled for this point in the song, not the one you are looking at.
 
-Editing the list or the Preset Switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Preset Switching page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
+Editing the list or the preset switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Milkdrop Preset page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
 
 - **on a timer and each timeline clip:** the entry for the current song position, so your clips play their chosen presets.
 - **projectM decides:** the entry that was playing when the preview started, since projectM's own timing can't be worked out ahead of time.
 
 ### The preset list
 
-The **Preset List** page holds the presets the layer cycles through, in order. It appears whenever change presets is not never. On a layer whose presets change on each clip, the list is the clips' presets in clip order, each showing the time its clip starts, then any **spare** presets that no clip holds (see [Presets on clips](#presets-on-clips)). On a timer, each entry shows when it first plays, or **not shown** when its time always falls where the layer is off or after the song ends.
+The **Preset List** page holds the presets the layer cycles through, in order. It sits under Milkdrop Preset in the navigator and appears whenever preset switching is not never. On a layer whose presets change on each clip, the list is the clips' presets in clip order, each showing the time its clip starts, then any **spare** presets that no clip holds (see [Presets on clips](#presets-on-clips)). On a timer, each entry shows when it first plays, or **not shown** when its time always falls where the layer is off or after the song ends.
 
 A new project starts with each layer's list already filled: enough presets to last the song at the layer's preset duration, shuffled from the layer's preset folder. Every layer of a new project starts on the Milkdrop Original folder, which the Welcome to Cleave step always downloads.
 
 The page opens on the layer's preset directory row, the same row as on the Milkdrop Preset page: it shows the folder (or collection) **Populate list** fills the list from, and works the same way: its arrows and clickable folders change folder, and Enter or a double-click (in a folder with no subfolders) or right-click > **Browse presets** opens the preset browser.
 
-Under it, **preset switching** shows how the layer changes presets: **on a timer** or **projectM decides**, each with its preset duration (for example **on a timer (43s)**), or **each timeline clip**. Press Enter on it, or double-click it, to open the Preset Switching page and change it.
+Under it, **preset switching** shows how the layer changes presets: **on a timer** or **projectM decides**, each with its preset duration (for example **on a timer (43s)**), or **each timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row.
 
-- The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The **Go to preset list** button, at the left of the icon line under the title of that page and of the Preset Switching page, opens the Preset List page.
+- The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The **Go to preset list** button, at the left of the icon line under the title of that page, opens the Preset List page.
 - **Populate list**, the button at the left of the page's icon line under its title, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset, and once at least one preset in your library has a role you can also choose **clip roles**, which picks each clip's preset by that clip's role.
 - **Enter** on an entry previews it (a click only selects it); click the layer's pause icon, or **Resume switching**, to return to the schedule. The highlighted entry is the one scheduled for this point in the song, and, while you preview another preset, the one switching goes back to. Enter on it does not preview it, since it is already playing; during a preview it resumes switching.
 - **Drag** an entry's handle, or press M, to reorder it, and press **Delete** to remove it (Ctrl+Z puts it back).
@@ -350,7 +351,7 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | --- | --- |
 | Preset switching is on, but the preset list is empty. | Add presets to the list, or use Populate list. |
 | Some or all of the presets in the list can't load. | Replace or remove the entries marked in the list. |
-| Preset switching is set to each timeline clip, but the timeline is off, or the layer has no clips. | Turn the timeline on, add clips to the layer, or choose another change presets setting. |
+| Preset switching is set to each timeline clip, but the timeline is off, or the layer has no clips. | Turn the timeline on, add clips to the layer, or choose another preset switching setting. |
 | Presets change on each clip, but some clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
 | The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
@@ -512,7 +513,7 @@ The timeline sequences your layers across the song. Without it, every enabled la
 
 Enable it with the on/off icon on the **Timeline** row in the navigator, and the **timeline strip** opens along the bottom of the window. While the timeline is on, it owns layer visibility and the layers' own on/off switches are ignored.
 
-The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its change presets setting. Ctrl+Z turns it back off.
+The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its preset switching setting. Ctrl+Z turns it back off.
 
 In the screenshot at the top of this guide, the strip (number 7) has a clip on layer 1 selected, with its details in the inspector.
 
@@ -530,7 +531,7 @@ Under **Layer settings**, Generate can also change three settings on every unloc
 | Setting | Changes the layer's | Choices |
 |---|---|---|
 | **opacity** | Compositing + Effects > opacity | keep, or set to 100%. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
-| **change presets** | Preset Switching > change presets | keep, or each timeline clip. Generate plans new presets at song markers and every few bars, and they play only on layers set to each timeline clip. |
+| **preset switching** | Milkdrop Preset > preset switching | keep, or each timeline clip. Generate plans new presets at song markers and every few bars, and they play only on layers set to each timeline clip. |
 | **preset list** | Preset List | use current list (the default) deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one. The other choices build a new list: shuffled or in order from the layer's folder, or by clip roles (offered once at least one preset in your library has a role). Shown only when some layer changes presets on each clip. |
 
 The line under the dialog's title says how many clips Generate replaces. Locked layers keep their opacity and presets. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) and [assign roles to your presets](#curating-your-presets) first.
@@ -613,9 +614,9 @@ Each clip also has its own **blend** mode and **role**, set in the inspector or 
 
 ### Presets on clips
 
-While the timeline is on, every row shows what its layer's presets do, depending on the layer's **change presets** setting:
+While the timeline is on, every row shows what its layer's presets do, depending on the layer's **preset switching** setting:
 
-| Change presets | What the row shows |
+| Preset switching | What the row shows |
 | --- | --- |
 | never | The layer's preset on the first clip, and a hooked arrow (the preset continues) on the others. |
 | on a timer | Each preset at the time it plays, with a faint line inside a clip where the preset changes. A clip that opens partway through a preset already shown has the hooked arrow. The names follow the list, the preset duration, and your clips as you change them; your clips are never cut. |

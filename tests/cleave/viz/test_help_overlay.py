@@ -448,11 +448,11 @@ def test_blend_mode_help_lists_modes() -> None:
     assert [mode for mode, _ in description.entries] == list(BLEND_MODES)
 
 
-def test_switching_page_help_is_description_only() -> None:
-    sections = sections_for(RowKind.TRACK_PRESET_SWITCHING)
+def test_milkdrop_preset_page_help_names_preset_switching() -> None:
+    sections = sections_for(RowKind.TRACK_MILKDROP_PRESET_HEADER)
     description = _description_section(sections)
     assert description is not None
-    assert description.title == "Preset Switching"
+    assert description.title == "Milkdrop Preset"
     assert _says(description.lines, 'list of presets')
     assert not description.entries
     assert len(sections) == 1

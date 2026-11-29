@@ -684,7 +684,6 @@ PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
     children=(
         SectionNode(conditional=PRESET_SWITCHING_USES_DURATION),
         SectionNode(conditional=PRESET_SWITCHING_PROJECTM_TRIGGER),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
     ),
 )
@@ -697,18 +696,10 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_BEAT),
-        SectionNode(conditional=PRESET_SWITCHING_PAUSED),
-    ),
-    title_command="layers.go_to_preset_list",
-    title_command_when=_preset_switching_active,
-)
-
-TRACK_PRESET_SWITCHING_SECTION = SectionDef(
-    header_kind=RowKind.TRACK_PRESET_SWITCHING,
-    context="per_slot",
-    children=(
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_TRIGGER),
         SectionNode(conditional=PRESET_SWITCHING_ACTIVE),
+        SectionNode(conditional=PRESET_SWITCHING_PAUSED),
     ),
     title_command="layers.go_to_preset_list",
     title_command_when=_preset_switching_active,

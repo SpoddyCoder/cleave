@@ -101,10 +101,10 @@ def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
     rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
 
     assert rails[layer_node_id(first)] == (True,)
-    assert rails[layer_page_node_id(first, "preset_switching")] == (True, True)
+    assert rails[layer_page_node_id(first, "milkdrop_preset")] == (True, True)
     assert rails[layer_page_node_id(first, "compositing")] == (True, False)
     assert rails[layer_node_id(second)] == (False,)
-    assert rails[layer_page_node_id(second, "preset_switching")] == (False, True)
+    assert rails[layer_page_node_id(second, "milkdrop_preset")] == (False, True)
     assert rails[layer_page_node_id(second, "compositing")] == (False, False)
 
 
@@ -148,12 +148,10 @@ def test_full_tree_order_and_labels() -> None:
         "Layers",
         "1  DRUMS",
         "Milkdrop Preset",
-        "Preset Switching",
         "Preset List",
         "Compositing + Effects",
         "2  BASS",
         "Milkdrop Preset",
-        "Preset Switching",
         "Compositing + Effects",
         "Overlay",
         "Opening Card",
@@ -312,15 +310,14 @@ def test_open_layer_shows_its_pages_only() -> None:
 
     assert tuple(node.id for node in pages) == (
         layer_page_node_id("layer_1", "milkdrop_preset"),
-        layer_page_node_id("layer_1", "preset_switching"),
         layer_page_node_id("layer_1", "compositing"),
     )
     assert all(node.parent_id == open_id for node in pages)
     assert all(node.slot == "layer_1" for node in pages)
 
 
-def test_preset_list_page_nests_under_preset_switching() -> None:
-    switching_id = layer_page_node_id("layer_1", "preset_switching")
+def test_preset_list_page_nests_under_milkdrop_preset() -> None:
+    switching_id = layer_page_node_id("layer_1", "milkdrop_preset")
     list_id = layer_page_node_id("layer_1", "preset_list")
     session = _two_layers()
     session.layers["layer_1"].preset_switching_trigger = "timer"

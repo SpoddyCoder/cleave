@@ -63,7 +63,6 @@ def test_layer_row_has_pages_solo_move_and_delete() -> None:
     go_to = items["navigator.go_to"]
     assert [item.label for item in go_to.items] == [
         "Milkdrop Preset",
-        "Preset Switching",
         "Compositing + Effects",
     ]
     assert items["navigator.toggle.solo"].shortcut == "S"

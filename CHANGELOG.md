@@ -51,6 +51,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- A layer's preset switching settings now sit on its Milkdrop Preset page, below a divider line under the preset rows, and the separate Preset Switching page is gone. Preset List now sits under Milkdrop Preset in the navigator. The change presets setting is now called preset switching, here and in the Generate timeline dialog.
 - A layer's Compositing page is now Compositing + Effects: blend mode and opacity, then its Cleave Effects below a divider line. The separate Cleave Effects page is gone.
 - A click on a Preset List entry now previews it: switching pauses and the layer plays that preset, as Enter does. Click the highlighted (scheduled) entry, or resume switching, to go back to the pattern. Double-click still replaces the entry from the preset browser.
 - View > Preset curation mode switches straight away in both directions, without asking you to confirm. Entering it with unsaved changes still asks whether to save them.

@@ -68,12 +68,19 @@ def _apply_preset_switching_summary_action(
     controls: TuningControls, desc: RowDescriptor
 ) -> None:
     # navigator imports the row specs, so it loads here.
-    from cleave.viz.navigator import LAYER_PAGE_PRESET_SWITCHING, layer_page_node_id
+    from cleave.viz.navigator import LAYER_PAGE_MILKDROP_PRESET, layer_page_node_id
 
     if desc.slot is None:
         return
-    controls.navigator.select(layer_page_node_id(desc.slot, LAYER_PAGE_PRESET_SWITCHING))
+    page = layer_page_node_id(desc.slot, LAYER_PAGE_MILKDROP_PRESET)
+    controls.navigator.select(page)
     controls.navigator.activate()
+    focus = controls.shell_focus
+    if focus.selected_id == page:
+        focus.inspector_cursor = RowDescriptor(
+            RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot=desc.slot
+        )
+        focus.inspector_command_id = None
 
 def _format_track_preset_duration(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{_track_block(state, desc).runtime.preset_duration:g}s"
@@ -691,6 +698,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Milkdrop Preset",
         help_description=(
             "The Milkdrop preset this layer renders, and how hard it responds to the beat.",
+            "Below them, preset switching: whether the layer moves through a list of presets automatically, on a timer, on projectM's own schedule, or on timeline clips.",
         ),
         parent_group="track",
     ),
@@ -758,17 +766,6 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="track",
     ),
-    RowKind.TRACK_PRESET_SWITCHING: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="preset switching",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Preset Switching",
-        help_description=(
-            "Moves the layer through a list of presets automatically, on a timer, on projectM's own schedule, or on timeline clips.",
-        ),
-        parent_group="track",
-    ),
     RowKind.TRACK_PRESET_SWITCHING_RESUME: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Resume switching",
@@ -785,12 +782,12 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TRACK_PRESET_SWITCHING_TRIGGER: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="change presets",
+        panel_label="preset switching",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_preset_switching_trigger,
         apply_horizontal=_apply_track_preset_switching_trigger,
         choice=options_choice(PRESET_SWITCHING_TRIGGERS, lambda s, d: _track_block(s, d).runtime.preset_switching_trigger, preset_switching_trigger_display, jump=_jump_track_preset_switching_trigger),
-        help_title="Change Presets",
+        help_title="Preset Switching",
         help_entries=(("Left/Right", "choose when presets change"),),
         help_description=(
             "When the layer moves on to another preset. The timeline decides when a layer is on screen; this decides which preset it shows.",
@@ -807,9 +804,9 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_apply_preset_switching_summary_action,
         activate_on_double_click=True,
         help_title="Preset Switching",
-        help_entries=(("Enter", "open the Preset Switching page"),),
+        help_entries=(("Enter", "open it on the Milkdrop Preset page"),),
         help_description=(
-            "When this layer's presets change, and for how long each plays. Set it on the Preset Switching page.",
+            "When this layer's presets change, and for how long each plays. Set it with preset switching on the Milkdrop Preset page.",
         ),
         parent_group="track",
     ),

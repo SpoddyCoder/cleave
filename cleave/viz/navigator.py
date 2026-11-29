@@ -47,18 +47,16 @@ TOGGLE_WARN = "warn"
 TOGGLE_NOTICE = "notice"
 
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
-LAYER_PAGE_PRESET_SWITCHING = "preset_switching"
 LAYER_PAGE_PRESET_LIST = "preset_list"
 LAYER_PAGE_COMPOSITING = "compositing"
 
 # Layer pages nested under another layer page, keyed by child page.
 _LAYER_SUBPAGE_PARENTS: dict[str, str] = {
-    LAYER_PAGE_PRESET_LIST: LAYER_PAGE_PRESET_SWITCHING,
+    LAYER_PAGE_PRESET_LIST: LAYER_PAGE_MILKDROP_PRESET,
 }
 
 _LAYER_PAGES: tuple[tuple[str, str], ...] = (
     (LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset"),
-    (LAYER_PAGE_PRESET_SWITCHING, "Preset Switching"),
     (LAYER_PAGE_PRESET_LIST, "Preset List"),
     (LAYER_PAGE_COMPOSITING, "Compositing + Effects"),
 )
@@ -606,7 +604,6 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
 
 _PROBLEM_PAGES = {
     ProblemPage.MILKDROP_PRESET: LAYER_PAGE_MILKDROP_PRESET,
-    ProblemPage.PRESET_SWITCHING: LAYER_PAGE_PRESET_SWITCHING,
     ProblemPage.PRESET_LIST: LAYER_PAGE_PRESET_LIST,
     ProblemPage.COMPOSITING: LAYER_PAGE_COMPOSITING,
 }
@@ -625,12 +622,12 @@ def issue_target(
 ) -> ProblemTarget:
     """Page, and row on it, where *issue* on the layer at *slot* is dealt with.
 
-    When that page is hidden the target falls back to Preset Switching with
+    When that page is hidden the target falls back to Milkdrop Preset with
     no row, since the issue's row is not on it.
     """
     page = _PROBLEM_PAGES[issue.page]
     if not _layer_page_visible(session, slot, page):
-        return ProblemTarget(layer_page_node_id(slot, LAYER_PAGE_PRESET_SWITCHING))
+        return ProblemTarget(layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET))
     row = (
         None
         if issue.row is None
