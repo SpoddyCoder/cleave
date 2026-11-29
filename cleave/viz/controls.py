@@ -12,7 +12,7 @@ from cleave.config import CleaveConfig
 from cleave.file_manager import open_folder
 from cleave.paths import backups_dir
 from cleave.signals import Signals
-from cleave.preset_library import FavouriteTag, PresetLibrary
+from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import phased_bar_times
 from cleave.viz.clip_presets import (
@@ -861,15 +861,37 @@ class TuningControls:
         self.pick_vet.tick()
         self.latency_setup.tick()
 
-    def _show_tag_in_browser(self, tag: FavouriteTag) -> None:
-        """Open the preset browser in *tag* on the layer in view."""
-        slot = (
+    def _browser_slot(self) -> str | None:
+        """The layer the preset browser opens on from outside a layer page."""
+        return (
             curation_focus_slot(self.session)
             or layer_slot_of(self.shell_focus.selected_id)
             or next(iter(self.session.layer_z_order), None)
         )
+
+    def _show_tag_in_browser(self, tag: FavouriteTag) -> None:
+        """Open the preset browser in *tag* on the layer in view."""
+        slot = self._browser_slot()
         if slot is not None:
             self.preset_browser.open(slot, collection=tag)
+
+    def browse_library(
+        self,
+        collection: PresetCollection | None,
+        *,
+        select: PresetCollection | None = None,
+    ) -> None:
+        """Open the preset browser in *collection*, or at the top level with
+        *select*'s row selected, on the layer in view."""
+        slot = self._browser_slot()
+        if slot is None:
+            return
+        if collection is not None:
+            self.preset_browser.open(slot, collection=collection)
+        elif select is not None:
+            self.preset_browser.open(slot, select_collection=select)
+        else:
+            self.preset_browser.open(slot, at_root=True)
 
     def build_view_state(
         self,

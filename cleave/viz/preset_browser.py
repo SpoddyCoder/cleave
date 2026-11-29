@@ -405,6 +405,8 @@ class PresetBrowser:
     folder: Path | None = None
     collection: PresetCollection | None = None
     select: Path | None = None
+    select_collection: PresetCollection | None = None
+    """A collection row to start on, in place of ``select``."""
     marker: Callable[[Path], str] = field(default=lambda _path: "", repr=False)
     synchronous: bool = True
     blacklist_folder: bool = False
@@ -433,7 +435,7 @@ class PresetBrowser:
         if not self._within_root(folder):
             folder = self.preset_root
         self.folder = folder
-        self._request(keep=self.select)
+        self._request(keep=self.select, keep_collection=self.select_collection)
 
     # -- listing -----------------------------------------------------------
 

@@ -1410,7 +1410,7 @@ def test_library_overview_rows_format_counts() -> None:
     assert value(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED) == (
         "1,206 (2 by you, 1,204 load errors)"
     )
-    assert row_spec(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS).navigable is False
+    assert row_spec(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS).navigable is True
 
 
 def test_library_overview_blacklisted_row_reads_zero_without_breakdown() -> None:

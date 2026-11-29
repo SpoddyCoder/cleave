@@ -110,6 +110,15 @@ def in_blacklisted(collection: PresetCollection | None) -> bool:
     return collection == "all_blacklisted" or collection in _COLLECTION_REASON
 
 
+def collection_parent(collection: PresetCollection) -> PresetCollection | None:
+    """The collection whose listing holds *collection*; None for the top level."""
+    if in_favourites(collection):
+        return "favourites"
+    if in_blacklisted(collection):
+        return "blacklisted"
+    return None
+
+
 def collection_label(collection: PresetCollection, *, full: bool = False) -> str:
     """Display name: ``Favourites``, ``All favourites``, ``Role: bed``, or a tag's name.
 

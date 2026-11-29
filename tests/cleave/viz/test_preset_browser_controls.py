@@ -513,3 +513,50 @@ def test_replace_mode_escape_leaves_the_list_alone(tmp_path: Path) -> None:
     assert rig.layer.preset_list[0] == PresetListEntry(str(rig.a1))
     assert rig.layer.playlist.current == rig.a1
     assert not history.can_undo
+
+
+def test_open_at_root_lists_the_top_level(tmp_path: Path) -> None:
+    rig = _Rig(tmp_path / "presets")
+    rig.controls.open("layer_1", at_root=True)
+    assert rig.controls.browser.at_top
+
+
+def test_open_selects_a_top_level_collection(tmp_path: Path) -> None:
+    rig = _Rig(tmp_path / "presets")
+    rig.controls.open("layer_1", select_collection="blacklisted")
+    browser = rig.controls.browser
+    assert browser.at_top
+    assert browser.selected_row.collection == "blacklisted"
+
+
+def test_open_selects_a_tag_inside_favourites(tmp_path: Path) -> None:
+    from cleave.preset_library import FavouriteTag
+
+    rig = _Rig(tmp_path / "presets")
+    rig.library.add_tag("a-tier")
+    rig.library.add_tag("b-tier")
+    rig.controls.open("layer_1", select_collection=FavouriteTag("b-tier"))
+    browser = rig.controls.browser
+    assert browser.collection == "favourites"
+    assert browser.selected_row.collection == FavouriteTag("b-tier")
+
+
+def test_library_count_rows_open_the_browser_where_they_point() -> None:
+    controls = make_controls(("layer_1",))
+    browse = MagicMock()
+    controls.preset_browser.open = browse
+
+    def press(kind: RowKind) -> None:
+        assert row_spec(kind).activate_on_double_click
+        assert apply_field_action(controls, RowDescriptor(kind)) is True
+
+    press(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS)
+    browse.assert_called_with("layer_1", at_root=True)
+    press(RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES)
+    browse.assert_called_with("layer_1", collection="all_favourites")
+    press(RowKind.SETTINGS_PRESETS_LIBRARY_TAGS)
+    browse.assert_called_with("layer_1", collection="favourites")
+    press(RowKind.SETTINGS_PRESETS_LIBRARY_ROLES)
+    browse.assert_called_with("layer_1", select_collection="bed")
+    press(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
+    browse.assert_called_with("layer_1", collection="blacklisted")

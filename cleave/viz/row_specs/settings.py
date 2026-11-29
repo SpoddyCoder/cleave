@@ -13,6 +13,7 @@ from cleave.config_schema.editor import (
     notification_display_label,
 )
 from cleave.crash_log import crash_log_active
+from cleave.preset_library import PresetCollection
 from cleave.viz.commands import command_by_id
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
@@ -45,15 +46,46 @@ def _format_library_blacklisted(state: TuningViewState, _desc: RowDescriptor) ->
     load_errors = overview.blacklisted["load_error"]
     return f"{total:,} ({by_you:,} by you, {load_errors:,} load errors)"
 
+def _browse_library_top(controls: TuningControls, _desc: RowDescriptor) -> None:
+    controls.browse_library(None)
+
+def _browse_library_in(
+    collection: PresetCollection,
+) -> Callable[[TuningControls, RowDescriptor], None]:
+    def action(controls: TuningControls, _desc: RowDescriptor) -> None:
+        controls.browse_library(collection)
+
+    return action
+
+def _browse_library_roles(controls: TuningControls, _desc: RowDescriptor) -> None:
+    # Roles are four top-level folders, not one, so show them side by side.
+    controls.browse_library(None, select="bed")
+
+LIBRARY_COUNT_TOOLTIP = "Double-click to open in the preset browser"
+
 def _library_count_spec(
-    label: str, format_value: Callable[[TuningViewState, RowDescriptor], str]
+    label: str,
+    title: str,
+    format_value: Callable[[TuningViewState, RowDescriptor], str],
+    browse: Callable[[TuningControls, RowDescriptor], None],
+    where: str,
 ) -> RowSpec:
     return RowSpec(
         affordance=RowAffordance.DISPLAY,
         panel_label=label,
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=format_value,
-        navigable=False,
+        apply_action=browse,
+        activate_on_double_click=True,
+        tooltip=lambda _s, _d: LIBRARY_COUNT_TOOLTIP,
+        help_title=title,
+        help_entries=(("Enter", "open in the preset browser"),),
+        help_description=(
+            f"Enter or a double-click opens the preset browser {where}, on "
+            "Layer 1. Layer 1 plays each preset you move to; Esc puts its "
+            "preset back.",
+        ),
+        is_pinned=True,
         parent_group="settings_presets",
     )
 
@@ -426,19 +458,39 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="settings_presets",
     ),
     RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS: _library_count_spec(
-        "presets", _format_library_presets
+        "presets",
+        "Library Presets",
+        _format_library_presets,
+        _browse_library_top,
+        "at the top of your presets folder",
     ),
     RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
-        "favourites", _format_library_favourites
+        "favourites",
+        "Library Favourites",
+        _format_library_favourites,
+        _browse_library_in("all_favourites"),
+        "in All favourites",
     ),
     RowKind.SETTINGS_PRESETS_LIBRARY_TAGS: _library_count_spec(
-        "tags", _format_library_tags
+        "tags",
+        "Library Tags",
+        _format_library_tags,
+        _browse_library_in("favourites"),
+        "in Favourites, where each tag is a folder",
     ),
     RowKind.SETTINGS_PRESETS_LIBRARY_ROLES: _library_count_spec(
-        "with a role", _format_library_roles
+        "with a role",
+        "Presets With A Role",
+        _format_library_roles,
+        _browse_library_roles,
+        "at the top of your presets folder, on the first role folder",
     ),
     RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED: _library_count_spec(
-        "blacklisted", _format_library_blacklisted
+        "blacklisted",
+        "Blacklisted Presets",
+        _format_library_blacklisted,
+        _browse_library_in("blacklisted"),
+        "in Blacklisted",
     ),
     RowKind.SETTINGS_PRESETS_RESCAN: RowSpec(
         affordance=RowAffordance.COMMAND,
