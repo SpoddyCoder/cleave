@@ -22,23 +22,8 @@ from tests.support.viz import (
 )
 
 
-def _prompt_editor_mode(controls) -> None:
+def _switch_editor_mode(controls) -> None:
     command_by_id("view.preset_curation").run(controls)
-
-
-def _choose_editor_mode_option(controls, option_label: str) -> None:
-    if not controls.modal_host.active:
-        _prompt_editor_mode(controls)
-    view = controls.modal_host.view_state()
-    assert view is not None
-    options = list(view.options)
-    target = options.index(option_label)
-    while view.focus_index != target:
-        key = pygame.K_DOWN if target > view.focus_index else pygame.K_UP
-        controls.handle_keydown(keydown(key))
-        view = controls.modal_host.view_state()
-        assert view is not None
-    controls.handle_keydown(keydown(pygame.K_RETURN))
 
 
 def test_structure_signature_invalidates_on_editor_mode() -> None:
@@ -67,16 +52,9 @@ def test_curation_shows_only_focus_layer() -> None:
     assert effective_layer_enabled(session, "layer_2", 0.0) is False
 
 
-def test_enter_curation_confirms_via_modal() -> None:
+def test_enter_curation_switches_without_a_confirm() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    _prompt_editor_mode(controls)
-    view = controls.modal_host.view_state()
-    assert view is not None
-    assert view.kind == ModalKind.CONFIRM
-    assert view.message == "Switch the editor to Preset Curation mode?"
-    assert list(view.options) == ["Switch", "Cancel"]
-    assert view.focus_index == 0
-    _choose_editor_mode_option(controls, "Switch")
+    _switch_editor_mode(controls)
     assert not controls.modal_host.active
     assert controls.session.settings.editor_mode == "preset_curation"
 
@@ -87,7 +65,7 @@ def test_enter_curation_focuses_first_layer_preset_row() -> None:
 
     controls = make_controls(("layer_1", "layer_2"))
     controls.navigator.select("overlay")
-    _choose_editor_mode_option(controls, "Switch")
+    _switch_editor_mode(controls)
 
     preset = RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
     focus = controls.shell_focus
@@ -131,7 +109,7 @@ def test_enter_curation_defaults_full_mix_and_disables_rotation() -> None:
     controls.editor_mode._layer_bindings = mock_bindings
     controls._layer_bindings = mock_bindings
 
-    _choose_editor_mode_option(controls, "Switch")
+    _switch_editor_mode(controls)
 
     assert not controls.modal_host.active
     assert controls.session.settings.editor_mode == "preset_curation"
@@ -189,7 +167,7 @@ def test_curation_ignores_layer_lock() -> None:
 def test_dirty_enter_modal_cancel_stays_visualizer() -> None:
     controls = make_controls(("layer_1",))
     mutate_dirty(controls)
-    _choose_editor_mode_option(controls, "Switch")
+    _switch_editor_mode(controls)
     assert controls.modal_host.active
     view = controls.modal_host.view_state()
     assert view.kind == ModalKind.CONFIRM
@@ -230,25 +208,11 @@ def test_exit_curation_reloads_and_clears_dirty() -> None:
             return_value=MagicMock(song_markers=[]),
         ),
     ):
-        _prompt_editor_mode(controls)
-        view = controls.modal_host.view_state()
-        assert view is not None
-        assert view.message == "Switch the editor to Visual Editor mode?"
-        assert list(view.options) == ["Switch", "Cancel"]
-        _choose_editor_mode_option(controls, "Switch")
+        _switch_editor_mode(controls)
         assert not controls.modal_host.active
 
     assert controls.session.settings.editor_mode == "visualizer"
     assert not controls.config_dirty
-
-
-def test_editor_mode_modal_cancel_keeps_visualizer() -> None:
-    controls = make_controls(("layer_1",))
-    _prompt_editor_mode(controls)
-    assert controls.modal_host.active
-    _choose_editor_mode_option(controls, "Cancel")
-    assert not controls.modal_host.active
-    assert controls.session.settings.editor_mode == "visualizer"
 
 
 def test_editor_mode_absent_from_persisted_payload() -> None:
@@ -259,3 +223,47 @@ def test_editor_mode_absent_from_persisted_payload() -> None:
     settings_blob = payload.get("settings")
     if settings_blob is not None:
         assert "editor_mode" not in settings_blob
+
+
+def test_back_to_editor_is_the_curation_page_title_button() -> None:
+    from cleave.viz.inspector import page_title_command
+    from cleave.viz.navigator import layer_node_id
+
+    controls = make_controls(("layer_1",))
+    view = controls.build_view_state(paused=False)
+    assert page_title_command(view, "layers") is None
+    assert page_title_command(view, layer_node_id("layer_1")) is None
+
+    controls.session.settings.editor_mode = "preset_curation"
+    view = controls.build_view_state(paused=False)
+    assert page_title_command(view, "layers") == "view.back_to_editor"
+    assert page_title_command(view, layer_node_id("layer_1")) == "view.back_to_editor"
+
+
+def test_back_to_editor_leaves_curation() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    session.settings.editor_mode = "preset_curation"
+    reloaded_cfg = make_test_cfg(("layer_1",))
+    playlists = {
+        slot: (
+            session.layers[slot].playlist
+            if slot in session.layers
+            else make_playlist(slot)
+        )
+        for slot in reloaded_cfg.layers
+    }
+    with (
+        patch("cleave.viz.editor_mode_controls.load_config", return_value=reloaded_cfg),
+        patch(
+            "cleave.viz.editor_mode_controls.scan_all_layers",
+            return_value=playlists,
+        ),
+        patch(
+            "cleave.viz.editor_mode_controls.load_manifest",
+            return_value=MagicMock(song_markers=[]),
+        ),
+    ):
+        command_by_id("view.back_to_editor").run(controls)
+    assert not controls.modal_host.active
+    assert controls.session.settings.editor_mode == "visualizer"

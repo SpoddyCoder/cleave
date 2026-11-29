@@ -378,7 +378,7 @@ Markers after a preset's name show its curation status and role. Hover over one 
 
 ## Curating your presets
 
-Preset packs run to thousands of presets of very mixed quality. **Preset curation mode** is built for working through them quickly and marking the keepers. Choose **View > Preset curation mode** to enter it.
+Preset packs run to thousands of presets of very mixed quality. **Preset curation mode** is built for working through them quickly and marking the keepers. Choose **View > Preset curation mode** to enter it. It switches straight away, unless you have unsaved changes, when Cleave asks whether to save them first.
 
 ![Preset curation mode](images/preset-curation.png)
 
@@ -402,7 +402,7 @@ The same actions are in the preset's context menu.
 | lead | Busy, bright main visuals. |
 | accent | Short, bright hits. |
 
-Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. Choose **View > Preset curation mode** again to return to your project.
+Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** at the top of the inspector, or choose **View > Preset curation mode** again.
 
 ### Tagging favourites
 

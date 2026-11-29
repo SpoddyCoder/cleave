@@ -174,7 +174,7 @@ def _fake_controls(
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
-        editor_mode=SimpleNamespace(prompt_change_editor_mode=MagicMock()),
+        editor_mode=SimpleNamespace(toggle_editor_mode=MagicMock()),
         tap_sync=SimpleNamespace(prompt_start=MagicMock()),
         av_sync=SimpleNamespace(prompt_start=MagicMock()),
         shell_focus=SimpleNamespace(
@@ -413,7 +413,7 @@ def test_disabled_run_does_not_call_a_controller() -> None:
     controls.prompt_save_config.assert_not_called()
     controls.request_quit.assert_not_called()
     controls.project_render.prompt.assert_not_called()
-    controls.editor_mode.prompt_change_editor_mode.assert_not_called()
+    controls.editor_mode.toggle_editor_mode.assert_not_called()
     controls.tap_sync.prompt_start.assert_not_called()
     controls.av_sync.prompt_start.assert_not_called()
     controls.layer_lifecycle.add.assert_not_called()
@@ -469,7 +469,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.prompt_save_config.assert_called_once_with()
     controls.request_quit.assert_called_once_with()
     controls.project_render.prompt.assert_called_once_with()
-    controls.editor_mode.prompt_change_editor_mode.assert_called_once_with()
+    controls.editor_mode.toggle_editor_mode.assert_called_once_with()
     controls.prompt_welcome.assert_called_once_with()
     controls.preset_rescan.prompt.assert_called_once_with()
     controls.curation_backup.prompt_back_up.assert_called_once_with()

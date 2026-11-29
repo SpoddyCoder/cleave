@@ -21,19 +21,10 @@ if TYPE_CHECKING:
 _ENTER_CURATION_DIRTY_MESSAGE = (
     "Save changes before entering preset curation mode?"
 )
-_SWITCH_TO_CURATION_PROMPT = "Switch the editor to Preset Curation mode?"
-_SWITCH_TO_VISUAL_PROMPT = "Switch the editor to Visual Editor mode?"
 
 
 def is_preset_curation_mode(editor_mode: str) -> bool:
     return editor_mode == "preset_curation"
-
-
-def editor_mode_switch_prompt(editor_mode: str) -> str:
-    """Confirm message for leaving the current editor mode."""
-    if is_preset_curation_mode(editor_mode):
-        return _SWITCH_TO_VISUAL_PROMPT
-    return _SWITCH_TO_CURATION_PROMPT
 
 
 def render_sections_active(editor_mode: str) -> bool:
@@ -150,15 +141,12 @@ class EditorModeController:
         self._after_enter_curation: Callable[[], None] | None = None
         self._config_save.add_on_commit_save(self._on_config_committed)
 
-    def prompt_change_editor_mode(self) -> None:
-        current = self.session.settings.editor_mode
-        if is_preset_curation_mode(current):
-            on_confirm = self.request_exit_to_visualizer
+    def toggle_editor_mode(self) -> None:
+        """Switch to the other editor mode (entering curation may ask to save)."""
+        if is_preset_curation_mode(self.session.settings.editor_mode):
+            self.request_exit_to_visualizer()
         else:
-            on_confirm = self.request_enter_curation
-        self._modal.prompt_confirm(
-            editor_mode_switch_prompt(current), "Switch", on_confirm
-        )
+            self.request_enter_curation()
 
     def request_enter_curation(self, then: Callable[[], None] | None = None) -> None:
         """Enter preset curation, through the unsaved-changes prompt.

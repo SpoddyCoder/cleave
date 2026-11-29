@@ -327,7 +327,11 @@ def _curation_checked(ctx: CommandContext) -> bool:
 
 
 def _run_curation(controls: TuningControls) -> None:
-    controls.editor_mode.prompt_change_editor_mode()
+    controls.editor_mode.toggle_editor_mode()
+
+
+def _run_back_to_editor(controls: TuningControls) -> None:
+    controls.editor_mode.request_exit_to_visualizer()
 
 
 def _run_measure_latency(controls: TuningControls) -> None:
@@ -762,6 +766,13 @@ _CURATION = Command(
     enabled=_enabled,
     run=_run_curation,
     checked=_curation_checked,
+)
+_BACK_TO_EDITOR = Command(
+    id="view.back_to_editor",
+    label="Back to editor",
+    kind="command",
+    enabled=_curation_checked,
+    run=_when_enabled(_curation_checked, _run_back_to_editor),
 )
 
 _GENERATE = Command(
@@ -1232,6 +1243,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _SET_CUT_TYPE,
     _SNAP_TO_MARKERS,
     _GO_TO_PRESET_LIST,
+    _BACK_TO_EDITOR,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
     _RESCAN_PRESETS,
