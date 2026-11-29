@@ -52,6 +52,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The Hard Cut Min row on a layer's Milkdrop Preset page is now called Hard Cut Min Gap, to say what it sets.
+- The Soft Cut row on a layer's Milkdrop Preset page is now called Soft Cut Length.
+- The help for a layer's Easter Egg setting now says what the number means and what raising or lowering it does.
 - Preset curation mode is now at the top of the View menu, in its own group.
 - On Settings > UI, navigator side now sits below navigator expand.
 - Panel borders stop where the layout would become unusable. The navigator and inspector column is at least 390 pixels wide and the help column at least 240, the navigator and the inspector are each at least 100 pixels tall once you drag the divider between them, and the timeline can be dragged up to half the window. Neither column can be dragged across the other: each stops where the preview would be under 100 pixels wide. The column and pane minimums grow above 100% UI scale. A narrower saved width opens at the minimum.

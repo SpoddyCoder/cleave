@@ -864,11 +864,11 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TRACK_SOFT_CUT_DURATION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="soft cut",
+        panel_label="soft cut length",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_soft_cut_duration,
         apply_horizontal=_apply_track_soft_cut_duration,
-        help_title="Soft Cut",
+        help_title="Soft Cut Length",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
             "Length of projectM's blend between consecutive presets, in seconds. Longer values give slower, smoother morphs.",
@@ -888,7 +888,8 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "large step"),
         ),
         help_description=(
-            "Randomises each preset's duration around the set value, so changes feel less mechanical.",
+            "How far, in seconds, each preset's play time may drift from the duration. At 20 and 2, most presets play 18 to 22 seconds.",
+            "Higher gives looser, less predictable changes; lower keeps them steady.",
         ),
         repeatable=True,
         parent_group="track",
@@ -925,11 +926,11 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TRACK_HARD_CUT_DURATION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="hard cut min",
+        panel_label="hard cut min gap",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_track_hard_cut_duration,
         apply_horizontal=_apply_track_hard_cut_duration,
-        help_title="Hard Cut Min",
+        help_title="Hard Cut Min Gap",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
             "Minimum gap between hard cuts, in seconds, so busy passages do not trigger a cut on every hit.",
