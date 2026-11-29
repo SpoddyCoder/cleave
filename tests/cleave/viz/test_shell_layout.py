@@ -10,6 +10,7 @@ from cleave.viz.shell_layout import (
     ShellLayout,
     clamp_timeline_band_height,
     navigator_row_px,
+    splitter_grips,
     splitter_hit,
     splitter_request_height,
     splitter_request_timeline_height,
@@ -598,3 +599,43 @@ def test_timeline_band_height_clamps_between_fit_and_two_rows_of_columns() -> No
         == 720 - 46 - row * 2
     )
     assert clamp_timeline_band_height(300, 0, display_h=720, top_h=46) == 0
+
+
+def test_splitter_grips_sit_on_each_boundary_the_hit_test_finds() -> None:
+    layout = ShellLayout.compute(
+        1280, 720, 20, 20, 120, help_width=DEFAULT_HELP_WIDTH
+    )
+    grips = dict(splitter_grips(layout, 36.0, 4.0))
+    assert set(grips) == {"insp", "nav", "help", "timeline"}
+    for name, (x0, y0, x1, y1) in grips.items():
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        assert splitter_hit(layout, cx, cy) == name
+        long_side, short_side = sorted((x1 - x0, y1 - y0), reverse=True)
+        assert (long_side, short_side) == (36.0, 4.0)
+
+
+def test_splitter_grips_centre_on_the_border_rule_the_panels_draw() -> None:
+    layout = ShellLayout.compute(
+        1280, 720, 20, 20, 120, help_width=DEFAULT_HELP_WIDTH
+    )
+    grips = dict(splitter_grips(layout, 36.0, 4.0, border=2.0))
+    x0, _y0, x1, _y1 = grips["insp"]
+    # The navigator (left) fills its last two columns: x - 2 .. x.
+    assert (x0 + x1) / 2.0 == layout.navigator[0] + layout.navigator[2] - 1.0
+    x0, _y0, x1, _y1 = grips["help"]
+    # Help (right) fills its first two columns.
+    assert (x0 + x1) / 2.0 == layout.help[0] + 1.0
+    _x0, y0, _x1, y1 = grips["nav"]
+    assert (y0 + y1) / 2.0 == layout.inspector[1] - 1.0
+    _x0, y0, _x1, y1 = grips["timeline"]
+    assert (y0 + y1) / 2.0 == layout.timeline[1] - 1.0
+
+
+def test_splitter_grips_skip_closed_columns_and_fit_short_boundaries() -> None:
+    layout = ShellLayout.compute(1280, 720, 20, 20, 0)
+    assert [name for name, _rect in splitter_grips(layout, 36.0, 4.0)] == [
+        "insp",
+        "nav",
+    ]
+    _name, (_x0, y0, _x1, y1) = splitter_grips(layout, 10_000.0, 4.0)[0]
+    assert y1 - y0 == layout.visualiser[3]

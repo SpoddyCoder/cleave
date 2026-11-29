@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- A small rounded handle at the middle of each panel border you can drag (the navigator and inspector column, the navigator / inspector divider, the help column, and the top of the timeline) shows where to resize. It lights up when the pointer is over it or while you drag.
 - The Preset List page shows how the layer changes presets, under its preset directory row: preset switching reads on a timer or projectM decides with the preset duration (such as on a timer (43s)), or each timeline clip. Enter or a double-click opens the Preset Switching page.
 - Settings > Preset Library > Library opens with an overview of your library: how many presets it holds, how many are favourites, your tags, how many presets have a role, and how many are blacklisted (by you and for load errors). A preset with copies in several packs counts once. Double-click a count, or press Enter on it, to open the preset browser on Layer 1 there: presets at the top of your presets folder, favourites in All favourites, tags in Favourites, blacklisted in Blacklisted, and with a role at the top on the first role folder.
 - A **Back to editor** button under the layer list in the navigator returns from preset curation mode to the editor.

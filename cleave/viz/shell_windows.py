@@ -1,12 +1,13 @@
-"""Fixed shell windows, their borders, and the menu rule."""
+"""Fixed shell windows, their borders, and the chrome above them."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from imgui_bundle import imgui
 
 from cleave.viz.imgui_theme import rgba
+from cleave.viz.shell_layout import GripRect
 from cleave.viz.shell_widgets import PANEL_BORDER_PX, stroke_h_rule
 from cleave.viz.theme import palette
 
@@ -216,10 +217,15 @@ def draw_fixed_window(
         imgui.pop_style_var()
 
 
-def draw_menu_rule(
-    rule_y: float | None, dropdown_span: tuple[float, float] | None
+def draw_shell_chrome(
+    rule_y: float | None,
+    dropdown_span: tuple[float, float] | None,
+    grips: Sequence[tuple[GripRect, bool]] = (),
 ) -> None:
-    """Menu rule, above the shell windows.
+    """Menu rule and splitter grips, above the shell windows.
+
+    Each grip is a capsule; a hot one (under the pointer or being dragged)
+    draws in the focus edge colour, the others in muted.
 
     Full-display, no background, and no inputs. Raised after Begin so the
     order stays shell windows, dropdown, then this window.
@@ -250,9 +256,30 @@ def draw_menu_rule(
                         stroke_h_rule(
                             span[0], span[1], rule_y, palette().surface_edge, PANEL_BORDER_PX
                         )
+                _draw_grips(draw, grips)
             finally:
                 draw.pop_clip_rect()
         finally:
             imgui.end()
     finally:
         imgui.pop_style_var()
+
+
+_GRIP_IDLE_ALPHA = 0.55
+
+
+def _draw_grips(
+    draw: imgui.ImDrawList, grips: Sequence[tuple[GripRect, bool]]
+) -> None:
+    if not grips:
+        return
+    idle = imgui.get_color_u32(rgba(palette().muted, _GRIP_IDLE_ALPHA))
+    hot = imgui.get_color_u32(rgba(palette().panel_focus_edge))
+    for (x0, y0, x1, y1), is_hot in grips:
+        rounding = min(x1 - x0, y1 - y0) / 2.0
+        draw.add_rect_filled(
+            imgui.ImVec2(x0, y0),
+            imgui.ImVec2(x1, y1),
+            hot if is_hot else idle,
+            rounding,
+        )

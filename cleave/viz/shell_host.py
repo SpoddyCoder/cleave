@@ -51,7 +51,13 @@ from cleave.viz.profiler_panel import draw_profiler_panel
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import cycle_stop_for_focus, CycleStop, ShellRegion
-from cleave.viz.shell_layout import ShellLayout
+from cleave.viz.shell_layout import (
+    SPLITTER_GRIP_LENGTH_PX,
+    SPLITTER_GRIP_THICKNESS_PX,
+    GripRect,
+    ShellLayout,
+    splitter_grips,
+)
 from cleave.viz.shell_inspector import InspectorPanel
 from cleave.viz.shell_menu_bar import MenuBarPanel
 from cleave.viz.shell_navigator import NavigatorPanel
@@ -70,13 +76,13 @@ from cleave.viz.shell_widgets import (
 )
 from cleave.viz.shell_windows import (
     draw_fixed_window,
-    draw_menu_rule,
+    draw_shell_chrome,
     draw_panel_border,
     HELP_WINDOW,
     overlap_panel,
     panel_border_overlap_px,
 )
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, ui_chrome_px
 from cleave.viz.timeline_pointer import MIDDLE_BUTTON, RIGHT_BUTTON, TimelinePointer
 from cleave.viz.top_layer import TopLayer
 
@@ -513,15 +519,13 @@ class ShellHost:
         if self.context.controls.context_menu.is_open:
             # A press outside the open menu only closes it.
             return
+        splitter = self._hot_splitter()
         shape = self.strip.pointer_shape()
         row_dragging = self._row_drag.gesture is not None
         if row_dragging:
             shape = PointerShape.MOVE
         elif self.inspector.values.value_drag_crossed and imgui.is_mouse_down(0):
             shape = PointerShape.RESIZE_EW
-        splitter = self.splitters.active
-        if splitter is None and not imgui.is_mouse_down(0):
-            splitter = self.splitters.at(float(mouse.x), float(mouse.y))
         if splitter is not None:
             shape = (
                 PointerShape.RESIZE_NS
@@ -573,8 +577,45 @@ class ShellHost:
         return rule_y
 
     def draw_chrome(self, rule_y: float | None) -> None:
-        """Menu rule, above the shell windows and the open dropdown."""
-        draw_menu_rule(rule_y, self.menu_bar.dropdown_span)
+        """Menu rule and splitter grips, above the shell windows and the open dropdown.
+
+        Grips hide while a menu bar dropdown is open, so they never sit on it.
+        """
+        span = self.menu_bar.dropdown_span
+        draw_shell_chrome(rule_y, span, () if span is not None else self._grips())
+
+    def _grips(self) -> list[tuple[GripRect, bool]]:
+        layout = self.context.layout
+        if layout is None:
+            return []
+        hot = self._hot_splitter()
+        return [
+            (rect, name == hot)
+            for name, rect in splitter_grips(
+                layout,
+                ui_chrome_px(SPLITTER_GRIP_LENGTH_PX),
+                ui_chrome_px(SPLITTER_GRIP_THICKNESS_PX),
+                PANEL_BORDER_PX,
+            )
+        ]
+
+    def _hot_splitter(self) -> str | None:
+        """Splitter being dragged, else the one under the free pointer.
+
+        None while a modal, a top-layer surface, or a context menu has the
+        pointer, since a press there does not reach the splitters.
+        """
+        mouse = imgui.get_mouse_pos()
+        if self.context.modal_has_pointer() or self.top_layer.captures_pointer(
+            float(mouse.x), float(mouse.y)
+        ):
+            return None
+        if self.context.controls.context_menu.is_open:
+            return None
+        splitter = self.splitters.active
+        if splitter is None and not imgui.is_mouse_down(0):
+            splitter = self.splitters.at(float(mouse.x), float(mouse.y))
+        return splitter
 
     def _chrome_contains(self, x: float, y: float) -> bool:
         if self.top_layer.captures_pointer(x, y):

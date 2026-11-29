@@ -34,6 +34,12 @@ INSPECTOR_WIDTH = DEFAULT_INSPECTOR_WIDTH
 _NAV_ROW_FRAME_PAD_Y = 8.0
 # Hit-rects ``splitter`` role. Centered on each boundary.
 SPLITTER_HIT_PX = 6
+# Capsule grip drawn at the middle of each splitter, at factor 1.0.
+SPLITTER_GRIP_LENGTH_PX = 44.0
+SPLITTER_GRIP_THICKNESS_PX = 6.0
+
+# (x0, y0, x1, y1) in display pixels.
+GripRect = tuple[float, float, float, float]
 
 
 def navigator_row_px() -> int:
@@ -251,6 +257,69 @@ def splitter_hit(
             ("help", _inner_edge(layout.help, layout.help_side), x, -half, half)
         )
     return _nearest_zone(zones)
+
+
+def splitter_grips(
+    layout: ShellLayout, length: float, thickness: float, border: float = 0.0
+) -> list[tuple[str, GripRect]]:
+    """Capsule grip rect centered on the drawn rule of each splitter.
+
+    Splitters are those ``splitter_hit`` can find. A grip runs along its
+    boundary and sits at the boundary's middle, shortened to fit a boundary
+    shorter than *length*. A panel fills its *border* inside its own rect,
+    so a column's rule sits half a border into the column. The navigator /
+    inspector and timeline rules sit half a border above the boundary, where
+    the lower panel is pulled up to share the upper one's rule.
+    """
+    half_t = thickness / 2.0
+    half_b = border / 2.0
+    grips: list[tuple[str, GripRect]] = []
+
+    def along_y(name: str, x: float, top: float, height: float) -> None:
+        span = min(length, height) / 2.0
+        mid = top + height / 2.0
+        grips.append((name, (x - half_t, mid - span, x + half_t, mid + span)))
+
+    def along_x(name: str, y: float, left: float, width: float) -> None:
+        span = min(length, width) / 2.0
+        mid = left + width / 2.0
+        grips.append((name, (mid - span, y - half_t, mid + span, y + half_t)))
+
+    _vx, band_y, _vw, band_h = layout.visualiser
+    if band_h > 0:
+        stack_x, _sy, stack_w, _nh = layout.navigator
+        if stack_w > 0:
+            along_y(
+                "insp",
+                _inner_edge(layout.navigator, layout.navigator_side)
+                + _into(layout.navigator_side, half_b),
+                float(band_y),
+                float(band_h),
+            )
+            if layout.inspector[3] > 0:
+                along_x(
+                    "nav",
+                    float(layout.inspector[1]) - half_b,
+                    float(stack_x),
+                    float(stack_w),
+                )
+        if layout.help[2] > 0:
+            along_y(
+                "help",
+                _inner_edge(layout.help, layout.help_side)
+                + _into(layout.help_side, half_b),
+                float(band_y),
+                float(band_h),
+            )
+    tl_x, tl_y, tl_w, tl_h = layout.timeline
+    if tl_h > 0 and tl_w > 0:
+        along_x("timeline", float(tl_y) - half_b, float(tl_x), float(tl_w))
+    return grips
+
+
+def _into(side: ColumnSide, distance: float) -> float:
+    """Offset from a column's inner edge *distance* back into the column."""
+    return -distance if side == "left" else distance
 
 
 def _nearest_zone(
