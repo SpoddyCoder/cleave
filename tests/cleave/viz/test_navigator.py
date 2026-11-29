@@ -115,44 +115,55 @@ def test_top_level_order_and_labels() -> None:
     )
 
     assert TOP_LEVEL_IDS == (
+        "layout",
         "layers",
         "overlay",
         "post_fx",
-        "pattern_mask",
         "timeline",
     )
     assert visible_top_level_ids(session) == TOP_LEVEL_IDS
     assert tuple(node.id for node in top) == TOP_LEVEL_IDS
     assert tuple(node.label for node in top) == (
+        "Layout",
         "Layers",
         "Overlay",
         "Post-FX",
-        "Pattern Mask",
         "Timeline",
     )
+    # The mode follows the label, as Layout: stack; the label stays the name.
+    assert top[0].label_value == "stack"
+    assert all(node.label_value == "" for node in top[1:])
+    # Stack has no Regions page, so Layout has nothing to open.
     assert tuple(node.expandable for node in top) == (
-        True,
+        False,
         True,
         True,
         True,
         True,
     )
+    session.layout.mode = "split"
+    layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")
+    assert layout.expandable is True
+    assert layout.label_value == "split"
 
 
 def test_full_tree_order_and_labels() -> None:
     session = _two_layers()
     session.layers["layer_2"].preset_switching_trigger = "timer"
+    session.layout.mode = "split"
     nodes = build_navigator(session, _all_open(session) | {layer_node_id("layer_2")})
 
     assert tuple(node.label for node in nodes) == (
+        "Layout",
+        "Regions",
         "Layers",
         "1  DRUMS",
         "Milkdrop Preset",
         "Preset List",
-        "Compositing + Effects",
+        "Effects",
         "2  BASS",
         "Milkdrop Preset",
-        "Compositing + Effects",
+        "Effects",
         "Overlay",
         "Opening Card",
         "Closing Card",
@@ -161,9 +172,6 @@ def test_full_tree_order_and_labels() -> None:
         "Highlight Rolloff",
         "Chroma Boost",
         "Visual Limiter",
-        "Pattern Mask",
-        "Pattern",
-        "Edges & Motion",
         "Timeline",
         "Beat / Bar Grid",
         "Clip Fades",
@@ -172,15 +180,27 @@ def test_full_tree_order_and_labels() -> None:
     assert "render" not in {node.id for node in nodes}
 
 
+def test_stack_layout_lists_no_regions_page() -> None:
+    session = _two_layers()
+    session.layout.mode = "stack"
+    nodes = build_navigator(session, _all_open(session))
+    ids = {node.id for node in nodes}
+    assert "layout" in ids
+    assert "layout.regions" not in ids
+    labels = [node.label for node in nodes]
+    assert "Compositing + Effects" in labels
+    assert "Effects" not in labels
+
+
 def test_default_tree_opens_only_layers() -> None:
     nodes = build_navigator(_two_layers())
     assert tuple(node.id for node in nodes) == (
+        "layout",
         "layers",
         layer_node_id("layer_2"),
         layer_node_id("layer_1"),
         "overlay",
         "post_fx",
-        "pattern_mask",
         "timeline",
     )
 
@@ -192,7 +212,7 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
     session.post_fx.highlight_rolloff.enabled = False
     session.post_fx.chroma_boost.enabled = False
     session.post_fx.limiter.enabled = False
-    session.pattern_mask.enabled = False
+    session.layout.mode = "stack"
     session.timeline.enabled = False
     return session
 
@@ -204,9 +224,9 @@ def test_initial_tree_opens_only_layers_when_everything_is_off() -> None:
 
 def test_initial_tree_opens_roots_that_are_on() -> None:
     session = _all_switches_off(_two_layers())
-    session.pattern_mask.enabled = True
+    session.layout.mode = "split"
     session.timeline.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "pattern_mask", "timeline"}
+    assert initial_expanded_ids(session) == {"layers", "layout", "timeline"}
 
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
@@ -237,7 +257,7 @@ def test_node_id_helpers() -> None:
     assert parent_id_of("post_fx") is None
     assert root_id(page) == "layers"
     assert root_id("timeline.grid") == "timeline"
-    assert root_id("pattern_mask") == "pattern_mask"
+    assert root_id("layout") == "layout"
     assert ancestor_ids(page) == {layer_node_id("layer_1"), "layers"}
     assert ancestor_ids("settings") == set()
 
@@ -381,12 +401,12 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     session = _session()
     session.overlays.opening_card.enabled = False
     session.overlays.closing_card.enabled = False
-    session.pattern_mask.enabled = False
+    session.layout.mode = "stack"
     session.timeline.enabled = False
     session.overlay_preview = True
     session.overlays.locked = True
     session.post_fx.locked = True
-    session.pattern_mask.locked = True
+    session.layout.locked = True
     session.timeline.locked = True
     nodes = {node.id: node for node in build_navigator(session)}
 
@@ -395,13 +415,16 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     assert overlay[TOGGLE_PREVIEW] == NavToggle(TOGGLE_PREVIEW, True)
     assert overlay[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
     assert _toggles(nodes["post_fx"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
-    for node_id in ("pattern_mask", "timeline"):
-        toggles = _toggles(nodes[node_id])
-        assert tuple(toggles) == (TOGGLE_ENABLED, TOGGLE_LOCK)
-        assert toggles[TOGGLE_ENABLED] == NavToggle(TOGGLE_ENABLED, False, True)
-        assert toggles[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
-    for node_id in ("overlay", "post_fx", "pattern_mask", "timeline"):
+    # Layout is never off: only its lock, with the mode as its badge.
+    assert _toggles(nodes["layout"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
+    assert nodes["layout"].label_value == "stack"
+    toggles = _toggles(nodes["timeline"])
+    assert tuple(toggles) == (TOGGLE_ENABLED, TOGGLE_LOCK)
+    assert toggles[TOGGLE_ENABLED] == NavToggle(TOGGLE_ENABLED, False, True)
+    assert toggles[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
+    for node_id in ("overlay", "post_fx", "layout", "timeline"):
         assert nodes[node_id].badge is None
+    for node_id in ("overlay", "post_fx", "layout", "timeline"):
         assert nodes[node_id].locked is False
 
 
@@ -428,7 +451,7 @@ def test_other_pages_have_no_toggles() -> None:
         "layers",
         "overlay",
         "post_fx",
-        "pattern_mask",
+        "layout",
         "timeline",
         "post_fx.fade",
         "post_fx.highlight_rolloff",
@@ -513,7 +536,7 @@ def test_tree_up_down_does_not_wrap() -> None:
 
     for _ in range(60):
         nav.handle_keydown(keydown(pygame.K_UP))
-    assert focus.selected_id == "layers"
+    assert focus.selected_id == "layout"
 
     seen = [focus.selected_id]
     for _ in range(60):

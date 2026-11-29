@@ -61,7 +61,7 @@ class EditSnapshot:
     # Each layer's switching trigger: entering or leaving "each timeline clip" moves
     # presets between the list and the clips in the same step.
     triggers: dict[str, str]
-    pattern_mask: tuple[bool, str, int, float]
+    layout: tuple[str, str, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
     opacities: dict[str, int]
@@ -78,7 +78,7 @@ class EditSnapshot:
             and self.bar_phase_offset == other.bar_phase_offset
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
-            and self.pattern_mask == other.pattern_mask
+            and self.layout == other.layout
             and self.opacities == other.opacities
         )
 
@@ -346,13 +346,13 @@ class EditHistory:
     def _matches(self, snapshot: EditSnapshot) -> bool:
         """Compare in place. Menus read this every frame, so nothing is copied."""
         session = self.session
-        mask = session.pattern_mask
+        layout = session.layout
         return (
             session.timeline.lanes == snapshot.lanes
             and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
-            and (mask.enabled, mask.type, mask.feather_pct, mask.transition)
-            == snapshot.pattern_mask
+            and (layout.mode, layout.pattern, layout.feather_pct, layout.transition)
+            == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
             and all(
                 layer.preset_list == snapshot.preset_lists.get(slot)
@@ -363,7 +363,7 @@ class EditHistory:
 
     def _capture(self) -> EditSnapshot:
         session = self.session
-        mask = session.pattern_mask
+        layout = session.layout
         return EditSnapshot(
             lanes={slot: copy_lane(lane) for slot, lane in session.timeline.lanes.items()},
             timeline_enabled=bool(session.timeline.enabled),
@@ -376,7 +376,7 @@ class EditHistory:
                 slot: layer.preset_switching_trigger
                 for slot, layer in session.layers.items()
             },
-            pattern_mask=(mask.enabled, mask.type, mask.feather_pct, mask.transition),
+            layout=(layout.mode, layout.pattern, layout.feather_pct, layout.transition),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
             selected_clip_t=dict(session.timeline.selected_clip_t),
             browse={
@@ -393,9 +393,9 @@ class EditHistory:
         session.timeline.enabled = snapshot.timeline_enabled
         session.timeline.bar_phase_offset = snapshot.bar_phase_offset
         session.timeline.selected_clip_t = dict(snapshot.selected_clip_t)
-        mask = session.pattern_mask
-        mask.enabled, mask.type, mask.feather_pct, mask.transition = (
-            snapshot.pattern_mask
+        layout = session.layout
+        layout.mode, layout.pattern, layout.feather_pct, layout.transition = (
+            snapshot.layout
         )
         for slot, opacity in snapshot.opacities.items():
             if slot in session.layers:

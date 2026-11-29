@@ -107,15 +107,15 @@ Inspired by [MilkDrop3](https://github.com/milkdrop2077/MilkDrop3) hardcut modes
 
 ## Geometric transition wipes
 
-Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a layer changes preset, beyond projectM's soft crossfade. Implement in the OpenGL compositor during A-to-B preset changes. Reuse the pattern-mask shader library ([cleave/gl_masked_compositor.py](../../cleave/gl_masked_compositor.py), [cleave/pattern_mask.py](../../cleave/pattern_mask.py)); same generators, different trigger (preset change on one layer vs territory layout across the stack). See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
+Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a layer changes preset, beyond projectM's soft crossfade. Implement in the OpenGL compositor during A-to-B preset changes. Reuse the split-mask shader library ([cleave/gl_masked_compositor.py](../../cleave/gl_masked_compositor.py), [cleave/split_mask.py](../../cleave/split_mask.py)); same generators, different trigger (preset change on one layer vs territory layout across the stack). See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
 
 ## Preset rotation history
 
 Never-repeat (or short cooldown) in shuffle/random rotation, plus a "previous preset" step for browsing. Small UX win for long live sessions and offline renders.
 
-## Pattern mask follow-ups
+## Split layout follow-ups
 
-Core v1 is shipped: shader composite, five patterns (strips, bars, radial, checker, plasma), feather, seed, conductor `pattern_mask` mode, and slot-set transition wipes. See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
+Core v1 is shipped: shader composite, five patterns (strips, bars, radial, checker, plasma), feather, seed, Generate's `split` mode, and slot-set transition wipes. The Layout picks stack or split, and every split setting sits on its Regions page. See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
 
 ### Dynamic masks
 
@@ -131,14 +131,14 @@ Core v1 is shipped: shader composite, five patterns (strips, bars, radial, check
 
 ### Mixed membership
 
-Let some layers join the pattern mask while others stay as normal overlays on top of (or under) the masked region. Each layer gets a "mask member" flag; members composite as one group, and non-members keep blend mode, opacity, and fades. This also gives Pattern Mask navigator children, so it is no longer the one root without sub-rows. Two ways to surface it, same model underneath:
+Let some layers join the split while others stay stacked on top of (or under) the split region. Each layer gets a "split member" flag; members composite as one group, and non-members keep blend mode, opacity, and fades. Two ways to surface it, same model underneath:
 
-- **Under Pattern Mask:** one child row per layer, in z-order, with a member toggle (and possibly a share weight or fixed order).
+- **Under Layout:** one child row per layer, in z-order, with a member toggle (and possibly a share weight or fixed order).
 - **Under Layers:** the masked group becomes an entry in the layer stack, with its own Compositing rows.
 
 Timeline preset generation:
 
-- Retire `timeline.preset.mode` (`layers` / `pattern_mask`). Generate reads membership: members go to the pattern-mask arranger (short sections, swaps, recasts), non-members to the layers arranger (longer arcs, fades).
+- Retire `timeline.preset.mode` (`stack` / `split`). Generate reads membership: members go to the split arranger (short sections, swaps, recasts), non-members to the stack arranger (longer arcs, fades).
 - The two arrangers share one conductor and one overall visible-layer budget, so builds do not stack a full mask plus every overlay, and quiet passages do not go empty.
 - Cue semantics differ by membership: members are effectively on/off with `MaskTransition` wipes (cue blend is forced to `black-key`), overlays keep level, blend, and hard/soft fades. The cue inspector rows follow membership, so membership joins the structure signature.
 - Changing membership after Generate leaves cues shaped for the other arranger; a toast could suggest regenerating.
@@ -147,10 +147,10 @@ Compositing wrinkles:
 
 - **Group position in z-order** is the main design decision: lowest member, forced contiguous members, or the group as its own stack entry. Non-contiguous members are otherwise ambiguous.
 - Two-pass composite: masked compositor into an intermediate FBO, then `GlCompositor` blends the group with the overlays. One extra full-res target and pass; `LayerCompositeRequest` gains a group concept. Live and offline share it through `LayerFramePipeline.composite`.
-- Everything that counts layers must count members only: density ("segments per active layer"), `active_slots`, weight and texture array sizing, transition peek/commit, and `_pattern_mask_live_slots` render culling.
+- Everything that counts layers must count members only: density ("segments per active layer"), `active_slots`, weight and texture array sizing, transition peek/commit, and `_split_live_slots` render culling.
 - Edge cases: zero members (mask is a no-op; show the row disabled), one member (full frame), solo on an overlay while the group is masked.
-- Greying of per-layer Compositing rows becomes per member (structure signature plus a `test_structure_signature_invalidates_on_*` test).
-- Persistence: new per-layer field through `persisted_session_payload`; `TimelineHistory` pattern-mask snapshot includes membership. Default every layer to member so existing projects render unchanged.
+- Hiding per-layer blend and opacity rows becomes per member (structure signature plus a `test_structure_signature_invalidates_on_*` test).
+- Persistence: new per-layer field through `persisted_session_payload`; `EditHistory` layout snapshot includes membership. Default every layer to member so existing projects render unchanged.
 - Hard composite (feather 0%) still ignores blend, hue, and flash inside the group only; help text must say so.
 
 Open questions: where the group sits in the stack; whether membership is timeline-automatable (start static per project); whether the group gets its own opacity and fades.

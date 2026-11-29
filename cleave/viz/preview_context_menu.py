@@ -1,10 +1,10 @@
 """Right-click menu for the preview (the visualiser rect).
 
-Play or pause, solo a layer, switch Overlay, Post-FX, and Pattern Mask on
-or off, pick the preview quality, grab a still, Play full screen, and Full screen editor. The
-solo and on/off items read the navigator's own icons, so their checks,
-locks, and hints match it; each item calls the same path as its icon or
-key.
+Play or pause, solo a layer, pick stack or split for the Layout, pick the
+preview quality, grab a still, Play full screen, and Full screen editor. The
+solo items read the navigator's own icons and the Layout items its menu, so
+their checks, locks, and hints match it; each item calls the same path as its
+icon or key.
 """
 
 from __future__ import annotations
@@ -23,20 +23,17 @@ from cleave.viz.context_menu import (
     join_groups,
 )
 from cleave.viz.navigator import (
-    TOGGLE_ENABLED,
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
     build_navigator,
 )
-from cleave.viz.navigator_context_menu import navigator_toggle_hint
+from cleave.viz.navigator_context_menu import layout_mode_items
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
-# Root nodes with an on/off item, in menu order.
-_BLOCK_ITEMS: tuple[tuple[str, str], ...] = (("pattern_mask", "Pattern Mask"),)
 
 
 class PreviewTransport(Protocol):
@@ -108,21 +105,12 @@ def _view_items(
     solo = _solo_submenu(controls, nodes)
     if solo is not None:
         items.append(solo)
-    by_id = {node.id: node for node in nodes}
-    for node_id, label in _BLOCK_ITEMS:
-        node = by_id.get(node_id)
-        toggle = None if node is None else _toggle(node, TOGGLE_ENABLED)
-        if node is None or toggle is None:
-            continue
-        hint = navigator_toggle_hint(toggle)
+    if any(node.id == "layout" for node in nodes):
         items.append(
-            ContextMenuItem(
-                id=f"preview.enabled.{node_id}",
-                label=label,
-                run=_toggle_run(controls, node, TOGGLE_ENABLED),
-                enabled=hint is None,
-                checked=toggle.active,
-                hint=hint,
+            ContextSubmenu(
+                id="preview.layout",
+                label="Layout",
+                items=layout_mode_items(controls, "preview.layout"),
             )
         )
     return tuple(items)

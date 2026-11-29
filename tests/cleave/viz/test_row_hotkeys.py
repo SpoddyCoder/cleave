@@ -60,8 +60,8 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
     assert header("post_fx") == RowDescriptor(
         RowKind.POST_FX_HEADER
     )
-    assert header("pattern_mask") == RowDescriptor(
-        RowKind.PATTERN_MASK_HEADER
+    assert header("layout") == RowDescriptor(
+        RowKind.LAYOUT_HEADER
     )
     assert header("timeline") == RowDescriptor(RowKind.TIMELINE_HEADER)
     assert header("overlay.opening_card") == (
@@ -365,18 +365,18 @@ def test_curation_shell_allowlist() -> None:
 def test_section_switch_rows_step_their_flags_and_respect_the_lock() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
-    enabled = RowDescriptor(RowKind.PATTERN_MASK_ENABLED)
-    locked = RowDescriptor(RowKind.PATTERN_MASK_LOCKED)
-    session.pattern_mask.enabled = True
+    enabled = RowDescriptor(RowKind.LAYOUT_MODE)
+    locked = RowDescriptor(RowKind.LAYOUT_LOCKED)
+    session.layout.mode = "split"
 
     assert apply_field_horizontal(controls, enabled, False, False) is True
-    assert session.pattern_mask.enabled is False
+    assert session.layout.mode == "stack"
     assert apply_field_horizontal(controls, locked, True, False) is True
-    assert session.pattern_mask.locked is True
+    assert session.layout.locked is True
     assert apply_field_horizontal(controls, enabled, True, False) is False
-    assert session.pattern_mask.enabled is False
+    assert session.layout.mode == "stack"
     assert apply_field_horizontal(controls, locked, False, False) is True
-    assert session.pattern_mask.locked is False
+    assert session.layout.locked is False
 
 
 def test_overlay_preview_row_ignores_the_section_lock() -> None:

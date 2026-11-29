@@ -1,11 +1,11 @@
-"""Generate's pattern mask options: the pattern, and how often layers change."""
+"""Generate's split options: the pattern, and how often layers change."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Literal
 
-from cleave.config_schema.render.pattern_mask import PATTERN_MASK_TYPES
+from cleave.config_schema.render.layout import SPLIT_PATTERNS
 
 KEEP = "keep"
 
@@ -15,7 +15,7 @@ DEFAULT_TIMELINE_PRESET_MASK_PATTERN: TimelinePresetMaskPattern = KEEP
 
 TIMELINE_PRESET_MASK_PATTERN_OPTIONS: tuple[TimelinePresetMaskPattern, ...] = (
     KEEP,
-    *PATTERN_MASK_TYPES,
+    *SPLIT_PATTERNS,
 )
 
 TimelinePresetMaskChanges = Literal["fewer", "normal", "more"]

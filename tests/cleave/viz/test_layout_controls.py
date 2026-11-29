@@ -1,27 +1,27 @@
-"""Tests for the pattern mask transition, counted in beats, bars, or time."""
+"""Tests for the split transition, counted in beats, bars, or time."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from cleave.pattern_mask_transition import transition_seconds
+from cleave.split_transition import transition_seconds
 from cleave.signals import Signals
 from cleave.song_tempo import SongTempo, song_tempo_from_signals
-from cleave.viz.pattern_mask_controls import PatternMaskControls
-from cleave.viz.row_specs.pattern_mask import transition_display
+from cleave.viz.layout_controls import LayoutControls
+from cleave.viz.row_specs.layout import transition_display
 from cleave.viz.session import TuningSession
 
 _TEMPO = SongTempo(beat_sec=0.5, bar_sec=2.0)
 
 
-def _controls() -> PatternMaskControls:
+def _controls() -> LayoutControls:
     session = TuningSession(layer_z_order=[])
     session.song_tempo = _TEMPO
-    return PatternMaskControls(session)
+    return LayoutControls(session)
 
 
 def test_default_transition_is_one_beat() -> None:
-    pm = TuningSession(layer_z_order=[]).pattern_mask
+    pm = TuningSession(layer_z_order=[]).layout
     assert (pm.transition_unit, pm.transition) == ("beats", 1.0)
 
 
@@ -33,7 +33,7 @@ def test_transition_seconds_follow_the_tempo() -> None:
 
 def test_beats_step_through_quarter_and_half_beats() -> None:
     controls = _controls()
-    pm = controls.session.pattern_mask
+    pm = controls.session.layout
     seen = []
     for _ in range(4):
         controls.step_transition(forward=False, large=False)
@@ -45,7 +45,7 @@ def test_beats_step_through_quarter_and_half_beats() -> None:
 
 def test_seconds_step_by_tenths_and_whole_seconds() -> None:
     controls = _controls()
-    pm = controls.session.pattern_mask
+    pm = controls.session.layout
     controls.set_transition_unit("seconds")
     assert pm.transition == 0.5
     controls.step_transition(forward=True, large=False)
@@ -56,7 +56,7 @@ def test_seconds_step_by_tenths_and_whole_seconds() -> None:
 
 def test_switching_unit_keeps_the_length() -> None:
     controls = _controls()
-    pm = controls.session.pattern_mask
+    pm = controls.session.layout
     pm.transition = 4.0
     controls.set_transition_unit("bars")
     assert (pm.transition_unit, pm.transition) == ("bars", 1.0)

@@ -443,7 +443,6 @@ def test_blend_mode_help_lists_modes() -> None:
     description = _description_section(sections_for(RowKind.TRACK_BLEND))
     assert description is not None
     assert description.title == "Blend Mode"
-    assert _says(description.lines, 'pattern mask overrides')
     assert description.entries == BLEND_MODE_HELP_ENTRIES
     assert [mode for mode, _ in description.entries] == list(BLEND_MODES)
 
@@ -609,14 +608,17 @@ def test_stem_row_help() -> None:
 def test_compositing_header_and_opacity_help() -> None:
     header = _description_section(sections_for(RowKind.TRACK_COMPOSITING_HEADER))
     opacity = _description_section(sections_for(RowKind.TRACK_OPACITY))
-    mask = _description_section(sections_for(RowKind.PATTERN_MASK_HEADER))
+    layout = _description_section(sections_for(RowKind.LAYOUT_HEADER))
+    note = _description_section(sections_for(RowKind.TRACK_SPLIT_NOTE))
     assert header is not None
     assert header.title == "Compositing + Effects"
-    assert _says(header.lines, 'pattern mask overrides')
+    assert _says(header.lines, "while the layout is stack")
     assert opacity is not None
-    assert _says(opacity.lines, 'opacity', 'pattern mask overrides')
-    assert mask is not None
-    assert _says(mask.lines, "overrides each layer's blend mode and opacity")
+    assert _says(opacity.lines, "overall opacity")
+    assert layout is not None
+    assert _says(layout.lines, "stack", "split")
+    assert note is not None
+    assert _says(note.lines, "blend mode and opacity do not apply")
 
 
 def test_cleave_effects_help() -> None:

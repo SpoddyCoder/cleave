@@ -34,7 +34,7 @@ def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     assert focus.region is ShellRegion.INSPECTOR
 
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layers"
+    assert focus.selected_id == "layout"
     controls.navigator.open_page("settings.ui")
     controls.navigator.quick_step(-1)
     assert focus.selected_id == "timeline"
@@ -46,7 +46,7 @@ def test_enter_on_root_page_focuses_its_enabled_row() -> None:
     for node_id, kind in (
         ("overlay", RowKind.OVERLAYS_PREVIEW),
         ("post_fx", RowKind.POST_FX_LOCKED),
-        ("pattern_mask", RowKind.PATTERN_MASK_ENABLED),
+        ("layout", RowKind.LAYOUT_MODE),
         ("timeline", RowKind.TIMELINE_ENABLED),
     ):
         controls.navigator.select(node_id)
@@ -63,7 +63,7 @@ def test_enter_on_pages_focuses_first_navigable_row() -> None:
     for node_id in (
         "overlay.opening_card",
         "post_fx.fade",
-        "pattern_mask",
+        "layout",
         "timeline.grid",
         layer_page_node_id("layer_1", "compositing"),
     ):
@@ -132,11 +132,11 @@ def test_quick_step_stays_on_top_level_ids() -> None:
     focus = controls.shell_focus
     controls.navigator.select("timeline")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "layers"
+    assert focus.selected_id == "layout"
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "overlay"
-    controls.navigator.quick_step(-1)
     assert focus.selected_id == "layers"
+    controls.navigator.quick_step(-1)
+    assert focus.selected_id == "layout"
 
 
 def test_quick_step_from_a_child_moves_from_its_root() -> None:
@@ -144,11 +144,11 @@ def test_quick_step_from_a_child_moves_from_its_root() -> None:
     focus = controls.shell_focus
     controls.navigator.select("post_fx.limiter")
     controls.navigator.quick_step(1)
-    assert focus.selected_id == "pattern_mask"
+    assert focus.selected_id == "timeline"
 
     controls.navigator.select(layer_page_node_id("layer_2", "compositing"))
     controls.navigator.quick_step(-1)
-    assert focus.selected_id == "timeline"
+    assert focus.selected_id == "layout"
 
 
 def test_delete_reconciles_to_nearest_layer_sibling() -> None:

@@ -97,6 +97,9 @@ class NavNode:
     expandable: bool = False
     slot: str | None = None
     locked: bool = False
+    # A setting's value drawn after the label in the value colour, as in
+    # "Layout: stack". The label itself stays the page's name.
+    label_value: str = ""
     toggles: tuple[NavToggle, ...] = ()
     # Leading drag handle that reorders the row; blocked draws it inert.
     draggable: bool = False
@@ -107,10 +110,10 @@ class NavNode:
 
 
 _TOP_LEVEL: tuple[NavNode, ...] = (
+    NavNode("layout", "Layout", 0, None, expandable=True),
     NavNode("layers", "Layers", 0, None, expandable=True),
     NavNode("overlay", "Overlay", 0, None, expandable=True),
     NavNode("post_fx", "Post-FX", 0, None, expandable=True),
-    NavNode("pattern_mask", "Pattern Mask", 0, None, expandable=True),
     NavNode("timeline", "Timeline", 0, None, expandable=True),
 )
 
@@ -125,10 +128,7 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
         ("post_fx.chroma_boost", "Chroma Boost"),
         ("post_fx.limiter", "Visual Limiter"),
     ),
-    "pattern_mask": (
-        ("pattern_mask.pattern", "Pattern"),
-        ("pattern_mask.edges", "Edges & Motion"),
-    ),
+    "layout": (("layout.regions", "Regions"),),
     "timeline": (
         ("timeline.grid", "Beat / Bar Grid"),
         ("timeline.cue_fades", "Clip Fades"),
@@ -138,7 +138,7 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(node.id for node in _TOP_LEVEL)
 
-_HIDDEN_IN_CURATION = frozenset({"overlay", "post_fx", "pattern_mask", "timeline"})
+_HIDDEN_IN_CURATION = frozenset({"overlay", "post_fx", "layout", "timeline"})
 
 
 def layer_node_id(slot: str) -> str:
@@ -250,6 +250,8 @@ def build_navigator(
             continue
         if node.id == "layers":
             nodes.extend(_layer_children(session, expanded))
+        elif node.id == "layout" and not session.layout.split:
+            continue
         else:
             nodes.extend(_static_children(session, node.id))
     return tuple(nodes)
@@ -259,10 +261,12 @@ def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
     """Navigator ids open when a project opens.
 
     Layers is always open. Another root starts open when its own on/off
-    switch is on or any of its child rows' switches is on. Layer rows start
-    closed.
+    switch is on or any of its child rows' switches is on, and Layout when it
+    is split. Layer rows start closed.
     """
     expanded = set(DEFAULT_EXPANDED_IDS)
+    if session.layout.split:
+        expanded.add("layout")
     for node in build_navigator(session, TOP_LEVEL_IDS):
         if node.id == "layers" or node.parent_id == "layers":
             continue
@@ -457,8 +461,16 @@ def _root_node(session: TuningSession, node: NavNode) -> NavNode:
         return replace(
             node, toggles=(NavToggle(TOGGLE_LOCK, session.post_fx.locked),)
         )
-    if node.id == "pattern_mask":
-        return replace(node, toggles=_block_toggles(session.pattern_mask))
+    if node.id == "layout":
+        # Never off, so no on/off icon: the label shows the mode, and only
+        # split has a Regions page to open.
+        layout = session.layout
+        return replace(
+            node,
+            label_value=layout.mode,
+            expandable=layout.split,
+            toggles=(NavToggle(TOGGLE_LOCK, layout.locked),),
+        )
     if node.id == "timeline":
         return replace(node, toggles=_block_toggles(session.timeline))
     if node.id == "layers" and not is_preset_curation_mode(
@@ -653,7 +665,7 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
     return tuple(
         NavNode(
             id=layer_page_node_id(slot, page),
-            label=label,
+            label=_layer_page_label(session, page, label),
             depth=3 if page in _LAYER_SUBPAGE_PARENTS else 2,
             badge=None,
             parent_id=parent_id_of(layer_page_node_id(slot, page)),
@@ -662,6 +674,13 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
         for page, label in _LAYER_PAGES
         if _layer_page_visible(session, slot, page)
     )
+
+
+def _layer_page_label(session: TuningSession, page: str, label: str) -> str:
+    """Under the split layout the compositing rows give way to the region."""
+    if page == LAYER_PAGE_COMPOSITING and session.layout.split:
+        return "Effects"
+    return label
 
 
 def _layer_badge(session: TuningSession, slot: str) -> str | None:

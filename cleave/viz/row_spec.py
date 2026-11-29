@@ -19,7 +19,7 @@ from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     OVERLAY_SECTION_KINDS,
-    PATTERN_MASK_SECTION_KINDS,
+    LAYOUT_SECTION_KINDS,
     POST_FX_SECTION_KINDS,
     TIMELINE_SECTION_KINDS,
 )
@@ -180,7 +180,7 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 
 # Domain modules import RowSpec from this module, so assembly happens after the
 # dataclass is defined.
-from cleave.viz.row_specs.pattern_mask import SPECS as _PATTERN_MASK_SPECS
+from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
 from cleave.viz.row_specs.overlays import (
     SPECS as _OVERLAY_SPECS,
     overlay_card_panel_label,
@@ -197,7 +197,7 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_TRACK_SPECS,
     **_OVERLAY_SPECS,
     **_POST_FX_SPECS,
-    **_PATTERN_MASK_SPECS,
+    **_LAYOUT_SPECS,
     **_TIMELINE_SPECS,
 }
 
@@ -208,7 +208,7 @@ _duplicate_overlap = (
     + len(_TRACK_SPECS)
     + len(_OVERLAY_SPECS)
     + len(_POST_FX_SPECS)
-    + len(_PATTERN_MASK_SPECS)
+    + len(_LAYOUT_SPECS)
     + len(_TIMELINE_SPECS)
 ) - len(ROW_SPECS)
 assert not _missing and _duplicate_overlap == 0, (
@@ -249,7 +249,7 @@ def _in_lockable_group(parent_group: str | None) -> bool:
         parent_group == "track"
         or parent_group.startswith("overlay")
         or parent_group.startswith("post_fx")
-        or parent_group.startswith("pattern_mask")
+        or parent_group.startswith("layout")
     )
 
 
@@ -299,8 +299,8 @@ def row_lock_section(kind: RowKind) -> str | None:
         return "overlay"
     if kind in POST_FX_SECTION_KINDS:
         return "post_fx"
-    if kind in PATTERN_MASK_SECTION_KINDS:
-        return "pattern_mask"
+    if kind in LAYOUT_SECTION_KINDS:
+        return "layout"
     if kind in TIMELINE_SECTION_KINDS:
         return "timeline"
     return None
@@ -331,8 +331,8 @@ def section_locked(state: object, desc: RowDescriptor) -> bool:
         return bool(state.overlays.locked)
     if section == "post_fx":
         return bool(state.post_fx.locked)
-    if section == "pattern_mask":
-        return bool(state.pattern_mask.locked)
+    if section == "layout":
+        return bool(state.layout.locked)
     if section == "timeline":
         return bool(state.timeline.locked)
     return False

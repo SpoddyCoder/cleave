@@ -1,4 +1,4 @@
-"""Procedural timeline generation: layers mode, pattern mask mode, and their options."""
+"""Procedural timeline generation: stack mode, split mode, and their options."""
 
 from __future__ import annotations
 

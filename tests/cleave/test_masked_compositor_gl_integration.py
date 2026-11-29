@@ -1,4 +1,4 @@
-"""OpenGL integration: soft pattern-mask composite must blend weight-gated layers."""
+"""OpenGL integration: soft split-mask composite must blend weight-gated layers."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ from OpenGL.GL import (  # noqa: E402
 )
 
 from cleave.gl_compositor import GlCompositor  # noqa: E402
-from cleave.gl_masked_compositor import GlMaskedCompositor, PatternMaskParams  # noqa: E402
+from cleave.gl_masked_compositor import GlMaskedCompositor, SplitMaskParams  # noqa: E402
 from cleave.layer_composite import LayerCompositeRequest  # noqa: E402
-from cleave.pattern_mask import lerp_hard_layout_1d  # noqa: E402
-from cleave.pattern_mask_transition import (  # noqa: E402
+from cleave.split_mask import lerp_hard_layout_1d  # noqa: E402
+from cleave.split_transition import (  # noqa: E402
     MaskTransition,
     mask_transition_kind,
 )
@@ -76,7 +76,7 @@ def _request(comp: GlCompositor, layers, *, transition=None, **kwargs) -> LayerC
         target_fbo_id=comp.content_fbo_id,
         layers=layers,
         color_format=comp.color_format,
-        mask=PatternMaskParams(
+        mask=SplitMaskParams(
             mask_type=kwargs.get("mask_type", "strips"),
             feather_pct=kwargs.get("feather_pct", 0),
             density=kwargs.get("density", 1.0),
@@ -216,7 +216,7 @@ def test_plasma_hard_gpu_restores_full_viewport(gl_context) -> None:
     assert masked._ctx is not None
     masked._ctx.viewport = (0, 0, W, H)
     gen_w, gen_h = W, H
-    params = PatternMaskParams(
+    params = SplitMaskParams(
         mask_type="plasma",
         feather_pct=0,
         density=2.0,

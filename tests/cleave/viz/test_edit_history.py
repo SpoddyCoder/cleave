@@ -32,8 +32,8 @@ def _session() -> SimpleNamespace:
                 browse_snapshot=lambda: None,
             )
         },
-        pattern_mask=SimpleNamespace(
-            enabled=False, type="stripes", feather_pct=5, transition=2.0
+        layout=SimpleNamespace(
+            mode="stack", pattern="stripes", feather_pct=5, transition=2.0
         ),
     )
 
@@ -87,19 +87,19 @@ def test_undo_restores_everything_generate_touches() -> None:
         session.timeline.lanes["layer_1"] = _lane(2.0)
         session.timeline.enabled = False
         session.layers["layer_1"].preset_list[:] = entries("b.milk")
-        session.pattern_mask.enabled = True
-        session.pattern_mask.type = "strips"
-        session.pattern_mask.feather_pct = 0
-        session.pattern_mask.transition = 1.0
+        session.layout.mode = "split"
+        session.layout.pattern = "strips"
+        session.layout.feather_pct = 0
+        session.layout.transition = 1.0
         session.layers["layer_1"].opacity_pct = 100
     history.undo()
     assert session.timeline.enabled is True
     assert session.layers["layer_1"].opacity_pct == 50
     assert session.layers["layer_1"].preset_list == entries("a.milk")
     assert changed == ["layer_1"]
-    mask = session.pattern_mask
-    assert (mask.enabled, mask.type, mask.feather_pct, mask.transition) == (
-        False,
+    mask = session.layout
+    assert (mask.mode, mask.pattern, mask.feather_pct, mask.transition) == (
+        "stack",
         "stripes",
         5,
         2.0,

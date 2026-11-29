@@ -163,7 +163,7 @@ def _fake_controls(
                 locked=False,
             ),
             post_fx=SimpleNamespace(enabled=False, locked=False),
-            pattern_mask=SimpleNamespace(enabled=False, locked=False),
+            layout=SimpleNamespace(mode="stack", locked=False),
         ),
         config_dirty=config_dirty,
         project_render=SimpleNamespace(busy=render_busy, prompt=MagicMock()),

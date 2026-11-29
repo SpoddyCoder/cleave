@@ -17,9 +17,9 @@ from cleave.gl_masked_compositor import (
 )
 from cleave.layer_blend import opacity_in_alpha
 from cleave.layer_composite import LayerCompositor, LayerCompositeRequest
-from cleave.pattern_mask_transition import (
+from cleave.split_transition import (
     MaskTransition,
-    PatternMaskTransitionTracker,
+    SplitTransitionTracker,
     mask_transition_kind,
 )
 
@@ -50,7 +50,7 @@ def test_mask_transition_kind_splits_layout_and_weight() -> None:
 
 
 def test_transition_tracker_emits_on_slot_set_change() -> None:
-    tracker = PatternMaskTransitionTracker()
+    tracker = SplitTransitionTracker()
     assert tracker.peek((True, False), song_time_sec=1.0, duration=0.5, mask_type="strips") is None
     tracker.commit((True, False))
     wipe = tracker.peek(
@@ -68,7 +68,7 @@ def test_transition_tracker_emits_on_slot_set_change() -> None:
 
 
 def test_transition_tracker_clear_when_duration_zero() -> None:
-    tracker = PatternMaskTransitionTracker()
+    tracker = SplitTransitionTracker()
     tracker.commit((True, True))
     wipe = tracker.peek(
         (True, False), song_time_sec=3.0, duration=0.0, mask_type="plasma"

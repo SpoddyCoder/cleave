@@ -1,6 +1,6 @@
-"""Plan a pattern mask timeline: layers come and go through the mask's wipes.
+"""Plan a split timeline: layers come and go through the split's wipes.
 
-Under the pattern mask each layer gets a region of the frame, and every change
+Under the split layout each layer gets a region of the frame, and every change
 of which layers are on is an animated wipe. The wipes are the point, so:
 
 - Two or more layers are on, except in calm and very calm sections, which
@@ -15,7 +15,7 @@ of which layers are on is an animated wipe. The wipes are the point, so:
   a big change and keeps changing, a breakdown holds the fewest, a bridge
   brings in layers that were not on before, and an outro thins out.
 
-Layer counts and timing are this mode's own; layers mode's opacity shapes do
+Layer counts and timing are this mode's own; stack mode's opacity shapes do
 not apply, since a hard-edged mask shows every layer at full.
 
 Compose/compositor contract
@@ -239,7 +239,7 @@ def motion_for(section: SongSection) -> MaskMotion:
     return MOTIONS.get(section.section_type, PLAIN_MOTION)
 
 
-def compose_pattern_mask_timeline(
+def compose_split_timeline(
     slots: Sequence[str],
     duration_sec: float,
     rng: random.Random,

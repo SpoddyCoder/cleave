@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from cleave.gl_color_format import GlColorFormat
-from cleave.pattern_mask import PatternMaskParams
-from cleave.pattern_mask_transition import MaskTransition
+from cleave.split_mask import SplitMaskParams
+from cleave.split_transition import MaskTransition
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import LayerFbo
@@ -36,7 +36,7 @@ class LayerCompositeRequest:
     target_fbo_id: int
     layers: Sequence[LayerFbo]
     color_format: GlColorFormat
-    mask: PatternMaskParams | None = None
+    mask: SplitMaskParams | None = None
     active_slots: tuple[bool, ...] | None = None
     song_time_sec: float = 0.0
     transition: MaskTransition | None = None

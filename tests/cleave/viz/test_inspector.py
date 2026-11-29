@@ -146,27 +146,25 @@ def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
     assert switches == [rows[0]]
 
 
-def test_pattern_mask_page_opens_with_its_switches() -> None:
-    rows = build_inspector_rows(_view_state(), "pattern_mask")
+def test_layout_page_opens_with_its_switches() -> None:
+    rows = build_inspector_rows(_view_state(), "layout")
     assert tuple(row.descriptor.kind for row in rows) == (
-        RowKind.PATTERN_MASK_ENABLED,
-        RowKind.PATTERN_MASK_LOCKED,
+        RowKind.LAYOUT_MODE,
+        RowKind.LAYOUT_LOCKED,
     )
 
 
-def test_pattern_mask_child_pages_split_the_settings() -> None:
+def test_layout_regions_page_holds_every_split_setting() -> None:
     state = _view_state()
-    state.pattern_mask.type = "plasma"
-    assert _kinds(build_inspector_rows(state, "pattern_mask.pattern")) == [
-        RowKind.PATTERN_MASK_TYPE,
-        RowKind.PATTERN_MASK_DENSITY,
-        RowKind.PATTERN_MASK_INVERT,
-        RowKind.PATTERN_MASK_SEED,
-    ]
-    assert _kinds(build_inspector_rows(state, "pattern_mask.edges")) == [
-        RowKind.PATTERN_MASK_FEATHER,
-        RowKind.PATTERN_MASK_TRANSITION_UNIT,
-        RowKind.PATTERN_MASK_TRANSITION,
+    state.layout.pattern = "plasma"
+    assert _kinds(build_inspector_rows(state, "layout.regions")) == [
+        RowKind.LAYOUT_PATTERN,
+        RowKind.LAYOUT_DENSITY,
+        RowKind.LAYOUT_INVERT,
+        RowKind.LAYOUT_SEED,
+        RowKind.LAYOUT_FEATHER,
+        RowKind.LAYOUT_TRANSITION_UNIT,
+        RowKind.LAYOUT_TRANSITION,
     ]
 
 
@@ -297,7 +295,7 @@ def test_page_header_is_never_a_row() -> None:
     for node_id, header in (
         ("settings.ui", RowKind.SETTINGS_UI_HEADER),
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
-        ("pattern_mask", RowKind.PATTERN_MASK_HEADER),
+        ("layout", RowKind.LAYOUT_HEADER),
         ("overlay.opening_card", RowKind.OVERLAY_CARD_HEADER),
         (layer_node_id("layer_1"), RowKind.TRACK_HEADER),
     ):
@@ -370,13 +368,13 @@ def test_card_page_has_headings_and_card_identity() -> None:
 
 def test_conditional_rows_follow_predicates() -> None:
     state = _view_state()
-    assert state.pattern_mask.type != "plasma"
-    assert RowKind.PATTERN_MASK_SEED not in _kinds(
-        build_inspector_rows(state, "pattern_mask.pattern")
+    assert state.layout.pattern != "plasma"
+    assert RowKind.LAYOUT_SEED not in _kinds(
+        build_inspector_rows(state, "layout.regions")
     )
-    state.pattern_mask.type = "plasma"
-    assert RowKind.PATTERN_MASK_SEED in _kinds(
-        build_inspector_rows(state, "pattern_mask.pattern")
+    state.layout.pattern = "plasma"
+    assert RowKind.LAYOUT_SEED in _kinds(
+        build_inspector_rows(state, "layout.regions")
     )
 
     card = _kinds(build_inspector_rows(state, "overlay.opening_card"))
@@ -468,7 +466,7 @@ def test_locked_blocks_still_build() -> None:
     state = _view_state()
     state.overlays.locked = True
     state.post_fx.locked = True
-    state.pattern_mask.locked = True
+    state.layout.locked = True
 
     position = next(
         row.descriptor
@@ -486,8 +484,8 @@ def test_locked_blocks_still_build() -> None:
 
     density = next(
         row.descriptor
-        for row in build_inspector_rows(state, "pattern_mask.pattern")
-        if not row.divider and row.descriptor.kind is RowKind.PATTERN_MASK_DENSITY
+        for row in build_inspector_rows(state, "layout.regions")
+        if not row.divider and row.descriptor.kind is RowKind.LAYOUT_DENSITY
     )
     assert inspector_field_colors(state, density) == (palette().locked, palette().locked)
 
@@ -716,6 +714,19 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
         state, RowDescriptor(RowKind.TIMELINE_CLIP_START, slot="layer_1")
     )
     assert value == palette().value
+
+
+def test_timeline_clip_opacity_and_blend_show_only_in_stack() -> None:
+    state = _clip_view()
+    state.layout.mode = "split"
+    kinds = _clip_page(state, "layer_1")[1]
+    assert RowKind.TIMELINE_CLIP_OPACITY not in kinds
+    assert RowKind.TIMELINE_CLIP_BLEND not in kinds
+    assert kinds == [
+        kind
+        for kind in _CLIP_KINDS
+        if kind not in (RowKind.TIMELINE_CLIP_OPACITY, RowKind.TIMELINE_CLIP_BLEND)
+    ]
 
 
 def test_timeline_clip_cut_out_is_unavailable_on_a_butted_clip() -> None:

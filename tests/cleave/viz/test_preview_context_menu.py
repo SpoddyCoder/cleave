@@ -37,7 +37,7 @@ def test_menu_lists_the_agreed_items_in_order(tmp_path: Path) -> None:
     assert list(_entries(controls)) == [
         "preview.transport",
         "preview.solo",
-        "preview.enabled.pattern_mask",
+        "preview.layout",
         "preview.quality",
         "preview.grab_still",
         "view.play_fullscreen",
@@ -77,18 +77,18 @@ def test_solo_submenu_checks_none_then_the_soloed_layer() -> None:
     assert controls.session.solo_slot is None
 
 
-def test_block_item_toggles_enabled_and_greys_out_when_locked() -> None:
+def test_layout_submenu_picks_the_mode_and_greys_out_when_locked() -> None:
     controls = make_controls(("layer_1",))
-    item = _entries(controls)["preview.enabled.pattern_mask"]
-    was = controls.session.pattern_mask.enabled
-    assert item.checked is was
-    item.run()
-    assert controls.session.pattern_mask.enabled is not was
+    layout = _entries(controls)["preview.layout"]
+    assert [item.label for item in layout.items] == ["stack", "split"]
+    assert [item.checked for item in layout.items] == [True, False]
+    layout.items[1].run()
+    assert controls.session.layout.mode == "split"
 
-    controls.session.pattern_mask.locked = True
-    item = _entries(controls)["preview.enabled.pattern_mask"]
-    assert item.enabled is False
-    assert item.hint == "Locked: unlock to change"
+    controls.session.layout.locked = True
+    layout = _entries(controls)["preview.layout"]
+    assert all(item.enabled is False for item in layout.items)
+    assert layout.items[0].hint == "Locked: unlock to change"
 
 
 def test_quality_submenu_checks_the_setting_and_sets_it() -> None:

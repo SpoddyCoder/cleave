@@ -1634,7 +1634,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     assert [
         (row.label, row.options[row.value]) for row in modal_view.form_rows
     ] == [
-        ("mode", "layers"),
+        ("mode", "stack"),
         ("density", "normal"),
         ("conductor", "on"),
         ("snap to grid", "none"),
@@ -1759,11 +1759,11 @@ def test_generate_keeps_and_loops_an_each_clip_layers_list(tmp_path: Path) -> No
     assert layer.preset_list == held
 
 
-def test_generate_hides_character_in_pattern_mask_mode() -> None:
+def test_generate_hides_character_in_split_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    _set_form_field(controls, "mode", "pattern mask")
+    _set_form_field(controls, "mode", "split")
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     labels = [row.label for row in modal_view.form_rows]
@@ -1771,7 +1771,7 @@ def test_generate_hides_character_in_pattern_mask_mode() -> None:
     assert modal_view.form_rows[0].heading == "Arrangement"
 
 
-def test_generate_shows_pattern_mask_options_only_in_pattern_mask_mode() -> None:
+def test_generate_shows_split_options_only_in_split_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -1784,9 +1784,9 @@ def test_generate_shows_pattern_mask_options_only_in_pattern_mask_mode() -> None
     mask_fields = {"pattern", "layer changes"}
     assert not mask_fields & set(labels())
     assert "opacity" in labels()
-    _set_form_field(controls, "mode", "pattern mask")
+    _set_form_field(controls, "mode", "split")
     assert mask_fields <= set(labels())
-    # The pattern mask overrides layer opacity.
+    # Opacity applies only to stacked layers.
     assert "opacity" not in labels()
     _set_form_field(controls, "pattern", "plasma")
     _set_form_field(controls, "layer changes", "fewer")
@@ -1959,7 +1959,7 @@ def test_failed_generate_keeps_the_session_and_the_timeline(
 
     if stage == "build":
         monkeypatch.setattr(
-            "cleave.viz.timeline_preset_controls.compose_layers_timeline", fail
+            "cleave.viz.timeline_preset_controls.compose_stack_timeline", fail
         )
     else:
         monkeypatch.setattr(controls._timeline_presets, "_on_repopulate", fail)
@@ -2157,7 +2157,7 @@ def test_timeline_presets_conductor_passes_signals_to_builder() -> None:
         return {slot: TimelineLane(baseline=1.0, cues=[]) for slot in slots}
 
     with patch(
-        "cleave.viz.timeline_preset_controls.compose_layers_timeline",
+        "cleave.viz.timeline_preset_controls.compose_stack_timeline",
         side_effect=_fake_builder,
     ):
         _focus_timeline_presets(controls)
@@ -2190,7 +2190,7 @@ def test_timeline_presets_conductor_skips_without_signals() -> None:
         return {slot: TimelineLane(baseline=1.0, cues=[]) for slot in slots}
 
     with patch(
-        "cleave.viz.timeline_preset_controls.compose_layers_timeline",
+        "cleave.viz.timeline_preset_controls.compose_stack_timeline",
         side_effect=_fake_builder,
     ):
         _focus_timeline_presets(controls)
@@ -3948,10 +3948,10 @@ def test_e_toggles_each_enable_header() -> None:
     _press_focused(controls, keydown(pygame.K_e))
     assert controls.session.post_fx.fade.enabled is False
 
-    controls.focus_descriptor = RowDescriptor(RowKind.PATTERN_MASK_HEADER)
-    before_mask = controls.session.pattern_mask.enabled
+    # Layout has no on/off: E on its header leaves the mode alone.
+    controls.focus_descriptor = RowDescriptor(RowKind.LAYOUT_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.pattern_mask.enabled is not before_mask
+    assert controls.session.layout.mode == "stack"
 
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
     assert controls.session.timeline.enabled is False
@@ -3971,15 +3971,11 @@ def test_v_toggles_overlay_preview() -> None:
 def test_locked_headers_block_e() -> None:
     controls = make_controls(("layer_1",))
     controls.session.post_fx.locked = True
-    controls.session.pattern_mask.locked = True
+    controls.session.layout.locked = True
     controls.session.timeline.locked = True
     controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_FADE_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
     assert controls.session.post_fx.fade.enabled is True
-    controls.focus_descriptor = RowDescriptor(RowKind.PATTERN_MASK_HEADER)
-    before_mask = controls.session.pattern_mask.enabled
-    _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.pattern_mask.enabled is before_mask
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
     assert controls.session.timeline.enabled is False
@@ -4075,23 +4071,42 @@ def test_effect_pulse_row_label() -> None:
     assert _row_text(view, pulse_row) == "pulse (onset): 35%"
 
 
-def test_compositing_rows_dim_only_in_pattern_mask_mode() -> None:
+def test_compositing_page_follows_the_layout_mode() -> None:
     controls = make_controls(("layer_1",))
+    page = layer_page_node_id("layer_1", LAYER_PAGE_COMPOSITING)
+    heading = RowDescriptor(RowKind.TRACK_COMPOSITING_HEADER, slot="layer_1")
+
+    def kinds() -> list[RowKind]:
+        view = controls.build_view_state(paused=False)
+        return [
+            row.descriptor.kind
+            for row in build_inspector_rows(view, page)
+            if row.descriptor is not None
+        ]
+
     view = controls.build_view_state(paused=False)
-    kinds = (
-        RowKind.TRACK_COMPOSITING_HEADER,
-        RowKind.TRACK_BLEND,
-        RowKind.TRACK_OPACITY,
-    )
-    for kind in kinds:
+    assert row_label(view, heading) == "compositing + effects"
+    assert RowKind.TRACK_BLEND in kinds()
+    assert RowKind.TRACK_OPACITY in kinds()
+    assert RowKind.TRACK_SPLIT_NOTE not in kinds()
+    for kind in (RowKind.TRACK_BLEND, RowKind.TRACK_OPACITY):
         assert _row_value_color(view, _row(view, "layer_1", kind)) != palette().disabled
 
-    controls.session.pattern_mask.enabled = True
+    controls.session.layout.mode = "split"
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BLEND, slot="layer_1")
-    view = controls.build_view_state(paused=False)
-    for kind in kinds:
-        assert _row_value_color(view, _row(view, "layer_1", kind)) == palette().disabled
+    assert row_label(view, heading) == "effects"
+    assert RowKind.TRACK_BLEND not in kinds()
+    assert RowKind.TRACK_OPACITY not in kinds()
+    assert RowKind.TRACK_SPLIT_NOTE in kinds()
+
+
+def test_split_note_opens_the_layout_page() -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layout.mode = "split"
+    note = RowDescriptor(RowKind.TRACK_SPLIT_NOTE, slot="layer_1")
+    row_spec(RowKind.TRACK_SPLIT_NOTE).apply_action(controls, note)
+    assert controls.shell_focus.selected_id == "layout"
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(RowKind.LAYOUT_MODE)
 
 
 def test_format_mmss() -> None:

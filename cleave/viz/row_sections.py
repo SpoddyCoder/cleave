@@ -522,50 +522,44 @@ POST_FX_SECTION = SectionDef(
     ),
 )
 
-PATTERN_MASK_PLASMA_SEED = ConditionalRowsDef(
-    name="pattern_mask_plasma_seed",
-    predicate=lambda state, _desc: state.pattern_mask.type == "plasma",
+LAYOUT_PLASMA_SEED = ConditionalRowsDef(
+    name="layout_plasma_seed",
+    predicate=lambda state, _desc: state.layout.pattern == "plasma",
     children=(
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_SEED),
+        SectionNode(leaf_kind=RowKind.LAYOUT_SEED),
     ),
 )
 
-PATTERN_MASK_PATTERN_SECTION = SectionDef(
-    header_kind=RowKind.PATTERN_MASK_PATTERN_HEADER,
+# The Regions page, listed in the navigator only while the layout is split.
+LAYOUT_REGIONS_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_REGIONS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_TYPE),
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_DENSITY),
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_INVERT),
-        SectionNode(conditional=PATTERN_MASK_PLASMA_SEED),
+        SectionNode(leaf_kind=RowKind.LAYOUT_PATTERN),
+        SectionNode(leaf_kind=RowKind.LAYOUT_DENSITY),
+        SectionNode(leaf_kind=RowKind.LAYOUT_INVERT),
+        SectionNode(conditional=LAYOUT_PLASMA_SEED),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.LAYOUT_FEATHER),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
     ),
 )
 
-PATTERN_MASK_EDGES_SECTION = SectionDef(
-    header_kind=RowKind.PATTERN_MASK_EDGES_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_FEATHER),
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_TRANSITION_UNIT),
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_TRANSITION),
-    ),
-)
-
-PATTERN_MASK_PAGE_SECTION = SectionDef(
+LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_ENABLED),
-        SectionNode(leaf_kind=RowKind.PATTERN_MASK_LOCKED),
+        SectionNode(leaf_kind=RowKind.LAYOUT_MODE),
+        SectionNode(leaf_kind=RowKind.LAYOUT_LOCKED),
     ),
 )
 
-PATTERN_MASK_SECTION = SectionDef(
-    header_kind=RowKind.PATTERN_MASK_HEADER,
+LAYOUT_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_HEADER,
     context="global",
     children=(
-        SectionNode(subsection=PATTERN_MASK_PATTERN_SECTION),
-        SectionNode(subsection=PATTERN_MASK_EDGES_SECTION),
+        SectionNode(subsection=LAYOUT_REGIONS_SECTION),
     ),
 )
 
@@ -695,12 +689,37 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     title_command_when=_preset_switching_active,
 )
 
+def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    return not state.layout.split
+
+
+def _layout_split(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    return state.layout.split
+
+
+# Blend mode and opacity apply only while layers stack; under split a note
+# stands in for them and opens the Layout page.
+TRACK_LAYOUT_STACK = ConditionalRowsDef(
+    name="track_layout_stack",
+    predicate=_layout_stack,
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_BLEND),
+        SectionNode(leaf_kind=RowKind.TRACK_OPACITY),
+    ),
+)
+
+TRACK_LAYOUT_SPLIT = ConditionalRowsDef(
+    name="track_layout_split",
+    predicate=_layout_split,
+    children=(SectionNode(leaf_kind=RowKind.TRACK_SPLIT_NOTE),),
+)
+
 TRACK_COMPOSITING_SECTION = SectionDef(
     header_kind=RowKind.TRACK_COMPOSITING_HEADER,
     context="per_slot",
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_BLEND),
-        SectionNode(leaf_kind=RowKind.TRACK_OPACITY),
+        SectionNode(conditional=TRACK_LAYOUT_STACK),
+        SectionNode(conditional=TRACK_LAYOUT_SPLIT),
         SectionNode(divider=True),
     ),
     append_dynamic_children=_append_track_effect_rows,
@@ -737,6 +756,16 @@ TIMELINE_CLIP_PRESET_ROWS = ConditionalRowsDef(
     ),
 )
 
+# Clip opacity and blend mode apply only while layers stack.
+TIMELINE_CLIP_STACK_ROWS = ConditionalRowsDef(
+    name="timeline_clip_stack",
+    predicate=_layout_stack,
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_OPACITY),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_BLEND),
+    ),
+)
+
 TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     name="timeline_clip_selected",
     predicate=_timeline_clip_selected,
@@ -744,8 +773,7 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
         SectionNode(conditional=TIMELINE_CLIP_PRESET_ROWS),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_OPACITY),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_BLEND),
+        SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
@@ -890,10 +918,9 @@ POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION
 )
 POST_FX_FADE_KINDS = kinds_in_section(POST_FX_FADE_SECTION)
-PATTERN_MASK_SECTION_KINDS = kinds_in_section(
-    PATTERN_MASK_SECTION
-) | kinds_in_section(PATTERN_MASK_PAGE_SECTION)
-TRACK_COMPOSITING_SECTION_KINDS = kinds_in_section(TRACK_COMPOSITING_SECTION)
+LAYOUT_SECTION_KINDS = kinds_in_section(
+    LAYOUT_SECTION
+) | kinds_in_section(LAYOUT_PAGE_SECTION)
 TIMELINE_SECTION_KINDS = frozenset(
     {
         RowKind.TIMELINE_HEADER,
@@ -945,8 +972,8 @@ SECTION_SWITCH_KINDS = frozenset(
         RowKind.OVERLAYS_LOCKED,
         RowKind.OVERLAY_CARD_ENABLED,
         RowKind.POST_FX_LOCKED,
-        RowKind.PATTERN_MASK_ENABLED,
-        RowKind.PATTERN_MASK_LOCKED,
+        RowKind.LAYOUT_MODE,
+        RowKind.LAYOUT_LOCKED,
         RowKind.TIMELINE_ENABLED,
         RowKind.TIMELINE_LOCKED,
     }

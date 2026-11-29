@@ -1,7 +1,7 @@
 """Right-click menu for a navigator row.
 
 A root or layer row: expand or collapse it, and flip its on/off, solo, and
-lock icons. A layer row with more than one problem or notice leads with View
+lock icons; the Layout row also picks stack or split. A layer row with more than one problem or notice leads with View
 all problems, then adds a page jump, move up and down, and add and delete
 layer. A sub-row (a card, an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from cleave.config_schema.render import LAYOUT_MODES
 from cleave.viz.commands import command_by_id, command_menu_item
 from cleave.viz.context_menu import (
     CONTEXT_SEPARATOR,
@@ -96,6 +97,8 @@ def navigator_node_menu_entries(
         _tree_items(controls, node, toggle_expanded),
         _toggle_items(controls, node),
     ]
+    if node.id == "layout":
+        groups.append(layout_mode_items(controls, "navigator.layout"))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
@@ -264,9 +267,31 @@ def _toggle_items(
     return tuple(items)
 
 
+def layout_mode_items(
+    controls: TuningControls, id_prefix: str
+) -> tuple[ContextMenuItem, ...]:
+    """stack and split, the current one checked, as the Layout page's mode row."""
+    layout = controls.session.layout
+    hint = _LOCKED_HINT if layout.locked else None
+    return tuple(
+        ContextMenuItem(
+            id=f"{id_prefix}.{mode}",
+            label=mode,
+            run=lambda mode=mode: controls.layout.set_mode(mode),
+            enabled=hint is None,
+            checked=layout.mode == mode,
+            hint=hint,
+        )
+        for mode in LAYOUT_MODES
+    )
+
+
+_LOCKED_HINT = "Locked: unlock to change"
+
+
 def navigator_toggle_hint(toggle: NavToggle) -> str | None:
     if toggle.blocked:
-        return "Locked: unlock to change"
+        return _LOCKED_HINT
     if toggle.inert:
         return "Timeline controls layer visibility"
     return None

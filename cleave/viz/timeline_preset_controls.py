@@ -16,15 +16,15 @@ from cleave.timeline import (
     snap_lanes_to_song_markers,
 )
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
-from cleave.timeline_presets.lanes import compose_layers_timeline
+from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.layer_setup import (
     FULL_OPACITY_PCT,
     change_presets_display,
     opacity_display,
 )
-from cleave.timeline_presets.pattern_mask_arrange import compose_pattern_mask_timeline
+from cleave.timeline_presets.split_arrange import compose_split_timeline
 from cleave.timeline_presets.conductor import timeline_preset_conductor_display
-from cleave.pattern_mask_transition import transition_seconds
+from cleave.split_transition import transition_seconds
 from cleave.timeline_presets.mask_options import (
     KEEP,
     TIMELINE_PRESET_MASK_CHANGES_OPTIONS,
@@ -82,14 +82,14 @@ _RESET_LAYER_OPTIONS = ("off", "on")
 # Generate dialog sections: what the arrangement is, then how its cues are
 # tidied, then which layer settings it overrides.
 _ARRANGEMENT_SECTION = "Arrangement"
-_PATTERN_MASK_SECTION = "Pattern mask"
+_SPLIT_SECTION = "Split"
 _CUES_SECTION = "Clip timing and cuts"
 _LAYER_SETTINGS_SECTION = "Layer settings"
 
 _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, clip timing and cuts then tidy every generated clip, and each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
-    "In pattern mask mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
+    "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "Layer settings change the same settings on each layer's own pages, so the plan shows as planned. keep leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
 )
 _DENSITY_HELP = (
@@ -123,7 +123,7 @@ _PRESET_LIST_OPTION_HELP = {
     "cue roles": "a new list with a preset picked for each clip's role.",
 }
 _CONDUCTOR_HELP = (
-    "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In layers mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
+    "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
 )
 _CONDUCTOR_OPTION_HELP = {
     False: "layers take turns leading, and keep their own blend modes.",
@@ -131,17 +131,20 @@ _CONDUCTOR_OPTION_HELP = {
 }
 _MODE_HELP = ("How the arrangement brings layers in and out.",)
 _MODE_OPTION_HELP = {
-    "layers": "clips bring whole layers in and out, at the opacity each section calls for.",
-    "pattern_mask": (
-        "layers wipe in and out through the pattern mask, at every song marker "
-        "and as often as each section's intensity asks; turns the mask on."
+    "stack": (
+        "clips bring whole layers in and out, at the opacity each section calls "
+        "for; sets the Layout to stack."
+    ),
+    "split": (
+        "layers wipe in and out of their regions, at every song marker and as "
+        "often as each section's intensity asks; sets the Layout to split."
     ),
 }
 _MASK_PATTERN_HELP = (
-    "The Pattern Mask page's pattern, which shapes the regions and how they wipe.",
+    "The Regions page's pattern, which shapes the regions and how they wipe.",
 )
 _MASK_PATTERN_OPTION_HELP = {
-    "keep": "the pattern the Pattern Mask page has now.",
+    "keep": "the pattern the Regions page has now.",
     "strips": "vertical strips that slide to make room.",
     "bars": "horizontal bars that slide to make room.",
     "radial": "slices of a circle that turn to make room.",
@@ -149,7 +152,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how busy every section is. Markers always change, and each change waits for the last wipe to finish, so a long Pattern Mask transition spaces them out.",
+    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how busy every section is. Markers always change, and each change waits for the last wipe to finish, so a long Regions transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
     "fewer": "long holds: every eight bars or more when very calm, every bar or two when very intense.",
@@ -207,9 +210,9 @@ def _choice_field(
     )
 
 
-def _pattern_mask_mode(values: FormValues) -> bool:
-    """Whether the draft dialog is set to pattern mask mode."""
-    return TIMELINE_PRESET_MODE_OPTIONS[values["mode"]] == "pattern_mask"
+def _split_mode(values: FormValues) -> bool:
+    """Whether the draft dialog is set to split mode."""
+    return TIMELINE_PRESET_MODE_OPTIONS[values["mode"]] == "split"
 
 
 def _clips_label(count: int) -> str:
@@ -308,8 +311,8 @@ class TimelinePresetController:
                         timeline_preset_mask_pattern_display,
                         help=_MASK_PATTERN_HELP,
                         option_help=_MASK_PATTERN_OPTION_HELP,
-                        section=_PATTERN_MASK_SECTION,
-                        visible=_pattern_mask_mode,
+                        section=_SPLIT_SECTION,
+                        visible=_split_mode,
                     ),
                     _choice_field(
                         "mask_changes",
@@ -319,8 +322,8 @@ class TimelinePresetController:
                         timeline_preset_mask_changes_display,
                         help=_MASK_CHANGES_HELP,
                         option_help=_MASK_CHANGES_OPTION_HELP,
-                        section=_PATTERN_MASK_SECTION,
-                        visible=_pattern_mask_mode,
+                        section=_SPLIT_SECTION,
+                        visible=_split_mode,
                     ),
                     _choice_field(
                         "cue_snap",
@@ -360,7 +363,7 @@ class TimelinePresetController:
                         help=_OPACITY_HELP,
                         option_help=_OPACITY_OPTION_HELP,
                         section=_LAYER_SETTINGS_SECTION,
-                        visible=lambda values: not _pattern_mask_mode(values),
+                        visible=lambda values: not _split_mode(values),
                     ),
                     _choice_field(
                         "change_presets",
@@ -429,8 +432,8 @@ class TimelinePresetController:
             layer = self.session.layers[slot]
             if layer.locked:
                 continue
-            # The pattern mask overrides opacity, so only layers mode sets it.
-            if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "layers":
+            # Opacity applies only to stacked layers, so only stack mode sets it.
+            if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "stack":
                 layer.opacity_pct = FULL_OPACITY_PCT
         if not tl.timeline_preset_each_clip:
             return
@@ -576,24 +579,25 @@ class TimelinePresetController:
                 builder_kwargs["slot_stems"] = {
                     slot: self.session.layers[slot].stem for slot in slots
                 }
-        if tl.timeline_preset_mode == "pattern_mask":
-            self._enable_pattern_mask()
-            built = compose_pattern_mask_timeline(
+        if tl.timeline_preset_mode == "split":
+            self._use_split_layout()
+            built = compose_split_timeline(
                 slots,
                 duration_sec,
                 rng,
                 beat_times=self._beat_times,
                 transition_duration=transition_seconds(
-                    self.session.pattern_mask.transition,
-                    self.session.pattern_mask.transition_unit,
+                    self.session.layout.transition,
+                    self.session.layout.transition_unit,
                     self.session.song_tempo,
                 ),
                 changes=tl.timeline_preset_mask_changes,
                 **builder_kwargs,
             )
-            message = "Generated pattern mask timeline"
+            message = "Generated split timeline"
         else:
-            built = compose_layers_timeline(slots, duration_sec, rng, **builder_kwargs)
+            self.session.layout.mode = "stack"
+            built = compose_stack_timeline(slots, duration_sec, rng, **builder_kwargs)
             message = "Generated timeline"
         built = {
             slot: copy_lane(built.get(slot, empty_lane())) for slot in slots
@@ -610,13 +614,13 @@ class TimelinePresetController:
             return "No signals; conductor skipped"
         return message
 
-    def _enable_pattern_mask(self) -> None:
-        """Turn the mask on with the dialog's pattern."""
+    def _use_split_layout(self) -> None:
+        """Split the Layout, with the dialog's pattern."""
         tl = self.session.timeline
-        pm = self.session.pattern_mask
-        pm.enabled = True
+        layout = self.session.layout
+        layout.mode = "split"
         if tl.timeline_preset_mask_pattern != KEEP:
-            pm.type = tl.timeline_preset_mask_pattern
+            layout.pattern = tl.timeline_preset_mask_pattern
 
     def _cue_snap_grid(self, bar_grid: Sequence[float]) -> Sequence[float]:
         """The grid clip edges snap to; empty when snap to grid is off."""

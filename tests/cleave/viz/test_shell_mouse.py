@@ -206,7 +206,7 @@ def _seed_chroma_mode_off(controls) -> None:
 
 
 def _seed_invert_off(controls) -> None:
-    controls.session.pattern_mask.invert = False
+    controls.session.layout.invert = False
 
 
 def _seed_trigger_off(controls) -> None:
@@ -263,10 +263,10 @@ def _preset_switching_trigger(controls) -> str:
             id="chroma_boost_mode",
         ),
         pytest.param(
-            RowDescriptor(RowKind.PATTERN_MASK_INVERT),
+            RowDescriptor(RowKind.LAYOUT_INVERT),
             _seed_invert_off,
-            lambda controls: controls.session.pattern_mask.invert,
-            id="pattern_mask_invert",
+            lambda controls: controls.session.layout.invert,
+            id="layout_invert",
         ),
         pytest.param(
             RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1"),

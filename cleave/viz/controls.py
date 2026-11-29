@@ -71,7 +71,7 @@ from cleave.viz.panel_notification import (
 from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.overlay_controls import OverlaysControls
-from cleave.viz.pattern_mask_controls import PatternMaskControls
+from cleave.viz.layout_controls import LayoutControls
 from cleave.viz.post_fx_bindings import PostFxBindings
 from cleave.viz.post_fx_controls import PostFxControls
 from cleave.viz.settings_controls import SettingsControls
@@ -371,7 +371,7 @@ class TuningControls:
         self.post_fx = PostFxControls(
             session, bindings=post_fx_bindings
         )
-        self.pattern_mask = PatternMaskControls(session)
+        self.layout = LayoutControls(session)
         self.settings = SettingsControls(
             session,
             cfg,
@@ -1150,8 +1150,8 @@ class TuningControls:
         post_fx = self.session.post_fx
         post_fx.locked = not post_fx.locked
 
-    def toggle_pattern_mask_locked(self) -> None:
-        self.pattern_mask.toggle_locked()
+    def toggle_layout_locked(self) -> None:
+        self.layout.toggle_locked()
 
     def toggle_timeline_locked(self) -> None:
         timeline = self.session.timeline

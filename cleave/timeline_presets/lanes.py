@@ -17,7 +17,7 @@ from cleave.timeline_presets.weave import SlotEvents, weave
 _EPS = 1e-6
 
 
-def compose_layers_timeline(
+def compose_stack_timeline(
     slots: Sequence[str],
     duration_sec: float,
     rng: random.Random,

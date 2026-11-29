@@ -120,9 +120,9 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
     DEFAULT_RENDER_OVERLAYS_LOCKED,
-    DEFAULT_RENDER_PATTERN_MASK_LOCKED,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_TRANSITION,
+    DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -138,8 +138,9 @@ from cleave.config_schema.render import (
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    PatternMaskTransitionUnit,
-    PatternMaskType,
+    SplitTransitionUnit,
+    LayoutMode,
+    SplitPattern,
     RenderOverlayAnimationType,
     RenderOverlayPosition,
     RenderOverlaySlideDirection,
@@ -341,25 +342,25 @@ class RenderPostFxConfig:
 
 
 @dataclass(frozen=True)
-class RenderPatternMaskConfig:
-    enabled: bool
-    type: PatternMaskType
+class RenderLayoutConfig:
+    mode: LayoutMode
+    pattern: SplitPattern
     density: float
     feather_pct: int
     invert: bool
     seed: int
-    transition: float = DEFAULT_RENDER_PATTERN_MASK_TRANSITION
-    transition_unit: PatternMaskTransitionUnit = (
-        DEFAULT_RENDER_PATTERN_MASK_TRANSITION_UNIT
+    transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
+    transition_unit: SplitTransitionUnit = (
+        DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
-    locked: bool = DEFAULT_RENDER_PATTERN_MASK_LOCKED
+    locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
 
 
 @dataclass(frozen=True)
 class RenderConfig:
     overlays: RenderOverlaysConfig | None = None
     post_fx: RenderPostFxConfig | None = None
-    pattern_mask: RenderPatternMaskConfig | None = None
+    layout: RenderLayoutConfig | None = None
 
 
 @dataclass(frozen=True)

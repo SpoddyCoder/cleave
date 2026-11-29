@@ -14,8 +14,8 @@ from cleave.gl_compositor import GlCompositor
 from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
 from cleave.layer_composite import LayerCompositeRequest
-from cleave.pattern_mask import PatternMaskParams
-from cleave.pattern_mask_transition import transition_seconds
+from cleave.split_mask import SplitMaskParams
+from cleave.split_transition import transition_seconds
 from cleave.preset_playlist import PresetPlaylist
 from cleave.projectm import ProjectM, pcm_max_samples_per_channel
 from cleave.projectm_health import (
@@ -37,7 +37,7 @@ from cleave.viz.layer_preview_resolution import (
 )
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
-    layer_compositing_active,
+    stack_layout_active,
     render_sections_active,
 )
 from cleave.viz.post_fx import (
@@ -86,9 +86,9 @@ def apply_effect_modifiers(
         return
     if update:
         effect_runtime.update(session.layers, signals, t_sec)
-    ignore_base_opacity = not layer_compositing_active(
+    ignore_base_opacity = not stack_layout_active(
         session.settings.editor_mode,
-        session.pattern_mask.enabled,
+        session.layout.mode,
     )
     modifiers = effect_runtime.modifiers(
         session.layers,
@@ -107,7 +107,7 @@ def apply_effect_modifiers(
         layer.fbo.aberration_px = mod.aberration_px
 
 
-def _pattern_mask_live_slots(
+def _split_live_slots(
     session: TuningSession,
     layers_by_slot: dict[str, StemLayer],
     masked_compositor: GlMaskedCompositor | None,
@@ -117,8 +117,8 @@ def _pattern_mask_live_slots(
         return None
     if not render_sections_active(session.settings.editor_mode):
         return None
-    pm = session.pattern_mask
-    if not pm.enabled:
+    pm = session.layout
+    if not pm.split:
         return None
     slot_names = list(session.layer_z_order)
     active_slots = tuple(
@@ -133,7 +133,7 @@ def _pattern_mask_live_slots(
         duration=transition_seconds(
             pm.transition, pm.transition_unit, session.song_tempo
         ),
-        mask_type=pm.type,
+        mask_type=pm.pattern,
     )
     flags = masked_compositor.live_slots(
         active_slots, song_time_sec, transition
@@ -532,7 +532,7 @@ class LayerFramePipeline:
             on_load_failure=on_preset_load_failure,
         )
 
-        live_by_slot = _pattern_mask_live_slots(
+        live_by_slot = _split_live_slots(
             session, layers_by_slot, masked_compositor, t_sec
         )
 
@@ -637,10 +637,10 @@ class LayerFramePipeline:
         active_slots = tuple(
             bool(layer.fbo.enabled and layer.fbo.opacity > 0.0) for layer in ordered
         )
-        pm = session.pattern_mask
+        pm = session.layout
         use_mask = (
             render_sections_active(session.settings.editor_mode)
-            and pm.enabled
+            and pm.split
             and masked_compositor is not None
         )
         mask = None
@@ -650,8 +650,8 @@ class LayerFramePipeline:
             width = compositor.content_width
             height = compositor.content_height
             masked_compositor.set_content_size(width, height)
-            mask = PatternMaskParams(
-                mask_type=pm.type,
+            mask = SplitMaskParams(
+                mask_type=pm.pattern,
                 feather_pct=pm.feather_pct,
                 density=pm.density,
                 invert=pm.invert,
@@ -663,7 +663,7 @@ class LayerFramePipeline:
                 duration=transition_seconds(
                     pm.transition, pm.transition_unit, session.song_tempo
                 ),
-                mask_type=pm.type,
+                mask_type=pm.pattern,
             )
         request = LayerCompositeRequest(
             target_fbo_id=compositor.content_fbo_id,

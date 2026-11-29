@@ -430,36 +430,36 @@ def test_structure_signature_invalidates_on_song_marker_count() -> None:
     assert sig_before != sig_after
 
 
-def test_structure_signature_invalidates_on_pattern_mask_type() -> None:
+def test_structure_signature_invalidates_on_layout_type() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
-    session.pattern_mask.type = "strips"
+    session.layout.pattern = "strips"
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.pattern_mask.type = "plasma"
+    session.layout.pattern = "plasma"
     sig_after = view_state_structure_signature(
         session, config_save)
     assert sig_before != sig_after
 
 
-def test_pattern_mask_seed_row_only_for_plasma() -> None:
+def test_layout_seed_row_only_for_plasma() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     builder = controls._view_state
 
     for mask_type in ("strips", "bars", "radial", "checker"):
-        session.pattern_mask.type = mask_type
+        session.layout.pattern = mask_type
         view = builder.build(paused=False)
-        page = _inspector_kinds(view, "pattern_mask.pattern")
-        assert RowKind.PATTERN_MASK_DENSITY in page
-        assert RowKind.PATTERN_MASK_SEED not in page
+        page = _inspector_kinds(view, "layout.regions")
+        assert RowKind.LAYOUT_DENSITY in page
+        assert RowKind.LAYOUT_SEED not in page
 
-    session.pattern_mask.type = "plasma"
+    session.layout.pattern = "plasma"
     view_plasma = builder.build(paused=False)
-    plasma = _inspector_kinds(view_plasma, "pattern_mask.pattern")
-    assert RowKind.PATTERN_MASK_SEED in plasma
-    assert RowKind.PATTERN_MASK_DENSITY in plasma
+    plasma = _inspector_kinds(view_plasma, "layout.regions")
+    assert RowKind.LAYOUT_SEED in plasma
+    assert RowKind.LAYOUT_DENSITY in plasma
 
 
 def test_structure_signature_invalidates_on_hard_cut_fades_enabled() -> None:

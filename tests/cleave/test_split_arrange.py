@@ -1,4 +1,4 @@
-"""Tests for the pattern-mask timeline arranger and Apply routing."""
+"""Tests for the split timeline arranger and Apply routing."""
 
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from cleave.timeline import (
     lane_on_transition_cues,
 )
 from cleave.timeline_presets.mask_options import TimelinePresetMaskChanges
-from cleave.timeline_presets.pattern_mask_arrange import (
-    compose_pattern_mask_timeline,
+from cleave.timeline_presets.split_arrange import (
+    compose_split_timeline,
     mask_layer_range,
 )
 from cleave.viz.modal import ModalHost
@@ -69,7 +69,7 @@ def _compose(
     transition_duration: float = 1.0,
     changes: TimelinePresetMaskChanges = "normal",
 ) -> dict[str, TimelineLane]:
-    return compose_pattern_mask_timeline(
+    return compose_split_timeline(
         slots,
         duration_sec,
         random.Random(seed),
@@ -489,20 +489,20 @@ def _controller(
     return controller, notes
 
 
-def test_apply_pattern_mask_calls_builder_and_enables_mask() -> None:
+def test_apply_split_calls_builder_and_splits_the_layout() -> None:
     slots = ("layer_1", "layer_2", "layer_3", "layer_4")
-    session = _session(slots, mode="pattern_mask")
-    session.pattern_mask.type = "radial"
+    session = _session(slots, mode="split")
+    session.layout.pattern = "radial"
     session.timeline.timeline_preset_mask_changes = "more"
     controller, notes = _controller(session)
     fake = {slot: TimelineLane(baseline=0.0, cues=[]) for slot in slots}
     with (
         patch(
-            "cleave.viz.timeline_preset_controls.compose_pattern_mask_timeline",
+            "cleave.viz.timeline_preset_controls.compose_split_timeline",
             return_value=fake,
         ) as mock_pm,
         patch(
-            "cleave.viz.timeline_preset_controls.compose_layers_timeline"
+            "cleave.viz.timeline_preset_controls.compose_stack_timeline"
         ) as mock_layers,
     ):
         message = controller._apply(_DUR)
@@ -510,39 +510,39 @@ def test_apply_pattern_mask_calls_builder_and_enables_mask() -> None:
     kwargs = mock_pm.call_args.kwargs
     assert "song_markers" in kwargs
     assert "beat_times" in kwargs
-    # The Pattern Mask page's default transition: 1 beat, at 120 bpm.
+    # The Regions page's default transition: 1 beat, at 120 bpm.
     assert kwargs["transition_duration"] == 0.5
     assert kwargs["changes"] == "more"
     mock_layers.assert_not_called()
-    assert session.pattern_mask.enabled is True
-    # keep leaves the Pattern Mask page's pattern.
-    assert session.pattern_mask.type == "radial"
-    assert session.pattern_mask.transition == 1.0
-    assert session.pattern_mask.transition_unit == "beats"
-    assert message == "Generated pattern mask timeline"
+    assert session.layout.mode == "split"
+    # keep leaves the Regions page's pattern.
+    assert session.layout.pattern == "radial"
+    assert session.layout.transition == 1.0
+    assert session.layout.transition_unit == "beats"
+    assert message == "Generated split timeline"
     assert notes == []
 
 
-def test_apply_pattern_mask_sets_the_pattern_and_keeps_the_transition() -> None:
+def test_apply_split_sets_the_pattern_and_keeps_the_transition() -> None:
     slots = ("layer_1", "layer_2", "layer_3")
-    session = _session(slots, mode="pattern_mask")
+    session = _session(slots, mode="split")
     session.timeline.timeline_preset_mask_pattern = "checker"
-    session.pattern_mask.transition_unit = "bars"
-    session.pattern_mask.transition = 1.0
+    session.layout.transition_unit = "bars"
+    session.layout.transition = 1.0
     controller, _notes = _controller(session)
     with patch(
-        "cleave.viz.timeline_preset_controls.compose_pattern_mask_timeline",
+        "cleave.viz.timeline_preset_controls.compose_split_timeline",
         return_value={slot: TimelineLane(baseline=0.0, cues=[]) for slot in slots},
     ) as mock_pm:
         controller._apply(_DUR)
-    assert session.pattern_mask.type == "checker"
-    assert (session.pattern_mask.transition_unit, session.pattern_mask.transition) == ("bars", 1.0)
+    assert session.layout.pattern == "checker"
+    assert (session.layout.transition_unit, session.layout.transition) == ("bars", 1.0)
     assert mock_pm.call_args.kwargs["transition_duration"] == _BAR_SEC
 
 
-def test_pattern_mask_mode_leaves_layer_opacity() -> None:
+def test_layout_mode_leaves_layer_opacity() -> None:
     slots = ("layer_1", "layer_2", "layer_3")
-    session = _session(slots, mode="pattern_mask")
+    session = _session(slots, mode="split")
     session.timeline.timeline_preset_full_opacity = True
     for slot in slots:
         session.layers[slot].opacity_pct = 50
@@ -551,15 +551,15 @@ def test_pattern_mask_mode_leaves_layer_opacity() -> None:
     assert all(session.layers[slot].opacity_pct == 50 for slot in slots)
 
 
-def test_apply_pattern_mask_passes_conductor_kwargs() -> None:
+def test_apply_layout_passes_conductor_kwargs() -> None:
     slots = ("layer_1", "layer_2", "layer_3", "layer_4")
-    session = _session(slots, mode="pattern_mask")
+    session = _session(slots, mode="split")
     session.timeline.timeline_preset_conductor = True
     signals = _make_signals()
     controller, _notes = _controller(session, signals=signals)
     fake = {slot: TimelineLane(baseline=0.0, cues=[]) for slot in slots}
     with patch(
-        "cleave.viz.timeline_preset_controls.compose_pattern_mask_timeline",
+        "cleave.viz.timeline_preset_controls.compose_split_timeline",
         return_value=fake,
     ) as mock_pm:
         controller._apply(_DUR)
@@ -573,11 +573,12 @@ def test_apply_pattern_mask_passes_conductor_kwargs() -> None:
     }
 
 
-def test_apply_layers_mode_uses_the_planner() -> None:
+def test_apply_stack_mode_uses_the_planner() -> None:
     slots = ("layer_1", "layer_2", "layer_3", "layer_4")
-    session = _session(slots, mode="layers")
-    session.pattern_mask.enabled = False
-    session.pattern_mask.transition = 0.0
+    session = _session(slots, mode="stack")
+    # Generate in stack mode takes a split Layout back to stack.
+    session.layout.mode = "split"
+    session.layout.transition = 0.0
     controller, notes = _controller(session)
     captured: dict = {}
 
@@ -587,17 +588,17 @@ def test_apply_layers_mode_uses_the_planner() -> None:
 
     with (
         patch(
-            "cleave.viz.timeline_preset_controls.compose_layers_timeline",
+            "cleave.viz.timeline_preset_controls.compose_stack_timeline",
             side_effect=_fake_builder,
         ),
         patch(
-            "cleave.viz.timeline_preset_controls.compose_pattern_mask_timeline"
+            "cleave.viz.timeline_preset_controls.compose_split_timeline"
         ) as mock_pm,
     ):
         message = controller._apply(_DUR)
     mock_pm.assert_not_called()
     assert "bar_times" in captured["kwargs"]
-    assert session.pattern_mask.enabled is False
-    assert session.pattern_mask.transition == 0.0
+    assert session.layout.mode == "stack"
+    assert session.layout.transition == 0.0
     assert message == "Generated timeline"
     assert notes == []

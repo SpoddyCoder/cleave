@@ -1270,7 +1270,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "10% step"),
         ),
         help_description=(
-            "Opacity for this clip, multiplied with the layer's own opacity. Pattern Mask overrides this while it is on.",
+            "Opacity for this clip, multiplied with the layer's own opacity.",
         ),
     ),
     RowKind.TIMELINE_CLIP_BLEND: _clip_spec(
@@ -1287,7 +1287,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Blend",
         help_entries=(("Left/Right", "choose blend mode"),),
         help_description=(
-            "Blend mode for this clip. Layer uses the layer's own blend mode. Pattern Mask overrides this while it is on.",
+            "Blend mode for this clip. Layer uses the layer's own blend mode.",
         ),
         help_mode_entries=(
             ("layer", "uses the blend mode of the layer."),

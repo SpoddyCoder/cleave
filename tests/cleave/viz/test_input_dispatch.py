@@ -698,10 +698,10 @@ def test_ctrl_up_down_cycles_visible_top_level_ids() -> None:
     controls = runtime.controls
     ids = visible_top_level_ids(controls.session)
     assert list(ids) == [
+        "layout",
         "layers",
         "overlay",
         "post_fx",
-        "pattern_mask",
         "timeline",
     ]
     controls.shell_focus.selected_id = ids[0]

@@ -18,7 +18,7 @@ Live Milkdrop/libprojectM editor. Windows app is the product; CLI is for checkou
 
 Do not glob `**/*.py`, grep the repo root, or spawn an explore subagent to find a home. `docs/dev/plans-completed/` is ignored (`.cursorignore`, and denied in `.claude/settings.json`). Open the files below, then grep only that directory. Tests: `tests/cleave/` mirrors `cleave/`; overlay tests are `tests/cleave/viz/`.
 
-- Panel row: `cleave/viz/row_kinds.py`, `row_specs/<domain>.py` (settings, project, track, overlays, post_fx, pattern_mask, timeline), `row_sections.py`
+- Panel row: `cleave/viz/row_kinds.py`, `row_specs/<domain>.py` (settings, project, track, overlays, post_fx, layout, timeline), `row_sections.py`
 - Mutation / input: `cleave/viz/layer_mutations.py`, matching `*_controls.py`, `wiring.py`
 - Shell draw: `cleave/viz/shell_host.py` (layout, mouse events, context menus), then one module per region: `shell_menu_bar.py`, `shell_transport.py`, `shell_navigator.py`, `shell_inspector.py` (rows), `shell_inspector_values.py` (steppers, choices, colour), `shell_inspector_title.py`, `shell_splitters.py`, `shell_strip.py`; shared helpers in `shell_widgets.py` and `shell_windows.py`
 - Draw / type: `overlay_primitives.py`, `theme.py`, `imgui_theme.py`; `row_present_renderers.py` holds inspector value colours and the strip visibility icon

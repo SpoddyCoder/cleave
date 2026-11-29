@@ -1,4 +1,4 @@
-"""Pattern mask generators and GL upload helpers (hard and feathered weights)."""
+"""Split mask generators and GL upload helpers (hard and feathered weights)."""
 
 from __future__ import annotations
 
@@ -44,14 +44,14 @@ PLASMA_LAYER_BLEND_SECONDARY = 0.35
 PLASMA_FREQ_BASE = 2.0
 PLASMA_FREQ_MIN = 0.25
 PLASMA_HASH_DIVISOR = 4_294_967_295.0
-PATTERN_MASK_DENSITY_MIN = 1.0
-PATTERN_MASK_DENSITY_MAX = 10.0
-DEFAULT_PATTERN_MASK_DENSITY = 1.0
+SPLIT_DENSITY_MIN = 1.0
+SPLIT_DENSITY_MAX = 10.0
+DEFAULT_SPLIT_DENSITY = 1.0
 
 
 @dataclass(frozen=True)
-class PatternMaskParams:
-    """Pattern mask settings passed into the masked compositor."""
+class SplitMaskParams:
+    """Split mask settings passed into the masked compositor."""
 
     mask_type: str
     feather_pct: int
@@ -60,17 +60,17 @@ class PatternMaskParams:
     seed: int
 
 
-def pattern_mask_invert_display(invert: bool) -> str:
+def split_invert_display(invert: bool) -> str:
     return "on" if invert else "off"
 
 
-def pattern_mask_feather_half_width(feather_pct: int) -> float:
+def split_feather_half_width(feather_pct: int) -> float:
     """Tent half-width: 0.5 at 0% (no overlap) to 1.0 at 100% (current soft)."""
     pct = max(0, min(100, int(feather_pct)))
     return 0.5 + 0.5 * (pct / 100.0)
 
 
-def pattern_mask_plasma_power(feather_pct: int) -> float:
+def split_plasma_power(feather_pct: int) -> float:
     """Plasma field exponent: 1.0 at 100%; higher as feather approaches 0."""
     pct = max(0, min(100, int(feather_pct)))
     if pct <= 0:
@@ -113,7 +113,7 @@ def _active_layer_indices(active_flags: tuple[bool, ...]) -> list[int]:
 
 
 def _clamp_density(density: float) -> float:
-    return max(PATTERN_MASK_DENSITY_MIN, min(PATTERN_MASK_DENSITY_MAX, float(density)))
+    return max(SPLIT_DENSITY_MIN, min(SPLIT_DENSITY_MAX, float(density)))
 
 
 def _subdivision_count(layer_count: int, density: float) -> int:
@@ -177,7 +177,7 @@ def generate_strips_mask(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
@@ -213,7 +213,7 @@ def generate_bars_mask(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
@@ -287,7 +287,7 @@ def generate_radial_mask(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
@@ -580,7 +580,7 @@ def _soft_layout_interval_fields(
     wrap: bool,
 ) -> np.ndarray:
     """Accumulate 1D tents at *positions*; shape ``(layer_count, *positions)``."""
-    half_scale = pattern_mask_feather_half_width(feather_pct)
+    half_scale = split_feather_half_width(feather_pct)
     fields = np.zeros((layer_count,) + positions.shape, dtype=np.float64)
     for index, layer in enumerate(layout.layers):
         width = layout.cuts[index + 1] - layout.cuts[index]
@@ -605,7 +605,7 @@ def rasterize_soft_layout_1d(
     """Rasterize *layout* to (N, H, W) float tent weights.
 
     Interval ``i`` owns ``[cuts[i], cuts[i + 1])`` with tent half-width
-    ``w * pattern_mask_feather_half_width(feather_pct)``. Zero-width
+    ``w * split_feather_half_width(feather_pct)``. Zero-width
     arriving or departing intervals contribute no mass. Pixels with zero
     total mass take the hard winner from *cuts*. Strips are a 1-row
     broadcast. Bars are a 1-column broadcast. Radial uses screen-space
@@ -663,7 +663,7 @@ def generate_checker_mask(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
@@ -815,7 +815,7 @@ def generate_plasma_mask(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     seed: int = 0,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
@@ -856,7 +856,7 @@ def _strips_weight_fields(
         return fields
     n_active = len(active)
     strip_count = _subdivision_count(n_active, density)
-    half_width = pattern_mask_feather_half_width(feather_pct)
+    half_width = split_feather_half_width(feather_pct)
     xs = (np.arange(width, dtype=np.float64) + 0.5) / width * strip_count
     for strip in range(strip_count):
         layer = active[strip % n_active]
@@ -884,7 +884,7 @@ def _bars_weight_fields(
         return fields
     n_active = len(active)
     bar_count = _subdivision_count(n_active, density)
-    half_width = pattern_mask_feather_half_width(feather_pct)
+    half_width = split_feather_half_width(feather_pct)
     ys = (np.arange(height, dtype=np.float64) + 0.5) / height * bar_count
     for bar in range(bar_count):
         layer = active[bar % n_active]
@@ -914,7 +914,7 @@ def _radial_weight_fields(
         return fields
     n_active = len(active)
     wedge_count = _subdivision_count(n_active, density)
-    half_width = pattern_mask_feather_half_width(feather_pct)
+    half_width = split_feather_half_width(feather_pct)
     angle = _radial_normalized_angle(width, height, wedge_count) * wedge_count
     for wedge in range(wedge_count):
         layer = active[wedge % n_active]
@@ -943,7 +943,7 @@ def _checker_weight_fields(
         return fields
     n_active = len(active)
     cols, rows = _checker_grid_dims(width, height, n_active, density)
-    half_width = pattern_mask_feather_half_width(feather_pct)
+    half_width = split_feather_half_width(feather_pct)
     xs = (np.arange(width, dtype=np.float64) + 0.5) / width * cols
     ys = (np.arange(height, dtype=np.float64) + 0.5) / height * rows
     xx, yy = np.meshgrid(xs, ys)
@@ -966,7 +966,7 @@ def generate_strips_weights(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
     feather_pct: int = 100,
@@ -988,7 +988,7 @@ def generate_bars_weights(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
     feather_pct: int = 100,
@@ -1010,7 +1010,7 @@ def generate_radial_weights(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
     feather_pct: int = 100,
@@ -1032,7 +1032,7 @@ def generate_checker_weights(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
     feather_pct: int = 100,
@@ -1052,7 +1052,7 @@ def generate_checker_weights(
 
 def _apply_plasma_feather(fields: np.ndarray, feather_pct: int) -> np.ndarray:
     """Raise plasma fields to 100/feather_pct; 100% is identity."""
-    power = pattern_mask_plasma_power(feather_pct)
+    power = split_plasma_power(feather_pct)
     if power == 1.0:
         return fields
     return np.power(np.maximum(fields, 0.0), power)
@@ -1062,7 +1062,7 @@ def generate_plasma_weights(
     width: int,
     height: int,
     layer_count: int,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     seed: int = 0,
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
@@ -1089,7 +1089,7 @@ def generate_soft_weight_fields(
     height: int,
     layer_count: int,
     *,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     seed: int = 0,
     active_flags: tuple[bool, ...] | None = None,
@@ -1130,7 +1130,7 @@ def generate_soft_weight_fields(
         fields = _zero_inactive_fields(fields, flags)
         fields = _apply_plasma_feather(fields, feather_pct)
     else:
-        raise ValueError(f"unknown pattern mask type: {mask_type!r}")
+        raise ValueError(f"unknown split pattern: {mask_type!r}")
     if invert:
         fields = fields[::-1].copy()
     return fields
@@ -1170,7 +1170,7 @@ def generate_hard_mask(
     height: int,
     layer_count: int,
     *,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     seed: int = 0,
     active_flags: tuple[bool, ...] | None = None,
@@ -1222,7 +1222,7 @@ def generate_hard_mask(
             invert=invert,
             active_flags=active_flags,
         )
-    raise ValueError(f"unknown pattern mask type: {mask_type!r}")
+    raise ValueError(f"unknown split pattern: {mask_type!r}")
 
 
 def generate_soft_weights(
@@ -1231,7 +1231,7 @@ def generate_soft_weights(
     height: int,
     layer_count: int,
     *,
-    density: float = DEFAULT_PATTERN_MASK_DENSITY,
+    density: float = DEFAULT_SPLIT_DENSITY,
     invert: bool = False,
     seed: int = 0,
     active_flags: tuple[bool, ...] | None = None,
@@ -1293,7 +1293,7 @@ def generate_soft_weights(
             active_flags=active_flags,
             feather_pct=feather_pct,
         )
-    raise ValueError(f"unknown pattern mask type: {mask_type!r}")
+    raise ValueError(f"unknown split pattern: {mask_type!r}")
 
 
 def upload_mask_r8_texture(

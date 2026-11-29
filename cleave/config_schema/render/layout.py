@@ -1,0 +1,262 @@
+"""Render layout YAML parse, serialize, and defaults: stack, or split into regions."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from cleave.config_schema.descriptors import (
+    FieldDescriptor,
+    ParseCtx,
+    PersistCtx,
+    SchemaField,
+    dump_scalar,
+    parse_section_fields,
+    require_non_negative_number,
+)
+
+# How layers share the frame: stacked with their own blend mode and opacity,
+# or split into one region per layer by a pattern.
+LayoutMode = Literal["stack", "split"]
+
+LAYOUT_MODES: tuple[LayoutMode, ...] = ("stack", "split")
+
+SplitPattern = Literal["strips", "bars", "radial", "checker", "plasma"]
+
+# What the transition is counted in: beats or bars of the song, or seconds.
+SplitTransitionUnit = Literal["beats", "bars", "seconds"]
+
+SPLIT_TRANSITION_UNITS: tuple[SplitTransitionUnit, ...] = (
+    "beats",
+    "bars",
+    "seconds",
+)
+
+SPLIT_PATTERNS: tuple[SplitPattern, ...] = (
+    "strips",
+    "bars",
+    "radial",
+    "checker",
+    "plasma",
+)
+
+DEFAULT_RENDER_LAYOUT_MODE: LayoutMode = "stack"
+DEFAULT_RENDER_LAYOUT_PATTERN: SplitPattern = "strips"
+DEFAULT_RENDER_LAYOUT_FEATHER_PCT = 0
+DEFAULT_RENDER_LAYOUT_DENSITY = 1.0
+DEFAULT_RENDER_LAYOUT_INVERT = False
+DEFAULT_RENDER_LAYOUT_SEED = 0
+SPLIT_SEED_MAX = 2_147_483_647
+DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
+DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SplitTransitionUnit = "beats"
+DEFAULT_RENDER_LAYOUT_LOCKED = False
+SPLIT_DENSITY_MIN = 1.0
+SPLIT_DENSITY_MAX = 10.0
+SPLIT_DENSITY_STEP = 0.1
+SPLIT_DENSITY_STEP_LARGE = 1.0
+SPLIT_TRANSITION_MIN = 0.0
+SPLIT_TRANSITION_MAX = 5.0
+SPLIT_TRANSITION_STEP = 0.1
+SPLIT_TRANSITION_STEP_LARGE = 1.0
+# The lengths a transition counted in beats or bars can take.
+SPLIT_TRANSITION_BEATS: tuple[float, ...] = (0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0)
+SPLIT_TRANSITION_BARS: tuple[float, ...] = (0.0, 0.5, 1.0, 2.0)
+SPLIT_FEATHER_PCT_MIN = 0
+SPLIT_FEATHER_PCT_MAX = 100
+SPLIT_FEATHER_PCT_STEP = 1
+SPLIT_FEATHER_PCT_STEP_LARGE = 10
+
+
+def clamp_split_density(value: float) -> float:
+    return round(
+        max(SPLIT_DENSITY_MIN, min(SPLIT_DENSITY_MAX, float(value))),
+        1,
+    )
+
+
+def split_transition_steps(
+    unit: SplitTransitionUnit,
+) -> tuple[float, ...] | None:
+    """The lengths a beats or bars transition can take; None for seconds."""
+    if unit == "beats":
+        return SPLIT_TRANSITION_BEATS
+    if unit == "bars":
+        return SPLIT_TRANSITION_BARS
+    return None
+
+
+def clamp_split_transition(
+    value: float, unit: SplitTransitionUnit = "seconds"
+) -> float:
+    """*value* as a length *unit* allows: the nearest step for beats or bars."""
+    steps = split_transition_steps(unit)
+    if steps is not None:
+        return min(steps, key=lambda step: abs(step - float(value)))
+    return round(
+        max(
+            SPLIT_TRANSITION_MIN,
+            min(SPLIT_TRANSITION_MAX, float(value)),
+        ),
+        1,
+    )
+
+
+def clamp_split_feather_pct(value: int) -> int:
+    return max(
+        SPLIT_FEATHER_PCT_MIN,
+        min(SPLIT_FEATHER_PCT_MAX, int(value)),
+    )
+
+
+def _parse_layout_mode(
+    value: Any,
+    _ctx: ParseCtx,
+    label: str = "render.layout.mode",
+) -> LayoutMode:
+    if value not in LAYOUT_MODES:
+        allowed = ", ".join(f"'{item}'" for item in LAYOUT_MODES)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_split_pattern(
+    value: Any,
+    _ctx: ParseCtx,
+    label: str = "render.layout.pattern",
+) -> SplitPattern:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in SPLIT_PATTERNS:
+        allowed = ", ".join(f"'{item}'" for item in SPLIT_PATTERNS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_split_transition_unit(
+    value: Any,
+    _ctx: ParseCtx,
+    label: str = "render.layout.transition_unit",
+) -> SplitTransitionUnit:
+    if value not in SPLIT_TRANSITION_UNITS:
+        allowed = ", ".join(f"'{item}'" for item in SPLIT_TRANSITION_UNITS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_split_seed(
+    value: Any,
+    _ctx: ParseCtx,
+    label: str = "render.layout.seed",
+) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label} must be an integer") from exc
+
+
+RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
+    FieldDescriptor(
+        "mode",
+        DEFAULT_RENDER_LAYOUT_MODE,
+        _parse_layout_mode,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "locked",
+        DEFAULT_RENDER_LAYOUT_LOCKED,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "pattern",
+        DEFAULT_RENDER_LAYOUT_PATTERN,
+        _parse_split_pattern,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "density",
+        DEFAULT_RENDER_LAYOUT_DENSITY,
+        lambda raw, _ctx, label: clamp_split_density(
+            float(require_non_negative_number(raw, label))
+        ),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "feather_pct",
+        DEFAULT_RENDER_LAYOUT_FEATHER_PCT,
+        lambda raw, _ctx, _label: clamp_split_feather_pct(int(float(raw))),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "invert",
+        DEFAULT_RENDER_LAYOUT_INVERT,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "transition_unit",
+        DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+        _parse_split_transition_unit,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "transition",
+        DEFAULT_RENDER_LAYOUT_TRANSITION,
+        lambda raw, _ctx, label: float(require_non_negative_number(raw, label)),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "seed",
+        DEFAULT_RENDER_LAYOUT_SEED,
+        _parse_split_seed,
+        dump_scalar,
+    ),
+)
+
+
+def _build_render_layout_config(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderLayoutConfig
+
+    # The transition's steps depend on its unit, so it is clamped once both are read.
+    parsed["transition"] = clamp_split_transition(
+        parsed["transition"], parsed["transition_unit"]
+    )
+    return RenderLayoutConfig(**parsed)
+
+
+def parse_render_layout_section(layout_map: dict[str, Any]) -> Any:
+    parsed = parse_section_fields(
+        layout_map,
+        RENDER_LAYOUT_FIELDS,
+        ParseCtx(),
+        "render.layout",
+    )
+    return _build_render_layout_config(parsed)
+
+
+def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
+    runtime = ctx.session.layout
+    return {
+        "mode": runtime.mode,
+        "locked": runtime.locked,
+        "pattern": runtime.pattern,
+        "density": runtime.density,
+        "feather_pct": runtime.feather_pct,
+        "invert": runtime.invert,
+        "transition_unit": runtime.transition_unit,
+        "transition": runtime.transition,
+        "seed": runtime.seed,
+    }
+
+
+def default_render_layout_runtime_values() -> dict[str, Any]:
+    return {
+        "mode": DEFAULT_RENDER_LAYOUT_MODE,
+        "pattern": DEFAULT_RENDER_LAYOUT_PATTERN,
+        "density": DEFAULT_RENDER_LAYOUT_DENSITY,
+        "feather_pct": DEFAULT_RENDER_LAYOUT_FEATHER_PCT,
+        "invert": DEFAULT_RENDER_LAYOUT_INVERT,
+        "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+        "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
+        "seed": DEFAULT_RENDER_LAYOUT_SEED,
+        "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
+    }

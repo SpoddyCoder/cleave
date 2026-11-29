@@ -11,7 +11,7 @@ import pytest
 from cleave.signals import Signals
 from cleave.song_markers import SongMarker, resolve_sections, section_at
 from cleave.timeline import lane_clips, lane_level_at, switching_clips
-from cleave.timeline_presets.lanes import compose_layers_timeline
+from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.shapes import (
     LEVELS,
     layer_bounds,
@@ -66,7 +66,7 @@ def _lanes(seed=1, n=4, density=0, conductor=True, markers=_MARKERS, bars=_BARS)
     if conductor:
         kwargs["signals"] = _SIGNALS
         kwargs["slot_stems"] = {s: _STEMS[i % 4] for i, s in enumerate(slots)}
-    return slots, compose_layers_timeline(slots, _DUR, random.Random(seed), **kwargs)
+    return slots, compose_stack_timeline(slots, _DUR, random.Random(seed), **kwargs)
 
 
 def _spans(lanes, slots):

@@ -1,4 +1,4 @@
-"""Unit tests for pattern mask generators and config round-trip."""
+"""Unit tests for split mask generators and layout config round-trip."""
 
 from __future__ import annotations
 
@@ -13,24 +13,24 @@ from cleave.config import (
     EditorConfig,
     PathsConfig,
     RenderConfig,
-    RenderPatternMaskConfig,
+    RenderLayoutConfig,
 )
 from cleave.config_schema.descriptors import (
     PersistCtx,
 )
 from cleave.config_schema.render import (
-    DEFAULT_RENDER_PATTERN_MASK_DENSITY,
-    DEFAULT_RENDER_PATTERN_MASK_ENABLED,
-    DEFAULT_RENDER_PATTERN_MASK_INVERT,
-    DEFAULT_RENDER_PATTERN_MASK_FEATHER_PCT,
-    DEFAULT_RENDER_PATTERN_MASK_SEED,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION,
-    DEFAULT_RENDER_PATTERN_MASK_TYPE,
-    PATTERN_MASK_TYPES,
+    DEFAULT_RENDER_LAYOUT_DENSITY,
+    DEFAULT_RENDER_LAYOUT_MODE,
+    DEFAULT_RENDER_LAYOUT_INVERT,
+    DEFAULT_RENDER_LAYOUT_FEATHER_PCT,
+    DEFAULT_RENDER_LAYOUT_SEED,
+    DEFAULT_RENDER_LAYOUT_TRANSITION,
+    DEFAULT_RENDER_LAYOUT_PATTERN,
+    SPLIT_PATTERNS,
     parse_render_section,
     persist_render,
 )
-from cleave.pattern_mask import (
+from cleave.split_mask import (
     generate_bars_mask,
     generate_bars_weights,
     generate_checker_mask,
@@ -52,8 +52,8 @@ from cleave.pattern_mask import (
 )
 from cleave.viz.session import (
     TuningSession,
-    default_pattern_mask_runtime,
-    pattern_mask_runtime_from_cfg,
+    default_layout_runtime,
+    layout_runtime_from_cfg,
 )
 from cleave.user_config import user_config_path
 
@@ -438,7 +438,7 @@ def test_generate_plasma_mask_shape_bounds_and_seed() -> None:
 
 
 def test_generate_hard_mask_dispatches_types() -> None:
-    for mask_type in PATTERN_MASK_TYPES:
+    for mask_type in SPLIT_PATTERNS:
         mask = generate_hard_mask(
             mask_type, 32, 24, 3, density=1.5, invert=False, seed=1
         )
@@ -450,7 +450,7 @@ def test_generate_hard_mask_dispatches_types() -> None:
 
 
 def test_generate_hard_mask_rejects_unknown_type() -> None:
-    with pytest.raises(ValueError, match="unknown pattern mask type"):
+    with pytest.raises(ValueError, match="unknown split pattern"):
         generate_hard_mask("spiral", 16, 16, 2)
 
 
@@ -497,7 +497,7 @@ def test_generate_plasma_weights_shape_sum_and_seed() -> None:
 
 
 def test_generate_soft_weights_dispatches_types() -> None:
-    for mask_type in PATTERN_MASK_TYPES:
+    for mask_type in SPLIT_PATTERNS:
         weights = generate_soft_weights(
             mask_type, 24, 16, 3, density=1.5, invert=False, seed=2
         )
@@ -520,31 +520,31 @@ def test_generate_soft_weights_invert_reverses_layers() -> None:
 
 
 def test_generate_soft_weights_rejects_unknown_type() -> None:
-    with pytest.raises(ValueError, match="unknown pattern mask type"):
+    with pytest.raises(ValueError, match="unknown split pattern"):
         generate_soft_weights("spiral", 16, 16, 2)
 
 
-def test_parse_pattern_mask_defaults() -> None:
-    render = parse_render_section({"render": {"pattern_mask": {}}})
+def test_parse_split_defaults() -> None:
+    render = parse_render_section({"render": {"layout": {}}})
     assert render is not None
-    assert render.pattern_mask is not None
-    assert render.pattern_mask.enabled is DEFAULT_RENDER_PATTERN_MASK_ENABLED
-    assert render.pattern_mask.type == DEFAULT_RENDER_PATTERN_MASK_TYPE
-    assert render.pattern_mask.feather_pct == DEFAULT_RENDER_PATTERN_MASK_FEATHER_PCT
-    assert render.pattern_mask.density == DEFAULT_RENDER_PATTERN_MASK_DENSITY
-    assert render.pattern_mask.invert is DEFAULT_RENDER_PATTERN_MASK_INVERT
-    assert render.pattern_mask.transition == DEFAULT_RENDER_PATTERN_MASK_TRANSITION
-    assert render.pattern_mask.seed == DEFAULT_RENDER_PATTERN_MASK_SEED
-    assert render.pattern_mask.locked is False
+    assert render.layout is not None
+    assert render.layout.mode == DEFAULT_RENDER_LAYOUT_MODE
+    assert render.layout.pattern == DEFAULT_RENDER_LAYOUT_PATTERN
+    assert render.layout.feather_pct == DEFAULT_RENDER_LAYOUT_FEATHER_PCT
+    assert render.layout.density == DEFAULT_RENDER_LAYOUT_DENSITY
+    assert render.layout.invert is DEFAULT_RENDER_LAYOUT_INVERT
+    assert render.layout.transition == DEFAULT_RENDER_LAYOUT_TRANSITION
+    assert render.layout.seed == DEFAULT_RENDER_LAYOUT_SEED
+    assert render.layout.locked is False
 
 
-def test_parse_pattern_mask_explicit() -> None:
+def test_parse_split_explicit() -> None:
     render = parse_render_section(
         {
             "render": {
-                "pattern_mask": {
-                    "enabled": True,
-                    "type": "plasma",
+                "layout": {
+                    "mode": "split",
+                    "pattern": "plasma",
                     "feather_pct": 100,
                     "density": 2.5,
                     "invert": True,
@@ -557,108 +557,112 @@ def test_parse_pattern_mask_explicit() -> None:
         }
     )
     assert render is not None
-    assert render.pattern_mask is not None
-    assert render.pattern_mask.enabled is True
-    assert render.pattern_mask.type == "plasma"
-    assert render.pattern_mask.feather_pct == 100
-    assert render.pattern_mask.density == 2.5
-    assert render.pattern_mask.invert is True
-    assert render.pattern_mask.transition == 1.5
-    assert render.pattern_mask.transition_unit == "seconds"
-    assert render.pattern_mask.seed == 42
-    assert render.pattern_mask.locked is True
+    assert render.layout is not None
+    assert render.layout.mode == "split"
+    assert render.layout.pattern == "plasma"
+    assert render.layout.feather_pct == 100
+    assert render.layout.density == 2.5
+    assert render.layout.invert is True
+    assert render.layout.transition == 1.5
+    assert render.layout.transition_unit == "seconds"
+    assert render.layout.seed == 42
+    assert render.layout.locked is True
 
 
-def test_parse_pattern_mask_clamps_density() -> None:
+def test_parse_split_clamps_density() -> None:
     high = parse_render_section(
-        {"render": {"pattern_mask": {"density": 12.0}}}
+        {"render": {"layout": {"density": 12.0}}}
     )
     assert high is not None
-    assert high.pattern_mask is not None
-    assert high.pattern_mask.density == 10.0
+    assert high.layout is not None
+    assert high.layout.density == 10.0
     low = parse_render_section(
-        {"render": {"pattern_mask": {"density": 0.5}}}
+        {"render": {"layout": {"density": 0.5}}}
     )
     assert low is not None
-    assert low.pattern_mask is not None
-    assert low.pattern_mask.density == 1.0
+    assert low.layout is not None
+    assert low.layout.density == 1.0
 
 
-def test_parse_pattern_mask_clamps_transition() -> None:
+def test_parse_split_clamps_transition() -> None:
     high = parse_render_section(
-        {"render": {"pattern_mask": {"transition_unit": "seconds", "transition": 9.0}}}
+        {"render": {"layout": {"transition_unit": "seconds", "transition": 9.0}}}
     )
     assert high is not None
-    assert high.pattern_mask is not None
-    assert high.pattern_mask.transition == 5.0
+    assert high.layout is not None
+    assert high.layout.transition == 5.0
     # In beats or bars the transition takes the nearest step.
     beats = parse_render_section(
-        {"render": {"pattern_mask": {"transition_unit": "beats", "transition": 0.3}}}
+        {"render": {"layout": {"transition_unit": "beats", "transition": 0.3}}}
     )
-    assert beats is not None and beats.pattern_mask is not None
-    assert beats.pattern_mask.transition == 0.25
+    assert beats is not None and beats.layout is not None
+    assert beats.layout.transition == 0.25
     bars = parse_render_section(
-        {"render": {"pattern_mask": {"transition_unit": "bars", "transition": 9.0}}}
+        {"render": {"layout": {"transition_unit": "bars", "transition": 9.0}}}
     )
-    assert bars is not None and bars.pattern_mask is not None
-    assert bars.pattern_mask.transition == 2.0
+    assert bars is not None and bars.layout is not None
+    assert bars.layout.transition == 2.0
     with pytest.raises(ValueError, match="transition_unit"):
         parse_render_section(
-            {"render": {"pattern_mask": {"transition_unit": "minutes"}}}
+            {"render": {"layout": {"transition_unit": "minutes"}}}
         )
     with pytest.raises(ValueError, match="non-negative"):
         parse_render_section(
-            {"render": {"pattern_mask": {"transition": -1.0}}}
+            {"render": {"layout": {"transition": -1.0}}}
         )
 
 
-def test_parse_pattern_mask_accepts_all_types() -> None:
-    for mask_type in PATTERN_MASK_TYPES:
+def test_parse_split_accepts_all_types() -> None:
+    for mask_type in SPLIT_PATTERNS:
         render = parse_render_section(
-            {"render": {"pattern_mask": {"type": mask_type}}}
+            {"render": {"layout": {"pattern": mask_type}}}
         )
         assert render is not None
-        assert render.pattern_mask is not None
-        assert render.pattern_mask.type == mask_type
+        assert render.layout is not None
+        assert render.layout.pattern == mask_type
 
 
-def test_parse_pattern_mask_rejects_unknown_type() -> None:
-    with pytest.raises(ValueError, match="pattern_mask.type"):
-        parse_render_section({"render": {"pattern_mask": {"type": "spiral"}}})
+def test_parse_split_rejects_unknown_type() -> None:
+    with pytest.raises(ValueError, match="layout.pattern"):
+        parse_render_section({"render": {"layout": {"pattern": "spiral"}}})
 
 
-def test_parse_pattern_mask_ignores_leftover_mode() -> None:
+def test_parse_layout_rejects_unknown_mode() -> None:
+    with pytest.raises(ValueError, match="layout.mode"):
+        parse_render_section({"render": {"layout": {"mode": "soft"}}})
+
+
+def test_parse_render_ignores_a_pattern_mask_block() -> None:
     render = parse_render_section(
-        {"render": {"pattern_mask": {"mode": "soft", "feather_pct": 40}}}
+        {"render": {"pattern_mask": {"enabled": True, "type": "plasma"}}}
     )
     assert render is not None
-    assert render.pattern_mask is not None
-    assert render.pattern_mask.feather_pct == 40
+    assert render.layout is None
 
 
-def test_parse_pattern_mask_clamps_feather() -> None:
+def test_parse_split_clamps_feather() -> None:
     high = parse_render_section(
-        {"render": {"pattern_mask": {"feather_pct": 140}}}
+        {"render": {"layout": {"feather_pct": 140}}}
     )
     assert high is not None
-    assert high.pattern_mask is not None
-    assert high.pattern_mask.feather_pct == 100
+    assert high.layout is not None
+    assert high.layout.feather_pct == 100
     low = parse_render_section(
-        {"render": {"pattern_mask": {"feather_pct": -10}}}
+        {"render": {"layout": {"feather_pct": -10}}}
     )
     assert low is not None
-    assert low.pattern_mask is not None
-    assert low.pattern_mask.feather_pct == 0
+    assert low.layout is not None
+    assert low.layout.feather_pct == 0
 
 
-def test_persist_pattern_mask_round_trip() -> None:
+def test_persist_layout_round_trip() -> None:
     render = parse_render_section(
         {
             "render": {
                 "fps": 24,
-                "pattern_mask": {
-                    "enabled": True,
-                    "type": "radial",
+                "layout": {
+                    "mode": "split",
+                    "pattern": "radial",
                     "feather_pct": 0,
                     "density": 2.5,
                     "invert": True,
@@ -680,12 +684,12 @@ def test_persist_pattern_mask_round_trip() -> None:
         render=render,
     )
     session = TuningSession(layer_z_order=[])
-    session.pattern_mask = pattern_mask_runtime_from_cfg(cfg)
+    session.layout = layout_runtime_from_cfg(cfg)
     payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
-    assert payload["pattern_mask"] == {
-        "enabled": True,
+    assert payload["layout"] == {
+        "mode": "split",
         "locked": True,
-        "type": "radial",
+        "pattern": "radial",
         "density": 2.5,
         "feather_pct": 0,
         "invert": True,
@@ -695,9 +699,9 @@ def test_persist_pattern_mask_round_trip() -> None:
     }
     round_trip = parse_render_section({"render": payload})
     assert round_trip is not None
-    assert round_trip.pattern_mask == RenderPatternMaskConfig(
-        enabled=True,
-        type="radial",
+    assert round_trip.layout == RenderLayoutConfig(
+        mode="split",
+        pattern="radial",
         density=2.5,
         feather_pct=0,
         invert=True,
@@ -708,7 +712,7 @@ def test_persist_pattern_mask_round_trip() -> None:
     )
 
 
-def test_pattern_mask_runtime_from_cfg_defaults() -> None:
+def test_layout_runtime_from_cfg_defaults() -> None:
     cfg = CleaveConfig(
         paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
         layers={},
@@ -717,12 +721,12 @@ def test_pattern_mask_runtime_from_cfg_defaults() -> None:
         user_config_path=user_config_path(),
         render=RenderConfig(),
     )
-    runtime = pattern_mask_runtime_from_cfg(cfg)
-    assert runtime == default_pattern_mask_runtime()
-    assert runtime.enabled is False
-    assert runtime.type == "strips"
+    runtime = layout_runtime_from_cfg(cfg)
+    assert runtime == default_layout_runtime()
+    assert runtime.mode == "stack"
+    assert runtime.pattern == "strips"
     assert runtime.feather_pct == 0
-    assert runtime.density == DEFAULT_RENDER_PATTERN_MASK_DENSITY
+    assert runtime.density == DEFAULT_RENDER_LAYOUT_DENSITY
     assert runtime.seed == 0
 
 

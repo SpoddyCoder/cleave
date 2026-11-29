@@ -24,18 +24,12 @@ from cleave.viz.row_spec import (
     section_lock_blocks_mutation,
     section_locked,
 )
-from cleave.viz.editor_mode_controls import (
-    layer_compositing_active,
-    render_sections_active,
-)
 from cleave.viz.row_sections import (
     OVERLAY_SECTION_KINDS,
-    PATTERN_MASK_SECTION_KINDS,
     POST_FX_FADE_KINDS,
     POST_FX_SECTION_KINDS,
     SECTION_SWITCH_KINDS,
     TIMELINE_SECTION_KINDS,
-    TRACK_COMPOSITING_SECTION_KINDS,
 )
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import TuningViewState
@@ -110,21 +104,6 @@ def row_value_color_for(
 
     if kind in POST_FX_FADE_KINDS and not state.post_fx.fade.enabled:
         return palette().disabled
-
-    if kind in PATTERN_MASK_SECTION_KINDS:
-        if not state.pattern_mask.enabled:
-            return palette().disabled
-
-    if kind in TRACK_COMPOSITING_SECTION_KINDS:
-        editor_mode = state.settings.editor_mode
-        if (
-            render_sections_active(editor_mode)
-            and not layer_compositing_active(
-                editor_mode,
-                state.pattern_mask.enabled,
-            )
-        ):
-            return palette().disabled
 
     if (
         affordance == RowAffordance.PATH_PRESET

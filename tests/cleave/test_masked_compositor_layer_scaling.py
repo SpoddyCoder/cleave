@@ -1,4 +1,4 @@
-"""Hard pattern-mask array copy must scale each layer's own FBO size.
+"""Hard split-mask array copy must scale each layer's own FBO size.
 
 Live preview quality sizes layer FBOs per z-index (1.00, 0.85, 0.70, ...), so
 the copy into the content-sized texture array has to stretch the layer's own

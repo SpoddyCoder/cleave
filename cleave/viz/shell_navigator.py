@@ -403,6 +403,28 @@ def _draw_nav_tree_lines(
         draw.add_line(imgui.ImVec2(x1, y1), imgui.ImVec2(x2, y2), color)
 
 
+def nav_label_value_prefix(node: NavNode) -> str:
+    """The label text the value follows, as "Layout: " before "stack"."""
+    return f"{node.label}: " if node.label_value else node.label
+
+
+def _draw_nav_label_value(text_pos: imgui.ImVec2, node: NavNode) -> None:
+    """The colon after the label in the row's colour, then the value in white."""
+    draw_list = imgui.get_window_draw_list()
+    label_x = text_pos.x + imgui.calc_text_size(node.label).x
+    draw_list.add_text(
+        imgui.ImVec2(label_x, text_pos.y), imgui.get_color_u32(imgui.Col_.text), ":"
+    )
+    draw_list.add_text(
+        imgui.ImVec2(
+            text_pos.x + imgui.calc_text_size(nav_label_value_prefix(node)).x,
+            text_pos.y,
+        ),
+        imgui.get_color_u32(rgba(palette().value)),
+        node.label_value,
+    )
+
+
 def _draw_nav_lock_mark(text_pos: imgui.ImVec2, label: str, mark: str) -> None:
     gap = imgui.get_style().item_spacing.x
     origin = imgui.ImVec2(
@@ -567,6 +589,8 @@ class NavigatorPanel:
                     span = (imgui.get_item_rect_min().y, imgui.get_item_rect_max().y)
                     row_right_x = imgui.get_item_rect_max().x
                     self._record_row_rect(node.id, left_x)
+                    if node.label_value:
+                        _draw_nav_label_value(text_pos, node)
                     if selected:
                         self._follow.follow(node.id)
                 finally:
@@ -575,7 +599,9 @@ class NavigatorPanel:
             _draw_nav_tree_lines(rails, left_x, left_x + indent)
             mark = navigator_lock_mark(node)
             if mark is not None:
-                _draw_nav_lock_mark(text_pos, node.label, mark)
+                _draw_nav_lock_mark(
+                    text_pos, nav_label_value_prefix(node) + node.label_value, mark
+                )
             if node.badge:
                 _draw_item_suffix(node.badge, rgba(palette().label))
             if node.toggles:

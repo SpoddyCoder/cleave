@@ -11,7 +11,7 @@ from cleave.gl_color_format import RGBA16F, RGBA8, GlColorFormat, probe_rgba16f_
 from cleave.gl_compositor import GlCompositor
 from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.layer_composite import LayerCompositeRequest
-from cleave.pattern_mask import PatternMaskParams
+from cleave.split_mask import SplitMaskParams
 
 pygame = pytest.importorskip("pygame")
 from OpenGL.GL import (  # noqa: E402
@@ -77,7 +77,7 @@ def _masked_request(comp: GlCompositor, layers) -> LayerCompositeRequest:
         target_fbo_id=comp.content_fbo_id,
         layers=layers,
         color_format=comp.color_format,
-        mask=PatternMaskParams(
+        mask=SplitMaskParams(
             mask_type="strips",
             feather_pct=50,
             density=1.0,

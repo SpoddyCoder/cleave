@@ -1,4 +1,4 @@
-"""Render YAML parse, serialize, and defaults (overlays, post-FX, pattern mask)."""
+"""Render YAML parse, serialize, and defaults (overlays, post-FX, layout)."""
 
 from __future__ import annotations
 
@@ -44,42 +44,44 @@ from cleave.config_schema.render.overlays import (
     overlays_persist_values,
     parse_render_overlays_section,
 )
-from cleave.config_schema.render.pattern_mask import (
-    DEFAULT_RENDER_PATTERN_MASK_DENSITY,
-    DEFAULT_RENDER_PATTERN_MASK_ENABLED,
-    DEFAULT_RENDER_PATTERN_MASK_FEATHER_PCT,
-    DEFAULT_RENDER_PATTERN_MASK_INVERT,
-    DEFAULT_RENDER_PATTERN_MASK_LOCKED,
-    DEFAULT_RENDER_PATTERN_MASK_SEED,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION_UNIT,
-    DEFAULT_RENDER_PATTERN_MASK_TYPE,
-    PATTERN_MASK_DENSITY_MAX,
-    PATTERN_MASK_DENSITY_MIN,
-    PATTERN_MASK_DENSITY_STEP,
-    PATTERN_MASK_DENSITY_STEP_LARGE,
-    PATTERN_MASK_FEATHER_PCT_MAX,
-    PATTERN_MASK_FEATHER_PCT_MIN,
-    PATTERN_MASK_FEATHER_PCT_STEP,
-    PATTERN_MASK_FEATHER_PCT_STEP_LARGE,
-    PATTERN_MASK_TRANSITION_BARS,
-    PATTERN_MASK_TRANSITION_BEATS,
-    PATTERN_MASK_TRANSITION_MAX,
-    PATTERN_MASK_TRANSITION_MIN,
-    PATTERN_MASK_TRANSITION_STEP,
-    PATTERN_MASK_TRANSITION_STEP_LARGE,
-    PATTERN_MASK_TRANSITION_UNITS,
-    PATTERN_MASK_TYPES,
-    RENDER_PATTERN_MASK_FIELDS,
-    PatternMaskTransitionUnit,
-    PatternMaskType,
-    clamp_pattern_mask_density,
-    clamp_pattern_mask_feather_pct,
-    clamp_pattern_mask_transition,
-    default_render_pattern_mask_runtime_values,
-    parse_render_pattern_mask_section,
-    pattern_mask_persist_values,
-    pattern_mask_transition_steps,
+from cleave.config_schema.render.layout import (
+    DEFAULT_RENDER_LAYOUT_DENSITY,
+    DEFAULT_RENDER_LAYOUT_MODE,
+    DEFAULT_RENDER_LAYOUT_FEATHER_PCT,
+    DEFAULT_RENDER_LAYOUT_INVERT,
+    DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_SEED,
+    DEFAULT_RENDER_LAYOUT_TRANSITION,
+    DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_PATTERN,
+    LAYOUT_MODES,
+    SPLIT_DENSITY_MAX,
+    SPLIT_DENSITY_MIN,
+    SPLIT_DENSITY_STEP,
+    SPLIT_DENSITY_STEP_LARGE,
+    SPLIT_FEATHER_PCT_MAX,
+    SPLIT_FEATHER_PCT_MIN,
+    SPLIT_FEATHER_PCT_STEP,
+    SPLIT_FEATHER_PCT_STEP_LARGE,
+    SPLIT_TRANSITION_BARS,
+    SPLIT_TRANSITION_BEATS,
+    SPLIT_TRANSITION_MAX,
+    SPLIT_TRANSITION_MIN,
+    SPLIT_TRANSITION_STEP,
+    SPLIT_TRANSITION_STEP_LARGE,
+    SPLIT_TRANSITION_UNITS,
+    SPLIT_PATTERNS,
+    RENDER_LAYOUT_FIELDS,
+    LayoutMode,
+    SplitTransitionUnit,
+    SplitPattern,
+    clamp_split_density,
+    clamp_split_feather_pct,
+    clamp_split_transition,
+    default_render_layout_runtime_values,
+    parse_render_layout_section,
+    layout_persist_values,
+    split_transition_steps,
 )
 from cleave.config_schema.render.post_fx import (
     CHROMA_BOOST_AMOUNT_PCT_MAX,
@@ -159,7 +161,7 @@ def parse_render_section(data: dict[str, Any]) -> Any | None:
     render_map = as_mapping(render, "render")
     overlays_raw = render_map.get("overlays")
     post_fx_raw = render_map.get("post_fx")
-    pattern_mask_raw = render_map.get("pattern_mask")
+    layout_raw = render_map.get("layout")
     overlays = (
         parse_render_overlays_section(as_mapping(overlays_raw, "render.overlays"))
         if overlays_raw is not None
@@ -170,17 +172,17 @@ def parse_render_section(data: dict[str, Any]) -> Any | None:
         if post_fx_raw is not None
         else None
     )
-    pattern_mask = (
-        parse_render_pattern_mask_section(
-            as_mapping(pattern_mask_raw, "render.pattern_mask")
+    layout = (
+        parse_render_layout_section(
+            as_mapping(layout_raw, "render.layout")
         )
-        if pattern_mask_raw is not None
+        if layout_raw is not None
         else None
     )
     return RenderConfig(
         overlays=overlays,
         post_fx=post_fx,
-        pattern_mask=pattern_mask,
+        layout=layout,
     )
 
 
@@ -193,11 +195,11 @@ def persist_render(ctx: PersistCtx) -> dict[str, Any]:
     post_fx = dump_section_fields(
         RENDER_POST_FX_FIELDS, post_fx_persist_values(ctx), ctx
     )
-    pattern_mask = dump_section_fields(
-        RENDER_PATTERN_MASK_FIELDS, pattern_mask_persist_values(ctx), ctx
+    layout = dump_section_fields(
+        RENDER_LAYOUT_FIELDS, layout_persist_values(ctx), ctx
     )
     return {
         "overlays": overlays,
         "post_fx": post_fx,
-        "pattern_mask": pattern_mask,
+        "layout": layout,
     }

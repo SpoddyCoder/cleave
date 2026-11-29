@@ -19,7 +19,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Starting the blacklist over](#starting-the-blacklist-over)
   - [Backing up your curation](#backing-up-your-curation)
 - [The timeline](#the-timeline)
-- [Pattern Mask](#pattern-mask)
+- [Layout: stack or split](#layout-stack-or-split)
 - [Credits cards (Overlay)](#credits-cards-overlay)
 - [Finishing touches (Post-FX)](#finishing-touches-post-fx)
 - [Watching your show](#watching-your-show)
@@ -127,7 +127,7 @@ The numbers below refer to the screenshot at the top of this guide.
 
 1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** rewind and forward buttons, play state, current time, and current bar. Click PLAYING / PAUSED to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show in the middle of the bar; a long one scrolls to show the rest. Click a warning to dismiss it.
-3. **Navigator:** the structure of your show: Layers, Overlay, Post-FX, Pattern Mask, and Timeline. Click a row to open its page. When a project opens, Layers is expanded, plus any section that is on or has something under it switched on.
+3. **Navigator:** the structure of your show: Layout, Layers, Overlay, Post-FX, and Timeline. Click a row to open its page. When a project opens, Layers is expanded, plus any section that is on or has something under it switched on, and Layout when it is split.
 4. **Inspector:** the settings for the page selected in the navigator.
 5. **Preview:** the live output, at your video's aspect ratio.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
@@ -142,7 +142,7 @@ The whole editor works with the mouse:
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Pattern Mask page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset page, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Fades, and Drop song marker at playhead and Snap clips to markers on Song Markers.
+  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset page, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Fades, and Drop song marker at playhead and Snap clips to markers on Song Markers.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Above 100% UI scale, the navigator and inspector column resets to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -187,7 +187,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
 
-Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode keys black out, so the bright parts of each layer show through over the ones below.
+Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode keys black out, so the bright parts of each layer show through over the ones below. To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
 
 Each layer has these pages in the navigator:
 
@@ -196,7 +196,7 @@ Each layer has these pages in the navigator:
 | (the layer itself) | On/off, solo, lock, and the stem that drives the layer. |
 | Milkdrop Preset | The preset the layer renders and its beat sensitivity, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
-| Compositing + Effects | Blend mode and opacity (how the layer combines with the ones below), then the audio-reactive effects Cleave adds on top of the preset. |
+| Compositing + Effects | Blend mode and opacity (how the layer combines with the ones below), then the audio-reactive effects Cleave adds on top of the preset. Under a split layout it is called Effects. |
 
 To manage layers:
 
@@ -208,7 +208,7 @@ To manage layers:
 
 ### Compositing + Effects
 
-The page holds blend mode and opacity at the top, then, below a divider line, the layer's Cleave Effects.
+The page holds blend mode and opacity at the top, then, below a divider line, the layer's Cleave Effects. When the [Layout](#layout-stack-or-split) is split, each layer fills its own region instead, so blend mode and opacity are hidden: the page is called **Effects**, and a **layout** row in their place opens the Layout page (press Enter or double-click it).
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight the setting to see every mode described in the help column.
 
@@ -521,12 +521,12 @@ In the screenshot at the top of this guide, the strip (number 7) has a clip on l
 
 The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page, and the dialog offers:
 
-- **mode:** either bring whole layers in and out, or wipe them in and out through the [Pattern Mask](#pattern-mask) (see [Pattern mask mode](#pattern-mask-mode)).
+- **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)). Generate sets the [Layout](#layout-stack-or-split) to match.
 - **density:** how busy the arrangement is.
 - **conductor:** optionally lets the stems' audio decide which layer leads each phrase and give the layers roles, which set their blend modes. Without it, layers take turns leading and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
 - **snap** and **cut type:** how clip edges align to the beat grid and how layers transition.
 
-Under **Layer settings**, Generate can also change three settings on every unlocked layer, so its plan shows as planned. In pattern mask mode opacity is not offered, because the mask overrides it. Each starts where it leaves the layer's own setting in place (keep, or use current list):
+Under **Layer settings**, Generate can also change three settings on every unlocked layer, so its plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Each starts where it leaves the layer's own setting in place (keep, or use current list):
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
@@ -536,23 +536,23 @@ Under **Layer settings**, Generate can also change three settings on every unloc
 
 The line under the dialog's title says how many clips Generate replaces. Locked layers keep their opacity and presets. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) and [assign roles to your presets](#curating-your-presets) first.
 
-In layers mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. Layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
+In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. Layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
 Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
 
-#### Pattern mask mode
+#### Split mode
 
-Under the pattern mask each layer gets its own region of the frame, and every time a layer comes in or goes out the regions wipe to make room. Pattern mask mode is built around those wipes:
+Under the split layout each layer gets its own region of the frame, and every time a layer comes in or goes out the regions wipe to make room. Split mode is built around those wipes:
 
 - Two or more layers are on, so the frame is split. A calm or very calm section can drop to a single layer filling the frame, most often in a breakdown, at the start of an intro, or as an outro ends (and with only two layers, one is on at a time).
 - With four layers, a very calm section shows one or two, calm one to three, normal two or three, and intense or very intense three or four. With six or more, the busier intensities show one or two more.
 - Every song marker changes the layers, and the wipe starts on the marker.
 - Between markers, layers come and go as often as the section's intensity asks: with layer changes at normal, every two or three bars when very calm, every bar or so when normal, and every half bar when intense or very intense. Only an intense or very intense section shows every layer at once; otherwise one is kept out for the next wipe to bring in.
-- Each change waits until the last wipe has finished, so a longer Pattern Mask transition means fewer changes in a fast section. Generate uses the transition the Pattern Mask page has; set it there before you generate.
+- Each change waits until the last wipe has finished, so a longer transition on the Regions page means fewer changes in a fast section. Generate uses the transition the Regions page has; set it there before you generate.
 
 The marker type sets how the layers move:
 
-| Type | Under the pattern mask |
+| Type | In split mode |
 | --- | --- |
 | intro | Opens out, adding layers as it goes. |
 | verse | Steady, mostly trading one layer for another. |
@@ -565,12 +565,12 @@ The marker type sets how the layers move:
 
 A plain marker follows the music's loudness when the conductor is on, and sits in the middle of its intensity's range otherwise. Layers that stay on through a marker often change preset there, and a layer held for a long time changes preset partway through; these play on layers whose presets change on each clip.
 
-The dialog's **Pattern mask** section, shown in this mode, offers:
+The dialog's **Split** section, shown in this mode, offers:
 
-- **pattern:** keep the Pattern Mask page's pattern, or choose strips, bars, radial, checker, or plasma.
+- **pattern:** keep the Regions page's pattern, or choose strips, bars, radial, checker, or plasma.
 - **layer changes:** how often layers come and go between markers. fewer gives long holds, every eight bars or more in a calm section; normal changes every bar or two in most sections; more changes as often as every beat or two in an intense one. Markers always change.
 
-**density** moves the number of layers up or down by about one, as in layers mode.
+**density** moves the number of layers up or down by about one, as in stack mode.
 
 ### Reading the strip
 
@@ -704,8 +704,8 @@ Each marker starts a section that runs to the next marker, or to the end of the 
 | intro | One layer, joined by a second as it goes. |
 | verse | Two or three layers, changing slowly. |
 | build | Rises from one layer to the full stack, brightening as it goes. |
-| chorus | Three layers, with an accent in layers mode when conductor is on. |
-| drop | Three or four layers, changing fast, with an accent in layers mode when conductor is on. |
+| chorus | Three layers, with an accent in stack mode when conductor is on. |
+| drop | Three or four layers, changing fast, with an accent in stack mode when conductor is on. |
 | breakdown | One or two layers. |
 | bridge | Two or three layers, led by a different layer than before. |
 | outro | Winds down from two layers to one. |
@@ -729,7 +729,7 @@ A marker also has an **intensity**, so a small first chorus and a huge last one 
 | intense | 2 to 4 | Two layers at full, the rest close behind. |
 | very intense | 3 or 4 | Three layers at full. The only time most of the stack is. |
 
-These are for four layers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. Under the pattern mask every layer shows at full opacity, so there intensity sets how many layers play and how often they change; see [Pattern mask mode](#pattern-mask-mode).
+These are for four layers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. Under the split layout every layer shows at full opacity, so there intensity sets how many layers play and how often they change; see [Split mode](#split-mode).
 
 Set it with the second dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
 
@@ -755,13 +755,25 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 
 ---
 
-## Pattern Mask
+## Layout: stack or split
 
-Layers normally stack on top of one another. **Pattern Mask** instead divides the frame into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room.
+The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
-Enable it with the on/off icon on the **Pattern Mask** row. Its pages control the pattern, how often it repeats, edge softness, and how quickly regions reshape.
+- **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity on its [Compositing + Effects](#compositing--effects) page set how it combines with the ones below.
+- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply and are hidden from the layer's page and from the clip rows on the timeline.
 
-On the edges & motion page, **transition** sets how long the regions take to reshape when a layer comes or goes, and **transition in** sets what it is counted in:
+Layout sits at the top of the navigator, with its current mode after its name, as **Layout: stack**. You can also switch it from the Layout row's right-click menu, or from **Layout** in the preview's right-click menu.
+
+### Regions
+
+While the Layout is split, it has one page under it, **Regions**, which holds every split setting:
+
+- **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma.
+- **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region.
+- **invert:** reverses the order in which layers are given regions.
+- **seed** (plasma only): pick a different plasma shape.
+- **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%.
+- **transition** and **transition in:** how long the regions take to reshape when a layer comes or goes, and what that length is counted in:
 
 | transition in | transition |
 | --- | --- |
@@ -770,8 +782,6 @@ On the edges & motion page, **transition** sets how long the regions take to res
 | time | 0.0 to 5.0 seconds |
 
 Beats and bars follow the song's tempo, so a wipe keeps time with the music. Switching between them keeps the length as close as it can. At 0 the regions snap with no wipe.
-
-While Pattern Mask is on, it overrides each layer's blend mode and opacity.
 
 ---
 
@@ -823,7 +833,7 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 
 - **Play** or pause.
 - **Solo layer** to isolate one layer.
-- **Pattern Mask** on or off.
+- **Layout** to switch between stack and split.
 - **Preview quality** (see below).
 - **Grab still** saves the current frame as an image in the project's `captures` folder.
 - **Play full screen** and **Full screen editor**.

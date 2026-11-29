@@ -64,10 +64,11 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_RATIO,
     DEFAULT_VISUAL_LIMITER_RELEASE,
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
-    PatternMaskTransitionUnit,
-    PatternMaskType,
+    SplitTransitionUnit,
+    LayoutMode,
+    SplitPattern,
     default_render_overlays_runtime_values,
-    default_render_pattern_mask_runtime_values,
+    default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
 from cleave.config_schema.timeline import (
@@ -113,7 +114,7 @@ from cleave.viz.session import (
     HighlightRolloffRuntime,
     LayerRuntime,
     OverlayCardRuntime,
-    PatternMaskRuntime,
+    LayoutRuntime,
     TimelineFadeGroupRuntime,
     TuningSession,
     VisualLimiterRuntime,
@@ -133,7 +134,7 @@ if TYPE_CHECKING:
 
 _RO_OVERLAYS_DEFAULTS = default_render_overlays_runtime_values()
 _RO_POST_FX_DEFAULTS = default_render_post_fx_runtime_values()
-_RO_PATTERN_MASK_DEFAULTS = default_render_pattern_mask_runtime_values()
+_RO_LAYOUT_DEFAULTS = default_render_layout_runtime_values()
 
 
 def directory_crumbs(
@@ -359,31 +360,35 @@ class PostFxBlock:
 
 
 @dataclass
-class PatternMaskBlock:
-    enabled: bool = _RO_PATTERN_MASK_DEFAULTS["enabled"]
-    type: PatternMaskType = _RO_PATTERN_MASK_DEFAULTS["type"]
-    density: float = _RO_PATTERN_MASK_DEFAULTS["density"]
-    feather_pct: int = _RO_PATTERN_MASK_DEFAULTS["feather_pct"]
-    invert: bool = _RO_PATTERN_MASK_DEFAULTS["invert"]
-    transition: float = _RO_PATTERN_MASK_DEFAULTS["transition"]
-    transition_unit: PatternMaskTransitionUnit = _RO_PATTERN_MASK_DEFAULTS[
+class LayoutBlock:
+    mode: LayoutMode = _RO_LAYOUT_DEFAULTS["mode"]
+    pattern: SplitPattern = _RO_LAYOUT_DEFAULTS["pattern"]
+    density: float = _RO_LAYOUT_DEFAULTS["density"]
+    feather_pct: int = _RO_LAYOUT_DEFAULTS["feather_pct"]
+    invert: bool = _RO_LAYOUT_DEFAULTS["invert"]
+    transition: float = _RO_LAYOUT_DEFAULTS["transition"]
+    transition_unit: SplitTransitionUnit = _RO_LAYOUT_DEFAULTS[
         "transition_unit"
     ]
-    seed: int = _RO_PATTERN_MASK_DEFAULTS["seed"]
-    locked: bool = _RO_PATTERN_MASK_DEFAULTS["locked"]
+    seed: int = _RO_LAYOUT_DEFAULTS["seed"]
+    locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
+
+    @property
+    def split(self) -> bool:
+        return self.mode == "split"
 
     @classmethod
-    def from_runtime(cls, pm: PatternMaskRuntime) -> PatternMaskBlock:
+    def from_runtime(cls, layout: LayoutRuntime) -> LayoutBlock:
         return cls(
-            enabled=pm.enabled,
-            type=pm.type,
-            density=pm.density,
-            feather_pct=pm.feather_pct,
-            invert=pm.invert,
-            transition=pm.transition,
-            transition_unit=pm.transition_unit,
-            seed=pm.seed,
-            locked=pm.locked,
+            mode=layout.mode,
+            pattern=layout.pattern,
+            density=layout.density,
+            feather_pct=layout.feather_pct,
+            invert=layout.invert,
+            transition=layout.transition,
+            transition_unit=layout.transition_unit,
+            seed=layout.seed,
+            locked=layout.locked,
         )
 
 
@@ -567,8 +572,8 @@ class TuningViewState:
     post_fx: PostFxBlock = field(
         default_factory=PostFxBlock
     )
-    pattern_mask: PatternMaskBlock = field(
-        default_factory=PatternMaskBlock
+    layout: LayoutBlock = field(
+        default_factory=LayoutBlock
     )
     timeline: TimelineBlock = field(
         default_factory=TimelineBlock
@@ -677,7 +682,7 @@ def view_state_structure_signature(
         }
     ro = session.overlays
     pp = session.post_fx
-    pm = session.pattern_mask
+    layout = session.layout
     tl = session.timeline
     payload = {
         "layer_z_order": list(session.layer_z_order),
@@ -701,9 +706,11 @@ def view_state_structure_signature(
             "chroma_boost_enabled": pp.chroma_boost.enabled,
             "limiter_enabled": pp.limiter.enabled,
         },
-        "pattern_mask": {
-            # type gates the plasma-only seed row in the inspector.
-            "type": pm.type,
+        "layout": {
+            # mode gates the Regions page and each layer's blend and opacity
+            # rows; pattern gates the plasma-only seed row.
+            "mode": layout.mode,
+            "pattern": layout.pattern,
         },
         "timeline": {
             "enabled": tl.enabled,
@@ -1119,7 +1126,7 @@ class TuningViewStateBuilder:
             solo_active=session.solo_slot is not None,
             overlays=OverlaysBlock.from_session(session),
             post_fx=PostFxBlock.from_session(session),
-            pattern_mask=PatternMaskBlock.from_runtime(session.pattern_mask),
+            layout=LayoutBlock.from_runtime(session.layout),
             timeline=TimelineBlock.from_session(session, self.duration_sec),
             settings=SettingsBlock.from_session(
                 session,

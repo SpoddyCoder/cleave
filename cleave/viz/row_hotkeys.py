@@ -57,9 +57,8 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "post_fx.highlight_rolloff": RowKind.POST_FX_HIGHLIGHT_ROLLOFF_HEADER,
     "post_fx.chroma_boost": RowKind.POST_FX_CHROMA_BOOST_HEADER,
     "post_fx.limiter": RowKind.POST_FX_LIMITER_HEADER,
-    "pattern_mask": RowKind.PATTERN_MASK_HEADER,
-    "pattern_mask.pattern": RowKind.PATTERN_MASK_PATTERN_HEADER,
-    "pattern_mask.edges": RowKind.PATTERN_MASK_EDGES_HEADER,
+    "layout": RowKind.LAYOUT_HEADER,
+    "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     "timeline.cue_fades": RowKind.TIMELINE_CUTS_HEADER,
@@ -141,8 +140,8 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
     if kind == RowKind.POST_FX_HEADER or kind in _POST_FX_CHILD_HEADER_KINDS:
         controls.toggle_post_fx_locked()
         return True
-    if kind == RowKind.PATTERN_MASK_HEADER:
-        controls.toggle_pattern_mask_locked()
+    if kind == RowKind.LAYOUT_HEADER:
+        controls.toggle_layout_locked()
         return True
     if kind == RowKind.TIMELINE_HEADER:
         controls.toggle_timeline_locked()

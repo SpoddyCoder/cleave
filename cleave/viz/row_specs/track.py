@@ -97,6 +97,24 @@ def _apply_preset_switching_summary_action(
         )
         focus.inspector_command_id = None
 
+def _format_track_split_note(_state: TuningViewState, _desc: RowDescriptor) -> str:
+    return "split"
+
+
+def _apply_split_note_action(controls: TuningControls, _desc: RowDescriptor) -> None:
+    """Open the Layout page, where the split is set."""
+    controls.navigator.select("layout")
+    controls.navigator.activate()
+    focus = controls.shell_focus
+    if focus.selected_id == "layout":
+        focus.inspector_cursor = RowDescriptor(RowKind.LAYOUT_MODE)
+        focus.inspector_command_id = None
+
+
+def _format_compositing_heading(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return "effects" if state.layout.split else "compositing + effects"
+
+
 def _format_track_preset_duration(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{_track_block(state, desc).runtime.preset_duration:g}s"
 
@@ -1101,7 +1119,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=options_choice(BLEND_MODES, lambda s, d: _track_block(s, d).runtime.blend_mode, jump=_jump_track_blend),
         help_title="Blend Mode",
         help_description=(
-            "How this layer combines with everything beneath it. Pattern Mask overrides this while it is on.",
+            "How this layer combines with everything beneath it.",
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
         repeatable=True,
@@ -1116,9 +1134,23 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_OPACITY_ENTRY,
         help_title="Opacity",
         help_description=(
-            "The layer's overall opacity. Pattern Mask overrides this while it is on.",
+            "The layer's overall opacity.",
         ),
         repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_SPLIT_NOTE: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="layout",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_split_note,
+        apply_action=_apply_split_note_action,
+        activate_on_double_click=True,
+        help_title="Layout",
+        help_entries=(("Enter", "open the Layout page"),),
+        help_description=(
+            "The Layout is split, so this layer fills its own region of the frame and its blend mode and opacity do not apply. Set the Layout back to stack to use them.",
+        ),
         parent_group="track",
     ),
     RowKind.TRACK_BEAT: RowSpec(
@@ -1139,10 +1171,11 @@ SPECS: dict[RowKind, RowSpec] = {
         affordance=RowAffordance.HEADING,
         panel_label="compositing + effects",
         present_style=RowPresentStyle.HEADING,
+        format_label=_format_compositing_heading,
         fit_strategy=FitStrategy.NONE,
         help_title="Compositing + Effects",
         help_description=(
-            "Blend mode and opacity: how this layer combines with the layers beneath it. Pattern Mask overrides both while it is on.",
+            "Blend mode and opacity: how this layer combines with the layers beneath it. They apply while the Layout is stack; under split each layer fills its own region instead.",
             "Below them, the Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem.",
         ),
         parent_group="track",

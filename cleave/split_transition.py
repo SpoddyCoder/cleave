@@ -1,4 +1,4 @@
-"""Explicit pattern-mask wipe commands.
+"""Explicit split-mask wipe commands.
 
 Compose emits slot-set changes (on/off) and optional recasts. A recast is a
 preset switch on a continuing slot, not a wipe. ``LayerFramePipeline`` turns a
@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from cleave.config_schema.render.pattern_mask import PatternMaskTransitionUnit
+from cleave.config_schema.render.layout import SplitTransitionUnit
 from cleave.song_tempo import SongTempo
 
 HARD_LAYOUT_MASK_TYPES = frozenset({"strips", "bars", "radial"})
@@ -23,7 +23,7 @@ MaskTransitionKind = Literal["hard_layout", "weight_field", "clear"]
 
 
 def transition_seconds(
-    amount: float, unit: PatternMaskTransitionUnit, tempo: SongTempo
+    amount: float, unit: SplitTransitionUnit, tempo: SongTempo
 ) -> float:
     """How long a wipe of *amount* beats, bars, or seconds takes at *tempo*."""
     if unit == "beats":
@@ -59,7 +59,7 @@ class MaskTransition:
     from_slots: tuple[bool, ...]
 
 
-class PatternMaskTransitionTracker:
+class SplitTransitionTracker:
     """Holds the previous active set and emits ``MaskTransition`` commands."""
 
     def __init__(self) -> None:

@@ -19,7 +19,7 @@ Soft path (feather above 0%): one pass per layer. Spatial weights modulate
 opacity, then the layer's GL blend mode, hue tint, and flash (same contract
 as ``GlCompositor.draw_layer``).
 
-Under a pattern mask, layer blend mode and layer opacity do not apply.
+Under the split layout, layer blend mode and layer opacity do not apply.
 The frame path forces identity blend (``black-key``) and treats each layer's
 base opacity as 100% before effect pulse, timeline level, and limiter gain.
 """
@@ -31,7 +31,7 @@ from dataclasses import dataclass
 import moderngl
 import numpy as np
 from cleave.config_schema.layers import MAX_LAYER_COUNT
-from cleave.config_schema.render import PATTERN_MASK_DENSITY_MAX
+from cleave.config_schema.render import SPLIT_DENSITY_MAX
 from cleave.gl_color_format import RGBA8, GlColorFormat, require_supported_color_format
 from cleave.gl_compositor import LayerFbo
 from cleave.gl_state import restore_gl_state, save_gl_state
@@ -42,22 +42,22 @@ from cleave.layer_blend import (
     opacity_in_alpha,
 )
 from cleave.layer_composite import LayerCompositeRequest
-from cleave.pattern_mask_transition import (
+from cleave.split_transition import (
     MaskTransition,
-    PatternMaskTransitionTracker,
+    SplitTransitionTracker,
     uses_hard_layout_morph,
 )
-from cleave.pattern_mask import (
+from cleave.split_mask import (
     HardLayout1D,
-    PatternMaskParams,
+    SplitMaskParams,
     generate_hard_mask,
     generate_soft_weight_fields,
     hard_layout_1d,
     hard_mask_from_weight_fields,
     lerp_hard_layout_1d,
     one_hot_weight_fields,
-    pattern_mask_feather_half_width,
-    pattern_mask_plasma_power,
+    split_feather_half_width,
+    split_plasma_power,
     rasterize_hard_layout_1d,
     u8_weights_from_fields,
     upload_mask_r8_texture,
@@ -320,7 +320,7 @@ void main() {
 )
 
 
-_MAX_LAYOUT_INTERVALS = MAX_LAYER_COUNT * int(PATTERN_MASK_DENSITY_MAX)
+_MAX_LAYOUT_INTERVALS = MAX_LAYER_COUNT * int(SPLIT_DENSITY_MAX)
 
 _SOFT_TRANSITION_FRAG = """
 #version 330
@@ -495,7 +495,7 @@ def _prepare_fixed_function_gl() -> None:
 
 
 def _mask_cache_key(
-    params: PatternMaskParams,
+    params: SplitMaskParams,
     *,
     gen_width: int,
     gen_height: int,
@@ -516,7 +516,7 @@ def _mask_cache_key(
 
 
 class GlMaskedCompositor:
-    """Pattern-mask composite into an existing content FBO (hard and feathered)."""
+    """Split-mask composite into an existing content FBO (hard and feathered)."""
 
     def __init__(
         self,
@@ -562,12 +562,12 @@ class GlMaskedCompositor:
         self._transition_target_weights: np.ndarray | None = None
         self._transition_old_layout: HardLayout1D | None = None
         self._transition_target_layout: HardLayout1D | None = None
-        self._transition_params: PatternMaskParams | None = None
+        self._transition_params: SplitMaskParams | None = None
         self._transition_start: float = 0.0
         self._transition_duration: float = 0.0
         self._transition_active_slots: tuple[bool, ...] | None = None
         self._current_weight_fields: np.ndarray | None = None
-        self.transitions = PatternMaskTransitionTracker()
+        self.transitions = SplitTransitionTracker()
         self._soft_transition_prog: moderngl.Program | None = None
         self._soft_transition_vao: moderngl.VertexArray | None = None
         self._layout_soft_prog: moderngl.Program | None = None
@@ -681,7 +681,7 @@ class GlMaskedCompositor:
         t = (float(song_time_sec) - self._transition_start) / duration
         return max(0.0, min(1.0, t))
 
-    def _transition_matches_params(self, params: PatternMaskParams) -> bool:
+    def _transition_matches_params(self, params: SplitMaskParams) -> bool:
         stored = self._transition_params
         if stored is None:
             return False
@@ -1020,7 +1020,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_flags: tuple[bool, ...] | None = None,
     ) -> None:
         program["resolution"].value = (float(gen_width), float(gen_height))
@@ -1040,7 +1040,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_flags: tuple[bool, ...] | None = None,
     ) -> None:
         self._ensure_init()
@@ -1071,7 +1071,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_flags: tuple[bool, ...] | None = None,
     ) -> None:
         self._ensure_init()
@@ -1096,7 +1096,7 @@ class GlMaskedCompositor:
                 active_flags=active_flags,
             )
             self._plasma_soft_prog["feather_power"].value = (
-                pattern_mask_plasma_power(params.feather_pct)
+                split_plasma_power(params.feather_pct)
             )
             for index in range(layer_count):
                 slice_fbo.use()
@@ -1115,7 +1115,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_flags: tuple[bool, ...] | None = None,
     ) -> np.ndarray:
         """Render plasma weights on GPU and read back as (N, H, W) float64 fields."""
@@ -1139,7 +1139,7 @@ class GlMaskedCompositor:
                 active_flags=active_flags,
             )
             self._plasma_soft_prog["feather_power"].value = (
-                pattern_mask_plasma_power(params.feather_pct)
+                split_plasma_power(params.feather_pct)
             )
             fields = np.empty((layer_count, gen_height, gen_width), dtype=np.float64)
             for index in range(layer_count):
@@ -1161,7 +1161,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_slots: tuple[bool, ...],
     ) -> np.ndarray:
         """Generate and upload mask textures; return (N, H, W) float weight fields."""
@@ -1197,7 +1197,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_slots: tuple[bool, ...],
     ) -> np.ndarray:
         """CPU hard mask via pattern generators; also return soft fields for cache."""
@@ -1238,7 +1238,7 @@ class GlMaskedCompositor:
         gen_width: int,
         gen_height: int,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         active_flags: tuple[bool, ...],
     ) -> np.ndarray:
         if params.mask_type == "plasma":
@@ -1267,7 +1267,7 @@ class GlMaskedCompositor:
 
     def _begin_hard_layout_transition(
         self,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
         from_slots: tuple[bool, ...],
@@ -1305,7 +1305,7 @@ class GlMaskedCompositor:
     def _begin_weight_field_transition(
         self,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
         from_slots: tuple[bool, ...],
@@ -1370,7 +1370,7 @@ class GlMaskedCompositor:
     def _ensure_mask_textures(
         self,
         layer_count: int,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
         song_time_sec: float,
@@ -1678,7 +1678,7 @@ class GlMaskedCompositor:
         self,
         content_fbo_id: int,
         layers: list[LayerFbo],
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
         song_time_sec: float,
@@ -1760,7 +1760,7 @@ class GlMaskedCompositor:
         self,
         content_fbo_id: int,
         layers: list[LayerFbo],
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         *,
         active_slots: tuple[bool, ...],
         song_time_sec: float,
@@ -1821,7 +1821,7 @@ class GlMaskedCompositor:
     def _set_layout_soft_uniforms(
         self,
         program: moderngl.Program,
-        params: PatternMaskParams,
+        params: SplitMaskParams,
         song_time_sec: float,
     ) -> None:
         assert self._transition_old_layout is not None
@@ -1841,7 +1841,7 @@ class GlMaskedCompositor:
         program["cuts"].value = tuple(cuts)
         program["layers"].value = tuple(layer_ids)
         program["interval_count"].value = interval_count
-        program["feather_half"].value = pattern_mask_feather_half_width(
+        program["feather_half"].value = split_feather_half_width(
             params.feather_pct
         )
         program["rotation"].value = float(layout.rotation)
@@ -1859,7 +1859,7 @@ class GlMaskedCompositor:
         transitioning: bool,
         song_time_sec: float,
         layout_morph: bool = False,
-        params: PatternMaskParams | None = None,
+        params: SplitMaskParams | None = None,
     ) -> None:
         weight_array = None
         if layout_morph:

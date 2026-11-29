@@ -1,11 +1,11 @@
-"""Unit tests for LayerFramePipeline pattern-mask composite branch."""
+"""Unit tests for LayerFramePipeline split-mask composite branch."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from cleave.pattern_mask_transition import PatternMaskTransitionTracker
+from cleave.split_transition import SplitTransitionTracker
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_pipeline import LayerFramePipeline
@@ -57,12 +57,12 @@ def _session(slots: tuple[str, ...]) -> TuningSession:
 
 def test_composite_uses_masked_path_when_enabled() -> None:
     session = _session(("layer_1", "layer_2"))
-    session.pattern_mask.enabled = True
-    session.pattern_mask.feather_pct = 0
-    session.pattern_mask.type = "radial"
-    session.pattern_mask.density = 2.5
-    session.pattern_mask.invert = True
-    session.pattern_mask.seed = 11
+    session.layout.mode = "split"
+    session.layout.feather_pct = 0
+    session.layout.pattern = "radial"
+    session.layout.density = 2.5
+    session.layout.invert = True
+    session.layout.seed = 11
     layers_by_slot = {
         "layer_1": _stem_layer("layer_1"),
         "layer_2": _stem_layer("layer_2"),
@@ -73,7 +73,7 @@ def test_composite_uses_masked_path_when_enabled() -> None:
     compositor.content_fbo_id = 7
     compositor.color_format = object()
     masked = MagicMock()
-    masked.transitions = PatternMaskTransitionTracker()
+    masked.transitions = SplitTransitionTracker()
 
     LayerFramePipeline.composite(
         compositor,
@@ -102,9 +102,9 @@ def test_composite_uses_masked_path_when_enabled() -> None:
 
 def test_composite_passes_transition_and_inactive_slots() -> None:
     session = _session(("layer_1", "layer_2", "layer_3"))
-    session.pattern_mask.enabled = True
-    session.pattern_mask.transition_unit = "seconds"
-    session.pattern_mask.transition = 1.2
+    session.layout.mode = "split"
+    session.layout.transition_unit = "seconds"
+    session.layout.transition = 1.2
     layers_by_slot = {
         "layer_1": _stem_layer("layer_1"),
         "layer_2": _stem_layer("layer_2", enabled=False),
@@ -116,7 +116,7 @@ def test_composite_passes_transition_and_inactive_slots() -> None:
     compositor.content_fbo_id = 7
     compositor.color_format = object()
     masked = MagicMock()
-    masked.transitions = PatternMaskTransitionTracker()
+    masked.transitions = SplitTransitionTracker()
     masked.transitions.commit((True, True, True))
 
     LayerFramePipeline.composite(
@@ -139,12 +139,12 @@ def test_composite_passes_transition_and_inactive_slots() -> None:
 
 def test_composite_uses_soft_path_when_feather_above_zero() -> None:
     session = _session(("layer_1", "layer_2"))
-    session.pattern_mask.enabled = True
-    session.pattern_mask.feather_pct = 100
-    session.pattern_mask.type = "plasma"
-    session.pattern_mask.density = 2.0
-    session.pattern_mask.invert = False
-    session.pattern_mask.seed = 42
+    session.layout.mode = "split"
+    session.layout.feather_pct = 100
+    session.layout.pattern = "plasma"
+    session.layout.density = 2.0
+    session.layout.invert = False
+    session.layout.seed = 42
     layers_by_slot = {
         "layer_1": _stem_layer("layer_1"),
         "layer_2": _stem_layer("layer_2"),
@@ -155,7 +155,7 @@ def test_composite_uses_soft_path_when_feather_above_zero() -> None:
     compositor.content_fbo_id = 9
     compositor.color_format = object()
     masked = MagicMock()
-    masked.transitions = PatternMaskTransitionTracker()
+    masked.transitions = SplitTransitionTracker()
 
     LayerFramePipeline.composite(
         compositor,
@@ -176,7 +176,7 @@ def test_composite_uses_soft_path_when_feather_above_zero() -> None:
 
 def test_composite_uses_fixed_path_when_disabled() -> None:
     session = _session(("layer_1",))
-    session.pattern_mask.enabled = False
+    session.layout.mode = "stack"
     layers_by_slot = {"layer_1": _stem_layer("layer_1")}
     compositor = MagicMock()
     compositor.content_width = 1280
@@ -198,8 +198,8 @@ def test_composite_uses_fixed_path_when_disabled() -> None:
 
 def test_composite_enabled_false_skips_mask_even_with_compositor() -> None:
     session = _session(("layer_1", "layer_2"))
-    session.pattern_mask.enabled = False
-    session.pattern_mask.density = 1.0
+    session.layout.mode = "stack"
+    session.layout.density = 1.0
     layers_by_slot = {
         "layer_1": _stem_layer("layer_1"),
         "layer_2": _stem_layer("layer_2"),
@@ -220,7 +220,7 @@ def test_composite_enabled_false_skips_mask_even_with_compositor() -> None:
 
 def test_composite_skips_mask_in_preset_curation_mode() -> None:
     session = _session(("layer_1",))
-    session.pattern_mask.enabled = True
+    session.layout.mode = "split"
     session.settings.editor_mode = "preset_curation"
     layers_by_slot = {"layer_1": _stem_layer("layer_1")}
     compositor = MagicMock()
@@ -256,9 +256,9 @@ def _effect_runtime_for(slots: tuple[str, ...]) -> MagicMock:
 
 def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
     session = _session(("layer_1", "layer_2"))
-    session.pattern_mask.enabled = True
-    session.pattern_mask.transition_unit = "seconds"
-    session.pattern_mask.transition = 1.0
+    session.layout.mode = "split"
+    session.layout.transition_unit = "seconds"
+    session.layout.transition = 1.0
     session.post_fx = post_fx_runtime_all_off()
     live = _stem_layer("layer_1")
     departing = _stem_layer("layer_2", enabled=False)
@@ -294,7 +294,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
         (True, False),
         song_time_sec=2.5,
         duration=1.0,
-        mask_type=session.pattern_mask.type,
+        mask_type=session.layout.pattern,
     )
     masked.live_slots.assert_called_once_with(
         (True, False), 2.5, masked.transitions.peek.return_value
@@ -306,9 +306,9 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
 
 def test_render_frame_skips_disabled_slot_that_is_not_live() -> None:
     session = _session(("layer_1", "layer_2"))
-    session.pattern_mask.enabled = True
-    session.pattern_mask.transition_unit = "seconds"
-    session.pattern_mask.transition = 1.0
+    session.layout.mode = "split"
+    session.layout.transition_unit = "seconds"
+    session.layout.transition = 1.0
     session.post_fx = post_fx_runtime_all_off()
     live = _stem_layer("layer_1")
     idle = _stem_layer("layer_2", enabled=False)

@@ -985,12 +985,12 @@ def test_write_session_snapshot_persists_highlight_rolloff_curve(tmp_path: Path)
     assert round_trip.post_fx.highlight_rolloff.curve == "aces_fit"
 
 
-def test_write_session_snapshot_persists_pattern_mask(tmp_path: Path) -> None:
+def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    pm = session.pattern_mask
-    pm.enabled = True
+    pm = session.layout
+    pm.mode = "split"
     pm.locked = True
-    pm.type = "plasma"
+    pm.pattern = "plasma"
     pm.density = 3.5
     pm.feather_pct = 100
     pm.invert = True
@@ -999,11 +999,11 @@ def test_write_session_snapshot_persists_pattern_mask(tmp_path: Path) -> None:
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    pattern_mask = data["render"]["pattern_mask"]
-    assert pattern_mask == {
-        "enabled": True,
+    layout = data["render"]["layout"]
+    assert layout == {
+        "mode": "split",
         "locked": True,
-        "type": "plasma",
+        "pattern": "plasma",
         "density": 3.5,
         "feather_pct": 100,
         "invert": True,
@@ -1014,37 +1014,37 @@ def test_write_session_snapshot_persists_pattern_mask(tmp_path: Path) -> None:
 
     round_trip = parse_render_section(data)
     assert round_trip is not None
-    assert round_trip.pattern_mask is not None
-    assert round_trip.pattern_mask.enabled is True
-    assert round_trip.pattern_mask.locked is True
-    assert round_trip.pattern_mask.type == "plasma"
-    assert round_trip.pattern_mask.density == 3.5
-    assert round_trip.pattern_mask.feather_pct == 100
-    assert round_trip.pattern_mask.invert is True
-    assert round_trip.pattern_mask.transition == 1.0
-    assert round_trip.pattern_mask.transition_unit == "beats"
-    assert round_trip.pattern_mask.seed == 77
+    assert round_trip.layout is not None
+    assert round_trip.layout.mode == "split"
+    assert round_trip.layout.locked is True
+    assert round_trip.layout.pattern == "plasma"
+    assert round_trip.layout.density == 3.5
+    assert round_trip.layout.feather_pct == 100
+    assert round_trip.layout.invert is True
+    assert round_trip.layout.transition == 1.0
+    assert round_trip.layout.transition_unit == "beats"
+    assert round_trip.layout.seed == 77
 
 
-def test_write_session_snapshot_persists_pattern_mask_disabled(tmp_path: Path) -> None:
+def test_write_session_snapshot_persists_layout_stack(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.pattern_mask.enabled = False
-    session.pattern_mask.density = 4.0
+    session.layout.mode = "stack"
+    session.layout.density = 4.0
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    pattern_mask = data["render"]["pattern_mask"]
-    assert pattern_mask["enabled"] is False
-    assert pattern_mask["density"] == 4.0
+    layout = data["render"]["layout"]
+    assert layout["mode"] == "stack"
+    assert layout["density"] == 4.0
 
 
-def test_write_session_snapshot_overwrites_stale_pattern_mask(tmp_path: Path) -> None:
+def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     config_path = tmp_path / "cleave.config.yaml"
     data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    data["render"]["pattern_mask"] = {
-        "enabled": True,
-        "type": "radial",
+    data["render"]["layout"] = {
+        "mode": "split",
+        "pattern": "radial",
         "density": 8.0,
         "feather_pct": 100,
         "invert": True,
@@ -1054,21 +1054,21 @@ def test_write_session_snapshot_overwrites_stale_pattern_mask(tmp_path: Path) ->
     }
     config_path.write_text(yaml.safe_dump(data), encoding="utf-8")
 
-    session.pattern_mask.enabled = False
-    session.pattern_mask.type = "strips"
-    session.pattern_mask.density = 1.5
-    session.pattern_mask.feather_pct = 0
-    session.pattern_mask.invert = False
-    session.pattern_mask.transition = 0.0
-    session.pattern_mask.seed = 0
-    session.pattern_mask.locked = False
+    session.layout.mode = "stack"
+    session.layout.pattern = "strips"
+    session.layout.density = 1.5
+    session.layout.feather_pct = 0
+    session.layout.invert = False
+    session.layout.transition = 0.0
+    session.layout.seed = 0
+    session.layout.locked = False
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     snapshot = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert snapshot["render"]["pattern_mask"] == {
-        "enabled": False,
+    assert snapshot["render"]["layout"] == {
+        "mode": "stack",
         "locked": False,
-        "type": "strips",
+        "pattern": "strips",
         "density": 1.5,
         "feather_pct": 0,
         "invert": False,

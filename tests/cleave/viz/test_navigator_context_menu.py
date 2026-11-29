@@ -25,7 +25,7 @@ def _entries(controls, node_id: str, toggled: list[str] | None = None):
 def test_root_row_offers_expand_and_its_icons() -> None:
     controls = make_controls(("layer_1",))
     toggled: list[str] = []
-    items = _entries(controls, "pattern_mask", toggled)
+    items = _entries(controls, "timeline", toggled)
     assert list(items) == [
         "navigator.expand",
         "navigator.toggle.enabled",
@@ -33,14 +33,14 @@ def test_root_row_offers_expand_and_its_icons() -> None:
     ]
     assert items["navigator.expand"].label == "Expand"
     items["navigator.expand"].run()
-    assert toggled == ["pattern_mask"]
+    assert toggled == ["timeline"]
     enabled = items["navigator.toggle.enabled"]
     assert enabled.shortcut == "E"
-    was = controls.session.pattern_mask.enabled
+    was = controls.session.timeline.enabled
     enabled.run()
-    assert controls.session.pattern_mask.enabled is not was
+    assert controls.session.timeline.enabled is not was
     assert (
-        _entries(controls, "pattern_mask")["navigator.toggle.enabled"].checked
+        _entries(controls, "timeline")["navigator.toggle.enabled"].checked
         is not was
     )
     assert list(_entries(controls, "post_fx")) == [
@@ -49,12 +49,29 @@ def test_root_row_offers_expand_and_its_icons() -> None:
     ]
 
 
-def test_lock_greys_out_the_enabled_item() -> None:
+def test_layout_row_picks_stack_or_split() -> None:
     controls = make_controls(("layer_1",))
-    _entries(controls, "pattern_mask")["navigator.toggle.lock"].run()
-    enabled = _entries(controls, "pattern_mask")["navigator.toggle.enabled"]
-    assert enabled.enabled is False
-    assert enabled.hint == "Locked: unlock to change"
+    items = _entries(controls, "layout")
+    # Stack has no Regions page to expand, and Layout has no on/off.
+    assert list(items) == [
+        "navigator.toggle.lock",
+        "navigator.layout.stack",
+        "navigator.layout.split",
+    ]
+    assert items["navigator.layout.stack"].checked is True
+    items["navigator.layout.split"].run()
+    assert controls.session.layout.mode == "split"
+    items = _entries(controls, "layout")
+    assert items["navigator.layout.split"].checked is True
+    assert "navigator.expand" in items
+
+
+def test_lock_greys_out_the_layout_modes() -> None:
+    controls = make_controls(("layer_1",))
+    _entries(controls, "layout")["navigator.toggle.lock"].run()
+    split = _entries(controls, "layout")["navigator.layout.split"]
+    assert split.enabled is False
+    assert split.hint == "Locked: unlock to change"
 
 
 def test_layer_row_has_pages_solo_move_and_delete() -> None:

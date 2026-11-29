@@ -45,9 +45,9 @@ from cleave.config_schema.layers import (
 )
 from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAYS_LOCKED,
-    DEFAULT_RENDER_PATTERN_MASK_LOCKED,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION,
-    DEFAULT_RENDER_PATTERN_MASK_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_LOCKED,
+    DEFAULT_RENDER_LAYOUT_TRANSITION,
+    DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -56,15 +56,16 @@ from cleave.config_schema.render import (
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    PatternMaskTransitionUnit,
-    PatternMaskType,
+    SplitTransitionUnit,
+    LayoutMode,
+    SplitPattern,
     default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
     default_render_overlay_animation_runtime_values,
     default_render_overlay_card_runtime_values,
     default_render_overlay_closing_animation_runtime_values,
     default_render_overlays_runtime_values,
-    default_render_pattern_mask_runtime_values,
+    default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
 from cleave.config_schema.timeline import (
@@ -308,22 +309,26 @@ def default_post_fx_runtime() -> PostFxRuntime:
 
 
 @dataclass
-class PatternMaskRuntime:
-    enabled: bool
-    type: PatternMaskType
+class LayoutRuntime:
+    mode: LayoutMode
+    pattern: SplitPattern
     density: float
     feather_pct: int
     invert: bool
     seed: int
-    transition: float = DEFAULT_RENDER_PATTERN_MASK_TRANSITION
-    transition_unit: PatternMaskTransitionUnit = (
-        DEFAULT_RENDER_PATTERN_MASK_TRANSITION_UNIT
+    transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
+    transition_unit: SplitTransitionUnit = (
+        DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
-    locked: bool = DEFAULT_RENDER_PATTERN_MASK_LOCKED
+    locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
+
+    @property
+    def split(self) -> bool:
+        return self.mode == "split"
 
 
-def default_pattern_mask_runtime() -> PatternMaskRuntime:
-    return PatternMaskRuntime(**default_render_pattern_mask_runtime_values())
+def default_layout_runtime() -> LayoutRuntime:
+    return LayoutRuntime(**default_render_layout_runtime_values())
 
 
 @dataclass
@@ -565,8 +570,8 @@ class TuningSession:
         default_factory=default_post_fx_runtime
     )
     post_fx_solo: bool = False
-    pattern_mask: PatternMaskRuntime = field(
-        default_factory=default_pattern_mask_runtime
+    layout: LayoutRuntime = field(
+        default_factory=default_layout_runtime
     )
     timeline: TimelineRuntime = field(default_factory=default_timeline_runtime)
     song_markers: SongMarkerRuntime = field(default_factory=default_song_marker_runtime)
@@ -706,24 +711,24 @@ def post_fx_runtime_from_cfg(
     return default_post_fx_runtime()
 
 
-def pattern_mask_runtime_from_cfg(
+def layout_runtime_from_cfg(
     cfg: CleaveConfig,
-) -> PatternMaskRuntime:
-    pattern_mask = cfg.render.pattern_mask if cfg.render is not None else None
-    if pattern_mask is not None:
+) -> LayoutRuntime:
+    layout = cfg.render.layout if cfg.render is not None else None
+    if layout is not None:
         return replace(
-            default_pattern_mask_runtime(),
-            enabled=pattern_mask.enabled,
-            locked=pattern_mask.locked,
-            type=pattern_mask.type,
-            feather_pct=pattern_mask.feather_pct,
-            density=pattern_mask.density,
-            invert=pattern_mask.invert,
-            transition=pattern_mask.transition,
-            transition_unit=pattern_mask.transition_unit,
-            seed=pattern_mask.seed,
+            default_layout_runtime(),
+            mode=layout.mode,
+            locked=layout.locked,
+            pattern=layout.pattern,
+            feather_pct=layout.feather_pct,
+            density=layout.density,
+            invert=layout.invert,
+            transition=layout.transition,
+            transition_unit=layout.transition_unit,
+            seed=layout.seed,
         )
-    return default_pattern_mask_runtime()
+    return default_layout_runtime()
 
 
 def _fade_group_runtime_from_cfg(
@@ -818,7 +823,7 @@ def session_from_cfg(
         layer_z_order=list(cfg.layer_z_order),
         overlays=overlays_runtime_from_cfg(cfg),
         post_fx=post_fx_runtime_from_cfg(cfg),
-        pattern_mask=pattern_mask_runtime_from_cfg(cfg),
+        layout=layout_runtime_from_cfg(cfg),
         timeline=timeline_runtime_from_cfg(cfg),
         project=ProjectRuntime(
             milkdrop_beat_sensitivity=cfg.milkdrop_beat_sensitivity,

@@ -323,7 +323,7 @@ def test_apply_layer_visibility_cue_blend_then_curation_forces_black_key() -> No
     assert layers_by_slot["layer_1"].fbo.blend_mode == "black-key"
 
 
-def test_pattern_mask_forces_black_key_and_full_base_opacity() -> None:
+def test_layout_forces_black_key_and_full_base_opacity() -> None:
     from cleave.effects.runtime import EffectRuntime
 
     session = _session(
@@ -336,7 +336,7 @@ def test_pattern_mask_forces_black_key_and_full_base_opacity() -> None:
             ),
         },
     )
-    session.pattern_mask.enabled = True
+    session.layout.mode = "split"
     session.layers["layer_1"].blend_mode = "screen"
     session.layers["layer_1"].opacity_pct = 0
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
@@ -358,7 +358,7 @@ def test_pattern_mask_forces_black_key_and_full_base_opacity() -> None:
     )
     assert layer.fbo.opacity == pytest.approx(0.5 * 0.8)
 
-    session.pattern_mask.enabled = False
+    session.layout.mode = "stack"
     session.layers["layer_1"].opacity_pct = 40
     apply_layer_visibility(session, layers_by_slot, 1.0)
     assert layer.fbo.blend_mode == "add"

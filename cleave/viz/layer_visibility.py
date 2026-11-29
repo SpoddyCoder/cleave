@@ -25,7 +25,7 @@ from cleave.timeline import (
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
-    layer_compositing_active,
+    stack_layout_active,
 )
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
@@ -248,9 +248,9 @@ def apply_layer_visibility(
     from cleave.viz.visual_limiter import LimiterFrameState
 
     frame = LimiterFrameState.from_session(session)
-    compositing = layer_compositing_active(
+    compositing = stack_layout_active(
         session.settings.editor_mode,
-        session.pattern_mask.enabled,
+        session.layout.mode,
     )
     for slot, layer in layers_by_slot.items():
         if timeline_levels_apply(frame, slot):
