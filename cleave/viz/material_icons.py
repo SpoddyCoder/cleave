@@ -49,10 +49,11 @@ DRAG_INDICATOR_GLYPH = "\ue945"
 LAYERS_GLYPH = "\ue53b"
 VERTICAL_SPLIT_GLYPH = "\ue949"
 # Layout > Mixer meter icons: audio (volume_up), light (lightbulb), limiter
-# gain reduction (compress), limiter drive (speed), split regions (view_quilt).
+# gain reduction (vertical_align_center), limiter drive (speed), split regions
+# (view_quilt).
 AUDIO_METER_GLYPH = "\ue050"
 LIGHT_METER_GLYPH = "\ue0f0"
-LIMITER_METER_GLYPH = "\ue94d"
+LIMITER_METER_GLYPH = "\ue259"
 DRIVE_METER_GLYPH = "\ue9e4"
 REGIONS_METER_GLYPH = "\ue8f1"
 # Classic ↵ return corner (subdirectory_arrow_left). Material Icons is single-weight;
