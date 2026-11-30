@@ -278,6 +278,10 @@ def _prepare_fixed_function_gl() -> None:
         glBindVertexArray(0)
 
 
+CONTENT_LUMA_SOURCE = "content"
+"""`queue_luma_grid` source for the composited content frame (the limiter's)."""
+
+
 @dataclass
 class _LumaGridBuffers:
     tex: moderngl.Texture
@@ -325,8 +329,10 @@ class GlPostProcess:
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
         self._luma_downsample_prog: moderngl.Program | None = None
-        self._luma_grid_buffers: dict[tuple[int, int], _LumaGridBuffers] = {}
-        self._queued_luma_grid: _LumaGridBuffers | None = None
+        # Grid buffers by (source key, grid size): each source has its own, so
+        # one source's readback in flight never shares a buffer with another's.
+        self._luma_grid_buffers: dict[tuple[str, int, int], _LumaGridBuffers] = {}
+        self._queued_luma_grids: dict[str, _LumaGridBuffers] = {}
         self._batch_depth = 0
         self._batch_saved: SavedGlState | None = None
         self._buffers: dict[tuple[int, int], _PingPongBuffers] = {}
@@ -354,7 +360,7 @@ class GlPostProcess:
         self._release_luma_grid_buffers()
 
     def _release_luma_grid_buffers(self) -> None:
-        self._queued_luma_grid = None
+        self._queued_luma_grids.clear()
         for buffers in self._luma_grid_buffers.values():
             buffers.release()
         self._luma_grid_buffers.clear()
@@ -463,16 +469,16 @@ class GlPostProcess:
             self.init()
 
     def _ensure_luma_grid_buffers(
-        self, grid_width: int, grid_height: int
+        self, grid_width: int, grid_height: int, source: str = CONTENT_LUMA_SOURCE
     ) -> _LumaGridBuffers:
         self._ensure_init()
         assert self._ctx is not None
-        key = (grid_width, grid_height)
+        key = (source, grid_width, grid_height)
         cached = self._luma_grid_buffers.get(key)
         if cached is not None:
             return cached
         tex = self._ctx.texture(
-            key,
+            (grid_width, grid_height),
             1,
             dtype="f4",
         )
@@ -593,27 +599,29 @@ class GlPostProcess:
         *,
         grid_width: int = 32,
         grid_height: int = 18,
+        source: str = CONTENT_LUMA_SOURCE,
     ) -> np.ndarray | None:
-        """Queue a luma grid of *texture_id*; return the one queued last call.
+        """Queue a luma grid of *texture_id*; return the one *source* queued last call.
 
         One GPU pass downsamples the texture, and the grid is copied into a
-        pixel buffer without waiting for the GPU. The next call reads that
-        buffer, a frame later, when the copy has long finished, so the CPU
-        never stalls on the frame in flight. Returns None when nothing was
-        queued (the first call, after `drop_queued_luma_grid`, or after the
-        buffers were freed).
+        pixel buffer without waiting for the GPU. The next call for the same
+        *source* reads that buffer, a frame later, when the copy has long
+        finished, so the CPU never stalls on the frame in flight. Each source
+        (the content frame, or a layer) queues on its own. Returns None when
+        nothing was queued (the first call, after `drop_queued_luma_grid`, or
+        after the buffers were freed).
         """
         if texture_id == 0 or width <= 0 or height <= 0:
-            self.drop_queued_luma_grid()
+            self.drop_queued_luma_grid(source)
             return None
 
         self._ensure_init()
         assert self._luma_downsample_prog is not None
 
-        previous = self._take_queued_luma_grid()
+        previous = self._take_queued_luma_grid(source)
         with self._gl_pass():
             src = self._external_layer_texture(texture_id, width, height)
-            grid_buffers = self._ensure_luma_grid_buffers(grid_width, grid_height)
+            grid_buffers = self._ensure_luma_grid_buffers(grid_width, grid_height, source)
             self._draw_quad(
                 self._luma_downsample_prog,
                 grid_buffers.fbo,
@@ -623,18 +631,17 @@ class GlPostProcess:
             grid_buffers.fbo.read_into(
                 grid_buffers.readback, components=1, alignment=1, dtype="f4"
             )
-        self._queued_luma_grid = grid_buffers
+        self._queued_luma_grids[source] = grid_buffers
         return previous
 
-    def drop_queued_luma_grid(self) -> None:
-        """Forget the queued grid, so the next `queue_luma_grid` returns None."""
-        self._queued_luma_grid = None
+    def drop_queued_luma_grid(self, source: str = CONTENT_LUMA_SOURCE) -> None:
+        """Forget *source*'s queued grid, so its next `queue_luma_grid` returns None."""
+        self._queued_luma_grids.pop(source, None)
 
-    def _take_queued_luma_grid(self) -> np.ndarray | None:
-        queued = self._queued_luma_grid
+    def _take_queued_luma_grid(self, source: str) -> np.ndarray | None:
+        queued = self._queued_luma_grids.pop(source, None)
         if queued is None:
             return None
-        self._queued_luma_grid = None
         raw = queued.readback.read()
         grid = np.frombuffer(raw, dtype=np.float32)
         return grid.reshape((queued.grid_height, queued.grid_width)).copy()

@@ -73,6 +73,7 @@ from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.overlay_controls import OverlaysControls
 from cleave.viz.layout_controls import LayoutControls
 from cleave.viz.mixer_controls import MixerControls
+from cleave.viz.mixer_meters import MixerMeters
 from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.post_fx_controls import PostFxControls
 from cleave.viz.settings_controls import SettingsControls
@@ -457,6 +458,7 @@ class TuningControls:
             confirm_each_clip=self._confirm_each_clip,
         )
         self.mixer = MixerControls(session, self.layer_mutations)
+        self.mixer_meters = MixerMeters()
         self.preset_browser = PresetBrowserControls(
             session,
             preset_root,

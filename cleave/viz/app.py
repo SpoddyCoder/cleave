@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -469,7 +470,43 @@ def tick_frame_core(
                 masked_compositor=runtime.masked_compositor,
                 song_time_sec=t_sec,
             )
+
+    # After the layers are drawn, so each meter reads its layer's finished image.
+    if isinstance(runtime, LiveVisualizerRuntime):
+        with profiler.time_section("mixer_meters"):
+            _update_mixer_meters(
+                runtime, t_sec, paused=paused, blank_visualizers=blank_visualizers
+            )
     return was_paused
+
+
+def _update_mixer_meters(
+    runtime: LiveVisualizerRuntime,
+    t_sec: float,
+    *,
+    paused: bool,
+    blank_visualizers: bool,
+) -> None:
+    """Measure the Mixer cards' meters, only while the Mixer page is showing."""
+    controls = runtime.controls
+    meters = controls.mixer_meters
+    showing = (
+        not blank_visualizers
+        and not controls.window.play_fullscreen
+        and controls.shell_focus.selected_id == "layout.mixer"
+    )
+    if not showing:
+        meters.stop(runtime.post_process)
+        return
+    meters.update(
+        runtime.seed.session,
+        runtime.layers_by_slot,
+        runtime.seed.pcm_bank,
+        runtime.post_process,
+        t_sec,
+        paused=paused,
+        now=time.perf_counter(),
+    )
 
 
 def draw_live_overlay(

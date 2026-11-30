@@ -373,6 +373,44 @@ def test_drop_queued_luma_grid_makes_next_queue_return_none() -> None:
     grid_buffers.readback.read.assert_not_called()
 
 
+def test_queue_luma_grid_keeps_each_source_apart() -> None:
+    ctx, _vaos = _mock_gl_post_process_ctx()
+    post = GlPostProcess()
+    content = np.full(4, 0.25, dtype=np.float32)
+    layer = np.full(4, 0.75, dtype=np.float32)
+    buffers = {
+        "content": _luma_grid_buffers(2, 2, content.tobytes()),
+        "mixer:layer_1": _luma_grid_buffers(2, 2, layer.tobytes()),
+    }
+
+    def ensure(_w: int, _h: int, source: str = "content") -> SimpleNamespace:
+        return buffers[source]
+
+    with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):
+        with patch("cleave.gl_post_process.save_gl_state", return_value=MagicMock()):
+            with patch("cleave.gl_post_process.restore_gl_state"):
+                with patch("cleave.gl_post_process._prepare_fixed_function_gl"):
+                    with patch.object(post, "_ensure_luma_grid_buffers", side_effect=ensure):
+                        with patch.object(post, "_draw_quad"):
+                            post.queue_luma_grid(7, 64, 36, grid_width=2, grid_height=2)
+                            post.queue_luma_grid(
+                                9, 64, 36, grid_width=2, grid_height=2,
+                                source="mixer:layer_1",
+                            )
+                            post.drop_queued_luma_grid("mixer:layer_1")
+                            content_grid = post.queue_luma_grid(
+                                7, 64, 36, grid_width=2, grid_height=2
+                            )
+                            layer_grid = post.queue_luma_grid(
+                                9, 64, 36, grid_width=2, grid_height=2,
+                                source="mixer:layer_1",
+                            )
+
+    assert content_grid is not None
+    assert content_grid.ravel() == pytest.approx(content)
+    assert layer_grid is None
+
+
 def test_queue_luma_grid_sets_hdr_uniform_for_rgba16f() -> None:
     ctx, _vaos = _mock_gl_post_process_ctx()
     post = GlPostProcess(color_format=RGBA16F)

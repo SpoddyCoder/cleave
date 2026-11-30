@@ -155,18 +155,25 @@ def test_report_rows_pending() -> None:
 def test_report_rows_list_every_section_then_other() -> None:
     report = FrameReport(
         frames=30,
-        frame_ms=10.0,
+        frame_ms=float(len(SECTION_LABELS) + 1),
         sections=tuple((name, 1.0) for name in SECTION_LABELS),
         uploads=UploadCounts(skipped=28, partial=2, texture_reallocs=1),
         pm_fps=60,
     )
     rows = report_rows(report)
 
-    assert rows[0] == ("Frame", "10.00 ms  100 fps")
-    assert [label for label, _value in rows[1:10]] == list(SECTION_LABELS.values())
-    assert rows[10] == ("Other", "1.00 ms")
-    assert rows[11] == ("Strip uploads / 30", "skip 28  part 2  full 0  realloc 1")
-    assert rows[12] == ("projectM target", "60 fps")
+    sections = len(SECTION_LABELS)
+    frame_ms = sections + 1
+    assert rows[0] == ("Frame", f"{frame_ms:.2f} ms  {1000 / frame_ms:.0f} fps")
+    assert [label for label, _value in rows[1 : 1 + sections]] == list(
+        SECTION_LABELS.values()
+    )
+    assert rows[1 + sections] == ("Other", "1.00 ms")
+    assert rows[2 + sections] == (
+        "Strip uploads / 30",
+        "skip 28  part 2  full 0  realloc 1",
+    )
+    assert rows[3 + sections] == ("projectM target", "60 fps")
 
 
 def test_toggle_inside_an_open_section_does_not_break_it() -> None:

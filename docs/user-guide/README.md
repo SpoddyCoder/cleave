@@ -767,11 +767,13 @@ Layout lists the pages for its current mode: **Mixer** and **Washout Guards** wh
 While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. The **blend mode** and **opacity** columns are named under the page title, and each card has two lines:
 
 - The layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
-- **S**, **M**, and **FX**.
+- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, and the **light** the layer adds under the fader.
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Click or drag along the fader to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
+
+The two meters show what the controls are working with. The **audio** meter (green) is how loud the layer's stem is at the playhead, so you can see which layers have something to react to; it empties while playback is paused. The **light** meter is how much brightness the layer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two layers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. Hover over a meter to see which is which.
 
 **S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
 

@@ -139,3 +139,29 @@ def test_queued_luma_grid_arrives_on_the_next_call(gl_context) -> None:
 
     assert float(np.mean(dark)) < 0.05
     assert float(np.mean(bright)) > float(np.mean(dark)) + 0.5
+
+
+def test_luma_grid_sources_queue_apart_in_one_batch(gl_context) -> None:
+    comp, pp = gl_context
+    tex = comp.content_texture_id
+    w, h = comp.content_width, comp.content_height
+
+    _fill_content(comp, (1.0, 1.0, 1.0))
+    with pp.batch():
+        assert pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3) is None
+    _fill_content(comp, (0.0, 0.0, 0.0))
+    with pp.batch():
+        assert (
+            pp.queue_luma_grid(
+                tex, w, h, grid_width=4, grid_height=3, source="mixer:layer_1"
+            )
+            is None
+        )
+        bright = pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3)
+        dark = pp.queue_luma_grid(
+            tex, w, h, grid_width=4, grid_height=3, source="mixer:layer_1"
+        )
+
+    assert bright is not None and dark is not None
+    assert float(np.mean(bright)) > 0.9
+    assert float(np.mean(dark)) < 0.05

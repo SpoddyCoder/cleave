@@ -25,6 +25,7 @@ SECTION_LABELS: dict[str, str] = {
     "events": "Events",
     "tick": "Controller ticks",
     "layers": "Layer render",
+    "mixer_meters": "Mixer meters",
     "composite": "Composite, post-FX",
     "strip_compose": "Strip compose",
     "strip_upload": "Strip upload",

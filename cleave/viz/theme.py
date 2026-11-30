@@ -445,8 +445,12 @@ class Palette:
     # read as a layer row's level bar.
     timeline_scroll_rail: RGB
     timeline_scroll_thumb: RGB
-    # Layout > Mixer opacity fader: the empty rail under the layer's colour.
+    # Layout > Mixer opacity fader: the empty rail under the layer's colour,
+    # also the empty part of the card's meters.
     fader_track: RGB
+    # Layout > Mixer meters: the stem's audio level and the light the layer adds.
+    meter_audio: RGB
+    meter_light: RGB
 
     # ImGui scrollbars
     scrollbar_track: RGB
@@ -585,6 +589,8 @@ def _ultraviolet() -> Palette:
         timeline_scroll_rail=song_bound,
         timeline_scroll_thumb=muted,
         fader_track=song_bound,
+        meter_audio=(96, 206, 140),
+        meter_light=(250, 238, 196),
         scrollbar_track=(26, 29, 38),
         scrollbar_thumb=(88, 98, 126),
         scrollbar_thumb_hover=button_hover_border,
@@ -714,6 +720,8 @@ def _chocolate() -> Palette:
         timeline_scroll_rail=(74, 52, 38),
         timeline_scroll_thumb=(171, 146, 124),
         fader_track=(74, 52, 38),
+        meter_audio=(150, 204, 110),
+        meter_light=(255, 236, 196),
         scrollbar_track=(30, 20, 14),
         scrollbar_thumb=(108, 80, 64),
         scrollbar_thumb_hover=(230, 172, 108),
@@ -841,6 +849,8 @@ def _mint() -> Palette:
         timeline_scroll_rail=(36, 68, 60),
         timeline_scroll_thumb=(134, 168, 158),
         fader_track=(36, 68, 60),
+        meter_audio=(110, 222, 160),
+        meter_light=(240, 255, 228),
         scrollbar_track=(14, 26, 23),
         scrollbar_thumb=(62, 100, 89),
         scrollbar_thumb_hover=(142, 240, 204),
@@ -979,6 +989,8 @@ def _daylight() -> Palette:
         timeline_scroll_rail=song_bound,
         timeline_scroll_thumb=muted,
         fader_track=song_bound,
+        meter_audio=(30, 140, 72),
+        meter_light=(176, 118, 10),
         scrollbar_track=(232, 234, 240),
         scrollbar_thumb=(180, 186, 204),
         scrollbar_thumb_hover=(140, 110, 230),
