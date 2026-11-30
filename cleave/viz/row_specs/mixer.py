@@ -162,7 +162,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
             "Limiter (stack): the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how busy the frame is, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
             "Regions (split): how much of the frame each layer holds, in its strip colour.",
-            "WG opens the Washout Guards.",
+            "WG opens the Washout Guards. FX opens Post-FX > Fade, the effects on the finished frame.",
         ),
         parent_group="layout.mixer",
     ),

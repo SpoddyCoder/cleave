@@ -17,7 +17,8 @@ the blend mode, the finished frame's light (with a peak tick) under the fader,
 then the limiter's drive against its threshold, or each layer's region share
 under split, with a hot lamp at the end. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
-the limiter figure lines up with its bar. WG opens the Washout Guards.
+the limiter figure lines up with its bar. WG opens the Washout Guards, and FX,
+in line with the layer cards' FX, opens Post-FX > Fade.
 """
 
 from __future__ import annotations
@@ -87,6 +88,9 @@ GAIN_REDUCTION_TOOLTIP = (
 DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold (yellow)"
 REGIONS_TOOLTIP = "Regions: how much of the frame each layer holds"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
+POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
+# Post-FX holds one effect, so the Output card's FX opens it directly.
+POST_FX_FADE_PAGE = "post_fx.fade"
 WASHOUT_GUARDS_SPLIT_TOOLTIP = "Washout Guards stand down while split"
 LIMITER_OFF = "limiter off"
 # Solo, mute, and FX sit side by side at the start of a card's second line.
@@ -350,9 +354,11 @@ class MixerCards:
             OUTPUT_LABEL,
         )
 
-        # Line 2: WG, where a layer card has solo.
+        # Line 2: WG where a layer card has solo, and FX where a layer card
+        # has its own, opening Post-FX.
         band = (rect_max.y - row_band_side(), rect_max.y)
         self._draw_washout_guards(origin_x, band, split)
+        self._draw_post_fx(origin_x + 2 * (row_band_side() + icon_gap()), band)
 
         output = self._ctx.controls.mixer_meters.output()
         if output is None:
@@ -673,6 +679,25 @@ class MixerCards:
         if press.pressed:
             navigator = self._ctx.controls.navigator
             navigator.select(layer_page_node_id(slot, LAYER_PAGE_EFFECTS))
+            navigator.activate()
+            self._values.press_swallowed = True
+
+    def _draw_post_fx(self, x: float, band: tuple[float, float]) -> None:
+        """The Output card's FX: opens Post-FX on its one effect, Fade."""
+        press = icon_button(
+            "##mixer-output-fx",
+            "FX",
+            x,
+            band,
+            color=palette().label,
+            enabled=not self._ctx.input_blocked(),
+            tooltip=POST_FX_TOOLTIP,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed:
+            navigator = self._ctx.controls.navigator
+            navigator.select(POST_FX_FADE_PAGE)
             navigator.activate()
             self._values.press_swallowed = True
 
