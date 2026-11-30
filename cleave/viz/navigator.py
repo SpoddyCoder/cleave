@@ -263,13 +263,12 @@ def build_navigator(
 def initial_selected_id(session: TuningSession) -> str:
     """The navigator row selected when a project opens.
 
-    Layout > Mixer while the layout is stack, so the layers' balance is the
-    first page; Layout itself under split, which has no Mixer. Preset
-    curation keeps Layers, its only root.
+    Layout > Mixer, so the layers' balance and the output are the first
+    page. Preset curation keeps Layers, its only root.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return DEFAULT_SELECTED_ID
-    return "layout" if session.layout.split else "layout.mixer"
+    return "layout.mixer"
 
 
 def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
@@ -525,7 +524,7 @@ def _static_children(session: TuningSession, parent_id: str) -> tuple[NavNode, .
 
 
 def _static_child_visible(session: TuningSession, node_id: str) -> bool:
-    if node_id in ("layout.mixer", "layout.washout_guards"):
+    if node_id == "layout.washout_guards":
         return not session.layout.split
     if node_id == "layout.regions":
         return session.layout.split

@@ -7,10 +7,18 @@ combo and the opacity fader, with a yellow tick where the timeline puts the
 layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
 level under the blend mode, and the light the layer adds under the fader.
+Under split the blend mode and fader rest switched off.
+
+The Output card closes the page on the same grid, with no controls: the
+limiter's gain reduction (a figure, then a bar filling from the right) under
+the blend mode, the finished frame's light (with a peak tick) under the fader,
+then the limiter's drive against its threshold, or each layer's region share
+under split, with a hot lamp at the end. WG opens the Washout Guards.
 """
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
@@ -24,9 +32,10 @@ from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.imgui_theme import first_line_band, rgba, row_band_side, second_line_drop
 from cleave.viz.inspector import InspectorRow
+from cleave.viz.mixer_meters import GAIN_REDUCTION_FULL_DB, OutputReading
 from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
-from cleave.viz.row_kinds import RowDescriptor
+from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_widgets import (
@@ -53,6 +62,22 @@ UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
 EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "Audio: how loud this layer's stem is at the playhead"
 LIGHT_METER_TOOLTIP = "Light: how much brightness this layer adds to the frame"
+SPLIT_LIGHT_METER_TOOLTIP = (
+    "Light: how much brightness this layer adds to the frame, by its region"
+)
+SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity, black-key"
+OUTPUT_LABEL = "Output"
+OUTPUT_LIGHT_TOOLTIP = (
+    "Output light: how bright the finished frame is, after the Washout Guards"
+)
+GAIN_REDUCTION_TOOLTIP = (
+    "Limiter: how far the Washout Guards' limiter is pulling the layers down"
+)
+DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold (yellow)"
+REGIONS_TOOLTIP = "Regions: how much of the frame each layer holds"
+WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
+WASHOUT_GUARDS_SPLIT_TOOLTIP = "Washout Guards stand down while split"
+LIMITER_OFF = "limiter off"
 # Solo, mute, and FX sit side by side at the start of a card's second line.
 _LINE2_BUTTONS = 3
 # Fader rail height and playhead tick overhang, as fractions of the text line.
@@ -60,6 +85,30 @@ _RAIL_LINES = 0.4
 _TICK_OVERHANG_LINES = 0.15
 # Meter bar height, as a fraction of the text line: thinner than the fader.
 _METER_LINES = 0.25
+# The hot lamp's side, as a fraction of the text line.
+_LAMP_LINES = 0.6
+# Reduction smaller than this reads as none.
+_LIMITER_DB_SHOWN = 0.05
+
+
+def hot_tooltip(fraction: float) -> str:
+    return f"Hot: {fraction * 100:.0f}% of the frame is near white"
+
+
+def limiter_text(gain_db: float | None) -> str:
+    """The Output card's limiter figure: reduction in dB, or off."""
+    if gain_db is None:
+        return LIMITER_OFF
+    if gain_db > -_LIMITER_DB_SHOWN:
+        return "0.0 dB"
+    return f"{gain_db:.1f} dB"
+
+
+def reduction_level(gain_db: float | None) -> float:
+    """Gain reduction bar fill, 0 to 1."""
+    if gain_db is None:
+        return 0.0
+    return max(0.0, min(1.0, -gain_db / GAIN_REDUCTION_FULL_DB))
 
 
 def mixer_layer_label(state: TuningViewState, slot: str) -> str:
@@ -139,8 +188,12 @@ class MixerCards:
         stepped: bool,
         tone: ChoiceTone,
     ) -> None:
+        if desc.kind == RowKind.MIXER_OUTPUT:
+            self._draw_output(state)
+            return
         assert desc.slot is not None
         slot = desc.slot
+        split = state.layout.split
         block = state.tracks[slot]
         pal = palette()
         rect_max = imgui.get_item_rect_max()
@@ -180,8 +233,8 @@ class MixerCards:
             desc,
             tuple(BLEND_MODES),
             shown,
-            enabled=stepped,
-            tone=tone,
+            enabled=stepped and not split,
+            tone=ChoiceTone.OFF if split else tone,
             activated=activated,
             second=True,
             left_x=blend_x,
@@ -203,10 +256,11 @@ class MixerCards:
         value_w = imgui.calc_text_size("100%").x
         rail_left = fader_x
         rail_right = right - value_w - space
-        self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, stepped, activated, active)
+        fader_live = stepped and not split
+        self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, fader_live, activated, active)
         draw.add_text(
             imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
-            imgui.get_color_u32(rgba(pal.disabled if not stepped else pal.value)),
+            imgui.get_color_u32(rgba(pal.disabled if not fader_live else pal.value)),
             value,
         )
 
@@ -220,13 +274,183 @@ class MixerCards:
             )
             self._draw_meter(
                 rail_left, rail_right, line2_y, reading.light,
-                pal.meter_light, LIGHT_METER_TOOLTIP,
+                pal.meter_light,
+                SPLIT_LIGHT_METER_TOOLTIP if split else LIGHT_METER_TOOLTIP,
+                peak=reading.light_peak,
             )
         if hovered and not self._values.control_hovered:
-            text = mixer_playhead_text(block)
-            if text:
-                show_tooltip(text)
+            parts = [SPLIT_CHANNEL_TOOLTIP] if split else []
+            playhead = "" if split else mixer_playhead_text(block)
+            if playhead:
+                parts.append(playhead)
+            if reading is not None and reading.limiter_db <= -_LIMITER_DB_SHOWN:
+                parts.append(f"limiter {reading.limiter_db:.1f} dB")
+            if parts:
+                show_tooltip("; ".join(parts))
                 self._values.control_hovered = True
+
+    def _draw_output(self, state: TuningViewState) -> None:
+        """The Output card: the finished frame's meters, on the layer cards' grid."""
+        pal = palette()
+        rect_max = imgui.get_item_rect_max()
+        origin_x, line1_y = selectable_label_origin()
+        line2_y = row_text_y(imgui.get_item_rect_min().y + second_line_drop())
+        space = imgui.calc_text_size(" ").x
+        blend_x, blend_w, fader_x = self._columns(state, origin_x)
+        right = rect_max.x - imgui.get_style().frame_padding.x
+        value_w = imgui.calc_text_size("100%").x
+        rail_right = right - value_w - space
+        draw = imgui.get_window_draw_list()
+        split = state.layout.split
+
+        # Line 1: the name where a layer card's number sits.
+        draw.add_text(
+            imgui.ImVec2(origin_x + imgui.calc_text_size(drag_glyph_lead()).x, line1_y),
+            imgui.get_color_u32(rgba(pal.value)),
+            OUTPUT_LABEL,
+        )
+
+        # Line 2: WG, where a layer card has solo.
+        band = (rect_max.y - row_band_side(), rect_max.y)
+        self._draw_washout_guards(origin_x, band, split)
+
+        output = self._ctx.controls.mixer_meters.output()
+        if output is None:
+            return
+
+        # Line 1: the limiter's figure under the blend mode, the light meter
+        # (fader thick, so it reads as the card's main reading) under the fader.
+        figure = limiter_text(output.gain_db)
+        draw.add_text(
+            imgui.ImVec2(blend_x, line1_y),
+            imgui.get_color_u32(rgba(pal.muted if output.gain_db is None else pal.value)),
+            figure,
+        )
+        self._hover_tooltip(
+            blend_x, blend_x + imgui.calc_text_size(figure).x, line1_y,
+            GAIN_REDUCTION_TOOLTIP,
+        )
+        self._draw_meter(
+            fader_x, rail_right, line1_y, output.light,
+            pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
+            peak=output.light_peak, lines=_RAIL_LINES,
+        )
+        value = f"{round(output.light * 100)}%"
+        draw.add_text(
+            imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
+            imgui.get_color_u32(rgba(pal.value)),
+            value,
+        )
+
+        # Line 2: gain reduction filling from the right under the figure, then
+        # the drive (stack) or the regions (split), then the hot lamp.
+        self._draw_meter(
+            blend_x, blend_x + blend_w, line2_y, reduction_level(output.gain_db),
+            pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
+        )
+        if split:
+            self._draw_regions(state, output, fader_x, rail_right, line2_y)
+        else:
+            self._draw_meter(
+                fader_x, rail_right, line2_y, output.drive or 0.0,
+                pal.meter_light, DRIVE_TOOLTIP,
+                threshold=output.threshold if output.drive is not None else None,
+            )
+        self._draw_hot_lamp(output, right - value_w, right, line2_y)
+
+    def _hover_tooltip(self, left: float, right: float, text_y: float, tooltip: str) -> bool:
+        """Show *tooltip* while the pointer is over a span of one text line."""
+        mouse = imgui.get_mouse_pos()
+        line = imgui.get_text_line_height()
+        if (
+            not self._values.control_hovered
+            and not self._ctx.input_blocked()
+            and left <= mouse.x <= right
+            and text_y <= mouse.y <= text_y + line
+            and imgui.is_window_hovered()
+        ):
+            show_tooltip(tooltip)
+            self._values.control_hovered = True
+            return True
+        return False
+
+    def _draw_washout_guards(
+        self, x: float, band: tuple[float, float], split: bool
+    ) -> None:
+        pal = palette()
+        press = icon_button(
+            "##mixer-output-wg",
+            "WG",
+            x,
+            band,
+            color=pal.disabled if split else pal.label,
+            enabled=not self._ctx.input_blocked(),
+            inert=split,
+            tooltip=WASHOUT_GUARDS_SPLIT_TOOLTIP if split else WASHOUT_GUARDS_TOOLTIP,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed and not split:
+            navigator = self._ctx.controls.navigator
+            navigator.select("layout.washout_guards")
+            navigator.activate()
+            self._values.press_swallowed = True
+
+    def _draw_regions(
+        self,
+        state: TuningViewState,
+        output: OutputReading,
+        left: float,
+        right: float,
+        text_y: float,
+    ) -> None:
+        """One segment per layer in its strip colour, as wide as its share."""
+        pal = palette()
+        draw = imgui.get_window_draw_list()
+        line = imgui.get_text_line_height()
+        width = max(0.0, right - left)
+        bar_h = max(2.0, round(line * _METER_LINES))
+        top = round(text_y + (line - bar_h) * 0.5)
+        bottom = top + bar_h
+        draw.add_rect_filled(
+            imgui.ImVec2(left, top),
+            imgui.ImVec2(left + width, bottom),
+            imgui.get_color_u32(rgba(pal.fader_track)),
+        )
+        x = left
+        for slot, share in output.shares or ():
+            if slot not in state.layer_z_order or share <= 0.0:
+                continue
+            seg_right = min(left + width, x + width * share)
+            draw.add_rect_filled(
+                imgui.ImVec2(round(x), top),
+                imgui.ImVec2(round(seg_right), bottom),
+                imgui.get_color_u32(rgba(layer_colour(state, slot))),
+            )
+            self._hover_tooltip(
+                x, seg_right, text_y,
+                f"{mixer_layer_label(state, slot)}: {share * 100:.0f}% of the frame",
+            )
+            x = seg_right
+        self._hover_tooltip(left, right, text_y, REGIONS_TOOLTIP)
+
+    def _draw_hot_lamp(
+        self, output: OutputReading, left: float, right: float, text_y: float
+    ) -> None:
+        """A square lamp at the right end of line 2, lit while the frame runs hot."""
+        pal = palette()
+        draw = imgui.get_window_draw_list()
+        line = imgui.get_text_line_height()
+        side = max(4.0, round(line * _LAMP_LINES))
+        top = round(text_y + (line - side) * 0.5)
+        lamp_left = right - side
+        lit = output.hot_lit(time.perf_counter())
+        draw.add_rect_filled(
+            imgui.ImVec2(lamp_left, top),
+            imgui.ImVec2(right, top + side),
+            imgui.get_color_u32(rgba(pal.meter_clip if lit else pal.fader_track)),
+        )
+        self._hover_tooltip(lamp_left, right, text_y, hot_tooltip(output.hot_fraction))
 
     def _draw_drag_handle(
         self,
@@ -269,13 +493,23 @@ class MixerCards:
         level: float,
         colour: tuple[int, int, int],
         tooltip: str,
+        *,
+        peak: float | None = None,
+        threshold: float | None = None,
+        from_right: bool = False,
+        lines: float = _METER_LINES,
     ) -> None:
-        """A thin bar from *left* to *right*, filled to *level* (0 to 1)."""
+        """A bar from *left* to *right*, filled to *level* (0 to 1).
+
+        *peak* draws a tick that holds the recent peak. *threshold* draws a
+        yellow tick there and fills past it in ``meter_reduction``.
+        *from_right* fills from the right end, as gain reduction does.
+        """
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
         width = max(0.0, right - left)
-        bar_h = max(2.0, round(line * _METER_LINES))
+        bar_h = max(2.0, round(line * lines))
         top = round(text_y + (line - bar_h) * 0.5)
         bottom = top + bar_h
         draw.add_rect_filled(
@@ -283,23 +517,41 @@ class MixerCards:
             imgui.ImVec2(left + width, bottom),
             imgui.get_color_u32(rgba(pal.fader_track)),
         )
-        filled = round(width * max(0.0, min(1.0, level)))
+        level = max(0.0, min(1.0, level))
+        filled = round(width * level)
         if filled > 0:
+            if from_right:
+                start, end = left + width - filled, left + width
+            else:
+                start, end = left, left + filled
             draw.add_rect_filled(
-                imgui.ImVec2(left, top),
-                imgui.ImVec2(left + filled, bottom),
+                imgui.ImVec2(start, top),
+                imgui.ImVec2(end, bottom),
                 imgui.get_color_u32(rgba(colour)),
             )
-        mouse = imgui.get_mouse_pos()
-        if (
-            not self._values.control_hovered
-            and not self._ctx.input_blocked()
-            and left <= mouse.x <= right
-            and text_y <= mouse.y <= text_y + line
-            and imgui.is_window_hovered()
-        ):
-            show_tooltip(tooltip)
-            self._values.control_hovered = True
+        overhang = round(line * _TICK_OVERHANG_LINES)
+        if threshold is not None:
+            mark = max(0.0, min(1.0, threshold))
+            tick_x = round(left + width * mark)
+            if level > mark:
+                draw.add_rect_filled(
+                    imgui.ImVec2(tick_x, top),
+                    imgui.ImVec2(left + filled, bottom),
+                    imgui.get_color_u32(rgba(pal.meter_reduction)),
+                )
+            draw.add_rect_filled(
+                imgui.ImVec2(tick_x - 1, top - overhang),
+                imgui.ImVec2(tick_x + 1, bottom + overhang),
+                imgui.get_color_u32(rgba(pal.highlight)),
+            )
+        if peak is not None and peak > level and peak > 0.0:
+            peak_x = round(left + width * max(0.0, min(1.0, peak)))
+            draw.add_rect_filled(
+                imgui.ImVec2(peak_x - 1, top),
+                imgui.ImVec2(peak_x + 1, bottom),
+                imgui.get_color_u32(rgba(colour)),
+            )
+        self._hover_tooltip(left, right, text_y, tooltip)
 
     def _draw_solo(
         self, state: TuningViewState, slot: str, x: float, band: tuple[float, float]

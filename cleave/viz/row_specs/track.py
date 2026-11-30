@@ -97,15 +97,7 @@ def _format_track_mixer_note(state: TuningViewState, desc: RowDescriptor) -> str
 
 
 def _apply_mixer_note_action(controls: TuningControls, desc: RowDescriptor) -> None:
-    """Open Layout > Mixer on this layer's card, or Layout under split."""
-    if controls.session.layout.split:
-        controls.navigator.select("layout")
-        controls.navigator.activate()
-        focus = controls.shell_focus
-        if focus.selected_id == "layout":
-            focus.inspector_cursor = RowDescriptor(RowKind.LAYOUT_MODE)
-            focus.inspector_command_id = None
-        return
+    """Open Layout > Mixer on this layer's card."""
     controls.navigator.select("layout.mixer")
     controls.navigator.activate()
     focus = controls.shell_focus
@@ -1094,7 +1086,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mixer",
         help_entries=(("Enter", "open Layout > Mixer"),),
         help_description=(
-            "The layer's blend mode and opacity, set on Layout > Mixer with every other layer's. Under the split layout each layer fills its own region at full strength, so they do not apply.",
+            "The layer's blend mode and opacity, set on Layout > Mixer with every other layer's. Under the split layout each layer fills its own region at full strength, so they do not apply and rest switched off on the Mixer.",
         ),
         parent_group="track",
     ),

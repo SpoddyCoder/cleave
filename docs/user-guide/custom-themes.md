@@ -60,7 +60,7 @@ Every key a theme can set, grouped by where it appears:
 | Icon hover | `icon_hover_fg`, `icon_hover_bg`, `icon_hover_bg_alpha`, `icon_hover_edge`, `icon_lit_hover_lift`, `icon_lit_hover_edge_lift` |
 | Timeline strip | `timeline_track_colors`, `timeline_off_segment`, `timeline_clip_text`, `bar_grid`, `song_bound`, `playhead`, `playhead_flash`, `song_marker`, `song_marker_selected`, `song_section_colors`, `timeline_scroll_rail`, `timeline_scroll_thumb` |
 | Calibration | `calibration_flash` |
-| Mixer | `fader_track`, `meter_audio`, `meter_light` |
+| Mixer | `fader_track`, `meter_audio`, `meter_light`, `meter_reduction`, `meter_clip` |
 | Scrollbars | `scrollbar_track`, `scrollbar_thumb`, `scrollbar_thumb_hover` |
 
 ## Starter theme
@@ -207,6 +207,8 @@ timeline_scroll_thumb: "#8c97b0"
 fader_track: "#3a4254"
 meter_audio: "#60ce8c"
 meter_light: "#faeec4"
+meter_reduction: "#ffa848"
+meter_clip: "#ff4c4c"
 
 # Calibration
 calibration_flash: "#ffffff"

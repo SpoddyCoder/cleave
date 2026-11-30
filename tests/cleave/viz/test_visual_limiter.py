@@ -531,3 +531,18 @@ def test_metrics_from_grid_tracks_mean_and_delta() -> None:
     mean_luma, mean_delta = metrics_from_grid(state, grid_b)
     assert mean_luma == pytest.approx(0.4)
     assert mean_delta == pytest.approx(0.2)
+
+
+def test_bus_gain_follows_the_target_and_resets_to_unity() -> None:
+    state = VisualLimiterState()
+    hot = [_hot("layer_1", role="bed")]
+    params = VisualLimiterParams(release_tc=1.0)
+    for step in range(20):
+        _drive(state, mean_luma=_OVER, t_sec=step * 0.05, hot=hot, params=params)
+    expected = target_bus_gain(
+        state.envelope, threshold=params.threshold, ratio=params.ratio
+    )
+    assert state.bus_gain == pytest.approx(expected)
+    assert state.bus_gain < 1.0
+    state.reset()
+    assert state.bus_gain == 1.0

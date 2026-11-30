@@ -198,7 +198,7 @@ def test_effects_page_holds_mixer_note_then_effects() -> None:
     assert rows[2].descriptor.kind is RowKind.TRACK_EFFECT
 
 
-def test_mixer_page_lists_one_card_per_layer_in_order() -> None:
+def test_mixer_page_lists_one_card_per_layer_in_order_then_output() -> None:
     state = minimal_view_state(
         layer_z_order=("layer_2", "layer_1"),
         tracks={"layer_1": _track_block(), "layer_2": _track_block()},
@@ -207,6 +207,7 @@ def test_mixer_page_lists_one_card_per_layer_in_order() -> None:
     assert [row.descriptor for row in rows if row.descriptor is not None] == [
         RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_2"),
         RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1"),
+        RowDescriptor(RowKind.MIXER_OUTPUT),
     ]
 
 
@@ -217,7 +218,8 @@ def test_mixer_page_divides_the_cards() -> None:
     )
     rows = build_inspector_rows(state, "layout.mixer")
     cards = [index for index, row in enumerate(rows) if row.descriptor is not None]
-    assert len(cards) == 3
+    # Three layer cards, then Output.
+    assert len(cards) == 4
     # One divider between each pair of cards, none after the last.
     for before, after in zip(cards, cards[1:]):
         assert after == before + 2 and rows[before + 1].divider

@@ -1330,3 +1330,34 @@ def test_one_frame_builds_the_navigator_once_for_every_panel(monkeypatch) -> Non
         draw_shell_frame(host, MenuBarState(), ctx, 1 / 60)
         # One build of the visible rows, shared by the navigator and inspector.
         assert builds == [False]
+
+
+@pytest.mark.parametrize("mode", ["stack", "split"])
+def test_mixer_page_draws_its_cards_and_output_in_either_layout(monkeypatch, mode) -> None:
+    from cleave.viz.commands import command_context
+    from cleave.viz.mixer_meters import MeterReading, OutputReading
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.session.layout.mode = mode
+    controls.navigator.select("layout.mixer")
+    output = OutputReading(
+        light=0.6,
+        light_peak=0.8,
+        hot_fraction=0.05,
+        hot_until=float("inf"),
+        drive=None if mode == "split" else 0.7,
+        threshold=0.5,
+        gain_db=None if mode == "split" else -3.0,
+        shares=(("layer_1", 0.4), ("layer_2", 0.6)) if mode == "split" else None,
+    )
+    reading = MeterReading(audio=0.5, light=0.3, light_peak=0.5, limiter_db=-1.5)
+    monkeypatch.setattr(controls.mixer_meters, "output", lambda: output)
+    monkeypatch.setattr(controls.mixer_meters, "reading", lambda _slot: reading)
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        ctx = command_context(controls)
+        draw_shell_frame(host, MenuBarState(), ctx, 1 / 60)
+        draw_shell_frame(host, MenuBarState(), ctx, 1 / 60)
+    assert controls.shell_focus.selected_id == "layout.mixer"

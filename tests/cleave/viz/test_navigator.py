@@ -149,6 +149,7 @@ def test_full_tree_order_and_labels() -> None:
 
     assert tuple(node.label for node in nodes) == (
         "Layout",
+        "Mixer",
         "Regions",
         "Layers",
         "1  DRUMS",
@@ -181,7 +182,7 @@ def test_layout_lists_the_page_for_its_mode() -> None:
     session.layout.mode = "split"
     ids = [node.id for node in build_navigator(session, _all_open(session))]
     assert "layout.regions" in ids
-    assert "layout.mixer" not in ids
+    assert ids.index("layout.mixer") < ids.index("layout.regions")
     assert "layout.washout_guards" not in ids
     labels = [node.label for node in build_navigator(session, _all_open(session))]
     assert "Effects" in labels
@@ -238,12 +239,12 @@ def test_controls_start_with_the_initial_tree() -> None:
     )
 
 
-def test_a_project_opens_on_the_mixer_while_stack() -> None:
+def test_a_project_opens_on_the_mixer_in_either_layout() -> None:
     session = _two_layers()
     session.layout.mode = "stack"
     assert initial_selected_id(session) == "layout.mixer"
     session.layout.mode = "split"
-    assert initial_selected_id(session) == "layout"
+    assert initial_selected_id(session) == "layout.mixer"
 
 
 def test_controls_start_on_the_initial_page() -> None:

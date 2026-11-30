@@ -127,7 +127,7 @@ The numbers below refer to the screenshot at the top of this guide.
 
 1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** rewind and forward buttons, play state, current time, and current bar. Click PLAYING / PAUSED to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show in the middle of the bar; a long one scrolls to show the rest. Click a warning to dismiss it.
-3. **Navigator:** the structure of your show, in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on, and the inspector shows Layout > [Mixer](#mixer) (or the Layout page when the layout is split).
+3. **Navigator:** the structure of your show, in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on, and the inspector shows Layout > [Mixer](#mixer).
 4. **Inspector:** the settings for the page selected in the navigator.
 5. **Preview:** the live output, at your video's aspect ratio.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
@@ -208,7 +208,7 @@ To manage layers:
 
 ### Effects
 
-The page opens with a **mixer** row that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead and opens the Layout page. Below a divider line are the layer's Cleave Effects.
+The page opens with a **mixer** row that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead. Below a divider line are the layer's Cleave Effects.
 
 #### Cleave Effects
 
@@ -756,15 +756,15 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
 - **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: the Mixer page is not listed, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
-Layout lists the pages for its current mode: **Mixer** and **Washout Guards** while it is stack, **Regions** while it is split.
+Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 
 ### Mixer
 
-While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. The **blend mode** and **opacity** columns are named under the page title, and each card has two lines:
+The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame. The **blend mode** and **opacity** columns are named under the page title, and each layer card has two lines:
 
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, and the **light** the layer adds under the fader.
@@ -773,7 +773,7 @@ While the Layout is stack, its **Mixer** page shows every layer on one card, in 
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Click or drag along the fader to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 
-The two meters show what the controls are working with. The **audio** meter (green) is how loud the layer's stem is at the playhead, so you can see which layers have something to react to; it empties while playback is paused. The **light** meter is how much brightness the layer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two layers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. Hover over a meter to see which is which.
+The two meters show what the controls are working with. The **audio** meter (green) is how loud the layer's stem is at the playhead, so you can see which layers have something to react to; it empties while playback is paused. The **light** meter is how much brightness the layer adds to the frame right now: its picture's average brightness times the opacity it is shown at, effects and the timeline included. Two layers at the same opacity can add very different amounts of light, and this meter is the quickest way to find the one washing the frame out. A thin tick holds the recent peak for a moment before it falls. Hover over a meter to see which is which; when the visual limiter is dimming a layer, hovering the card also says by how much.
 
 To change the layer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a layer row in the navigator. Press Esc while dragging to put the layer back. A locked layer's handle cannot be dragged.
 
@@ -784,6 +784,23 @@ Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for
 While the timeline is on, the clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
+
+While the Layout is split, each layer fills its own region at full strength, so the blend mode and opacity rest switched off (your settings are kept for stack). Solo, mute, FX, and the meters still work, and the light meter measures the light a layer adds through its region.
+
+#### Output
+
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before the [fade](#finishing-touches-post-fx) and the overlay cards. It has no controls of its own: the frame's fade is on Post-FX, and the guards are on [Washout Guards](#washout-guards).
+
+| Reading | Where | What it tells you |
+|---|---|---|
+| Limiter figure | under blend mode, first line | How far the visual limiter is pulling the layers down, in dB, or `limiter off` when it is not running |
+| Light | under opacity, first line | How bright the frame is on average, with a peak tick and the percentage |
+| Limiter bar | under blend mode, second line | The same reduction as a bar that grows from the right, like a compressor's gain reduction meter |
+| Drive (stack) | under opacity, second line | How busy the frame is, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
+| Regions (split) | under opacity, second line | How much of the frame each layer holds, in its timeline colour. Hover a segment for the layer and its share |
+| Hot lamp | end of the second line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
+
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the hot lamp keeps lighting, look at highlight rolloff. **WG** opens the Washout Guards page (it rests switched off while the Layout is split), as does Enter or a double-click on the card.
 
 ### Washout Guards
 

@@ -60,13 +60,19 @@ from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
 from cleave.viz.playback import PlaybackState, init_playback
 from cleave.viz.projectm_frame_clock import ProjectMFrameClock
-from cleave.viz.frame_finish import OverlaysPanelCache, finish_content_frame
+from cleave.viz.frame_finish import ContentProbe, OverlaysPanelCache, finish_content_frame
 from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.menu_bar import MenuBarState
 from cleave.milk_textures import project_texture_search_paths
 from cleave.viz.user_presets import cleanup_unreferenced_user_presets
-from cleave.viz.visual_limiter import VisualLimiterState, apply_visual_limiter_gains
+from cleave.viz.mixer_meters import LimiterReading
+from cleave.viz.visual_limiter import (
+    LimiterFrameState,
+    VisualLimiterState,
+    apply_visual_limiter_gains,
+    visual_limiter_active,
+)
 from cleave.viz.wiring import LayerManager, make_timeline_controls, make_tuning_controls
 
 if TYPE_CHECKING:
@@ -498,15 +504,47 @@ def _update_mixer_meters(
     if not showing:
         meters.stop(runtime.post_process)
         return
+    session = runtime.seed.session
+    limiter: LimiterReading | None = None
+    frame = LimiterFrameState.from_session(session)
+    if visual_limiter_active(frame) and isinstance(
+        runtime.visual_limiter, VisualLimiterState
+    ):
+        limiter = LimiterReading(
+            envelope=runtime.visual_limiter.envelope,
+            bus_gain=runtime.visual_limiter.bus_gain,
+            threshold=session.layout.limiter.threshold,
+        )
+    shares = (
+        runtime.masked_compositor.region_shares(t_sec)
+        if session.layout.split
+        else None
+    )
     meters.update(
-        runtime.seed.session,
+        session,
         runtime.layers_by_slot,
         runtime.seed.pcm_bank,
         runtime.post_process,
         t_sec,
         paused=paused,
         now=time.perf_counter(),
+        limiter=limiter,
+        shares=shares,
     )
+
+
+def _mixer_output_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
+    """The Mixer's Output card probe, while the Mixer page is measuring."""
+    meters = runtime.controls.mixer_meters
+    if not meters.measuring:
+        return None
+    post_process = runtime.post_process
+    now = time.perf_counter()
+
+    def probe(texture_id: int, width: int, height: int) -> None:
+        meters.measure_output(post_process, texture_id, width, height, now=now)
+
+    return probe
 
 
 def draw_live_overlay(
@@ -525,6 +563,7 @@ def draw_live_overlay(
             post_fx_solo=runtime.seed.session.post_fx_solo,
             overlay_preview=runtime.seed.session.overlay_preview,
             panel_cache=runtime.overlays_panel_cache,
+            output_probe=_mixer_output_probe(runtime),
         )
 
     tap_sync_progress = runtime.controls.tap_sync.showing_progress

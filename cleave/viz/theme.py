@@ -458,6 +458,9 @@ class Palette:
     # Layout > Mixer meters: the stem's audio level and the light the layer adds.
     meter_audio: RGB
     meter_light: RGB
+    # The Output card's limiter gain reduction bar, and its hot lamp when lit.
+    meter_reduction: RGB
+    meter_clip: RGB
 
     # ImGui scrollbars
     scrollbar_track: RGB
@@ -601,6 +604,8 @@ def _ultraviolet() -> Palette:
         fader_track=song_bound,
         meter_audio=(96, 206, 140),
         meter_light=(250, 238, 196),
+        meter_reduction=(255, 168, 72),
+        meter_clip=(255, 76, 76),
         scrollbar_track=(26, 29, 38),
         scrollbar_thumb=(88, 98, 126),
         scrollbar_thumb_hover=button_hover_border,
@@ -735,6 +740,8 @@ def _chocolate() -> Palette:
         fader_track=(74, 52, 38),
         meter_audio=(150, 204, 110),
         meter_light=(255, 236, 196),
+        meter_reduction=(255, 176, 80),
+        meter_clip=(255, 84, 84),
         scrollbar_track=(30, 20, 14),
         scrollbar_thumb=(108, 80, 64),
         scrollbar_thumb_hover=(230, 172, 108),
@@ -867,6 +874,8 @@ def _mint() -> Palette:
         fader_track=(36, 68, 60),
         meter_audio=(110, 222, 160),
         meter_light=(240, 255, 228),
+        meter_reduction=(255, 184, 96),
+        meter_clip=(255, 96, 104),
         scrollbar_track=(14, 26, 23),
         scrollbar_thumb=(62, 100, 89),
         scrollbar_thumb_hover=(142, 240, 204),
@@ -1010,6 +1019,8 @@ def _daylight() -> Palette:
         fader_track=song_bound,
         meter_audio=(30, 140, 72),
         meter_light=(176, 118, 10),
+        meter_reduction=(196, 98, 0),
+        meter_clip=(204, 32, 32),
         scrollbar_track=(232, 234, 240),
         scrollbar_thumb=(180, 186, 204),
         scrollbar_thumb_hover=(140, 110, 230),

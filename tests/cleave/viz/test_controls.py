@@ -4108,13 +4108,15 @@ def test_mixer_note_opens_the_mixer_on_its_card() -> None:
     )
 
 
-def test_split_note_opens_the_layout_page() -> None:
+def test_split_note_opens_the_layers_mixer_card() -> None:
     controls = make_controls(("layer_1",))
     controls.session.layout.mode = "split"
     note = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
     row_spec(RowKind.TRACK_MIXER_NOTE).apply_action(controls, note)
-    assert controls.shell_focus.selected_id == "layout"
-    assert controls.shell_focus.inspector_cursor == RowDescriptor(RowKind.LAYOUT_MODE)
+    assert controls.shell_focus.selected_id == "layout.mixer"
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(
+        RowKind.MIXER_CHANNEL, slot="layer_1"
+    )
 
 
 def test_format_mmss() -> None:

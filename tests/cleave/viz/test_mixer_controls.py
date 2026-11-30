@@ -8,6 +8,7 @@ import pygame
 
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.mixer_controls import mixer_channel_state
+from cleave.viz.row_spec import row_inert
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.drag_reorder import DRAG_MIXER
@@ -149,3 +150,41 @@ def test_card_drag_moves_the_layer_through_layer_move_mode() -> None:
     assert controls.session.layer_z_order == ["layer_2", "layer_1"]
     lifecycle.cancel_move_mode()
     assert controls.session.layer_z_order == ["layer_1", "layer_2"]
+
+
+def test_split_refuses_blend_and_opacity_but_keeps_mute_and_solo() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    layer.opacity_pct = 50
+    before = layer.blend_mode
+    controls.session.layout.mode = "split"
+    controls.mixer.step_opacity("layer_1", 5)
+    controls.mixer.set_opacity("layer_1", 90)
+    controls.mixer.step_blend("layer_1", 1)
+    assert layer.opacity_pct == 50 and layer.blend_mode == before
+    controls.mixer.toggle_mute("layer_1")
+    assert not layer.enabled
+    controls.mixer.toggle_solo("layer_1")
+    assert controls.session.solo_slot == "layer_1"
+
+
+def test_mixer_card_is_inert_only_under_split() -> None:
+    state = SimpleNamespace(layout=SimpleNamespace(split=False))
+    assert not row_inert(state, _CARD)
+    state.layout.split = True
+    assert row_inert(state, _CARD)
+
+
+def test_output_row_opens_washout_guards_in_stack_only() -> None:
+    from cleave.viz.row_spec import row_spec
+
+    controls = make_controls(("layer_1",))
+    action = row_spec(RowKind.MIXER_OUTPUT).apply_action
+    assert action is not None
+    controls.session.layout.mode = "split"
+    controls.navigator.select("layout.mixer")
+    action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
+    assert controls.shell_focus.selected_id == "layout.mixer"
+    controls.session.layout.mode = "stack"
+    action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
+    assert controls.shell_focus.selected_id == "layout.washout_guards"

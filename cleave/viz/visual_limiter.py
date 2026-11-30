@@ -112,6 +112,8 @@ class VisualLimiterState:
     prev_luma: np.ndarray | None = None
     gains: dict[str, float] = field(default_factory=dict)
     envelope: float = 0.0
+    # The bus gain the last step asked for, before it was spread over layers.
+    bus_gain: float = 1.0
     last_t_sec: float | None = None
     controller_t_sec: float | None = None
 
@@ -119,6 +121,7 @@ class VisualLimiterState:
         self.prev_luma = None
         self.gains.clear()
         self.envelope = 0.0
+        self.bus_gain = 1.0
         self.last_t_sec = None
         self.controller_t_sec = None
 
@@ -324,6 +327,7 @@ def update_limiter_state(
         threshold=knobs.threshold,
         ratio=knobs.ratio,
     )
+    state.bus_gain = target_gain
     distribute_gain(state, hot, target_gain)
 
 

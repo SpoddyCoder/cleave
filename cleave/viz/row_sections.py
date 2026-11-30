@@ -554,11 +554,12 @@ def _append_mixer_channel_rows(
 ) -> None:
     for slot in state.layer_z_order:
         row_list.append(RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot))
+    row_list.append(RowDescriptor(RowKind.MIXER_OUTPUT))
 
 
-# The Mixer page, listed in the navigator only while the layout is stack: one
-# card per layer, in the order the navigator lists them, with its blend mode,
-# opacity, solo, and mute.
+# The Mixer page, in both layouts: one card per layer, in the order the
+# navigator lists them, with its blend mode, opacity (both switched off under
+# split), solo, and mute, then the Output card's meters.
 LAYOUT_MIXER_SECTION = SectionDef(
     header_kind=RowKind.MIXER_HEADER,
     context="global",

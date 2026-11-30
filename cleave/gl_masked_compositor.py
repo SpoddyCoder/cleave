@@ -515,6 +515,24 @@ def _mask_cache_key(
     )
 
 
+def normalised_shares(weights: np.ndarray) -> tuple[float, ...]:
+    """*weights* scaled to sum to 1; all zero stays all zero."""
+    clipped = np.clip(np.asarray(weights, dtype=np.float64), 0.0, None)
+    total = float(clipped.sum())
+    if total <= 0.0:
+        return tuple(0.0 for _ in clipped)
+    return tuple(float(value) / total for value in clipped)
+
+
+def hard_layout_shares(layout: HardLayout1D) -> tuple[float, ...]:
+    """Each layer's share of a hard 1D layout: the width of its intervals."""
+    count = max(layout.layers, default=-1) + 1
+    widths = np.zeros(count, dtype=np.float64)
+    for index, layer in enumerate(layout.layers):
+        widths[int(layer)] += max(0.0, layout.cuts[index + 1] - layout.cuts[index])
+    return normalised_shares(widths)
+
+
 class GlMaskedCompositor:
     """Split-mask composite into an existing content FBO (hard and feathered)."""
 
@@ -567,6 +585,7 @@ class GlMaskedCompositor:
         self._transition_duration: float = 0.0
         self._transition_active_slots: tuple[bool, ...] | None = None
         self._current_weight_fields: np.ndarray | None = None
+        self._field_means_cache: tuple[np.ndarray, np.ndarray] | None = None
         self.transitions = SplitTransitionTracker()
         self._soft_transition_prog: moderngl.Program | None = None
         self._soft_transition_vao: moderngl.VertexArray | None = None
@@ -1589,6 +1608,44 @@ class GlMaskedCompositor:
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
         return opacities
+
+    def region_shares(self, song_time_sec: float) -> tuple[float, ...] | None:
+        """Each layer's share of the frame, in layer order, summing to 1.
+
+        Read from the weight fields the last composite used, or from the
+        morph in progress. None before the first split composite.
+        """
+        if self._transition_in_progress(song_time_sec):
+            amount = self._transition_amount(song_time_sec)
+            if self._has_hard_layout_transition():
+                assert self._transition_old_layout is not None
+                assert self._transition_target_layout is not None
+                layout = lerp_hard_layout_1d(
+                    self._transition_old_layout,
+                    self._transition_target_layout,
+                    amount,
+                )
+                return hard_layout_shares(layout)
+            assert self._transition_old_weights is not None
+            assert self._transition_target_weights is not None
+            old = self._field_means(self._transition_old_weights)
+            target = self._field_means(self._transition_target_weights)
+            return normalised_shares(old * (1.0 - amount) + target * amount)
+        fields = self._current_weight_fields
+        if fields is None:
+            return None
+        return normalised_shares(self._field_means(fields))
+
+    def _field_means(self, fields: np.ndarray) -> np.ndarray:
+        """Per-layer means of *fields*, kept while the same array stays current."""
+        cached = self._field_means_cache
+        if cached is not None and cached[0] is fields:
+            return cached[1]
+        means = np.asarray(
+            fields.reshape(fields.shape[0], -1).mean(axis=1), dtype=np.float64
+        )
+        self._field_means_cache = (fields, means)
+        return means
 
     def live_slots(
         self,

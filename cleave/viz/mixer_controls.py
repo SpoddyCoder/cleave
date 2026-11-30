@@ -49,7 +49,11 @@ def mixer_channel_state(
 
 
 class MixerControls:
-    """Edits from the mixer cards, refused while the Layout or the layer is locked."""
+    """Edits from the mixer cards, refused while the Layout or the layer is locked.
+
+    Blend mode and opacity are refused under the split layout too, which uses
+    each layer at full opacity, black-key.
+    """
 
     def __init__(
         self,
@@ -64,15 +68,18 @@ class MixerControls:
             self.session, RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot)
         )
 
+    def _split(self) -> bool:
+        return self.session.layout.split
+
     def set_opacity(self, slot: str, pct: int) -> None:
-        if not self._locked(slot):
+        if not self._locked(slot) and not self._split():
             self._layer_mutations.set_opacity(slot, pct)
 
     def step_opacity(self, slot: str, delta: int) -> None:
         self.set_opacity(slot, self.session.layers[slot].opacity_pct + delta)
 
     def step_blend(self, slot: str, delta: int) -> None:
-        if not self._locked(slot):
+        if not self._locked(slot) and not self._split():
             self._layer_mutations.step_blend(slot, delta=delta)
 
     def toggle_solo(self, slot: str) -> None:

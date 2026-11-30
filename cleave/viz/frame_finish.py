@@ -14,7 +14,7 @@ session; live play may mutate ``session.overlays`` at runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol
 
 import pygame
 
@@ -170,6 +170,12 @@ def _composite_overlay(
     )
 
 
+class ContentProbe(Protocol):
+    """Reads the content frame after the Washout Guards, before the fade."""
+
+    def __call__(self, texture_id: int, width: int, height: int) -> None: ...
+
+
 def finish_content_frame(
     core: VisualizerCore,  # noqa: F821 — TYPE_CHECKING import
     t_sec: float,
@@ -179,8 +185,13 @@ def finish_content_frame(
     post_fx_solo: bool = False,
     overlay_preview: bool = False,
     panel_cache: OverlaysPanelCache | None = None,
+    output_probe: ContentProbe | None = None,
 ) -> None:
-    """Apply post-FX fade, overlay cards, and present content."""
+    """Apply post-FX fade, overlay cards, and present content.
+
+    *output_probe* (the live Mixer's Output card) reads the frame after the
+    Washout Guards and before the fade and overlay cards.
+    """
     session = core.seed.session if session is None else session
     duration_sec = core.seed.duration_sec if duration_sec is None else duration_sec
 
@@ -232,6 +243,12 @@ def finish_content_frame(
                 compositor.content_height,
                 cb.amount_pct,
                 chroma_boost_variant_index(cb.variant),
+            )
+        if output_probe is not None:
+            output_probe(
+                compositor.content_texture_id,
+                compositor.content_width,
+                compositor.content_height,
             )
     frame_fade_alpha = live_frame_fade_alpha(
         t_sec,

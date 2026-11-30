@@ -1,4 +1,5 @@
-"""Layout > Mixer row specs: one card per layer with its blend mode and opacity."""
+"""Layout > Mixer row specs: one card per layer with its blend mode and opacity,
+then the Output card."""
 
 from __future__ import annotations
 
@@ -61,6 +62,18 @@ def _write_opacity(controls: TuningControls, desc: RowDescriptor, value: float) 
         controls.mixer.set_opacity(desc.slot, int(value))
 
 
+def _split(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    return state.layout.split
+
+
+def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
+    """Open Layout > Washout Guards from the Output card; listed only in stack."""
+    if controls.session.layout.split:
+        return
+    controls.navigator.select("layout.washout_guards")
+    controls.navigator.activate()
+
+
 def mixer_playhead_text(block: TrackBlock) -> str:
     """What the timeline does to the layer at the playhead, or empty for nothing."""
     parts: list[str] = []
@@ -93,7 +106,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Mixer",
         help_description=(
-            "Every layer's blend mode and opacity on one page, in the order the frame is built. They apply while the Layout is stack; under split each layer fills its own region at full strength.",
+            "Every layer's blend mode and opacity on one page, in the order the frame is built, then the Output card's meters. Blend mode and opacity apply while the Layout is stack; under split each layer fills its own region at full strength, so they rest switched off.",
             "A yellow tick on a fader shows the opacity the timeline gives the layer at the playhead.",
         ),
         parent_group="layout",
@@ -114,6 +127,8 @@ SPECS: dict[RowKind, RowSpec] = {
             combo=True,
         ),
         tooltip=_tooltip,
+        # Split uses each layer at full opacity, black-key.
+        inert=_split,
         toggle_enabled=_toggle_mute,
         toggle_solo=_toggle_solo,
         help_title="Mixer",
@@ -131,5 +146,22 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="layout.mixer",
         blocked_by_section_lock=True,
+    ),
+    RowKind.MIXER_OUTPUT: RowSpec(
+        affordance=RowAffordance.DISPLAY,
+        panel_label="",
+        present_style=RowPresentStyle.MIXER_CHANNEL,
+        apply_action=_open_washout_guards,
+        activate_on_double_click=True,
+        help_title="Output",
+        help_entries=(("Enter", "open Washout Guards (stack)"),),
+        help_description=(
+            "What the finished frame looks like after the Washout Guards, before the fade and the overlay cards. It has no controls: master fade is on Post-FX > Fade and the guards are on Layout > Washout Guards.",
+            "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
+            "Limiter (stack): the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how busy the frame is, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
+            "Regions (split): how much of the frame each layer holds, in its strip colour.",
+            "WG opens the Washout Guards.",
+        ),
+        parent_group="layout.mixer",
     ),
 }
