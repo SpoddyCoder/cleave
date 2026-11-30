@@ -785,7 +785,7 @@ While the timeline is on, the clip under the playhead can change a layer. A yell
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
-While the Layout is split, each layer fills its own region at full strength, so the blend mode and opacity rest switched off (your settings are kept for stack). Solo, mute, FX, and the meters still work, and the light meter measures the light a layer adds through its region.
+While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go from under the page title (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work, and the light meter measures the light a layer adds through its region.
 
 #### Output
 
@@ -795,14 +795,16 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 
 | Reading | Where | What it tells you |
 |---|---|---|
-| Limiter figure | under blend mode, first line | How far the visual limiter is pulling the layers down, in dB, or `limiter off` when it is not running |
+| Limiter figure (stack) | under blend mode, first line | How far the visual limiter is pulling the layers down, in dB, or `limiter off` when it is not running |
 | Light | under opacity, first line | How bright the frame is on average, with a peak tick and the percentage |
-| Limiter bar | under blend mode, second line | The same reduction as a bar that grows from the right, like a compressor's gain reduction meter |
+| Limiter bar (stack) | under blend mode, second line | The same reduction as a bar that grows from the right, like a compressor's gain reduction meter |
 | Drive (stack) | under opacity, second line | How busy the frame is, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
-| Regions (split) | under opacity, second line | How much of the frame each layer holds, in its timeline colour. Hover a segment for the layer and its share |
+| Regions (split) | under blend mode, first line | How much of the frame each layer holds, in its timeline colour. Hover a segment for the layer and its share |
 | Hot lamp | end of the second line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
 
-Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the hot lamp keeps lighting, look at highlight rolloff. **WG** opens the Washout Guards page (it rests switched off while the Layout is split), as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It also rests switched off while split, and does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX > Fade, the effect on the finished frame.
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the hot lamp keeps lighting, look at highlight rolloff. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX > Fade, the effect on the finished frame.
+
+While the Layout is split the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the regions bar, then the light; the second line keeps FX and the hot lamp.
 
 ### Washout Guards
 

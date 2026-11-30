@@ -9,18 +9,20 @@ layer's Effects page, then two meters (``mixer_meters``): the stem's audio
 level under the blend mode, and the light the layer adds under the fader.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
-Under split the blend mode and fader rest switched off.
+Under split the card drops the blend mode and fader, and the page title their
+headings, and the meters move up to line 1 in their place.
 
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
-then the limiter's drive against its threshold, or each layer's region share
-under split, with a hot lamp at the end. Its meters carry icons too
+then the limiter's drive against its threshold, with a hot lamp at the end. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
-opens Post-FX > Fade.
+opens Post-FX > Fade. Under split the guards and limiter stand down, so the
+card drops WG, M, and the limiter's figure and bar, and line 1 holds the
+regions under the blend mode column, then the light.
 """
 
 from __future__ import annotations
@@ -93,7 +95,6 @@ WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack fr
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
 # Post-FX holds one effect, so the Output card's FX opens it directly.
 POST_FX_FADE_PAGE = "post_fx.fade"
-WASHOUT_GUARDS_SPLIT_TOOLTIP = "Washout Guards stand down while split"
 MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"
 UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
 GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
@@ -226,7 +227,10 @@ class MixerCards:
         """The blend mode and opacity headings for the title's icon line.
 
         Each is an x offset from the rows' left edge, where a card's name starts.
+        Split has neither control, so it has no headings.
         """
+        if state.layout.split:
+            return ()
         blend_x, _blend_w, fader_x = self._columns(state, 0.0)
         return ((blend_x, BLEND_HEADING), (fader_x, OPACITY_HEADING))
 
@@ -278,21 +282,23 @@ class MixerCards:
         # Line 1: the blend mode combo, starred while a clip sets another. It
         # places itself from the last item's rect, so it draws while that is
         # still the card's selectable, before the S and M buttons add theirs.
-        blend = block.runtime.blend_mode
-        clip_blend = block.mixer_clip_blend
-        shown = f"{blend}*" if clip_blend is not None and clip_blend != blend else blend
-        self._values.draw_choice_value(
-            state,
-            row,
-            desc,
-            tuple(BLEND_MODES),
-            shown,
-            enabled=stepped and not split,
-            tone=ChoiceTone.OFF if split else tone,
-            activated=activated,
-            second=True,
-            left_x=blend_x,
-        )
+        # Split has no blend mode, so the card leaves it out.
+        if not split:
+            blend = block.runtime.blend_mode
+            clip_blend = block.mixer_clip_blend
+            shown = f"{blend}*" if clip_blend is not None and clip_blend != blend else blend
+            self._values.draw_choice_value(
+                state,
+                row,
+                desc,
+                tuple(BLEND_MODES),
+                shown,
+                enabled=stepped,
+                tone=tone,
+                activated=activated,
+                second=True,
+                left_x=blend_x,
+            )
 
         # The handle goes after the combo, which places itself from the
         # selectable's rect.
@@ -305,30 +311,32 @@ class MixerCards:
         self._draw_mute(state, block, slot, origin_x + step, band, stepped)
         self._draw_effects(slot, origin_x + 2 * step, band)
 
-        # Line 1: the opacity fader and its value.
-        value = f"{block.runtime.opacity_pct}%"
+        # Line 1: the opacity fader and its value; split has no opacity.
         value_w = imgui.calc_text_size("100%").x
         rail_left = fader_x
         rail_right = right - value_w - space
-        fader_live = stepped and not split
-        self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, fader_live, activated, active)
-        draw.add_text(
-            imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
-            imgui.get_color_u32(rgba(pal.disabled if not fader_live else pal.value)),
-            value,
-        )
+        if not split:
+            value = f"{block.runtime.opacity_pct}%"
+            self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, stepped, activated, active)
+            draw.add_text(
+                imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
+                imgui.get_color_u32(rgba(pal.value if stepped else pal.disabled)),
+                value,
+            )
 
         # Line 2: the audio meter under the blend mode, the light meter under
         # the fader, so the light reads against the opacity set above it.
+        # Split moves them up into line 1, where those controls would be.
+        meter_y = line1_y if split else line2_y
         reading = self._ctx.controls.mixer_meters.reading(slot)
         if reading is not None:
             self._draw_meter(
-                blend_x, blend_x + blend_w, line2_y, reading.audio,
+                blend_x, blend_x + blend_w, meter_y, reading.audio,
                 pal.meter_audio, AUDIO_METER_TOOLTIP,
                 icon=AUDIO_METER_GLYPH,
             )
             self._draw_meter(
-                rail_left, rail_right, line2_y, reading.light,
+                rail_left, rail_right, meter_y, reading.light,
                 pal.meter_light,
                 SPLIT_LIGHT_METER_TOOLTIP if split else LIGHT_METER_TOOLTIP,
                 peak=reading.light_peak,
@@ -368,13 +376,23 @@ class MixerCards:
 
         # Line 2: WG where a layer card has solo, M (muting the guards) where
         # it has mute, and FX where a layer card has its own, opening Post-FX.
+        # Split has no guards, so only FX shows.
         band = (rect_max.y - row_band_side(), rect_max.y)
-        self._draw_washout_guards(origin_x, band, split)
-        self._draw_guards_mute(state, origin_x + row_band_side() + icon_gap(), band)
+        if not split:
+            self._draw_washout_guards(origin_x, band)
+            self._draw_guards_mute(state, origin_x + row_band_side() + icon_gap(), band)
         self._draw_post_fx(origin_x + 2 * (row_band_side() + icon_gap()), band)
 
         output = self._ctx.controls.mixer_meters.output()
         if output is None:
+            return
+
+        if split:
+            # Line 1: the regions under the blend mode column, then the light;
+            # the limiter stands down, so it has no figure or bar.
+            self._draw_regions(state, output, blend_x, blend_x + blend_w, line1_y)
+            self._draw_output_light(output, fader_x, rail_right, right, line1_y)
+            self._draw_hot_lamp(output, right - value_w, right, line2_y)
             return
 
         # Line 1: the limiter's figure under the blend mode, lined up with its
@@ -391,37 +409,47 @@ class MixerCards:
             figure_x, figure_x + imgui.calc_text_size(figure).x, line1_y,
             GAIN_REDUCTION_TOOLTIP,
         )
-        self._draw_meter(
-            fader_x, rail_right, line1_y, output.light,
-            pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
-            peak=output.light_peak, lines=_RAIL_LINES,
-            icon=LIGHT_METER_GLYPH,
-        )
-        value = f"{round(output.light * 100)}%"
-        draw.add_text(
-            imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
-            imgui.get_color_u32(rgba(pal.value)),
-            value,
-        )
+        self._draw_output_light(output, fader_x, rail_right, right, line1_y)
 
         # Line 2: gain reduction filling from the right under the figure, then
-        # the drive (stack) or the regions (split), then the hot lamp.
+        # the drive, then the hot lamp.
         self._draw_meter(
             blend_x, blend_x + blend_w, line2_y, reduction_level(output.gain_db),
             pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
             icon=LIMITER_METER_GLYPH,
         )
-        if split:
-            self._draw_regions(state, output, fader_x, rail_right, line2_y)
-        else:
-            self._draw_meter(
-                fader_x, rail_right, line2_y, output.drive or 0.0,
-                pal.meter_reduction,
-                drive_tooltip(output.threshold if output.drive is not None else None),
-                threshold=output.threshold if output.drive is not None else None,
-                icon=DRIVE_METER_GLYPH,
-            )
+        self._draw_meter(
+            fader_x, rail_right, line2_y, output.drive or 0.0,
+            pal.meter_reduction,
+            drive_tooltip(output.threshold if output.drive is not None else None),
+            threshold=output.threshold if output.drive is not None else None,
+            icon=DRIVE_METER_GLYPH,
+        )
         self._draw_hot_lamp(output, right - value_w, right, line2_y)
+
+    def _draw_output_light(
+        self,
+        output: OutputReading,
+        left: float,
+        rail_right: float,
+        right: float,
+        text_y: float,
+    ) -> None:
+        """The finished frame's light meter, fader thick so it reads as the
+        card's main reading, and its percentage at the card's right edge."""
+        pal = palette()
+        self._draw_meter(
+            left, rail_right, text_y, output.light,
+            pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
+            peak=output.light_peak, lines=_RAIL_LINES,
+            icon=LIGHT_METER_GLYPH,
+        )
+        value = f"{round(output.light * 100)}%"
+        imgui.get_window_draw_list().add_text(
+            imgui.ImVec2(right - imgui.calc_text_size(value).x, text_y),
+            imgui.get_color_u32(rgba(pal.value)),
+            value,
+        )
 
     def _hover_tooltip(self, left: float, right: float, text_y: float, tooltip: str) -> bool:
         """Show *tooltip* while the pointer is over a span of one text line."""
@@ -439,23 +467,19 @@ class MixerCards:
             return True
         return False
 
-    def _draw_washout_guards(
-        self, x: float, band: tuple[float, float], split: bool
-    ) -> None:
-        pal = palette()
+    def _draw_washout_guards(self, x: float, band: tuple[float, float]) -> None:
         press = icon_button(
             "##mixer-output-wg",
             "WG",
             x,
             band,
-            color=pal.disabled if split else pal.label,
+            color=palette().label,
             enabled=not self._ctx.input_blocked(),
-            inert=split,
-            tooltip=WASHOUT_GUARDS_SPLIT_TOOLTIP if split else WASHOUT_GUARDS_TOOLTIP,
+            tooltip=WASHOUT_GUARDS_TOOLTIP,
         )
         if press.hovered:
             self._values.control_hovered = True
-        if press.pressed and not split:
+        if press.pressed:
             navigator = self._ctx.controls.navigator
             navigator.select("layout.washout_guards")
             navigator.activate()
@@ -468,17 +492,12 @@ class MixerCards:
         pal = palette()
         layout = state.layout
         lit = not layout.washout_guards
-        if layout.split:
-            tooltip = WASHOUT_GUARDS_SPLIT_TOOLTIP
-        elif layout.locked:
+        if layout.locked:
             tooltip = GUARDS_LOCKED_TOOLTIP
         else:
             tooltip = UNMUTE_GUARDS_TOOLTIP if lit else MUTE_GUARDS_TOOLTIP
-        if layout.split:
-            color, fill = pal.disabled, None
-        else:
-            color = pal.override_glyph if lit else pal.label
-            fill = pal.override_bg if lit else None
+        color = pal.override_glyph if lit else pal.label
+        fill = pal.override_bg if lit else None
         press = icon_button(
             "##mixer-output-mute",
             "M",
@@ -489,12 +508,11 @@ class MixerCards:
             # A locked mute keeps its state readable at half strength.
             fill_alpha=0.5 if layout.locked else 1.0,
             enabled=not layout.locked and not self._ctx.input_blocked(),
-            inert=layout.split,
             tooltip=tooltip,
         )
         if press.hovered:
             self._values.control_hovered = True
-        if press.pressed and not layout.split and not layout.locked:
+        if press.pressed and not layout.locked:
             self._ctx.controls.layout.set_washout_guards(lit)
             self._values.press_swallowed = True
 
