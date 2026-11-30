@@ -88,7 +88,6 @@ GAIN_REDUCTION_TOOLTIP = (
     "Limiter: how far the Washout Guards' limiter is pulling the layers down"
 )
 DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold"
-REGIONS_TOOLTIP = "Regions: how much of the frame each layer holds"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
 # Post-FX holds one effect, so the Output card's FX opens it directly.
@@ -146,6 +145,18 @@ def drive_tooltip(threshold: float | None) -> str:
     if threshold is None:
         return DRIVE_TOOLTIP
     return f"{DRIVE_TOOLTIP} ({round(threshold * 100)}%)"
+
+
+def regions_tooltip(
+    state: TuningViewState, shares: tuple[tuple[str, float], ...] | None
+) -> str:
+    """The regions bar's tooltip: one line per layer that holds part of the
+    frame, in layer order, with its share; empty, so no tooltip, with none."""
+    lines = []
+    for slot, share in shares or ():
+        if slot in state.layer_z_order and share > 0.0:
+            lines.append(f"{mixer_layer_label(state, slot)}  {share * 100:.0f}%")
+    return "\n".join(lines)
 
 
 def limiter_text(gain_db: float | None) -> str:
@@ -550,12 +561,10 @@ class MixerCards:
                 imgui.ImVec2(round(seg_right), bottom),
                 imgui.get_color_u32(rgba(layer_colour(state, slot))),
             )
-            self._hover_tooltip(
-                x, seg_right, text_y,
-                f"{mixer_layer_label(state, slot)}: {share * 100:.0f}% of the frame",
-            )
             x = seg_right
-        self._hover_tooltip(icon_left, right, text_y, REGIONS_TOOLTIP)
+        self._hover_tooltip(
+            icon_left, right, text_y, regions_tooltip(state, output.shares)
+        )
 
     def _draw_hot_lamp(
         self, output: OutputReading, left: float, right: float, text_y: float

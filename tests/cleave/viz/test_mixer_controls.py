@@ -12,7 +12,12 @@ from cleave.viz.row_spec import row_inert
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.drag_reorder import DRAG_MIXER
-from cleave.viz.shell_inspector_mixer import mixer_layer_label, mixer_layer_number, opacity_at
+from cleave.viz.shell_inspector_mixer import (
+    mixer_layer_label,
+    mixer_layer_number,
+    opacity_at,
+    regions_tooltip,
+)
 from cleave.viz.shell_widgets import RowDrag
 from tests.support.viz import keydown, make_controls, press_layer_row
 
@@ -138,6 +143,17 @@ def test_card_number_leads_its_label_and_follows_the_stack_order() -> None:
         assert mixer_layer_label(view, slot).startswith(f"{number}  ")
     assert mixer_layer_number(view, "layer_2") == "1"
     assert mixer_layer_number(view, "layer_1") == "2"
+
+
+def test_regions_tooltip_lists_every_layer_holding_part_of_the_frame() -> None:
+    controls = make_controls(("layer_1", "layer_2", "layer_3"))
+    view = controls.build_view_state(paused=True, position_sec=0.0)
+    shares = (("layer_1", 0.25), ("layer_2", 0.0), ("layer_3", 0.75))
+    assert regions_tooltip(view, shares).split("\n") == [
+        f"{mixer_layer_label(view, 'layer_1')}  25%",
+        f"{mixer_layer_label(view, 'layer_3')}  75%",
+    ]
+    assert regions_tooltip(view, None) == ""
 
 
 def test_card_drag_moves_the_layer_through_layer_move_mode() -> None:
