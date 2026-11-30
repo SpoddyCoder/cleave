@@ -11,14 +11,16 @@ Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
 Under split the blend mode and fader rest switched off.
 
-The Output card closes the page on the same grid, with no controls: the
+The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
 then the limiter's drive against its threshold, or each layer's region share
 under split, with a hot lamp at the end. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
-the limiter figure lines up with its bar. WG opens the Washout Guards, and FX,
-in line with the layer cards' FX, opens Post-FX > Fade.
+the limiter figure lines up with its bar. WG opens the Washout Guards, M
+beside it (in line with the layer cards' mute) mutes them all, lit like a
+layer's mute while they are off, and FX, in line with the layer cards' FX,
+opens Post-FX > Fade.
 """
 
 from __future__ import annotations
@@ -92,6 +94,9 @@ POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
 # Post-FX holds one effect, so the Output card's FX opens it directly.
 POST_FX_FADE_PAGE = "post_fx.fade"
 WASHOUT_GUARDS_SPLIT_TOOLTIP = "Washout Guards stand down while split"
+MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"
+UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
+GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
 LIMITER_OFF = "limiter off"
 # Solo, mute, and FX sit side by side at the start of a card's second line.
 _LINE2_BUTTONS = 3
@@ -354,10 +359,11 @@ class MixerCards:
             OUTPUT_LABEL,
         )
 
-        # Line 2: WG where a layer card has solo, and FX where a layer card
-        # has its own, opening Post-FX.
+        # Line 2: WG where a layer card has solo, M (muting the guards) where
+        # it has mute, and FX where a layer card has its own, opening Post-FX.
         band = (rect_max.y - row_band_side(), rect_max.y)
         self._draw_washout_guards(origin_x, band, split)
+        self._draw_guards_mute(state, origin_x + row_band_side() + icon_gap(), band)
         self._draw_post_fx(origin_x + 2 * (row_band_side() + icon_gap()), band)
 
         output = self._ctx.controls.mixer_meters.output()
@@ -445,6 +451,43 @@ class MixerCards:
             navigator = self._ctx.controls.navigator
             navigator.select("layout.washout_guards")
             navigator.activate()
+            self._values.press_swallowed = True
+
+    def _draw_guards_mute(
+        self, state: TuningViewState, x: float, band: tuple[float, float]
+    ) -> None:
+        """M: mute every Washout Guard, lit like a layer's mute while they are off."""
+        pal = palette()
+        layout = state.layout
+        lit = not layout.washout_guards
+        if layout.split:
+            tooltip = WASHOUT_GUARDS_SPLIT_TOOLTIP
+        elif layout.locked:
+            tooltip = GUARDS_LOCKED_TOOLTIP
+        else:
+            tooltip = UNMUTE_GUARDS_TOOLTIP if lit else MUTE_GUARDS_TOOLTIP
+        if layout.split:
+            color, fill = pal.disabled, None
+        else:
+            color = pal.override_glyph if lit else pal.label
+            fill = pal.override_bg if lit else None
+        press = icon_button(
+            "##mixer-output-mute",
+            "M",
+            x,
+            band,
+            color=color,
+            fill=fill,
+            # A locked mute keeps its state readable at half strength.
+            fill_alpha=0.5 if layout.locked else 1.0,
+            enabled=not layout.locked and not self._ctx.input_blocked(),
+            inert=layout.split,
+            tooltip=tooltip,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed and not layout.split and not layout.locked:
+            self._ctx.controls.layout.set_washout_guards(lit)
             self._values.press_swallowed = True
 
     def _draw_regions(

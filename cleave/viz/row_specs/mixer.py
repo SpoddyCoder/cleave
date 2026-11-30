@@ -158,11 +158,11 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Output",
         help_entries=(("Enter", "open Washout Guards (stack)"),),
         help_description=(
-            "What the finished frame looks like after the Washout Guards, before the fade and the overlay cards. It has no controls: master fade is on Post-FX > Fade and the guards are on Layout > Washout Guards.",
+            "What the finished frame looks like after the Washout Guards, before the fade and the overlay cards. Master fade is on Post-FX > Fade and the guards' settings are on Layout > Washout Guards.",
             "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
             "Limiter (stack): the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how busy the frame is, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
             "Regions (split): how much of the frame each layer holds, in its strip colour.",
-            "WG opens the Washout Guards. FX opens Post-FX > Fade, the effects on the finished frame.",
+            "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the layers raw against guarded. FX opens Post-FX > Fade, the effects on the finished frame.",
         ),
         parent_group="layout.mixer",
     ),

@@ -789,7 +789,7 @@ While the Layout is split, each layer fills its own region at full strength, so 
 
 #### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before the [fade](#finishing-touches-post-fx) and the overlay cards. It has no controls of its own: the frame's fade is on Post-FX, and the guards are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before the [fade](#finishing-touches-post-fx) and the overlay cards. Its one switch, **M**, mutes the guards; the frame's fade is on Post-FX, and the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -802,7 +802,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 | Regions (split) | under opacity, second line | How much of the frame each layer holds, in its timeline colour. Hover a segment for the layer and its share |
 | Hot lamp | end of the second line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
 
-Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the hot lamp keeps lighting, look at highlight rolloff. **WG** opens the Washout Guards page (it rests switched off while the Layout is split), as does Enter or a double-click on the card. **FX**, in line with the layer cards' FX buttons, opens Post-FX > Fade, the effect on the finished frame.
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the hot lamp keeps lighting, look at highlight rolloff. **WG** opens the Washout Guards page (it rests switched off while the Layout is split), as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It also rests switched off while split, and does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX > Fade, the effect on the finished frame.
 
 ### Washout Guards
 
