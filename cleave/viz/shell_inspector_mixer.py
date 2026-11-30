@@ -87,7 +87,7 @@ OUTPUT_LIGHT_TOOLTIP = (
 GAIN_REDUCTION_TOOLTIP = (
     "Limiter: how far the Washout Guards' limiter is pulling the layers down"
 )
-DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold (yellow)"
+DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold"
 REGIONS_TOOLTIP = "Regions: how much of the frame each layer holds"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
@@ -140,6 +140,13 @@ def meter_icon_lead() -> float:
 
 def hot_tooltip(fraction: float) -> str:
     return f"Hot: {fraction * 100:.0f}% of the frame is near white"
+
+
+def drive_tooltip(threshold: float | None) -> str:
+    """Drive's tooltip, naming the threshold the yellow tick marks while live."""
+    if threshold is None:
+        return DRIVE_TOOLTIP
+    return f"{DRIVE_TOOLTIP} ({round(threshold * 100)}%)"
 
 
 def limiter_text(gain_db: float | None) -> str:
@@ -409,7 +416,8 @@ class MixerCards:
         else:
             self._draw_meter(
                 fader_x, rail_right, line2_y, output.drive or 0.0,
-                pal.meter_light, DRIVE_TOOLTIP,
+                pal.meter_light,
+                drive_tooltip(output.threshold if output.drive is not None else None),
                 threshold=output.threshold if output.drive is not None else None,
                 icon=DRIVE_METER_GLYPH,
             )
