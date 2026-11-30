@@ -158,16 +158,25 @@ def test_gain_db_is_zero_at_unity_and_negative_below() -> None:
     assert gain_db(0.5) == pytest.approx(-6.0206, abs=1e-3)
 
 
-def test_split_light_is_scaled_by_the_layers_region_share() -> None:
-    session, layers, pcm = _world(split=True, opacity=1.0)
+def test_split_light_reads_the_layers_own_brightness_whatever_its_share() -> None:
+    session, layers, pcm = _world(split=True, opacity=0.5)
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
     meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0, shares=(0.25,))
     meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016, shares=(0.25,))
-    assert meters.reading("layer_1").light == pytest.approx(0.2)
+    assert meters.reading("layer_1").light == pytest.approx(0.8)
     output = meters.output()
     assert output is not None
     assert output.shares == (("layer_1", 0.25),)
+
+
+def test_split_light_is_empty_for_a_layer_with_no_region() -> None:
+    session, layers, pcm = _world(split=True, opacity=1.0)
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0, shares=(0.0,))
+    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016, shares=(0.0,))
+    assert meters.reading("layer_1").light == 0.0
 
 
 def test_stack_output_has_no_shares_and_reads_the_limiter() -> None:

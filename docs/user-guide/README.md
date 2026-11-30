@@ -785,7 +785,7 @@ While the timeline is on, the clip under the playhead can change a layer. A yell
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
-While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go from under the page title (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work, and the light meter measures the light a layer adds through its region.
+While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go from under the page title (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
 
 #### Output
 

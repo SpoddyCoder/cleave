@@ -5,8 +5,10 @@ All are measured only while the Mixer page is showing. The audio meter is
 the RMS of the stem's PCM just before the playhead, in decibels. The light
 meter is the layer's mean luma, read back a frame late from a small grid of
 its finished texture (``GlPostProcess.queue_luma_grid``, so the CPU never
-waits on the GPU), times the opacity it composites at (under split, times its
-share of the frame). Each meter rises at once and falls smoothly, like an
+waits on the GPU), times the opacity it composites at. Under split, where every
+layer shows at full strength in its own region, it is the layer's own mean
+luma, so it reads how bright the layer's picture is whatever its share of the
+frame (a layer with no region reads empty). Each meter rises at once and falls smoothly, like an
 audio channel meter, and a light meter's peak tick holds before it falls.
 
 The Output card reads the content frame after the Washout Guards and before
@@ -299,11 +301,12 @@ class MixerMeters:
                 )
                 if grid is not None:
                     if split:
-                        weight = (
+                        share = (
                             shares[index]
                             if shares is not None and index < len(shares)
                             else 0.0
                         )
+                        weight = 1.0 if share > 0.0 else 0.0
                     else:
                         weight = fbo.opacity
                     light = light_level(float(np.mean(grid)), weight)

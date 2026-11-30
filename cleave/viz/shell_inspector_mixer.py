@@ -78,9 +78,7 @@ UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
 EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "Audio: how loud this layer's stem is at the playhead"
 LIGHT_METER_TOOLTIP = "Light: how much brightness this layer adds to the frame"
-SPLIT_LIGHT_METER_TOOLTIP = (
-    "Light: how much brightness this layer adds to the frame, by its region"
-)
+SPLIT_LIGHT_METER_TOOLTIP = "Light: how bright this layer's picture is in its region"
 SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity, black-key"
 OUTPUT_LABEL = "Output"
 OUTPUT_LIGHT_TOOLTIP = (
