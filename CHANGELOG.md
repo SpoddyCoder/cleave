@@ -55,6 +55,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The handles on the panel borders you drag to resize the panels are drawn in the blue of the focused panel's outline instead of grey, and turn yellow under the pointer or while you drag them.
 - A layer's Milkdrop Preset page has a divider between the preset directory row and the preset row.
 - An inspector page title too long for the panel now scrolls to its end and stays there, so you can always see the page's own name, instead of jumping back to the start.
 - The inspector's Back and Forward buttons moved up to the right end of the title bar, and are wider, solid amber buttons that turn yellow under the pointer, so they are easier to find and hit. The page's on, solo, and lock icons on the line below move right to take their place, and the title's highlight stops just short of the buttons. The preset browser's Back button matches them.

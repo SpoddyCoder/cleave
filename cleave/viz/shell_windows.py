@@ -230,8 +230,8 @@ def draw_shell_chrome(
 ) -> None:
     """Menu rule and splitter grips, above the shell windows.
 
-    Each grip is a capsule; a hot one (under the pointer or being dragged)
-    draws in the focus edge colour, the others in muted.
+    Each grip is a capsule in the focused panel's outline colour; a hot one
+    (under the pointer or being dragged) draws in the highlight yellow.
 
     Full-display, no background, and no inputs. Raised after Begin so the
     order stays shell windows, dropdown, then this window.
@@ -271,28 +271,13 @@ def draw_shell_chrome(
         imgui.pop_style_var()
 
 
-# Idle grips sit this far from muted toward the background, opaque.
-_GRIP_IDLE_DIM = 0.35
-
-
-def _toward(
-    rgb: tuple[int, int, int], target: tuple[int, int, int], amount: float
-) -> tuple[int, int, int]:
-    return tuple(  # type: ignore[return-value]
-        int(round(c + (t - c) * amount)) for c, t in zip(rgb, target)
-    )
-
-
 def _draw_grips(
     draw: imgui.ImDrawList, grips: Sequence[tuple[GripRect, bool]]
 ) -> None:
     if not grips:
         return
-    pal = palette()
-    idle = imgui.get_color_u32(
-        rgba(_toward(pal.muted, pal.background, _GRIP_IDLE_DIM))
-    )
-    hot = imgui.get_color_u32(rgba(palette().panel_focus_edge))
+    idle = imgui.get_color_u32(rgba(palette().panel_focus_edge))
+    hot = imgui.get_color_u32(rgba(palette().highlight))
     # Notches are the window background, so they read as cuts in the grip.
     notch = imgui.get_color_u32(rgba(palette().background))
     gap = ui_chrome_px(SPLITTER_GRIP_MARK_GAP_PX)
