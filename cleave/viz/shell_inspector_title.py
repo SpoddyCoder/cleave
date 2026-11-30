@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe, then an icon line with an optional page command button on the left and page toggles and page history arrows on the right."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then an icon line with an optional page command button on the left and page toggles on the right."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.config_pages import config_page_title, is_config_page
-from cleave.viz.icon_button import FRect, icon_box, icon_columns, icon_gap
-from cleave.viz.imgui_icon_button import icon_button
+from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
+from cleave.viz.icon_button import Band, FRect, icon_box, icon_columns, icon_gap, ink_origin
+from cleave.viz.imgui_icon_button import box_button, glyph_ink, icon_button, paint_wash
 from cleave.viz.imgui_theme import row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
@@ -50,6 +51,9 @@ if TYPE_CHECKING:
 
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
+
+# Width of a page history button on the title bar, in icon boxes.
+HISTORY_BUTTON_BOXES = 1.5
 
 
 def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
@@ -94,6 +98,20 @@ def inspector_title_icon_xs(
     """The x of each icon box on the icon line: flush right, in order, *gap* apart."""
     cluster_w = slot_count * side + max(0, slot_count - 1) * gap
     return icon_columns(max(avail, cluster_w), slot_count, side, gap)
+
+
+def inspector_title_history_xs(
+    right_x: float, count: int, side: float, gap: float
+) -> tuple[float, ...]:
+    """The x of each page history button on the title bar, flush right at
+    *right_x*, *gap* apart. Each is ``HISTORY_BUTTON_BOXES`` icon boxes of
+    *side* wide."""
+    return icon_columns(right_x, count, history_button_width(side), gap)
+
+
+def history_button_width(side: float) -> float:
+    """Width of a page history button for icon boxes *side* wide."""
+    return float(round(side * HISTORY_BUTTON_BOXES))
 
 
 def inspector_title_line_gap(rule_y: float) -> float:
@@ -219,6 +237,7 @@ def draw_inspector_title(
     elapsed_sec: float,
     rule_y: float,
     buttons: Sequence[TitleButton] = (),
+    history: Sequence[TitleButton] = (),
     command: TitleCommand | None = None,
     line_gap: float = 0.0,
     button_rects: dict[str, FRect] | None = None,
@@ -227,14 +246,17 @@ def draw_inspector_title(
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line.
 
-    *buttons* sit flush right on the icon line; *command*, if any, sits at
-    its left, a framed button one row band tall. *headings* are column
+    *history* (Back, Forward) sit flush right on the title line as solid
+    amber buttons wider than an icon box; the accent bar and the title stop short
+    of them by the gap above the bar. *buttons* sit flush right on the icon
+    line; *command*, if any, sits at its left, a framed button one row band
+    tall. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
-    divider rule on pixel row *rule_y*. The bar starts inset from the panel
-    edge by the gap above it at both ends, and the icons end where it
-    does. A title wider than its room waits, scrolls to its last words,
+    divider rule on pixel row *rule_y*. The title line starts and ends inset
+    from the panel edge by the gap above the bar, and the icons end where
+    it does. A title wider than its room waits, scrolls to its last words,
     pauses, then snaps back to its start, cut at its right edge. The bar
     stays once it has swiped in. Returns the id of a pressed, enabled button
     or command. *button_rects*, when given, receives each button's screen
@@ -258,14 +280,18 @@ def draw_inspector_title(
     bar_y0, bar_y1 = row_band(text_y)
     icon_band = row_band(text_y + side + line_gap)
     # The blank gap above the bar, inside the panel border, repeats at both
-    # of the bar's ends, and the icons end where the bar does.
+    # ends of the title line, and the icons end where the title line does.
     inset = bar_y0 - win_pos.y
     bar_x0 = win_pos.x + inset
-    bar_x1 = max(start.x, win_pos.x + win_size.x - inset)
-    reach = bar_x1 - start.x
+    line_x1 = max(start.x, win_pos.x + win_size.x - inset)
+    reach = line_x1 - start.x
     slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap())
+    # The history buttons end the title line; the bar stops the same gap
+    # short of them.
+    history_xs = inspector_title_history_xs(line_x1, len(history), side, icon_gap())
+    bar_x1 = max(start.x, history_xs[0] - inset) if history_xs else line_x1
     # The title stops half a space short of the bar's end.
-    title_room = max(0.0, reach - space_w * 0.5)
+    title_room = max(0.0, bar_x1 - start.x - space_w * 0.5)
     title_w = imgui.calc_text_size(title).x
     overflow = title_w - title_room
     scroll_sec = attention_scroll_sec(overflow, space_w)
@@ -334,6 +360,11 @@ def draw_inspector_title(
         for heading_x, heading in headings:
             draw.add_text(imgui.ImVec2(start.x + heading_x, heading_y), heading_colour, heading)
         pressed = _draw_title_buttons(buttons, start, slot_xs, icon_band, button_rects)
+        history_pressed = _draw_history_buttons(
+            history, history_xs, history_button_width(side), (bar_y0, bar_y1), button_rects
+        )
+        if history_pressed is not None:
+            pressed = history_pressed
         if command is not None and _draw_title_command(command, bar_x0, icon_band):
             pressed = command.id
         return pressed
@@ -367,6 +398,43 @@ def _draw_title_buttons(
             tooltip=button.tooltip,
         ).pressed
         if pressed and button.enabled and not button.inert:
+            pressed_id = button.id
+    return pressed_id
+
+
+def _draw_history_buttons(
+    buttons: Sequence[TitleButton],
+    xs: Sequence[float],
+    width: float,
+    band: Band,
+    rects: dict[str, FRect] | None = None,
+) -> str | None:
+    """Back and Forward on the title bar: solid buttons in the notice
+    amber that turn highlight yellow under the pointer, the arrow in the notice
+    ink on both. One with no page to go to rests in the OFF framed tone, its
+    arrow muted, and keeps the arrow pointer."""
+    draw = imgui.get_window_draw_list()
+    pressed_id: str | None = None
+    for button, x in zip(buttons, xs):
+        box = (float(round(x)), band[0], width, band[1] - band[0])
+        if rects is not None:
+            rects[button.id] = box
+        state = box_button(
+            f"##inspector-title-{button.id}",
+            box,
+            enabled=button.enabled,
+            tooltip=button.tooltip,
+        )
+        if button.enabled:
+            lit = state.hovered or state.held
+            paint_wash(box, palette().highlight if lit else palette().notice_bg, 1.0)
+            colour = palette().on_notice
+        else:
+            paint_button(draw, box, ButtonTone.OFF, ButtonState.REST)
+            colour = palette().off_control_muted
+        glyph_x, glyph_y = ink_origin(box, glyph_ink(button.glyph))
+        draw.add_text(imgui.ImVec2(glyph_x, glyph_y), packed_color(colour), button.glyph)
+        if state.pressed and button.enabled:
             pressed_id = button.id
     return pressed_id
 

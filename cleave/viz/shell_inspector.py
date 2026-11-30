@@ -560,8 +560,8 @@ class InspectorPanel:
             title,
             elapsed,
             rule_y + line_gap,
-            page_toggle_buttons(toggles, self._page_status)
-            + self._page_history_buttons(frame.command_ctx),
+            page_toggle_buttons(toggles, self._page_status),
+            self._page_history_buttons(frame.command_ctx),
             self._title_command(frame, focus.selected_id),
             line_gap,
             button_rects,
@@ -630,7 +630,7 @@ class InspectorPanel:
     def _page_history_buttons(
         self, ctx: CommandContext
     ) -> tuple[TitleButton, TitleButton]:
-        """Back and Forward arrows for the inspector title's icon line."""
+        """Back and Forward buttons for the right end of the inspector title bar."""
         controls = self._ctx.controls
         back_id = ctx.page_back_id
         forward_id = ctx.page_forward_id

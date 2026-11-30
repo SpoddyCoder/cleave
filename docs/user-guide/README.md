@@ -163,7 +163,7 @@ Everything can also be driven from the keyboard:
 
 ### Back and Forward
 
-The arrows at the right of the icon line under the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
+The two arrow buttons at the right end of the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
 
 ### On, solo, and lock icons
 

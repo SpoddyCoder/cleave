@@ -1,7 +1,8 @@
 """The one icon button for ImGui hosts.
 
 Every icon or arrow a press acts on (navigator twisties and toggles, the
-inspector title arrows, row icons, steppers, the transport bar) draws here.
+inspector title's icon line, row icons, steppers, the transport bar) draws
+here; the inspector's page history buttons are framed buttons instead.
 Callers pass the glyph, its colours and state, and the row's band; the box,
 the hover wash, glyph placement, the pointer, and the tooltip are the same
 everywhere. Geometry lives in ``icon_button``.

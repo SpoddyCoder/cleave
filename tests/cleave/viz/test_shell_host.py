@@ -44,6 +44,7 @@ from cleave.viz.shell_inspector import (
 )
 from cleave.viz.shell_inspector_title import (
     inspector_title,
+    inspector_title_history_xs,
     inspector_title_icon_xs,
     page_history_tooltip,
     page_title,
@@ -629,6 +630,11 @@ def test_a_label_click_on_a_leaf_only_selects() -> None:
 def test_inspector_title_icons_sit_flush_right() -> None:
     assert inspector_title_icon_xs(200.0, 4, 20.0, 2.0) == (114.0, 136.0, 158.0, 180.0)
     assert inspector_title_icon_xs(30.0, 2, 20.0, 2.0) == (0.0, 22.0)
+
+
+def test_inspector_title_history_buttons_are_wide_and_flush_right() -> None:
+    # Each button is one and a half icon boxes wide.
+    assert inspector_title_history_xs(200.0, 2, 20.0, 2.0) == (138.0, 170.0)
 
 
 def test_page_history_tooltips_name_the_target_and_key() -> None:
