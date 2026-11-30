@@ -416,7 +416,7 @@ class MixerCards:
         else:
             self._draw_meter(
                 fader_x, rail_right, line2_y, output.drive or 0.0,
-                pal.meter_light,
+                pal.meter_reduction,
                 drive_tooltip(output.threshold if output.drive is not None else None),
                 threshold=output.threshold if output.drive is not None else None,
                 icon=DRIVE_METER_GLYPH,

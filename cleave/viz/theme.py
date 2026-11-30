@@ -458,7 +458,8 @@ class Palette:
     # Layout > Mixer meters: the stem's audio level and the light the layer adds.
     meter_audio: RGB
     meter_light: RGB
-    # The Output card's limiter gain reduction bar, and its hot lamp when lit.
+    # The Output card's limiter bars (gain reduction and drive), and its hot
+    # lamp when lit.
     meter_reduction: RGB
     meter_clip: RGB
 
