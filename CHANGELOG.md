@@ -55,6 +55,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The stack / split switch shows only on the Layout page's title line, not on the Mixer, Washout Guards, or Regions pages, since each of those belongs to one mode.
 - A layer's blend mode and opacity moved from its page to **Layout > Mixer**, and the layer's Compositing page is now **Effects**. It opens with a mixer row that shows the blend mode and opacity (or `full strength (split)` while the layout is split) and opens the Mixer on that layer.
 - The navigator lists its sections in the order each frame is built: Layout, Layers, Timeline, Post-FX, then Overlay. Ctrl+Up and Ctrl+Down step through them in that order.
 - Pattern Mask is now **Layout**, with a mode of **stack** (layers on top of one another, each with its own blend mode and opacity, as before) or **split** (one region of the frame per layer) in place of its on/off switch. Layout sits at the top of the navigator, opens with the project, and reads Layout: STACK or Layout: SPLIT; an icon left of its lock switches the mode, as do the Layout row's and the preview's right-click menus. All of split's settings are on one **Regions** page, listed only while the layout is split, and the type setting is now called pattern. While split, a selected clip's opacity and blend are hidden instead of greyed out. Generate timeline's modes are now stack and split, and each sets the Layout to match. Projects saved with a pattern mask open stacked; set Layout > mode to split again and re-pick its settings.

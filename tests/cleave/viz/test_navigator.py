@@ -685,12 +685,17 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "timeline"),
         (TOGGLE_LOCK, "timeline"),
     ]
-    # The Washout Guards page has its own switch, and Layout's mode and lock.
+    # Layout's child pages each belong to one mode, so they take Layout's
+    # lock but not its stack / split switch; Washout Guards adds its own.
+    assert owners("layout") == [(TOGGLE_LAYOUT_MODE, "layout"), (TOGGLE_LOCK, "layout")]
     assert owners("layout.washout_guards") == [
         (TOGGLE_ENABLED, "layout.washout_guards"),
-        (TOGGLE_LAYOUT_MODE, "layout"),
         (TOGGLE_LOCK, "layout"),
     ]
+    assert owners("layout.mixer") == [(TOGGLE_LOCK, "layout")]
+    session.layout.mode = "split"
+    assert owners("layout.regions") == [(TOGGLE_LOCK, "layout")]
+    session.layout.mode = "stack"
     assert owners("layers") == []
     assert owners("settings.ui") == []
 

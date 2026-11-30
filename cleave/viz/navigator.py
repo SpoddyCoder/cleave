@@ -407,6 +407,10 @@ def page_toggles(
     found: dict[str, PageToggle] = {}
     for node in _page_chain(session, node_id, nodes):
         for toggle in node.toggles:
+            # Each Layout child page belongs to one mode, so only Layout's
+            # own page carries the stack / split switch.
+            if toggle.id == TOGGLE_LAYOUT_MODE and node.id != node_id:
+                continue
             if toggle.id in _PAGE_TOGGLE_ORDER and toggle.id not in found:
                 found[toggle.id] = PageToggle(
                     toggle, node.id, " ".join(node.label.split())
