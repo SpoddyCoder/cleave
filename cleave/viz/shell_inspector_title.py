@@ -228,7 +228,7 @@ def draw_inspector_title(
     swipe behind it, then an icon line.
 
     *buttons* sit flush right on the icon line; *command*, if any, sits at
-    its left, a framed button one row band tall. *headings* are muted column
+    its left, a framed button one row band tall. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
@@ -329,7 +329,7 @@ def draw_inspector_title(
                     draw.pop_clip_rect()
         finally:
             draw.pop_clip_rect()
-        heading_colour = packed_color(palette().muted)
+        heading_colour = packed_color(palette().label)
         heading_y = text_y + side + line_gap
         for heading_x, heading in headings:
             draw.add_text(imgui.ImVec2(start.x + heading_x, heading_y), heading_colour, heading)
