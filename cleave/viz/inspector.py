@@ -248,7 +248,9 @@ def _append_section_children(
         return
     dynamic: list[RowDescriptor] = []
     section.append_dynamic_children(dynamic, state, slot)
-    for desc in dynamic:
+    for index, desc in enumerate(dynamic):
+        if index and section.divide_dynamic_children:
+            rows.append(DIVIDER_ROW)
         rows.append(
             InspectorRow(
                 descriptor=desc,

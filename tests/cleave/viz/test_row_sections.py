@@ -210,6 +210,20 @@ def test_mixer_page_lists_one_card_per_layer_in_order() -> None:
     ]
 
 
+def test_mixer_page_divides_the_cards() -> None:
+    state = minimal_view_state(
+        layer_z_order=("layer_2", "layer_1", "layer_3"),
+        tracks={slot: _track_block() for slot in ("layer_1", "layer_2", "layer_3")},
+    )
+    rows = build_inspector_rows(state, "layout.mixer")
+    cards = [index for index, row in enumerate(rows) if row.descriptor is not None]
+    assert len(cards) == 3
+    # One divider between each pair of cards, none after the last.
+    for before, after in zip(cards, cards[1:]):
+        assert after == before + 2 and rows[before + 1].divider
+    assert cards[-1] == len(rows) - 1
+
+
 def test_overlay_section_kinds_from_tree() -> None:
     assert RowKind.OVERLAYS_HEADER in OVERLAY_SECTION_KINDS
     assert RowKind.OVERLAY_CARD_TITLE_FONT in OVERLAY_SECTION_KINDS

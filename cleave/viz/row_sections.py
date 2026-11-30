@@ -75,6 +75,8 @@ class SectionDef:
     context: Literal["global", "per_slot"]
     children: tuple[SectionNode, ...] = ()
     append_dynamic_children: AppendDynamicChildrenFn | None = None
+    # True: a divider between each pair of dynamic rows (Layout > Mixer cards).
+    divide_dynamic_children: bool = False
     card: str | None = None
     # A command drawn as a button on the left of the page title's icon line,
     # shown while *title_command_when* (if set) holds for the page's slot.
@@ -562,6 +564,7 @@ LAYOUT_MIXER_SECTION = SectionDef(
     context="global",
     children=(),
     append_dynamic_children=_append_mixer_channel_rows,
+    divide_dynamic_children=True,
 )
 
 LAYOUT_PAGE_SECTION = SectionDef(
