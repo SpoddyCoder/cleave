@@ -767,7 +767,7 @@ Layout lists **Mixer** in both modes, then the pages for its current mode: **Was
 The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame. The **blend mode** and **opacity** columns are named under the page title, and each layer card has two lines:
 
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
-- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, and the **light** the layer adds under the fader.
+- **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
 
@@ -790,6 +790,8 @@ While the Layout is split, each layer fills its own region at full strength, so 
 #### Output
 
 The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before the [fade](#finishing-touches-post-fx) and the overlay cards. It has no controls of its own: the frame's fade is on Post-FX, and the guards are on [Washout Guards](#washout-guards).
+
+Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
 | Reading | Where | What it tells you |
 |---|---|---|

@@ -7,13 +7,17 @@ combo and the opacity fader, with a yellow tick where the timeline puts the
 layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
 level under the blend mode, and the light the layer adds under the fader.
+Each meter starts with its icon at the column's left edge (a speaker, a light
+bulb), so it reads at a glance; the bar fills the rest of the column.
 Under split the blend mode and fader rest switched off.
 
 The Output card closes the page on the same grid, with no controls: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
 then the limiter's drive against its threshold, or each layer's region share
-under split, with a hot lamp at the end. WG opens the Washout Guards.
+under split, with a hot lamp at the end. Its meters carry icons too
+(squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
+the limiter figure lines up with its bar. WG opens the Washout Guards.
 """
 
 from __future__ import annotations
@@ -29,9 +33,16 @@ from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.drag_reorder import DRAG_MIXER
 from cleave.viz.icon_button import icon_gap
-from cleave.viz.imgui_icon_button import icon_button
+from cleave.viz.imgui_icon_button import glyph_ink, icon_button
 from cleave.viz.imgui_theme import first_line_band, rgba, row_band_side, second_line_drop
 from cleave.viz.inspector import InspectorRow
+from cleave.viz.material_icons import (
+    AUDIO_METER_GLYPH,
+    DRIVE_METER_GLYPH,
+    LIGHT_METER_GLYPH,
+    LIMITER_METER_GLYPH,
+    REGIONS_METER_GLYPH,
+)
 from cleave.viz.mixer_meters import GAIN_REDUCTION_FULL_DB, OutputReading
 from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -46,7 +57,7 @@ from cleave.viz.shell_widgets import (
     selectable_label_origin,
     space_lead,
 )
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, ui_px
 from cleave.viz.tooltips import show_tooltip
 
 if TYPE_CHECKING:
@@ -89,6 +100,33 @@ _METER_LINES = 0.25
 _LAMP_LINES = 0.6
 # Reduction smaller than this reads as none.
 _LIMITER_DB_SHOWN = 0.05
+
+
+# Every meter icon, for the shared slot they sit in.
+_METER_GLYPHS = (
+    AUDIO_METER_GLYPH,
+    LIGHT_METER_GLYPH,
+    LIMITER_METER_GLYPH,
+    DRIVE_METER_GLYPH,
+    REGIONS_METER_GLYPH,
+)
+# Gap between a meter icon's ink and its bar, in base pixels.
+_METER_ICON_GAP_PX = 4
+
+
+def meter_icon_slot() -> float:
+    """Width of the slot every meter icon sits in: the widest icon's ink."""
+    return max(glyph_ink(glyph)[2] for glyph in _METER_GLYPHS)
+
+
+def meter_icon_lead() -> float:
+    """Room a meter's icon takes at the left of its column, up to its bar.
+
+    Icons sit centred in one shared slot, so every bar starts the same
+    distance in and the icons line up down the column whatever their shape;
+    the widest ends the gap before its bar.
+    """
+    return meter_icon_slot() + ui_px(_METER_ICON_GAP_PX)
 
 
 def hot_tooltip(fraction: float) -> str:
@@ -271,12 +309,14 @@ class MixerCards:
             self._draw_meter(
                 blend_x, blend_x + blend_w, line2_y, reading.audio,
                 pal.meter_audio, AUDIO_METER_TOOLTIP,
+                icon=AUDIO_METER_GLYPH,
             )
             self._draw_meter(
                 rail_left, rail_right, line2_y, reading.light,
                 pal.meter_light,
                 SPLIT_LIGHT_METER_TOOLTIP if split else LIGHT_METER_TOOLTIP,
                 peak=reading.light_peak,
+                icon=LIGHT_METER_GLYPH,
             )
         if hovered and not self._values.control_hovered:
             parts = [SPLIT_CHANNEL_TOOLTIP] if split else []
@@ -318,22 +358,25 @@ class MixerCards:
         if output is None:
             return
 
-        # Line 1: the limiter's figure under the blend mode, the light meter
-        # (fader thick, so it reads as the card's main reading) under the fader.
+        # Line 1: the limiter's figure under the blend mode, lined up with its
+        # bar below, past the icon; the light meter (fader thick, so it reads
+        # as the card's main reading) under the fader.
         figure = limiter_text(output.gain_db)
+        figure_x = blend_x + meter_icon_lead()
         draw.add_text(
-            imgui.ImVec2(blend_x, line1_y),
+            imgui.ImVec2(figure_x, line1_y),
             imgui.get_color_u32(rgba(pal.muted if output.gain_db is None else pal.value)),
             figure,
         )
         self._hover_tooltip(
-            blend_x, blend_x + imgui.calc_text_size(figure).x, line1_y,
+            figure_x, figure_x + imgui.calc_text_size(figure).x, line1_y,
             GAIN_REDUCTION_TOOLTIP,
         )
         self._draw_meter(
             fader_x, rail_right, line1_y, output.light,
             pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
             peak=output.light_peak, lines=_RAIL_LINES,
+            icon=LIGHT_METER_GLYPH,
         )
         value = f"{round(output.light * 100)}%"
         draw.add_text(
@@ -347,6 +390,7 @@ class MixerCards:
         self._draw_meter(
             blend_x, blend_x + blend_w, line2_y, reduction_level(output.gain_db),
             pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
+            icon=LIMITER_METER_GLYPH,
         )
         if split:
             self._draw_regions(state, output, fader_x, rail_right, line2_y)
@@ -355,6 +399,7 @@ class MixerCards:
                 fader_x, rail_right, line2_y, output.drive or 0.0,
                 pal.meter_light, DRIVE_TOOLTIP,
                 threshold=output.threshold if output.drive is not None else None,
+                icon=DRIVE_METER_GLYPH,
             )
         self._draw_hot_lamp(output, right - value_w, right, line2_y)
 
@@ -404,10 +449,15 @@ class MixerCards:
         right: float,
         text_y: float,
     ) -> None:
-        """One segment per layer in its strip colour, as wide as its share."""
+        """The regions icon, then one segment per layer in its strip colour,
+        as wide as its share."""
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
+        icon_left = left
+        left = self._draw_meter_icon(
+            left, text_y, REGIONS_METER_GLYPH, pal.label, _METER_LINES
+        )
         width = max(0.0, right - left)
         bar_h = max(2.0, round(line * _METER_LINES))
         top = round(text_y + (line - bar_h) * 0.5)
@@ -432,7 +482,7 @@ class MixerCards:
                 f"{mixer_layer_label(state, slot)}: {share * 100:.0f}% of the frame",
             )
             x = seg_right
-        self._hover_tooltip(left, right, text_y, REGIONS_TOOLTIP)
+        self._hover_tooltip(icon_left, right, text_y, REGIONS_TOOLTIP)
 
     def _draw_hot_lamp(
         self, output: OutputReading, left: float, right: float, text_y: float
@@ -498,8 +548,12 @@ class MixerCards:
         threshold: float | None = None,
         from_right: bool = False,
         lines: float = _METER_LINES,
+        icon: str | None = None,
     ) -> None:
         """A bar from *left* to *right*, filled to *level* (0 to 1).
+
+        *icon* draws that glyph at *left*, in *colour*, and starts the bar
+        after it; its tooltip covers both.
 
         *peak* draws a tick that holds the recent peak. *threshold* draws a
         yellow tick there and fills past it in ``meter_reduction``.
@@ -508,6 +562,9 @@ class MixerCards:
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
+        hover_left = left
+        if icon is not None:
+            left = self._draw_meter_icon(left, text_y, icon, colour, lines)
         width = max(0.0, right - left)
         bar_h = max(2.0, round(line * lines))
         top = round(text_y + (line - bar_h) * 0.5)
@@ -551,7 +608,34 @@ class MixerCards:
                 imgui.ImVec2(peak_x + 1, bottom),
                 imgui.get_color_u32(rgba(colour)),
             )
-        self._hover_tooltip(left, right, text_y, tooltip)
+        self._hover_tooltip(hover_left, right, text_y, tooltip)
+
+    @staticmethod
+    def _draw_meter_icon(
+        left: float,
+        text_y: float,
+        glyph: str,
+        colour: tuple[int, int, int],
+        lines: float,
+    ) -> float:
+        """*glyph* in the icon slot at *left*, its ink centred in the slot and
+        on the bar (*lines* of the text line tall) beside it.
+
+        Returns where the bar starts.
+        """
+        line = imgui.get_text_line_height()
+        bar_h = max(2.0, round(line * lines))
+        bar_mid = round(text_y + (line - bar_h) * 0.5) + bar_h * 0.5
+        ink_x, ink_y, ink_w, ink_h = glyph_ink(glyph)
+        slot = meter_icon_slot()
+        x = round(left + (slot - ink_w) * 0.5 - ink_x)
+        y = round(bar_mid - ink_h * 0.5 - ink_y)
+        imgui.get_window_draw_list().add_text(
+            imgui.ImVec2(x, y),
+            imgui.get_color_u32(rgba(colour)),
+            glyph,
+        )
+        return left + slot + ui_px(_METER_ICON_GAP_PX)
 
     def _draw_solo(
         self, state: TuningViewState, slot: str, x: float, band: tuple[float, float]
