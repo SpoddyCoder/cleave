@@ -152,6 +152,9 @@ class RowSpec:
     # Draws a leading drag handle that reorders the row with the mouse.
     drag_reorder: bool = False
     repeatable: bool = False
+    # In a page whose dynamic rows are divided, a double rule goes before
+    # this row instead of a single one, as before the Mixer's Output card.
+    double_divider_before: bool = False
     parent_group: str | None = None
     blocked_by_section_lock: bool | None = None
     navigable_when_section_locked: bool | None = None

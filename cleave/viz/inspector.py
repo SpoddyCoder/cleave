@@ -64,6 +64,8 @@ class InspectorRow:
     command_ids: tuple[str, ...] = ()
     status: str | None = None
     divider: bool = False
+    # A divider drawn as two close rules, setting off what follows.
+    double_rule: bool = False
     # Drawn in the page's button group, under the divider.
     with_commands: bool = False
 
@@ -76,6 +78,16 @@ DIVIDER_ROW = InspectorRow(
     depth=0,
     navigable=False,
     divider=True,
+)
+
+# Two close rules, before a row that sums up the ones above it.
+DOUBLE_DIVIDER_ROW = InspectorRow(
+    descriptor=None,
+    is_heading=False,
+    depth=0,
+    navigable=False,
+    divider=True,
+    double_rule=True,
 )
 
 
@@ -250,7 +262,11 @@ def _append_section_children(
     section.append_dynamic_children(dynamic, state, slot)
     for index, desc in enumerate(dynamic):
         if index and section.divide_dynamic_children:
-            rows.append(DIVIDER_ROW)
+            rows.append(
+                DOUBLE_DIVIDER_ROW
+                if row_spec(desc.kind).double_divider_before
+                else DIVIDER_ROW
+            )
         rows.append(
             InspectorRow(
                 descriptor=desc,

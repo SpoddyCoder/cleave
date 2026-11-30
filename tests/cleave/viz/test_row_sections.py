@@ -226,6 +226,22 @@ def test_mixer_page_divides_the_cards() -> None:
     assert cards[-1] == len(rows) - 1
 
 
+def test_mixer_page_sets_the_output_card_off_with_a_double_rule() -> None:
+    state = minimal_view_state(
+        layer_z_order=("layer_2", "layer_1"),
+        tracks={slot: _track_block() for slot in ("layer_1", "layer_2")},
+    )
+    rows = build_inspector_rows(state, "layout.mixer")
+    output = next(
+        index
+        for index, row in enumerate(rows)
+        if row.descriptor == RowDescriptor(RowKind.MIXER_OUTPUT)
+    )
+    assert rows[output - 1].divider and rows[output - 1].double_rule
+    singles = [row for row in rows[:output - 1] if row.divider]
+    assert singles and not any(row.double_rule for row in singles)
+
+
 def test_overlay_section_kinds_from_tree() -> None:
     assert RowKind.OVERLAYS_HEADER in OVERLAY_SECTION_KINDS
     assert RowKind.OVERLAY_CARD_TITLE_FONT in OVERLAY_SECTION_KINDS

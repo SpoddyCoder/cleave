@@ -119,6 +119,9 @@ if TYPE_CHECKING:
 _INSPECTOR_ROWS = "##inspector-rows"
 # Height of an inspector divider, as a fraction of the text line.
 _INSPECTOR_DIVIDER_LINES = 0.5
+# Distance from one rule of a double divider to the next, in shell pixels at a
+# factor of 1.0: close, so the pair reads as one mark.
+_DOUBLE_RULE_STEP_PX = 6.0
 # Extra space between the rule under the page title and the first row, in
 # shell pixels at a factor of 1.0.
 _TITLE_RULE_GAP_PX = 4.0
@@ -408,12 +411,21 @@ def _divider_rule_y(top_y: float) -> float:
     return float(int(top_y + _divider_height() * 0.5))
 
 
-def _draw_inspector_divider() -> None:
-    """Thin rule across the inspector, shorter than a row; takes no input."""
+def _draw_inspector_divider(*, double: bool = False) -> None:
+    """Thin rule across the inspector, shorter than a row; takes no input.
+
+    *double* draws a second rule just under the first, and takes that much
+    more height, so the space above and below matches a single divider.
+    """
     origin = imgui.get_cursor_screen_pos()
     x1 = origin.x + imgui.get_content_region_avail().x
-    stroke_h_rule(origin.x, x1, _divider_rule_y(origin.y), palette().inspector_divider)
-    imgui.dummy(imgui.ImVec2(0.0, _divider_height()))
+    colour = palette().inspector_divider
+    rule_y = _divider_rule_y(origin.y)
+    stroke_h_rule(origin.x, x1, rule_y, colour)
+    step = float(round(ui_chrome_px(_DOUBLE_RULE_STEP_PX))) if double else 0.0
+    if double:
+        stroke_h_rule(origin.x, x1, rule_y + step, colour)
+    imgui.dummy(imgui.ImVec2(0.0, _divider_height() + step))
 
 
 def _button_text_role(
@@ -597,7 +609,7 @@ class InspectorPanel:
             with padded_rows():
                 for row in build_inspector_rows(state, focus.selected_id):
                     if row.divider:
-                        _draw_inspector_divider()
+                        _draw_inspector_divider(double=row.double_rule)
                         continue
                     self.draw_row(state, row)
             self._row_drag.finish(DRAG_PRESET)

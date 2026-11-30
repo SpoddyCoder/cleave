@@ -764,7 +764,7 @@ Layout lists **Mixer** in both modes, then the pages for its current mode: **Was
 
 ### Mixer
 
-The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame. The **blend mode** and **opacity** columns are named under the page title, and each layer card has two lines:
+The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a double line. The **blend mode** and **opacity** columns are named under the page title, and each layer card has two lines:
 
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.

@@ -153,6 +153,8 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.MIXER_CHANNEL,
         apply_action=_open_washout_guards,
         activate_on_double_click=True,
+        # Set off from the layer cards: it sums them up, it is not one more.
+        double_divider_before=True,
         help_title="Output",
         help_entries=(("Enter", "open Washout Guards (stack)"),),
         help_description=(

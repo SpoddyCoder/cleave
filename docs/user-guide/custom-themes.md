@@ -80,7 +80,7 @@ transport_rule: "#343a4a"
 panel_edge: "#343a4a"
 panel_focus_edge: "#386ccd"
 navigator_tree_line: "#48526c"
-inspector_divider: "#2c3240"
+inspector_divider: "#3c4458"
 
 # Text
 label: "#a5c6fa"
