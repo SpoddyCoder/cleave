@@ -63,6 +63,10 @@ vertical gradient, border, and (primary and danger) an outer glow:
     a destructive dialog
   button_sheen, button_shade - how far the top lightens and the bottom darkens
   button_glow_alpha - the outer glow around a lit primary or danger button
+  history_button_bg - the solid rest fill of Back and Forward on the inspector
+    title and the preset browser: bright, and set apart from the accent bar
+    beside it; under the pointer they fill highlight. on_history_button is the
+    arrow on both fills
   The open combo list is a floating surface (below); its highlighted row is the
     LIT row look and its chosen tick is highlight
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
@@ -395,6 +399,9 @@ class Palette:
     button_sheen: float
     button_shade: float
     button_glow_alpha: float
+    # Back and Forward (inspector title, preset browser): rest fill and arrow.
+    history_button_bg: RGB
+    on_history_button: RGB
 
     # Floating surfaces and accent gradient
     surface_bg: RGB
@@ -538,6 +545,9 @@ def _ultraviolet() -> Palette:
         button_sheen=0.14,
         button_shade=0.22,
         button_glow_alpha=0.32,
+        # Aqua, against the blue-violet bar.
+        history_button_bg=(80, 220, 240),
+        on_history_button=(0, 0, 0),
         surface_bg=(20, 18, 34),
         surface_edge=(112, 88, 210),
         surface_text=surface_text,
@@ -667,6 +677,9 @@ def _chocolate() -> Palette:
         button_sheen=0.14,
         button_shade=0.24,
         button_glow_alpha=0.3,
+        # Strawberry cream, against the caramel bar.
+        history_button_bg=(245, 154, 178),
+        on_history_button=(30, 16, 10),
         surface_bg=(28, 18, 12),
         surface_edge=(168, 104, 58),
         surface_text=(240, 226, 208),
@@ -798,6 +811,9 @@ def _mint() -> Palette:
         button_sheen=0.14,
         button_shade=0.22,
         button_glow_alpha=0.3,
+        # Lilac, against the mint bar.
+        history_button_bg=(200, 180, 255),
+        on_history_button=(6, 24, 18),
         surface_bg=(12, 25, 21),
         surface_edge=(47, 166, 130),
         surface_text=(214, 242, 232),
@@ -938,6 +954,9 @@ def _daylight() -> Palette:
         button_sheen=0.12,
         button_shade=0.10,
         button_glow_alpha=0.25,
+        # Teal, against the blue-violet bar on a light panel.
+        history_button_bg=(0, 140, 150),
+        on_history_button=(255, 255, 255),
         surface_bg=white,
         surface_edge=(128, 96, 230),
         surface_text=(50, 56, 72),

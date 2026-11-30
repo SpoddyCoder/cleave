@@ -220,16 +220,16 @@ def history_button(
     enabled: bool = True,
     tooltip: Tooltip = None,
 ) -> IconButtonState:
-    """A Back or Forward button over *box*: a solid notice amber fill that
-    turns highlight yellow under the pointer or while held, the arrow in
-    ``on_notice`` on both. A disabled one (no page to go to) rests in the OFF
+    """A Back or Forward button over *box*: a solid ``history_button_bg`` fill
+    that turns ``highlight`` under the pointer or while held, the arrow in
+    ``on_history_button`` on both. A disabled one (no page to go to) rests in the OFF
     framed tone with a muted arrow and keeps the arrow pointer. Size *box*
     with ``icon_button.history_button_width``."""
     state = box_button(item_id, box, enabled=enabled, tooltip=tooltip)
     if enabled:
         lit = state.hovered or state.held
-        paint_wash(box, palette().highlight if lit else palette().notice_bg, 1.0)
-        colour = palette().on_notice
+        paint_wash(box, palette().highlight if lit else palette().history_button_bg, 1.0)
+        colour = palette().on_history_button
     else:
         paint_button(imgui.get_window_draw_list(), box, ButtonTone.OFF, ButtonState.REST)
         colour = palette().off_control_muted
