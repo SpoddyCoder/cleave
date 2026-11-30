@@ -25,6 +25,15 @@ FRect = tuple[float, float, float, float]
 ICON_GAP_PX = 2.0
 
 
+# Width of a page history button (Back, Forward), in icon boxes.
+HISTORY_BUTTON_BOXES = 1.5
+
+
+def history_button_width(side: float) -> float:
+    """Width of a page history button for icon boxes *side* wide."""
+    return float(round(side * HISTORY_BUTTON_BOXES))
+
+
 def icon_gap() -> float:
     """Gap between neighbouring icon boxes at the live UI scale."""
     return float(round(ui_chrome_px(ICON_GAP_PX)))

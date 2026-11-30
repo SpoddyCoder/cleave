@@ -248,19 +248,18 @@ class PresetBrowserSurface:
         self._paint_legend(draw, measure, content_x, legend_y, content_w)
 
     def _paint_back_button(self, right: int, band: tuple[float, float]) -> float:
-        """The Back arrow flush right on the title bar; returns its left edge."""
-        from cleave.viz.imgui_icon_button import icon_button
+        """The Back button flush right on the title bar, drawn like the
+        inspector title's; returns its left edge."""
+        from cleave.viz.icon_button import history_button_width
+        from cleave.viz.imgui_icon_button import history_button
         from cleave.viz.material_icons import ARROW_BACK_GLYPH
-        from cleave.viz.theme import palette
 
-        side = band[1] - band[0]
-        x = float(right) - side
-        if icon_button(
+        width = history_button_width(band[1] - band[0])
+        x = float(round(float(right) - width))
+        if history_button(
             "##preset-browser-back",
             ARROW_BACK_GLYPH,
-            x,
-            band,
-            color=palette().value,
+            (x, band[0], width, band[1] - band[0]),
             tooltip=BACK_TOOLTIP,
         ).pressed:
             self.intent = BrowserPointerIntent(BrowserPointerKind.CLOSE)

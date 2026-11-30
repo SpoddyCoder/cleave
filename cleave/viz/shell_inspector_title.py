@@ -10,9 +10,16 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.config_pages import config_page_title, is_config_page
-from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
-from cleave.viz.icon_button import Band, FRect, icon_box, icon_columns, icon_gap, ink_origin
-from cleave.viz.imgui_icon_button import box_button, glyph_ink, icon_button, paint_wash
+from cleave.viz.icon_button import (
+    Band,
+    FRect,
+    HISTORY_BUTTON_BOXES,
+    history_button_width,
+    icon_box,
+    icon_columns,
+    icon_gap,
+)
+from cleave.viz.imgui_icon_button import history_button, icon_button
 from cleave.viz.imgui_theme import row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
@@ -51,9 +58,6 @@ if TYPE_CHECKING:
 
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
-
-# Width of a page history button on the title bar, in icon boxes.
-HISTORY_BUTTON_BOXES = 1.5
 
 
 def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
@@ -114,11 +118,6 @@ def inspector_title_history_xs(
     span = boxes * side + max(0, boxes - 1) * gap
     between = (span - count * width) / (count - 1) if count > 1 else 0.0
     return icon_columns(right_x, count, width, between)
-
-
-def history_button_width(side: float) -> float:
-    """Width of a page history button for icon boxes *side* wide."""
-    return float(round(side * HISTORY_BUTTON_BOXES))
 
 
 def inspector_title_line_gap(rule_y: float) -> float:
@@ -255,7 +254,7 @@ def draw_inspector_title(
 
     *history* (Back, Forward) sit flush right on the title line as solid
     amber buttons wider than an icon box; the accent bar and the title stop short
-    of them by the gap above the bar. *buttons* sit flush right on the icon
+    of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
     line; *command*, if any, sits at its left, a framed button one row band
     tall. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge. *line_gap*
@@ -293,10 +292,10 @@ def draw_inspector_title(
     line_x1 = max(start.x, win_pos.x + win_size.x - inset)
     reach = line_x1 - start.x
     slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap())
-    # The history buttons end the title line; the bar stops the same gap
-    # short of them.
+    # The history buttons end the title line; the bar stops an icon gap
+    # short of them, so it ends level with the icon box below.
     history_xs = inspector_title_history_xs(line_x1, len(history), side, icon_gap())
-    bar_x1 = max(start.x, history_xs[0] - inset) if history_xs else line_x1
+    bar_x1 = max(start.x, history_xs[0] - icon_gap()) if history_xs else line_x1
     # The title stops half a space short of the bar's end.
     title_room = max(0.0, bar_x1 - start.x - space_w * 0.5)
     title_w = imgui.calc_text_size(title).x
@@ -416,31 +415,19 @@ def _draw_history_buttons(
     band: Band,
     rects: dict[str, FRect] | None = None,
 ) -> str | None:
-    """Back and Forward on the title bar: solid buttons in the notice
-    amber that turn highlight yellow under the pointer, the arrow in the notice
-    ink on both. One with no page to go to rests in the OFF framed tone, its
-    arrow muted, and keeps the arrow pointer."""
-    draw = imgui.get_window_draw_list()
+    """Back and Forward on the title bar (``history_button``)."""
     pressed_id: str | None = None
     for button, x in zip(buttons, xs):
         box = (float(round(x)), band[0], width, band[1] - band[0])
         if rects is not None:
             rects[button.id] = box
-        state = box_button(
+        state = history_button(
             f"##inspector-title-{button.id}",
+            button.glyph,
             box,
             enabled=button.enabled,
             tooltip=button.tooltip,
         )
-        if button.enabled:
-            lit = state.hovered or state.held
-            paint_wash(box, palette().highlight if lit else palette().notice_bg, 1.0)
-            colour = palette().on_notice
-        else:
-            paint_button(draw, box, ButtonTone.OFF, ButtonState.REST)
-            colour = palette().off_control_muted
-        glyph_x, glyph_y = ink_origin(box, glyph_ink(button.glyph))
-        draw.add_text(imgui.ImVec2(glyph_x, glyph_y), packed_color(colour), button.glyph)
         if state.pressed and button.enabled:
             pressed_id = button.id
     return pressed_id

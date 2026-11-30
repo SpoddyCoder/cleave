@@ -2,7 +2,8 @@
 
 Every icon or arrow a press acts on (navigator twisties and toggles, the
 inspector title's icon line, row icons, steppers, the transport bar) draws
-here; the inspector's page history buttons are framed buttons instead.
+here. Back and Forward (the inspector title, the preset browser) draw with
+``history_button``, a solid button wider than an icon box.
 Callers pass the glyph, its colours and state, and the row's band; the box,
 the hover wash, glyph placement, the pointer, and the tooltip are the same
 everywhere. Geometry lives in ``icon_button``.
@@ -15,6 +16,7 @@ from dataclasses import dataclass
 
 from imgui_bundle import imgui
 
+from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
 from cleave.viz.icon_button import Band, FRect, glyph_x, icon_box, ink_origin
 from cleave.viz.imgui_theme import rgba, shift, shift_brightness
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -207,4 +209,30 @@ def icon_button(
     paint_box(
         box, glyph, color=color, hovered=state.hovered, fill=fill, fill_alpha=fill_alpha
     )
+    return state
+
+
+def history_button(
+    item_id: str,
+    glyph: str,
+    box: FRect,
+    *,
+    enabled: bool = True,
+    tooltip: Tooltip = None,
+) -> IconButtonState:
+    """A Back or Forward button over *box*: a solid notice amber fill that
+    turns highlight yellow under the pointer or while held, the arrow in
+    ``on_notice`` on both. A disabled one (no page to go to) rests in the OFF
+    framed tone with a muted arrow and keeps the arrow pointer. Size *box*
+    with ``icon_button.history_button_width``."""
+    state = box_button(item_id, box, enabled=enabled, tooltip=tooltip)
+    if enabled:
+        lit = state.hovered or state.held
+        paint_wash(box, palette().highlight if lit else palette().notice_bg, 1.0)
+        colour = palette().on_notice
+    else:
+        paint_button(imgui.get_window_draw_list(), box, ButtonTone.OFF, ButtonState.REST)
+        colour = palette().off_control_muted
+    x, y = ink_origin(box, glyph_ink(glyph))
+    imgui.get_window_draw_list().add_text(imgui.ImVec2(x, y), _u32(colour), glyph)
     return state
