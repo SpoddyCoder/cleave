@@ -764,10 +764,10 @@ Layout lists the pages for its current mode: **Mixer** and **Washout Guards** wh
 
 ### Mixer
 
-While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. Each card has two lines:
+While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. The **blend mode** and **opacity** columns are named under the page title, and each card has two lines:
 
-- The layer's number and stem, the names of the two controls below, and a dot in the layer's colour (the same as its row on the timeline) above the percentage.
-- **S** and **M**, then the **blend mode** list, then the **opacity** fader with its percentage.
+- The layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
+- **S** and **M**.
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
 

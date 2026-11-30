@@ -1,8 +1,9 @@
 """Layout > Mixer cards in the inspector.
 
-Each card is one two-line row. The first line names the layer and labels the
-columns; the second holds solo and mute, the blend mode combo, and the opacity
-fader with a yellow tick where the timeline puts the layer at the playhead.
+The page title's icon line labels the columns over every card. Each card is
+one two-line row: the first line names the layer and holds the blend mode
+combo and the opacity fader, with a yellow tick where the timeline puts the
+layer at the playhead; the second holds solo and mute.
 """
 
 from __future__ import annotations
@@ -17,13 +18,13 @@ from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_icon_button import icon_button
-from cleave.viz.imgui_theme import rgba, row_band_side, second_line_drop
+from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.inspector import InspectorRow
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.shell_context import ShellContext
-from cleave.viz.shell_widgets import ImguiTextSizer, row_text_y, selectable_label_origin
+from cleave.viz.shell_widgets import ImguiTextSizer, selectable_label_origin
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
 
@@ -78,6 +79,24 @@ class MixerCards:
         buttons = 2 * row_band_side() + icon_gap()
         return max(names, buttons) + imgui.calc_text_size("  ").x
 
+    def _columns(self, state: TuningViewState, origin_x: float) -> tuple[float, float]:
+        """Left edges of the blend mode and opacity columns, from the name's *origin_x*."""
+        space = imgui.calc_text_size(" ").x
+        blend_x = origin_x + self._name_column(state)
+        blend_w = max(
+            choice_width(ImguiTextSizer(), tuple(BLEND_MODES), combo=True),
+            imgui.calc_text_size(BLEND_HEADING).x,
+        )
+        return blend_x, blend_x + blend_w + 2 * space
+
+    def column_headings(self, state: TuningViewState) -> tuple[tuple[float, str], ...]:
+        """The blend mode and opacity headings for the title's icon line.
+
+        Each is an x offset from the rows' left edge, where a card's name starts.
+        """
+        blend_x, fader_x = self._columns(state, 0.0)
+        return ((blend_x, BLEND_HEADING), (fader_x, OPACITY_HEADING))
+
     def draw(
         self,
         state: TuningViewState,
@@ -94,42 +113,23 @@ class MixerCards:
         slot = desc.slot
         block = state.tracks[slot]
         pal = palette()
-        rect_min = imgui.get_item_rect_min()
         rect_max = imgui.get_item_rect_max()
         origin_x, line1_y = selectable_label_origin()
-        line2_y = row_text_y(rect_min.y + second_line_drop())
         space = imgui.calc_text_size(" ").x
-        blend_x = origin_x + self._name_column(state)
-        blend_w = max(
-            choice_width(ImguiTextSizer(), tuple(BLEND_MODES), combo=True),
-            imgui.calc_text_size(BLEND_HEADING).x,
-        )
-        fader_x = blend_x + blend_w + 2 * space
+        blend_x, fader_x = self._columns(state, origin_x)
         right = rect_max.x - imgui.get_style().frame_padding.x
         dimmed = block.muted or not block.visible
         draw = imgui.get_window_draw_list()
 
-        # Line 1: the layer's name, the column headings, and the layer's
-        # colour centred over the percentage below it.
-        line = imgui.get_text_line_height()
-        radius = line * 0.25
-        percent_w = imgui.calc_text_size(f"{block.runtime.opacity_pct}%").x
-        draw.add_circle_filled(
-            imgui.ImVec2(right - percent_w * 0.5, line1_y + line * 0.5),
-            radius,
-            imgui.get_color_u32(rgba(layer_colour(state, slot))),
-        )
+        # Line 1: the layer's name.
         name_colour = pal.disabled if dimmed else pal.value
         draw.add_text(
             imgui.ImVec2(origin_x, line1_y),
             imgui.get_color_u32(rgba(name_colour)),
             mixer_layer_label(state, slot),
         )
-        heading = imgui.get_color_u32(rgba(pal.muted))
-        draw.add_text(imgui.ImVec2(blend_x, line1_y), heading, BLEND_HEADING)
-        draw.add_text(imgui.ImVec2(fader_x, line1_y), heading, OPACITY_HEADING)
 
-        # Line 2: the blend mode combo, starred while a clip sets another. It
+        # Line 1: the blend mode combo, starred while a clip sets another. It
         # places itself from the last item's rect, so it draws while that is
         # still the card's selectable, before the S and M buttons add theirs.
         blend = block.runtime.blend_mode
@@ -146,7 +146,6 @@ class MixerCards:
             activated=activated,
             second=True,
             left_x=blend_x,
-            second_line=True,
         )
 
         # Line 2: solo and mute.
@@ -154,14 +153,14 @@ class MixerCards:
         self._draw_solo(state, slot, origin_x, band)
         self._draw_mute(state, block, slot, origin_x + row_band_side() + icon_gap(), band, stepped)
 
-        # Line 2: the opacity fader and its value.
+        # Line 1: the opacity fader and its value.
         value = f"{block.runtime.opacity_pct}%"
         value_w = imgui.calc_text_size("100%").x
         rail_left = fader_x
         rail_right = right - value_w - space
-        self._draw_fader(state, row, desc, block, rail_left, rail_right, line2_y, dimmed, stepped, activated, active)
+        self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, stepped, activated, active)
         draw.add_text(
-            imgui.ImVec2(right - imgui.calc_text_size(value).x, line2_y),
+            imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
             imgui.get_color_u32(rgba(pal.disabled if not stepped else pal.value)),
             value,
         )
