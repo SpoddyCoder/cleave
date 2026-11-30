@@ -3,7 +3,8 @@
 The page title's icon line labels the columns over every card. Each card is
 one two-line row: the first line names the layer and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
-layer at the playhead; the second holds solo and mute.
+layer at the playhead; the second holds solo, mute, and FX, which opens the
+layer's Effects page.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.imgui_theme import rgba, row_band_side
 from cleave.viz.inspector import InspectorRow
+from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.row_specs.mixer import mixer_playhead_text
@@ -38,6 +40,9 @@ SOLO_TOOLTIP = "Solo: show only this layer"
 MUTE_TOOLTIP = "Mute: hide this layer"
 MUTE_TIMELINE_TOOLTIP = "Mute: hide this layer over the timeline"
 UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
+EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
+# Solo, mute, and FX sit side by side at the start of a card's second line.
+_LINE2_BUTTONS = 3
 # Fader rail height and playhead tick overhang, as fractions of the text line.
 _RAIL_LINES = 0.4
 _TICK_OVERHANG_LINES = 0.15
@@ -76,7 +81,7 @@ class MixerCards:
             (imgui.calc_text_size(mixer_layer_label(state, slot)).x for slot in state.layer_z_order),
             default=0.0,
         )
-        buttons = 2 * row_band_side() + icon_gap()
+        buttons = _LINE2_BUTTONS * row_band_side() + (_LINE2_BUTTONS - 1) * icon_gap()
         return max(names, buttons) + imgui.calc_text_size("  ").x
 
     def _columns(self, state: TuningViewState, origin_x: float) -> tuple[float, float]:
@@ -148,10 +153,12 @@ class MixerCards:
             left_x=blend_x,
         )
 
-        # Line 2: solo and mute.
+        # Line 2: solo, mute, and FX.
         band = (rect_max.y - row_band_side(), rect_max.y)
+        step = row_band_side() + icon_gap()
         self._draw_solo(state, slot, origin_x, band)
-        self._draw_mute(state, block, slot, origin_x + row_band_side() + icon_gap(), band, stepped)
+        self._draw_mute(state, block, slot, origin_x + step, band, stepped)
+        self._draw_effects(slot, origin_x + 2 * step, band)
 
         # Line 1: the opacity fader and its value.
         value = f"{block.runtime.opacity_pct}%"
@@ -189,6 +196,24 @@ class MixerCards:
             self._values.control_hovered = True
         if press.pressed:
             self._ctx.controls.mixer.toggle_solo(slot)
+            self._values.press_swallowed = True
+
+    def _draw_effects(self, slot: str, x: float, band: tuple[float, float]) -> None:
+        press = icon_button(
+            f"##mixer-fx-{slot}",
+            "FX",
+            x,
+            band,
+            color=palette().label,
+            enabled=not self._ctx.input_blocked(),
+            tooltip=EFFECTS_TOOLTIP,
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed:
+            navigator = self._ctx.controls.navigator
+            navigator.select(layer_page_node_id(slot, LAYER_PAGE_EFFECTS))
+            navigator.activate()
             self._values.press_swallowed = True
 
     def _draw_mute(

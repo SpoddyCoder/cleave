@@ -767,13 +767,13 @@ Layout lists the pages for its current mode: **Mixer** and **Washout Guards** wh
 While the Layout is stack, its **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other. The **blend mode** and **opacity** columns are named under the page title, and each card has two lines:
 
 - The layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
-- **S** and **M**.
+- **S**, **M**, and **FX**.
 
 **Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Click or drag along the fader to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 
-**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline.
+**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
 
 Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for the next and previous blend mode, S for solo, and M (or E) for mute.
 
