@@ -697,6 +697,7 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     context="per_slot",
     children=(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_BEAT),
