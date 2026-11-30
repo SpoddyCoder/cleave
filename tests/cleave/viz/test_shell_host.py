@@ -633,8 +633,10 @@ def test_inspector_title_icons_sit_flush_right() -> None:
 
 
 def test_inspector_title_history_buttons_are_wide_and_flush_right() -> None:
-    # Each button is one and a half icon boxes wide.
-    assert inspector_title_history_xs(200.0, 2, 20.0, 2.0) == (138.0, 170.0)
+    # Each button is one and a half icon boxes wide, and the pair spans
+    # three icon boxes, so the left edge lines up with the icons below.
+    assert inspector_title_history_xs(200.0, 2, 20.0, 2.0) == (136.0, 170.0)
+    assert inspector_title_icon_xs(200.0, 3, 20.0, 2.0)[0] == 136.0
 
 
 def test_page_history_tooltips_name_the_target_and_key() -> None:

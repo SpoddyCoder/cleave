@@ -104,9 +104,16 @@ def inspector_title_history_xs(
     right_x: float, count: int, side: float, gap: float
 ) -> tuple[float, ...]:
     """The x of each page history button on the title bar, flush right at
-    *right_x*, *gap* apart. Each is ``HISTORY_BUTTON_BOXES`` icon boxes of
-    *side* wide."""
-    return icon_columns(right_x, count, history_button_width(side), gap)
+    *right_x*. Each is ``HISTORY_BUTTON_BOXES`` icon boxes of *side* wide,
+    and together they span as many icon boxes *gap* apart, so their outer
+    edges line up with the icon line's boxes below."""
+    if count <= 0:
+        return ()
+    width = history_button_width(side)
+    boxes = round(count * HISTORY_BUTTON_BOXES)
+    span = boxes * side + max(0, boxes - 1) * gap
+    between = (span - count * width) / (count - 1) if count > 1 else 0.0
+    return icon_columns(right_x, count, width, between)
 
 
 def history_button_width(side: float) -> float:
