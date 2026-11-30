@@ -79,6 +79,7 @@ _CHOICE_PAD_Y = 1.0
 _CHOICE_GAP_X = 6
 _SWATCH_ASPECT = 1.6
 _SWATCH_GAP = 6.0
+_PICKER_WINDOW = "##colour-picker"
 _PICKER_FLAGS = (
     int(imgui.WindowFlags_.no_title_bar)
     | int(imgui.WindowFlags_.no_resize)
@@ -171,6 +172,8 @@ class ValueControls:
         # row's own tooltip stays out of the way.
         self.control_hovered = False
         self._picker_pos = imgui.ImVec2(0.0, 0.0)
+        # The open picker's screen rect from its last draw, for pointer routing.
+        self._picker_rect: tuple[float, float, float, float] | None = None
         # Widest value each stepped row has shown, in characters, so its arrows
         # hold still as the number changes. The shell font is monospace.
         self._stepper_chars: dict[tuple[RowKind, int], int] = {}
@@ -214,14 +217,35 @@ class ValueControls:
             self._picker_pos = imgui.ImVec2(swatch_min.x, swatch_max.y)
         return True
 
+    def colour_picker_contains(self, x: float, y: float) -> bool:
+        """Whether the open colour picker, as last drawn, covers (*x*, *y*)."""
+        rect = self._picker_rect
+        if rect is None or self._ctx.controls.inline_edit.colour_edit is None:
+            return False
+        left, top, width, height = rect
+        return left <= x < left + width and top <= y < top + height
+
+    def raise_colour_picker(self) -> None:
+        """Bring the open colour picker in front of the shell's chrome.
+
+        It draws inside the inspector pass, before the panel outlines and the
+        splitter grips, which are raised in front of the panels.
+        """
+        if self._ctx.controls.inline_edit.colour_edit is None:
+            return
+        window = imgui.internal.find_window_by_name(_PICKER_WINDOW)
+        if window is not None:
+            imgui.internal.bring_window_to_display_front(window)
+
     def draw_colour_picker(self) -> None:
         """The picker window for the colour being edited, updating it live."""
         inline = self._ctx.controls.inline_edit
         edit = inline.colour_edit
         if edit is None:
+            self._picker_rect = None
             return
         imgui.set_next_window_pos(self._picker_pos, imgui.Cond_.always)
-        imgui.begin("##colour-picker", None, _PICKER_FLAGS)
+        imgui.begin(_PICKER_WINDOW, None, _PICKER_FLAGS)
         try:
             value = edit.value if edit.value is not None else palette().value
             changed, picked = imgui.color_picker3(
@@ -245,6 +269,9 @@ class ValueControls:
             )
             if done or (imgui.is_mouse_clicked(0) and not hovered):
                 inline.finish()
+            pos = imgui.get_window_pos()
+            size = imgui.get_window_size()
+            self._picker_rect = (pos.x, pos.y, size.x, size.y)
         finally:
             imgui.end()
 

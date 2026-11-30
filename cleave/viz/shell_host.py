@@ -213,7 +213,9 @@ class ShellHost:
             if down:
                 x = float(event.pos[0])
                 y = float(event.pos[1])
-                captured = self.top_layer.captures_pointer(x, y)
+                captured = self.top_layer.captures_pointer(
+                    x, y
+                ) or self.inspector.values.colour_picker_contains(x, y)
                 context_menu = self.context.controls.context_menu
                 if context_menu.is_open and not captured:
                     # A press outside an open menu only closes it. A
@@ -580,9 +582,13 @@ class ShellHost:
         """Menu rule and splitter grips, above the shell windows and the open dropdown.
 
         Grips hide while a menu bar dropdown is open, so they never sit on it.
+        An open inspector choice list or colour picker is raised back above
+        the chrome and the panel outlines, so neither crosses it.
         """
         span = self.menu_bar.dropdown_span
         draw_shell_chrome(rule_y, span, () if span is not None else self._grips())
+        raise_open_choice_lists()
+        self.inspector.values.raise_colour_picker()
 
     def _grips(self) -> list[tuple[GripRect, bool]]:
         layout = self.context.layout
@@ -603,12 +609,16 @@ class ShellHost:
     def _hot_splitter(self) -> str | None:
         """Splitter being dragged, else the one under the free pointer.
 
-        None while a modal, a top-layer surface, or a context menu has the
-        pointer, since a press there does not reach the splitters.
+        None while a modal, a top-layer surface, the colour picker, or a
+        context menu has the pointer, since a press there does not reach the
+        splitters.
         """
         mouse = imgui.get_mouse_pos()
-        if self.context.modal_has_pointer() or self.top_layer.captures_pointer(
-            float(mouse.x), float(mouse.y)
+        x, y = float(mouse.x), float(mouse.y)
+        if (
+            self.context.modal_has_pointer()
+            or self.top_layer.captures_pointer(x, y)
+            or self.inspector.values.colour_picker_contains(x, y)
         ):
             return None
         if self.context.controls.context_menu.is_open:
@@ -730,8 +740,6 @@ class ShellHost:
                     overlap_panel(layout.visualiser, overlap),
                     rgba(palette().panel_focus_edge),
                 )
-            # An open inspector dropdown stays above those outlines.
-            raise_open_choice_lists()
         finally:
             style.window_min_size = imgui.ImVec2(saved_min_x, saved_min_y)
         inline = self.context.controls.inline_edit
