@@ -145,6 +145,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- A colour picker opened near the bottom or right edge of the window now opens above its swatch, or moves in, so all of it shows.
 - The colour picker and the inspector's option lists draw over the panel borders and the panel resize handles instead of under them, and a click on the colour picker no longer starts a panel resize.
 - While the preset browser fills the navigator column, the navigator/inspector divider and its grip no longer show through it or respond to a drag.
 - Tooltips look the same everywhere: light text in a bordered box. Before, the navigator's tooltips had dark text and no border, and the inspector's had no border.

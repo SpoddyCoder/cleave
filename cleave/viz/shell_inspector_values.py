@@ -80,6 +80,30 @@ _CHOICE_GAP_X = 6
 _SWATCH_ASPECT = 1.6
 _SWATCH_GAP = 6.0
 _PICKER_WINDOW = "##colour-picker"
+
+
+def colour_picker_origin(
+    anchor: tuple[float, float, float],
+    size: tuple[float, float],
+    display: tuple[float, float],
+) -> tuple[float, float]:
+    """Top-left of a colour picker *size* opened from a swatch at *anchor*
+    (left, top, bottom), so all of it shows on *display*.
+
+    It opens under the swatch, or over it when there is no room below and
+    more room above, and is then pushed back onto the display at each edge.
+    """
+    left, top, bottom = anchor
+    width, height = size
+    display_w, display_h = display
+    y = bottom
+    if bottom + height > display_h and top - height >= 0.0:
+        y = top - height
+    elif bottom + height > display_h:
+        y = display_h - height
+    x = min(left, display_w - width)
+    return max(0.0, x), max(0.0, y)
+
 _PICKER_FLAGS = (
     int(imgui.WindowFlags_.no_title_bar)
     | int(imgui.WindowFlags_.no_resize)
@@ -171,7 +195,8 @@ class ValueControls:
         # True once a control on the row being drawn has the pointer, so the
         # row's own tooltip stays out of the way.
         self.control_hovered = False
-        self._picker_pos = imgui.ImVec2(0.0, 0.0)
+        # The swatch the picker opened from: left, top, and bottom.
+        self._picker_anchor = (0.0, 0.0, 0.0)
         # The open picker's screen rect from its last draw, for pointer routing.
         self._picker_rect: tuple[float, float, float, float] | None = None
         # Widest value each stepped row has shown, in characters, so its arrows
@@ -214,7 +239,7 @@ class ValueControls:
         if clicked and not locked:
             self._ctx.controls.inspector.focus_row(row)
             self._ctx.controls.inline_edit.begin_colour(desc, target)
-            self._picker_pos = imgui.ImVec2(swatch_min.x, swatch_max.y)
+            self._picker_anchor = (swatch_min.x, swatch_min.y, swatch_max.y)
         return True
 
     def colour_picker_contains(self, x: float, y: float) -> bool:
@@ -244,7 +269,14 @@ class ValueControls:
         if edit is None:
             self._picker_rect = None
             return
-        imgui.set_next_window_pos(self._picker_pos, imgui.Cond_.always)
+        # Its size from the last frame it drew; a first open has none yet.
+        window = imgui.internal.find_window_by_name(_PICKER_WINDOW)
+        size = (0.0, 0.0) if window is None else (window.size.x, window.size.y)
+        display = imgui.get_io().display_size
+        x, y = colour_picker_origin(
+            self._picker_anchor, size, (display.x, display.y)
+        )
+        imgui.set_next_window_pos(imgui.ImVec2(x, y), imgui.Cond_.always)
         imgui.begin(_PICKER_WINDOW, None, _PICKER_FLAGS)
         try:
             value = edit.value if edit.value is not None else palette().value
