@@ -1,7 +1,8 @@
 """Layout > Mixer cards in the inspector.
 
 The page title's icon line labels the columns over every card. Each card is
-one two-line row: the first line names the layer and holds the blend mode
+one two-line row: the first line names the layer, behind a drag handle that
+takes the layer number with it and reorders the layers, and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
 layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
@@ -18,16 +19,24 @@ from cleave.blend_modes import BLEND_MODES
 from cleave.stems import stem_overlay_header
 from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
+from cleave.viz.drag_reorder import DRAG_MIXER
 from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_icon_button import icon_button
-from cleave.viz.imgui_theme import rgba, row_band_side, second_line_drop
+from cleave.viz.imgui_theme import first_line_band, rgba, row_band_side, second_line_drop
 from cleave.viz.inspector import InspectorRow
 from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.shell_context import ShellContext
-from cleave.viz.shell_widgets import ImguiTextSizer, row_text_y, selectable_label_origin
+from cleave.viz.shell_widgets import (
+    ImguiTextSizer,
+    RowDrag,
+    drag_glyph_lead,
+    row_text_y,
+    selectable_label_origin,
+    space_lead,
+)
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
 
@@ -55,8 +64,12 @@ _METER_LINES = 0.25
 
 def mixer_layer_label(state: TuningViewState, slot: str) -> str:
     """The card's name, as the strip numbers its rows: ``1  Drums``."""
-    index = state.layer_z_order.index(slot)
-    return f"{index + 1}  {stem_overlay_header(state.tracks[slot].runtime.stem)}"
+    return f"{mixer_layer_number(state, slot)}  {stem_overlay_header(state.tracks[slot].runtime.stem)}"
+
+
+def mixer_layer_number(state: TuningViewState, slot: str) -> str:
+    """The layer number that leads the card's name, drawn inside its drag handle."""
+    return str(state.layer_z_order.index(slot) + 1)
 
 
 def opacity_at(left: float, width: float, mouse_x: float) -> int:
@@ -75,15 +88,19 @@ def layer_colour(state: TuningViewState, slot: str) -> tuple[int, int, int]:
 class MixerCards:
     """Draws Layout > Mixer cards and takes their presses."""
 
-    def __init__(self, context: ShellContext, values: ValueControls) -> None:
+    def __init__(
+        self, context: ShellContext, values: ValueControls, row_drag: RowDrag
+    ) -> None:
         self._ctx = context
         self._values = values
+        self._row_drag = row_drag
         # The card whose fader the held press is dragging.
         self._fader_drag: RowDescriptor | None = None
 
     def _name_column(self, state: TuningViewState) -> float:
+        lead = imgui.calc_text_size(drag_glyph_lead()).x
         names = max(
-            (imgui.calc_text_size(mixer_layer_label(state, slot)).x for slot in state.layer_z_order),
+            (lead + imgui.calc_text_size(mixer_layer_label(state, slot)).x for slot in state.layer_z_order),
             default=0.0,
         )
         buttons = _LINE2_BUTTONS * row_band_side() + (_LINE2_BUTTONS - 1) * icon_gap()
@@ -127,6 +144,7 @@ class MixerCards:
         block = state.tracks[slot]
         pal = palette()
         rect_max = imgui.get_item_rect_max()
+        card_span = (imgui.get_item_rect_min().y, rect_max.y)
         origin_x, line1_y = selectable_label_origin()
         line2_y = row_text_y(imgui.get_item_rect_min().y + second_line_drop())
         space = imgui.calc_text_size(" ").x
@@ -135,12 +153,19 @@ class MixerCards:
         dimmed = block.muted or not block.visible
         draw = imgui.get_window_draw_list()
 
-        # Line 1: the layer's name.
-        name_colour = pal.disabled if dimmed else pal.value
+        # Line 1: the layer's name after its drag handle, which draws the
+        # number itself, as a navigator layer row does.
+        moving = self._ctx.controls.layer_lifecycle.move_mode_slot == slot
+        if moving:
+            name_colour = pal.move_mode
+        else:
+            name_colour = pal.disabled if dimmed else pal.value
+        number = mixer_layer_number(state, slot)
+        lead = drag_glyph_lead()
         draw.add_text(
-            imgui.ImVec2(origin_x, line1_y),
+            imgui.ImVec2(origin_x + imgui.calc_text_size(lead + space_lead(number)).x, line1_y),
             imgui.get_color_u32(rgba(name_colour)),
-            mixer_layer_label(state, slot),
+            mixer_layer_label(state, slot)[len(number):],
         )
 
         # Line 1: the blend mode combo, starred while a clip sets another. It
@@ -161,6 +186,10 @@ class MixerCards:
             second=True,
             left_x=blend_x,
         )
+
+        # The handle goes after the combo, which places itself from the
+        # selectable's rect.
+        self._draw_drag_handle(row, slot, origin_x, card_span, number, name_colour)
 
         # Line 2: solo, mute, and FX.
         band = (rect_max.y - row_band_side(), rect_max.y)
@@ -198,6 +227,39 @@ class MixerCards:
             if text:
                 show_tooltip(text)
                 self._values.control_hovered = True
+
+    def _draw_drag_handle(
+        self,
+        row: InspectorRow,
+        slot: str,
+        x: float,
+        card_span: tuple[float, float],
+        number: str,
+        colour: tuple[int, int, int],
+    ) -> None:
+        """The reorder handle and layer number on line 1 of the card spanning
+        *card_span*; a drag moves the layer in the stack."""
+        order = self._ctx.controls.session.layer_z_order
+        if slot not in order:
+            return
+        index = order.index(slot)
+        if self._row_drag.draw_handle(
+            f"##drag-mixer-{slot}",
+            x,
+            first_line_band(card_span[0]),
+            blocked=self._ctx.controls.session.layers[slot].locked,
+            lead=drag_glyph_lead(),
+            text=number,
+            text_color=colour,
+        ):
+            self._row_drag.begin(DRAG_MIXER, slot, index)
+            self._ctx.controls.inspector.focus_row(row)
+            self._values.press_swallowed = True
+        if imgui.is_item_hovered():
+            self._values.control_hovered = True
+        drag = self._row_drag.gesture
+        if drag is not None and drag.kind == DRAG_MIXER:
+            drag.record_span(index, *card_span)
 
     def _draw_meter(
         self,

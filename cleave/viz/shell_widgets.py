@@ -91,6 +91,15 @@ def drag_handle_lead(glyph_width: float, space_width: float) -> int:
     return max(1, math.ceil((glyph_width + space_width) / space_width))
 
 
+def drag_glyph_lead() -> str:
+    """Label prefix for a layer drag handle: the glyph, with no extra space."""
+    space = imgui.calc_text_size(" ").x
+    if space <= 0:
+        return ""
+    glyph = imgui.calc_text_size(DRAG_INDICATOR_GLYPH).x
+    return " " * max(1, math.ceil(glyph / space))
+
+
 def space_lead(text: str) -> str:
     """Spaces at least as wide as *text*, to hold its place in a label."""
     if not text:

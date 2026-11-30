@@ -12,7 +12,7 @@ from imgui_bundle import imgui
 from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.commands import command_by_id, command_context, CommandContext
-from cleave.viz.drag_reorder import DRAG_PRESET
+from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
 from cleave.viz.icon_button import box_contains, icon_box, icon_gap
 from cleave.viz.imgui_icon_button import glyph_drop, paint_box, paint_hover
 from cleave.viz.imgui_theme import (
@@ -509,7 +509,7 @@ class InspectorPanel:
         self._row_drag = row_drag
         self._inline = inline_field
         self.values = ValueControls(context)
-        self._mixer = MixerCards(context, self.values)
+        self._mixer = MixerCards(context, self.values, row_drag)
         self._follow = ScrollFollow()
         # Swipes the toast's accent bar under the inspector title when the
         # selection changes.
@@ -601,6 +601,7 @@ class InspectorPanel:
                         continue
                     self.draw_row(state, row)
             self._row_drag.finish(DRAG_PRESET)
+            self._row_drag.finish(DRAG_MIXER)
         finally:
             imgui.end_child()
         self.values.draw_colour_picker()

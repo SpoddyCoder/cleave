@@ -23,7 +23,6 @@ from cleave.viz.imgui_theme import (
 )
 from cleave.viz.material_icons import (
     ADD_GLYPH,
-    DRAG_INDICATOR_GLYPH,
     LAYERS_GLYPH,
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
@@ -66,6 +65,7 @@ from cleave.viz.shell_widgets import (
     row_text_y,
     RowDrag,
     space_lead,
+    drag_glyph_lead,
 )
 from cleave.viz.theme import palette
 
@@ -368,15 +368,6 @@ def _draw_item_suffix(text: str, color: imgui.ImVec4) -> None:
     draw_aligned_parts([(text, color)])
 
 
-def _nav_drag_lead() -> str:
-    """Label prefix for a navigator drag handle: the glyph, with no extra space."""
-    space = imgui.calc_text_size(" ").x
-    if space <= 0:
-        return ""
-    glyph = imgui.calc_text_size(DRAG_INDICATOR_GLYPH).x
-    return " " * max(1, math.ceil(glyph / space))
-
-
 def nav_handle_text(node: NavNode) -> str:
     """The part of a navigator label drawn inside its drag handle."""
     text = node.handle_text
@@ -581,7 +572,7 @@ class NavigatorPanel:
                     if node.draggable:
                         handle_text = nav_handle_text(node)
                         # The handle draws its part of the label itself.
-                        lead = _nav_drag_lead() + space_lead(handle_text)
+                        lead = drag_glyph_lead() + space_lead(handle_text)
                         label = label[len(handle_text):]
                     overlap = (
                         bool(node.toggles) or node.draggable or twisty is not None
@@ -735,7 +726,7 @@ class NavigatorPanel:
             x,
             span,
             blocked=node.drag_blocked,
-            lead=_nav_drag_lead(),
+            lead=drag_glyph_lead(),
             text=nav_handle_text(node),
             text_color=text_color,
         ):
