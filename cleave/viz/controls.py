@@ -111,6 +111,7 @@ from cleave.viz.navigator import (
     build_navigator,
     issue_target,
     initial_expanded_ids,
+    initial_selected_id,
     layer_node_id,
     layer_slot_of,
     timeline_row_node_id,
@@ -220,7 +221,8 @@ class TuningControls:
 
         self.context_menu = ContextMenuState()
         self.shell_focus = ShellFocusState(
-            nav_expanded=set(initial_expanded_ids(session))
+            selected_id=initial_selected_id(session),
+            nav_expanded=set(initial_expanded_ids(session)),
         )
         self.page_history = PageHistory()
         self._focus_cursor: FocusCursor = MainFocus(

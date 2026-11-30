@@ -260,6 +260,18 @@ def build_navigator(
     return tuple(nodes)
 
 
+def initial_selected_id(session: TuningSession) -> str:
+    """The navigator row selected when a project opens.
+
+    Layout > Mixer while the layout is stack, so the layers' balance is the
+    first page; Layout itself under split, which has no Mixer. Preset
+    curation keeps Layers, its only root.
+    """
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return DEFAULT_SELECTED_ID
+    return "layout" if session.layout.split else "layout.mixer"
+
+
 def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
     """Navigator ids open when a project opens.
 

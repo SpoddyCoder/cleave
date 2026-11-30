@@ -22,6 +22,7 @@ from cleave.viz.navigator import (
     build_navigator,
     ancestor_ids,
     initial_expanded_ids,
+    initial_selected_id,
     layer_node_id,
     layer_page_node_id,
     layer_page_of,
@@ -235,6 +236,19 @@ def test_controls_start_with_the_initial_tree() -> None:
     assert controls.shell_focus.nav_expanded == set(
         initial_expanded_ids(controls.session)
     )
+
+
+def test_a_project_opens_on_the_mixer_while_stack() -> None:
+    session = _two_layers()
+    session.layout.mode = "stack"
+    assert initial_selected_id(session) == "layout.mixer"
+    session.layout.mode = "split"
+    assert initial_selected_id(session) == "layout"
+
+
+def test_controls_start_on_the_initial_page() -> None:
+    controls = make_controls()
+    assert controls.shell_focus.selected_id == initial_selected_id(controls.session)
 
 
 def test_node_id_helpers() -> None:
