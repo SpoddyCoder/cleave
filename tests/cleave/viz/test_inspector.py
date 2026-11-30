@@ -293,6 +293,10 @@ def test_layout_stack_page_holds_the_stack_guards() -> None:
     assert _kinds(build_inspector_rows(state, "layout.washout_guards")) == [
         RowKind.WASHOUT_GUARDS_ENABLED,
         RowKind.STACK_HDR,
+        RowKind.STACK_LIMITER_ENABLED,
+        RowKind.STACK_LIMITER_THRESHOLD,
+        RowKind.STACK_LIMITER_RATIO,
+        RowKind.STACK_LIMITER_RELEASE,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_ENABLED,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_CURVE,
@@ -302,11 +306,15 @@ def test_layout_stack_page_holds_the_stack_guards() -> None:
         RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
         RowKind.STACK_CHROMA_BOOST_ENABLED,
-        RowKind.STACK_LIMITER_ENABLED,
-        RowKind.STACK_LIMITER_THRESHOLD,
-        RowKind.STACK_LIMITER_RATIO,
-        RowKind.STACK_LIMITER_RELEASE,
     ]
+
+
+def test_washout_guards_top_block_holds_enabled_and_hdr_undivided() -> None:
+    rows = build_inspector_rows(_view_state(), "layout.washout_guards")
+    body = [row for row in rows if row.descriptor is not None or row.divider]
+    kinds = [row.descriptor.kind if row.descriptor else None for row in body]
+    hdr = kinds.index(RowKind.STACK_HDR)
+    assert kinds[hdr - 1] is RowKind.WASHOUT_GUARDS_ENABLED
 
 
 def test_page_header_is_never_a_row() -> None:

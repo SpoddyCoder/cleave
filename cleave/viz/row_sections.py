@@ -533,17 +533,18 @@ LAYOUT_REGIONS_SECTION = SectionDef(
 
 # The Washout Guards page, listed in the navigator only while the layout is stack:
 # what guards against layers piling up, which only stacking does, and the
-# chroma boost that wins back the colour those guards take.
+# chroma boost that wins back the colour those guards take. Enabled and HDR
+# compositing share the top block; the visual limiter comes first after them,
+# since the Mixer's Output card meters it.
 LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.WASHOUT_GUARDS_ENABLED),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.STACK_HDR),
+        SectionNode(subsection=STACK_LIMITER_SECTION),
         SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
         SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
-        SectionNode(subsection=STACK_LIMITER_SECTION),
     ),
 )
 

@@ -56,6 +56,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Layout > Washout Guards lists the visual limiter first, right after **enabled** and **hdr compositing**, which now share the top block with no divider between them. Highlight rolloff and chroma boost follow.
 - The handles on the panel borders you drag to resize the panels are drawn in the blue of the focused panel's outline instead of grey, and turn yellow under the pointer or while you drag them.
 - A layer's Milkdrop Preset page has a divider between the preset directory row and the preset row.
 - An inspector page title too long for the panel now scrolls to its end and stays there, so you can always see the page's own name, instead of jumping back to the start.
