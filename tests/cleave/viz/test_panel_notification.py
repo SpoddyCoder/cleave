@@ -204,6 +204,10 @@ def test_attention_scroll_offset_waits_scrolls_pauses_and_snaps_back() -> None:
     assert swipe_out_at == pytest.approx(start + scroll + ATTENTION_SCROLL_END_PAUSE_SEC)
     assert attention_scroll_offset(swipe_out_at - 0.01, 40.0, scroll) == 40.0
     assert attention_scroll_offset(swipe_out_at, 40.0, scroll) == 0.0
+    # The inspector title stays scrolled to its end.
+    assert attention_scroll_offset(swipe_out_at, 40.0, scroll, stay_at_end=True) == 40.0
+    assert attention_scroll_offset(math.inf, 40.0, scroll, stay_at_end=True) == 40.0
+    assert attention_scroll_offset(start, 40.0, scroll, stay_at_end=True) == 0.0
 
 
 def test_attention_scroll_sec_scales_with_overflow() -> None:

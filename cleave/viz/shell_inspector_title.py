@@ -262,8 +262,9 @@ def draw_inspector_title(
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
     from the panel edge by the gap above the bar, and the icons end where
-    it does. A title wider than its room waits, scrolls to its last words,
-    pauses, then snaps back to its start, cut at its right edge. The bar
+    it does. A title wider than its room waits, then scrolls to its last words
+    and stays there, cut at its left edge, so the page's own name shows.
+    With the highlight off it shows its last words at once. The bar
     stays once it has swiped in. Returns the id of a pressed, enabled button
     or command. *button_rects*, when given, receives each button's screen
     box by id, for a right-click after the frame.
@@ -338,6 +339,7 @@ def draw_inspector_title(
             overflow,
             scroll_sec,
             swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC,
+            stay_at_end=True,
         )
         draw.push_clip_rect(
             imgui.ImVec2(start.x, bar_y0),

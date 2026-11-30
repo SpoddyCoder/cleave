@@ -124,18 +124,20 @@ def attention_scroll_offset(
     scroll_sec: float,
     *,
     swipe_in_sec: float = NOTIFICATION_ATTENTION_SWIPE_IN_SEC,
+    stay_at_end: bool = False,
 ) -> float:
     """Leftward text offset in pixels, *elapsed_sec* into the attention swipe.
 
     *overflow_px* is how far the text runs past its row, and *scroll_sec*
     comes from :func:`attention_scroll_sec`. The offset is 0 before the scroll
-    starts and from the start of the swipe out on.
+    starts and, unless *stay_at_end*, from the start of the swipe out on;
+    with *stay_at_end* the text stays scrolled to its end.
     """
     if overflow_px <= 0.0 or scroll_sec <= 0.0:
         return 0.0
     swipe_out_at = swipe_in_sec + attention_scroll_hold_sec(scroll_sec)
     t = elapsed_sec - swipe_in_sec - ATTENTION_SCROLL_LEAD_SEC
-    if t <= 0.0 or elapsed_sec >= swipe_out_at:
+    if t <= 0.0 or (elapsed_sec >= swipe_out_at and not stay_at_end):
         return 0.0
     return overflow_px * smoothstep(min(1.0, t / scroll_sec))
 
