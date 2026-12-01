@@ -58,10 +58,10 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
-# The washout share changes once per this many seconds, to the mean of the
-# frames sampled since it last changed, so the figure can be read and the lamp
-# does not follow every frame.
-WASHOUT_WINDOW_SEC = 0.5
+# The Output card's light and washout share change once per this many seconds,
+# to the mean of the frames sampled since they last changed, so the figures can
+# be read and the lamp does not follow every frame.
+OUTPUT_WINDOW_SEC = 0.5
 # The gain reduction bar is full at this many decibels of reduction.
 GAIN_REDUCTION_FULL_DB = 20.0
 
@@ -107,10 +107,16 @@ class MeterReading:
 class OutputReading:
     """The Output card's readings of the finished frame."""
 
-    # Mean light, 0 to 1, with its peak tick.
+    # Mean light, 0 to 1, with its peak tick: each the mean of the frames in
+    # the last ``OUTPUT_WINDOW_SEC`` block.
     light: float = 0.0
     light_peak: float = 0.0
     light_peak_at: float = 0.0
+    # The frames' light since the figure last changed, and when it last did.
+    light_block: BlockMean = field(
+        default_factory=lambda: BlockMean(OUTPUT_WINDOW_SEC), repr=False
+    )
+    light_changed_at: float | None = None
     # Share of the frame near white, 0 to 1, and when the hot lamp goes out.
     hot_fraction: float = 0.0
     hot_until: float = 0.0
@@ -124,7 +130,7 @@ class OutputReading:
     washout_threshold: float = DEFAULT_VISUAL_LIMITER_THRESHOLD
     # The frames' washout shares since the figure last changed.
     washout_block: BlockMean = field(
-        default_factory=lambda: BlockMean(WASHOUT_WINDOW_SEC), repr=False
+        default_factory=lambda: BlockMean(OUTPUT_WINDOW_SEC), repr=False
     )
     # The limiter's detector, 0 to 1, and its threshold; None while it is not live.
     drive: float | None = None
@@ -207,7 +213,6 @@ class MixerMeters:
         self._readings: dict[str, MeterReading] = {}
         self._last_now: float | None = None
         self._output: OutputReading | None = None
-        self._output_last_now: float | None = None
 
     @property
     def measuring(self) -> bool:
@@ -232,7 +237,6 @@ class MixerMeters:
         self._readings.clear()
         self._last_now = None
         self._output = None
-        self._output_last_now = None
 
     def measure_output(
         self,
@@ -248,8 +252,6 @@ class MixerMeters:
             return
         output = self._output if self._output is not None else OutputReading()
         self._output = output
-        dt = 0.0 if self._output_last_now is None else now - self._output_last_now
-        self._output_last_now = now
         tone = post_process.queue_tone_grid(
             texture_id,
             width,
@@ -261,11 +263,20 @@ class MixerMeters:
         if tone is None:
             return
         grid = tone[..., 0]
-        light = max(0.0, min(1.0, float(np.mean(grid))))
-        output.light = meter_fall(output.light, light, dt)
-        output.light_peak, output.light_peak_at = peak_hold(
-            output.light_peak, output.light_peak_at, light, now, dt
+        light_block = output.light_block.add(
+            now, max(0.0, min(1.0, float(np.mean(grid))))
         )
+        if light_block is not None:
+            since = output.light_changed_at
+            output.light_changed_at = now
+            output.light = light_block
+            output.light_peak, output.light_peak_at = peak_hold(
+                output.light_peak,
+                output.light_peak_at,
+                light_block,
+                now,
+                0.0 if since is None else now - since,
+            )
         output.hot_fraction = hot_fraction(grid)
         if output.hot_fraction > HOT_FRACTION:
             output.hot_until = now + HOT_LAMP_HOLD_SEC
