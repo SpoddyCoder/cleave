@@ -15,14 +15,16 @@ headings, and the meters move up to line 1 in their place.
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
-then the limiter's drive against its threshold, with a hot lamp at the end. Its meters carry icons too
+then the limiter's drive against its threshold, with a washout lamp at the
+end, lit while the frame is bright and colourless. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
 opens Post-FX > Fade. Under split the guards and limiter stand down, so the
 card drops WG, M, and the limiter's figure and bar, and line 1 holds the
-regions under the blend mode column, then the light.
+regions under the blend mode column, then the light, and line 2 ends in the
+hot lamp, lit while the frame runs near white.
 """
 
 from __future__ import annotations
@@ -103,8 +105,10 @@ _RAIL_LINES = 0.4
 _TICK_OVERHANG_LINES = 0.15
 # Meter bar height, as a fraction of the text line: thinner than the fader.
 _METER_LINES = 0.25
-# The hot lamp's side, as a fraction of the text line.
+# The lamp's height, as a fraction of the text line.
 _LAMP_LINES = 0.6
+# The lamp is as wide as this text: the light's percentage above it.
+LAMP_WIDTH_TEXT = "00%"
 # Reduction smaller than this reads as none.
 _LIMITER_DB_SHOWN = 0.05
 
@@ -138,6 +142,10 @@ def meter_icon_lead() -> float:
 
 def hot_tooltip(fraction: float) -> str:
     return f"Hot: {fraction * 100:.0f}% of the frame is near white"
+
+
+def washout_tooltip(fraction: float) -> str:
+    return f"Washout: {fraction * 100:.0f}% of the frame is bright and colourless"
 
 
 def drive_tooltip(threshold: float | None) -> str:
@@ -401,7 +409,7 @@ class MixerCards:
             # the limiter stands down, so it has no figure or bar.
             self._draw_regions(state, output, blend_x, blend_x + blend_w, line1_y)
             self._draw_output_light(output, fader_x, rail_right, right, line1_y)
-            self._draw_hot_lamp(output, right - value_w, right, line2_y)
+            self._draw_lamp(output, right, line2_y, split=True)
             return
 
         # Line 1: the limiter's figure under the blend mode, lined up with its
@@ -421,7 +429,7 @@ class MixerCards:
         self._draw_output_light(output, fader_x, rail_right, right, line1_y)
 
         # Line 2: gain reduction filling from the right under the figure, then
-        # the drive, then the hot lamp.
+        # the drive, then the washout lamp.
         self._draw_meter(
             blend_x, blend_x + blend_w, line2_y, reduction_level(output.gain_db),
             pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
@@ -434,7 +442,7 @@ class MixerCards:
             threshold=output.threshold if output.drive is not None else None,
             icon=DRIVE_METER_GLYPH,
         )
-        self._draw_hot_lamp(output, right - value_w, right, line2_y)
+        self._draw_lamp(output, right, line2_y, split=False)
 
     def _draw_output_light(
         self,
@@ -566,23 +574,37 @@ class MixerCards:
             icon_left, right, text_y, regions_tooltip(state, output.shares)
         )
 
-    def _draw_hot_lamp(
-        self, output: OutputReading, left: float, right: float, text_y: float
+    def _draw_lamp(
+        self,
+        output: OutputReading,
+        right: float,
+        text_y: float,
+        *,
+        split: bool,
     ) -> None:
-        """A square lamp at the right end of line 2, lit while the frame runs hot."""
+        """A lamp ending at *right* on line 2, as wide as the percentage above
+        it (``LAMP_WIDTH_TEXT``): under split, lit while the frame runs hot;
+        under stack, where the guards keep it off white, lit while it washes
+        out."""
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
         side = max(4.0, round(line * _LAMP_LINES))
         top = round(text_y + (line - side) * 0.5)
-        lamp_left = right - side
-        lit = output.hot_lit(time.perf_counter())
+        lamp_left = right - imgui.calc_text_size(LAMP_WIDTH_TEXT).x
+        now = time.perf_counter()
+        if split:
+            lit = output.hot_lit(now)
+            tooltip = hot_tooltip(output.hot_fraction)
+        else:
+            lit = output.washout_lit(now)
+            tooltip = washout_tooltip(output.washout_fraction)
         draw.add_rect_filled(
             imgui.ImVec2(lamp_left, top),
             imgui.ImVec2(right, top + side),
             imgui.get_color_u32(rgba(pal.meter_clip if lit else pal.fader_track)),
         )
-        self._hover_tooltip(lamp_left, right, text_y, hot_tooltip(output.hot_fraction))
+        self._hover_tooltip(lamp_left, right, text_y, tooltip)
 
     def _draw_drag_handle(
         self,

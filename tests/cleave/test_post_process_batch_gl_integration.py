@@ -141,6 +141,25 @@ def test_queued_luma_grid_arrives_on_the_next_call(gl_context) -> None:
     assert float(np.mean(bright)) > float(np.mean(dark)) + 0.5
 
 
+def test_tone_grid_reads_luma_and_saturation(gl_context) -> None:
+    comp, pp = gl_context
+    tex = comp.content_texture_id
+    w, h = comp.content_width, comp.content_height
+
+    _fill_content(comp, (1.0, 0.0, 0.0))
+    assert pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3) is None
+    _fill_content(comp, (0.8, 0.8, 0.8))
+    red = pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3)
+    grey = pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3)
+
+    assert red is not None and grey is not None
+    assert red.shape == (3, 4, 2)
+    assert float(np.mean(red[..., 0])) == pytest.approx(0.2126, abs=0.02)
+    assert float(np.mean(red[..., 1])) > 0.95
+    assert float(np.mean(grey[..., 0])) == pytest.approx(0.8, abs=0.02)
+    assert float(np.mean(grey[..., 1])) < 0.05
+
+
 def test_luma_grid_sources_queue_apart_in_one_batch(gl_context) -> None:
     comp, pp = gl_context
     tex = comp.content_texture_id

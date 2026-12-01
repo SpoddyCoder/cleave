@@ -16,6 +16,10 @@ from cleave.viz.mixer_meters import (
     METER_RELEASE_SEC,
     OUTPUT_LUMA_SOURCE,
     PEAK_HOLD_SEC,
+    WASHOUT_LUMA,
+    WASHOUT_SATURATION,
+    WASHOUT_WINDOW_SEC,
+    BlockMean,
     LimiterReading,
     MixerMeters,
     audio_level,
@@ -25,6 +29,7 @@ from cleave.viz.mixer_meters import (
     light_luma_source,
     meter_fall,
     peak_hold,
+    washout_fraction,
 )
 
 
@@ -53,8 +58,9 @@ def test_meter_rises_at_once_and_falls_smoothly() -> None:
 
 
 class _FakePost:
-    def __init__(self, mean: float) -> None:
+    def __init__(self, mean: float, saturation: float = 0.0) -> None:
         self.mean = mean
+        self.saturation = saturation
         self.queued: set[str] = set()
         self.dropped: list[str] = []
 
@@ -68,6 +74,14 @@ class _FakePost:
         if not previous:
             return None
         return np.full((grid_height, grid_width), self.mean, dtype=np.float32)
+
+    def queue_tone_grid(self, _tex, _w, _h, *, grid_width, grid_height, source):
+        luma = self.queue_luma_grid(
+            _tex, _w, _h, grid_width=grid_width, grid_height=grid_height, source=source
+        )
+        if luma is None:
+            return None
+        return np.stack([luma, np.full_like(luma, self.saturation)], axis=-1)
 
     def drop_queued_luma_grid(self, source: str) -> None:
         self.queued.discard(source)
@@ -219,6 +233,67 @@ def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> N
     assert output.hot_fraction == pytest.approx(1.0)
     assert output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC / 2)
     assert not output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC + 0.01)
+
+
+def test_washout_fraction_counts_bright_colourless_samples() -> None:
+    grid = np.array(
+        [
+            [WASHOUT_LUMA, WASHOUT_SATURATION],  # bright, colourless: counts
+            [0.9, 0.9],  # bright, colourful
+            [0.3, 0.0],  # dark grey
+            [1.0, 0.0],  # white: counts
+        ],
+        dtype=np.float32,
+    )
+    assert washout_fraction(grid) == pytest.approx(0.5)
+    assert washout_fraction(np.zeros((0, 2), dtype=np.float32)) == 0.0
+
+
+def test_block_mean_hands_back_each_blocks_mean_once_it_closes() -> None:
+    block = BlockMean(0.5)
+    assert block.add(0.0, 1.0) is None
+    assert block.add(0.25, 0.0) is None
+    assert block.add(0.5, 0.5) == pytest.approx(0.5)
+    # A new block starts empty.
+    assert block.add(0.75, 1.0) is None
+    assert block.add(1.0, 1.0) == pytest.approx(1.0)
+
+
+def test_washout_share_changes_only_once_per_window() -> None:
+    session, layers, pcm = _world()
+    post = _FakePost(mean=0.9, saturation=0.0)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.measure_output(post, 9, 64, 36, now=0.0)
+    output = meters.output()
+    assert output is not None
+    meters.measure_output(post, 9, 64, 36, now=0.1)
+    post.saturation = 1.0
+    meters.measure_output(post, 9, 64, 36, now=0.3)
+    # Mid-block: the figure has not moved yet.
+    assert output.washout_fraction == 0.0
+    meters.measure_output(post, 9, 64, 36, now=0.1 + WASHOUT_WINDOW_SEC)
+    # One pale frame of three: the block's mean, all at once.
+    assert output.washout_fraction == pytest.approx(1 / 3)
+    meters.measure_output(post, 9, 64, 36, now=0.7)
+    assert output.washout_fraction == pytest.approx(1 / 3)
+
+
+def test_measure_output_lights_the_washout_lamp_on_a_pale_frame_only() -> None:
+    session, layers, pcm = _world()
+    for saturation, lit in ((0.1, True), (0.8, False)):
+        post = _FakePost(mean=0.9, saturation=saturation)
+        meters = MixerMeters()
+        meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+        meters.measure_output(post, 9, 64, 36, now=0.0)
+        meters.measure_output(post, 9, 64, 36, now=0.016)
+        closed = 0.016 + WASHOUT_WINDOW_SEC
+        meters.measure_output(post, 9, 64, 36, now=closed)
+        output = meters.output()
+        assert output is not None
+        assert output.hot_fraction == 0.0
+        assert output.washout_lit(closed + HOT_LAMP_HOLD_SEC / 2) is lit
+        assert not output.washout_lit(closed + HOT_LAMP_HOLD_SEC + 0.01)
 
 
 def test_measure_output_waits_until_the_mixer_measures() -> None:

@@ -304,6 +304,7 @@ def _luma_grid_buffers(grid_w: int, grid_h: int, readback_bytes: bytes) -> Simpl
         readback=readback,
         grid_width=grid_w,
         grid_height=grid_h,
+        components=1,
     )
 
 
@@ -383,7 +384,9 @@ def test_queue_luma_grid_keeps_each_source_apart() -> None:
         "mixer:layer_1": _luma_grid_buffers(2, 2, layer.tobytes()),
     }
 
-    def ensure(_w: int, _h: int, source: str = "content") -> SimpleNamespace:
+    def ensure(
+        _w: int, _h: int, source: str = "content", _components: int = 1
+    ) -> SimpleNamespace:
         return buffers[source]
 
     with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):

@@ -225,7 +225,11 @@ void main() {
         rgb = clamp(rgb, 0.0, 1.0);
     }
     float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-    fragColor = vec4(luma, 0.0, 0.0, 1.0);
+    // HSV saturation, for a tone grid; a luma grid keeps only the red channel.
+    float maxc = max(max(rgb.r, rgb.g), rgb.b);
+    float minc = min(min(rgb.r, rgb.g), rgb.b);
+    float sat = maxc > 1e-4 ? (maxc - minc) / maxc : 0.0;
+    fragColor = vec4(luma, sat, 0.0, 1.0);
 }
 """
 
@@ -289,6 +293,8 @@ class _LumaGridBuffers:
     readback: moderngl.Buffer
     grid_width: int
     grid_height: int
+    # 1 for a luma grid, 2 for a tone grid (luma, saturation).
+    components: int
 
     def release(self) -> None:
         self.readback.release()
@@ -331,7 +337,7 @@ class GlPostProcess:
         self._luma_downsample_prog: moderngl.Program | None = None
         # Grid buffers by (source key, grid size): each source has its own, so
         # one source's readback in flight never shares a buffer with another's.
-        self._luma_grid_buffers: dict[tuple[str, int, int], _LumaGridBuffers] = {}
+        self._luma_grid_buffers: dict[tuple[str, int, int, int], _LumaGridBuffers] = {}
         self._queued_luma_grids: dict[str, _LumaGridBuffers] = {}
         self._batch_depth = 0
         self._batch_saved: SavedGlState | None = None
@@ -469,30 +475,35 @@ class GlPostProcess:
             self.init()
 
     def _ensure_luma_grid_buffers(
-        self, grid_width: int, grid_height: int, source: str = CONTENT_LUMA_SOURCE
+        self,
+        grid_width: int,
+        grid_height: int,
+        source: str = CONTENT_LUMA_SOURCE,
+        components: int = 1,
     ) -> _LumaGridBuffers:
         self._ensure_init()
         assert self._ctx is not None
-        key = (source, grid_width, grid_height)
+        key = (source, grid_width, grid_height, components)
         cached = self._luma_grid_buffers.get(key)
         if cached is not None:
             return cached
         tex = self._ctx.texture(
             (grid_width, grid_height),
-            1,
+            components,
             dtype="f4",
         )
         tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
         tex.repeat_x = False
         tex.repeat_y = False
         fbo = self._ctx.framebuffer(color_attachments=[tex])
-        readback = self._ctx.buffer(reserve=grid_width * grid_height * 4)
+        readback = self._ctx.buffer(reserve=grid_width * grid_height * components * 4)
         buffers = _LumaGridBuffers(
             tex=tex,
             fbo=fbo,
             readback=readback,
             grid_width=grid_width,
             grid_height=grid_height,
+            components=components,
         )
         self._luma_grid_buffers[key] = buffers
         return buffers
@@ -611,6 +622,40 @@ class GlPostProcess:
         nothing was queued (the first call, after `drop_queued_luma_grid`, or
         after the buffers were freed).
         """
+        return self._queue_grid(
+            texture_id, width, height, grid_width, grid_height, source, components=1
+        )
+
+    def queue_tone_grid(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        *,
+        grid_width: int = 32,
+        grid_height: int = 18,
+        source: str = CONTENT_LUMA_SOURCE,
+    ) -> np.ndarray | None:
+        """As `queue_luma_grid`, but each sample is (luma, HSV saturation).
+
+        The grid is ``grid_height`` x ``grid_width`` x 2. A source queues
+        either luma or tone grids, not both.
+        """
+        return self._queue_grid(
+            texture_id, width, height, grid_width, grid_height, source, components=2
+        )
+
+    def _queue_grid(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        grid_width: int,
+        grid_height: int,
+        source: str,
+        *,
+        components: int,
+    ) -> np.ndarray | None:
         if texture_id == 0 or width <= 0 or height <= 0:
             self.drop_queued_luma_grid(source)
             return None
@@ -621,7 +666,9 @@ class GlPostProcess:
         previous = self._take_queued_luma_grid(source)
         with self._gl_pass():
             src = self._external_layer_texture(texture_id, width, height)
-            grid_buffers = self._ensure_luma_grid_buffers(grid_width, grid_height, source)
+            grid_buffers = self._ensure_luma_grid_buffers(
+                grid_width, grid_height, source, components
+            )
             self._draw_quad(
                 self._luma_downsample_prog,
                 grid_buffers.fbo,
@@ -629,7 +676,7 @@ class GlPostProcess:
                 extra_uniforms={"hdr": self._color_format is RGBA16F},
             )
             grid_buffers.fbo.read_into(
-                grid_buffers.readback, components=1, alignment=1, dtype="f4"
+                grid_buffers.readback, components=components, alignment=1, dtype="f4"
             )
         self._queued_luma_grids[source] = grid_buffers
         return previous
@@ -644,7 +691,10 @@ class GlPostProcess:
             return None
         raw = queued.readback.read()
         grid = np.frombuffer(raw, dtype=np.float32)
-        return grid.reshape((queued.grid_height, queued.grid_width)).copy()
+        shape: tuple[int, ...] = (queued.grid_height, queued.grid_width)
+        if queued.components > 1:
+            shape = (*shape, queued.components)
+        return grid.reshape(shape).copy()
 
     def apply_bloom(
         self,

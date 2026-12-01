@@ -13,14 +13,17 @@ audio channel meter, and a light meter's peak tick holds before it falls.
 
 The Output card reads the content frame after the Washout Guards and before
 the fade and overlay cards (``measure_output``, called from
-``finish_content_frame``): its mean light, the share of it near white, the
-limiter's drive against its threshold, and the bus gain it asks for.
+``finish_content_frame``): its mean light, the share of it near white (the hot
+lamp under split), the share of it bright and colourless (the washout lamp
+under stack, where the Washout Guards keep highlights off white but layers
+can still pile up to a pale wash), the limiter's drive against its threshold,
+and the bus gain it asks for.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -40,7 +43,7 @@ METER_RELEASE_SEC = 0.25
 # Grid the light meter samples a layer's texture on.
 LIGHT_GRID_WIDTH = 16
 LIGHT_GRID_HEIGHT = 9
-# Grid the Output card samples the finished frame on: finer, for the hot share.
+# Grid the Output card samples the finished frame on: finer, for the lamps.
 OUTPUT_GRID_WIDTH = 64
 OUTPUT_GRID_HEIGHT = 36
 OUTPUT_LUMA_SOURCE = "mixer:output"
@@ -52,8 +55,43 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
+# A sample at or above this luma, and at or below this HSV saturation, counts
+# as washed out: bright and colourless.
+WASHOUT_LUMA = 0.7
+WASHOUT_SATURATION = 0.25
+# The washout lamp lights while more of the frame than this is washed out,
+# and stays lit as long as the hot lamp does.
+WASHOUT_FRACTION = 0.25
+# The washout share changes once per this many seconds, to the mean of the
+# frames sampled since it last changed, so the figure can be read and the lamp
+# does not follow every frame.
+WASHOUT_WINDOW_SEC = 0.5
 # The gain reduction bar is full at this many decibels of reduction.
 GAIN_REDUCTION_FULL_DB = 20.0
+
+
+@dataclass
+class BlockMean:
+    """Averages samples in blocks of *span_sec*, handing back each block's
+    mean as it closes, so a figure built on it changes once per block."""
+
+    span_sec: float
+    started: float | None = None
+    total: float = 0.0
+    count: int = 0
+
+    def add(self, now: float, value: float) -> float | None:
+        """Add *value* at *now*; the block's mean once *span_sec* has passed
+        since it started, else None."""
+        if self.started is None:
+            self.started = now
+        self.total += value
+        self.count += 1
+        if now - self.started < self.span_sec:
+            return None
+        mean = self.total / self.count
+        self.started, self.total, self.count = now, 0.0, 0
+        return mean
 
 
 @dataclass
@@ -80,6 +118,14 @@ class OutputReading:
     # Share of the frame near white, 0 to 1, and when the hot lamp goes out.
     hot_fraction: float = 0.0
     hot_until: float = 0.0
+    # Share of the frame bright and colourless, 0 to 1, and when the washout
+    # lamp goes out.
+    washout_fraction: float = 0.0
+    washout_until: float = 0.0
+    # The frames' washout shares since the figure last changed.
+    washout_block: BlockMean = field(
+        default_factory=lambda: BlockMean(WASHOUT_WINDOW_SEC), repr=False
+    )
     # The limiter's detector, 0 to 1, and its threshold; None while it is not live.
     drive: float | None = None
     threshold: float = 0.0
@@ -90,6 +136,9 @@ class OutputReading:
 
     def hot_lit(self, now: float) -> bool:
         return now < self.hot_until
+
+    def washout_lit(self, now: float) -> bool:
+        return now < self.washout_until
 
 
 def light_luma_source(slot: str) -> str:
@@ -127,6 +176,16 @@ def hot_fraction(grid: np.ndarray) -> float:
     if grid.size == 0:
         return 0.0
     return float(np.mean(grid >= HOT_LUMA))
+
+
+def washout_fraction(grid: np.ndarray) -> float:
+    """The share of a tone *grid*'s (luma, saturation) samples that are bright
+    and colourless."""
+    if grid.size == 0:
+        return 0.0
+    luma = grid[..., 0]
+    saturation = grid[..., 1]
+    return float(np.mean((luma >= WASHOUT_LUMA) & (saturation <= WASHOUT_SATURATION)))
 
 
 def peak_hold(
@@ -194,14 +253,14 @@ class MixerMeters:
         *,
         now: float,
     ) -> None:
-        """Sample the finished frame for the Output card's light and hot share."""
+        """Sample the finished frame for the Output card's light and lamps."""
         if not self.measuring:
             return
         output = self._output if self._output is not None else OutputReading()
         self._output = output
         dt = 0.0 if self._output_last_now is None else now - self._output_last_now
         self._output_last_now = now
-        grid = post_process.queue_luma_grid(
+        tone = post_process.queue_tone_grid(
             texture_id,
             width,
             height,
@@ -209,8 +268,9 @@ class MixerMeters:
             grid_height=OUTPUT_GRID_HEIGHT,
             source=OUTPUT_LUMA_SOURCE,
         )
-        if grid is None:
+        if tone is None:
             return
+        grid = tone[..., 0]
         light = max(0.0, min(1.0, float(np.mean(grid))))
         output.light = meter_fall(output.light, light, dt)
         output.light_peak, output.light_peak_at = peak_hold(
@@ -219,6 +279,11 @@ class MixerMeters:
         output.hot_fraction = hot_fraction(grid)
         if output.hot_fraction > HOT_FRACTION:
             output.hot_until = now + HOT_LAMP_HOLD_SEC
+        block = output.washout_block.add(now, washout_fraction(tone))
+        if block is not None:
+            output.washout_fraction = block
+            if block > WASHOUT_FRACTION:
+                output.washout_until = now + HOT_LAMP_HOLD_SEC
 
     def _update_output_state(
         self,

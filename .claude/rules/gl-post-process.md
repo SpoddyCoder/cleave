@@ -53,5 +53,5 @@ When enabled (project.yaml `compositor.hdr`, default on), compositor FBOs use `G
 
 - Draw via `_draw_quad` (`_ensure_moderngl_draw_state()`; compositor fixed-function state can block shader output).
 - Wrap the pass body in `with self._gl_pass():`. Alone, it saves and restores GL state (`cleave/gl_state.py`), then calls `_prepare_fixed_function_gl()`. Inside `GlPostProcess.batch()` it defers to the batch, which saves once and restores at the end. Run only GlPostProcess passes, or GL code that sets all its own state, inside a batch: projectM and the fixed-function compositor stay outside.
-- The limiter's luma grid, and each Mixer light meter's, reads back a frame late through a pixel buffer (`queue_luma_grid`, one queue per `source` key). Do not add a synchronous `read()` on the frame path.
+- The limiter's luma grid, and each Mixer light meter's, reads back a frame late through a pixel buffer (`queue_luma_grid`, or `queue_tone_grid` for luma and saturation as the Output card's washout lamp needs; one queue per `source` key). Do not add a synchronous `read()` on the frame path.
 - Confirm pixels change in a GPU probe or `*_gl_integration.py`; mocks miss silent no-ops.
