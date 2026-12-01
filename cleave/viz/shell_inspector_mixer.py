@@ -461,7 +461,7 @@ class MixerCards:
             peak=output.light_peak, lines=_RAIL_LINES,
             icon=LIGHT_METER_GLYPH,
         )
-        value = f"{round(output.light * 100)}%"
+        value = f"{round(output.light_figure * 100)}%"
         imgui.get_window_draw_list().add_text(
             imgui.ImVec2(right - imgui.calc_text_size(value).x, text_y),
             imgui.get_color_u32(rgba(pal.value)),

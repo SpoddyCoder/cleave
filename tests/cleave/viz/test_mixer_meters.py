@@ -225,18 +225,19 @@ def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> N
     assert output is not None and output.light == 0.0
 
     meters.measure_output(post, 9, 64, 36, now=0.016)
-    # The hot lamp follows every frame; the light waits for its block.
+    # The meter and hot lamp follow every frame; the figure waits for its block.
+    assert output.light == pytest.approx(1.0)
+    assert output.light_peak == pytest.approx(1.0)
     assert output.hot_fraction == pytest.approx(1.0)
     assert output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC / 2)
     assert not output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC + 0.01)
-    assert output.light == 0.0
+    assert output.light_figure == 0.0
 
     meters.measure_output(post, 9, 64, 36, now=0.016 + OUTPUT_WINDOW_SEC)
-    assert output.light == pytest.approx(1.0)
-    assert output.light_peak == pytest.approx(1.0)
+    assert output.light_figure == pytest.approx(1.0)
 
 
-def test_output_light_changes_only_once_per_window() -> None:
+def test_output_light_figure_changes_only_once_per_window() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
@@ -245,14 +246,17 @@ def test_output_light_changes_only_once_per_window() -> None:
     output = meters.output()
     assert output is not None
     meters.measure_output(post, 9, 64, 36, now=0.1)
+    assert output.light == pytest.approx(0.8)
     post.mean = 0.2
     meters.measure_output(post, 9, 64, 36, now=0.3)
-    assert output.light == 0.0
+    # The meter falls toward the new frame while the figure holds.
+    assert output.light < 0.8
+    assert output.light_figure == 0.0
     meters.measure_output(post, 9, 64, 36, now=0.1 + OUTPUT_WINDOW_SEC)
     # The block's mean of 0.8, 0.2 and 0.2, all at once.
-    assert output.light == pytest.approx(0.4)
+    assert output.light_figure == pytest.approx(0.4)
     meters.measure_output(post, 9, 64, 36, now=0.7)
-    assert output.light == pytest.approx(0.4)
+    assert output.light_figure == pytest.approx(0.4)
 
 
 def test_block_mean_hands_back_each_blocks_mean_once_it_closes() -> None:

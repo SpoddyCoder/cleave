@@ -796,7 +796,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 | Reading | Where | What it tells you |
 |---|---|---|
 | Limiter figure (stack) | under blend mode, first line | How far the visual limiter is pulling the layers down, in dB, or `limiter off` when it is not running |
-| Light | under opacity, first line | How bright the frame is on average, with a peak tick and the percentage, averaged over each half second and updated once per half second so you can read it |
+| Light | under opacity, first line | How bright the frame is on average. The meter and its peak tick move with every frame; the percentage is averaged over each half second and updated once per half second so you can read it |
 | Limiter bar (stack) | under blend mode, second line | The same reduction as a bar that grows from the right, like a compressor's gain reduction meter |
 | Drive (stack) | under opacity, second line | How much of the frame is washed out before the limiter dims it, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
 | Regions (split) | under blend mode, first line | How much of the frame each layer holds, in its timeline colour. Hover over it for a list of every layer that holds part of the frame, with its share |
