@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import replace
 from pathlib import Path
 
@@ -44,6 +46,7 @@ from cleave.viz.shell_inspector import (
 )
 from cleave.viz.shell_inspector_title import (
     inspector_title,
+    inspector_title_bar_progress,
     inspector_title_history_xs,
     inspector_title_icon_xs,
     page_history_tooltip,
@@ -695,3 +698,12 @@ def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
     controls.session.layout.locked = True
     activate_header_toggle(controls, TOGGLE_LAYOUT_MODE, desc)
     assert controls.session.layout.mode == "stack"
+
+
+def test_inspector_title_bar_swipes_in_and_stays() -> None:
+    assert inspector_title_bar_progress(0.0) == 0.0
+    assert inspector_title_bar_progress(3600.0) == 1.0
+
+
+def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
+    assert inspector_title_bar_progress(math.inf) == 1.0

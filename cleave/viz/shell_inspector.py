@@ -554,7 +554,7 @@ class InspectorPanel:
         attention_key = (
             focus.selected_id if row_slot is None else (focus.selected_id, clip_serial)
         )
-        # With the highlight off, the title draws as if its swipe has ended.
+        # With the highlight off, the title draws with its bar already in, unmoving.
         elapsed = (
             self._title_attention.elapsed(attention_key)
             if self._ctx.controls.cfg.editor.highlight_new_page

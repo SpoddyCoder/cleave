@@ -238,6 +238,19 @@ def page_toggle_buttons(
     return tuple(buttons)
 
 
+def inspector_title_bar_progress(elapsed_sec: float) -> float:
+    """How much of the title bar is filled, *elapsed_sec* after the page opened.
+
+    The bar swipes in and stays. An infinite *elapsed_sec* (highlight new page
+    off) is a bar already in, with no swipe.
+    """
+    if math.isinf(elapsed_sec):
+        return 1.0
+    return notification_attention(
+        elapsed_sec, hold_sec=math.inf, swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC
+    ).fill_progress
+
+
 def draw_inspector_title(
     title: str,
     elapsed_sec: float,
@@ -264,8 +277,9 @@ def draw_inspector_title(
     from the panel edge by the gap above the bar, and the icons end where
     it does. A title wider than its room waits, then scrolls to its last words
     and stays there, cut at its left edge, so the page's own name shows.
-    With the highlight off it shows its last words at once. The bar
-    stays once it has swiped in. Returns the id of a pressed, enabled button
+    The bar stays once it has swiped in. With the highlight off
+    (*elapsed_sec* infinite) the bar is already in and the title shows its
+    last words at once. Returns the id of a pressed, enabled button
     or command. *button_rects*, when given, receives each button's screen
     box by id, for a right-click after the frame.
     """
@@ -302,10 +316,7 @@ def draw_inspector_title(
     title_w = imgui.calc_text_size(title).x
     overflow = title_w - title_room
     scroll_sec = attention_scroll_sec(overflow, space_w)
-    # The bar swipes in and stays. An infinite elapsed (highlight off) draws no bar.
-    attention = notification_attention(
-        elapsed_sec, hold_sec=math.inf, swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC
-    )
+    progress = inspector_title_bar_progress(elapsed_sec)
     # The bar, title, and icons run into the window padding, past the
     # window's own clip rect, so only the window's edge clips them (and
     # bounds the icons' hover).
@@ -316,9 +327,7 @@ def draw_inspector_title(
     )
     try:
         draw = imgui.get_window_draw_list()
-        fill = swipe_fill(
-            bar_x1 - bar_x0, attention.fill_progress, from_left=attention.fill_from_left
-        )
+        fill = swipe_fill(bar_x1 - bar_x0, progress, from_left=True)
         if fill is not None:
             fill_x, fill_w = fill
             # The accent gradient spans the whole bar, so the swipe reveals
