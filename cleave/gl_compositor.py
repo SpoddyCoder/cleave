@@ -1,4 +1,4 @@
-"""OpenGL FBO layer stack and black-key compositing."""
+"""OpenGL FBO layer stack and layer blend compositing."""
 
 from __future__ import annotations
 
@@ -18,8 +18,8 @@ from cleave.gl_post_process import GlPostProcess
 from cleave.layer_blend import (
     LAYER_FLASH_MIN_ALPHA,
     LAYER_FLASH_RGB,
+    apply_flash_blend,
     apply_layer_blend_mode,
-    opacity_in_alpha,
 )
 from cleave.layer_composite import LayerCompositeRequest, LayerShaderBlend
 from cleave.viz.theme import palette
@@ -190,7 +190,7 @@ class LayerFbo:
     hue_mix: float = 0.0
     grit_strength: float = 0.0
     aberration_px: float = 0.0
-    blend_mode: BlendMode = "black-key"
+    blend_mode: BlendMode = "screen"
 
     def bind(self) -> None:
         glBindFramebuffer(GL_FRAMEBUFFER, self.fbo_id)
@@ -246,7 +246,7 @@ class GlCompositor:
     """Unmasked layer stack into a content FBO, then present to display.
 
     Implements ``LayerCompositor``. ``composite`` takes layers in z-order
-    (first = topmost) and draws bottom-to-top. Layer blend mode ``black-key``
+    (first = topmost) and draws bottom-to-top. Layer blend mode ``screen``
     treats each pixel's RGB as its compositing weight (black is fully
     transparent). Stem composite and post-FX always render into the content FBO;
     ``present_content()`` blits to the default framebuffer, aspect-fit into the
@@ -451,7 +451,7 @@ class GlCompositor:
         width: int,
         height: int,
         opacity: float = 1.0,
-        blend_mode: BlendMode = "black-key",
+        blend_mode: BlendMode = "screen",
     ) -> LayerFbo:
         self._ensure_init()
 
@@ -742,18 +742,18 @@ class GlCompositor:
     def _layer_gl_color(
         tint_rgb: tuple[float, float, float],
         opacity: float,
-        blend_mode: BlendMode,
     ) -> tuple[float, float, float, float]:
-        """Map layer opacity to glColor4f for the active layer blend mode.
+        """Map layer opacity to glColor4f for the layer blend.
 
-        GL_MODULATE only multiplies texture RGB by glColor RGB; glColor alpha
-        affects fragment alpha. Modes that blend on SRC_COLOR need opacity baked
-        into RGB. ``add`` uses GL_SRC_ALPHA and keeps opacity in the alpha channel.
+        GL_MODULATE multiplies texture RGB by glColor RGB, so opacity is baked
+        into RGB for every mode; alpha also carries it for ``multiply``.
         """
-        if opacity_in_alpha(blend_mode):
-            return (tint_rgb[0], tint_rgb[1], tint_rgb[2], opacity)
-        scaled = tuple(c * opacity for c in tint_rgb)
-        return (scaled[0], scaled[1], scaled[2], 1.0)
+        return (
+            tint_rgb[0] * opacity,
+            tint_rgb[1] * opacity,
+            tint_rgb[2] * opacity,
+            opacity,
+        )
 
     @staticmethod
     def _draw_textured_quad(
@@ -835,7 +835,7 @@ class GlCompositor:
         """Stack *layer* onto the content FBO, then its beat flash.
 
         A shader blend mode goes through *shader_blend* (an Oklab pass that
-        writes the content texture); without one it draws as black-key.
+        writes the content texture); without one it draws as screen.
         """
         if not layer.enabled:
             return
@@ -848,7 +848,7 @@ class GlCompositor:
             and is_shader_blend(layer.blend_mode)
         ):
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
-            r, g, b, _ = self._layer_gl_color(tint_rgb, layer.opacity, layer.blend_mode)
+            r, g, b, _ = self._layer_gl_color(tint_rgb, layer.opacity)
             shader_blend.apply_colour_blend(
                 self._content_texture_id,
                 self.content_width,
@@ -864,7 +864,7 @@ class GlCompositor:
             glEnable(GL_BLEND)
             apply_layer_blend_mode(layer.blend_mode)
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
-            rgba = self._layer_gl_color(tint_rgb, layer.opacity, layer.blend_mode)
+            rgba = self._layer_gl_color(tint_rgb, layer.opacity)
             self._draw_textured_quad(
                 layer.texture_id,
                 0.0,
@@ -880,7 +880,7 @@ class GlCompositor:
             )
             try:
                 glEnable(GL_BLEND)
-                apply_layer_blend_mode("add")
+                apply_flash_blend()
                 self._draw_solid_quad(
                     0.0,
                     0.0,

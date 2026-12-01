@@ -53,7 +53,7 @@ def _track(**kwargs: object):
         "stem": "drums",
         "preset_dir_label": "dir",
         "preset_label": "preset.milk",
-        "blend_mode": "black-key",
+        "blend_mode": "screen",
         "opacity_pct": 50,
         "beat_sensitivity": 1.0,
         "effects": {},

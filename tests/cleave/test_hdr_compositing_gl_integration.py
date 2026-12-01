@@ -83,7 +83,7 @@ def _make_bright_layers(comp: GlCompositor) -> list[LayerFbo]:
             W,
             H,
             opacity=1.0,
-            blend_mode="black-key",
+            blend_mode="screen",
         )
         _fill_layer_fbo(layer, (*color, 1.0))
         layers.append(layer)
@@ -178,7 +178,7 @@ def test_display_shoulder_maps_hdr_with_hue(gl_context_float) -> None:
 
 def test_display_shoulder_present_not_flat_white(gl_context_float) -> None:
     comp, pp = gl_context_float
-    layer = comp.create_layer_fbo("moderate_hdr", W, H, opacity=1.0, blend_mode="black-key")
+    layer = comp.create_layer_fbo("moderate_hdr", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer_fbo(layer, (1.05, 1.0, 0.95, 1.0))
     _composite(comp, [layer])
 

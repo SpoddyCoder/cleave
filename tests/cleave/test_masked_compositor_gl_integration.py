@@ -107,8 +107,8 @@ def _read_content_pixel(
 
 def test_hard_composite_splits_layers_by_strips(gl_context) -> None:
     comp, masked = gl_context
-    left = comp.create_layer_fbo("left", W, H, opacity=1.0, blend_mode="black-key")
-    right = comp.create_layer_fbo("right", W, H, opacity=1.0, blend_mode="black-key")
+    left = comp.create_layer_fbo("left", W, H, opacity=1.0, blend_mode="screen")
+    right = comp.create_layer_fbo("right", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(left, (1.0, 0.0, 0.0))
     _fill_layer(right, (0.0, 0.0, 1.0))
 
@@ -129,8 +129,8 @@ def test_hard_composite_splits_layers_by_strips(gl_context) -> None:
 
 def test_hard_composite_splits_layers_by_bars(gl_context) -> None:
     comp, masked = gl_context
-    bottom = comp.create_layer_fbo("bottom", W, H, opacity=1.0, blend_mode="black-key")
-    top = comp.create_layer_fbo("top", W, H, opacity=1.0, blend_mode="black-key")
+    bottom = comp.create_layer_fbo("bottom", W, H, opacity=1.0, blend_mode="screen")
+    top = comp.create_layer_fbo("top", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(bottom, (1.0, 0.0, 0.0))
     _fill_layer(top, (0.0, 0.0, 1.0))
 
@@ -151,8 +151,8 @@ def test_hard_composite_splits_layers_by_bars(gl_context) -> None:
 
 def test_soft_composite_accepts_generated_strips_weights(gl_context) -> None:
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 1.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 1.0))
 
@@ -172,8 +172,8 @@ def test_soft_composite_accepts_generated_strips_weights(gl_context) -> None:
 
 def test_soft_composite_accepts_generated_bars_weights(gl_context) -> None:
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 1.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 1.0))
 
@@ -192,8 +192,8 @@ def test_soft_composite_accepts_generated_bars_weights(gl_context) -> None:
 
 def test_soft_plasma_composite_does_not_crash(gl_context) -> None:
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 0.0, 1.0))
 
@@ -236,8 +236,8 @@ def test_plasma_hard_gpu_restores_full_viewport(gl_context) -> None:
 
 def test_plasma_hard_composite_fills_content_frame(gl_context) -> None:
     comp, masked = gl_context
-    left = comp.create_layer_fbo("left", W, H, opacity=1.0, blend_mode="black-key")
-    right = comp.create_layer_fbo("right", W, H, opacity=1.0, blend_mode="black-key")
+    left = comp.create_layer_fbo("left", W, H, opacity=1.0, blend_mode="screen")
+    right = comp.create_layer_fbo("right", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(left, (1.0, 0.0, 0.0))
     _fill_layer(right, (0.0, 0.0, 1.0))
 
@@ -257,7 +257,7 @@ def test_plasma_hard_composite_fills_content_frame(gl_context) -> None:
 
 def test_mask_cache_skips_regeneration(gl_context) -> None:
     comp, masked = gl_context
-    layer = comp.create_layer_fbo("solo", W, H, opacity=1.0, blend_mode="black-key")
+    layer = comp.create_layer_fbo("solo", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(layer, (1.0, 0.0, 0.0))
 
     _run(
@@ -292,9 +292,9 @@ def _is_hard_primary(px: tuple[int, ...]) -> bool:
 def test_transition_blends_weights_over_song_time(gl_context) -> None:
     """Hard 2-to-3 strips: disputed band moves before t=0.5; one winner per pixel."""
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -368,9 +368,9 @@ def test_transition_blends_weights_over_song_time(gl_context) -> None:
 def test_mid_transition_retarget_snapshots_blend(gl_context) -> None:
     """A slot change during a feathered strips wipe snapshots the lerped cuts."""
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -424,9 +424,9 @@ def test_mid_transition_retarget_snapshots_blend(gl_context) -> None:
 def test_hard_path_retarget_continues_from_inflight_cuts(gl_context) -> None:
     """A slot change during a hard wipe snapshots the lerped cuts as the new old."""
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -488,9 +488,9 @@ def test_live_slots_matches_active_when_idle() -> None:
 
 def test_live_slots_departing_hard_layout_until_width_zero(gl_context) -> None:
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -541,9 +541,9 @@ def test_live_slots_departing_hard_layout_until_width_zero(gl_context) -> None:
 
 def test_live_slots_departing_feathered_hard_layout(gl_context) -> None:
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -580,9 +580,9 @@ def test_live_slots_departing_feathered_hard_layout(gl_context) -> None:
 def test_feathered_strips_two_to_three_grows_right_edge(gl_context) -> None:
     """Feathered 2-to-3 strips uses 1D layout morph; right edge grows the new color."""
     comp, masked = gl_context
-    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="black-key")
-    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="black-key")
-    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="black-key")
+    a = comp.create_layer_fbo("a", W, H, opacity=1.0, blend_mode="screen")
+    b = comp.create_layer_fbo("b", W, H, opacity=1.0, blend_mode="screen")
+    c = comp.create_layer_fbo("c", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer(a, (1.0, 0.0, 0.0))
     _fill_layer(b, (0.0, 1.0, 0.0))
     _fill_layer(c, (0.0, 0.0, 1.0))
@@ -644,7 +644,7 @@ def _four_solid_layers(comp):
         (1.0, 1.0, 0.0),
     )
     for name, rgb in zip(("a", "b", "c", "d"), colors, strict=True):
-        layer = comp.create_layer_fbo(name, W, H, opacity=1.0, blend_mode="black-key")
+        layer = comp.create_layer_fbo(name, W, H, opacity=1.0, blend_mode="screen")
         _fill_layer(layer, rgb)
         layers.append(layer)
     return layers
@@ -745,9 +745,9 @@ def test_hard_plasma_slot_change_is_mid_morph_at_quarter(gl_context) -> None:
 def test_hard_composite_stretches_preview_scaled_layer(gl_context) -> None:
     """Live preview quality gives back layers a smaller FBO than the content."""
     comp, masked = gl_context
-    full = comp.create_layer_fbo("full", W, H, opacity=1.0, blend_mode="black-key")
+    full = comp.create_layer_fbo("full", W, H, opacity=1.0, blend_mode="screen")
     small = comp.create_layer_fbo(
-        "small", W // 2, H // 2, opacity=1.0, blend_mode="black-key"
+        "small", W // 2, H // 2, opacity=1.0, blend_mode="screen"
     )
     _fill_layer(full, (1.0, 0.0, 0.0))
     _fill_layer(small, (0.0, 0.0, 1.0))
@@ -770,9 +770,9 @@ def test_hard_composite_stretches_preview_scaled_layer(gl_context) -> None:
 
 def test_soft_composite_stretches_preview_scaled_layer(gl_context) -> None:
     comp, masked = gl_context
-    full = comp.create_layer_fbo("full", W, H, opacity=1.0, blend_mode="black-key")
+    full = comp.create_layer_fbo("full", W, H, opacity=1.0, blend_mode="screen")
     small = comp.create_layer_fbo(
-        "small", W // 2, H // 2, opacity=1.0, blend_mode="black-key"
+        "small", W // 2, H // 2, opacity=1.0, blend_mode="screen"
     )
     _fill_layer(full, (1.0, 0.0, 0.0))
     _fill_layer(small, (0.0, 0.0, 1.0))

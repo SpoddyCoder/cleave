@@ -52,7 +52,7 @@ class MixerControls:
     """Edits from the mixer cards, refused while the Layout or the layer is locked.
 
     Blend mode and opacity are refused under the split layout too, which uses
-    each layer at full opacity, black-key.
+    each layer at full opacity with screen blend.
     """
 
     def __init__(

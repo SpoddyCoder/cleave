@@ -102,12 +102,12 @@ def test_compress_highlight_luminance_curves_differ_at_same_inputs() -> None:
     assert len(set(results.values())) == len(HIGHLIGHT_ROLLOFF_CURVES)
 
 
-def _black_key_stack(
+def _screen_stack(
     layer_rgbs: tuple[tuple[float, float, float], ...],
     *,
     clamp: bool,
 ) -> tuple[float, float, float]:
-    """Simulate black-key compositing: out = src + dst * (1 - src) per channel."""
+    """Simulate screen compositing: out = src + dst * (1 - src) per channel."""
     dst = [0.0, 0.0, 0.0]
     for src in layer_rgbs:
         out = [src[i] + dst[i] * (1.0 - src[i]) for i in range(3)]
@@ -128,14 +128,14 @@ _BRIGHT_STACK_LAYERS = (
 )
 
 
-def test_black_key_stack_8bit_clamps_chroma_reference() -> None:
-    rgb = _black_key_stack(_BRIGHT_STACK_LAYERS, clamp=True)
+def test_screen_stack_8bit_clamps_chroma_reference() -> None:
+    rgb = _screen_stack(_BRIGHT_STACK_LAYERS, clamp=True)
     assert rgb == pytest.approx((1.0, 1.0, 1.0), abs=1e-6)
     assert _channel_spread(rgb) == pytest.approx(0.0, abs=1e-6)
 
 
-def test_black_key_stack_float_retains_chroma_reference() -> None:
-    rgb = _black_key_stack(_BRIGHT_STACK_LAYERS, clamp=False)
+def test_screen_stack_float_retains_chroma_reference() -> None:
+    rgb = _screen_stack(_BRIGHT_STACK_LAYERS, clamp=False)
     assert _channel_spread(rgb) > 0.1
     assert max(rgb) > 1.0
 

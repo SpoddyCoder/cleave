@@ -33,7 +33,7 @@ From [plans-completed/improved-timeline-presets.md](plans-completed/improved-tim
 
 ### Intent
 
-- Stop three dense presets from lighting at once under black-key (or any) blend.
+- Stop three dense presets from lighting at once under screen (or any) blend.
 - Make `preset_switching: timeline` content-aware instead of a shuffled bag.
 - Know which presets can sit at low opacity as a bed without looking inert (needs a motion floor, not a brightness average).
 - Reuse curation (library favourites) rather than asking users to tag files.
@@ -173,7 +173,7 @@ Timeline preset generation:
 
 - Retire `timeline.preset.mode` (`stack` / `split`). Generate reads membership: members go to the split arranger (short sections, swaps, recasts), non-members to the stack arranger (longer arcs, fades).
 - The two arrangers share one conductor and one overall visible-layer budget, so builds do not stack a full mask plus every overlay, and quiet passages do not go empty.
-- Cue semantics differ by membership: members are effectively on/off with `MaskTransition` wipes (cue blend is forced to `black-key`), overlays keep level, blend, and hard/soft fades. The cue inspector rows follow membership, so membership joins the structure signature.
+- Cue semantics differ by membership: members are effectively on/off with `MaskTransition` wipes (cue blend is forced to `screen`), overlays keep level, blend, and hard/soft fades. The cue inspector rows follow membership, so membership joins the structure signature.
 - Changing membership after Generate leaves cues shaped for the other arranger; a toast could suggest regenerating.
 
 Compositing wrinkles:

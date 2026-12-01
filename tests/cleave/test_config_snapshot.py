@@ -1473,7 +1473,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "preset": "bass/anchor.milk",
                         "enabled": True,
                         "opacity": 1.0,
-                        "blend_mode": "black-key",
+                        "blend_mode": "screen",
                         "beat_sensitivity": 1.8,
                     },
                     "layer_3": {
@@ -1481,7 +1481,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "preset": "vocals/anchor.milk",
                         "enabled": False,
                         "opacity": 0.5,
-                        "blend_mode": "black-key",
+                        "blend_mode": "screen",
                         "effects": {"hue": {"pitch": 25}},
                     },
                     "layer_4": {
@@ -1489,7 +1489,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "preset": "other/anchor.milk",
                         "enabled": True,
                         "opacity": 1.0,
-                        "blend_mode": "black-key",
+                        "blend_mode": "screen",
                     },
                 },
                 "render": {
@@ -1608,7 +1608,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
 
     session.layer_z_order = ["layer_4", "layer_1", "layer_2", "layer_3"]
     session.layers["layer_1"].opacity_pct = 65
-    session.layers["layer_1"].blend_mode = "black-key"
+    session.layers["layer_1"].blend_mode = "screen"
     session.layers["layer_1"].locked = False
     session.layers["layer_2"].beat_sensitivity = 2.5
     session.layers["layer_3"].enabled = True

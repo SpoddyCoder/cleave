@@ -82,7 +82,7 @@ EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "Audio level for this stem"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
-SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity, black-key"
+SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity with screen blend"
 OUTPUT_LABEL = "Output"
 OUTPUT_LIGHT_TOOLTIP = (
     "How bright the finished frame is, after the Washout Guards"

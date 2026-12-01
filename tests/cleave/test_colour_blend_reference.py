@@ -26,7 +26,7 @@ def test_black_layer_leaves_content() -> None:
     assert colour_blend(RED, BLACK) == pytest.approx(RED, abs=1e-6)
 
 
-def test_overlap_keeps_more_saturation_than_black_key() -> None:
+def test_overlap_keeps_more_saturation_than_screen() -> None:
     blended = colour_blend(RED, TEAL)
     keyed = screen(RED, TEAL)
     assert hsv_saturation(blended) > hsv_saturation(keyed) + 0.1
@@ -40,7 +40,7 @@ def test_overlap_still_brightens() -> None:
     assert float(blended @ LUMA) > max(float(np.array(RED) @ LUMA), float(np.array(TEAL) @ LUMA))
 
 
-def test_overlap_is_no_brighter_than_black_key() -> None:
+def test_overlap_is_no_brighter_than_screen() -> None:
     assert float(colour_blend(RED, TEAL) @ LUMA) <= float(screen(RED, TEAL) @ LUMA)
 
 

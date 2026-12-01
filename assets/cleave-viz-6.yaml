@@ -103,7 +103,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.5
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 23
@@ -120,7 +120,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 31
@@ -137,7 +137,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.7
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 37
@@ -156,7 +156,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 29
@@ -173,7 +173,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 41
@@ -188,7 +188,7 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 1.0
-    blend_mode: black-key
+    blend_mode: screen
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 43

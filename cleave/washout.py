@@ -1,6 +1,6 @@
 """Washout: the share of a frame that stacked layers have left bright and grey.
 
-Black-key and screen lift every colour channel of what lies beneath, so where
+Screen and add lift every colour channel of what lies beneath, so where
 layers overlap the darkest channel climbs towards the brightest and the colour
 drains out long before anything reaches white. A sample counts as washed out
 when it is bright (luma at or above ``WASHOUT_LUMA``) and grey (HSV saturation

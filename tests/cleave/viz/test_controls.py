@@ -3754,7 +3754,7 @@ def test_row_value_color_dim_for_focused_empty_preset() -> None:
                 stem="drums",
                 preset_dir_label="empty/",
                 preset_label="NO PRESETS FOUND",
-                blend_mode="black-key",
+                blend_mode="screen",
                 opacity_pct=50,
                 beat_sensitivity=1.0,
                 effects={},

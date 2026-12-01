@@ -127,7 +127,7 @@ SPECS: dict[RowKind, RowSpec] = {
             combo=True,
         ),
         tooltip=_tooltip,
-        # Split uses each layer at full opacity, black-key.
+        # Split uses each layer at full opacity with screen blend.
         inert=_split,
         toggle_enabled=_toggle_mute,
         toggle_solo=_toggle_solo,

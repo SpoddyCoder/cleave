@@ -57,7 +57,7 @@ from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear, glClear
 
 
 def _apply_curation_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> None:
-    """Identity compositing for judging presets: full opacity, no effects, black-key."""
+    """Identity compositing for judging presets: full opacity, no effects, screen."""
     for layer in layers_by_slot.values():
         if not layer.fbo.enabled:
             continue
@@ -69,7 +69,7 @@ def _apply_curation_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> Non
         fbo.hue_mix = 0.0
         fbo.grit_strength = 0.0
         fbo.aberration_px = 0.0
-        fbo.blend_mode = "black-key"
+        fbo.blend_mode = "screen"
 
 
 def apply_effect_modifiers(

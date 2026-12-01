@@ -10,8 +10,8 @@ from cleave.viz.timeline_cut_controls import apply_cut_to_lanes
 def test_setting_a_cut_keeps_presets_and_preset_changes() -> None:
     preset = PresetListEntry("/tmp/presets/a.milk")
     cues = [
-        SlotCue(0.0, 1.0, role="lead", blend="black-key", preset=preset),
-        SlotCue(10.0, 1.0, role="lead", blend="black-key", recast=True),
+        SlotCue(0.0, 1.0, role="lead", blend="screen", preset=preset),
+        SlotCue(10.0, 1.0, role="lead", blend="screen", recast=True),
         SlotCue(20.0, 0.5, anchor=True),
         SlotCue(30.0, 0.0),
     ]

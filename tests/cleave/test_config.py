@@ -661,7 +661,7 @@ def _write_invalid_config(project_dir: Path, preset_root: Path, **overrides) -> 
                             f"{TEST_LAYER_STEMS[slot]}/"
                             f"{TEST_LAYER_STEMS[slot]}.milk"
                         ),
-                        "blend_mode": "overlay" if slot == "layer_1" else "black-key",
+                        "blend_mode": "overlay" if slot == "layer_1" else "screen",
                     }
                     for slot in DEFAULT_LAYER_SLOTS
                 }

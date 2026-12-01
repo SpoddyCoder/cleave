@@ -470,7 +470,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Highlight Rolloff",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Compresses highlights so stacked layers, black-key layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. With HDR compositing on, a gentle rolloff always runs and these settings add to it.",
+            "Compresses highlights so stacked layers, screen and add layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. With HDR compositing on, a gentle rolloff always runs and these settings add to it.",
             "Switches the highlight rolloff on or off.",
         ),
         parent_group="layout",

@@ -223,13 +223,13 @@ def test_cues_from_states_writes_cast_on_on_transitions() -> None:
         (8.0, {"layer_1": 0.0, "layer_2": 1.0}),
     ]
     casts = [
-        {"layer_1": ("lead", "black-key")},
+        {"layer_1": ("lead", "screen")},
         {"layer_2": ("pulse", "add")},
         {"layer_2": ("pulse", "add")},
     ]
     lanes = cues_from_states(slots, states, casts)
     assert lanes["layer_1"].cues == [
-        SlotCue(t=0.0, level=1.0, blend="black-key", role="lead", cut="none"),
+        SlotCue(t=0.0, level=1.0, blend="screen", role="lead", cut="none"),
         SlotCue(t=4.0, level=0.0, cut="none"),
     ]
     assert lanes["layer_2"].cues == [

@@ -9,7 +9,7 @@ its own draw direction.
 ``MaskTransition`` on the request; compositors do not infer them from slot diffs.
 
 ``shader_blend`` draws the shader blend mode (``colour``) on the unmasked
-path; without it, it draws as black-key.
+path; without it, it draws as screen.
 """
 
 from __future__ import annotations

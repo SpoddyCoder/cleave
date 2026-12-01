@@ -20,7 +20,7 @@ opacity, then the layer's GL blend mode, hue tint, and flash (same contract
 as ``GlCompositor.draw_layer``).
 
 Under the split layout, layer blend mode and layer opacity do not apply.
-The frame path forces identity blend (``black-key``) and treats each layer's
+The frame path forces identity blend (``screen``) and treats each layer's
 base opacity as 100% before effect pulse, timeline level, and limiter gain.
 """
 
@@ -38,8 +38,8 @@ from cleave.gl_state import restore_gl_state, save_gl_state
 from cleave.layer_blend import (
     LAYER_FLASH_MIN_ALPHA,
     LAYER_FLASH_RGB,
+    apply_flash_blend,
     apply_layer_blend_mode,
-    opacity_in_alpha,
 )
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_transition import (
@@ -153,7 +153,6 @@ uniform sampler2D layer_tex;
 uniform sampler2DArray weight_array;
 uniform int layer_index;
 uniform float layer_opacity;
-uniform int opacity_in_alpha;
 uniform vec3 hue_rgb;
 uniform float hue_mix;
 uniform int flash_only;
@@ -172,11 +171,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * w;
-    if (opacity_in_alpha != 0) {
-        fragColor = vec4(tinted, op);
-    } else {
-        fragColor = vec4(tinted * op, 1.0);
-    }
+    fragColor = vec4(tinted * op, op);
 }
 """
 
@@ -329,7 +324,6 @@ uniform sampler2DArray old_weight_array;
 uniform sampler2DArray new_weight_array;
 uniform int layer_index;
 uniform float layer_opacity;
-uniform int opacity_in_alpha;
 uniform float transition_t;
 uniform vec3 hue_rgb;
 uniform float hue_mix;
@@ -351,11 +345,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * w;
-    if (opacity_in_alpha != 0) {
-        fragColor = vec4(tinted, op);
-    } else {
-        fragColor = vec4(tinted * op, 1.0);
-    }
+    fragColor = vec4(tinted * op, op);
 }
 """
 
@@ -366,7 +356,6 @@ const int MAX_INTERVALS = %(max_intervals)d;
 uniform sampler2D layer_tex;
 uniform int layer_index;
 uniform float layer_opacity;
-uniform int opacity_in_alpha;
 uniform vec3 hue_rgb;
 uniform float hue_mix;
 uniform int flash_only;
@@ -434,11 +423,7 @@ void main() {
     vec3 tint = mix(vec3(1.0), hue_rgb, hue_mix);
     vec3 tinted = color.rgb * tint;
     float op = layer_opacity * weight;
-    if (opacity_in_alpha != 0) {
-        fragColor = vec4(tinted, op);
-    } else {
-        fragColor = vec4(tinted * op, 1.0);
-    }
+    fragColor = vec4(tinted * op, op);
 }
 """ % {
     "max_intervals": _MAX_LAYOUT_INTERVALS,
@@ -1967,7 +1952,6 @@ class GlMaskedCompositor:
             else:
                 opacity = 0.0
             prog["layer_opacity"].value = opacity
-            prog["opacity_in_alpha"].value = 1 if opacity_in_alpha(layer.blend_mode) else 0
             prog["hue_rgb"].value = layer.hue_rgb
             prog["hue_mix"].value = float(layer.hue_mix)
             prog["flash_only"].value = 0
@@ -1975,7 +1959,7 @@ class GlMaskedCompositor:
             prog["flash_alpha"].value = 0.0
             vao.render(moderngl.TRIANGLE_STRIP)
             if layer.flash_alpha >= LAYER_FLASH_MIN_ALPHA:
-                apply_layer_blend_mode("add")
+                apply_flash_blend()
                 prog["flash_only"].value = 1
                 prog["flash_alpha"].value = float(layer.flash_alpha)
                 vao.render(moderngl.TRIANGLE_STRIP)

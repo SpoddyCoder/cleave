@@ -103,18 +103,18 @@ def test_overlap_matches_cpu_reference(gl_context) -> None:
     _composite(
         comp,
         pp,
-        [_solid_layer(comp, "a", RED, "black-key"), _solid_layer(comp, "b", TEAL, "colour")],
+        [_solid_layer(comp, "a", RED, "screen"), _solid_layer(comp, "b", TEAL, "colour")],
     )
     expected = colour_blend(RED, TEAL)
     assert _pixel(comp) == pytest.approx(expected, abs=TWO_STEPS)
 
 
-def test_overlap_keeps_more_saturation_than_black_key(gl_context) -> None:
+def test_overlap_keeps_more_saturation_than_screen(gl_context) -> None:
     comp, pp = gl_context
     _composite(
         comp,
         pp,
-        [_solid_layer(comp, "a", RED, "black-key"), _solid_layer(comp, "b", TEAL, "colour")],
+        [_solid_layer(comp, "a", RED, "screen"), _solid_layer(comp, "b", TEAL, "colour")],
     )
     blended = _pixel(comp)
     assert hsv_saturation(blended) > hsv_saturation(screen(RED, TEAL)) + 0.1
@@ -132,9 +132,9 @@ def test_opacity_and_tint_act_before_the_blend(gl_context) -> None:
 
 def test_mixed_stack_runs_in_z_order(gl_context) -> None:
     comp, pp = gl_context
-    bottom = _solid_layer(comp, "a", RED, "black-key")
+    bottom = _solid_layer(comp, "a", RED, "screen")
     middle = _solid_layer(comp, "b", TEAL, "colour")
-    top = _solid_layer(comp, "c", (0.1, 0.1, 0.1), "pure-add")
+    top = _solid_layer(comp, "c", (0.1, 0.1, 0.1), "add")
     _composite(comp, pp, [bottom, middle, top])
     expected = np.clip(colour_blend(RED, TEAL) + 0.1, 0.0, 1.0)
     assert _pixel(comp) == pytest.approx(expected, abs=TWO_STEPS * 1.5)
@@ -146,12 +146,12 @@ def test_small_layer_texture_fills_the_content(gl_context) -> None:
     assert _pixel(comp) == pytest.approx(TEAL, abs=TWO_STEPS)
 
 
-def test_without_shader_blend_draws_as_black_key(gl_context) -> None:
+def test_without_shader_blend_draws_as_screen(gl_context) -> None:
     comp, _pp = gl_context
     comp.composite(
         LayerCompositeRequest(
             target_fbo_id=comp.content_fbo_id,
-            layers=[_solid_layer(comp, "b", TEAL, "colour"), _solid_layer(comp, "a", RED, "black-key")],
+            layers=[_solid_layer(comp, "b", TEAL, "colour"), _solid_layer(comp, "a", RED, "screen")],
             color_format=comp.color_format,
         )
     )

@@ -769,7 +769,16 @@ The **Mixer** page shows every layer on one card, in the same order as the navig
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity, then the percentage. The handle is what tells the fader apart from the meters below it.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
-**Blend mode** controls how a layer combines with everything beneath it. The default, **colour**, keeps stacked layers vivid. The other modes work on each colour channel separately, so every layer lifts the dull channels of what lies beneath it and the colours drain to a pale grey as layers pile up. Colour still lets overlaps glow, but takes each pixel's colour mostly from the strongest, most colourful layer there, and a layer on its own keeps its exact colour. **black-key** treats black as transparent and adds the rest on top, the classic Milkdrop look. The others include add (punchy, good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column. Colour applies in stack only; under split it draws as black-key.
+**Blend mode** controls how a layer combines with everything beneath it. There are six:
+
+- **colour** (the default) keeps stacked layers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful layer there, and a layer on its own keeps its exact colour. The other modes work on each colour channel separately, so as layers pile up the colours drain towards a pale grey.
+- **screen** is the plain overlay, the classic Milkdrop look: black is see-through and overlaps brighten.
+- **add** gives hotter overlaps that burn out to white. Good for drums.
+- **lighten** keeps whichever layer is brighter, so overlaps never get brighter than either layer on its own.
+- **multiply** darkens the layers beneath it: white leaves them alone and black blacks them out. On the bottom layer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
+- **difference** inverts colours where bright layers overlap, for a psychedelic look.
+
+Highlight a card to see every mode described in the help column. Colour applies in stack only; under split it draws as screen.
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 

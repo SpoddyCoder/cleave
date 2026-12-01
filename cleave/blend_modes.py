@@ -6,45 +6,33 @@ from typing import Literal
 
 BlendMode = Literal[
     "colour",
-    "black-key",
-    "add",
-    "multiply",
     "screen",
-    "subtract",
+    "add",
+    "lighten",
+    "multiply",
     "difference",
-    "exclusion",
-    "max",
-    "pure-add",
 ]
 
 BLEND_MODES: tuple[BlendMode, ...] = (
     "colour",
-    "black-key",
-    "add",
-    "multiply",
     "screen",
-    "subtract",
+    "add",
+    "lighten",
+    "multiply",
     "difference",
-    "exclusion",
-    "max",
-    "pure-add",
 )
 
 # Drawn by a shader pass on the stack, since they work in Oklab rather than
-# per channel. The split compositor draws them as black-key.
+# per channel. The split compositor draws them as screen.
 SHADER_BLEND_MODES: frozenset[BlendMode] = frozenset({"colour"})
 
 BLEND_MODE_HELP_ENTRIES: tuple[tuple[BlendMode, str], ...] = (
-    ("colour", "keeps each pixel's colour from the strongest layer; overlaps still brighten."),
-    ("black-key", "black is transparent; brighter areas show more."),
-    ("add", "adds brightness; good for drums."),
-    ("multiply", "darkens; multiplies the colours below."),
-    ("screen", "lightens; the opposite of multiply."),
-    ("subtract", "subtracts this layer from the layers below."),
-    ("difference", "shows the difference between the layers."),
-    ("exclusion", "a softer, lower-contrast difference."),
-    ("max", "keeps the brighter value of each colour channel."),
-    ("pure-add", "adds this layer at full strength; ignores transparency."),
+    ("colour", "keeps each layer's colours; overlaps brighten."),
+    ("screen", "plain overlay; black is see-through and overlaps brighten."),
+    ("add", "hotter overlaps that burn out to white; good for drums."),
+    ("lighten", "the brighter layer wins; overlaps do not brighten."),
+    ("multiply", "darkens the layers below; black blacks them out."),
+    ("difference", "inverts colours where bright layers overlap."),
 )
 
 

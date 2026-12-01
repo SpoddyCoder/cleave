@@ -276,14 +276,14 @@ def apply_layer_visibility(
                 else:
                     layer.fbo.blend_mode = session.layers[slot].blend_mode
             else:
-                layer.fbo.blend_mode = "black-key"
+                layer.fbo.blend_mode = "screen"
         else:
             layer.timeline_level = 1.0
             layer.fbo.enabled = effective_layer_enabled(session, slot, t_sec)
             if compositing:
                 layer.fbo.blend_mode = session.layers[slot].blend_mode
             else:
-                layer.fbo.blend_mode = "black-key"
+                layer.fbo.blend_mode = "screen"
 
 
 def build_timeline_view_state(

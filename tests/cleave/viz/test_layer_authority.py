@@ -45,7 +45,7 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
         preset=Path("/tmp/poisoned.milk"),
         stem="drums",
         opacity=0.01,
-        blend_mode="black-key",
+        blend_mode="screen",
         enabled=False,
         beat_sensitivity=5.0,
     )
@@ -81,7 +81,7 @@ def test_build_seeds_fbo_from_session_not_cfg(
         preset=cfg.layers["layer_1"].preset,
         stem="drums",
         opacity=1.0,
-        blend_mode="black-key",
+        blend_mode="screen",
         enabled=True,
         beat_sensitivity=5.0,
     )

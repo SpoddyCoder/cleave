@@ -15,7 +15,6 @@ from cleave.gl_masked_compositor import (
     _QUAD_UV_VAO,
     _QUAD_VERT,
 )
-from cleave.layer_blend import opacity_in_alpha
 from cleave.layer_composite import LayerCompositor, LayerCompositeRequest
 from cleave.split_transition import (
     MaskTransition,
@@ -31,14 +30,6 @@ def test_both_compositors_satisfy_layer_compositor_protocol() -> None:
         assert params == ["self", "request"]
         annotation = inspect.signature(cls.composite).parameters["request"].annotation
         assert annotation in (LayerCompositeRequest, "LayerCompositeRequest")
-
-
-def test_opacity_in_alpha_only_for_add() -> None:
-    assert opacity_in_alpha("add") is True
-    for mode in BLEND_MODES:
-        if mode != "add":
-            assert opacity_in_alpha(mode) is False
-    assert opacity_in_alpha("legacy") is False
 
 
 def test_mask_transition_kind_splits_layout_and_weight() -> None:

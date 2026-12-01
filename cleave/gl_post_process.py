@@ -327,7 +327,7 @@ void main() {
     float l_src = max(s.x, 0.0);
 
     // Screen luminance (Oklab L cubed), so overlaps glow about as bright as
-    // under black-key; screening L itself overshoots and the gamut fit then
+    // under screen; screening L itself overshoots and the gamut fit then
     // bleaches the colour. Past 1 (HDR) it adds instead of turning back down.
     float y_dst = l_dst * l_dst * l_dst;
     float y_src = l_src * l_src * l_src;
@@ -1062,7 +1062,7 @@ class GlPostProcess:
     ) -> None:
         """Blend one layer onto the content in Oklab, in place (``colour``).
 
-        Luminance screens, so overlaps glow about as black-key does; hue and
+        Luminance screens, so overlaps glow about as screen does; hue and
         chroma come mostly from the stronger, more colourful layer.
         *rgb_scale* is the layer's tint times its opacity. The layer texture may be smaller than the content; it is
         stretched over it as the fixed-function stack draw does.

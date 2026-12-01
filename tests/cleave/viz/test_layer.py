@@ -277,21 +277,21 @@ def test_apply_layer_visibility_writes_cue_blend_with_layer_fallback() -> None:
             ),
         },
     )
-    session.layers["layer_1"].blend_mode = "screen"
+    session.layers["layer_1"].blend_mode = "multiply"
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
-    layers_by_slot["layer_1"].fbo.blend_mode = "black-key"
+    layers_by_slot["layer_1"].fbo.blend_mode = "screen"
 
     apply_layer_visibility(session, layers_by_slot, 0.5)
-    assert layers_by_slot["layer_1"].fbo.blend_mode == "screen"
+    assert layers_by_slot["layer_1"].fbo.blend_mode == "multiply"
 
     apply_layer_visibility(session, layers_by_slot, 1.0)
     assert layers_by_slot["layer_1"].fbo.blend_mode == "add"
 
     apply_layer_visibility(session, layers_by_slot, 2.0)
-    assert layers_by_slot["layer_1"].fbo.blend_mode == "screen"
+    assert layers_by_slot["layer_1"].fbo.blend_mode == "multiply"
 
 
-def test_apply_layer_visibility_cue_blend_then_curation_forces_black_key() -> None:
+def test_apply_layer_visibility_cue_blend_then_curation_forces_screen() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
         timeline_enabled=True,
@@ -302,7 +302,7 @@ def test_apply_layer_visibility_cue_blend_then_curation_forces_black_key() -> No
             ),
         },
     )
-    session.layers["layer_1"].blend_mode = "screen"
+    session.layers["layer_1"].blend_mode = "multiply"
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
     layers_by_slot["layer_1"].fbo.enabled = True
 
@@ -311,7 +311,7 @@ def test_apply_layer_visibility_cue_blend_then_curation_forces_black_key() -> No
 
     session.settings.editor_mode = "preset_curation"
     apply_layer_visibility(session, layers_by_slot, 1.0)
-    assert layers_by_slot["layer_1"].fbo.blend_mode == "black-key"
+    assert layers_by_slot["layer_1"].fbo.blend_mode == "screen"
     apply_effect_modifiers(
         session,
         {"layer_1": layers_by_slot["layer_1"]},
@@ -320,10 +320,10 @@ def test_apply_layer_visibility_cue_blend_then_curation_forces_black_key() -> No
         1.0,
         update=False,
     )
-    assert layers_by_slot["layer_1"].fbo.blend_mode == "black-key"
+    assert layers_by_slot["layer_1"].fbo.blend_mode == "screen"
 
 
-def test_layout_forces_black_key_and_full_base_opacity() -> None:
+def test_layout_forces_screen_and_full_base_opacity() -> None:
     from cleave.effects.runtime import EffectRuntime
 
     session = _session(
@@ -337,7 +337,7 @@ def test_layout_forces_black_key_and_full_base_opacity() -> None:
         },
     )
     session.layout.mode = "split"
-    session.layers["layer_1"].blend_mode = "screen"
+    session.layers["layer_1"].blend_mode = "multiply"
     session.layers["layer_1"].opacity_pct = 0
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
     layer = layers_by_slot["layer_1"]
@@ -345,7 +345,7 @@ def test_layout_forces_black_key_and_full_base_opacity() -> None:
     layer.limiter_gain = 0.8
 
     apply_layer_visibility(session, layers_by_slot, 1.0)
-    assert layer.fbo.blend_mode == "black-key"
+    assert layer.fbo.blend_mode == "screen"
     assert layer.timeline_level == pytest.approx(0.5)
 
     apply_effect_modifiers(
@@ -497,7 +497,7 @@ def test_apply_effect_modifiers_identity_in_curation_mode() -> None:
     assert layer.fbo.hue_mix == pytest.approx(0.0)
     assert layer.fbo.grit_strength == pytest.approx(0.0)
     assert layer.fbo.aberration_px == pytest.approx(0.0)
-    assert layer.fbo.blend_mode == "black-key"
+    assert layer.fbo.blend_mode == "screen"
 
 
 def test_timeline_level_multiplier_matches_lane_math() -> None:
