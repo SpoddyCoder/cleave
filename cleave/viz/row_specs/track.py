@@ -323,7 +323,7 @@ _PRESET_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = (
     *((token, _PRESET_MARKER_HELP_TEXT[token]) for token, _ in PRESET_FLAG_MARKERS),
     *CUE_ROLE_MARKER_HELP_ENTRIES,
 )
-_PRESET_LIST_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = tuple(
+PRESET_LIST_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = tuple(
     entry for entry in _PRESET_MARKER_HELP_ENTRIES if entry[0] != "[L]"
 )
 
@@ -946,7 +946,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Right-click for more ways to edit the list.",
             "Markers after the name show its curation status and role; hover over one for a reminder (a favourite's lists its tags):",
         ),
-        help_mode_entries=_PRESET_LIST_MARKER_HELP_ENTRIES,
+        help_mode_entries=PRESET_LIST_MARKER_HELP_ENTRIES,
         can_enter_move_mode=True,
         drag_reorder=True,
         parent_group="track",

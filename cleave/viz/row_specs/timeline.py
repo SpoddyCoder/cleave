@@ -33,7 +33,9 @@ from cleave.choice import choice_index
 from cleave.cue_roles import CUE_ROLE_HELP_BLURB, CUE_ROLES, CueRole
 from cleave.cut_types import CUT_TYPES, CutType
 from cleave.timeline import ClipEdge, TimelineClip
-from cleave.viz.clip_presets import CONTINUES_GLYPH, ClipPresetView, preset_label
+from cleave.preset_library import BlacklistReason
+from cleave.viz.clip_presets import ClipPresetView
+from cleave.viz.preset_schedule import ClipPresetRow
 from cleave.viz.commands import command_by_id
 from cleave.viz.playback import format_mmss
 from cleave.viz.timeline_clip_edits import ClipEditor
@@ -56,6 +58,10 @@ from cleave.viz.row_spec import (
     RowSpec,
 )
 from cleave.viz.row_specs.common import lock_text, on_off_text
+from cleave.viz.row_specs.track import (
+    PRESET_BROWSER_TOOLTIP,
+    PRESET_LIST_MARKER_HELP_ENTRIES,
+)
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.timeline import TIMELINE_PLACEMENT_SNAP_OPTIONS
@@ -604,27 +610,72 @@ def _clip_preset_view(
     return state.timeline.selected_clip_presets.get(desc.slot)
 
 
+def _clip_preset_row(
+    state: TuningViewState, desc: RowDescriptor
+) -> ClipPresetRow | None:
+    if desc.slot is None:
+        return None
+    return state.timeline.selected_clip_preset_rows.get(desc.slot)
+
+
 def _format_clip_preset(state: TuningViewState, desc: RowDescriptor) -> str:
-    view = _clip_preset_view(state, desc)
-    if view is None or view.name is None:
-        return "none"
-    name = preset_label(view.name)
-    return name if view.starts and not view.empty else f"{CONTINUES_GLYPH} {name}"
+    row = _clip_preset_row(state, desc)
+    return "-" if row is None else row.text
+
+
+def _format_clip_preset_position(state: TuningViewState, desc: RowDescriptor) -> str:
+    """Its place in the preset list, or in its folder while switching is off."""
+    row = _clip_preset_row(state, desc)
+    if row is None:
+        return "-"
+    if row.position:
+        return row.position
+    if row.trigger == "off" and desc.slot in state.tracks:
+        return state.tracks[desc.slot].preset_position or "-"
+    return "-"
+
+
+def _clip_preset_markers(state: TuningViewState, desc: RowDescriptor) -> str:
+    row = _clip_preset_row(state, desc)
+    return "" if row is None else row.markers
+
+
+def _clip_preset_tags(state: TuningViewState, desc: RowDescriptor) -> tuple[str, ...]:
+    row = _clip_preset_row(state, desc)
+    return () if row is None else row.tags
+
+
+def _clip_preset_blacklist(
+    state: TuningViewState, desc: RowDescriptor
+) -> tuple[BlacklistReason, str] | None:
+    row = _clip_preset_row(state, desc)
+    return None if row is None else row.blacklist
 
 
 def _clip_preset_tooltip(state: TuningViewState, desc: RowDescriptor) -> str:
-    """The full preset name, which the row shortens to fit."""
-    view = _clip_preset_view(state, desc)
-    if view is None or view.name is None:
+    """The gesture, where a double-click opens the browser; the row names the preset."""
+    row = _clip_preset_row(state, desc)
+    if row is None or not row.browsable or not _clip_edits_available(state, desc):
         return ""
-    if view.empty:
-        return f"No preset of its own: plays {view.name}"
-    return view.name if view.starts else f"Continues {view.name}"
+    if row.trigger == "timeline":
+        view = _clip_preset_view(state, desc)
+        if view is None or not view.starts:
+            return ""
+    return PRESET_BROWSER_TOOLTIP
 
 
 def _clip_preset_available(state: TuningViewState, desc: RowDescriptor) -> bool:
+    """Left/Right picks another on each clip, and steps the folder when switching is off.
+
+    The timer and projectM choose their own presets, so those rows draw dimmed.
+    """
+    row = _clip_preset_row(state, desc)
+    if row is None or not _clip_edits_available(state, desc):
+        return False
+    if row.trigger == "off":
+        return True
     view = _clip_preset_view(state, desc)
-    return view is not None and view.starts and _clip_edits_available(state, desc)
+    return row.trigger == "timeline" and view is not None and view.starts
 
 
 def _clip_starts_available(state: TuningViewState, desc: RowDescriptor) -> bool:
@@ -634,10 +685,14 @@ def _clip_starts_available(state: TuningViewState, desc: RowDescriptor) -> bool:
 
 
 def _apply_clip_preset(
-    controls: TuningControls, desc: RowDescriptor, _forward: bool, _large: bool
+    controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
 ) -> None:
     assert desc.slot is not None
-    controls.clip_editor.pick_another_preset(desc.slot)
+    layer = controls.session.layers[desc.slot]
+    if layer.preset_switching != "on":
+        controls.layer_mutations.step_preset(desc.slot, forward=forward, large=large)
+    elif layer.preset_switching_trigger == "timeline":
+        controls.clip_editor.pick_another_preset(desc.slot)
 
 
 def _browse_clip_preset(controls: TuningControls, desc: RowDescriptor) -> None:
@@ -1192,21 +1247,36 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         navigable=False,
     ),
-    RowKind.TIMELINE_CLIP_PRESET: _clip_spec(
-        "preset",
-        _format_clip_preset,
-        _apply_clip_preset,
-        _clip_preset_available,
-        apply_action=_browse_clip_preset,
+    RowKind.TIMELINE_CLIP_PRESET: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="preset",
+        present_style=RowPresentStyle.PATH_ICON,
+        format_value=_format_clip_preset,
+        format_position=_format_clip_preset_position,
+        format_markers=_clip_preset_markers,
+        marker_tags=_clip_preset_tags,
+        marker_blacklist=_clip_preset_blacklist,
         tooltip=_clip_preset_tooltip,
+        apply_horizontal=_apply_clip_preset,
+        apply_action=_browse_clip_preset,
+        activate_on_double_click=True,
+        available=_clip_preset_available,
+        fit_strategy=FitStrategy.NONE,
+        blocked_by_section_lock=True,
         help_title="Clip Preset",
         help_entries=(
             ("Left/Right", "pick another preset"),
             ("Enter", "choose a preset in the browser"),
         ),
         help_description=(
-            "The preset this clip plays. Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. A clip that continues the clip before it shows that clip's preset after an arrow.",
+            "The preset playing during this clip. Enter or a double-click opens the preset browser at the preset's folder, to replace it with any preset.",
+            "Each timeline clip: the clip's own preset. Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. A clip that continues the clip before it shows that clip's preset after an arrow.",
+            "On a timer: the preset the timer plays as the clip starts, and its place in the preset list. Replacing it replaces that preset list entry.",
+            "Never: the layer's own preset, on every clip. Left/Right steps through its folder.",
+            "projectM decides: projectM picks from the preset list as it plays.",
+            "Markers after the label show the preset's curation status and role:",
         ),
+        help_mode_entries=PRESET_LIST_MARKER_HELP_ENTRIES,
     ),
     RowKind.TIMELINE_CLIP_STARTS: _clip_spec(
         "starts",

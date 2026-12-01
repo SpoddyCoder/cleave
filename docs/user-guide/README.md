@@ -623,6 +623,15 @@ Names are shortened to fit. On a clip below 50% opacity the name gets smaller, d
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide on the **Timeline** page. The lines between presets stay, and hovering over a clip still shows its preset.
 
+Select a clip and the inspector's **preset** row shows what plays during it, on every layer, with the preset's markers and its place in the preset list. Double-click it, or press Enter, to open the preset browser at that preset's folder and replace it with any preset, from that folder or any other:
+
+| Preset switching | The clip's preset row | Replacing it |
+| --- | --- | --- |
+| never | The layer's own preset, and its place in its folder. Left/Right steps through the folder. | Changes the layer's preset, so every clip plays the new one. |
+| on a timer | The preset playing as the clip starts. | Replaces that preset list entry, wherever the timer plays it. |
+| projectM decides | projectM decides. | Nothing to replace: projectM picks from the preset list as it plays. |
+| each timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
+
 The timer follows the song, including while the layer is off, so a preset whose time falls wholly in a gap is not seen, and a short list starts again from the top. Right-click a timer layer's clip to **Replace preset** (the list entry that plays where you clicked) or **Convert to each timeline clip** (below).
 
 #### Choosing a preset for each clip
@@ -633,7 +642,7 @@ Select a clip to edit its preset in the inspector:
 
 | Row | What it does |
 | --- | --- |
-| preset | The preset the clip plays, shortened to fit (hover for the full name). Enter opens the preset browser to choose another; Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. |
+| preset | The preset the clip plays, shortened to fit (hover for the full name). Enter or a double-click opens the preset browser to choose another; Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. |
 | starts | **new preset** or **continues**. Only a clip touching the one before can continue it. |
 
 The same choices are in the clip's right-click menu, under **Preset**, which also lists the spares: choose one to give it to the clip, and the clip's own preset becomes the last spare.

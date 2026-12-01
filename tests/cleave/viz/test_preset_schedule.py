@@ -13,6 +13,7 @@ from cleave.viz.preset_schedule import (
     PROJECTM_LABEL,
     RowPresets,
     bake_timer_slices,
+    clip_preset_row,
     label_at,
     row_labels,
     timer_first_times,
@@ -241,3 +242,82 @@ def test_first_times_ignore_clips_while_the_timeline_is_off() -> None:
         timer_first_times(_clips(), 5.0, 0, timeline_enabled=True, duration_sec=9.0)
         == ()
     )
+
+
+def _clip_layer(trigger: str, listing=(A, B)):
+    """One layer with clips at 0-10 s and 20-50 s, switching on *trigger*."""
+    controls = make_controls(("layer_1",), duration_sec=100.0)
+    session = controls.session
+    layer = session.layers["layer_1"]
+    if trigger == "off":
+        layer.preset_switching = "off"
+    else:
+        layer.preset_switching = "on"
+        layer.preset_switching_trigger = trigger
+    layer.preset_duration = 30.0
+    layer.preset_list = list(listing)
+    session.timeline.enabled = True
+    session.timeline.lanes["layer_1"] = TimelineLane(
+        baseline=0.0,
+        cues=[
+            SlotCue(t=0.0, level=1.0),
+            SlotCue(t=10.0, level=0.0),
+            SlotCue(t=20.0, level=1.0),
+            SlotCue(t=50.0, level=0.0),
+        ],
+    )
+    return controls
+
+
+def _clip_row(controls, start: float):
+    clips = lane_clips(
+        controls.session.timeline.lanes["layer_1"], inherit=0.0, duration_sec=100.0
+    )
+    clip = next(c for c in clips if c.start == start)
+    return clip_preset_row(controls.session, "layer_1", clips, clip)
+
+
+def test_clip_row_on_projectm_says_projectm_decides() -> None:
+    row = _clip_row(_clip_layer("projectm"), 0.0)
+    assert (row.text, row.position, row.file) == (PROJECTM_LABEL, "list of 2", None)
+    assert not row.browsable
+
+
+def test_clip_row_on_a_timer_names_the_preset_at_the_clip_start() -> None:
+    controls = _clip_layer("timer")
+    first = _clip_row(controls, 0.0)
+    assert (first.text, first.position, first.list_index) == ("a", "1/2", 0)
+    # 20-50 s crosses the 30 s change: it opens on A and moves on to B.
+    second = _clip_row(controls, 20.0)
+    assert second.list_index == 0 and second.text == f"{CONTINUES_GLYPH} a"
+    assert second.file == A.file and second.browsable
+
+
+def test_clip_row_with_switching_off_names_the_layer_preset() -> None:
+    controls = _clip_layer("off")
+    current = controls.session.layers["layer_1"].playlist.current
+    assert current is not None
+    row = _clip_row(controls, 20.0)
+    assert row.trigger == "off" and row.file == current and row.browsable
+    assert row.position == ""
+
+
+def test_browsing_a_clip_preset_follows_the_trigger(monkeypatch) -> None:
+    opened = []
+    for trigger, expected in (
+        ("off", ("layer_1", None)),
+        ("timer", ("layer_1", 0)),
+        ("projectm", None),
+    ):
+        controls = _clip_layer(trigger)
+        controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+        monkeypatch.setattr(
+            controls.preset_browser,
+            "open",
+            lambda slot, replace_index=None, **_k: opened.append((slot, replace_index)),
+        )
+        controls.browse_clip_preset("layer_1")
+        if expected is None:
+            assert opened == []
+        else:
+            assert opened.pop() == expected

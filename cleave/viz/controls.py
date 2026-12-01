@@ -27,7 +27,7 @@ from cleave.viz.clip_presets import (
     sync_each_clip_layers,
     timeline_is_empty,
 )
-from cleave.viz.preset_schedule import each_clip_change, enter_each_clip
+from cleave.viz.preset_schedule import clip_preset_row, each_clip_change, enter_each_clip
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.layer_mutations import LayerMutations
@@ -96,7 +96,7 @@ from cleave.viz.edit_history import (
     EditScope,
     preset_list_scope_slot,
 )
-from cleave.viz.timeline_clip_edits import ClipEditor
+from cleave.viz.timeline_clip_edits import ClipEditor, row_clips
 from cleave.viz.timeline_preset_controls import TimelinePresetController
 from cleave.viz.timeline_cut_controls import TimelineCutController
 from cleave.viz.timeline_snap_controls import TimelineSnapController
@@ -1224,9 +1224,23 @@ class TuningControls:
         )
 
     def browse_clip_preset(self, slot: str) -> None:
-        """Open the preset browser to replace the selected clip's preset."""
+        """Open the preset browser to replace what plays during the selected clip.
+
+        Each clip: the clip's own preset. On a timer: the list entry the timer
+        plays as the clip starts. Switching off: the layer's own preset.
+        projectM decides has nothing to replace.
+        """
         clip = self.clip_editor.selected(slot)
-        if clip is None or not is_each_clip(self.session, slot):
+        if clip is None:
+            return
+        if not is_each_clip(self.session, slot):
+            row = clip_preset_row(
+                self.session, slot, row_clips(self.session, slot, self.duration_sec), clip
+            )
+            if row.trigger == "off":
+                self.preset_browser.open(slot)
+            elif row.trigger == "timer" and row.list_index is not None:
+                self.browse_list_preset(slot, row.list_index)
             return
         reason = clip_preset_lock_reason(self.session, slot)
         if reason is not None:

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from cleave.effects.registry import effect_roster
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.inspector import build_inspector_rows, page_title_command
 from cleave.timeline import TimelineClip
+from cleave.viz.preset_schedule import PROJECTM_LABEL, ClipPresetRow
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     layer_node_id,
@@ -688,6 +691,7 @@ def test_paused_switching_button_moves_below_preset_fields() -> None:
 
 
 _CLIP_KINDS = [
+    RowKind.TIMELINE_CLIP_PRESET,
     RowKind.TIMELINE_CLIP_START,
     RowKind.TIMELINE_CLIP_END,
     RowKind.TIMELINE_CLIP_OPACITY,
@@ -722,7 +726,11 @@ def _clip_view() -> TuningViewState:
                 has_end_cue=True,
             ),
             "layer_2": TimelineClip(start=5.0, end=9.0, level=1.0, butts_next=True),
-        }
+        },
+        selected_clip_preset_rows={
+            "layer_1": ClipPresetRow("off", "Aurora"),
+            "layer_2": ClipPresetRow("projectm", PROJECTM_LABEL),
+        },
     )
     return state
 
@@ -736,7 +744,7 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
     assert _clip_page(state, "layer_1") == (
         "clip 01:05-01:20",
         _CLIP_KINDS,
-        ["01:05.00", "01:20.50", "25%", "add", "lead", "soft", "hard"],
+        ["Aurora", "01:05.00", "01:20.50", "25%", "add", "lead", "soft", "hard"],
     )
     rows = build_inspector_rows(state, timeline_row_node_id("layer_1"))
     assert all(row.descriptor.slot == "layer_1" for row in rows)
@@ -771,6 +779,32 @@ def test_timeline_clip_cut_out_is_unavailable_on_a_butted_clip() -> None:
     assert row_available(
         state, RowDescriptor(RowKind.TIMELINE_CLIP_CUT_OUT, slot="layer_1")
     )
+
+
+def test_timeline_clip_preset_steps_only_where_the_clip_owns_its_preset() -> None:
+    state = _clip_view()
+    assert row_available(
+        state, RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
+    )
+    assert not row_available(
+        state, RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_2")
+    )
+    assert _clip_page(state, "layer_2")[2][0] == PROJECTM_LABEL
+
+
+def test_timeline_clip_preset_is_lit_only_while_its_clip_plays() -> None:
+    state = _clip_view()
+    state.timeline = replace(state.timeline, enabled=True)
+    desc = RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
+    state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=True)
+    # The clip runs 65-80.5 s: before it, in it, and after it.
+    for position, lit in ((10.0, False), (70.0, True), (90.0, False)):
+        state = replace(state, position_sec=position)
+        expected = palette().value if lit else palette().disabled
+        assert inspector_field_colors(state, desc)[1] == expected
+    state = replace(state, position_sec=70.0)
+    state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=False)
+    assert inspector_field_colors(state, desc)[1] == palette().disabled
 
 
 def test_timeline_clip_rows_are_unavailable_while_recording() -> None:

@@ -1222,6 +1222,7 @@ def test_two_line_rows_are_the_preset_path_rows() -> None:
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
         RowKind.TRACK_PRESET_LIST_ITEM,
+        RowKind.TIMELINE_CLIP_PRESET,
     }
 
 

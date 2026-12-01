@@ -13,7 +13,9 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
+from cleave.preset_library import BlacklistReason
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import (
     MIN_CLIP_SEC,
@@ -283,6 +285,107 @@ def _timer_labels(
             )
         )
     return labels
+
+
+@dataclass(frozen=True)
+class ClipPresetRow:
+    """The selected clip's preset as the inspector's Preset row shows it.
+
+    ``trigger`` is the layer's switching trigger (``"off"`` while switching is
+    off). ``text`` is the row value. ``file``
+    is the preset playing at the clip's start, for curation markers; None when
+    projectM decides or there is none. ``list_index`` is the timer's preset
+    list entry at the clip's start. ``position`` is where the preset sits in
+    the layer's preset list (empty while switching is off: the row then shows
+    its place in the folder). Markers, tags, and blacklist come from the
+    preset library, filled in by the view state builder.
+    """
+
+    trigger: str
+    text: str
+    position: str = ""
+    file: Path | None = None
+    list_index: int | None = None
+    markers: str = ""
+    tags: tuple[str, ...] = ()
+    blacklist: tuple[BlacklistReason, str] | None = None
+
+    @property
+    def browsable(self) -> bool:
+        """Whether a double-click opens the preset browser to replace it."""
+        if self.trigger == "projectm":
+            return False
+        if self.trigger == "timer":
+            return self.list_index is not None
+        return True
+
+
+def clip_preset_row(
+    session: TuningSession,
+    slot: str,
+    clips: Sequence[TimelineClip],
+    clip: TimelineClip,
+) -> ClipPresetRow:
+    """What plays during *clip*, for every way the layer can change presets."""
+    presets = row_presets(session, slot)
+    if presets.trigger == "projectm":
+        return ClipPresetRow(
+            "projectm",
+            PROJECTM_LABEL,
+            position=f"list of {len(presets.entries)}",
+        )
+    if presets.trigger == "timeline":
+        return _each_clip_row(clips, clip, presets.entries)
+    if presets.trigger == "timer":
+        return _timer_row(clips, clip, presets)
+    current = session.layers[slot].playlist.current
+    if current is None:
+        return ClipPresetRow("off", "none")
+    return ClipPresetRow("off", preset_label(current.name), file=current)
+
+
+def _list_position(index: int, entries: Sequence[PresetListEntry]) -> str:
+    return f"{index + 1}/{len(entries)}"
+
+
+def _each_clip_row(
+    clips: Sequence[TimelineClip],
+    clip: TimelineClip,
+    entries: Sequence[PresetListEntry],
+) -> ClipPresetRow:
+    shown = clip_shown_preset(clips, clip)
+    if shown is None:
+        return ClipPresetRow("timeline", "none")
+    text = preset_label(shown.display_name)
+    if not clip_starts_preset(clips, clip) or clip.preset is None:
+        text = f"{CONTINUES_GLYPH} {text}"
+    position = (
+        _list_position(entries.index(shown), entries) if shown in entries else ""
+    )
+    return ClipPresetRow("timeline", text, position=position, file=shown.file)
+
+
+def _timer_row(
+    clips: Sequence[TimelineClip], clip: TimelineClip, presets: RowPresets
+) -> ClipPresetRow:
+    parts = [
+        part
+        for part in timer_slices(clips, presets.period, presets.entries)
+        if part.clip_start == clip.start
+    ]
+    if not parts:
+        return ClipPresetRow("timer", "none")
+    first = parts[0]
+    text = preset_label(first.entry.display_name)
+    if first.continues:
+        text = f"{CONTINUES_GLYPH} {text}"
+    return ClipPresetRow(
+        "timer",
+        text,
+        position=_list_position(first.index, presets.entries),
+        file=first.entry.file,
+        list_index=first.index,
+    )
 
 
 def label_at(labels: Sequence[RowLabel], t_sec: float) -> RowLabel | None:

@@ -91,7 +91,7 @@ from cleave.preset_library import (
     PresetLibrary,
     collection_key,
 )
-from cleave.viz.preset_schedule import timer_first_times
+from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_first_times
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
 from cleave.preset_playlist import (
@@ -453,6 +453,8 @@ class TimelineBlock:
     selected_clips: dict[str, TimelineClip] = field(default_factory=dict)
     # The selected clip's preset, on layers whose presets change on each clip.
     selected_clip_presets: dict[str, ClipPresetView] = field(default_factory=dict)
+    # What plays during the selected clip, on every layer with one.
+    selected_clip_preset_rows: dict[str, ClipPresetRow] = field(default_factory=dict)
 
     @classmethod
     def from_session(
@@ -460,6 +462,7 @@ class TimelineBlock:
     ) -> TimelineBlock:
         tl = session.timeline
         markers = session.song_markers.markers
+        selected = selected_timeline_clips(session, duration_sec)
         return cls(
             enabled=tl.enabled,
             bar_phase_offset=tl.bar_phase_offset,
@@ -473,13 +476,17 @@ class TimelineBlock:
             song_marker_times=tuple(session.song_markers.times),
             song_marker_types=tuple(m.marker_type for m in markers),
             song_marker_intensities=tuple(m.intensity for m in markers),
-            selected_clips=selected_timeline_clips(session, duration_sec),
+            selected_clips=selected,
             selected_clip_presets={
                 slot: clip_preset_view(session, slot, clip, duration_sec)
-                for slot, clip in selected_timeline_clips(
-                    session, duration_sec
-                ).items()
+                for slot, clip in selected.items()
                 if is_each_clip(session, slot)
+            },
+            selected_clip_preset_rows={
+                slot: clip_preset_row(
+                    session, slot, row_clips(session, slot, duration_sec), clip
+                )
+                for slot, clip in selected.items()
             },
         )
 
@@ -939,6 +946,21 @@ class TuningViewStateBuilder:
     ) -> list[tuple[BlacklistReason, str] | None]:
         return self._preset_list_curation(entries)[2]
 
+    def _timeline_block(self) -> TimelineBlock:
+        """The timeline block, with each selected clip's preset curation marks."""
+        block = TimelineBlock.from_session(self.session, self.duration_sec)
+        rows = block.selected_clip_preset_rows
+        for slot, row in rows.items():
+            if row.file is None:
+                continue
+            rows[slot] = replace(
+                row,
+                markers=self._library.marker(row.file).strip(),
+                tags=self._library.tags_of(row.file),
+                blacklist=self._library.blacklist_reason(row.file),
+            )
+        return block
+
     @staticmethod
     def _active_preset_list_index(layer: LayerRuntime) -> int | None:
         """Return the preset_list index to highlight, if any.
@@ -1138,7 +1160,7 @@ class TuningViewStateBuilder:
             overlays=OverlaysBlock.from_session(session),
             post_fx=PostFxBlock.from_session(session),
             layout=LayoutBlock.from_runtime(session.layout),
-            timeline=TimelineBlock.from_session(session, self.duration_sec),
+            timeline=self._timeline_block(),
             settings=SettingsBlock.from_session(
                 session,
                 self._config_save.cfg.editor,

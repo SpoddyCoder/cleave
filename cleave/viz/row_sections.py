@@ -746,15 +746,12 @@ def _timeline_clip_holds_preset(state: TuningViewState, desc: RowDescriptor) -> 
     return desc.slot is not None and desc.slot in state.timeline.selected_clip_presets
 
 
-# Rows for the selected clip's preset, on a layer whose presets change on
-# each clip. Starts stays listed and draws disabled on a clip after a gap.
-TIMELINE_CLIP_PRESET_ROWS = ConditionalRowsDef(
-    name="timeline_clip_holds_preset",
+# Starts, on a layer whose presets change on each clip. It stays listed and
+# draws disabled on a clip after a gap.
+TIMELINE_CLIP_STARTS_ROWS = ConditionalRowsDef(
+    name="timeline_clip_starts",
     predicate=_timeline_clip_holds_preset,
-    children=(
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_STARTS),
-    ),
+    children=(SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_STARTS),),
 )
 
 def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
@@ -775,7 +772,8 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     name="timeline_clip_selected",
     predicate=_timeline_clip_selected,
     children=(
-        SectionNode(conditional=TIMELINE_CLIP_PRESET_ROWS),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
+        SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
         SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),

@@ -13,7 +13,7 @@ from cleave.viz.material_icons import (
     material_font,
     visibility_icon_slot_width,
 )
-from cleave.viz.row_kinds import RowAffordance, RowDescriptor
+from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import (
     FitStrategy,
     ROW_SPECS,
@@ -75,6 +75,26 @@ def row_value_color_for(
 
     if kind in SECTION_SWITCH_KINDS:
         return palette().locked if locked_blocked else palette().value
+
+    if kind is RowKind.TIMELINE_CLIP_PRESET:
+        # Lit only while this clip is on screen: the playhead is inside it and
+        # the layer shows, whether or not Left/Right can step it.
+        if locked_blocked:
+            return palette().locked
+        clip = (
+            None
+            if desc.slot is None
+            else state.timeline.selected_clips.get(desc.slot)
+        )
+        if (
+            clip is None
+            or not state.timeline.enabled
+            or desc.slot not in state.tracks
+            or track_disabled(state, desc.slot)
+            or not clip.start <= state.position_sec < clip.end
+        ):
+            return palette().disabled
+        return palette().value
 
     if kind in TIMELINE_SECTION_KINDS:
         if not state.timeline.enabled or not row_available(state, desc):
