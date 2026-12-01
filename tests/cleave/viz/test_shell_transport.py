@@ -12,6 +12,8 @@ from cleave.viz.shell_transport import (
     transport_notice,
     transport_notice_span,
     transport_parts,
+    transport_step_sec,
+    transport_tooltip,
 )
 from cleave.viz.shell_windows import panel_border_overlap_px
 from cleave.viz.theme import palette
@@ -138,3 +140,22 @@ def test_transport_notice_span_slides_off_centre_to_clear_the_labels() -> None:
 def test_transport_notice_span_fills_the_room_when_too_long() -> None:
     assert transport_notice_span(2000.0, 0.0, 1000.0, 400.0, 900.0) == (400.0, 500.0)
     assert transport_notice_span(100.0, 0.0, 1000.0, 600.0, 500.0) == (600.0, 0.0)
+
+
+def test_transport_tooltips_name_the_shortcuts() -> None:
+    assert transport_tooltip(TransportField.PLAY, paused=False) == "Pause (Space)"
+    assert transport_tooltip(TransportField.PLAY, paused=True) == "Play (Space)"
+    assert transport_tooltip(TransportField.REWIND, paused=False) == (
+        "Shift+Left: back 2s\nCtrl+Left: back 30s"
+    )
+    assert transport_tooltip(TransportField.FORWARD, paused=True) == (
+        "Shift+Right: forward 2s\nCtrl+Right: forward 30s"
+    )
+    assert transport_tooltip(TransportField.TIME, paused=False) is None
+
+
+def test_transport_step_sec_follows_the_seek_keys() -> None:
+    assert transport_step_sec(ctrl=False, shift=False) == 10.0
+    assert transport_step_sec(ctrl=False, shift=True) == 2.0
+    assert transport_step_sec(ctrl=True, shift=False) == 30.0
+    assert transport_step_sec(ctrl=True, shift=True) == 30.0

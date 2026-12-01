@@ -94,6 +94,13 @@ def test_step_seeks_ten_seconds_and_clamps() -> None:
     assert seeks == [60.0, 40.0, 100.0, 0.0]
 
 
+
+def test_step_takes_a_step_size() -> None:
+    transport, _inline, seeks, _player = _transport(50.0)
+    transport.step(True, 2.0)
+    transport.step(False, 30.0)
+    assert seeks == [52.0, 20.0]
+
 def test_jump_seeks_to_start_or_end() -> None:
     transport, _inline, seeks, _player = _transport(50.0)
     transport.jump(True)

@@ -5,13 +5,16 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import pygame
 from imgui_bundle import imgui
 
+from cleave.viz.controls import SEEK_LONG, SEEK_TINY
 from cleave.viz.frame_rate import format_fps_value
 from cleave.viz.icon_button import glyph_x, text_box
 from cleave.viz.imgui_host import PAUSE_GLYPH, PLAY_GLYPH
 from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_hover, text_top
 from cleave.viz.imgui_theme import rgba, row_band
+from cleave.viz.key_repeat import mod_ctrl, mod_shift
 from cleave.viz.material_icons import FAST_FORWARD_GLYPH, FAST_REWIND_GLYPH
 from cleave.viz.panel_notification import (
     attention_scroll_hold_sec,
@@ -33,7 +36,7 @@ from cleave.viz.shell_widgets import (
     VALUE_DRAG_THRESHOLD_PX,
 )
 from cleave.viz.theme import palette, ui_chrome_px
-from cleave.viz.transport_controls import TransportField
+from cleave.viz.transport_controls import TRANSPORT_STEP_SEC, TransportField
 
 _TRANSPORT_GAP = 16.0
 
@@ -109,6 +112,30 @@ def transport_fps_text(readout: TransportReadout) -> str:
 _TRANSPORT_BUTTONS = frozenset(
     {TransportField.PLAY, TransportField.REWIND, TransportField.FORWARD}
 )
+
+def transport_tooltip(field: TransportField, *, paused: bool) -> str | None:
+    """The keyboard shortcuts for a transport button, or None for other parts."""
+    if field is TransportField.PLAY:
+        return f"{'Play' if paused else 'Pause'} (Space)"
+    if field is TransportField.REWIND:
+        return f"Shift+Left: back {SEEK_TINY}s\nCtrl+Left: back {SEEK_LONG}s"
+    if field is TransportField.FORWARD:
+        return f"Shift+Right: forward {SEEK_TINY}s\nCtrl+Right: forward {SEEK_LONG}s"
+    return None
+
+
+def transport_step_sec(*, ctrl: bool, shift: bool) -> float:
+    """Seconds one click on rewind or forward moves.
+
+    Ctrl and Shift match Ctrl+Left/Right and Shift+Left/Right; Ctrl wins
+    when both are held, as it does on the keys.
+    """
+    if ctrl:
+        return float(SEEK_LONG)
+    if shift:
+        return float(SEEK_TINY)
+    return TRANSPORT_STEP_SEC
+
 
 # Widest text the transport time and bar fields are sized for.
 _TRANSPORT_FIELD_TEMPLATE = {
@@ -292,7 +319,7 @@ class TransportBar:
             if index:
                 gap = ui_chrome_px(_TRANSPORT_GAP) if part.gap else 0.0
                 imgui.same_line(0.0, gap)
-            self._draw_part(part)
+            self._draw_part(part, paused=readout.paused)
         gap = ui_chrome_px(_TRANSPORT_GAP)
         notice_left = imgui.get_item_rect_max().x + gap
         fps = transport_fps_text(readout)
@@ -322,12 +349,14 @@ class TransportBar:
             PANEL_BORDER_PX,
         )
 
-    def _draw_part(self, part: TransportPart) -> None:
+    def _draw_part(self, part: TransportPart, *, paused: bool) -> None:
         """One transport part, a space wider than its text for the hover fill.
 
         Play and pause toggle on click. Rewind and forward step
-        ``TRANSPORT_STEP_SEC`` on click, fast seek ever quicker while held,
-        and jump to the start or end on double-click. The time and the bar step while
+        ``TRANSPORT_STEP_SEC`` on click (``SEEK_TINY`` with Shift, ``SEEK_LONG``
+        with Ctrl, as the arrow keys do), fast seek ever quicker while held,
+        and jump to the start or end on double-click. Hovering a button shows
+        its keyboard shortcuts. The time and the bar step while
         dragged sideways and open a text field on double-click.
         """
         space = imgui.calc_text_size(" ").x
@@ -354,7 +383,12 @@ class TransportBar:
         pointer = (
             PointerShape.HAND if field in _TRANSPORT_BUTTONS else PointerShape.RESIZE_EW
         )
-        state = box_button(f"##transport-{field.value}", box, pointer=pointer)
+        state = box_button(
+            f"##transport-{field.value}",
+            box,
+            pointer=pointer,
+            tooltip=transport_tooltip(field, paused=paused),
+        )
         self._paint_text(part, box, hovered=state.hovered or state.held)
         if state.held:
             request_pointer(pointer)
@@ -374,7 +408,11 @@ class TransportBar:
             if state.held:
                 transport.hold_tick(float(imgui.get_io().delta_time))
             if state.pressed and not transport.hold_seeking and not self._jumped:
-                transport.step(forward)
+                # The ImGui host feeds only the mouse, so read modifiers from pygame.
+                mods = pygame.key.get_mods()
+                transport.step(
+                    forward, transport_step_sec(ctrl=mod_ctrl(mods), shift=mod_shift(mods))
+                )
             if state.released:
                 transport.end_hold()
             return

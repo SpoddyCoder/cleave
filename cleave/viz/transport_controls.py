@@ -160,9 +160,9 @@ class TransportControls:
     def toggle_pause(self) -> None:
         toggle_pause(self._playback, self._duration_sec)
 
-    def step(self, forward: bool) -> None:
-        """Seek ``TRANSPORT_STEP_SEC`` forward or back from the playhead."""
-        delta = TRANSPORT_STEP_SEC if forward else -TRANSPORT_STEP_SEC
+    def step(self, forward: bool, seconds: float = TRANSPORT_STEP_SEC) -> None:
+        """Seek *seconds* forward or back from the playhead."""
+        delta = seconds if forward else -seconds
         self._seek_to(max(0.0, min(self._duration_sec, self.position_sec() + delta)))
 
     def jump(self, forward: bool) -> None:
