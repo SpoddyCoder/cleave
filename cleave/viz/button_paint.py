@@ -91,6 +91,19 @@ def button_look(tone: ButtonTone, state: ButtonState) -> ButtonLook:
     return ButtonLook(lighten(hover, sheen), darken(hover, shade), hover_border, glow)
 
 
+def colour_look(colour: RGB, state: ButtonState) -> ButtonLook:
+    """A button filled in *colour* (a layer's own) with the shared sheen and
+    shade, framed like a plain button: violet-edged under the pointer, sunk
+    while held."""
+    p = palette()
+    sheen, shade = p.button_sheen, p.button_shade
+    if state is ButtonState.REST:
+        return ButtonLook(lighten(colour, sheen), darken(colour, shade * 0.5), p.button_border)
+    if state is ButtonState.PRESSED:
+        return ButtonLook(darken(colour, shade), colour, p.button_hover_border)
+    return ButtonLook(lighten(colour, sheen * 2.0), darken(colour, shade * 0.5), p.button_hover_border)
+
+
 def button_text_role(tone: ButtonTone, state: ButtonState) -> RGB | None:
     """Text on a button of *tone* in *state*, or None where the caller's own role
     (value, muted, off_control_text, ...) sits on a resting plain or off fill."""

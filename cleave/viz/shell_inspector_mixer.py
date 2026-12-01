@@ -36,7 +36,7 @@ from imgui_bundle import imgui
 
 from cleave.blend_modes import BLEND_MODES
 from cleave.stems import stem_overlay_header
-from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
+from cleave.viz.button_paint import ButtonState, ButtonTone, colour_look, paint_button, paint_look
 from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.drag_reorder import DRAG_MIXER
@@ -913,17 +913,17 @@ class MixerCards:
             thumb_state = ButtonState.HOVER
         else:
             thumb_state = ButtonState.REST
-        paint_button(
-            draw,
-            (
-                round(thumb_x - thumb_w * 0.5),
-                round(text_y + (line - thumb_h) * 0.5),
-                thumb_w,
-                thumb_h,
-            ),
-            ButtonTone.PLAIN if live and not dimmed else ButtonTone.OFF,
-            thumb_state,
+        thumb = (
+            round(thumb_x - thumb_w * 0.5),
+            round(text_y + (line - thumb_h) * 0.5),
+            thumb_w,
+            thumb_h,
         )
+        if live and not dimmed:
+            # The layer's own colour, with the shared button gradient.
+            paint_look(draw, thumb, colour_look(fill_colour, thumb_state))
+        else:
+            paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
         level = block.mixer_level_pct
         if level is not None and level != block.runtime.opacity_pct:
             tick_x = round(left + width * level / 100.0)
