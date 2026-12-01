@@ -36,6 +36,7 @@ from imgui_bundle import imgui
 
 from cleave.blend_modes import BLEND_MODES
 from cleave.stems import stem_overlay_header
+from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
 from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.drag_reorder import DRAG_MIXER
@@ -100,11 +101,20 @@ GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
 LIMITER_OFF = "limiter off"
 # Solo, mute, and FX sit side by side at the start of a card's second line.
 _LINE2_BUTTONS = 3
-# Fader rail height and playhead tick overhang, as fractions of the text line.
-_RAIL_LINES = 0.4
-_TICK_OVERHANG_LINES = 0.15
-# Meter bar height, as a fraction of the text line: thinner than the fader.
+# Meter bar height, as a fraction of the text line.
 _METER_LINES = 0.25
+# The Output card's light meter is thicker, so it reads as the card's main
+# reading.
+_MAIN_METER_LINES = 0.4
+# The fader's rail is as thin as a meter; its thumb, a full line tall, is what
+# says it can be dragged.
+_FADER_RAIL_LINES = _METER_LINES
+_FADER_THUMB_LINES = 1.0
+_FADER_THUMB_WIDTH_LINES = 0.5
+# The filled part of the rail, so the thumb carries the eye.
+_FADER_FILL_ALPHA = 0.6
+# Playhead tick overhang, as a fraction of the text line.
+_TICK_OVERHANG_LINES = 0.15
 # The lamp's height, as a fraction of the text line.
 _LAMP_LINES = 0.6
 # The lamp is as wide as this text: the light's percentage above it.
@@ -458,7 +468,7 @@ class MixerCards:
         self._draw_meter(
             left, rail_right, text_y, output.light,
             pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
-            peak=output.light_peak, lines=_RAIL_LINES,
+            peak=output.light_peak, lines=_MAIN_METER_LINES,
             icon=LIGHT_METER_GLYPH,
         )
         value = f"{round(output.light_figure * 100)}%"
@@ -851,7 +861,35 @@ class MixerCards:
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
         width = max(0.0, right - left)
-        rail_h = max(2.0, round(line * _RAIL_LINES))
+        controls = self._ctx.controls
+        live = stepped and not self._ctx.input_blocked()
+        if not live and self._fader_drag == desc:
+            self._fader_drag = None
+
+        # Press or drag on the rail sets the opacity where the pointer is.
+        mouse = imgui.get_mouse_pos()
+        band_top = text_y - line * 0.5
+        band_bottom = text_y + line * 1.5
+        over = live and left <= mouse.x <= right and band_top <= mouse.y <= band_bottom
+        if over or self._fader_drag == desc:
+            request_pointer(PointerShape.RESIZE_EW)
+            self._values.control_hovered = True
+        if over and activated:
+            self._fader_drag = desc
+            controls.inspector.focus_row(row)
+        if self._fader_drag == desc:
+            if not (active or imgui.is_mouse_down(0)):
+                self._fader_drag = None
+            else:
+                assert desc.slot is not None
+                pct = opacity_at(left, width, mouse.x)
+                if pct != controls.session.layers[desc.slot].opacity_pct:
+                    controls.mixer.set_opacity(desc.slot, pct)
+                self._values.press_swallowed = True
+
+        # A thin rail, part filled in the layer's colour, then the thumb at
+        # the opacity, then the playhead tick, so the thumb never hides it.
+        rail_h = max(2.0, round(line * _FADER_RAIL_LINES))
         top = round(text_y + (line - rail_h) * 0.5)
         bottom = top + rail_h
         fill_colour = pal.disabled if dimmed or not stepped else layer_colour(state, desc.slot or "")
@@ -860,13 +898,32 @@ class MixerCards:
             imgui.ImVec2(left + width, bottom),
             imgui.get_color_u32(rgba(pal.fader_track)),
         )
-        filled = width * block.runtime.opacity_pct / 100.0
-        if filled > 0:
+        thumb_x = left + width * block.runtime.opacity_pct / 100.0
+        if thumb_x > left:
             draw.add_rect_filled(
                 imgui.ImVec2(left, top),
-                imgui.ImVec2(left + filled, bottom),
-                imgui.get_color_u32(rgba(fill_colour)),
+                imgui.ImVec2(thumb_x, bottom),
+                imgui.get_color_u32(rgba(fill_colour, _FADER_FILL_ALPHA)),
             )
+        thumb_w = max(4.0, round(line * _FADER_THUMB_WIDTH_LINES))
+        thumb_h = max(rail_h + 4.0, round(line * _FADER_THUMB_LINES))
+        if self._fader_drag == desc:
+            thumb_state = ButtonState.PRESSED
+        elif over:
+            thumb_state = ButtonState.HOVER
+        else:
+            thumb_state = ButtonState.REST
+        paint_button(
+            draw,
+            (
+                round(thumb_x - thumb_w * 0.5),
+                round(text_y + (line - thumb_h) * 0.5),
+                thumb_w,
+                thumb_h,
+            ),
+            ButtonTone.PLAIN if live and not dimmed else ButtonTone.OFF,
+            thumb_state,
+        )
         level = block.mixer_level_pct
         if level is not None and level != block.runtime.opacity_pct:
             tick_x = round(left + width * level / 100.0)
@@ -876,29 +933,3 @@ class MixerCards:
                 imgui.ImVec2(tick_x + 1, bottom + overhang),
                 imgui.get_color_u32(rgba(pal.highlight)),
             )
-
-        # Press or drag on the rail sets the opacity where the pointer is.
-        mouse = imgui.get_mouse_pos()
-        band_top = text_y - line * 0.5
-        band_bottom = text_y + line * 1.5
-        over = left <= mouse.x <= right and band_top <= mouse.y <= band_bottom
-        controls = self._ctx.controls
-        if not stepped or self._ctx.input_blocked():
-            if self._fader_drag == desc:
-                self._fader_drag = None
-            return
-        if over or self._fader_drag == desc:
-            request_pointer(PointerShape.RESIZE_EW)
-            self._values.control_hovered = True
-        if activated and over:
-            self._fader_drag = desc
-            controls.inspector.focus_row(row)
-        if self._fader_drag == desc:
-            if not (active or imgui.is_mouse_down(0)):
-                self._fader_drag = None
-                return
-            assert desc.slot is not None
-            pct = opacity_at(left, width, mouse.x)
-            if pct != controls.session.layers[desc.slot].opacity_pct:
-                controls.mixer.set_opacity(desc.slot, pct)
-            self._values.press_swallowed = True
