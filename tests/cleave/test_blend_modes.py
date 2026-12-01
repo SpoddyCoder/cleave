@@ -9,6 +9,7 @@ from tests.support.viz import make_controls
 
 def test_blend_modes_cycle_order() -> None:
     assert BLEND_MODES == (
+        "colour",
         "black-key",
         "add",
         "multiply",
@@ -18,8 +19,6 @@ def test_blend_modes_cycle_order() -> None:
         "exclusion",
         "max",
         "pure-add",
-        "colour",
-        "lighter-colour",
     )
 
 
@@ -40,10 +39,10 @@ def test_parse_blend_mode_rejects_unknown() -> None:
 def test_step_blend_stops_at_last_mode() -> None:
     controls = make_controls(("layer_1",))
     layer = controls.session.layers["layer_1"]
-    layer.blend_mode = "lighter-colour"
+    layer.blend_mode = "pure-add"
 
     controls.layer_mutations.step_blend("layer_1", delta=1)
-    assert layer.blend_mode == "lighter-colour"
+    assert layer.blend_mode == "pure-add"
 
 
 def test_step_blend_steps_backward() -> None:
@@ -61,11 +60,11 @@ def test_step_blend_recovers_from_unknown_mode() -> None:
     layer.blend_mode = "legacy"  # type: ignore[assignment]
 
     controls.layer_mutations.step_blend("layer_1", delta=1)
-    assert layer.blend_mode == "add"
+    assert layer.blend_mode == "black-key"
 
 
 def test_shader_blend_modes_are_the_colour_modes() -> None:
-    assert SHADER_BLEND_MODES == {"colour", "lighter-colour"}
+    assert SHADER_BLEND_MODES == {"colour"}
     assert SHADER_BLEND_MODES <= set(BLEND_MODES)
     assert not is_shader_blend("black-key")
     assert not is_shader_blend("legacy")

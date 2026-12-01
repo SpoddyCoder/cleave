@@ -857,7 +857,6 @@ class GlCompositor:
                 layer.width,
                 layer.height,
                 rgb_scale=(r, g, b),
-                variant=0 if layer.blend_mode == "colour" else 1,
             )
             self._bind_content_fbo()
         elif layer.opacity > 0.0:

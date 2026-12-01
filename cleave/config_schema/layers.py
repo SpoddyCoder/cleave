@@ -100,13 +100,13 @@ def next_layer_slot(existing_slots: list[str]) -> str:
 
 
 DEFAULT_BLEND_MODE: dict[StemSource, BlendMode] = {
-    "drums": "add",
-    "other": "black-key",
-    "bass": "black-key",
-    "vocals": "black-key",
-    "guitar": "black-key",
-    "piano": "black-key",
-    "full_mix": "black-key",
+    "drums": "colour",
+    "other": "colour",
+    "bass": "colour",
+    "vocals": "colour",
+    "guitar": "colour",
+    "piano": "colour",
+    "full_mix": "colour",
 }
 
 

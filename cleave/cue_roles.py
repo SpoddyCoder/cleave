@@ -11,10 +11,10 @@ CueRole = Literal["bed", "pulse", "lead", "accent"]
 CUE_ROLES: tuple[CueRole, ...] = ("bed", "pulse", "lead", "accent")
 
 CUE_ROLE_BLEND: dict[CueRole, BlendMode] = {
-    "bed": "black-key",
-    "pulse": "add",
-    "lead": "black-key",
-    "accent": "add",
+    "bed": "colour",
+    "pulse": "colour",
+    "lead": "colour",
+    "accent": "colour",
 }
 
 CUE_ROLE_MARKER_LETTER: dict[CueRole, str] = {

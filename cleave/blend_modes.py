@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 BlendMode = Literal[
+    "colour",
     "black-key",
     "add",
     "multiply",
@@ -14,11 +15,10 @@ BlendMode = Literal[
     "exclusion",
     "max",
     "pure-add",
-    "colour",
-    "lighter-colour",
 ]
 
 BLEND_MODES: tuple[BlendMode, ...] = (
+    "colour",
     "black-key",
     "add",
     "multiply",
@@ -28,15 +28,14 @@ BLEND_MODES: tuple[BlendMode, ...] = (
     "exclusion",
     "max",
     "pure-add",
-    "colour",
-    "lighter-colour",
 )
 
 # Drawn by a shader pass on the stack, since they work in Oklab rather than
 # per channel. The split compositor draws them as black-key.
-SHADER_BLEND_MODES: frozenset[BlendMode] = frozenset({"colour", "lighter-colour"})
+SHADER_BLEND_MODES: frozenset[BlendMode] = frozenset({"colour"})
 
 BLEND_MODE_HELP_ENTRIES: tuple[tuple[BlendMode, str], ...] = (
+    ("colour", "keeps each pixel's colour from the strongest layer; overlaps still brighten."),
     ("black-key", "black is transparent; brighter areas show more."),
     ("add", "adds brightness; good for drums."),
     ("multiply", "darkens; multiplies the colours below."),
@@ -46,11 +45,9 @@ BLEND_MODE_HELP_ENTRIES: tuple[tuple[BlendMode, str], ...] = (
     ("exclusion", "a softer, lower-contrast difference."),
     ("max", "keeps the brighter value of each colour channel."),
     ("pure-add", "adds this layer at full strength; ignores transparency."),
-    ("colour", "keeps each pixel's colour from the strongest layer; overlaps still brighten."),
-    ("lighter-colour", "takes the colour of the lighter layer; overlaps still brighten."),
 )
 
 
 def is_shader_blend(mode: BlendMode | str) -> bool:
-    """True when *mode* is drawn by the colour blend shader, not GL blending."""
+    """True when *mode* is drawn by a shader pass, not GL blending."""
     return mode in SHADER_BLEND_MODES

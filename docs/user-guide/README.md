@@ -187,7 +187,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
 
-Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode keys black out, so the bright parts of each layer show through over the ones below. Every layer's blend mode and opacity are set together on Layout > [Mixer](#mixer). To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
+Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](#mixer). To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
 
 Each layer has these pages in the navigator:
 
@@ -519,7 +519,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 
 - **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)). Generate sets the [Layout](#layout-stack-or-split) to match.
 - **density:** how busy the arrangement is.
-- **conductor:** optionally lets the stems' audio decide which layer leads each phrase and give the layers roles, which set their blend modes. Without it, layers take turns leading and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
+- **conductor:** optionally lets the stems' audio decide which layer leads each phrase and give the layers roles. Its clips use the colour blend mode. Without it, layers take turns leading and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
 - **snap** and **cut type:** how clip edges align to the beat grid and how layers transition.
 
 Under **Layer settings**, Generate can also change three settings on every unlocked layer, so its plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Each starts where it leaves the layer's own setting in place (keep, or use current list):
@@ -769,9 +769,7 @@ The **Mixer** page shows every layer on one card, in the same order as the navig
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, filled in the layer's colour (the same as its row on the timeline), with the percentage.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
-**Blend mode** controls how a layer combines with everything beneath it. The default, **black-key**, treats black as transparent. The others include add (good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column.
-
-When stacked layers wash out to a pale grey, try **colour** or **lighter-colour**. Most modes work on each colour channel separately, so every layer lifts the dull channels of what lies beneath it and the colours drain as layers pile up. These two still let overlaps glow, but keep each pixel's colour from one layer: **colour** follows the strongest, most colourful layer at that pixel, and **lighter-colour** follows the lightest. A layer on its own keeps its exact colour. They apply in stack only; under split they draw as black-key.
+**Blend mode** controls how a layer combines with everything beneath it. The default, **colour**, keeps stacked layers vivid. The other modes work on each colour channel separately, so every layer lifts the dull channels of what lies beneath it and the colours drain to a pale grey as layers pile up. Colour still lets overlaps glow, but takes each pixel's colour mostly from the strongest, most colourful layer there, and a layer on its own keeps its exact colour. **black-key** treats black as transparent and adds the rest on top, the classic Milkdrop look. The others include add (punchy, good for drums), screen, multiply, and difference; highlight a card to see every mode described in the help column. Colour applies in stack only; under split it draws as black-key.
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Click or drag along the fader to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 
@@ -815,7 +813,7 @@ While the Layout is stack, its **Washout Guards** page holds what keeps bright l
 
 - **hdr compositing:** combines layers at higher bit depth to avoid banding and clipping when bright layers stack. The output video is 8-bit either way. It also adds a gentle highlight rolloff of its own.
 - **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. With the timeline on, clip roles decide which layers give way most. The Mixer's [Output](#output) card shows how hard it is working.
-- **highlight rolloff:** compresses highlights so stacked layers, black-key layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it.
+- **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
 
 The page opens with an **enabled** row that switches all four at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page), with **hdr compositing** right under it. Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.

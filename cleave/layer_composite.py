@@ -8,8 +8,8 @@ its own draw direction.
 ``mask`` is ``None`` on the unmasked path. Wipes are an explicit
 ``MaskTransition`` on the request; compositors do not infer them from slot diffs.
 
-``shader_blend`` draws the shader blend modes (``colour``, ``lighter-colour``)
-on the unmasked path; without it they draw as black-key.
+``shader_blend`` draws the shader blend mode (``colour``) on the unmasked
+path; without it, it draws as black-key.
 """
 
 from __future__ import annotations
@@ -59,7 +59,6 @@ class LayerShaderBlend(Protocol):
         layer_height: int,
         *,
         rgb_scale: tuple[float, float, float],
-        variant: int,
     ) -> None: ...
 
 

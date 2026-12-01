@@ -92,22 +92,20 @@ def _pixel(comp: GlCompositor) -> np.ndarray:
 TWO_STEPS = 2.0 / 255.0 + 1e-6
 
 
-@pytest.mark.parametrize("mode", ["colour", "lighter-colour"])
-def test_lone_layer_keeps_its_colour(gl_context, mode: str) -> None:
+def test_lone_layer_keeps_its_colour(gl_context) -> None:
     comp, pp = gl_context
-    _composite(comp, pp, [_solid_layer(comp, "a", RED, mode)])
+    _composite(comp, pp, [_solid_layer(comp, "a", RED, "colour")])
     assert _pixel(comp) == pytest.approx(RED, abs=TWO_STEPS)
 
 
-@pytest.mark.parametrize(("mode", "variant"), [("colour", 0), ("lighter-colour", 1)])
-def test_overlap_matches_cpu_reference(gl_context, mode: str, variant: int) -> None:
+def test_overlap_matches_cpu_reference(gl_context) -> None:
     comp, pp = gl_context
     _composite(
         comp,
         pp,
-        [_solid_layer(comp, "a", RED, "black-key"), _solid_layer(comp, "b", TEAL, mode)],
+        [_solid_layer(comp, "a", RED, "black-key"), _solid_layer(comp, "b", TEAL, "colour")],
     )
-    expected = colour_blend(RED, TEAL, variant=variant)
+    expected = colour_blend(RED, TEAL)
     assert _pixel(comp) == pytest.approx(expected, abs=TWO_STEPS)
 
 

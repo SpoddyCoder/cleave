@@ -29,9 +29,9 @@ LAYER_FLASH_MIN_ALPHA = 0.01
 def apply_layer_blend_mode(mode: BlendMode) -> None:
     """Configure GL blend for stacking layer FBOs onto the output framebuffer.
 
-    The shader blend modes (``colour``, ``lighter-colour``) have no GL blend
-    equation. The stack draws them with a shader pass; anywhere else, such as
-    the split compositor, they draw as black-key.
+    The shader blend mode ``colour`` has no GL blend equation. The stack draws
+    it with a shader pass; anywhere else, such as the split compositor, it
+    draws as black-key.
     """
     if mode == "black-key" or is_shader_blend(mode):
         glBlendEquation(GL_FUNC_ADD)

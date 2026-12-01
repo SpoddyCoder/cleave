@@ -691,7 +691,7 @@ def test_timeline_row_page_edits_the_selected_clip() -> None:
     assert cues()[0].cut == "soft"
     apply_field_choice(controls, desc(RowKind.TIMELINE_CLIP_CUT_OUT), 1)
     assert cues()[1].cut == "hard"
-    apply_field_choice(controls, desc(RowKind.TIMELINE_CLIP_BLEND), 2)
+    apply_field_choice(controls, desc(RowKind.TIMELINE_CLIP_BLEND), 3)
     assert cues()[0].blend == "add"
     apply_field_horizontal(controls, desc(RowKind.TIMELINE_CLIP_ROLE), True, False)
     assert cues()[0].role == "bed"

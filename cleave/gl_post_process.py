@@ -281,7 +281,6 @@ _COLOUR_BLEND_FRAG = """
 uniform sampler2D image;
 uniform sampler2D layer;
 uniform vec3 rgb_scale;
-uniform int variant;
 uniform bool hdr;
 in vec2 uv;
 out vec4 fragColor;
@@ -333,7 +332,7 @@ void main() {
     float y_dst = l_dst * l_dst * l_dst;
     float y_src = l_src * l_src * l_src;
     float lightness = pow(y_dst + y_src - min(y_dst, 1.0) * min(y_src, 1.0), 1.0 / 3.0);
-    vec2 ab = variant == 0 ? weighted_ab(d, s) : (s.x > d.x ? s.yz : d.yz);
+    vec2 ab = weighted_ab(d, s);
 
     vec3 out_rgb = signed_pow(fit_gamut(vec3(lightness, ab)), 1.0 / DISPLAY_GAMMA);
     fragColor = hdr ? vec4(out_rgb, dst.a) : vec4(clamp(out_rgb, 0.0, 1.0), dst.a);
@@ -1060,14 +1059,12 @@ class GlPostProcess:
         layer_height: int,
         *,
         rgb_scale: tuple[float, float, float],
-        variant: int,
     ) -> None:
-        """Blend one layer onto the content in Oklab, in place.
+        """Blend one layer onto the content in Oklab, in place (``colour``).
 
-        Lightness screens as black-key does; hue and chroma come from the
-        stronger layer (*variant* 0, ``colour``) or the lighter one (1,
-        ``lighter-colour``). *rgb_scale* is the layer's tint times its
-        opacity. The layer texture may be smaller than the content; it is
+        Luminance screens, so overlaps glow about as black-key does; hue and
+        chroma come mostly from the stronger, more colourful layer.
+        *rgb_scale* is the layer's tint times its opacity. The layer texture may be smaller than the content; it is
         stretched over it as the fixed-function stack draw does.
         """
         if content_texture_id == 0 or layer_texture_id == 0:
@@ -1095,7 +1092,6 @@ class GlPostProcess:
                 texture=buffers.copy_tex,
                 extra_uniforms={
                     "rgb_scale": rgb_scale,
-                    "variant": variant,
                     "hdr": self._color_format is RGBA16F,
                 },
                 extra_textures={"layer": layer},

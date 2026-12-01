@@ -44,11 +44,8 @@ def _weighted_ab(dst: np.ndarray, src: np.ndarray) -> np.ndarray:
     return hue / max(hue_len, CHROMA_FLOOR) * chroma
 
 
-def colour_blend(dst_rgb, src_rgb, *, variant: int = 0) -> np.ndarray:
-    """Display RGB of *src_rgb* blended onto *dst_rgb* (both display RGB, 0..1).
-
-    *variant* 0 is ``colour``, 1 is ``lighter-colour``.
-    """
+def colour_blend(dst_rgb, src_rgb) -> np.ndarray:
+    """Display RGB of *src_rgb* blended onto *dst_rgb* (both display RGB, 0..1)."""
     d = _to_oklab(dst_rgb)
     s = _to_oklab(src_rgb)
     l_dst = max(d[0], 0.0)
@@ -56,10 +53,7 @@ def colour_blend(dst_rgb, src_rgb, *, variant: int = 0) -> np.ndarray:
     y_dst = l_dst**3
     y_src = l_src**3
     lightness = float(np.cbrt(y_dst + y_src - min(y_dst, 1.0) * min(y_src, 1.0)))
-    if variant == 0:
-        ab = _weighted_ab(d, s)
-    else:
-        ab = s[1:] if s[0] > d[0] else d[1:]
+    ab = _weighted_ab(d, s)
     lab = np.array([lightness, ab[0], ab[1]])
     return np.clip(_signed_pow(fit_gamut(lab[np.newaxis])[0], 1.0 / DISPLAY_GAMMA), 0.0, 1.0)
 
