@@ -105,6 +105,39 @@ Watch upstream: if libprojectM wires beat sensitivity back into the audio path, 
 
 Inspired by [MilkDrop3](https://github.com/milkdrop2077/MilkDrop3) hardcut modes: named profiles (bass/treb thresholds, minimum delay, load-next vs inject-effect) instead of only continuous `hard_cut_sensitivity`. Would sit beside existing projectM preset switching and stem-driven hard cuts.
 
+## Ducking where layers overlap
+
+Turn down only the pixels where several stacked layers are bright at once, instead of dimming whole layers as the visual limiter does. A layer on its own keeps full strength; overlaps are reined in.
+
+From [plans-completed/colour-preserving-compositing-proposal.md](plans-completed/colour-preserving-compositing-proposal.md), piece 2. Piece 1 shipped as the `colour` blend mode.
+
+### Design sketch
+
+- At each pixel, sum how bright each layer is there (its lightness times its opacity). Where the sum passes a threshold, scale each layer's contribution down so the sum lands near the threshold. Below the threshold nothing changes.
+- Weight the cut by clip role, as the limiter does, so a bed gives way before a lead. Start with the limiter's role weights.
+- Soft knee, and a little blur on the weight (a low-resolution weight map, as `GlMaskedCompositor` uses for its regions), so hard per-pixel ducking does not draw halos where one layer's edge crosses another.
+- With overlaps handled per pixel, the visual limiter can fall back to a safety net, or meter only what the ducking leaves.
+
+### Prerequisite: one-pass stack shader
+
+Ducking needs every layer at the same pixel, so it belongs in a one-pass shader that samples every `StemLayer.fbo` texture at once (as the masked compositor reads a `sampler2DArray` for split). Today `GlCompositor.composite` draws layers one at a time with fixed-function blending, and the `colour` mode is a pairwise ping-pong pass (`GlPostProcess.apply_colour_blend`). The one-pass shader would:
+
+- Reproduce every blend mode in z-order, so projects can mix modes, and retire the fixed-function stack draw (split stays on the masked compositor).
+- Give `colour` exact N-way weighting instead of pairwise.
+- Apply opacity, the limiter's gain, hue tint, and beat flash per layer before the combine, and work in float (RGBA16F while the guards are on), with the gamut fit at the end.
+
+### Open questions
+
+- Settings: threshold, knee, and role weighting; which are user-facing.
+- F3 frame time at 1080p with eight layers, against today's path.
+- Retuning the Washout Guards once overlaps are ducked.
+
+### Verify
+
+- GPU integration test: overlap ducking leaves non-overlapping pixels untouched.
+- NumPy reference matched against the GPU within a couple of 8-bit steps.
+- On a busy project: washout share at equal mean light, and stills side by side.
+
 ## Geometric transition wipes
 
 Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a layer changes preset, beyond projectM's soft crossfade. Implement in the OpenGL compositor during A-to-B preset changes. Reuse the split-mask shader library ([cleave/gl_masked_compositor.py](../../cleave/gl_masked_compositor.py), [cleave/split_mask.py](../../cleave/split_mask.py)); same generators, different trigger (preset change on one layer vs territory layout across the stack). See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
