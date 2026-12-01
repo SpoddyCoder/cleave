@@ -7,6 +7,9 @@ its own draw direction.
 
 ``mask`` is ``None`` on the unmasked path. Wipes are an explicit
 ``MaskTransition`` on the request; compositors do not infer them from slot diffs.
+
+``shader_blend`` draws the shader blend modes (``colour``, ``lighter-colour``)
+on the unmasked path; without it they draw as black-key.
 """
 
 from __future__ import annotations
@@ -40,6 +43,24 @@ class LayerCompositeRequest:
     active_slots: tuple[bool, ...] | None = None
     song_time_sec: float = 0.0
     transition: MaskTransition | None = None
+    shader_blend: LayerShaderBlend | None = None
+
+
+class LayerShaderBlend(Protocol):
+    """Draws one layer onto the content with a shader blend (``GlPostProcess``)."""
+
+    def apply_colour_blend(
+        self,
+        content_texture_id: int,
+        width: int,
+        height: int,
+        layer_texture_id: int,
+        layer_width: int,
+        layer_height: int,
+        *,
+        rgb_scale: tuple[float, float, float],
+        variant: int,
+    ) -> None: ...
 
 
 @runtime_checkable

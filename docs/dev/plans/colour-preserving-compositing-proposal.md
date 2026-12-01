@@ -1,6 +1,6 @@
 # Colour-preserving compositing proposal
 
-Stack Milkdrop layers without draining their colour. Two pieces: a blend mode that keeps each pixel's colour from the layers that lead it, and ducking that reins in only the pixels where layers overlap. Both are proposals; neither is scheduled.
+Stack Milkdrop layers without draining their colour. Two pieces: a blend mode that keeps each pixel's colour from the layers that lead it, and ducking that reins in only the pixels where layers overlap. Piece 1 has a prototype (below); piece 2 is a proposal.
 
 Related: [todos.md](../todos.md), [roadmap.md](../roadmap.md), [gl-post-process rules](../../../.claude/rules/gl-post-process.md).
 
@@ -68,6 +68,15 @@ The one-pass shader has to reproduce today's modes for layers that do not use th
 2. On Buttercup, set every layer to the new mode, then compare stills (Grab still) and the washout lamp against black-key at the same opacities, across a calm and a busy section.
 3. Try both weightings: contribution-weighted colour and lighter colour.
 4. If it earns its place, move to the one-pass shader, with every mode in it.
+
+### Prototype status
+
+Built as two blend modes, `colour` (contribution-weighted) and `lighter-colour`, drawn by a ping-pong shader pass (`GlPostProcess.apply_colour_blend`) inside `GlCompositor.composite`; every other mode stays on fixed-function blending, and split draws both as black-key. Findings so far:
+
+- **Pairwise, not N-way.** Each shader-blend layer blends onto the content so far, treated as one layer, so the weighting is exact for two layers and approximate beyond. The one-pass shader would weigh every layer at once.
+- **Screen luminance, not L.** Screening Oklab L directly overshoots: red over teal lands near L 0.85, where the gamut fit has to bleach the red, and the result is paler than black-key. The prototype screens luminance (L cubed) and takes the cube root, which comes out a little darker than black-key and markedly more saturated (HSV saturation 0.57 against 0.41 for that pair).
+- **Hue and chroma blend separately** (LCh, not a/b averaging), so two equally strong complementary layers keep their chroma instead of cancelling to grey.
+- Still to do: compare on Buttercup (stills, washout lamp, F3 cost) and drop the losing variant.
 
 ### Risks and questions
 

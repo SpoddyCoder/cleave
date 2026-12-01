@@ -473,6 +473,7 @@ def tick_frame_core(
                 runtime.compositor,
                 runtime.layers_by_slot,
                 runtime.seed.session,
+                runtime.post_process,
                 masked_compositor=runtime.masked_compositor,
                 song_time_sec=t_sec,
             )

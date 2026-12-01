@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from cleave.blend_modes import BlendMode
+from cleave.blend_modes import BlendMode, is_shader_blend
 from OpenGL.GL import (
     GL_DST_COLOR,
     GL_FUNC_ADD,
@@ -27,8 +27,13 @@ LAYER_FLASH_MIN_ALPHA = 0.01
 
 
 def apply_layer_blend_mode(mode: BlendMode) -> None:
-    """Configure GL blend for stacking layer FBOs onto the output framebuffer."""
-    if mode == "black-key":
+    """Configure GL blend for stacking layer FBOs onto the output framebuffer.
+
+    The shader blend modes (``colour``, ``lighter-colour``) have no GL blend
+    equation. The stack draws them with a shader pass; anywhere else, such as
+    the split compositor, they draw as black-key.
+    """
+    if mode == "black-key" or is_shader_blend(mode):
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR)
     elif mode == "add":

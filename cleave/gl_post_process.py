@@ -128,19 +128,9 @@ void main() {
 }
 """
 
-_HIGHLIGHT_ROLLOFF_FRAG = """
-#version 330
-uniform sampler2D image;
-uniform float threshold;
-uniform float ceiling;
-uniform float strength;
-uniform float softness;
-uniform int mode;
-uniform bool hdr;
-in vec2 uv;
-out vec4 fragColor;
-
-const float ACES_AT_ONE = 2.54 / 3.16;
+# Oklab helpers shared by the shaders that work on colour. A shader that splices
+# this in declares ``uniform bool hdr`` first (``in_gamut`` reads it).
+_OKLAB_GLSL = """
 // Display values are treated as gamma 2.2: a luma ratio k on them is a
 // lightness ratio of k^(2.2/3) in Oklab.
 const float DISPLAY_GAMMA = 2.2;
@@ -203,7 +193,22 @@ vec3 fit_gamut(vec3 lab) {
     }
     return oklab_to_linear(vec3(lab.x, lab.yz * lo));
 }
+"""
 
+_HIGHLIGHT_ROLLOFF_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform float threshold;
+uniform float ceiling;
+uniform float strength;
+uniform float softness;
+uniform int mode;
+uniform bool hdr;
+in vec2 uv;
+out vec4 fragColor;
+
+const float ACES_AT_ONE = 2.54 / 3.16;
+""" + _OKLAB_GLSL + """
 float ss(float t) {
     t = clamp(t, 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
@@ -268,6 +273,70 @@ void main() {
     vec3 out_rgb = signed_pow(fit_gamut(lab), 1.0 / DISPLAY_GAMMA);
 
     fragColor = hdr ? vec4(out_rgb, rgba.a) : vec4(clamp(out_rgb, 0.0, 1.0), rgba.a);
+}
+"""
+
+_COLOUR_BLEND_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform sampler2D layer;
+uniform vec3 rgb_scale;
+uniform int variant;
+uniform bool hdr;
+in vec2 uv;
+out vec4 fragColor;
+""" + _OKLAB_GLSL + """
+// How hard the stronger layer leads an overlap: higher hands it more of the
+// pixel's colour.
+const float LEAD_POWER = 4.0;
+const float WEIGHT_FLOOR = 1e-12;
+const float CHROMA_FLOOR = 1e-6;
+
+vec2 hue_dir(vec3 lab, float chroma) {
+    return lab.yz / max(chroma, CHROMA_FLOOR);
+}
+
+// Colour of an overlap: chroma is the weighted mean of the two chromas and hue
+// the direction of the weighted unit hues, so two strong layers of opposite
+// hue keep their chroma instead of averaging to grey. Each weight is
+// lightness times chroma, raised so the leader dominates.
+vec2 weighted_ab(vec3 dst, vec3 src) {
+    float c_dst = length(dst.yz);
+    float c_src = length(src.yz);
+    float w_dst = pow(max(dst.x, 0.0) * c_dst, LEAD_POWER);
+    float w_src = pow(max(src.x, 0.0) * c_src, LEAD_POWER);
+    float total = w_dst + w_src;
+    if (total <= WEIGHT_FLOOR) {
+        return src.x > dst.x ? src.yz : dst.yz;
+    }
+    float chroma = (w_dst * c_dst + w_src * c_src) / total;
+    vec2 hue = w_dst * hue_dir(dst, c_dst) + w_src * hue_dir(src, c_src);
+    float hue_len = length(hue);
+    if (hue_len <= CHROMA_FLOOR * total) {
+        hue = w_src >= w_dst ? hue_dir(src, c_src) : hue_dir(dst, c_dst);
+        hue_len = length(hue);
+    }
+    return hue / max(hue_len, CHROMA_FLOOR) * chroma;
+}
+
+void main() {
+    vec4 dst = texture(image, uv);
+    vec3 src_rgb = texture(layer, uv).rgb * rgb_scale;
+    vec3 d = linear_to_oklab(signed_pow(dst.rgb, DISPLAY_GAMMA));
+    vec3 s = linear_to_oklab(signed_pow(src_rgb, DISPLAY_GAMMA));
+    float l_dst = max(d.x, 0.0);
+    float l_src = max(s.x, 0.0);
+
+    // Screen luminance (Oklab L cubed), so overlaps glow about as bright as
+    // under black-key; screening L itself overshoots and the gamut fit then
+    // bleaches the colour. Past 1 (HDR) it adds instead of turning back down.
+    float y_dst = l_dst * l_dst * l_dst;
+    float y_src = l_src * l_src * l_src;
+    float lightness = pow(y_dst + y_src - min(y_dst, 1.0) * min(y_src, 1.0), 1.0 / 3.0);
+    vec2 ab = variant == 0 ? weighted_ab(d, s) : (s.x > d.x ? s.yz : d.yz);
+
+    vec3 out_rgb = signed_pow(fit_gamut(vec3(lightness, ab)), 1.0 / DISPLAY_GAMMA);
+    fragColor = hdr ? vec4(out_rgb, dst.a) : vec4(clamp(out_rgb, 0.0, 1.0), dst.a);
 }
 """
 
@@ -393,6 +462,7 @@ class GlPostProcess:
         self._grit_prog: moderngl.Program | None = None
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
+        self._colour_blend_prog: moderngl.Program | None = None
         self._luma_downsample_prog: moderngl.Program | None = None
         # Grid buffers by (source key, grid size): each source has its own, so
         # one source's readback in flight never shares a buffer with another's.
@@ -467,6 +537,10 @@ class GlPostProcess:
         self._chroma_boost_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_CHROMA_BOOST_FRAG,
+        )
+        self._colour_blend_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_COLOUR_BLEND_FRAG,
         )
         self._luma_downsample_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -651,11 +725,16 @@ class GlPostProcess:
         *,
         texture: moderngl.Texture,
         extra_uniforms: dict[str, object] | None = None,
+        extra_textures: dict[str, moderngl.Texture] | None = None,
     ) -> None:
         _ensure_moderngl_draw_state()
         fbo.use()
         texture.use(0)
         program["image"].value = 0
+        if extra_textures:
+            for unit, (name, extra) in enumerate(extra_textures.items(), start=1):
+                extra.use(unit)
+                program[name].value = unit
         if extra_uniforms:
             for name, value in extra_uniforms.items():
                 program[name].value = value
@@ -971,6 +1050,57 @@ class GlPostProcess:
 
         return texture_id
 
+    def apply_colour_blend(
+        self,
+        content_texture_id: int,
+        width: int,
+        height: int,
+        layer_texture_id: int,
+        layer_width: int,
+        layer_height: int,
+        *,
+        rgb_scale: tuple[float, float, float],
+        variant: int,
+    ) -> None:
+        """Blend one layer onto the content in Oklab, in place.
+
+        Lightness screens as black-key does; hue and chroma come from the
+        stronger layer (*variant* 0, ``colour``) or the lighter one (1,
+        ``lighter-colour``). *rgb_scale* is the layer's tint times its
+        opacity. The layer texture may be smaller than the content; it is
+        stretched over it as the fixed-function stack draw does.
+        """
+        if content_texture_id == 0 or layer_texture_id == 0:
+            return
+
+        self._ensure_init()
+        assert self._ctx is not None
+        assert self._copy_prog is not None
+        assert self._colour_blend_prog is not None
+
+        with self._gl_pass():
+            content = self._external_layer_texture(content_texture_id, width, height)
+            layer = self._external_layer_texture(
+                layer_texture_id, layer_width, layer_height
+            )
+            buffers = self._ensure_buffers(width, height)
+
+            # Copy the content out first: the pass writes back into it.
+            self._draw_quad(self._copy_prog, buffers.copy_fbo, texture=content)
+
+            dest_fbo = self._dest_fbo_for(content_texture_id, width, height)
+            self._draw_quad(
+                self._colour_blend_prog,
+                dest_fbo,
+                texture=buffers.copy_tex,
+                extra_uniforms={
+                    "rgb_scale": rgb_scale,
+                    "variant": variant,
+                    "hdr": self._color_format is RGBA16F,
+                },
+                extra_textures={"layer": layer},
+            )
+
     def destroy(self) -> None:
         self._release_luma_grid_buffers()
         self._release_format_dependent_buffers()
@@ -989,4 +1119,5 @@ class GlPostProcess:
         self._grit_prog = None
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
+        self._colour_blend_prog = None
         self._luma_downsample_prog = None

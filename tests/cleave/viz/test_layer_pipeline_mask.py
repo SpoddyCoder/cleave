@@ -79,6 +79,7 @@ def test_composite_uses_masked_path_when_enabled() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
     )
 
@@ -123,6 +124,7 @@ def test_composite_passes_transition_and_inactive_slots() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
         song_time_sec=3.5,
     )
@@ -161,6 +163,7 @@ def test_composite_uses_soft_path_when_feather_above_zero() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
     )
 
@@ -189,6 +192,7 @@ def test_composite_uses_fixed_path_when_disabled() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
     )
 
@@ -211,6 +215,7 @@ def test_composite_enabled_false_skips_mask_even_with_compositor() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
     )
 
@@ -230,6 +235,7 @@ def test_composite_skips_mask_in_preset_curation_mode() -> None:
         compositor,
         layers_by_slot,
         session,
+        MagicMock(),
         masked_compositor=masked,
     )
 

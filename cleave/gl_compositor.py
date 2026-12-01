@@ -7,7 +7,7 @@ from enum import Enum
 
 import pygame
 
-from cleave.blend_modes import BlendMode
+from cleave.blend_modes import BlendMode, is_shader_blend
 from cleave.gl_color_format import (
     RGBA8,
     GlColorFormat,
@@ -21,7 +21,7 @@ from cleave.layer_blend import (
     apply_layer_blend_mode,
     opacity_in_alpha,
 )
-from cleave.layer_composite import LayerCompositeRequest
+from cleave.layer_composite import LayerCompositeRequest, LayerShaderBlend
 from cleave.viz.theme import palette
 from OpenGL.GL import (
     GL_BLEND,
@@ -829,14 +829,39 @@ class GlCompositor:
         glBlendEquation(equation)
         glBlendFunc(src, dst)
 
-    def draw_layer(self, layer: LayerFbo) -> None:
+    def draw_layer(
+        self, layer: LayerFbo, shader_blend: LayerShaderBlend | None = None
+    ) -> None:
+        """Stack *layer* onto the content FBO, then its beat flash.
+
+        A shader blend mode goes through *shader_blend* (an Oklab pass that
+        writes the content texture); without one it draws as black-key.
+        """
         if not layer.enabled:
             return
         if layer.opacity <= 0.0 and layer.flash_alpha < LAYER_FLASH_MIN_ALPHA:
             return
         self._ensure_init()
-        self._bind_content_fbo()
-        if layer.opacity > 0.0:
+        if (
+            layer.opacity > 0.0
+            and shader_blend is not None
+            and is_shader_blend(layer.blend_mode)
+        ):
+            tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
+            r, g, b, _ = self._layer_gl_color(tint_rgb, layer.opacity, layer.blend_mode)
+            shader_blend.apply_colour_blend(
+                self._content_texture_id,
+                self.content_width,
+                self.content_height,
+                layer.texture_id,
+                layer.width,
+                layer.height,
+                rgb_scale=(r, g, b),
+                variant=0 if layer.blend_mode == "colour" else 1,
+            )
+            self._bind_content_fbo()
+        elif layer.opacity > 0.0:
+            self._bind_content_fbo()
             glEnable(GL_BLEND)
             apply_layer_blend_mode(layer.blend_mode)
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
@@ -850,6 +875,7 @@ class GlCompositor:
                 rgba,
             )
         if layer.flash_alpha >= LAYER_FLASH_MIN_ALPHA:
+            self._bind_content_fbo()
             blend_enabled, blend_src, blend_dst, blend_equation = (
                 self._push_blend_state()
             )
@@ -878,7 +904,7 @@ class GlCompositor:
         glClearColor(*self.bg)
         glClear(GL_COLOR_BUFFER_BIT)
         for layer in reversed(request.layers):
-            self.draw_layer(layer)
+            self.draw_layer(layer, request.shader_blend)
 
     def apply_frame_fade(self, alpha: float) -> None:
         """Multiply content-target RGB by *alpha* (render fade in/out)."""

@@ -626,6 +626,7 @@ class LayerFramePipeline:
         compositor: GlCompositor,
         layers_by_slot: dict[str, StemLayer],
         session: TuningSession,
+        post_process: GlPostProcess,
         *,
         masked_compositor: GlMaskedCompositor | None = None,
         song_time_sec: float = 0.0,
@@ -672,6 +673,7 @@ class LayerFramePipeline:
             active_slots=active_slots,
             song_time_sec=song_time_sec,
             transition=transition,
+            shader_blend=post_process,
         )
         if use_mask:
             assert masked_compositor is not None
