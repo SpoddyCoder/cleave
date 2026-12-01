@@ -17,7 +17,11 @@ the fade and overlay cards (``measure_output``, called from
 lamp under split), the share of it bright and colourless (the washout lamp
 under stack, where the Washout Guards keep highlights off white but layers
 can still pile up to a pale wash), the limiter's drive against its threshold,
-and the bus gain it asks for.
+and the opacity cut it asks for.
+
+Limiter cuts are shown as a share of opacity taken off, since the limiter's
+gain multiplies each layer's opacity. Each cut's bar follows every frame; its
+figure changes once per ``FIGURE_WINDOW_SEC``, as the light figure does.
 """
 
 from __future__ import annotations
@@ -58,13 +62,11 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
-# The Output card's light figure and washout share change once per this many
-# seconds, to the mean of the frames sampled since they last changed, so the
-# figures can be read and the lamp does not follow every frame. The light meter
-# itself follows every frame.
-OUTPUT_WINDOW_SEC = 0.5
-# The gain reduction bar is full at this many decibels of reduction.
-GAIN_REDUCTION_FULL_DB = 20.0
+# The Mixer's figures (the Output card's light, washout share, and limiter
+# cut, and each layer's limiter cut) change once per this many seconds, to the
+# mean of the frames sampled since they last changed, so they can be read and
+# the washout lamp does not follow every frame. Meters follow every frame.
+FIGURE_WINDOW_SEC = 0.5
 
 
 @dataclass
@@ -100,8 +102,12 @@ class MeterReading:
     # The light meter's peak tick, and when it last rose.
     light_peak: float = 0.0
     light_peak_at: float = 0.0
-    # The limiter's gain on this layer, in decibels (0 while it is not ducked).
-    limiter_db: float = 0.0
+    # The share of this layer's opacity the limiter takes off, 0 to 1 (0 while
+    # it is not ducked): the mean of the frames in the last block.
+    limiter_cut: float = 0.0
+    limiter_block: BlockMean = field(
+        default_factory=lambda: BlockMean(FIGURE_WINDOW_SEC), repr=False
+    )
 
 
 @dataclass
@@ -113,10 +119,10 @@ class OutputReading:
     light_peak: float = 0.0
     light_peak_at: float = 0.0
     # The light figure: the mean of the frames in the last
-    # ``OUTPUT_WINDOW_SEC`` block, and the frames since it last changed.
+    # ``FIGURE_WINDOW_SEC`` block, and the frames since it last changed.
     light_figure: float = 0.0
     light_block: BlockMean = field(
-        default_factory=lambda: BlockMean(OUTPUT_WINDOW_SEC), repr=False
+        default_factory=lambda: BlockMean(FIGURE_WINDOW_SEC), repr=False
     )
     # Share of the frame near white, 0 to 1, and when the hot lamp goes out.
     hot_fraction: float = 0.0
@@ -131,13 +137,19 @@ class OutputReading:
     washout_threshold: float = DEFAULT_VISUAL_LIMITER_THRESHOLD
     # The frames' washout shares since the figure last changed.
     washout_block: BlockMean = field(
-        default_factory=lambda: BlockMean(OUTPUT_WINDOW_SEC), repr=False
+        default_factory=lambda: BlockMean(FIGURE_WINDOW_SEC), repr=False
     )
     # The limiter's detector, 0 to 1, and its threshold; None while it is not live.
     drive: float | None = None
     threshold: float = 0.0
-    # The bus gain the limiter asks for, in decibels (0 or less); None while not live.
-    gain_db: float | None = None
+    # The share of opacity the limiter takes off a layer of full weight, 0 to 1,
+    # this frame (the bar); None while it is not live. Its figure is the mean
+    # of the frames in the last block.
+    cut: float | None = None
+    cut_figure: float = 0.0
+    cut_block: BlockMean = field(
+        default_factory=lambda: BlockMean(FIGURE_WINDOW_SEC), repr=False
+    )
     # Each layer's share of the frame under split, in layer order; None in stack.
     shares: tuple[tuple[str, float], ...] | None = None
 
@@ -169,13 +181,9 @@ def light_level(mean_luma: float, opacity: float) -> float:
     return max(0.0, min(1.0, mean_luma * opacity))
 
 
-def gain_db(gain: float) -> float:
-    """*gain* (0 to 1) in decibels, 0 for unity."""
-    if gain >= 1.0:
-        return 0.0
-    if gain <= 0.0:
-        return -GAIN_REDUCTION_FULL_DB
-    return 20.0 * math.log10(gain)
+def opacity_cut(gain: float) -> float:
+    """The share of opacity a limiter *gain* (0 to 1) takes off, 0 to 1."""
+    return max(0.0, min(1.0, 1.0 - gain))
 
 
 def hot_fraction(grid: np.ndarray) -> float:
@@ -290,17 +298,23 @@ class MixerMeters:
         session: TuningSession,
         limiter: LimiterReading | None,
         shares: tuple[float, ...] | None,
+        now: float,
     ) -> None:
         output = self._output if self._output is not None else OutputReading()
         self._output = output
         output.washout_threshold = session.layout.limiter.threshold
         if limiter is None:
             output.drive = None
-            output.gain_db = None
+            output.cut = None
+            output.cut_figure = 0.0
+            output.cut_block = BlockMean(FIGURE_WINDOW_SEC)
         else:
             output.drive = max(0.0, min(1.0, limiter.envelope))
             output.threshold = limiter.threshold
-            output.gain_db = gain_db(limiter.bus_gain)
+            output.cut = opacity_cut(limiter.bus_gain)
+            figure = output.cut_block.add(now, output.cut)
+            if figure is not None:
+                output.cut_figure = figure
         if not session.layout.split or shares is None:
             output.shares = None
             return
@@ -334,7 +348,7 @@ class MixerMeters:
                 post_process.drop_queued_luma_grid(light_luma_source(slot))
                 del self._readings[slot]
         n_audio = max(1, int(round(AUDIO_WINDOW_SEC * pcm_bank.sample_rate_hz)))
-        self._update_output_state(session, limiter, shares)
+        self._update_output_state(session, limiter, shares, now)
         split = session.layout.split
         with post_process.batch():
             for index, slot in enumerate(session.layer_z_order):
@@ -349,7 +363,9 @@ class MixerMeters:
                     start = max(0.0, t_sec - AUDIO_WINDOW_SEC)
                     audio = audio_level(pcm_bank.slice_pcm(stem, start, n_audio))
                 reading.audio = meter_fall(reading.audio, audio, dt)
-                reading.limiter_db = gain_db(float(layer.limiter_gain))
+                cut = reading.limiter_block.add(now, opacity_cut(float(layer.limiter_gain)))
+                if cut is not None:
+                    reading.limiter_cut = cut
                 fbo = layer.fbo
                 if not fbo.enabled or fbo.opacity <= 0.0:
                     # Hidden: nothing to sample, and a grid already in flight

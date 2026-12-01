@@ -12,7 +12,11 @@ from cleave.viz.row_spec import row_inert
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.mixer import mixer_playhead_text
 from cleave.viz.drag_reorder import DRAG_MIXER
+from cleave.viz.mixer_meters import OutputReading
 from cleave.viz.shell_inspector_mixer import (
+    LIMITER_OFF,
+    cut_text,
+    limiter_text,
     mixer_layer_label,
     mixer_layer_number,
     opacity_at,
@@ -204,3 +208,11 @@ def test_output_row_opens_washout_guards_in_stack_only() -> None:
     controls.session.layout.mode = "stack"
     action(controls, RowDescriptor(RowKind.MIXER_OUTPUT))
     assert controls.shell_focus.selected_id == "layout.washout_guards"
+
+
+def test_limiter_figures_read_as_the_opacity_taken_off() -> None:
+    assert cut_text(0.0) == "0%"
+    assert cut_text(0.004) == "0%"
+    assert cut_text(0.28) == "-28%"
+    assert limiter_text(OutputReading()) == LIMITER_OFF
+    assert limiter_text(OutputReading(cut=0.5, cut_figure=0.276)) == "-28%"

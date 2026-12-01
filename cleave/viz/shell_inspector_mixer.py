@@ -51,7 +51,7 @@ from cleave.viz.material_icons import (
     LIMITER_METER_GLYPH,
     REGIONS_METER_GLYPH,
 )
-from cleave.viz.mixer_meters import GAIN_REDUCTION_FULL_DB, OutputReading
+from cleave.viz.mixer_meters import OutputReading
 from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -88,7 +88,7 @@ OUTPUT_LIGHT_TOOLTIP = (
     "Output light: how bright the finished frame is, after the Washout Guards"
 )
 GAIN_REDUCTION_TOOLTIP = (
-    "Limiter: how far the Washout Guards' limiter is pulling the layers down"
+    "Limiter: how much opacity the Washout Guards' limiter is taking off the layers"
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
@@ -119,8 +119,8 @@ _TICK_OVERHANG_LINES = 0.15
 _LAMP_LINES = 0.6
 # The lamp is as wide as this text: the light's percentage above it.
 LAMP_WIDTH_TEXT = "00%"
-# Reduction smaller than this reads as none.
-_LIMITER_DB_SHOWN = 0.05
+# A limiter cut smaller than this reads as none.
+_LIMITER_CUT_SHOWN = 0.005
 
 
 # Every meter icon, for the shared slot they sit in.
@@ -177,20 +177,18 @@ def regions_tooltip(
     return "\n".join(lines)
 
 
-def limiter_text(gain_db: float | None) -> str:
-    """The Output card's limiter figure: reduction in dB, or off."""
-    if gain_db is None:
+def cut_text(cut: float) -> str:
+    """A limiter cut (0 to 1) as the opacity it takes off: ``-28%``, or ``0%``."""
+    if cut < _LIMITER_CUT_SHOWN:
+        return "0%"
+    return f"-{round(cut * 100)}%"
+
+
+def limiter_text(output: OutputReading) -> str:
+    """The Output card's limiter figure: the opacity it takes off, or off."""
+    if output.cut is None:
         return LIMITER_OFF
-    if gain_db > -_LIMITER_DB_SHOWN:
-        return "0.0 dB"
-    return f"{gain_db:.1f} dB"
-
-
-def reduction_level(gain_db: float | None) -> float:
-    """Gain reduction bar fill, 0 to 1."""
-    if gain_db is None:
-        return 0.0
-    return max(0.0, min(1.0, -gain_db / GAIN_REDUCTION_FULL_DB))
+    return cut_text(output.cut_figure)
 
 
 def mixer_layer_label(state: TuningViewState, slot: str) -> str:
@@ -374,8 +372,8 @@ class MixerCards:
             playhead = "" if split else mixer_playhead_text(block)
             if playhead:
                 parts.append(playhead)
-            if reading is not None and reading.limiter_db <= -_LIMITER_DB_SHOWN:
-                parts.append(f"limiter {reading.limiter_db:.1f} dB")
+            if reading is not None and reading.limiter_cut >= _LIMITER_CUT_SHOWN:
+                parts.append(f"limiter {cut_text(reading.limiter_cut)} opacity")
             if parts:
                 show_tooltip("; ".join(parts))
                 self._values.control_hovered = True
@@ -425,11 +423,11 @@ class MixerCards:
         # Line 1: the limiter's figure under the blend mode, lined up with its
         # bar below, past the icon; the light meter (fader thick, so it reads
         # as the card's main reading) under the fader.
-        figure = limiter_text(output.gain_db)
+        figure = limiter_text(output)
         figure_x = blend_x + meter_icon_lead()
         draw.add_text(
             imgui.ImVec2(figure_x, line1_y),
-            imgui.get_color_u32(rgba(pal.muted if output.gain_db is None else pal.value)),
+            imgui.get_color_u32(rgba(pal.muted if output.cut is None else pal.value)),
             figure,
         )
         self._hover_tooltip(
@@ -441,7 +439,7 @@ class MixerCards:
         # Line 2: gain reduction filling from the right under the figure, then
         # the drive, then the washout lamp.
         self._draw_meter(
-            blend_x, blend_x + blend_w, line2_y, reduction_level(output.gain_db),
+            blend_x, blend_x + blend_w, line2_y, output.cut or 0.0,
             pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
             icon=LIMITER_METER_GLYPH,
         )

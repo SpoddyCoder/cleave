@@ -1348,10 +1348,11 @@ def test_mixer_page_draws_its_cards_and_output_in_either_layout(monkeypatch, mod
         hot_until=float("inf"),
         drive=None if mode == "split" else 0.7,
         threshold=0.5,
-        gain_db=None if mode == "split" else -3.0,
+        cut=None if mode == "split" else 0.3,
+        cut_figure=0.3,
         shares=(("layer_1", 0.4), ("layer_2", 0.6)) if mode == "split" else None,
     )
-    reading = MeterReading(audio=0.5, light=0.3, light_peak=0.5, limiter_db=-1.5)
+    reading = MeterReading(audio=0.5, light=0.3, light_peak=0.5, limiter_cut=0.15)
     monkeypatch.setattr(controls.mixer_meters, "output", lambda: output)
     monkeypatch.setattr(controls.mixer_meters, "reading", lambda _slot: reading)
     with _host() as host:

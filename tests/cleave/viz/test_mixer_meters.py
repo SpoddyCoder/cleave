@@ -16,12 +16,12 @@ from cleave.viz.mixer_meters import (
     METER_RELEASE_SEC,
     OUTPUT_LUMA_SOURCE,
     PEAK_HOLD_SEC,
-    OUTPUT_WINDOW_SEC,
+    FIGURE_WINDOW_SEC,
     BlockMean,
     LimiterReading,
     MixerMeters,
     audio_level,
-    gain_db,
+    opacity_cut,
     hot_fraction,
     light_level,
     light_luma_source,
@@ -164,9 +164,11 @@ def test_hot_fraction_counts_samples_near_white() -> None:
     assert hot_fraction(np.zeros((0,), dtype=np.float32)) == 0.0
 
 
-def test_gain_db_is_zero_at_unity_and_negative_below() -> None:
-    assert gain_db(1.0) == 0.0
-    assert gain_db(0.5) == pytest.approx(-6.0206, abs=1e-3)
+def test_opacity_cut_is_the_share_of_opacity_taken_off() -> None:
+    assert opacity_cut(1.0) == 0.0
+    assert opacity_cut(0.72) == pytest.approx(0.28)
+    assert opacity_cut(0.0) == 1.0
+    assert opacity_cut(1.2) == 0.0
 
 
 def test_split_light_reads_the_layers_own_brightness_whatever_its_share() -> None:
@@ -201,8 +203,34 @@ def test_stack_output_has_no_shares_and_reads_the_limiter() -> None:
     assert output.shares is None
     assert output.drive == pytest.approx(0.6)
     assert output.threshold == pytest.approx(0.4)
-    assert output.gain_db == pytest.approx(gain_db(0.5))
-    assert meters.reading("layer_1").limiter_db == pytest.approx(gain_db(0.5))
+    # The bar follows the frame; the figures wait for their block.
+    assert output.cut == pytest.approx(0.5)
+    assert output.cut_figure == 0.0
+    assert meters.reading("layer_1").limiter_cut == 0.0
+    meters.update(
+        session, layers, pcm, post, 1.5, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter
+    )
+    assert output.cut_figure == pytest.approx(0.5)
+    assert meters.reading("layer_1").limiter_cut == pytest.approx(0.5)
+
+
+def test_limiter_cut_figure_changes_only_once_per_window() -> None:
+    session, layers, pcm = _world()
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    for now, gain in ((0.0, 0.6), (0.1, 1.0), (0.3, 1.0)):
+        limiter = LimiterReading(envelope=0.6, bus_gain=gain, threshold=0.4)
+        meters.update(session, layers, pcm, post, 1.0, paused=False, now=now, limiter=limiter)
+    output = meters.output()
+    assert output is not None
+    assert output.cut == 0.0
+    assert output.cut_figure == 0.0
+    limiter = LimiterReading(envelope=0.6, bus_gain=1.0, threshold=0.4)
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter)
+    # The block's mean of 0.4, 0, 0 and 0.
+    assert output.cut_figure == pytest.approx(0.1)
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.7, limiter=limiter)
+    assert output.cut_figure == pytest.approx(0.1)
 
 
 def test_output_limiter_reads_none_while_not_live() -> None:
@@ -211,7 +239,7 @@ def test_output_limiter_reads_none_while_not_live() -> None:
     meters.update(session, layers, pcm, _FakePost(mean=0.0), 1.0, paused=False, now=0.0)
     output = meters.output()
     assert output is not None
-    assert output.drive is None and output.gain_db is None
+    assert output.drive is None and output.cut is None
 
 
 def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> None:
@@ -233,7 +261,7 @@ def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> N
     assert not output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC + 0.01)
     assert output.light_figure == 0.0
 
-    meters.measure_output(post, 9, 64, 36, now=0.016 + OUTPUT_WINDOW_SEC)
+    meters.measure_output(post, 9, 64, 36, now=0.016 + FIGURE_WINDOW_SEC)
     assert output.light_figure == pytest.approx(1.0)
 
 
@@ -252,7 +280,7 @@ def test_output_light_figure_changes_only_once_per_window() -> None:
     # The meter falls toward the new frame while the figure holds.
     assert output.light < 0.8
     assert output.light_figure == 0.0
-    meters.measure_output(post, 9, 64, 36, now=0.1 + OUTPUT_WINDOW_SEC)
+    meters.measure_output(post, 9, 64, 36, now=0.1 + FIGURE_WINDOW_SEC)
     # The block's mean of 0.8, 0.2 and 0.2, all at once.
     assert output.light_figure == pytest.approx(0.4)
     meters.measure_output(post, 9, 64, 36, now=0.7)
@@ -282,7 +310,7 @@ def test_washout_share_changes_only_once_per_window() -> None:
     meters.measure_output(post, 9, 64, 36, now=0.3)
     # Mid-block: the figure has not moved yet.
     assert output.washout_fraction == 0.0
-    meters.measure_output(post, 9, 64, 36, now=0.1 + OUTPUT_WINDOW_SEC)
+    meters.measure_output(post, 9, 64, 36, now=0.1 + FIGURE_WINDOW_SEC)
     # One pale frame of three: the block's mean, all at once.
     assert output.washout_fraction == pytest.approx(1 / 3)
     meters.measure_output(post, 9, 64, 36, now=0.7)
@@ -297,7 +325,7 @@ def test_measure_output_lights_the_washout_lamp_on_a_pale_frame_only() -> None:
         meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
         meters.measure_output(post, 9, 64, 36, now=0.0)
         meters.measure_output(post, 9, 64, 36, now=0.016)
-        closed = 0.016 + OUTPUT_WINDOW_SEC
+        closed = 0.016 + FIGURE_WINDOW_SEC
         meters.measure_output(post, 9, 64, 36, now=closed)
         output = meters.output()
         assert output is not None
@@ -319,9 +347,9 @@ def test_washout_lamp_lights_past_the_limiter_threshold() -> None:
     output.washout_threshold = 1.0
     meters.measure_output(post, 9, 64, 36, now=0.0)
     meters.measure_output(post, 9, 64, 36, now=0.016)
-    meters.measure_output(post, 9, 64, 36, now=0.016 + OUTPUT_WINDOW_SEC)
+    meters.measure_output(post, 9, 64, 36, now=0.016 + FIGURE_WINDOW_SEC)
     assert output.washout_fraction == 1.0
-    assert not output.washout_lit(0.016 + OUTPUT_WINDOW_SEC)
+    assert not output.washout_lit(0.016 + FIGURE_WINDOW_SEC)
 
 
 def test_measure_output_waits_until_the_mixer_measures() -> None:
