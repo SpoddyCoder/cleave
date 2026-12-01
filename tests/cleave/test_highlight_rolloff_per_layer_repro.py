@@ -98,7 +98,6 @@ def test_per_layer_rolloff_darkens_the_layer_texture(gl_context) -> None:
         ceiling=0.65,
         strength=0.7,
         softness=0.4,
-        desaturation=0.3,
         mode=0,
         source_texture_id=source_id,
     )

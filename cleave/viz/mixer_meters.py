@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from cleave.config_schema.render.stack import DEFAULT_VISUAL_LIMITER_THRESHOLD
 from cleave.washout import washout_fraction
 
 if TYPE_CHECKING:
@@ -57,9 +58,6 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
-# The washout lamp lights while more of the frame than this is washed out,
-# and stays lit as long as the hot lamp does.
-WASHOUT_FRACTION = 0.25
 # The washout share changes once per this many seconds, to the mean of the
 # frames sampled since it last changed, so the figure can be read and the lamp
 # does not follow every frame.
@@ -120,6 +118,10 @@ class OutputReading:
     # lamp goes out.
     washout_fraction: float = 0.0
     washout_until: float = 0.0
+    # The washout lamp lights past this share: the visual limiter's threshold,
+    # whether or not the limiter is running, so it warns at the level the user
+    # chose and stays put while they compare the guards on and off.
+    washout_threshold: float = DEFAULT_VISUAL_LIMITER_THRESHOLD
     # The frames' washout shares since the figure last changed.
     washout_block: BlockMean = field(
         default_factory=lambda: BlockMean(WASHOUT_WINDOW_SEC), repr=False
@@ -270,7 +272,7 @@ class MixerMeters:
         block = output.washout_block.add(now, washout_fraction(tone))
         if block is not None:
             output.washout_fraction = block
-            if block > WASHOUT_FRACTION:
+            if block > output.washout_threshold:
                 output.washout_until = now + HOT_LAMP_HOLD_SEC
 
     def _update_output_state(
@@ -281,6 +283,7 @@ class MixerMeters:
     ) -> None:
         output = self._output if self._output is not None else OutputReading()
         self._output = output
+        output.washout_threshold = session.layout.limiter.threshold
         if limiter is None:
             output.drive = None
             output.gain_db = None

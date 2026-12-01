@@ -52,11 +52,13 @@ HIGHLIGHT_ROLLOFF_CURVE_HELP_ENTRIES: tuple[tuple[HighlightRolloffCurve, str], .
 
 DEFAULT_HIGHLIGHT_ROLLOFF_CURVE: HighlightRolloffCurve = "rolloff"
 
-DEFAULT_HIGHLIGHT_ROLLOFF_THRESHOLD_PCT = 78
-DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT = 65
+# Above the 70% brightness washout counts from, so the rolloff tames near
+# white and leaves washout to the limiter; the ceiling sits just under the
+# threshold, so the brightest input still comes out brightest.
+DEFAULT_HIGHLIGHT_ROLLOFF_THRESHOLD_PCT = 82
+DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT = 80
 DEFAULT_HIGHLIGHT_ROLLOFF_STRENGTH_PCT = 70
 DEFAULT_HIGHLIGHT_ROLLOFF_SOFTNESS_PCT = 40
-DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT = 30
 
 
 DEFAULT_CHROMA_BOOST_ENABLED = False
@@ -91,7 +93,10 @@ CHROMA_BOOST_VARIANT_HELP_ENTRIES: tuple[tuple[ChromaBoostVariant, str], ...] = 
 
 DEFAULT_CHROMA_BOOST_VARIANT: ChromaBoostVariant = "vibrance"
 
-DEFAULT_CHROMA_BOOST_AMOUNT_PCT = 25
+# Highlight rolloff keeps colour, so the boost only tops up what stacking
+# drains; vibrance leaves already vivid colours alone instead of pushing them
+# off the screen's range, where they clip and shift hue.
+DEFAULT_CHROMA_BOOST_AMOUNT_PCT = 15
 
 CHROMA_BOOST_AMOUNT_PCT_MIN = 0
 CHROMA_BOOST_AMOUNT_PCT_MAX = 100
@@ -106,11 +111,11 @@ def clamp_chroma_boost_amount_pct(value: int) -> int:
 
 DEFAULT_VISUAL_LIMITER_ENABLED = True
 # The threshold is a washout share (``cleave.washout``): how much of the frame
-# may turn bright and grey before the limiter dims the layers. Below the
-# Mixer's washout lamp (a quarter of the frame), so the limiter acts first.
-DEFAULT_VISUAL_LIMITER_THRESHOLD = 0.20
-DEFAULT_VISUAL_LIMITER_RATIO = 3.0
-DEFAULT_VISUAL_LIMITER_RELEASE = 0.45
+# may turn bright and grey before the limiter dims the layers. The Mixer's
+# washout lamp lights past it too.
+DEFAULT_VISUAL_LIMITER_THRESHOLD = 0.45
+DEFAULT_VISUAL_LIMITER_RATIO = 2.0
+DEFAULT_VISUAL_LIMITER_RELEASE = 1.0
 VISUAL_LIMITER_THRESHOLD_MIN = 0.05
 VISUAL_LIMITER_THRESHOLD_MAX = 0.60
 VISUAL_LIMITER_THRESHOLD_STEP = 0.01
@@ -147,10 +152,6 @@ def clamp_highlight_rolloff_strength_pct(value: int) -> int:
 
 
 def clamp_highlight_rolloff_softness_pct(value: int) -> int:
-    return max(0, min(100, int(value)))
-
-
-def clamp_highlight_rolloff_desaturation_pct(value: int) -> int:
     return max(0, min(100, int(value)))
 
 
@@ -220,7 +221,6 @@ def _build_highlight_rolloff_config(parsed: dict[str, Any]) -> Any:
         ),
         strength_pct=parsed["strength_pct"],
         softness_pct=parsed["softness_pct"],
-        desaturation_pct=parsed["desaturation_pct"],
     )
 
 
@@ -429,14 +429,6 @@ HIGHLIGHT_ROLLOFF_SECTION = SectionDescriptor(
             ),
             dump_scalar,
         ),
-        FieldDescriptor(
-            "desaturation_pct",
-            DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT,
-            lambda raw, _ctx, _label: clamp_highlight_rolloff_desaturation_pct(
-                int(float(raw))
-            ),
-            dump_scalar,
-        ),
     ),
     build=_build_highlight_rolloff_config,
     optional=True,
@@ -449,7 +441,6 @@ HIGHLIGHT_ROLLOFF_SECTION = SectionDescriptor(
             "ceiling_pct": DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT,
             "strength_pct": DEFAULT_HIGHLIGHT_ROLLOFF_STRENGTH_PCT,
             "softness_pct": DEFAULT_HIGHLIGHT_ROLLOFF_SOFTNESS_PCT,
-            "desaturation_pct": DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT,
         }
     ),
 )
@@ -464,7 +455,6 @@ def default_highlight_rolloff_runtime_values() -> dict[str, Any]:
         "ceiling_pct": DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT,
         "strength_pct": DEFAULT_HIGHLIGHT_ROLLOFF_STRENGTH_PCT,
         "softness_pct": DEFAULT_HIGHLIGHT_ROLLOFF_SOFTNESS_PCT,
-        "desaturation_pct": DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT,
     }
 
 

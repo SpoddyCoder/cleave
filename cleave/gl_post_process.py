@@ -135,13 +135,74 @@ uniform float threshold;
 uniform float ceiling;
 uniform float strength;
 uniform float softness;
-uniform float desaturation;
 uniform int mode;
 uniform bool hdr;
 in vec2 uv;
 out vec4 fragColor;
 
 const float ACES_AT_ONE = 2.54 / 3.16;
+// Display values are treated as gamma 2.2: a luma ratio k on them is a
+// lightness ratio of k^(2.2/3) in Oklab.
+const float DISPLAY_GAMMA = 2.2;
+const int GAMUT_STEPS = 10;
+
+vec3 signed_pow(vec3 c, float e) {
+    return sign(c) * pow(abs(c), vec3(e));
+}
+
+vec3 linear_to_oklab(vec3 c) {
+    vec3 lms = vec3(
+        0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b,
+        0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b,
+        0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b
+    );
+    lms = signed_pow(lms, 1.0 / 3.0);
+    return vec3(
+        0.2104542553 * lms.x + 0.7936177850 * lms.y - 0.0040720468 * lms.z,
+        1.9779984951 * lms.x - 2.4285922050 * lms.y + 0.4505937099 * lms.z,
+        0.0259040371 * lms.x + 0.7827717662 * lms.y - 0.8086757660 * lms.z
+    );
+}
+
+vec3 oklab_to_linear(vec3 lab) {
+    vec3 lms = vec3(
+        lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z,
+        lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z,
+        lab.x - 0.0894841775 * lab.y - 1.2914855480 * lab.z
+    );
+    lms = lms * lms * lms;
+    return vec3(
+        4.0767416621 * lms.x - 3.3077115913 * lms.y + 0.2309699292 * lms.z,
+        -1.2684380046 * lms.x + 2.6097574011 * lms.y - 0.3413193965 * lms.z,
+        -0.0041960863 * lms.x - 0.7034186147 * lms.y + 1.7076147010 * lms.z
+    );
+}
+
+// In 8-bit the display's gamut is 0 to 1. HDR keeps values over 1 for the
+// passes after this one, so only negative channels are out of range there.
+bool in_gamut(vec3 c) {
+    bool low_ok = all(greaterThanEqual(c, vec3(-1e-4)));
+    return hdr ? low_ok : low_ok && all(lessThanEqual(c, vec3(1.0 + 1e-4)));
+}
+
+// Linear RGB for *lab*, its chroma cut only as far as the display needs.
+vec3 fit_gamut(vec3 lab) {
+    vec3 full = oklab_to_linear(lab);
+    if (in_gamut(full)) {
+        return full;
+    }
+    float lo = 0.0;
+    float hi = 1.0;
+    for (int i = 0; i < GAMUT_STEPS; ++i) {
+        float mid = 0.5 * (lo + hi);
+        if (in_gamut(oklab_to_linear(vec3(lab.x, lab.yz * mid)))) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    return oklab_to_linear(vec3(lab.x, lab.yz * lo));
+}
 
 float ss(float t) {
     t = clamp(t, 0.0, 1.0);
@@ -198,15 +259,13 @@ void main() {
         new_lum = full_lum + (aggressive - full_lum) * extra;
     }
 
-    float scale = (lum > 1e-4) ? (new_lum / lum) : 1.0;
-    vec3 out_rgb = rgb * scale;
-
-    if (desaturation > 0.0 && new_lum > threshold) {
-        float span = max(1.0 - threshold, 1e-6);
-        float t = ss((new_lum - threshold) / span);
-        float desat_t = desaturation * t;
-        out_rgb = mix(out_rgb, vec3(new_lum), desat_t);
-    }
+    // Lower the lightness in Oklab and keep hue and chroma, so a highlight
+    // comes down as a deeper colour instead of a darker grey; where that colour
+    // is past what the display can show, give up only as much chroma as it must.
+    float ratio = (lum > 1e-4) ? (new_lum / lum) : 1.0;
+    vec3 lab = linear_to_oklab(signed_pow(rgb, DISPLAY_GAMMA));
+    lab.x *= pow(max(ratio, 0.0), DISPLAY_GAMMA / 3.0);
+    vec3 out_rgb = signed_pow(fit_gamut(lab), 1.0 / DISPLAY_GAMMA);
 
     fragColor = hdr ? vec4(out_rgb, rgba.a) : vec4(clamp(out_rgb, 0.0, 1.0), rgba.a);
 }
@@ -829,12 +888,15 @@ class GlPostProcess:
         ceiling: float,
         strength: float,
         softness: float,
-        desaturation: float,
         mode: int,
         *,
         source_texture_id: int | None = None,
     ) -> int:
-        """Compress highlights in-place via GPU shader; returns texture id."""
+        """Compress highlights in-place via GPU shader; returns texture id.
+
+        Lightness comes down in Oklab with hue and chroma kept, and chroma
+        gives way only where the colour would leave the display's gamut.
+        """
         if strength <= 0.0 or texture_id == 0:
             return texture_id
 
@@ -862,7 +924,6 @@ class GlPostProcess:
                     "ceiling": ceiling,
                     "strength": strength,
                     "softness": softness,
-                    "desaturation": desaturation,
                     "mode": mode,
                     "hdr": self._color_format is RGBA16F,
                 },

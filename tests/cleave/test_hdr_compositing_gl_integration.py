@@ -212,7 +212,6 @@ def test_composite_rolloff_maps_hdr_with_hue(gl_context_float) -> None:
         ceiling=0.65,
         strength=0.7,
         softness=0.4,
-        desaturation=0.0,
         mode=0,
     )
     after = _read_content_pixel_float(comp, *CENTER)

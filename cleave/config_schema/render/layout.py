@@ -278,7 +278,6 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
             "ceiling_pct": runtime.highlight_rolloff.ceiling_pct,
             "strength_pct": runtime.highlight_rolloff.strength_pct,
             "softness_pct": runtime.highlight_rolloff.softness_pct,
-            "desaturation_pct": runtime.highlight_rolloff.desaturation_pct,
         },
         "chroma_boost": {
             "enabled": runtime.chroma_boost.enabled,

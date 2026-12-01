@@ -125,7 +125,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
-        RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
         RowKind.STACK_CHROMA_BOOST_MODE,
         RowKind.STACK_CHROMA_BOOST_VARIANT,
         RowKind.STACK_CHROMA_BOOST_AMOUNT,
@@ -697,7 +696,7 @@ def test_format_row_value_track_and_render() -> None:
     ) == ("2.5s")
     assert format_row_value(
         state, RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_THRESHOLD)
-    ) == "78%"
+    ) == "82%"
     assert format_row_value(
         state, RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_MODE)
     ) == "composite"

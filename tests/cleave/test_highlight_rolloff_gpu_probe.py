@@ -924,7 +924,7 @@ def _run_timing(width: int, height: int, n: int = 30) -> tuple[float, float]:
         glBindFramebuffer(GL_FRAMEBUFFER, fbo_id)
         raw = glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE)
         rgba = np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 4)
-        payload = apply_highlight_rolloff_rgba(rgba, 0.78, 0.65, 0.7, 0.4, 0.3)
+        payload = apply_highlight_rolloff_rgba(rgba, 0.78, 0.65, 0.7, 0.4)
         glBindTexture(GL_TEXTURE_2D, tex_id)
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, payload)
         glBindTexture(GL_TEXTURE_2D, 0)

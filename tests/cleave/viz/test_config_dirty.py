@@ -323,13 +323,6 @@ def _mutate_stack_highlight_rolloff_softness(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_stack_highlight_rolloff_desaturation(controls: TuningControls) -> None:
-    _expand_stack_highlight_rolloff(controls)
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION)
-    press_main_row(controls, keydown(pygame.K_RIGHT))
-
-
 def _expand_stack_chroma_boost(controls: TuningControls) -> None:
     controls.focus_descriptor = RowDescriptor(RowKind.STACK_CHROMA_BOOST_HEADER)
     press_main_row(controls, keydown(pygame.K_RIGHT))
@@ -448,7 +441,6 @@ _PERSISTED_MUTATIONS: list[
     ("layout.highlight_rolloff.ceiling_pct", _mutate_stack_highlight_rolloff_ceiling, ("layer_1",), {}),
     ("layout.highlight_rolloff.strength_pct", _mutate_stack_highlight_rolloff_strength, ("layer_1",), {}),
     ("layout.highlight_rolloff.softness_pct", _mutate_stack_highlight_rolloff_softness, ("layer_1",), {}),
-    ("layout.highlight_rolloff.desaturation_pct", _mutate_stack_highlight_rolloff_desaturation, ("layer_1",), {}),
     ("layout.chroma_boost.mode", _mutate_stack_chroma_boost_mode, ("layer_1",), {}),
     ("layout.chroma_boost.variant", _mutate_stack_chroma_boost_variant, ("layer_1",), {}),
     ("layout.chroma_boost.amount_pct", _mutate_stack_chroma_boost_amount, ("layer_1",), {}),

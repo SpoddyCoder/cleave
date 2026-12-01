@@ -410,7 +410,6 @@ STACK_HIGHLIGHT_ROLLOFF_ACTIVE = ConditionalRowsDef(
         SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING),
         SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH),
         SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS),
-        SectionNode(leaf_kind=RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION),
     ),
 )
 

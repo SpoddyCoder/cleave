@@ -226,7 +226,6 @@ def finish_content_frame(
                 hr.ceiling_pct / 100.0,
                 hr.strength_pct / 100.0,
                 hr.softness_pct / 100.0,
-                hr.desaturation_pct / 100.0,
                 highlight_rolloff_curve_index(hr.curve),
             )
         cb = session.layout.chroma_boost

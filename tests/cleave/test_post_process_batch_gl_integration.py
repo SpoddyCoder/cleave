@@ -73,7 +73,7 @@ def _read_content(comp: GlCompositor) -> bytes:
 def _run_passes(comp: GlCompositor, pp: GlPostProcess) -> None:
     tex = comp.content_texture_id
     w, h = comp.content_width, comp.content_height
-    pp.apply_highlight_rolloff(tex, w, h, 0.5, 0.6, 0.8, 0.4, 0.3, 0)
+    pp.apply_highlight_rolloff(tex, w, h, 0.5, 0.6, 0.8, 0.4, 0)
     pp.apply_chroma_boost(tex, w, h, amount_pct=50, variant=0)
     pp.apply_grit(tex, w, h, 0.0, 2.0)
 

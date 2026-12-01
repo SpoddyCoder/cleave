@@ -27,7 +27,6 @@ DISPLAY_SHOULDER_THRESHOLD = 0.90
 DISPLAY_SHOULDER_CEILING = 0.84
 DISPLAY_SHOULDER_STRENGTH = 0.35
 DISPLAY_SHOULDER_SOFTNESS = 0.70
-DISPLAY_SHOULDER_DESATURATION = 0.06
 DISPLAY_SHOULDER_CURVE: HighlightRolloffCurve = "rolloff"
 
 
@@ -115,19 +114,6 @@ def compress_highlight_luminance(
     return full + (aggressive - full) * extra
 
 
-def highlight_desaturation_mix(
-    new_lum: float,
-    threshold: float,
-    desaturation: float,
-) -> float:
-    """Return mix factor [0, 1] toward luma-only color after compression."""
-    if desaturation <= 0.0 or new_lum <= threshold:
-        return 0.0
-    span = max(1.0 - threshold, 1e-6)
-    t = _smoothstep((new_lum - threshold) / span)
-    return desaturation * t
-
-
 def _smoothstep_np(t: np.ndarray) -> np.ndarray:
     t = np.clip(t, 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
@@ -170,16 +156,94 @@ def _compress_highlight_luminance_np(
     return np.where(lum <= threshold, lum, boosted)
 
 
+# Display values are treated as gamma 2.2, as the GPU rolloff does.
+_DISPLAY_GAMMA = 2.2
+_GAMUT_STEPS = 10
+_GAMUT_EPS = 1e-4
+_LINEAR_TO_LMS = np.array(
+    [
+        [0.4122214708, 0.5363325363, 0.0514459929],
+        [0.2119034982, 0.6806995451, 0.1073969566],
+        [0.0883024619, 0.2817188376, 0.6299787005],
+    ]
+)
+_LMS_TO_OKLAB = np.array(
+    [
+        [0.2104542553, 0.7936177850, -0.0040720468],
+        [1.9779984951, -2.4285922050, 0.4505937099],
+        [0.0259040371, 0.7827717662, -0.8086757660],
+    ]
+)
+_OKLAB_TO_LMS = np.array(
+    [
+        [1.0, 0.3963377774, 0.2158037573],
+        [1.0, -0.1055613458, -0.0638541728],
+        [1.0, -0.0894841775, -1.2914855480],
+    ]
+)
+_LMS_TO_LINEAR = np.array(
+    [
+        [4.0767416621, -3.3077115913, 0.2309699292],
+        [-1.2684380046, 2.6097574011, -0.3413193965],
+        [-0.0041960863, -0.7034186147, 1.7076147010],
+    ]
+)
+
+
+def _signed_pow(c: np.ndarray, exponent: float) -> np.ndarray:
+    return np.sign(c) * np.abs(c) ** exponent
+
+
+def linear_to_oklab(rgb: np.ndarray) -> np.ndarray:
+    """Linear sRGB (..., 3) to Oklab (L, a, b)."""
+    lms = _signed_pow(rgb @ _LINEAR_TO_LMS.T, 1.0 / 3.0)
+    return lms @ _LMS_TO_OKLAB.T
+
+
+def oklab_to_linear(lab: np.ndarray) -> np.ndarray:
+    """Oklab (..., 3) to linear sRGB."""
+    lms = (lab @ _OKLAB_TO_LMS.T) ** 3
+    return lms @ _LMS_TO_LINEAR.T
+
+
+def _in_gamut(rgb: np.ndarray) -> np.ndarray:
+    return np.all((rgb >= -_GAMUT_EPS) & (rgb <= 1.0 + _GAMUT_EPS), axis=-1)
+
+
+def fit_gamut(lab: np.ndarray) -> np.ndarray:
+    """Linear RGB for *lab*, each colour's chroma cut only as far as the
+    display needs, keeping its lightness and hue."""
+    lo = np.zeros(lab.shape[:-1])
+    hi = np.ones(lab.shape[:-1])
+    fits = _in_gamut(oklab_to_linear(lab))
+    lo[fits] = 1.0
+    for _ in range(_GAMUT_STEPS):
+        mid = 0.5 * (lo + hi)
+        trial = lab.copy()
+        trial[..., 1:] *= mid[..., np.newaxis]
+        ok = _in_gamut(oklab_to_linear(trial)) | fits
+        lo = np.where(ok, mid, lo)
+        hi = np.where(ok, hi, mid)
+        lo[fits] = 1.0
+    out = lab.copy()
+    out[..., 1:] *= lo[..., np.newaxis]
+    return oklab_to_linear(out)
+
+
 def apply_highlight_rolloff_rgb(
     rgb: np.ndarray,
     threshold: float,
     ceiling: float,
     strength: float,
     softness: float,
-    desaturation: float,
     curve: HighlightRolloffCurve = DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
 ) -> np.ndarray:
-    """Vectorized highlight rolloff on float RGB (H, W, 3) in 0..1."""
+    """Vectorized highlight rolloff on float RGB (H, W, 3) in 0..1.
+
+    The CPU reference for the GPU pass: the luma curve sets how far each
+    highlight comes down, and it comes down in Oklab lightness with hue and
+    chroma kept, giving up chroma only where the display cannot show it.
+    """
     if strength <= 0.0:
         return rgb
 
@@ -191,21 +255,16 @@ def apply_highlight_rolloff_rgb(
     new_lum = _compress_highlight_luminance_np(
         lum, threshold, ceiling, strength, softness, curve
     )
+    touched = (lum > threshold) & (lum > 1e-4)
+    if not np.any(touched):
+        return rgb
 
-    scale = np.ones_like(lum)
-    active = lum > 1e-4
-    scale[active] = new_lum[active] / lum[active]
-    out = rgb * scale[..., np.newaxis]
-
-    if desaturation > 0.0:
-        span = max(1.0 - threshold, 1e-6)
-        t = _smoothstep_np(np.maximum((new_lum - threshold) / span, 0.0))
-        desat_t = np.where(new_lum > threshold, desaturation * t, 0.0)
-        out = out * (1.0 - desat_t)[..., np.newaxis] + new_lum[..., np.newaxis] * desat_t[
-            ..., np.newaxis
-        ]
-
-    return out
+    ratio = new_lum[touched] / lum[touched]
+    lab = linear_to_oklab(_signed_pow(rgb[touched].astype(np.float64), _DISPLAY_GAMMA))
+    lab[..., 0] *= np.maximum(ratio, 0.0) ** (_DISPLAY_GAMMA / 3.0)
+    out = rgb.astype(np.float64, copy=True)
+    out[touched] = np.clip(_signed_pow(fit_gamut(lab), 1.0 / _DISPLAY_GAMMA), 0.0, 1.0)
+    return out.astype(rgb.dtype, copy=False)
 
 
 def apply_highlight_rolloff_rgba(
@@ -214,13 +273,12 @@ def apply_highlight_rolloff_rgba(
     ceiling: float,
     strength: float,
     softness: float,
-    desaturation: float,
     curve: HighlightRolloffCurve = DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
 ) -> bytes:
     """Apply highlight rolloff to uint8 RGBA (H, W, 4); returns GL upload bytes."""
     rgb = rgba[..., :3].astype(np.float32) / 255.0
     rgb_out = apply_highlight_rolloff_rgb(
-        rgb, threshold, ceiling, strength, softness, desaturation, curve
+        rgb, threshold, ceiling, strength, softness, curve
     )
     out = rgba.copy()
     out[..., :3] = np.clip(rgb_out * 255.0, 0.0, 255.0).astype(np.uint8)
@@ -278,7 +336,6 @@ def apply_hdr_display_shoulder(
         DISPLAY_SHOULDER_CEILING,
         DISPLAY_SHOULDER_STRENGTH,
         DISPLAY_SHOULDER_SOFTNESS,
-        DISPLAY_SHOULDER_DESATURATION,
         highlight_rolloff_curve_index(DISPLAY_SHOULDER_CURVE),
     )
 

@@ -101,7 +101,6 @@ def test_apply_highlight_rolloff_prepares_fixed_function_gl() -> None:
                         ceiling=0.65,
                         strength=0.7,
                         softness=0.4,
-                        desaturation=0.3,
                         mode=0,
                     )
 
@@ -127,7 +126,6 @@ def test_apply_highlight_rolloff_draws_via_gpu_shader() -> None:
                             ceiling=0.65,
                             strength=0.7,
                             softness=0.4,
-                            desaturation=0.3,
                             mode=0,
                         )
 
@@ -139,7 +137,7 @@ def test_apply_highlight_rolloff_draws_via_gpu_shader() -> None:
 
 def test_apply_highlight_rolloff_skips_when_strength_zero() -> None:
     post = GlPostProcess()
-    assert post.apply_highlight_rolloff(7, 64, 64, 0.78, 0.65, 0.0, 0.4, 0.0, 0) == 7
+    assert post.apply_highlight_rolloff(7, 64, 64, 0.78, 0.65, 0.0, 0.4, 0) == 7
 
 
 def test_apply_highlight_rolloff_sets_mode_uniform() -> None:
@@ -159,7 +157,6 @@ def test_apply_highlight_rolloff_sets_mode_uniform() -> None:
                             ceiling=0.65,
                             strength=0.7,
                             softness=0.4,
-                            desaturation=0.3,
                             mode=2,
                         )
 

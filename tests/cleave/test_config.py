@@ -1056,10 +1056,9 @@ render:
     assert hr.mode == "composite"
     assert hr.curve == "rolloff"
     assert hr.threshold_pct == 82
-    assert hr.ceiling_pct == 65
+    assert hr.ceiling_pct == 80
     assert hr.strength_pct == 70
     assert hr.softness_pct == 40
-    assert hr.desaturation_pct == 30
 
 
 def test_parse_layout_chroma_boost_defaults() -> None:
@@ -1220,7 +1219,6 @@ render:
       ceiling_pct: 80
       strength_pct: 250
       softness_pct: -5
-      desaturation_pct: 150
 """
     )
     render = parse_render_section(data)
@@ -1230,7 +1228,6 @@ render:
     assert hr.ceiling_pct == 10
     assert hr.strength_pct == 200
     assert hr.softness_pct == 0
-    assert hr.desaturation_pct == 100
 
 
 def test_load_config_render_none_without_overlay_section(

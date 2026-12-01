@@ -59,7 +59,6 @@ def test_finish_content_frame_applies_highlight_rolloff_when_active() -> None:
     hr.ceiling_pct = 60
     hr.strength_pct = 65
     hr.softness_pct = 35
-    hr.desaturation_pct = 25
 
     with (
         patch("cleave.viz.frame_finish.apply_hdr_display_shoulder") as shoulder,
@@ -76,7 +75,6 @@ def test_finish_content_frame_applies_highlight_rolloff_when_active() -> None:
         0.6,
         0.65,
         0.35,
-        0.25,
         0,
     )
 

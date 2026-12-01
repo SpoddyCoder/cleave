@@ -122,12 +122,6 @@ def _format_stack_highlight_rolloff_softness(
     return f"{state.layout.highlight_rolloff.softness_pct}%"
 
 
-def _format_stack_highlight_rolloff_desaturation(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.layout.highlight_rolloff.desaturation_pct}%"
-
-
 def _apply_stack_highlight_rolloff_mode(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
@@ -181,17 +175,6 @@ def _apply_stack_highlight_rolloff_softness(
     hr = controls.session.layout.highlight_rolloff
     controls.layout.set_highlight_rolloff_softness_pct(
         hr.softness_pct + delta
-    )
-
-
-def _apply_stack_highlight_rolloff_desaturation(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    hr = controls.session.layout.highlight_rolloff
-    controls.layout.set_highlight_rolloff_desaturation_pct(
-        hr.desaturation_pct + delta
     )
 
 
@@ -388,11 +371,6 @@ _ROLLOFF_SOFTNESS_ENTRY = _pct_entry(
 )
 
 
-_ROLLOFF_DESATURATION_ENTRY = _pct_entry(
-    "highlight_rolloff.desaturation_pct",
-    "set_highlight_rolloff_desaturation_pct",
-    100,
-)
 
 
 _CHROMA_AMOUNT_ENTRY = _pct_entry(
@@ -492,7 +470,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Highlight Rolloff",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Compresses highlights so stacked layers, black-key layers especially, do not clip to flat white. Hue is preserved. With HDR compositing on, a gentle rolloff always runs and these settings add to it.",
+            "Compresses highlights so stacked layers, black-key layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. With HDR compositing on, a gentle rolloff always runs and these settings add to it.",
             "Switches the highlight rolloff on or off.",
         ),
         parent_group="layout",
@@ -585,20 +563,6 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="layout",
     ),
-    RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="desaturation",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_stack_highlight_rolloff_desaturation,
-        apply_horizontal=_apply_stack_highlight_rolloff_desaturation,
-        numeric=_ROLLOFF_DESATURATION_ENTRY,
-        help_title="Desaturation",
-        help_description=(
-            "How much saturation the compressed highlights lose. Higher values push them towards white-grey, as film does.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-    ),
     RowKind.STACK_CHROMA_BOOST_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="chroma boost",
@@ -617,7 +581,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Chroma Boost",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Increases colour intensity. Useful after Highlight Rolloff to win back saturation the compression took out.",
+            "Increases colour intensity, to win back saturation that stacking layers drains out.",
             "Switches the chroma boost on or off.",
         ),
         parent_group="layout",
@@ -703,7 +667,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "decrease / increase"),
         ),
         help_description=(
-            "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming layers. The Mixer's washout lamp lights at 25%, so keep this below that.",
+            "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming layers. The Mixer's washout lamp lights when the frame passes it. Lower values guard harder; higher ones let more of the stack's glow through.",
         ),
         repeatable=True,
         parent_group="layout",

@@ -95,7 +95,7 @@ def _world(
     session = SimpleNamespace(
         layer_z_order=("layer_1",),
         layers={"layer_1": SimpleNamespace(stem="drums")},
-        layout=SimpleNamespace(split=split),
+        layout=SimpleNamespace(split=split, limiter=SimpleNamespace(threshold=0.45)),
     )
     fbo = SimpleNamespace(
         texture_id=5, width=64, height=36, opacity=opacity, enabled=enabled
@@ -277,6 +277,24 @@ def test_measure_output_lights_the_washout_lamp_on_a_pale_frame_only() -> None:
         assert output.hot_fraction == 0.0
         assert output.washout_lit(closed + HOT_LAMP_HOLD_SEC / 2) is lit
         assert not output.washout_lit(closed + HOT_LAMP_HOLD_SEC + 0.01)
+
+
+def test_washout_lamp_lights_past_the_limiter_threshold() -> None:
+    session, layers, pcm = _world()
+    session.layout.limiter.threshold = 0.6
+    post = _FakePost(mean=0.9, saturation=0.0)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    output = meters.output()
+    assert output is not None
+    assert output.washout_threshold == 0.6
+    # A frame washed out all over still sits at, not past, a threshold of 1.
+    output.washout_threshold = 1.0
+    meters.measure_output(post, 9, 64, 36, now=0.0)
+    meters.measure_output(post, 9, 64, 36, now=0.016)
+    meters.measure_output(post, 9, 64, 36, now=0.016 + WASHOUT_WINDOW_SEC)
+    assert output.washout_fraction == 1.0
+    assert not output.washout_lit(0.016 + WASHOUT_WINDOW_SEC)
 
 
 def test_measure_output_waits_until_the_mixer_measures() -> None:

@@ -304,7 +304,6 @@ def test_layout_stack_page_holds_the_stack_guards() -> None:
         RowKind.STACK_HIGHLIGHT_ROLLOFF_CEILING,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_STRENGTH,
         RowKind.STACK_HIGHLIGHT_ROLLOFF_SOFTNESS,
-        RowKind.STACK_HIGHLIGHT_ROLLOFF_DESATURATION,
         RowKind.STACK_CHROMA_BOOST_ENABLED,
     ]
 

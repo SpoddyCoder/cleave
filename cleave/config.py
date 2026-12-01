@@ -300,7 +300,6 @@ class HighlightRolloffConfig:
     ceiling_pct: int
     strength_pct: int
     softness_pct: int
-    desaturation_pct: int
 
 
 @dataclass(frozen=True)

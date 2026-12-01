@@ -472,7 +472,6 @@ class LayerFramePipeline:
             hr.ceiling_pct / 100.0,
             hr.strength_pct / 100.0,
             hr.softness_pct / 100.0,
-            hr.desaturation_pct / 100.0,
             highlight_rolloff_curve_index(hr.curve),
             source_texture_id=source_id,
         )

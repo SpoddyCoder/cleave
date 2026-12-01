@@ -232,7 +232,6 @@ class HighlightRolloffRuntime:
     ceiling_pct: int
     strength_pct: int
     softness_pct: int
-    desaturation_pct: int
 
 
 def default_highlight_rolloff_runtime() -> HighlightRolloffRuntime:
@@ -717,7 +716,6 @@ def layout_runtime_from_cfg(
                 ceiling_pct=layout.highlight_rolloff.ceiling_pct,
                 strength_pct=layout.highlight_rolloff.strength_pct,
                 softness_pct=layout.highlight_rolloff.softness_pct,
-                desaturation_pct=layout.highlight_rolloff.desaturation_pct,
             ),
             chroma_boost=replace(
                 default_chroma_boost_runtime(),

@@ -10,7 +10,6 @@ from cleave.viz.post_fx import (
     chroma_boost_active,
     compress_highlight_luminance,
     effective_hdr_compositing,
-    highlight_desaturation_mix,
     highlight_rolloff_active,
     live_frame_fade_alpha,
 )
@@ -103,16 +102,6 @@ def test_compress_highlight_luminance_curves_differ_at_same_inputs() -> None:
     assert len(set(results.values())) == len(HIGHLIGHT_ROLLOFF_CURVES)
 
 
-def test_highlight_desaturation_mix_zero_below_threshold() -> None:
-    assert highlight_desaturation_mix(0.5, 0.78, 0.3) == 0.0
-
-
-def test_highlight_desaturation_mix_increases_with_luminance() -> None:
-    low = highlight_desaturation_mix(0.80, 0.78, 0.5)
-    high = highlight_desaturation_mix(0.95, 0.78, 0.5)
-    assert high > low > 0.0
-
-
 def _black_key_stack(
     layer_rgbs: tuple[tuple[float, float, float], ...],
     *,
@@ -157,7 +146,6 @@ def test_apply_highlight_rolloff_rgb_display_shoulder_on_hot_hdr() -> None:
     from cleave.viz.post_fx import (
         DISPLAY_SHOULDER_CEILING,
         DISPLAY_SHOULDER_CURVE,
-        DISPLAY_SHOULDER_DESATURATION,
         DISPLAY_SHOULDER_SOFTNESS,
         DISPLAY_SHOULDER_STRENGTH,
         DISPLAY_SHOULDER_THRESHOLD,
@@ -172,7 +160,6 @@ def test_apply_highlight_rolloff_rgb_display_shoulder_on_hot_hdr() -> None:
         DISPLAY_SHOULDER_CEILING,
         DISPLAY_SHOULDER_STRENGTH,
         DISPLAY_SHOULDER_SOFTNESS,
-        DISPLAY_SHOULDER_DESATURATION,
         DISPLAY_SHOULDER_CURVE,
     )
     pixel = tuple(out[0, 0])
@@ -181,31 +168,71 @@ def test_apply_highlight_rolloff_rgb_display_shoulder_on_hot_hdr() -> None:
     assert _channel_spread(pixel) > 0.0
 
 
-def test_apply_highlight_rolloff_rgb_matches_scalar_reference() -> None:
+def _oklab_of_display(rgb):
+    import numpy as np
+
+    from cleave.viz.post_fx import linear_to_oklab
+
+    return linear_to_oklab(np.asarray(rgb, dtype=np.float64) ** 2.2)
+
+
+def test_highlight_rolloff_leaves_pixels_under_the_threshold_alone() -> None:
     import numpy as np
 
     from cleave.viz.post_fx import apply_highlight_rolloff_rgb
 
-    rgb = np.array(
-        [
-            [[1.0, 1.0, 1.0], [0.5, 0.4, 0.3]],
-            [[0.9, 0.85, 0.8], [0.2, 0.6, 0.1]],
-        ],
-        dtype=np.float32,
-    )
-    out = apply_highlight_rolloff_rgb(rgb, 0.78, 0.65, 0.7, 0.4, 0.3)
+    rgb = np.array([[[0.5, 0.4, 0.3], [0.2, 0.6, 0.1]]], dtype=np.float32)
+    out = apply_highlight_rolloff_rgb(rgb, 0.78, 0.65, 0.7, 0.4)
+    assert np.allclose(out, rgb)
 
-    for y in range(2):
-        for x in range(2):
-            lum = 0.2126 * rgb[y, x, 0] + 0.7152 * rgb[y, x, 1] + 0.0722 * rgb[y, x, 2]
-            new_lum = compress_highlight_luminance(lum, 0.78, 0.65, 0.7, 0.4)
-            if lum > 1e-4:
-                expected = rgb[y, x] * (new_lum / lum)
-            else:
-                expected = rgb[y, x]
-            desat_t = highlight_desaturation_mix(new_lum, 0.78, 0.3)
-            expected = expected * (1.0 - desat_t) + new_lum * desat_t
-            assert np.allclose(out[y, x], expected, atol=1e-5), (y, x, out[y, x], expected)
+
+def test_highlight_rolloff_brings_grey_down_by_the_luma_curve() -> None:
+    import numpy as np
+
+    from cleave.viz.post_fx import apply_highlight_rolloff_rgb
+
+    for level in (1.0, 0.9):
+        rgb = np.array([[[level, level, level]]], dtype=np.float32)
+        out = apply_highlight_rolloff_rgb(rgb, 0.78, 0.65, 0.7, 0.4)
+        expected = compress_highlight_luminance(level, 0.78, 0.65, 0.7, 0.4)
+        assert np.allclose(out[0, 0], expected, atol=1e-4)
+
+
+def test_highlight_rolloff_keeps_hue_and_colour_as_it_darkens() -> None:
+    import numpy as np
+
+    from cleave.viz.post_fx import apply_highlight_rolloff_rgb
+
+    bright = np.array([[[1.0, 0.85, 0.45]]], dtype=np.float32)
+    lum = float(bright[0, 0] @ np.array([0.2126, 0.7152, 0.0722]))
+    ratio = compress_highlight_luminance(lum, 0.78, 0.65, 1.0, 0.4) / lum
+    out = apply_highlight_rolloff_rgb(bright, 0.78, 0.65, 1.0, 0.4)
+
+    assert np.all((out >= 0.0) & (out <= 1.0))
+    before = _oklab_of_display(bright[0, 0])
+    after = _oklab_of_display(out[0, 0])
+    # Darker, same hue, and at least the chroma it had.
+    assert after[0] < before[0]
+    assert np.arctan2(after[2], after[1]) == pytest.approx(
+        np.arctan2(before[2], before[1]), abs=0.02
+    )
+    assert np.hypot(after[1], after[2]) >= np.hypot(before[1], before[2]) - 1e-3
+    # Scaling the RGB, as the rolloff once did, loses chroma with the light.
+    scaled = _oklab_of_display(bright[0, 0] * ratio)
+    assert np.hypot(after[1], after[2]) > np.hypot(scaled[1], scaled[2])
+
+
+def test_highlight_rolloff_gives_up_chroma_only_to_stay_on_screen() -> None:
+    import numpy as np
+
+    from cleave.viz.post_fx import fit_gamut, oklab_to_linear
+
+    lab = np.array([[0.7, 0.4, 0.0]])  # far more red than the screen shows
+    assert np.any(oklab_to_linear(lab) < 0.0)
+    fitted = fit_gamut(lab)
+    assert np.all((fitted >= -1e-3) & (fitted <= 1.0 + 1e-3))
+    in_gamut = np.array([[0.7, 0.05, 0.0]])
+    assert np.allclose(fit_gamut(in_gamut), oklab_to_linear(in_gamut))
 
 
 def test_chroma_boost_active_only_while_stacked() -> None:

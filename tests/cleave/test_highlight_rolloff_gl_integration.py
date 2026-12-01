@@ -69,7 +69,6 @@ def test_highlight_rolloff_darkens_blown_out_white(gl_context) -> None:
         ceiling=0.65,
         strength=0.7,
         softness=0.4,
-        desaturation=0.3,
         mode=0,
     )
     after = _read_content_pixel(comp)
@@ -90,7 +89,6 @@ def test_highlight_rolloff_smoothstep_darkens_white(gl_context) -> None:
         ceiling=0.65,
         strength=0.7,
         softness=0.4,
-        desaturation=0.3,
         mode=1,
     )
     after = _read_content_pixel(comp)
@@ -110,7 +108,6 @@ def test_highlight_rolloff_strength_zero_is_noop(gl_context) -> None:
         ceiling=0.65,
         strength=0.0,
         softness=0.4,
-        desaturation=0.0,
         mode=0,
     )
     after = _read_content_pixel(comp)
@@ -129,7 +126,6 @@ def test_highlight_rolloff_toggle_off_vs_on(gl_context) -> None:
         ceiling=0.65,
         strength=1.0,
         softness=0.4,
-        desaturation=0.0,
         mode=0,
     )
     compressed = _read_content_pixel(comp)
@@ -137,3 +133,68 @@ def test_highlight_rolloff_toggle_off_vs_on(gl_context) -> None:
     _fill_content_white(comp)
     unchanged = _read_content_pixel(comp)
     assert compressed[0] < unchanged[0]
+
+
+def _fill_content(comp: GlCompositor, rgb: tuple[float, float, float]) -> None:
+    glBindFramebuffer(GL_FRAMEBUFFER, comp.content_fbo_id)
+    glClearColor(*rgb, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT)
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+
+
+@pytest.mark.parametrize(
+    "colour",
+    [(1.0, 0.85, 0.45), (0.95, 0.95, 0.95), (0.55, 1.0, 0.8), (1.0, 0.85, 1.0)],
+)
+def test_highlight_rolloff_gpu_matches_the_cpu_reference(gl_context, colour) -> None:
+    import numpy as np
+
+    from cleave.viz.post_fx import apply_highlight_rolloff_rgb
+
+    comp, pp = gl_context
+    _fill_content(comp, colour)
+    source = np.array(_read_content_pixel(comp)[:3], dtype=np.float32) / 255.0
+    pp.apply_highlight_rolloff(
+        comp.content_texture_id,
+        comp.content_width,
+        comp.content_height,
+        threshold=0.78,
+        ceiling=0.65,
+        strength=1.0,
+        softness=0.4,
+        mode=0,
+    )
+    gpu = np.array(_read_content_pixel(comp)[:3], dtype=np.float32) / 255.0
+    cpu = apply_highlight_rolloff_rgb(source[np.newaxis, np.newaxis], 0.78, 0.65, 1.0, 0.4)
+    assert np.allclose(gpu, cpu[0, 0], atol=2.5 / 255.0), (colour, gpu, cpu[0, 0])
+    assert not np.allclose(gpu, source, atol=1.0 / 255.0)
+
+
+def test_highlight_rolloff_gpu_keeps_more_colour_than_scaling(gl_context) -> None:
+    import numpy as np
+
+    from cleave.viz.post_fx import compress_highlight_luminance
+
+    comp, pp = gl_context
+    colour = np.array([1.0, 0.85, 0.45])
+    _fill_content(comp, tuple(colour))
+    pp.apply_highlight_rolloff(
+        comp.content_texture_id,
+        comp.content_width,
+        comp.content_height,
+        threshold=0.78,
+        ceiling=0.65,
+        strength=1.0,
+        softness=0.4,
+        mode=0,
+    )
+    out = np.array(_read_content_pixel(comp)[:3], dtype=np.float64) / 255.0
+    lum = float(colour @ np.array([0.2126, 0.7152, 0.0722]))
+    scaled = colour * compress_highlight_luminance(lum, 0.78, 0.65, 1.0, 0.4) / lum
+    # HSV saturation: the old rolloff scaled RGB, which keeps it flat; the new
+    # one deepens the colour as it brings the light down.
+    def saturation(rgb: np.ndarray) -> float:
+        return float((rgb.max() - rgb.min()) / rgb.max())
+
+    assert out.max() < colour.max()
+    assert saturation(out) > saturation(scaled) + 0.02

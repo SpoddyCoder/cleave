@@ -19,7 +19,6 @@ from cleave.config_schema.render import (
     SplitPattern,
     clamp_chroma_boost_amount_pct,
     clamp_highlight_rolloff_ceiling_pct,
-    clamp_highlight_rolloff_desaturation_pct,
     clamp_highlight_rolloff_softness_pct,
     clamp_highlight_rolloff_strength_pct,
     clamp_highlight_rolloff_threshold_pct,
@@ -206,11 +205,6 @@ class LayoutControls:
     def set_highlight_rolloff_softness_pct(self, softness_pct: int) -> None:
         self.session.layout.highlight_rolloff.softness_pct = (
             clamp_highlight_rolloff_softness_pct(softness_pct)
-        )
-
-    def set_highlight_rolloff_desaturation_pct(self, desaturation_pct: int) -> None:
-        self.session.layout.highlight_rolloff.desaturation_pct = (
-            clamp_highlight_rolloff_desaturation_pct(desaturation_pct)
         )
 
     def set_chroma_boost_enabled(self, enabled: bool) -> None:

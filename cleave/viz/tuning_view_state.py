@@ -55,7 +55,6 @@ from cleave.config_schema.render import (
     DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE,
     DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT,
     DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
-    DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT,
     DEFAULT_HIGHLIGHT_ROLLOFF_ENABLED,
     DEFAULT_HIGHLIGHT_ROLLOFF_SOFTNESS_PCT,
     DEFAULT_HIGHLIGHT_ROLLOFF_STRENGTH_PCT,
@@ -292,7 +291,6 @@ class HighlightRolloffBlock:
     ceiling_pct: int = DEFAULT_HIGHLIGHT_ROLLOFF_CEILING_PCT
     strength_pct: int = DEFAULT_HIGHLIGHT_ROLLOFF_STRENGTH_PCT
     softness_pct: int = DEFAULT_HIGHLIGHT_ROLLOFF_SOFTNESS_PCT
-    desaturation_pct: int = DEFAULT_HIGHLIGHT_ROLLOFF_DESATURATION_PCT
 
     @classmethod
     def from_runtime(cls, rolloff: HighlightRolloffRuntime) -> HighlightRolloffBlock:
@@ -304,7 +302,6 @@ class HighlightRolloffBlock:
             ceiling_pct=rolloff.ceiling_pct,
             strength_pct=rolloff.strength_pct,
             softness_pct=rolloff.softness_pct,
-            desaturation_pct=rolloff.desaturation_pct,
         )
 
 

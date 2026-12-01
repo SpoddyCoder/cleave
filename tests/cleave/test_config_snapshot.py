@@ -966,8 +966,8 @@ def test_write_session_snapshot_persists_post_fx(tmp_path: Path) -> None:
     hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["mode"] == "composite"
     assert hr["curve"] == "rolloff"
-    assert hr["threshold_pct"] == 78
-    assert round_trip.layout.highlight_rolloff.threshold_pct == 78
+    assert hr["threshold_pct"] == 82
+    assert round_trip.layout.highlight_rolloff.threshold_pct == 82
     assert round_trip.layout.highlight_rolloff.mode == "composite"
     assert round_trip.layout.highlight_rolloff.curve == "rolloff"
 
@@ -1144,7 +1144,6 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     session.overlays.locked = True
     session.post_fx.locked = True
     session.layout.highlight_rolloff.ceiling_pct = 40
-    session.layout.highlight_rolloff.desaturation_pct = 55
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
@@ -1152,7 +1151,7 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     assert data["render"]["post_fx"]["locked"] is True
     hr = data["render"]["layout"]["highlight_rolloff"]
     assert hr["ceiling_pct"] == 40
-    assert hr["desaturation_pct"] == 55
+    assert "desaturation_pct" not in hr
 
     round_trip = parse_render_section(data)
     assert round_trip is not None
@@ -1161,7 +1160,6 @@ def test_write_session_snapshot_persists_full_render_payload(tmp_path: Path) -> 
     assert round_trip.post_fx is not None
     assert round_trip.post_fx.locked is True
     assert round_trip.layout.highlight_rolloff.ceiling_pct == 40
-    assert round_trip.layout.highlight_rolloff.desaturation_pct == 55
 
 
 def test_write_session_snapshot_preserves_unknown_render_keys(tmp_path: Path) -> None:
