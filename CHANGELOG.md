@@ -56,6 +56,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The visual limiter reacts to washout, how much of the frame has turned bright and grey, instead of how bright and busy the frame is, so it dims the layers when their colours drain into a pale wash and leaves busy, colourful frames alone. It reads the frame after highlight rolloff and chroma boost, as the Mixer's washout lamp does, and the Mixer's Drive meter shows that washout. Its threshold is now a share of the frame, 5% to 60%, 20% in a new project; a project saved with a higher threshold opens at 60%, so lower it on Layout > Washout Guards.
 - The thin divider lines in the inspector and the preset browser are a little stronger in every built-in theme, so they are easier to see.
 - Layout > Washout Guards lists the visual limiter first, right after **enabled** and **hdr compositing**, which now share the top block with no divider between them. Highlight rolloff and chroma boost follow.
 - The handles on the panel borders you drag to resize the panels are drawn in the blue of the focused panel's outline instead of grey, and turn yellow under the pointer or while you drag them.

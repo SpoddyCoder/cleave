@@ -147,6 +147,6 @@ def test_limiter_threshold_enters_as_percent() -> None:
     entry = row_spec(desc.kind).numeric
     assert entry is not None
     begin_numeric_entry(controls, desc, entry)
-    _type(controls, "80")
+    _type(controls, "30")
     controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
-    assert controls.session.layout.limiter.threshold == pytest.approx(0.80)
+    assert controls.session.layout.limiter.threshold == pytest.approx(0.30)

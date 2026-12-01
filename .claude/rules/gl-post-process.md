@@ -41,7 +41,7 @@ Shader passes in `cleave/gl_post_process.py` share the pygame GL context with th
 
 When enabled (project.yaml `compositor.hdr`, default on), compositor FBOs use `GL_RGBA16F`. `GlPostProcess` must match (`f2` half-float, `f1` for 8-bit internal). Never `u1` for 8-bit internal buffers. Skip output clamp when wired for `RGBA16F`. 8-bit black-key stacking washes bright layers before tone curves. Preset curation, the split layout, and Washout Guards off always use 8-bit regardless of the flag; `TuningControls.tick` resyncs the format each frame, so a mode change from its row, Generate, or Undo takes effect at once.
 
-`finish_content_frame` order: HDR display shoulder (not gated on post-FX `enabled`) -> visual-limiter sample -> user highlight rolloff -> user chroma boost -> frame fade -> overlay -> present. Per-layer rolloff/chroma_boost keep frozen compositor source textures for paused live tuning.
+`finish_content_frame` order: HDR display shoulder (not gated on post-FX `enabled`) -> user highlight rolloff -> user chroma boost -> visual-limiter washout sample (the frame the Mixer's washout lamp reads) -> frame fade -> overlay -> present. Per-layer rolloff/chroma_boost keep frozen compositor source textures for paused live tuning.
 
 ## Known pitfalls (`GlPostProcess`)
 
@@ -53,5 +53,5 @@ When enabled (project.yaml `compositor.hdr`, default on), compositor FBOs use `G
 
 - Draw via `_draw_quad` (`_ensure_moderngl_draw_state()`; compositor fixed-function state can block shader output).
 - Wrap the pass body in `with self._gl_pass():`. Alone, it saves and restores GL state (`cleave/gl_state.py`), then calls `_prepare_fixed_function_gl()`. Inside `GlPostProcess.batch()` it defers to the batch, which saves once and restores at the end. Run only GlPostProcess passes, or GL code that sets all its own state, inside a batch: projectM and the fixed-function compositor stay outside.
-- The limiter's luma grid, and each Mixer light meter's, reads back a frame late through a pixel buffer (`queue_luma_grid`, or `queue_tone_grid` for luma and saturation as the Output card's washout lamp needs; one queue per `source` key). Do not add a synchronous `read()` on the frame path.
+- The limiter's tone grid, and each Mixer meter's grid, reads back a frame late through a pixel buffer (`queue_luma_grid`, or `queue_tone_grid` for luma and saturation, which washout needs, `cleave/washout.py`; one queue per `source` key). Do not add a synchronous `read()` on the frame path.
 - Confirm pixels change in a GPU probe or `*_gl_integration.py`; mocks miss silent no-ops.

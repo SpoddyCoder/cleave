@@ -1308,7 +1308,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Role",
         help_entries=(("Left/Right", "choose role"),),
         help_description=(
-            "The part this layer plays during the clip. While the layout is stack, the visual limiter uses it to decide which layers give way when the picture gets busy.",
+            "The part this layer plays during the clip. While the layout is stack, the visual limiter uses it to decide which layers give way when the picture washes out.",
         ),
         help_mode_entries=(
             ("none", "no role."),

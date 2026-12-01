@@ -27,15 +27,13 @@ from cleave.viz.visual_limiter import (
     VisualLimiterParams,
     VisualLimiterState,
     apply_visual_limiter_gains,
-    busyness,
     collect_hot_layers,
-    compensated_busyness,
+    compensated_washout,
     distribute_gain,
     layer_gain_from_target,
-    metrics_from_grid,
-    observe_frame_busyness,
+    observe_frame_washout,
     priority_weight,
-    queue_luma_grid,
+    queue_tone_grid,
     role_rank,
     reset_if_seek,
     target_bus_gain,
@@ -47,6 +45,16 @@ from tests.support.config import TEST_LAYER_STEMS
 _OVER = DEFAULT_THRESHOLD + 0.10
 _UNDER = DEFAULT_THRESHOLD - 0.10
 _SAMPLE_GAIN = 0.6
+
+
+def _tone_grid(washed: float, *, gain: float = 1.0) -> np.ndarray:
+    """A 10x10 tone grid with *washed* of it bright and grey, dimmed by *gain*."""
+    cells = 100
+    luma = np.full(cells, 0.3, dtype=np.float32)
+    luma[: round(washed * cells)] = 0.9
+    grid = np.zeros((cells, 2), dtype=np.float32)
+    grid[:, 0] = luma * gain
+    return grid.reshape(10, 10, 2)
 
 
 def _playlist(slot: str) -> PresetPlaylist:
@@ -107,16 +115,14 @@ def _stem(
 def _drive(
     state: VisualLimiterState,
     *,
-    mean_luma: float,
+    washout: float,
     t_sec: float,
     hot: list[HotLayerRef],
-    mean_abs_delta: float = 0.0,
     params: VisualLimiterParams | None = None,
 ) -> None:
     update_limiter_state(
         state,
-        mean_luma=mean_luma,
-        mean_abs_delta=mean_abs_delta,
+        washout=washout,
         t_sec=t_sec,
         hot=hot,
         params=params,
@@ -149,10 +155,11 @@ def test_target_bus_gain_higher_ratio_reduces_more() -> None:
     assert aggressive < gentle
 
 
-def test_compensated_busyness_undoes_applied_gains() -> None:
-    raw = 0.5
+def test_compensated_washout_undoes_applied_gains() -> None:
+    dimmed = _tone_grid(0.4, gain=0.5)
+    assert compensated_washout(dimmed, {}) == 0.0
     gains = {"layer_1": 0.5, "layer_2": 0.5}
-    assert compensated_busyness(raw, gains) == pytest.approx(1.0)
+    assert compensated_washout(dimmed, gains) == pytest.approx(0.4)
 
 
 def test_envelope_attacks_on_sustained_high_busyness() -> None:
@@ -161,24 +168,15 @@ def test_envelope_attacks_on_sustained_high_busyness() -> None:
     params = VisualLimiterParams(release_tc=1.0)
     unducked = _OVER
 
-    _drive(state, mean_luma=unducked, t_sec=0.0, hot=hot, params=params)
+    _drive(state, washout=unducked, t_sec=0.0, hot=hot, params=params)
     assert state.envelope == pytest.approx(0.0)
 
-    _drive(state, mean_luma=unducked, t_sec=ATTACK_TC * 0.5, hot=hot, params=params)
+    _drive(state, washout=unducked, t_sec=ATTACK_TC * 0.5, hot=hot, params=params)
     assert 0.0 < state.envelope < unducked
 
     for step in range(20):
         t = ATTACK_TC + step * 0.05
-        avg_gain = (
-            sum(state.gains.values()) / len(state.gains) if state.gains else 1.0
-        )
-        _drive(
-            state,
-            mean_luma=unducked * avg_gain,
-            t_sec=t,
-            hot=hot,
-            params=params,
-        )
+        _drive(state, washout=unducked, t_sec=t, hot=hot, params=params)
     assert state.envelope > DEFAULT_THRESHOLD
     assert state.gain_for("layer_1") < 1.0
 
@@ -191,7 +189,7 @@ def test_envelope_releases_when_busyness_drops() -> None:
     for step in range(30):
         _drive(
             state,
-            mean_luma=_OVER,
+            washout=_OVER,
             t_sec=step * 0.05,
             hot=hot,
             params=params,
@@ -203,7 +201,7 @@ def test_envelope_releases_when_busyness_drops() -> None:
     for step in range(40):
         _drive(
             state,
-            mean_luma=_UNDER,
+            washout=_UNDER,
             t_sec=1.5 + step * 0.05,
             hot=hot,
             params=params,
@@ -218,23 +216,20 @@ def test_gain_compensation_stabilizes_under_feedback() -> None:
     params = VisualLimiterParams(release_tc=DEFAULT_RELEASE_TC)
     unducked = _OVER
 
-    for step in range(80):
-        t = step * 0.05
+    def measured() -> float:
         avg_gain = (
             sum(state.gains.values()) / len(state.gains) if state.gains else 1.0
         )
-        measured_luma = unducked * avg_gain
-        _drive(state, mean_luma=measured_luma, t_sec=t, hot=hot, params=params)
+        return compensated_washout(_tone_grid(unducked, gain=avg_gain), state.gains)
+
+    for step in range(80):
+        _drive(state, washout=measured(), t_sec=step * 0.05, hot=hot, params=params)
 
     assert state.envelope > DEFAULT_THRESHOLD
     final_gain = state.gain_for("layer_1")
     for step in range(10):
         t = 4.0 + step * 0.05
-        avg_gain = (
-            sum(state.gains.values()) / len(state.gains) if state.gains else 1.0
-        )
-        measured_luma = unducked * avg_gain
-        _drive(state, mean_luma=measured_luma, t_sec=t, hot=hot, params=params)
+        _drive(state, washout=measured(), t_sec=t, hot=hot, params=params)
         assert abs(state.gain_for("layer_1") - final_gain) < 0.08
         final_gain = state.gain_for("layer_1")
 
@@ -256,23 +251,17 @@ def test_seek_clears_state() -> None:
 
     state.last_t_sec = 10.0
     for step in range(20):
-        _drive(state, mean_luma=_OVER, t_sec=10.0 + step * 0.05, hot=hot)
+        _drive(state, washout=_OVER, t_sec=10.0 + step * 0.05, hot=hot)
     assert state.gain_for("layer_1") < 1.0
-    state.prev_luma = np.zeros((2, 2), dtype=np.float32)
 
     assert reset_if_seek(state, 1.0) is True
     assert state.gains == {}
-    assert state.prev_luma is None
     assert state.envelope == pytest.approx(0.0)
     assert state.last_t_sec == pytest.approx(1.0)
     assert state.controller_t_sec is None
 
-    _drive(state, mean_luma=_UNDER, t_sec=1.0, hot=hot)
+    _drive(state, washout=_UNDER, t_sec=1.0, hot=hot)
     assert state.gains == {}
-
-
-def test_busyness_includes_delta_weight() -> None:
-    assert busyness(0.2, 0.1) > busyness(0.2, 0.0)
 
 
 def test_collect_hot_layers_uses_role_and_level() -> None:
@@ -364,7 +353,7 @@ def test_visual_limiter_active_when_timeline_disabled() -> None:
 
     state = VisualLimiterState()
     for step in range(30):
-        _drive(state, mean_luma=_OVER, t_sec=step * 0.05, hot=hot)
+        _drive(state, washout=_OVER, t_sec=step * 0.05, hot=hot)
     assert state.gain_for("layer_1") < 1.0
     assert state.gain_for("layer_1") == pytest.approx(state.gain_for("layer_4"))
     assert state.gain_for("layer_2") == pytest.approx(1.0)
@@ -438,15 +427,15 @@ def test_apply_visual_limiter_gains_resets_when_disabled() -> None:
 def test_update_limiter_state_uses_session_params() -> None:
     state = VisualLimiterState()
     hot = [_hot("layer_1", role="bed")]
-    params = VisualLimiterParams(threshold=0.80, ratio=3.0, release_tc=0.45)
+    params = VisualLimiterParams(threshold=0.40, ratio=3.0, release_tc=0.45)
 
-    _drive(state, mean_luma=0.70, t_sec=0.0, hot=hot, params=params)
+    _drive(state, washout=0.30, t_sec=0.0, hot=hot, params=params)
     assert state.gains == {}
 
     for step in range(30):
         _drive(
             state,
-            mean_luma=0.90,
+            washout=0.60,
             t_sec=0.05 + step * 0.05,
             hot=hot,
             params=params,
@@ -454,15 +443,15 @@ def test_update_limiter_state_uses_session_params() -> None:
     assert state.gain_for("layer_1") < 1.0
 
 
-def test_queue_luma_grid_delegates_to_post_process() -> None:
+def test_queue_tone_grid_delegates_to_post_process() -> None:
     compositor = MagicMock(content_texture_id=9, content_width=1280, content_height=720)
     post_process = MagicMock()
-    expected = np.full((GRID_HEIGHT, GRID_WIDTH), 0.42, dtype=np.float32)
-    post_process.queue_luma_grid.return_value = expected
+    expected = np.zeros((GRID_HEIGHT, GRID_WIDTH, 2), dtype=np.float32)
+    post_process.queue_tone_grid.return_value = expected
 
-    grid = queue_luma_grid(compositor, post_process)
+    grid = queue_tone_grid(compositor, post_process)
 
-    post_process.queue_luma_grid.assert_called_once_with(
+    post_process.queue_tone_grid.assert_called_once_with(
         9,
         1280,
         720,
@@ -472,65 +461,70 @@ def test_queue_luma_grid_delegates_to_post_process() -> None:
     assert grid is expected
 
 
-def _busyness_core(session: TuningSession, grids: list[np.ndarray | None]) -> MagicMock:
+def _washout_core(session: TuningSession, grids: list[np.ndarray | None]) -> MagicMock:
     core = MagicMock()
     core.visual_limiter = VisualLimiterState()
     core.compositor = MagicMock(content_texture_id=9, content_width=64, content_height=36)
-    core.post_process.queue_luma_grid.side_effect = grids
+    core.post_process.queue_tone_grid.side_effect = grids
     core.layers_by_slot = {"layer_1": _stem("layer_1")}
     return core
 
 
-def test_observe_frame_busyness_skips_until_a_grid_arrives() -> None:
+def test_observe_frame_washout_skips_until_a_grid_arrives() -> None:
     session = _session(timeline_enabled=False)
     frame = LimiterFrameState.from_session(session)
-    bright = np.full((GRID_HEIGHT, GRID_WIDTH), 0.9, dtype=np.float32)
-    core = _busyness_core(session, [None, bright])
+    core = _washout_core(session, [None, _tone_grid(1.0)])
 
-    observe_frame_busyness(core, 1.0, frame)
-    assert core.visual_limiter.prev_luma is None
+    observe_frame_washout(core, 1.0, frame)
     assert core.visual_limiter.controller_t_sec is None
 
-    observe_frame_busyness(core, 1.02, frame)
-    assert core.visual_limiter.prev_luma is not None
+    observe_frame_washout(core, 1.02, frame)
     assert core.visual_limiter.controller_t_sec == pytest.approx(1.02)
 
 
-def test_observe_frame_busyness_drops_queued_grid_on_seek() -> None:
+def test_observe_frame_washout_ducks_a_washed_out_frame() -> None:
     session = _session(timeline_enabled=False)
     frame = LimiterFrameState.from_session(session)
-    grid = np.full((GRID_HEIGHT, GRID_WIDTH), 0.5, dtype=np.float32)
-    core = _busyness_core(session, [grid, grid])
+    washed = _tone_grid(DEFAULT_THRESHOLD + 0.3)
+    core = _washout_core(session, [washed] * 30)
+    for step in range(30):
+        observe_frame_washout(core, 1.0 + step * 0.05, frame)
+    assert core.visual_limiter.gain_for("layer_1") < 1.0
 
-    observe_frame_busyness(core, 1.0, frame)
+
+def test_observe_frame_washout_leaves_a_bright_colourful_frame_alone() -> None:
+    session = _session(timeline_enabled=False)
+    frame = LimiterFrameState.from_session(session)
+    vivid = _tone_grid(1.0)
+    vivid[..., 1] = 1.0
+    core = _washout_core(session, [vivid] * 30)
+    for step in range(30):
+        observe_frame_washout(core, 1.0 + step * 0.05, frame)
+    assert core.visual_limiter.gain_for("layer_1") == 1.0
+
+
+def test_observe_frame_washout_drops_queued_grid_on_seek() -> None:
+    session = _session(timeline_enabled=False)
+    frame = LimiterFrameState.from_session(session)
+    grid = _tone_grid(0.5)
+    core = _washout_core(session, [grid, grid])
+
+    observe_frame_washout(core, 1.0, frame)
     core.post_process.drop_queued_luma_grid.assert_not_called()
 
-    observe_frame_busyness(core, 30.0, frame)
+    observe_frame_washout(core, 30.0, frame)
     core.post_process.drop_queued_luma_grid.assert_called_once()
 
 
-def test_observe_frame_busyness_drops_queued_grid_while_inactive() -> None:
+def test_observe_frame_washout_drops_queued_grid_while_inactive() -> None:
     session = _session(timeline_enabled=False)
     session.layout.limiter.enabled = False
-    core = _busyness_core(session, [])
+    core = _washout_core(session, [])
 
-    observe_frame_busyness(core, 1.0, LimiterFrameState.from_session(session))
+    observe_frame_washout(core, 1.0, LimiterFrameState.from_session(session))
 
     core.post_process.drop_queued_luma_grid.assert_called_once()
-    core.post_process.queue_luma_grid.assert_not_called()
-
-
-def test_metrics_from_grid_tracks_mean_and_delta() -> None:
-    state = VisualLimiterState()
-    grid_a = np.full((2, 2), 0.2, dtype=np.float32)
-    mean_luma, mean_delta = metrics_from_grid(state, grid_a)
-    assert mean_luma == pytest.approx(0.2)
-    assert mean_delta == pytest.approx(0.0)
-
-    grid_b = np.full((2, 2), 0.4, dtype=np.float32)
-    mean_luma, mean_delta = metrics_from_grid(state, grid_b)
-    assert mean_luma == pytest.approx(0.4)
-    assert mean_delta == pytest.approx(0.2)
+    core.post_process.queue_tone_grid.assert_not_called()
 
 
 def test_bus_gain_follows_the_target_and_resets_to_unity() -> None:
@@ -538,7 +532,7 @@ def test_bus_gain_follows_the_target_and_resets_to_unity() -> None:
     hot = [_hot("layer_1", role="bed")]
     params = VisualLimiterParams(release_tc=1.0)
     for step in range(20):
-        _drive(state, mean_luma=_OVER, t_sec=step * 0.05, hot=hot, params=params)
+        _drive(state, washout=_OVER, t_sec=step * 0.05, hot=hot, params=params)
     expected = target_bus_gain(
         state.envelope, threshold=params.threshold, ratio=params.ratio
     )

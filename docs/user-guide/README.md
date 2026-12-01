@@ -798,7 +798,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 | Limiter figure (stack) | under blend mode, first line | How far the visual limiter is pulling the layers down, in dB, or `limiter off` when it is not running |
 | Light | under opacity, first line | How bright the frame is on average, with a peak tick and the percentage |
 | Limiter bar (stack) | under blend mode, second line | The same reduction as a bar that grows from the right, like a compressor's gain reduction meter |
-| Drive (stack) | under opacity, second line | How busy the frame is, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
+| Drive (stack) | under opacity, second line | How much of the frame is washed out before the limiter dims it, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
 | Regions (split) | under blend mode, first line | How much of the frame each layer holds, in its timeline colour. Hover over it for a list of every layer that holds part of the frame, with its share |
 | Washout lamp (stack) | end of the second line | Lights red while a quarter or more of the frame is bright but has lost its colour, the pale wash stacked layers pile up to, and stays lit for a second so you catch it. Hover it for the share of the frame washed out, averaged over each half second and updated once per half second so you can read it |
 | Hot lamp (split) | end of the second line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
@@ -812,7 +812,7 @@ While the Layout is split the Washout Guards stand down, so the card leaves out 
 While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
 
 - **hdr compositing:** combines layers at higher bit depth to avoid banding and clipping when bright layers stack. The output video is 8-bit either way. It also adds a gentle highlight rolloff of its own.
-- **visual limiter:** works like an audio compressor for visual density, dimming the layers when the picture gets too busy and letting them recover afterwards. With the timeline on, clip roles decide which layers give way most. The Mixer's [Output](#output) card shows how hard it is working.
+- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (20% in a new project); keep it below the 25% where the washout lamp lights. With the timeline on, clip roles decide which layers give way most. The Mixer's [Output](#output) card shows how hard it is working.
 - **highlight rolloff:** compresses highlights so stacked layers, black-key layers especially, do not clip to flat white, keeping their hue.
 - **chroma boost:** increases colour intensity, to win back the saturation highlight rolloff takes out. It is off in a new project.
 

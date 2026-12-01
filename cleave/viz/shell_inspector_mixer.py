@@ -89,7 +89,7 @@ OUTPUT_LIGHT_TOOLTIP = (
 GAIN_REDUCTION_TOOLTIP = (
     "Limiter: how far the Washout Guards' limiter is pulling the layers down"
 )
-DRIVE_TOOLTIP = "Drive: how busy the frame is against the limiter threshold"
+DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
 POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
 # Post-FX holds one effect, so the Output card's FX opens it directly.

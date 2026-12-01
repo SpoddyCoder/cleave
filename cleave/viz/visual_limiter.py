@@ -1,14 +1,15 @@
 """Feed-forward visual limiter: proportional compressor on stacked layer opacity.
 
-When enabled, measures post-composite busyness (mean luma + frame delta) after
-the HDR display shoulder, runs a gain-compensated envelope follower with
-ratio-based gain reduction, and multiplies ``StemLayer.limiter_gain`` into
-opacity. Detection is always composite busyness. Cue roles weight which hot
+When enabled, measures how much of the finished frame is washed out (bright
+and grey, ``cleave.washout``) after the Washout Guards' other passes, the same
+frame the Mixer's washout lamp reads, runs a gain-compensated envelope follower
+with ratio-based gain reduction, and multiplies ``StemLayer.limiter_gain`` into
+opacity. The threshold is a washout share, 0 to 1. Cue roles weight which hot
 layers absorb the cut when the timeline is on; with the timeline off every
 enabled composited layer ducks at the pulse weight. Persisted knobs live under
 ``render.layout.limiter``, and only while the layout is stack. Post-FX solo does
 not gate this path.
-Attack and delta weight stay fixed module constants.
+Attack stays a fixed module constant.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from cleave.cue_roles import CueRole
 from cleave.timeline import LEVEL_EPS, empty_lane, lane_role_at
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.layer_visibility import timeline_levels_apply
+from cleave.washout import washout_fraction
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -41,11 +43,9 @@ if TYPE_CHECKING:
         VisualLimiterRuntime,
     )
 
-# Busyness = mean_luma + DELTA_WEIGHT * mean_abs_delta (both in [0, 1]).
 DEFAULT_THRESHOLD = DEFAULT_VISUAL_LIMITER_THRESHOLD
 DEFAULT_RATIO = DEFAULT_VISUAL_LIMITER_RATIO
 DEFAULT_RELEASE_TC = DEFAULT_VISUAL_LIMITER_RELEASE
-DELTA_WEIGHT = 0.85
 ATTACK_TC = 0.08
 GAIN_FLOOR = 0.10
 SEEK_JUMP_SEC = 0.25
@@ -109,7 +109,6 @@ class HotLayerRef:
 
 @dataclass
 class VisualLimiterState:
-    prev_luma: np.ndarray | None = None
     gains: dict[str, float] = field(default_factory=dict)
     envelope: float = 0.0
     # The bus gain the last step asked for, before it was spread over layers.
@@ -118,7 +117,6 @@ class VisualLimiterState:
     controller_t_sec: float | None = None
 
     def reset(self) -> None:
-        self.prev_luma = None
         self.gains.clear()
         self.envelope = 0.0
         self.bus_gain = 1.0
@@ -172,18 +170,17 @@ def priority_weight(role_rank_value: int) -> float:
     return _PRIORITY_WEIGHT_BY_RANK[_DEFAULT_ROLE_RANK]
 
 
-def busyness(mean_luma: float, mean_abs_delta: float) -> float:
-    return float(mean_luma) + DELTA_WEIGHT * float(mean_abs_delta)
+def compensated_washout(tone_grid: np.ndarray, gains: dict[str, float]) -> float:
+    """The washout share the frame in *tone_grid* would have without the
+    limiter's own *gains*, so the limiter does not release as soon as it bites.
 
-
-def compensated_busyness(
-    raw_busyness: float,
-    gains: dict[str, float],
-) -> float:
+    The frame's luma is scaled back up by the layers' average gain before it is
+    counted; dimming layers mostly darkens what they lift.
+    """
     if not gains:
-        return raw_busyness
+        return washout_fraction(tone_grid)
     avg_gain = sum(gains.values()) / len(gains)
-    return raw_busyness / max(avg_gain, GAIN_FLOOR)
+    return washout_fraction(tone_grid, luma_scale=1.0 / max(avg_gain, GAIN_FLOOR))
 
 
 def target_bus_gain(envelope: float, *, threshold: float, ratio: float) -> float:
@@ -304,17 +301,15 @@ def _envelope_coeff(dt: float, time_constant: float) -> float:
 def update_limiter_state(
     state: VisualLimiterState,
     *,
-    mean_luma: float,
-    mean_abs_delta: float,
+    washout: float,
     t_sec: float,
     hot: list[HotLayerRef],
     params: VisualLimiterParams | None = None,
 ) -> None:
-    """Pure controller step from measured busyness and hot-layer refs."""
+    """Pure controller step from the compensated washout share and hot-layer refs."""
     knobs = params if params is not None else VisualLimiterParams()
     dt = _playhead_dt(state, t_sec)
-    raw = busyness(mean_luma, mean_abs_delta)
-    compensated = compensated_busyness(raw, state.gains)
+    compensated = float(washout)
 
     if compensated > state.envelope:
         coeff = _envelope_coeff(dt, ATTACK_TC)
@@ -331,38 +326,25 @@ def update_limiter_state(
     distribute_gain(state, hot, target_gain)
 
 
-def queue_luma_grid(
+def queue_tone_grid(
     compositor: GlCompositor,
     post_process: GlPostProcess,
     *,
     grid_width: int = GRID_WIDTH,
     grid_height: int = GRID_HEIGHT,
 ) -> np.ndarray | None:
-    """Queue this frame's luma grid of the content FBO; return last frame's.
+    """Queue this frame's tone grid of the content FBO; return last frame's.
 
     The readback lands a frame late so the CPU never waits for the GPU. The
     limiter already acts on the next frame, so it now trails by one more.
     """
-    return post_process.queue_luma_grid(
+    return post_process.queue_tone_grid(
         compositor.content_texture_id,
         compositor.content_width,
         compositor.content_height,
         grid_width=grid_width,
         grid_height=grid_height,
     )
-
-
-def metrics_from_grid(
-    state: VisualLimiterState,
-    luma_grid: np.ndarray,
-) -> tuple[float, float]:
-    mean_luma = float(np.mean(luma_grid))
-    if state.prev_luma is None or state.prev_luma.shape != luma_grid.shape:
-        mean_abs_delta = 0.0
-    else:
-        mean_abs_delta = float(np.mean(np.abs(luma_grid - state.prev_luma)))
-    state.prev_luma = np.array(luma_grid, dtype=np.float32, copy=True)
-    return mean_luma, mean_abs_delta
 
 
 def apply_visual_limiter_gains(
@@ -382,7 +364,7 @@ def apply_visual_limiter_gains(
     state.apply_to_layers(runtime.layers_by_slot)
 
 
-def observe_frame_busyness(
+def observe_frame_washout(
     core: VisualizerCore,
     t_sec: float,
     frame: LimiterFrameState,
@@ -408,15 +390,13 @@ def observe_frame_busyness(
         return
     if reset_if_seek(state, t_sec):
         core.post_process.drop_queued_luma_grid()
-    luma_grid = queue_luma_grid(core.compositor, core.post_process)
-    if luma_grid is None:
+    tone_grid = queue_tone_grid(core.compositor, core.post_process)
+    if tone_grid is None:
         return
-    mean_luma, mean_abs_delta = metrics_from_grid(state, luma_grid)
     hot = collect_hot_layers(frame, core.layers_by_slot, t_sec)
     update_limiter_state(
         state,
-        mean_luma=mean_luma,
-        mean_abs_delta=mean_abs_delta,
+        washout=compensated_washout(tone_grid, state.gains),
         t_sec=t_sec,
         hot=hot,
         params=VisualLimiterParams.from_runtime(frame.limiter),

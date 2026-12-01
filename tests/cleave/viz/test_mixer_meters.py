@@ -16,8 +16,6 @@ from cleave.viz.mixer_meters import (
     METER_RELEASE_SEC,
     OUTPUT_LUMA_SOURCE,
     PEAK_HOLD_SEC,
-    WASHOUT_LUMA,
-    WASHOUT_SATURATION,
     WASHOUT_WINDOW_SEC,
     BlockMean,
     LimiterReading,
@@ -29,7 +27,6 @@ from cleave.viz.mixer_meters import (
     light_luma_source,
     meter_fall,
     peak_hold,
-    washout_fraction,
 )
 
 
@@ -233,20 +230,6 @@ def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> N
     assert output.hot_fraction == pytest.approx(1.0)
     assert output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC / 2)
     assert not output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC + 0.01)
-
-
-def test_washout_fraction_counts_bright_colourless_samples() -> None:
-    grid = np.array(
-        [
-            [WASHOUT_LUMA, WASHOUT_SATURATION],  # bright, colourless: counts
-            [0.9, 0.9],  # bright, colourful
-            [0.3, 0.0],  # dark grey
-            [1.0, 0.0],  # white: counts
-        ],
-        dtype=np.float32,
-    )
-    assert washout_fraction(grid) == pytest.approx(0.5)
-    assert washout_fraction(np.zeros((0, 2), dtype=np.float32)) == 0.0
 
 
 def test_block_mean_hands_back_each_blocks_mean_once_it_closes() -> None:

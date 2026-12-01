@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from cleave.washout import washout_fraction
+
 if TYPE_CHECKING:
     from cleave.gl_post_process import GlPostProcess
     from cleave.stem_pcm import StemPcmBank
@@ -55,10 +57,6 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
-# A sample at or above this luma, and at or below this HSV saturation, counts
-# as washed out: bright and colourless.
-WASHOUT_LUMA = 0.7
-WASHOUT_SATURATION = 0.25
 # The washout lamp lights while more of the frame than this is washed out,
 # and stays lit as long as the hot lamp does.
 WASHOUT_FRACTION = 0.25
@@ -176,16 +174,6 @@ def hot_fraction(grid: np.ndarray) -> float:
     if grid.size == 0:
         return 0.0
     return float(np.mean(grid >= HOT_LUMA))
-
-
-def washout_fraction(grid: np.ndarray) -> float:
-    """The share of a tone *grid*'s (luma, saturation) samples that are bright
-    and colourless."""
-    if grid.size == 0:
-        return 0.0
-    luma = grid[..., 0]
-    saturation = grid[..., 1]
-    return float(np.mean((luma >= WASHOUT_LUMA) & (saturation <= WASHOUT_SATURATION)))
 
 
 def peak_hold(

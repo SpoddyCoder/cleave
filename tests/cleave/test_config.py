@@ -1441,7 +1441,7 @@ def test_persist_layout_limiter_round_trip() -> None:
     )
     session.layout.limiter = VisualLimiterRuntime(
         enabled=False,
-        threshold=0.72,
+        threshold=0.32,
         ratio=4.0,
         release=0.6,
     )
@@ -1460,7 +1460,7 @@ def test_persist_layout_limiter_round_trip() -> None:
     assert "limiter" not in payload["post_fx"]
     assert payload["layout"]["limiter"] == {
         "enabled": False,
-        "threshold": 0.72,
+        "threshold": 0.32,
         "ratio": 4.0,
         "release": 0.6,
     }
@@ -1469,7 +1469,7 @@ def test_persist_layout_limiter_round_trip() -> None:
     assert round_trip.layout is not None
     assert round_trip.layout.limiter == VisualLimiterConfig(
         enabled=False,
-        threshold=0.72,
+        threshold=0.32,
         ratio=4.0,
         release=0.6,
     )

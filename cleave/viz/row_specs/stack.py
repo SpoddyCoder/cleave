@@ -686,7 +686,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Visual Limiter",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Works like an audio compressor for visual density: when the composite gets too busy, it pulls the layers down. With the timeline on, clip roles decide which layers give way most.",
+            "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked layers drain each other's colour, it pulls the layers down. With the timeline on, clip roles decide which layers give way most.",
             "Switches the visual limiter on or off.",
         ),
         parent_group="layout",
@@ -703,7 +703,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "decrease / increase"),
         ),
         help_description=(
-            "The level of visual activity where the limiter starts dimming layers.",
+            "How much of the frame may wash out (turn bright and grey) before the limiter starts dimming layers. The Mixer's washout lamp lights at 25%, so keep this below that.",
         ),
         repeatable=True,
         parent_group="layout",
@@ -720,7 +720,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "decrease / increase"),
         ),
         help_description=(
-            "How hard the limiter dims once activity passes the threshold. Higher ratios clamp busy passages harder.",
+            "How hard the limiter dims once washout passes the threshold. Higher ratios clamp washed-out passages harder.",
         ),
         repeatable=True,
         parent_group="layout",

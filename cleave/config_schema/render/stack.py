@@ -105,11 +105,14 @@ def clamp_chroma_boost_amount_pct(value: int) -> int:
 
 
 DEFAULT_VISUAL_LIMITER_ENABLED = True
-DEFAULT_VISUAL_LIMITER_THRESHOLD = 0.65
+# The threshold is a washout share (``cleave.washout``): how much of the frame
+# may turn bright and grey before the limiter dims the layers. Below the
+# Mixer's washout lamp (a quarter of the frame), so the limiter acts first.
+DEFAULT_VISUAL_LIMITER_THRESHOLD = 0.20
 DEFAULT_VISUAL_LIMITER_RATIO = 3.0
 DEFAULT_VISUAL_LIMITER_RELEASE = 0.45
-VISUAL_LIMITER_THRESHOLD_MIN = 0.30
-VISUAL_LIMITER_THRESHOLD_MAX = 0.95
+VISUAL_LIMITER_THRESHOLD_MIN = 0.05
+VISUAL_LIMITER_THRESHOLD_MAX = 0.60
 VISUAL_LIMITER_THRESHOLD_STEP = 0.01
 VISUAL_LIMITER_RATIO_MIN = 1.5
 VISUAL_LIMITER_RATIO_MAX = 8.0
