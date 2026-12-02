@@ -515,7 +515,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
 
         raise SystemExit(run_worker())
     from cleave.paths import default_texture_paths
-    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL, dark_level
+    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL
     from cleave.preset_checks.estimate import (
         estimate_scan,
         format_duration,
@@ -570,7 +570,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
             keys,
             texture_paths=[str(path) for path in textures],
             jobs=jobs,
-            dark_level=dark_level(settings),
+            settings=settings,
         )
         collected = []
         fallback = max(rate_for(check, settings.rates) for check in checks)
@@ -975,6 +975,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     check.add_argument(
+        "--whiteout",
+        dest="whiteout",
+        action="store_true",
+        help=(
+            "Check for presets that wash out to white, at the whiteout "
+            "strictness setting (default: every check)"
+        ),
+    )
+    check.add_argument(
         "--folder",
         metavar="PATH",
         help="Check only presets in this folder (default: the whole presets folder)",
@@ -1027,6 +1036,12 @@ def build_parser() -> argparse.ArgumentParser:
         dest="too_dark",
         action="store_true",
         help="Presets a check found too dark; also forgets those check results",
+    )
+    reset.add_argument(
+        "--whiteout",
+        dest="whiteout",
+        action="store_true",
+        help="Presets a check found washing out; also forgets those check results",
     )
     reset.add_argument(
         "--exemptions",

@@ -332,11 +332,37 @@ Implemented on `0.5.0`. Where it differs from the plan above:
 
 Measured on the dev machine (WSL2, libprojectM 4.2.0), Milkdrop original pack (552 presets, 11 load errors): too dark plus load errors in 330 s on one checker (0.6 s per preset, the `estimate.py` default) and 128 s on three. Dry-run failures: lenient 4, normal 5, strict 8. Normal and lenient catch presets that stay fully black; strict adds dim or flat ones (brightest 14-21%, such as *ORB - Acid Lamp*, flat grey with no black).
 
+## Phase 3 as built
+
+Implemented on `0.5.0`. Where it differs from the plan above:
+
+- **A pass comes early too.** The analyser (`cleave/preset_checks/whiteout.py`) passes as soon as a 5 s washed-out run can no longer fit in the samples left, so a healthy preset passes at 10 s of preset time, not 15. It fails as soon as a run reaches 5 s.
+- **Whiteout strictness** (lenient / normal / strict) is a setting like too dark strictness: the share of the frame brighter than 0.92 luma that makes it washed out, 0.95 / 0.90 / 0.85. It is in the whiteout `cache_key` and the request line. `CheckRun` now takes the check settings and derives both render thresholds from them.
+- **Load failures, crashes, and timeouts** in a whiteout run are load errors, as for too dark. The timeout budget is 45 s with whiteout.
+- **Luma, not white.** A blown-out saturated colour counts: bright yellow (255, 255, 80) has luma about 0.95. That is deliberate; a flat blown-out field is as unusable as white.
+
+### Calibration
+
+500 random presets from Cream of the Crop (seed 3), 30 s each, one fresh checker process per preset, white share per sample at 10 fps. 498 rendered, 2 failed to load. First 5 s washed-out run starting at or after 5 s, by threshold (luma above 0.92):
+
+| Share of frame | Wash out within 30 s | Caught by a window ending at 10 / 15 / 20 / 25 / 30 s |
+| --- | --- | --- |
+| 0.99 | 1 | 0 / 0 / 0 / 1 / 1 |
+| 0.95 | 2 | 1 / 2 / 2 / 2 / 2 |
+| 0.90 | 7 | 2 / 3 / 5 / 7 / 7 |
+| 0.85 | 8 | 3 / 4 / 7 / 8 / 8 |
+
+- **The window stays at 15 s.** Every preset that washes out and stays washed out (white for 84-100% of 5-30 s) starts by 10 s. The ones that start later (13-19 s) are white less than half the time: bright presets with white phases, such as *EoS - pointfield 09 the gases beyond 85*, which look fine. A longer window would catch those, which we don't want, and would make every healthy preset cost more.
+- **Levels.** Lenient (0.95) catches the fully white ones (*Syst3mFailur - phat - EoS planetfunk-tracers*, white with coloured corners). Normal (0.90) adds blown-out colour fields (*NeW Adam Master Mashup ... Reaction Diffusion 34*, flat bright yellow). Strict (0.85) adds mostly white with detail in the middle (*shadowharlequin - lovely shiney cubes*, an orb on white; sustained share 0.918, its run at 0.90 starts at 10.1 s, one sample too late for the window).
+- **Not deterministic.** *Geiss - 3D - Cosmic Dust* was 100% white in the calibration run and green lines on black in a later render. Presets that use `rand()` can land either way; the checker judges one run.
+- **Flat non-white** (colour spread under 0.03, mean luma 0.1-0.9, for 5 s): 2 of 498, *Flexi - spirally caterpillar coop mode* (flat green) and *martin - water test 2* (flat grey with faint ripples). Rare enough that a "flat image" check can wait; *shifter - swarm* (open items) is the same family.
+
+Measured on the dev machine (WSL2, libprojectM 4.2.0): Milkdrop original pack, whiteout alone, 541 presets in 7 min 12 s on three checkers (0.8 s per preset; about 2 s on one, the `estimate.py` default). It would blacklist 8 at normal, white from 5-8 s at 92-100%.
+
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
-- The phase 2 levels (0.08 / 0.15 / 0.25) come from one 552-preset pack. Calibrate over the whole library (Cream of the Crop) and look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 threshold waits on its calibration run.
-- The whiteout window length (15 s for now) waits on the phase 3 timing run.
+- The phase 2 levels (0.08 / 0.15 / 0.25) come from one 552-preset pack. Calibrate over the whole library (Cream of the Crop) and look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 levels (0.95 / 0.90 / 0.85) come from 500 Cream of the Crop presets; look at presets near each cut in curation mode.
 - The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
-- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors and 0.6 s for too dark (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
+- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors, 0.6 s for too dark, and 2 s for whiteout (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
 - **Unstable feedback presets can disagree with the editor.** *shifter - swarm.milk* (Milkdrop original) fails too dark: in the checker it shows a faint smear at 1 s and is pure black from 3 s to 30 s at every size (320x180 to 1920x1080), clock start, frame rate (30 / 60), audio level (silent, test clip, 3x), and after a bright preset (hard cut or smooth). In the editor (curation mode, one layer, full mix) it is a dull full-screen colour field that flickers fast. It draws only textured shapes (copies of the last frame) and a faint hue-cycling outer border (0.5% wide, alpha 0.05), with decay 1.0, zoom -0.98, and brighten + darken + solarize all on, so black is a fixed point it cannot leave, and whether the border seed builds up or dies away depends on small differences. Blacklisting it is right (it is unusable either way), but in the editor it is a flat image, not a dark one. Revisit with phase 3's possible "flat image" check; if more presets behave like this, try the checker with the project's own full mix in place of the test clip.

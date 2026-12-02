@@ -26,7 +26,9 @@ from cleave.preset_checks.checks import (
     RENDER_CHECKS,
     CheckId,
     cache_key,
+    dark_level,
     timeout_for,
+    white_share,
     with_load_check,
 )
 from cleave.preset_checks.protocol import (
@@ -290,14 +292,15 @@ class CheckRun:
         command: Sequence[str] | None = None,
         timeout_sec: float | None = None,
         jobs: int | None = None,
-        dark_level: float = 0.0,
+        settings: PresetCheckSettings | None = None,
     ) -> None:
         self._work = work
         self._keys = cache_keys
         self._textures = tuple(texture_paths)
         self._command = tuple(command or worker_command())
         self._timeout = timeout_sec if timeout_sec is not None else timeout_for(self._checks())
-        self._dark_level = dark_level
+        # Thresholds the render checks judge by; they match the cache keys.
+        self._settings = settings or PresetCheckSettings()
         self._jobs = max(1, jobs or default_jobs())
         self.cancel = threading.Event()
         self._stop = threading.Event()
@@ -420,7 +423,10 @@ class CheckRun:
         started = time.monotonic()
         total = len(self._work.jobs)
         request = CheckRequest(
-            checks=self._checks(), texture_paths=self._textures, dark_level=self._dark_level
+            checks=self._checks(),
+            texture_paths=self._textures,
+            dark_level=dark_level(self._settings),
+            white_share=white_share(self._settings),
         )
         todo: queue.SimpleQueue[CheckJob] = queue.SimpleQueue()
         for job in self._work.jobs:

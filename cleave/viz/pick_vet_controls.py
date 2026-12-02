@@ -13,7 +13,6 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import dark_level
 from cleave.preset_checks.scan import VET_JOBS, CheckRun, current_cache_keys
 from cleave.preset_checks.vet import Pick, VetResult, VetSession, vetted_checks
 from cleave.preset_library import CheckVerdict, PresetLibrary
@@ -52,7 +51,7 @@ class PickVetController:
         self._on_done: Callable[[VetResult], None] | None = None
         self._worker: CheckWorker | None = None
         self._keys: dict = {}
-        self._dark_level = 0.0
+        self._run_settings = PresetCheckSettings()
         self._verdicts: list[CheckVerdict] = []
         self._names: dict[str, str] = {}
         self._cancelled = False
@@ -71,7 +70,7 @@ class PickVetController:
             on_done(VetResult(aligned=[pick.source for pick in picks]))
             return
         self._keys = current_cache_keys(checks, settings)
-        self._dark_level = dark_level(settings)
+        self._run_settings = settings
         self._session = VetSession(picks, self._library, checks, self._keys)
         self._on_done = on_done
         self._cancelled = False
@@ -100,7 +99,7 @@ class PickVetController:
             texture_paths=self._textures,
             command=self._command,
             jobs=VET_JOBS,
-            dark_level=self._dark_level,
+            settings=self._run_settings,
         )
         self._worker = CheckWorker(run)
 

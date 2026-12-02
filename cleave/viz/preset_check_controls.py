@@ -26,7 +26,6 @@ from cleave.preset_checks.checks import (
     DETAIL_TIMED_OUT,
     CheckId,
     count_phrase,
-    dark_level,
 )
 from cleave.preset_checks.estimate import (
     estimate_scan,
@@ -230,7 +229,7 @@ class PresetCheckController:
         self._reasons: dict[str, int] = {}
         self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
-        self._dark_level = 0.0
+        self._run_settings = PresetCheckSettings()
         self._work_cache: dict[tuple[int, int, tuple[CheckId, ...]], ScanWork] = {}
 
     @property
@@ -289,7 +288,7 @@ class PresetCheckController:
             return
         settings = self._load_settings()
         self._keys = current_cache_keys(CHECK_IDS, settings)
-        self._dark_level = dark_level(settings)
+        self._run_settings = settings
         self._work_cache = {}
         self._scope_paths = {}
         self._fixed_scope = scope is not None
@@ -384,7 +383,7 @@ class PresetCheckController:
             self._keys,
             texture_paths=self._textures,
             command=self._command,
-            dark_level=self._dark_level,
+            settings=self._run_settings,
         )
         self._worker = CheckWorker(run)
 
@@ -505,6 +504,15 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "Each preset plays for a few seconds with test music. A preset that "
         "fails to load is counted as a load error instead.",
         "How dim counts as too dark is the too dark strictness setting on "
+        "Settings > Preset Library.",
+    ),
+    "whiteout": (
+        "Presets that wash out to white and stay there for 5 seconds or more. "
+        "A preset that flashes white on beats and recovers is kept.",
+        "Each preset plays for about 10 to 15 seconds with test music, run "
+        "faster than real time, so this is the slowest check. A preset that "
+        "fails to load is counted as a load error instead.",
+        "How white counts as washed out is the whiteout strictness setting on "
         "Settings > Preset Library.",
     ),
 }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from cleave.config_schema.preset_checks import DarkStrictness, PresetCheckSettings
+from cleave.config_schema.preset_checks import PresetCheckSettings, Strictness
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
 
 CheckId = CheckReason
@@ -12,18 +12,20 @@ CheckId = CheckReason
 
 CHECK_IDS: tuple[CheckId, ...] = CHECK_REASONS
 
-RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark",)
+RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark", "whiteout")
 """Checks that judge rendered frames. They only judge presets that load, so a
 run for any of them also settles the load-error check."""
 
 CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
     "too_dark": "Too dark",
+    "whiteout": "Whiteout",
 }
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
     "too_dark": 1,
+    "whiteout": 1,
 }
 """Bump a check's version when its algorithm changes, to re-check presets."""
 
@@ -45,10 +47,11 @@ RENDER_TIMEOUT_MARGIN = 2.0
 
 RENDER_WINDOW_SEC: dict[CheckId, float] = {
     "too_dark": 10.0,
+    "whiteout": 15.0,
 }
 """The longest stretch of preset time each render check renders."""
 
-DARK_LEVELS: dict[DarkStrictness, float] = {
+DARK_LEVELS: dict[Strictness, float] = {
     "lenient": 0.08,
     "normal": 0.15,
     "strict": 0.25,
@@ -56,12 +59,25 @@ DARK_LEVELS: dict[DarkStrictness, float] = {
 """The *visible* luma level for each strictness: a frame whose brightest
 pixels stay below it shows nothing. Provisional until calibrated."""
 
+WHITE_SHARES: dict[Strictness, float] = {
+    "lenient": 0.95,
+    "normal": 0.90,
+    "strict": 0.85,
+}
+"""The share of a frame brighter than the white level that makes it washed
+out, for each strictness. From a 500-preset calibration run (see the preset
+checks plan)."""
+
 DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
 
 
 def dark_level(settings: PresetCheckSettings) -> float:
     return DARK_LEVELS[settings.dark_strictness]
+
+
+def white_share(settings: PresetCheckSettings) -> float:
+    return WHITE_SHARES[settings.whiteout_strictness]
 
 
 def with_load_check(checks: Iterable[CheckId]) -> tuple[CheckId, ...]:
@@ -87,6 +103,8 @@ def cache_key(
     key = f"{check_id}:v{CHECK_VERSION[check_id]}:pm{projectm_version}"
     if check_id == "too_dark":
         key += f":vis{dark_level(settings):g}"
+    elif check_id == "whiteout":
+        key += f":white{white_share(settings):g}"
     return key
 
 
@@ -97,6 +115,7 @@ def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdic
 CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
     "load_error": ("load error", "load errors"),
     "too_dark": ("too dark", "too dark"),
+    "whiteout": ("whiteout", "whiteouts"),
 }
 """Singular and plural for counts, as in ``120 load errors``."""
 

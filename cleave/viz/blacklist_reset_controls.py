@@ -54,6 +54,10 @@ _REASON_HELP: dict[BlacklistReason, tuple[str, ...]] = {
         "Presets Check presets found too dark. Also forgets the too dark "
         "results, so the next check looks at every preset again.",
     ),
+    "whiteout": (
+        "Presets Check presets found washing out to white. Also forgets the "
+        "whiteout results, so the next check looks at every preset again.",
+    ),
 }
 _EXEMPT_HELP = (
     "Presets you took off a check's blacklist, which checks then skip. "

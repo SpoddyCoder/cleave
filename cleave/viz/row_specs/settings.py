@@ -12,7 +12,7 @@ from cleave.config_schema.editor import (
     ui_scale_label,
     notification_display_label,
 )
-from cleave.config_schema.preset_checks import DARK_STRICTNESS
+from cleave.config_schema.preset_checks import STRICTNESS
 from cleave.crash_log import crash_log_active
 from cleave.preset_checks.checks import CHECK_IDS, count_phrase
 from cleave.preset_library import PresetCollection
@@ -57,7 +57,7 @@ def _format_library_blacklisted(state: TuningViewState, _desc: RowDescriptor) ->
     parts += [
         count_phrase(check, overview.blacklisted[check])
         for check in CHECK_IDS
-        if overview.blacklisted[check]
+        if overview.blacklisted.get(check)
     ]
     return f"{total:,} ({', '.join(parts)})"
 
@@ -237,6 +237,26 @@ def _apply_settings_presets_dark_strictness(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.step_dark_strictness(forward=forward)
+
+def _format_settings_presets_vet_whiteout(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.vet_whiteout)
+
+def _apply_settings_presets_vet_whiteout(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_vet_whiteout(forward)
+
+def _format_settings_presets_whiteout_strictness(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.settings.whiteout_strictness
+
+def _apply_settings_presets_whiteout_strictness(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_whiteout_strictness(forward=forward)
 
 def _run_command(
     command_id: str,
@@ -637,8 +657,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Keeps broken presets out of the lists Cleave picks for you.",
             "Check presets finds them in your whole library; the check picks "
-            "settings check presets as they are picked. Too dark strictness "
-            "sets how dim a preset must be to count as too dark.",
+            "settings check presets as they are picked. The strictness settings "
+            "set how dim counts as too dark and how white counts as washed out.",
         ),
         is_pinned=True,
         parent_group="settings_presets",
@@ -652,8 +672,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Check Presets",
         help_entries=(("Enter", "choose what to check"),),
         help_description=(
-            "Finds presets that fail to load or show nothing and blacklists "
-            "them with the reason. The dialog asks what to check and says about "
+            "Finds presets that fail to load, show nothing, or wash out to "
+            "white, and blacklists them with the reason. The dialog asks what to check and says about "
             "how long it will take.",
         ),
         is_pinned=True,
@@ -748,7 +768,7 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_settings_presets_dark_strictness,
         apply_horizontal=_apply_settings_presets_dark_strictness,
         choice=options_choice(
-            DARK_STRICTNESS, lambda s, _d: s.settings.dark_strictness, combo=True
+            STRICTNESS, lambda s, _d: s.settings.dark_strictness, combo=True
         ),
         help_title="Too Dark Strictness",
         help_entries=(("Left/Right", "lenient / normal / strict"),),
@@ -759,6 +779,49 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Check presets and to check picks for too dark. Running "
             "Check presets again after loosening this restores presets it no "
             "longer counts as too dark.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_VET_WHITEOUT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="check picks for whiteout",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_vet_whiteout,
+        apply_horizontal=_apply_settings_presets_vet_whiteout,
+        choice=bool_choice(lambda s, _d: s.settings.vet_whiteout),
+        help_title="Check Picks For Whiteout",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Checks the presets that Populate list, Generate timeline, and a new "
+            "project pick, and swaps any that wash out to white and stay there "
+            "for others from the same folder. Failures are blacklisted.",
+            "Each picked preset not checked before plays off screen for about 10 "
+            "seconds of preset time, run faster than real time, after a few "
+            "seconds to start the checker.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_WHITEOUT_STRICTNESS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="whiteout strictness",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_whiteout_strictness,
+        apply_horizontal=_apply_settings_presets_whiteout_strictness,
+        choice=options_choice(
+            STRICTNESS, lambda s, _d: s.settings.whiteout_strictness, combo=True
+        ),
+        help_title="Whiteout Strictness",
+        help_entries=(("Left/Right", "lenient / normal / strict"),),
+        help_description=(
+            "How much of the picture must stay white for the whiteout check to "
+            "blacklist a preset. Lenient fails only presets that go fully "
+            "white; strict also fails ones with a little detail left. A preset "
+            "that flashes white on beats and recovers passes at every level.",
+            "Applies to Check presets and to check picks for whiteout. Running "
+            "Check presets again after loosening this restores presets it no "
+            "longer counts as washed out.",
         ),
         is_pinned=True,
         parent_group="settings_presets",

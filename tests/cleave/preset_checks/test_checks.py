@@ -43,7 +43,10 @@ from cleave.projectm import (
 
 def test_request_and_events_round_trip() -> None:
     request = CheckRequest(
-        checks=("load_error", "too_dark"), texture_paths=("/t",), dark_level=0.15
+        checks=("load_error", "too_dark", "whiteout"),
+        texture_paths=("/t",),
+        dark_level=0.15,
+        white_share=0.95,
     )
     assert decode_request(encode_request(request)) == request
     job = PresetJob("a" * 32, "/p/a.milk")
@@ -117,7 +120,9 @@ def test_settings_section_round_trip() -> None:
     settings = PresetCheckSettings(
         vet_load_errors=True,
         vet_too_dark=True,
+        vet_whiteout=True,
         dark_strictness="strict",
+        whiteout_strictness="lenient",
         rates={"load_error": 0.07},
     )
     data = {"preset_checks": dump_preset_checks_section(settings)}
@@ -141,6 +146,9 @@ def test_dark_cache_key_follows_strictness() -> None:
     strict = PresetCheckSettings(dark_strictness="strict")
     assert cache_key("too_dark", "4.2", normal) != cache_key("too_dark", "4.2", strict)
     assert cache_key("load_error", "4.2", normal) == cache_key("load_error", "4.2", strict)
+    white = PresetCheckSettings(whiteout_strictness="lenient")
+    assert cache_key("whiteout", "4.2", normal) != cache_key("whiteout", "4.2", white)
+    assert cache_key("too_dark", "4.2", normal) == cache_key("too_dark", "4.2", white)
 
 
 def test_timeout_budget_covers_the_render_window() -> None:
@@ -148,6 +156,7 @@ def test_timeout_budget_covers_the_render_window() -> None:
 
     assert timeout_for(("load_error",)) == 15.0
     assert timeout_for(("load_error", "too_dark")) == 35.0
+    assert timeout_for(("load_error", "too_dark", "whiteout")) == 45.0
 
 
 def test_settings_reject_an_unknown_strictness() -> None:

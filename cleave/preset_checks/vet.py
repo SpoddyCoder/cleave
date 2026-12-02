@@ -37,7 +37,11 @@ class Pick:
 
 def vetted_checks(settings: PresetCheckSettings) -> tuple[CheckId, ...]:
     """The checks each vet setting turns on."""
-    wanted = {"load_error": settings.vet_load_errors, "too_dark": settings.vet_too_dark}
+    wanted = {
+        "load_error": settings.vet_load_errors,
+        "too_dark": settings.vet_too_dark,
+        "whiteout": settings.vet_whiteout,
+    }
     return tuple(check for check in CHECK_IDS if wanted.get(check))
 
 

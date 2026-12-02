@@ -26,18 +26,19 @@ from cleave.cue_roles import (
 
 SCHEMA_VERSION = 4
 
-CheckReason = Literal["load_error", "too_dark"]
+CheckReason = Literal["load_error", "too_dark", "whiteout"]
 """A preset check that blacklists what it finds (see ``cleave.preset_checks``)."""
 
-CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark")
+CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark", "whiteout")
 
-BlacklistReason = Literal["manual", "load_error", "too_dark"]
+BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout"]
 """Why a preset is blacklisted: by the user (``manual``) or by a check."""
 
 BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "manual": "blacklisted by you",
     "load_error": "load error",
     "too_dark": "too dark",
+    "whiteout": "whiteout",
 }
 
 BuiltinCollection = Literal[
@@ -52,6 +53,7 @@ BuiltinCollection = Literal[
     "blacklisted_manual",
     "blacklisted_load_error",
     "blacklisted_too_dark",
+    "blacklisted_whiteout",
 ]
 """``favourites`` is the Favourites folder: it holds ``all_favourites`` and one
 collection per tag, and no presets of its own. ``blacklisted`` is one flat
@@ -62,6 +64,7 @@ BLACKLIST_REASON_COLLECTION: dict[BlacklistReason, BuiltinCollection] = {
     "manual": "blacklisted_manual",
     "load_error": "blacklisted_load_error",
     "too_dark": "blacklisted_too_dark",
+    "whiteout": "blacklisted_whiteout",
 }
 
 
@@ -95,6 +98,7 @@ _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "blacklisted_manual": "Blacklisted by you",
     "blacklisted_load_error": "Load errors",
     "blacklisted_too_dark": "Too dark",
+    "blacklisted_whiteout": "Whiteout",
 }
 
 _COLLECTION_REASON: dict[BuiltinCollection, BlacklistReason] = {

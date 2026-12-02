@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from cleave.config import CleaveConfig, EditorPreviewQuality
-from cleave.config_schema.preset_checks import DARK_STRICTNESS, PresetCheckSettings
+from cleave.config_schema.preset_checks import STRICTNESS, PresetCheckSettings
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
     DEFAULT_HELP_WIDTH,
@@ -143,22 +143,33 @@ class SettingsControls:
 
     def set_vet_too_dark(self, on: bool) -> None:
         """Turn vet on pick for too dark on or off (user config, app-wide)."""
-        if self._preset_check_settings is None or self._save_preset_check_settings is None:
-            return
-        current = self._preset_check_settings()
-        if current.vet_too_dark == on:
-            return
-        self._save_preset_check_settings(replace(current, vet_too_dark=on))
+        self._set_preset_check("vet_too_dark", on)
+
+    def set_vet_whiteout(self, on: bool) -> None:
+        """Turn vet on pick for whiteout on or off (user config, app-wide)."""
+        self._set_preset_check("vet_whiteout", on)
 
     def step_dark_strictness(self, *, forward: bool) -> None:
         """Step how dim the too-dark check fails (user config, app-wide)."""
+        self._step_strictness("dark_strictness", forward=forward)
+
+    def step_whiteout_strictness(self, *, forward: bool) -> None:
+        """Step how white the whiteout check fails (user config, app-wide)."""
+        self._step_strictness("whiteout_strictness", forward=forward)
+
+    def _step_strictness(self, field: str, *, forward: bool) -> None:
+        if self._preset_check_settings is None:
+            return
+        current = getattr(self._preset_check_settings(), field)
+        self._set_preset_check(field, step_choice(STRICTNESS, current, 1 if forward else -1))
+
+    def _set_preset_check(self, field: str, value: object) -> None:
         if self._preset_check_settings is None or self._save_preset_check_settings is None:
             return
         current = self._preset_check_settings()
-        level = step_choice(DARK_STRICTNESS, current.dark_strictness, 1 if forward else -1)
-        if level == current.dark_strictness:
+        if getattr(current, field) == value:
             return
-        self._save_preset_check_settings(replace(current, dark_strictness=level))
+        self._save_preset_check_settings(replace(current, **{field: value}))
 
     def set_crash_log(self, on: bool) -> None:
         """Save the crash log choice. It takes effect the next time the editor starts."""

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.preset_checks.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
 from cleave.preset_checks.scan import (
     CheckRun,
@@ -155,7 +156,9 @@ def test_a_dark_job_carries_the_load_check_until_it_is_current(tmp_path: Path) -
 def test_a_dark_run_files_load_failures_and_crashes_as_load_errors(tmp_path: Path) -> None:
     library, paths = _library(tmp_path, "a.milk", "bad.milk", "crash.milk", "dark.milk")
     work = select_work(library, paths, ("too_dark",), KEYS)
-    run = CheckRun(work, KEYS, command=FAKE, jobs=1, dark_level=0.25)
+    run = CheckRun(
+        work, KEYS, command=FAKE, jobs=1, settings=PresetCheckSettings(dark_strictness="strict")
+    )
     got: dict[str, list[CheckVerdict]] = {}
 
     def on_result(job, verdicts) -> None:

@@ -37,6 +37,8 @@ from cleave.config_schema.preset_checks import (
     DEFAULT_DARK_STRICTNESS,
     DEFAULT_VET_LOAD_ERRORS,
     DEFAULT_VET_TOO_DARK,
+    DEFAULT_VET_WHITEOUT,
+    DEFAULT_WHITEOUT_STRICTNESS,
     PresetCheckSettings,
 )
 from cleave.config_schema.project_resolution import (
@@ -518,7 +520,9 @@ class SettingsBlock:
     crash_log: bool = DEFAULT_CRASH_LOG
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
+    vet_whiteout: bool = DEFAULT_VET_WHITEOUT
     dark_strictness: str = DEFAULT_DARK_STRICTNESS
+    whiteout_strictness: str = DEFAULT_WHITEOUT_STRICTNESS
     notification_display_sec: int = DEFAULT_NOTIFICATION_DISPLAY_SEC
     theme: str = DEFAULT_THEME
     ui_scale: int = DEFAULT_UI_SCALE
@@ -545,7 +549,9 @@ class SettingsBlock:
             crash_log=editor.crash_log,
             vet_load_errors=checks.vet_load_errors,
             vet_too_dark=checks.vet_too_dark,
+            vet_whiteout=checks.vet_whiteout,
             dark_strictness=checks.dark_strictness,
+            whiteout_strictness=checks.whiteout_strictness,
             notification_display_sec=editor.notification_display_sec,
             theme=editor.theme,
             ui_scale=editor.ui_scale,

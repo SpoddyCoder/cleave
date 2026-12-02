@@ -15,7 +15,7 @@ from cleave.viz.blacklist_reset_controls import (
 )
 from cleave.viz.modal import ModalHost
 
-_MANUAL, _LOAD_ERROR, _TOO_DARK, _EXEMPT = 0, 1, 2, 3
+_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _EXEMPT = 0, 1, 2, 3, 4
 
 
 def _write(path: Path, content: str) -> Path:
@@ -42,12 +42,14 @@ class _Harness:
 
 
 def _library(tmp_path: Path) -> tuple[PresetLibrary, Path, Path, Path]:
-    """a: blacklisted by you; b: load error; c: exempt from checks; d: too dark."""
+    """a: blacklisted by you; b: load error; c: exempt from checks; d: too dark;
+    e: whiteout."""
     root = tmp_path / "presets"
     a = _write(root / "a.milk", "a")
     b = _write(root / "b.milk", "b")
     c = _write(root / "c.milk", "c")
     d = _write(root / "d.milk", "d")
+    e = _write(root / "e.milk", "e")
     library = PresetLibrary.in_memory()
     library.index(root)
     library.set_blacklisted(a, True)
@@ -56,6 +58,7 @@ def _library(tmp_path: Path) -> tuple[PresetLibrary, Path, Path, Path]:
             (CheckVerdict(preset_hash(b), "load_error", "k", False, "bad"), "b.milk"),
             (CheckVerdict(preset_hash(c), "load_error", "k", False, "bad"), "c.milk"),
             (CheckVerdict(preset_hash(d), "too_dark", "k", False, "dim"), "d.milk"),
+            (CheckVerdict(preset_hash(e), "whiteout", "k", False, "white"), "e.milk"),
         ]
     )
     library.set_blacklisted(c, False)
@@ -82,12 +85,13 @@ def test_dialog_lists_each_reason_with_its_count_and_starts_on_cancel(
         "Blacklisted by you (1)",
         "Load errors (1)",
         "Too dark (1)",
+        "Whiteout (1)",
         "Restored from checks (1)",
     ]
     assert all(row.value == 1 for row in view.form_rows)
     assert not any(row.focused for row in view.form_rows)
     assert view.form_info == (
-        "Takes 3 presets off the blacklist\nLets checks look at 1 preset again"
+        "Takes 4 presets off the blacklist\nLets checks look at 1 preset again"
     )
 
 
@@ -106,6 +110,7 @@ def test_empty_list_is_locked_off(tmp_path: Path) -> None:
         (0, True),
         (0, True),
         (0, True),
+        (0, True),
     ]
 
 
@@ -116,13 +121,14 @@ def test_reset_one_reason_backs_up_first_and_keeps_the_rest(tmp_path: Path) -> N
     harness.controller.prompt()
     harness.modal.set_form_value(_MANUAL, 0)
     harness.modal.set_form_value(_TOO_DARK, 0)
+    harness.modal.set_form_value(_WHITEOUT, 0)
     harness.modal.set_form_value(_EXEMPT, 0)
     harness.press(CONFIRM_LABEL)
 
     assert library.is_blacklisted(a) and not library.is_blacklisted(b)
     assert library.is_check_exempt(c)
     (backup,) = backups.iterdir()
-    assert sum(entry.blacklisted for entry in read_backup(backup).entries) == 3
+    assert sum(entry.blacklisted for entry in read_backup(backup).entries) == 4
     assert harness.notes == [
         f"Blacklists reset: 1 preset taken off the blacklist. "
         f"Previous curation saved as {backup.name}"
@@ -140,7 +146,7 @@ def test_dialog_reopens_on_last_confirmed_choices(tmp_path: Path) -> None:
     view = harness.modal.view_state()
     assert view is not None
     # Load errors stays off as chosen; emptied lists are locked off.
-    assert [row.value for row in view.form_rows] == [1, 0, 0, 0]
+    assert [row.value for row in view.form_rows] == [1, 0, 0, 0, 0]
 
 
 def test_nothing_turned_on_changes_nothing(tmp_path: Path) -> None:
@@ -148,7 +154,7 @@ def test_nothing_turned_on_changes_nothing(tmp_path: Path) -> None:
     backups = tmp_path / "backups"
     harness = _Harness(library, backups)
     harness.controller.prompt()
-    for row in (_MANUAL, _LOAD_ERROR, _TOO_DARK, _EXEMPT):
+    for row in (_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _EXEMPT):
         harness.modal.set_form_value(row, 0)
     view = harness.modal.view_state()
     assert view is not None and view.form_info == NOTHING_CHOSEN

@@ -23,6 +23,7 @@ from cleave.preset_checks.checks import (
     CheckId,
 )
 from cleave.preset_checks.dark import DarkAnalyser, luma
+from cleave.preset_checks.whiteout import WhiteoutAnalyser
 from cleave.preset_checks.protocol import CheckOutcome
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
@@ -61,7 +62,12 @@ def _clip(text: str) -> str:
 class PresetRunner:
     """One projectM instance rendering into a small framebuffer."""
 
-    def __init__(self, texture_paths: Sequence[str] = (), dark_level: float = 0.0) -> None:
+    def __init__(
+        self,
+        texture_paths: Sequence[str] = (),
+        dark_level: float = 0.0,
+        white_share: float = 1.0,
+    ) -> None:
         from OpenGL.GL import (
             GL_COLOR_ATTACHMENT0,
             GL_FRAMEBUFFER,
@@ -100,6 +106,7 @@ class PresetRunner:
             self._pm.set_texture_paths(list(texture_paths))
         self._time = 0.0
         self._dark_level = dark_level
+        self._white_share = white_share
 
     def check(self, path: Path, checks: Sequence[CheckId]) -> tuple[CheckOutcome, ...]:
         pm = self._pm
@@ -113,9 +120,7 @@ class PresetRunner:
         lines = list(pm.drain_log_lines())
         if failure is not None:
             return (load_error_outcome(failure, lines),)
-        analysers = [
-            DarkAnalyser(self._dark_level) for check in checks if check == "too_dark"
-        ]
+        analysers = self._analysers(checks)
         end = max((a.end_frame for a in analysers), default=LOAD_ERROR_FRAMES)
         frame = 0
         while frame < end:
@@ -143,6 +148,15 @@ class PresetRunner:
                 outcomes.append(load_error_outcome(None, lines))
         outcomes.extend(a.outcome() for a in analysers)
         return tuple(outcomes)
+
+    def _analysers(self, checks: Sequence[CheckId]) -> list[DarkAnalyser | WhiteoutAnalyser]:
+        """One analyser per requested render check, in :data:`CHECK_IDS` order."""
+        out: list[DarkAnalyser | WhiteoutAnalyser] = []
+        if "too_dark" in checks:
+            out.append(DarkAnalyser(self._dark_level))
+        if "whiteout" in checks:
+            out.append(WhiteoutAnalyser(self._white_share))
+        return out
 
     def _read_back(self) -> np.ndarray:
         from OpenGL.GL import (

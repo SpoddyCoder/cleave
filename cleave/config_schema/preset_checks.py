@@ -1,9 +1,10 @@
 """Preset check settings in the user config (app-wide, not per project).
 
-``vet_load_errors`` and ``vet_too_dark`` check presets that Populate list,
-Generate, and a new project's first fill pick, and swap out the ones that
-fail. ``dark_strictness`` sets how dim a preset must be for the too-dark
-check to fail it, for scans and picks alike. ``rates`` holds the measured
+``vet_load_errors``, ``vet_too_dark``, and ``vet_whiteout`` check presets
+that Populate list, Generate, and a new project's first fill pick, and swap
+out the ones that fail. ``dark_strictness`` sets how dim a preset must be for
+the too-dark check to fail it, and ``whiteout_strictness`` how much of the
+frame must be white for the whiteout check, for scans and picks alike. ``rates`` holds the measured
 seconds per preset for each check, written after every scan so estimates
 match this machine.
 """
@@ -25,19 +26,23 @@ from cleave.config_schema.descriptors import (
 
 PRESET_CHECKS_SECTION_KEY = "preset_checks"
 
-DarkStrictness = Literal["lenient", "normal", "strict"]
-DARK_STRICTNESS: tuple[DarkStrictness, ...] = ("lenient", "normal", "strict")
+Strictness = Literal["lenient", "normal", "strict"]
+STRICTNESS: tuple[Strictness, ...] = ("lenient", "normal", "strict")
 
 DEFAULT_VET_LOAD_ERRORS = False
 DEFAULT_VET_TOO_DARK = False
-DEFAULT_DARK_STRICTNESS: DarkStrictness = "normal"
+DEFAULT_VET_WHITEOUT = False
+DEFAULT_DARK_STRICTNESS: Strictness = "normal"
+DEFAULT_WHITEOUT_STRICTNESS: Strictness = "normal"
 
 
 @dataclass(frozen=True)
 class PresetCheckSettings:
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
-    dark_strictness: DarkStrictness = DEFAULT_DARK_STRICTNESS
+    vet_whiteout: bool = DEFAULT_VET_WHITEOUT
+    dark_strictness: Strictness = DEFAULT_DARK_STRICTNESS
+    whiteout_strictness: Strictness = DEFAULT_WHITEOUT_STRICTNESS
     rates: dict[str, float] = field(default_factory=dict)
 
 
@@ -47,9 +52,9 @@ def _parse_bool(raw: Any, _ctx: ParseCtx, label: str) -> bool:
     return raw
 
 
-def _parse_strictness(raw: Any, _ctx: ParseCtx, label: str) -> DarkStrictness:
-    if raw not in DARK_STRICTNESS:
-        raise ValueError(f"{label} must be one of {', '.join(DARK_STRICTNESS)}")
+def _parse_strictness(raw: Any, _ctx: ParseCtx, label: str) -> Strictness:
+    if raw not in STRICTNESS:
+        raise ValueError(f"{label} must be one of {', '.join(STRICTNESS)}")
     return raw
 
 
@@ -71,8 +76,12 @@ def _dump_rates(value: dict[str, float], _ctx: PersistCtx) -> dict[str, float]:
 PRESET_CHECKS_FIELDS: tuple[FieldDescriptor, ...] = (
     FieldDescriptor("vet_load_errors", DEFAULT_VET_LOAD_ERRORS, _parse_bool, dump_scalar),
     FieldDescriptor("vet_too_dark", DEFAULT_VET_TOO_DARK, _parse_bool, dump_scalar),
+    FieldDescriptor("vet_whiteout", DEFAULT_VET_WHITEOUT, _parse_bool, dump_scalar),
     FieldDescriptor(
         "dark_strictness", DEFAULT_DARK_STRICTNESS, _parse_strictness, dump_scalar
+    ),
+    FieldDescriptor(
+        "whiteout_strictness", DEFAULT_WHITEOUT_STRICTNESS, _parse_strictness, dump_scalar
     ),
     FieldDescriptor("rates", {}, _parse_rates, _dump_rates),
 )
@@ -88,7 +97,9 @@ def parse_preset_checks_section(data: dict[str, Any]) -> PresetCheckSettings:
     return PresetCheckSettings(
         vet_load_errors=parsed["vet_load_errors"],
         vet_too_dark=parsed["vet_too_dark"],
+        vet_whiteout=parsed["vet_whiteout"],
         dark_strictness=parsed["dark_strictness"],
+        whiteout_strictness=parsed["whiteout_strictness"],
         rates=dict(parsed["rates"]),
     )
 
@@ -97,7 +108,9 @@ def dump_preset_checks_section(settings: PresetCheckSettings) -> dict[str, Any]:
     values = {
         "vet_load_errors": settings.vet_load_errors,
         "vet_too_dark": settings.vet_too_dark,
+        "vet_whiteout": settings.vet_whiteout,
         "dark_strictness": settings.dark_strictness,
+        "whiteout_strictness": settings.whiteout_strictness,
         "rates": settings.rates,
     }
     return dump_fields(PRESET_CHECKS_FIELDS, values, PersistCtx(cfg=None, session=None))

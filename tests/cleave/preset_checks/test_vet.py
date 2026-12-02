@@ -104,6 +104,7 @@ def test_each_setting_gates_its_check() -> None:
     assert vetted_checks(PresetCheckSettings()) == ()
     assert vetted_checks(PresetCheckSettings(vet_load_errors=True)) == ("load_error",)
     assert vetted_checks(PresetCheckSettings(vet_too_dark=True)) == ("too_dark",)
+    assert vetted_checks(PresetCheckSettings(vet_whiteout=True)) == ("whiteout",)
 
 
 def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(

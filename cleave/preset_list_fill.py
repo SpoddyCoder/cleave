@@ -80,7 +80,6 @@ def _vet_picks(
     on_progress: ProgressFn | None,
 ) -> list[list[Path]]:
     """Vet each layer's picks with the user's vet settings (see ``cleave.preset_checks.vet``)."""
-    from cleave.preset_checks.checks import dark_level
     from cleave.preset_checks.scan import (
         VET_JOBS,
         CheckRun,
@@ -111,7 +110,7 @@ def _vet_picks(
             keys,
             texture_paths=[str(p) for p in texture_paths],
             jobs=VET_JOBS,
-            dark_level=dark_level(settings),
+            settings=settings,
         ).run(
             lambda _job, verdicts: collected.extend(verdicts), progress
         )
