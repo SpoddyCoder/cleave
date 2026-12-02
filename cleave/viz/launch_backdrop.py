@@ -21,6 +21,7 @@ from OpenGL.GL import (
 )
 
 from cleave.gl_compositor import GlCompositor, LayerFbo
+from cleave.gl_state import reset_gl_for_projectm
 from cleave.projectm import ProjectM, ProjectMLibraryError
 from cleave.viz.theme import launch_backdrop
 
@@ -72,7 +73,7 @@ class LaunchBackdrop:
             glClearColor(0.0, 0.0, 0.0, 1.0)
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
             if not pm.load_failed:
-                GlCompositor.reset_blend_for_external_render()
+                reset_gl_for_projectm()
                 pm.set_frame_time(self._frame_time)
                 pm.render_to_fbo(fbo.fbo_id)
         pm.drain_log_lines()

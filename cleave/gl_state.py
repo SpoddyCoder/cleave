@@ -14,7 +14,9 @@ from OpenGL.GL import (
     GL_COLOR_WRITEMASK,
     GL_DEPTH_TEST,
     GL_FRAMEBUFFER,
+    GL_FUNC_ADD,
     GL_FRAMEBUFFER_BINDING,
+    GL_ONE,
     GL_READ_BUFFER,
     GL_READ_FRAMEBUFFER,
     GL_READ_FRAMEBUFFER_BINDING,
@@ -23,6 +25,7 @@ from OpenGL.GL import (
     GL_TEXTURE_2D,
     GL_TEXTURE_BINDING_2D,
     GL_VIEWPORT,
+    GL_ZERO,
     glActiveTexture,
     glBindFramebuffer,
     glBindTexture,
@@ -61,6 +64,19 @@ def _color_writemask() -> tuple[bool, bool, bool, bool]:
         bool(int(values[2])),
         bool(int(values[3])),
     )
+
+
+def reset_gl_for_projectm() -> None:
+    """Hand libprojectM GL's default blend state before it renders.
+
+    libprojectM does not set blending for its own feedback passes, so any
+    blend left on mixes each warped frame over the last one and changes how
+    feedback presets look. Blending off is the state projectM's own players
+    give it, and what the preset checks judge.
+    """
+    glDisable(GL_BLEND)
+    glBlendEquation(GL_FUNC_ADD)
+    glBlendFunc(GL_ONE, GL_ZERO)
 
 
 @dataclass

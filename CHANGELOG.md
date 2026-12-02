@@ -157,6 +157,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Presets that build on their own last frame now look the same in the editor and in renders as they do in projectM, and as Check presets judges them. The editor left blending switched on while projectM drew, which changed about one preset in ten: some came out brighter or washed out to white, and some that go black in projectM (such as shifter - swarm) flickered between colours instead.
 - Right-clicking a selected clip's **preset** row in the inspector now opens a menu: the clip's preset choices, as on the strip, plus Copy, Favourite, Tags, Blacklist, and Role. F, T, B, and C on that row now favourite, tag, blacklist, and set the role of the clip's preset.
 - Generate timeline with the conductor on no longer shows a layer whose stem is silent. A one-layer intro could go to a vocal layer before the vocals came in, while the stem that was playing stayed off. Now a layer comes in only while its stem plays, in stack and split mode, and a layer whose stem goes quiet makes way for one that plays.
 - **Multiply** fades out as you lower a layer's opacity, instead of turning the layers beneath it black.

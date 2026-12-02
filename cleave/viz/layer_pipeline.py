@@ -13,6 +13,7 @@ from cleave.effects.runtime import EffectRuntime
 from cleave.gl_compositor import GlCompositor
 from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
+from cleave.gl_state import reset_gl_for_projectm
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_mask import SplitMaskParams
 from cleave.split_transition import transition_seconds
@@ -214,7 +215,7 @@ def _render_layer_fbo(layer: StemLayer, pm: ProjectM) -> None:
         if pm.load_failed:
             # libprojectM would keep drawing the preset before the broken one.
             return
-        GlCompositor.reset_blend_for_external_render()
+        reset_gl_for_projectm()
         pm.render_to_fbo(fbo.fbo_id)
 
 

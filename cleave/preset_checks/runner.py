@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+from cleave.gl_state import reset_gl_for_projectm
 from cleave.preset_checks.audio import frame_pcm
 from cleave.preset_checks.checks import (
     CHECK_FPS,
@@ -193,6 +194,7 @@ class PresetRunner:
         glViewport(0, 0, CHECK_WIDTH, CHECK_HEIGHT)
         glClearColor(0.0, 0.0, 0.0, 1.0)
         glClear(GL_COLOR_BUFFER_BIT)
+        reset_gl_for_projectm()
         pm.render_to_fbo(self._fbo)
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
 

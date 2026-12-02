@@ -21,7 +21,7 @@ def _no_gl():
         patch.object(backdrop_mod, "glViewport"),
         patch.object(backdrop_mod, "glClearColor"),
         patch.object(backdrop_mod, "glClear"),
-        patch.object(backdrop_mod.GlCompositor, "reset_blend_for_external_render"),
+        patch.object(backdrop_mod, "reset_gl_for_projectm"),
     ):
         yield
 

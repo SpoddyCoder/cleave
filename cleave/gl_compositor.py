@@ -376,15 +376,9 @@ class GlCompositor:
 
     @staticmethod
     def _apply_src_alpha_blend() -> None:
-        """SRCALPHA blend for pygame overlay textures and libprojectM FBO reset."""
+        """SRCALPHA blend for pygame overlay textures."""
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-
-    @staticmethod
-    def reset_blend_for_external_render() -> None:
-        """Reset blend state before libprojectM renders into a layer FBO."""
-        glEnable(GL_BLEND)
-        GlCompositor._apply_src_alpha_blend()
 
     @staticmethod
     def _configure_texture_params() -> None:
