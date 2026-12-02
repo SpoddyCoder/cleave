@@ -91,13 +91,11 @@ def drain_stem_layers_preset_failures(
     layer_z_order: Sequence[str],
     on_notification: Callable[[str], None] | None = None,
     failure_notify_tracker: PresetFailureNotifyTracker | None = None,
-    on_load_failure: Callable[[str, str, str], None] | None = None,
 ) -> None:
     """Drain queued preset failures; toast each one with libprojectM's reason.
 
     A layer that fails on the same preset again within
-    :data:`PRESET_FAILURE_REPEAT_SEC` is not toasted again. *on_load_failure*
-    gets ``(slot, filename, message)`` for every preset that failed to load.
+    :data:`PRESET_FAILURE_REPEAT_SEC` is not toasted again.
     """
     tracker = (
         failure_notify_tracker
@@ -118,8 +116,6 @@ def drain_stem_layers_preset_failures(
                         )
                     )
                 continue
-            if on_load_failure is not None and failure.filename:
-                on_load_failure(layer.slot, failure.filename, failure.message)
             if on_notification is None:
                 continue
             last = tracker.last_notify.get(layer.slot)

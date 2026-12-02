@@ -688,7 +688,6 @@ SPECS: dict[RowKind, RowSpec] = {
             "Checks the presets that Populate list, Generate timeline, and a new "
             "project pick, and swaps any that fail to load for others from the "
             "same folder. Failures are blacklisted.",
-            "Also blacklists a preset that fails to load while it plays.",
             "Costs a few seconds to start the checker, then a fraction of a second "
             "for each picked preset not checked before.",
         ),

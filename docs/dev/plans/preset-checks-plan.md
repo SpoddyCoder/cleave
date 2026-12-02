@@ -6,7 +6,8 @@ Phases:
 
 - **Phase 1: framework, UI, CLI, and load errors.** The checker, the verdict cache, blacklist reasons, the scan dialog with time estimates, vet on pick, review in curation mode, the CLI, and the first check.
 - **Phase 1.1: parallel checks.** Several checker processes at once, if measurements show a real speed-up.
-- **Phase 2: too dark.** A rendering check on the framework.
+- **Phase 1.2: no blacklisting during playback.** Remove live load-failure blacklisting; only checks blacklist.
+- **Phase 2: too dark.** A rendering check on the framework that fails presets that show nothing.
 - **Phase 3: whiteout.** A second rendering check, sharing the render pass with phase 2.
 
 Related: [AGENTS.md](../../../AGENTS.md) (editor first), [projectm-api-coverage.md](../projectm-api-coverage.md), [windows-freeze.md](../windows-freeze.md).
@@ -98,7 +99,7 @@ The editor side is `cleave/viz/preset_check_controls.py`, modelled on `PresetRes
 
 - **After a scan:** a modal. *Checked 9,812 presets in 41 min. Blacklisted 213: 120 load errors, 70 too dark, 23 whiteout.* With buttons **Review in curation mode** (goes through the usual unsaved-changes prompt) and **Close**. When nothing was found: *Checked N presets. No problems found.*
 - **After vet on pick:** a panel notification on the layer. *Replaced 3 presets that failed checks (2 load errors, 1 too dark). Review them in preset curation mode.*
-- **Live load failure:** with the load-error setting on, a preset that fails to load during playback is blacklisted as a load error, with the same kind of notification. This catches presets a scan never reached.
+- **Nothing during playback.** Only a check (a scan or vet on pick) blacklists. A preset that fails while it plays gets the usual black layer and transport message, and nothing else (phase 1.2).
 
 ### Vet on pick
 
@@ -181,15 +182,98 @@ Checking presets is mostly CPU work: parsing the file, translating and compiling
 
 ---
 
+## Phase 1.2: no blacklisting during playback
+
+With *check picks for load errors* on, a preset that fails to load while it plays is blacklisted as a load error. This goes. Only checks blacklist: a scan, or vet on pick.
+
+Why:
+
+- **Not a controlled check.** A scan judges every preset under the same conditions: a fresh projectM, the test audio, a known build. A failure during playback can come from something passing, such as a file being written, a slow network drive, or a texture path the project sets, and it still blacklists the preset for good.
+- **It changes the library while you perform.** A blacklist mark appears mid-session from something you did not ask for, and the notification interrupts.
+- **One setting, two jobs.** *Check picks for load errors* is about picks. Blacklisting during playback is unrelated, and you cannot have one without the other.
+- **Not needed.** A failing preset already plays black with a transport message and a red warning sign, so you can blacklist it by hand (B) if you want. Check presets finds the rest.
+
+Remove:
+
+- `blacklist_live_failure` and `LIVE_FAILURE_TEXT` in `cleave/viz/preset_check_controls.py`, and `note_live_load_failure` in `cleave/viz/controls.py`.
+- The callback that only fed them: `on_preset_load_failure` in `cleave/viz/app.py` and `cleave/viz/layer_pipeline.py`, and `on_load_failure` in `cleave/projectm_health.py`. The black layer, the transport message, and the warning sign stay as they are.
+- `test_live_failure_blacklists_only_with_the_setting_on` in `tests/cleave/viz/test_preset_check_controls.py`, plus any `projectm_health` test that covers the callback.
+- Docs: the *Also blacklists a preset that fails to load while it plays* help line in `cleave/viz/row_specs/settings.py`; the matching sentence in the Unreleased *check picks for load errors* changelog bullet (edit the bullet in place, since it has not shipped); and *With it on, a preset that fails to load while it plays is blacklisted too* in the user guide's *Checking picks as they happen*.
+
+---
+
 ## Phase 2: too dark
 
-- **Measurement.** Per sampled frame: the share of pixels with luma below 0.08 (Rec. 709 luma, 0-1). A frame is dark when that share is at least the threshold (default **95%**).
-- **Verdict.** Skip the first 3 s, which covers fade-in and feedback warm-up. Sample at 10 fps from 3 s to 10 s (70 samples). The preset fails when at least 90% of sampled frames are dark. Requiring most frames, not one, keeps presets that pulse dark between beats, and the music keeps silence from causing false results.
-- **Stopping early.** Once more than 10% of the window's samples (8 frames) are not dark, the preset can no longer fail, so it passes and the check stops. A healthy preset passes at about 4 s of preset time. Only dark or nearly dark presets run the whole 10 s.
-- **Detail.** Median dark share and peak brightness (*98% black, brightest 4%*), shown in the tooltip.
-- **Setting.** The threshold is adjustable in the scan dialog (an advanced row, 80-99%) and goes into `cache_key`, so changing it re-checks presets. Vet on pick uses the last threshold the dialog used.
-- **Calibrate.** Run over the whole library with `--dry-run` at 90, 95, and 98%. Look at a sample near each cut in curation mode (thin waveforms on black are the presets most at risk, since they can be useful on top of other layers), then set the default.
-- Add the *Too dark* checkbox, setting, collection, CLI flag, tests (analyser on synthetic frames: steady black, fade-in, beat-pulsed, thin bright line), and docs.
+**What it catches.** Presets that show nothing: they stay black, or so dim and murky that nothing reads. "Mostly black" is not the test. A thin bright waveform on black is one of the most useful presets in a layer stack (add or screen over other layers), and a mostly-black rule would blacklist it. Scans blacklist first and tell you after, so every false positive is a preset you have to find in curation mode. The rule leans towards passing.
+
+### Measurement
+
+- **A frame is dark when nothing in it is visible**: its 99th-percentile luma (Rec. 709, 0-1) is below the *visible* level (about **0.15**, calibrated below). A thin bright line lifts the 99th percentile and passes. A black frame, or a dim murky one, does not.
+- **Thin lines must survive the readback.** Downsampling by averaging smears a 1-pixel line into grey, which looks dark. Read back the full 320x180, or downsample with max-pooling, so the brightest pixels survive. Test a 1-pixel line on black.
+- The dark-pixel share (luma below 0.08) is still worked out per frame, but only for the detail text, not the verdict.
+
+### Verdict and stopping early
+
+- Skip the first 3 s, which covers fade-in and feedback warm-up. Sample at 10 fps from 3 s to 10 s (70 samples). The preset fails when at least 90% of samples are dark. Requiring most frames keeps presets that pulse dark between beats, and the music keeps silence from causing false results.
+- Once more than 10% of the window's samples (8) are not dark, the preset can no longer fail, so it passes and the run stops. A healthy preset passes at about 4 s of preset time; only dark or nearly dark presets run the whole 10 s.
+- **Detail** (in the tooltip): the median dark share and the brightest level as a percentage, such as *nothing visible: 98% black, brightest 4%*.
+
+### Threshold in Settings, not the dialog
+
+- **One setting**, `dark_strictness`, on *Settings > Preset Library > Checks*: **Lenient / Normal / Strict**. Each maps to a *visible* level (lenient fails only near-pure black). Normal is the default, and calibration sets the three levels. The scan dialog has no threshold row.
+- Both Check presets and vet on pick read it, so a pick is judged the same way a scan would judge it. There is no "last value the dialog used".
+- The level goes into the too-dark `cache_key`, so changing it re-checks presets on the next scan.
+- **Changing it is safe to try.** A re-check that passes a preset this check blacklisted lifts the mark (phase 1 as built). Loosening the setting and running Check presets gives back what the stricter level took. The help line says so: *Running Check presets again after loosening this restores presets it no longer counts as too dark.*
+- The help line for `vet_too_dark` gives the cost per picked preset: about 4 s of preset time for a healthy preset, run faster than real time.
+
+### No live detection
+
+Darkness is judged only with the test audio, never from playback. A quiet stem, low layer opacity, a blend mode, or the song's own dynamics make healthy presets look dark during playback. This matches phase 1.2: only checks blacklist.
+
+### Dialog, summary, and review
+
+- **Dialog.** A *Too dark* checkbox beside *Load errors*, with its estimate in the info line (shared render cost is already modelled). The dialog remembers which boxes were ticked last; the first time, both are ticked.
+- **Summary and progress.** These already count by reason; *too dark* is one more reason.
+- **Review.** A *Too dark* folder under Blacklisted in curation mode, with the tooltip detail. Selecting a preset there plays it on the curation layer, so you can judge it by eye. Check that curation mode does this, since this check needs it more than load errors did.
+- **Everything else that lists reasons**: *Settings > Dev Tools > Reset blacklists* gets a *Too dark* row (it also forgets too-dark verdicts), `cleave reset-blacklists` gets `--too-dark`, and the library overview counts too-dark marks with the other check marks.
+
+### Timeout scales with the render window
+
+`PRESET_TIMEOUT_SEC` (15 s of wall time) was set for load errors, which render 3 frames. A heavy per-pixel preset rendering 10 s of preset time on a slow Windows GPU can pass 15 s and fail as "timed out", which blacklists it as a load error. A healthy preset in the wrong folder, with the wrong reason, is the worst result this feature can give.
+
+- The timeout becomes a budget per request: a base for load and compile (15 s) plus the longest render window asked for, times a margin (2x). For dark: 15 + 2 x 10 = 35 s. Phase 3 (15 s window) gets 45 s without further changes.
+- A hang is still caught: heartbeats show the child is alive, and the budget limits a preset that never finishes.
+- Estimates are unaffected; they use measured averages.
+
+### Calibrate
+
+The rule is already "nothing visible", so calibration tunes it rather than deciding whether it works.
+
+- Run over the whole library with `--dry-run` at three *visible* levels (about 0.08, 0.15, 0.25) and record how many presets fail at each.
+- Look at about 20 presets near each cut in curation mode. Watch for dim but readable presets (fail at Strict, pass at Normal) and line-on-black presets (must pass at every level).
+- Set the Lenient / Normal / Strict levels and write the counts and levels into this plan.
+- Measure the render cost per second of preset time on the dev machine and the frozen Windows build. That gives the `estimate.py` default for a dark run: load + about 4 s of preset time for a typical pass.
+
+### Build list
+
+- `cleave/preset_checks/`: the dark analyser, `CHECK_LABEL` / `CHECK_VERSION` / `CHECK_NOUN` entries, the dark level in `cache_key`, the render loop in `runner.py` with max-pooled readback, and the timeout budget in `scan.py`.
+- `cleave/preset_library.py`: `"too_dark"` reason and the `"blacklisted_too_dark"` collection (*Too dark*).
+- `cleave/config_schema/preset_checks.py`: `vet_too_dark` (off) and `dark_strictness` (normal), with Settings rows and help lines.
+- Vet on pick: `vet_too_dark` gates the dark check in `vet.py`.
+- CLI: `--too-dark` on `check-presets` and `reset-blacklists`.
+- Reset blacklists dialog row and library overview count.
+
+### Tests
+
+- Analyser on synthetic frames: steady black, fade-in after 3 s, beat-pulsed dark, a 1-pixel bright line on black (passes, including through the readback downsample), dim murky frames (fails at Strict, passes at Lenient), and stopping early after 8 bright samples.
+- The level in `cache_key`: changing strictness makes earlier dark verdicts stale; a re-check pass lifts a too-dark mark with no exemption.
+- Timeout budget: load-only and dark requests get the right limits; a slow preset under budget passes.
+- Vet on pick: `vet_too_dark` gates the check alone; failures are replaced.
+- Reset blacklists: the too-dark row frees those marks and forgets those verdicts.
+
+### Docs
+
+Changelog *Added* bullets: the Too dark check, *check picks for too dark*, the strictness setting, the curation folder, and the CLI flags. User guide *Checking presets for problems*: add Too dark to the checks table in plain words (*presets that show nothing: black or too dim to read; thin lines on black are kept*), the strictness setting and how loosening it restores presets, the vet row, and the Reset blacklists row. README CLI table. Help content in `cleave/viz/help_content.py`. Retake the dialog and curation folder screenshots.
 
 ---
 
@@ -231,10 +315,14 @@ Implemented without the measurement step; the user judges the speed-up by hand.
 - **Estimates** need no speed-up model: learned rates are wall time per preset, so one parallel scan teaches the estimate. The provisional default is still a single-checker figure, so the first estimate errs long.
 - Dev machine (WSL2), 636 presets of the projectM classic pack, load errors: 9 s with one checker, 4 s with three, same 4 failures.
 
+## Phase 1.2 as built
+
+Done as planned. Live load failures no longer reach the preset library; `drain_stem_layers_preset_failures` only toasts.
+
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
-- Default thresholds for phases 2 and 3 wait on their calibration runs.
+- The phase 2 Lenient / Normal / Strict levels (about 0.08 / 0.15 / 0.25 for now) and the phase 3 threshold wait on their calibration runs.
 - The whiteout window length (15 s for now) waits on the phase 3 timing run.
 - The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
 - Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.

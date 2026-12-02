@@ -22,7 +22,6 @@ from cleave.viz.preset_check_controls import (
     PROGRESS_TITLE,
     REVIEW_LABEL,
     PresetCheckController,
-    blacklist_live_failure,
     summary_text,
 )
 from cleave.viz.preset_check_scope import (
@@ -272,20 +271,6 @@ def test_summary_text() -> None:
     assert summary_text(CheckRunResult(checked=5, elapsed=3), 5, 0) == (
         "Checked 5 presets in under a minute. No problems found."
     )
-
-
-def test_live_failure_blacklists_only_with_the_setting_on(tmp_path: Path) -> None:
-    root = tmp_path / "presets"
-    path = _write(root / "x.milk", "x")
-    library = PresetLibrary.in_memory()
-    library.index(root)
-    assert not blacklist_live_failure(library, PresetCheckSettings(), path, "parse error")
-    assert not library.is_blacklisted(path)
-    on = PresetCheckSettings(vet_load_errors=True)
-    assert blacklist_live_failure(library, on, path, "parse error")
-    assert library.blacklist_reason(path) == ("load_error", "parse error")
-    library.set_blacklisted(path, False)
-    assert not blacklist_live_failure(library, on, path, "parse error")
 
 
 def test_progress_keeps_a_fixed_line_count() -> None:

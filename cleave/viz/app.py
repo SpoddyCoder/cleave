@@ -432,11 +432,9 @@ def tick_frame_core(
         )
 
     on_panel_notification = None
-    on_preset_load_failure = None
     profiler = _NO_PROFILER
     if isinstance(runtime, LiveVisualizerRuntime):
         on_panel_notification = runtime.controls.show_notification
-        on_preset_load_failure = runtime.controls.note_live_load_failure
         profiler = runtime.overlay_profiler
 
     if blank_visualizers:
@@ -465,7 +463,6 @@ def tick_frame_core(
                 compositor=runtime.compositor,
                 masked_compositor=runtime.masked_compositor,
                 on_panel_notification=on_panel_notification,
-                on_preset_load_failure=on_preset_load_failure,
             )
 
         with profiler.time_section("composite"):

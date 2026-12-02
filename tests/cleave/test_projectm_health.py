@@ -84,18 +84,3 @@ def test_drain_notifies_exhausted_rotation() -> None:
         on_notification=notify,
     )
     notify.assert_called_once_with("Layer 1: No presets in switching list")
-
-
-def test_drain_reports_every_load_failure_without_notifications() -> None:
-    layer = _layer_with_failures(
-        PresetLoadFailure(filename="/tmp/a.milk", message="bad"),
-        PresetLoadFailure(filename="", message="", exhausted=True),
-    )
-    seen: list[tuple[str, str, str]] = []
-    drain_stem_layers_preset_failures(
-        [layer],
-        layer_z_order=("layer_1",),
-        on_notification=None,
-        on_load_failure=lambda *args: seen.append(args),
-    )
-    assert seen == [("layer_1", "/tmp/a.milk", "bad")]

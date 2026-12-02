@@ -93,25 +93,6 @@ def summary_text(result: CheckRunResult, total: int, new: int) -> str:
     return f"{checked} Blacklisted {found:,} ({new:,} new): {parts}."
 
 
-LIVE_FAILURE_TEXT = "Blacklisted {name}: it failed to load. Review it in preset curation mode"
-
-
-def blacklist_live_failure(
-    library: PresetLibrary, settings: PresetCheckSettings, path: Path, message: str
-) -> bool:
-    """With load errors vetted, blacklist a preset that failed to load during
-    playback. False when the setting is off, or the preset is already
-    blacklisted or exempt from checks."""
-    if not settings.vet_load_errors:
-        return False
-    if library.is_blacklisted(path) or library.is_check_exempt(path):
-        return False
-    if library.hash_of(path) is None:
-        return False
-    library.set_blacklisted(path, True, reason="load_error", detail=message)
-    return True
-
-
 STARTING_PRESET = "starting the checker…"
 NONE_BLACKLISTED = "none yet"
 

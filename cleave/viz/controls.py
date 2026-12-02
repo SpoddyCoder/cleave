@@ -43,7 +43,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.post_fx import sync_live_compositor_format
 from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
-from cleave.viz.preset_switching import layer_notification, panel_layer_number
+from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.curation_backup_controls import CurationBackupController
 from cleave.config_schema.preset_checks import PresetCheckSettings
@@ -53,11 +53,7 @@ from cleave.user_config import (
 )
 from cleave.viz.pick_vet_controls import PickVetController
 from cleave.viz.preset_check_scope import dialog_scopes
-from cleave.viz.preset_check_controls import (
-    LIVE_FAILURE_TEXT,
-    PresetCheckController,
-    blacklist_live_failure,
-)
+from cleave.viz.preset_check_controls import PresetCheckController
 from cleave.viz.preset_rescan_controls import PresetRescanController
 from cleave.viz.key_repeat import KeyRepeatController
 from cleave.viz.value_nudge import ValueNudgeHold
@@ -725,19 +721,6 @@ class TuningControls:
             persist_preset_check_settings(settings, self.cfg.user_config_path)
         except (OSError, ValueError) as exc:
             self.show_notification(f"Could not save preset check settings: {exc}")
-
-    def note_live_load_failure(self, slot: str, filename: str, message: str) -> None:
-        """A preset failed to load during playback (see :func:`blacklist_live_failure`)."""
-        path = Path(filename)
-        detail = message.replace(filename, path.name)
-        if blacklist_live_failure(self.library, self._preset_check_settings, path, detail):
-            self.show_notification(
-                layer_notification(
-                    self.session.layer_z_order,
-                    slot,
-                    LIVE_FAILURE_TEXT.format(name=path.name),
-                )
-            )
 
     def _browse_curation_blacklist(self) -> None:
         """Open the curation layer's preset browser on the Blacklisted folder."""

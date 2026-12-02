@@ -513,7 +513,6 @@ class LayerFramePipeline:
         compositor: GlCompositor | None = None,
         masked_compositor: GlMaskedCompositor | None = None,
         on_panel_notification: Callable[[str], None] | None = None,
-        on_preset_load_failure: Callable[[str, str, str], None] | None = None,
     ) -> None:
         drain_projectm_log_notifications(
             layers,
@@ -528,7 +527,6 @@ class LayerFramePipeline:
             layer_z_order=session.layer_z_order,
             on_notification=on_panel_notification,
             failure_notify_tracker=session.preset_failure_notify_tracker,
-            on_load_failure=on_preset_load_failure,
         )
 
         live_by_slot = _split_live_slots(
