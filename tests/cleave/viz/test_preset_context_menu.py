@@ -531,3 +531,84 @@ def test_check_items_open_the_dialog_on_their_scope() -> None:
         empty = _flatten(preset_list_page_menu(controls, "layer_2")())["preset.check_list"]
         assert empty.enabled is False
         assert empty.hint == "The preset list is empty"
+
+
+def _clip_desc() -> RowDescriptor:
+    return RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
+
+
+def _controls_with_clip(tmp: str, trigger: str):
+    """A selected clip at 0 s on layer_1 holding a.milk, with switching *trigger*."""
+    from cleave.timeline import SlotCue, TimelineLane
+    from cleave.viz.timeline_clip_edits import select_clip
+
+    controls, paths = _controls_with_list(tmp)
+    session = controls.session
+    layer = session.layers["layer_1"]
+    preset = layer.preset_list[0]
+    if trigger == "off":
+        layer.preset_switching = "off"
+    else:
+        layer.preset_switching_trigger = trigger
+    session.timeline.enabled = True
+    session.timeline.lanes["layer_1"] = TimelineLane(
+        baseline=0.0,
+        cues=[SlotCue(t=0.0, level=1.0, preset=preset), SlotCue(t=10.0, level=0.0)],
+    )
+    select_clip(session, "layer_1", 0.0)
+    return controls, paths
+
+
+def test_clip_preset_row_menu_replaces_and_curates_the_clip_preset() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        controls, paths = _controls_with_clip(tmp, "timeline")
+        items = _entries(controls, _clip_desc())
+        ids = [
+            i
+            for i in items
+            if not i.startswith(("preset.role.", "timeline.clip.preset.spare"))
+        ]
+        assert ids == [
+            "timeline.clip.preset.browse",
+            "timeline.clip.preset.pick",
+            "timeline.clip.preset.starts",
+            "timeline.clip.preset.continues",
+            "preset.copy",
+            "preset.favourite",
+            "preset.tags",
+            "preset.blacklist",
+            "preset.role",
+        ]
+        assert items["preset.favourite"].enabled
+        items["preset.favourite"].run()
+        assert controls.preset_curation.is_favourite(Path(paths[0]))
+        items["preset.copy"].run()
+        assert controls.preset_clipboard.paste_hint() is None
+
+
+def test_clip_preset_row_menu_browses_while_switching_is_off() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        controls, _paths = _controls_with_clip(tmp, "off")
+        items = _entries(controls, _clip_desc())
+        # Switching off: the clip plays the layer's own preset.
+        assert list(items)[:3] == ["preset.browse", "preset.copy", "preset.favourite"]
+        assert not any(i.startswith("timeline.clip.") for i in items)
+
+
+def test_clip_preset_row_menu_is_empty_without_a_selected_clip() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        controls, _paths = _controls_with_clip(tmp, "timeline")
+        controls.session.timeline.selected_clip_t.clear()
+        assert preset_row_menu_entries(controls, _clip_desc()) == ()
+
+
+def test_clip_preset_row_takes_the_favourite_key() -> None:
+    import pygame
+
+    from cleave.viz.row_hotkeys import handle_row_hotkey
+
+    with tempfile.TemporaryDirectory() as tmp:
+        controls, paths = _controls_with_clip(tmp, "timeline")
+        event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_f, mod=0)
+        assert handle_row_hotkey(controls, _clip_desc(), event)
+        assert controls.preset_curation.is_favourite(Path(paths[0]))

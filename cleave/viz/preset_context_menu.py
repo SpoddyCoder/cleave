@@ -10,6 +10,8 @@ entry, insert after it, add to the end of the list); Populate and Clear list
 Remove; then Favourite, Tags (the
 tag picker), Blacklist, and a Role submenu. The layer's current preset row offers Browse
 presets, Copy and Paste, Add to preset list, and the same curation items. A
+selected clip's preset row offers the strip clip menu's preset items for the
+layer's switching, then Copy and the curation items. A
 preset in the browser offers Copy and the curation items. Inside the
 browser's Favourites folder, a tag folder offers Rename and Delete, and
 anywhere there offers New tag. A right-click on the
@@ -43,14 +45,28 @@ from cleave.viz.preset_check_scope import (
 )
 from cleave.viz.preset_curation_controls import NEW_TAG_LABEL, TAGS_LABEL
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.clip_presets import clip_preset_list, clip_preset_lock_reason
+from cleave.viz.clip_context_menu import (
+    clip_edit_hint,
+    clip_preset_items,
+    timer_preset_entries,
+)
+from cleave.viz.clip_presets import (
+    clip_preset_list,
+    clip_preset_lock_reason,
+    is_each_clip,
+)
 from cleave.viz.row_spec import section_lock_blocks_mutation
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
 PRESET_MENU_KINDS = frozenset(
-    {RowKind.TRACK_PRESET_DIR, RowKind.TRACK_PRESET, RowKind.TRACK_PRESET_LIST_ITEM}
+    {
+        RowKind.TRACK_PRESET_DIR,
+        RowKind.TRACK_PRESET,
+        RowKind.TRACK_PRESET_LIST_ITEM,
+        RowKind.TIMELINE_CLIP_PRESET,
+    }
 )
 
 _LOCK_HINT = "Locked: unlock to change"
@@ -105,6 +121,8 @@ def preset_row_menu_entries(
                 ),
             ]
         )
+    if desc.kind is RowKind.TIMELINE_CLIP_PRESET:
+        return _clip_preset_entries(controls, desc, slot)
     if desc.kind is RowKind.TRACK_PRESET:
         return join_groups(
             [
@@ -115,6 +133,51 @@ def preset_row_menu_entries(
             ]
         )
     return ()
+
+
+def _clip_preset_entries(
+    controls: TuningControls, desc: RowDescriptor, slot: str
+) -> tuple[ContextMenuEntry, ...]:
+    """The selected clip's preset: replace it as the layer switches, then curate it."""
+    editor = controls.clip_editor
+    clip = editor.selected(slot)
+    if clip is None:
+        return ()
+    session = controls.session
+    layer = session.layers[slot]
+    edit_hint = clip_edit_hint(session)
+    actions: tuple[ContextMenuEntry, ...] = ()
+    if is_each_clip(session, slot):
+        actions = clip_preset_items(
+            editor,
+            slot,
+            clip,
+            lambda: controls.browse_clip_preset(slot),
+            edit_hint or clip_preset_lock_reason(session, slot),
+        )
+    elif layer.preset_switching != "on":
+        actions = (_browse_item(controls, desc, slot),)
+    elif layer.preset_switching_trigger == "timer":
+        actions = timer_preset_entries(
+            editor,
+            slot,
+            clip.start,
+            lambda index: controls.browse_list_preset(slot, index),
+            lambda: controls.convert_to_each_clip(slot),
+            edit_hint,
+        )
+    src = controls.preset_list.resolve_file_path(slot, desc.kind, desc)
+    if src is None:
+        return actions
+    copy = ContextMenuItem(
+        id="preset.copy",
+        label="Copy",
+        run=lambda: controls.preset_clipboard.copy_path(src),
+        shortcut=COPY.shortcut,
+    )
+    return join_groups(
+        [actions, (copy,), _curate_path_items(controls, desc, slot, src)]
+    )
 
 
 def preset_list_page_menu(

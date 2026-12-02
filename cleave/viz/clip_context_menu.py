@@ -71,7 +71,7 @@ def clip_menu_entries(
     clip = editor.selected(slot)
     if clip is None:
         return ()
-    edit_hint = _edit_hint(session)
+    edit_hint = clip_edit_hint(session)
     editable = edit_hint is None
     cut_out_hint = edit_hint
     if editable and not clip.has_end_cue:
@@ -110,7 +110,7 @@ def clip_menu_entries(
         and browse_list_preset is not None
         and convert_to_each_clip is not None
     ):
-        preset_entries = _timer_preset_entries(
+        preset_entries = timer_preset_entries(
             editor,
             slot,
             clip.start if split_t is None else split_t,
@@ -204,7 +204,7 @@ def clip_menu_entries(
     )
 
 
-def _timer_preset_entries(
+def timer_preset_entries(
     editor: ClipEditor,
     slot: str,
     t_sec: float,
@@ -253,6 +253,26 @@ def _preset_submenu(
     browse_preset: Callable[[], None] | None,
     edit_hint: str | None,
 ) -> ContextSubmenu:
+    return ContextSubmenu(
+        id="timeline.clip.preset",
+        label="Preset",
+        items=clip_preset_items(editor, slot, clip, browse_preset, edit_hint),
+        enabled=edit_hint is None,
+        hint=edit_hint,
+    )
+
+
+def clip_preset_items(
+    editor: ClipEditor,
+    slot: str,
+    clip: TimelineClip,
+    browse_preset: Callable[[], None] | None,
+    edit_hint: str | None,
+) -> tuple[ContextMenuEntry, ...]:
+    """Choose, pick, a spare, and starts or continues, for an each-clip layer.
+
+    The strip's Preset submenu and the inspector's clip preset row share them.
+    """
     view = clip_preset_view(editor.session, slot, clip, editor.duration_sec)
     editable = edit_hint is None
     own_hint = edit_hint
@@ -261,45 +281,39 @@ def _preset_submenu(
     starts_hint = edit_hint
     if editable and not view.butted:
         starts_hint = "A clip after a gap always starts a new preset"
-    return ContextSubmenu(
-        id="timeline.clip.preset",
-        label="Preset",
-        items=(
-            ContextMenuItem(
-                id="timeline.clip.preset.browse",
-                label="Choose preset\u2026",
-                run=browse_preset if browse_preset is not None else lambda: None,
-                enabled=editable and view.starts and browse_preset is not None,
-                hint=own_hint,
-            ),
-            ContextMenuItem(
-                id="timeline.clip.preset.pick",
-                label="Pick another",
-                run=lambda: editor.pick_another_preset(slot),
-                enabled=editable and view.starts,
-                hint=own_hint,
-            ),
-            *_spare_items(editor, slot, editable and view.starts, own_hint),
-            CONTEXT_SEPARATOR,
-            ContextMenuItem(
-                id="timeline.clip.preset.starts",
-                label="Starts a new preset",
-                run=lambda: editor.set_starts_preset(slot, True),
-                checked=view.starts,
-                enabled=editable and view.butted,
-                hint=starts_hint,
-            ),
-            ContextMenuItem(
-                id="timeline.clip.preset.continues",
-                label="Continues the clip before",
-                run=lambda: editor.set_starts_preset(slot, False),
-                checked=not view.starts,
-                enabled=editable and view.butted,
-                hint=starts_hint,
-            ),
+    return (
+        ContextMenuItem(
+            id="timeline.clip.preset.browse",
+            label="Choose preset\u2026",
+            run=browse_preset if browse_preset is not None else lambda: None,
+            enabled=editable and view.starts and browse_preset is not None,
+            hint=own_hint,
         ),
-        enabled=editable,
-        hint=edit_hint,
+        ContextMenuItem(
+            id="timeline.clip.preset.pick",
+            label="Pick another",
+            run=lambda: editor.pick_another_preset(slot),
+            enabled=editable and view.starts,
+            hint=own_hint,
+        ),
+        *_spare_items(editor, slot, editable and view.starts, own_hint),
+        CONTEXT_SEPARATOR,
+        ContextMenuItem(
+            id="timeline.clip.preset.starts",
+            label="Starts a new preset",
+            run=lambda: editor.set_starts_preset(slot, True),
+            checked=view.starts,
+            enabled=editable and view.butted,
+            hint=starts_hint,
+        ),
+        ContextMenuItem(
+            id="timeline.clip.preset.continues",
+            label="Continues the clip before",
+            run=lambda: editor.set_starts_preset(slot, False),
+            checked=not view.starts,
+            enabled=editable and view.butted,
+            hint=starts_hint,
+        ),
     )
 
 
@@ -345,7 +359,7 @@ def add_clip_entry(
     add_clip_at: Callable[[str, float], None],
 ) -> ContextMenuItem:
     """Item that adds a clip on *slot* from *t_sec*."""
-    edit_hint = _edit_hint(editor.session)
+    edit_hint = clip_edit_hint(editor.session)
     return ContextMenuItem(
         id="timeline.clip.add",
         label="Add clip here",
@@ -360,7 +374,7 @@ def _inside(start: float, end: float, t_sec: float) -> bool:
     return start + MIN_CLIP_SEC <= t_sec <= end - MIN_CLIP_SEC
 
 
-def _edit_hint(session: TuningSession) -> str | None:
+def clip_edit_hint(session: TuningSession) -> str | None:
     if clip_edits_allowed(session):
         return None
     if session.timeline.recording:

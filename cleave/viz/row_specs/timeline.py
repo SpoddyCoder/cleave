@@ -1267,6 +1267,10 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(
             ("Left/Right", "pick another preset"),
             ("Enter", "choose a preset in the browser"),
+            ("F", "favourite / unfavourite preset"),
+            ("B", "blacklist / unblacklist preset"),
+            ("C", "set preset role (bed/pulse/lead/accent/none)"),
+            ("T", "tag preset (tagging favourites it)"),
         ),
         help_description=(
             "The preset playing during this clip. Enter or a double-click opens the preset browser at the preset's folder, to replace it with any preset.",

@@ -632,6 +632,8 @@ Select a clip and the inspector's **preset** row shows what plays during it, on 
 | projectM decides | projectM decides. | Nothing to replace: projectM picks from the preset list as it plays. |
 | each timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
 
+Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on an each timeline clip layer, **Replace preset** and **Convert to each timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, **Blacklist**, and **Role**. F, T, B, and C on the highlighted row do the same as on the Milkdrop Preset page's preset row.
+
 The timer follows the song, including while the layer is off, so a preset whose time falls wholly in a gap is not seen, and a short list starts again from the top. Right-click a timer layer's clip to **Replace preset** (the list entry that plays where you clicked) or **Convert to each timeline clip** (below).
 
 #### Choosing a preset for each clip

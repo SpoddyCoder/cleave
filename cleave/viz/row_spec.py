@@ -240,7 +240,9 @@ TRACK_SUB_ROW_KINDS = frozenset(
     k for k, spec in ROW_SPECS.items() if spec.parent_group == "track"
 )
 TRACK_LOCK_KINDS = TRACK_SUB_ROW_KINDS | frozenset({RowKind.TRACK_HEADER})
-PRESET_FILE_ROW_KINDS = frozenset({RowKind.TRACK_PRESET, RowKind.TRACK_PRESET_LIST_ITEM})
+PRESET_FILE_ROW_KINDS = frozenset(
+    {RowKind.TRACK_PRESET, RowKind.TRACK_PRESET_LIST_ITEM, RowKind.TIMELINE_CLIP_PRESET}
+)
 
 _SECTION_LOCK_BLOCKING_AFFORDANCES = frozenset(
     {

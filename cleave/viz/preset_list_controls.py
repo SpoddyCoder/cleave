@@ -45,6 +45,7 @@ from cleave.viz.preset_switching import (
     playing_switching_preset_path,
     switching_list_index,
 )
+from cleave.viz.preset_schedule import selected_clip_preset_row
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
 from cleave.viz.user_presets import (
@@ -119,6 +120,9 @@ class PresetListController:
             if index is None or index < 0 or index >= len(layer.preset_list):
                 return None
             return layer.preset_list[index].file
+        if kind == RowKind.TIMELINE_CLIP_PRESET:
+            row = selected_clip_preset_row(self.session, slot, self.duration_sec)
+            return None if row is None else row.file
         return None
 
     def enter_move_mode(self, slot: str, index: int) -> None:

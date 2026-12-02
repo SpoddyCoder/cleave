@@ -41,6 +41,7 @@ from cleave.viz.clip_presets import (
     timeline_is_empty,
 )
 from cleave.viz.session import TuningSession
+from cleave.viz.timeline_clip_edits import row_clips, selected_clip
 
 PROJECTM_LABEL = "projectM decides"
 
@@ -342,6 +343,16 @@ def clip_preset_row(
     if current is None:
         return ClipPresetRow("off", "none")
     return ClipPresetRow("off", preset_label(current.name), file=current)
+
+
+def selected_clip_preset_row(
+    session: TuningSession, slot: str, duration_sec: float
+) -> ClipPresetRow | None:
+    """What plays during *slot*'s selected clip, or None with no clip selected."""
+    clip = selected_clip(session, slot, duration_sec)
+    if clip is None:
+        return None
+    return clip_preset_row(session, slot, row_clips(session, slot, duration_sec), clip)
 
 
 def _list_position(index: int, entries: Sequence[PresetListEntry]) -> str:
