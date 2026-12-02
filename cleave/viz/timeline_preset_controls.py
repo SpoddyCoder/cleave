@@ -105,7 +105,7 @@ _SONG_MARKER_SNAP_HELP = (
     "Pulls the nearest clip edge on each layer onto each song marker, if it is within this distance. none leaves the clips where they are.",
 )
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Fades.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "by marker": "hard cuts on song markers, soft cuts elsewhere.",

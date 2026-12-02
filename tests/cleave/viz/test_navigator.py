@@ -161,7 +161,7 @@ def test_full_tree_order_and_labels() -> None:
         "Effects",
         "Timeline",
         "Beat / Bar Grid",
-        "Clip Fades",
+        "Clip Cuts",
         "Song Markers",
         "Post-FX",
         "Fade",

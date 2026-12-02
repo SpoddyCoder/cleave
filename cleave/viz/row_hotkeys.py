@@ -60,7 +60,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "layout.washout_guards": RowKind.WASHOUT_GUARDS_HEADER,
     "timeline": RowKind.TIMELINE_HEADER,
     "timeline.grid": RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
-    "timeline.cue_fades": RowKind.TIMELINE_CUTS_HEADER,
+    "timeline.clip_cuts": RowKind.TIMELINE_CUTS_HEADER,
     "timeline.song_markers": RowKind.SONG_MARKERS_HEADER,
 }
 

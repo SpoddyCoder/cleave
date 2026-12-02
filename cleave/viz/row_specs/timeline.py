@@ -1035,10 +1035,10 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_CUTS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="clip fades",
+        panel_label="clip cuts",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Clip Fades",
+        help_title="Clip Cuts",
         help_description=(
             "Fade lengths at clip edges, set separately for hard and soft cuts.",
         ),
@@ -1402,7 +1402,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut In",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition into this clip. Fade lengths are set in Timeline > Clip Fades.",
+            "The transition into this clip. Fade lengths are set in Timeline > Clip Cuts.",
         ),
     ),
     RowKind.TIMELINE_CLIP_CUT_OUT: _clip_spec(
@@ -1418,7 +1418,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut Out",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Fades.",
+            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Cuts.",
         ),
     ),
 }

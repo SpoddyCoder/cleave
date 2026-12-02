@@ -448,21 +448,21 @@ def test_timeline_page_ends_with_generate_and_reset() -> None:
     assert all(not row.command_ids for row in rows[:-1])
 
 
-def test_cue_fades_page_ends_with_set_cut_type() -> None:
-    rows = build_inspector_rows(_view_state(), "timeline.cue_fades")
+def test_clip_cuts_page_ends_with_set_cut_type() -> None:
+    rows = build_inspector_rows(_view_state(), "timeline.clip_cuts")
     assert rows[-1].command_ids == ("timeline.set_cut_type",)
 
 
-def test_cue_fades_page_follows_enabled_flags() -> None:
+def test_clip_cuts_page_follows_enabled_flags() -> None:
     state = _view_state()
-    assert _kinds(build_inspector_rows(state, "timeline.cue_fades")) == [
+    assert _kinds(build_inspector_rows(state, "timeline.clip_cuts")) == [
         RowKind.TIMELINE_HARD_CUTS,
         RowKind.TIMELINE_SOFT_CUTS,
         RowKind.TIMELINE_GLIDE,
     ]
     state.timeline.hard_cut_fades.enabled = True
     state.timeline.soft_cut_fades.enabled = True
-    kinds = _kinds(build_inspector_rows(state, "timeline.cue_fades"))
+    kinds = _kinds(build_inspector_rows(state, "timeline.clip_cuts"))
     hard_idx = kinds.index(RowKind.TIMELINE_HARD_CUTS)
     assert kinds[hard_idx : hard_idx + 4] == [
         RowKind.TIMELINE_HARD_CUTS,
@@ -646,7 +646,7 @@ def test_layer_missing_from_view_state_has_no_rows(page: str | None) -> None:
     (
         "timeline",
         "timeline.grid",
-        "timeline.cue_fades",
+        "timeline.clip_cuts",
         "layers",
     ),
 )
@@ -665,8 +665,8 @@ def test_buttons_sit_at_page_bottom_under_one_divider(node_id: str) -> None:
     )
 
 
-def test_cue_fades_divider_sits_between_hard_and_soft_cuts() -> None:
-    rows = build_inspector_rows(_layer_view(("layer_1",)), "timeline.cue_fades")
+def test_clip_cuts_divider_sits_between_hard_and_soft_cuts() -> None:
+    rows = build_inspector_rows(_layer_view(("layer_1",)), "timeline.clip_cuts")
     soft = next(
         i
         for i, row in enumerate(rows)

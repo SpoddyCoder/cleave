@@ -142,7 +142,7 @@ The whole editor works with the mouse:
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset page, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Fades, and Drop song marker at playhead and Snap clips to markers on Song Markers.
+  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: Go to preset list on a layer's Milkdrop Preset page, the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, and Drop song marker at playhead and Snap clips to markers on Song Markers.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Above 100% UI scale, the navigator and inspector column resets to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -678,7 +678,7 @@ Each clip begins and ends with a **cut**:
 - **soft:** a longer, gentler fade.
 - **none:** instant, with no fade.
 
-Fade lengths for hard and soft cuts are set on **Timeline > Clip Fades**.
+Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**.
 
 When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. **glide** on the same page sets how long that takes (4 seconds to start with; 0 jumps). A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
 
@@ -758,7 +758,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 
 **Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put, and Ctrl+Z does not undo it.
 
-For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to markers** at the left of the icon line under the Song Markers page title, and **Set cut type on clips** on the Clip Fades page.
+For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to markers** at the left of the icon line under the Song Markers page title, and **Set cut type on clips** on the Clip Cuts page.
 
 ---
 

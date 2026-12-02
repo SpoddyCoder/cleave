@@ -110,7 +110,7 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
     "layout.washout_guards": LAYOUT_WASHOUT_GUARDS_SECTION,
     "timeline": TIMELINE_PAGE_SECTION,
     "timeline.grid": BEAT_BAR_GRID_SECTION,
-    "timeline.cue_fades": TIMELINE_CUTS_SECTION,
+    "timeline.clip_cuts": TIMELINE_CUTS_SECTION,
     "timeline.song_markers": SONG_MARKERS_SECTION,
     "layers": LAYERS_SECTION,
 }

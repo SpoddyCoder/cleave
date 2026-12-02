@@ -385,7 +385,7 @@ def _focus_inspector_kind(
     elif kind in _BEAT_INSPECTOR_KINDS:
         focus.selected_id = "timeline.grid"
     elif kind in _CUT_INSPECTOR_KINDS:
-        focus.selected_id = "timeline.cue_fades"
+        focus.selected_id = "timeline.clip_cuts"
     else:
         focus.selected_id = "timeline"
     command_id = _INSPECTOR_COMMANDS.get(kind)
@@ -1562,7 +1562,7 @@ def _open_timeline_snap_song_markers(controls: TuningControls) -> None:
 def _focus_timeline_set_cut_type(controls: TuningControls) -> None:
     focus = controls.shell_focus
     focus.region = ShellRegion.INSPECTOR
-    focus.selected_id = "timeline.cue_fades"
+    focus.selected_id = "timeline.clip_cuts"
     focus.inspector_cursor = None
     focus.inspector_command_id = "timeline.set_cut_type"
 

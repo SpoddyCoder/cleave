@@ -31,7 +31,7 @@ _SCOPE_LABELS = ("all clips", "except song markers", "song markers only")
 _DEFAULT_CUT_INDEX = 1
 
 _SET_CUT_HELP = (
-    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Fades.",
+    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts.",
 )
 _CUT_HELP = ("The cut type the clip edges get.",)
 _CUT_OPTION_HELP = (

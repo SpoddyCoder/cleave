@@ -136,7 +136,7 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "timeline": (
         ("timeline.grid", "Beat / Bar Grid"),
-        ("timeline.cue_fades", "Clip Fades"),
+        ("timeline.clip_cuts", "Clip Cuts"),
         ("timeline.song_markers", "Song Markers"),
     ),
 }
