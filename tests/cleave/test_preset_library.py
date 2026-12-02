@@ -620,7 +620,7 @@ def _blacklist_by_every_reason(tmp_path: Path):
 
 def test_blacklist_counts_by_reason(tmp_path: Path) -> None:
     library, _, _ = _blacklist_by_every_reason(tmp_path)
-    assert library.blacklist_counts() == {"manual": 1, "load_error": 0}
+    assert library.blacklist_counts() == {"manual": 1, "load_error": 0, "too_dark": 0}
     assert library.check_exempt_count() == 1
 
 
@@ -666,6 +666,7 @@ def test_reason_collections_split_the_blacklist(tmp_path: Path) -> None:
         "all_blacklisted",
         "blacklisted_manual",
         "blacklisted_load_error",
+        "blacklisted_too_dark",
     )
     assert library.collection_paths("blacklisted") == (a.resolve(), b.resolve())
     assert library.collection_paths("all_blacklisted") == (a.resolve(), b.resolve())
@@ -704,8 +705,8 @@ def test_overview_counts_indexed_presets_once_each(tmp_path: Path) -> None:
     assert overview.favourites == 1
     assert overview.tags == 1
     assert overview.with_role == 1
-    assert overview.blacklisted == {"manual": 1, "load_error": 1}
+    assert overview.blacklisted == {"manual": 1, "load_error": 1, "too_dark": 0}
     assert overview.blacklisted_total == 2
 
     library.set_blacklisted(c, False)
-    assert library.overview().blacklisted == {"manual": 1, "load_error": 0}
+    assert library.overview().blacklisted == {"manual": 1, "load_error": 0, "too_dark": 0}

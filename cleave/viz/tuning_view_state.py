@@ -34,7 +34,9 @@ from cleave.config_schema.editor import (
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
 )
 from cleave.config_schema.preset_checks import (
+    DEFAULT_DARK_STRICTNESS,
     DEFAULT_VET_LOAD_ERRORS,
+    DEFAULT_VET_TOO_DARK,
     PresetCheckSettings,
 )
 from cleave.config_schema.project_resolution import (
@@ -515,6 +517,8 @@ class SettingsBlock:
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     crash_log: bool = DEFAULT_CRASH_LOG
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
+    vet_too_dark: bool = DEFAULT_VET_TOO_DARK
+    dark_strictness: str = DEFAULT_DARK_STRICTNESS
     notification_display_sec: int = DEFAULT_NOTIFICATION_DISPLAY_SEC
     theme: str = DEFAULT_THEME
     ui_scale: int = DEFAULT_UI_SCALE
@@ -540,6 +544,8 @@ class SettingsBlock:
             animated_splash=editor.animated_splash,
             crash_log=editor.crash_log,
             vet_load_errors=checks.vet_load_errors,
+            vet_too_dark=checks.vet_too_dark,
+            dark_strictness=checks.dark_strictness,
             notification_display_sec=editor.notification_display_sec,
             theme=editor.theme,
             ui_scale=editor.ui_scale,

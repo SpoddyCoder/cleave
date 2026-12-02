@@ -208,7 +208,7 @@ Remove:
 
 ### Measurement
 
-- **A frame is dark when nothing in it is visible**: its 99th-percentile luma (Rec. 709, 0-1) is below the *visible* level (about **0.15**, calibrated below). A thin bright line lifts the 99th percentile and passes. A black frame, or a dim murky one, does not.
+- **A frame is dark when nothing in it is visible**: its 99.9th-percentile luma (Rec. 709, 0-1) is below the *visible* level (about **0.15**, calibrated below). A thin bright line lifts the 99th percentile and passes. A black frame, or a dim murky one, does not.
 - **Thin lines must survive the readback.** Downsampling by averaging smears a 1-pixel line into grey, which looks dark. Read back the full 320x180, or downsample with max-pooling, so the brightest pixels survive. Test a 1-pixel line on black.
 - The dark-pixel share (luma below 0.08) is still worked out per frame, but only for the detail text, not the verdict.
 
@@ -319,10 +319,24 @@ Implemented without the measurement step; the user judges the speed-up by hand.
 
 Done as planned. Live load failures no longer reach the preset library; `drain_stem_layers_preset_failures` only toasts.
 
+## Phase 2 as built
+
+Implemented on `0.5.0`. Where it differs from the plan above:
+
+- **99.9th percentile, not 99th.** At 320x180 a full-width 1-pixel line is 320 of 57,600 pixels (0.56%), under the top 1%, so the 99th percentile called it dark. The brightest ~58 pixels decide.
+- **Full readback.** `glReadPixels` of the whole 320x180 frame at each sample; no downsample, so thin lines survive. The analyser (`cleave/preset_checks/dark.py`) is pure numpy and decides early both ways: it passes after 8 lit samples and fails at the 63rd dark one.
+- **Render checks only judge presets that load.** A job with a render check also runs the load-error check while that has no current verdict, and a preset whose current load-error verdict failed is skipped by render checks. A load failure, crash, or timeout in such a run is a load error (filed under Load errors even when that box was off), never too dark. The runner returns only the load-error verdict when a load fails.
+- **Strictness** levels are 0.08 / 0.15 / 0.25 (lenient / normal / strict), in the too-dark `cache_key`, and passed to the child in the request line. The setting row shows the lowercase level.
+- **Timeout budget** is `timeout_for(checks)`: 15 s plus 2x the longest render window (35 s with too dark).
+- **Library overview** lists every check with marks, such as *240 (100 by you, 120 load errors, 20 too dark)*.
+
+Measured on the dev machine (WSL2, libprojectM 4.2.0), Milkdrop original pack (552 presets, 11 load errors): too dark plus load errors in 330 s on one checker (0.6 s per preset, the `estimate.py` default) and 128 s on three. Dry-run failures: lenient 4, normal 5, strict 8. Normal and lenient catch presets that stay fully black; strict adds dim or flat ones (brightest 14-21%, such as *ORB - Acid Lamp*, flat grey with no black).
+
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
-- The phase 2 Lenient / Normal / Strict levels (about 0.08 / 0.15 / 0.25 for now) and the phase 3 threshold wait on their calibration runs.
+- The phase 2 levels (0.08 / 0.15 / 0.25) come from one 552-preset pack. Calibrate over the whole library (Cream of the Crop) and look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 threshold waits on its calibration run.
 - The whiteout window length (15 s for now) waits on the phase 3 timing run.
 - The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
-- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
+- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors and 0.6 s for too dark (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
+- **Unstable feedback presets can disagree with the editor.** *shifter - swarm.milk* (Milkdrop original) fails too dark: in the checker it shows a faint smear at 1 s and is pure black from 3 s to 30 s at every size (320x180 to 1920x1080), clock start, frame rate (30 / 60), audio level (silent, test clip, 3x), and after a bright preset (hard cut or smooth). In the editor (curation mode, one layer, full mix) it is a dull full-screen colour field that flickers fast. It draws only textured shapes (copies of the last frame) and a faint hue-cycling outer border (0.5% wide, alpha 0.05), with decay 1.0, zoom -0.98, and brighten + darken + solarize all on, so black is a fixed point it cannot leave, and whether the border seed builds up or dies away depends on small differences. Blacklisting it is right (it is unusable either way), but in the editor it is a flat image, not a dark one. Revisit with phase 3's possible "flat image" check; if more presets behave like this, try the checker with the project's own full mix in place of the test clip.

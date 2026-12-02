@@ -17,14 +17,17 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.paths import is_frozen
 from cleave.preset_checks.checks import (
     CHECK_IDS,
     DETAIL_CRASHED,
     DETAIL_TIMED_OUT,
-    PRESET_TIMEOUT_SEC,
+    RENDER_CHECKS,
     CheckId,
     cache_key,
+    timeout_for,
+    with_load_check,
 )
 from cleave.preset_checks.protocol import (
     CheckRequest,
@@ -56,16 +59,27 @@ class CheckRunError(RuntimeError):
     """The checker could not start (no OpenGL, no libprojectM, bad install)."""
 
 
-def current_cache_keys(checks: Iterable[CheckId]) -> dict[CheckId, str]:
+def current_cache_keys(
+    checks: Iterable[CheckId], settings: PresetCheckSettings
+) -> dict[CheckId, str]:
+    """Cache keys for *checks*, plus ``load_error``, which render checks settle too."""
     from cleave.projectm import library_version_string
 
     version = library_version_string()
-    return {check: cache_key(check, version) for check in checks}
+    wanted = set(checks) | {"load_error"}
+    return {
+        check: cache_key(check, version, settings) for check in CHECK_IDS if check in wanted
+    }
 
 
 @dataclass(frozen=True)
 class CheckJob:
-    """One preset to run, with the requested checks it still needs."""
+    """One preset to run, with the checks it still needs.
+
+    A job with a render check also carries ``load_error`` while that has no
+    current verdict: render checks only judge presets that load, and a preset
+    that fails to load, crashes, or hangs is filed as a load error.
+    """
 
     job: PresetJob
     checks: tuple[CheckId, ...]
@@ -93,14 +107,24 @@ def select_work(
     """Presets in *paths* that need any of *checks*, one per content hash.
 
     Skips presets the user blacklisted, presets exempt from checks, and,
-    unless *recheck*, presets with a current verdict for every check.
+    unless *recheck*, presets with a current verdict for every check. Render
+    checks skip presets whose current load-error verdict failed; their jobs
+    carry ``load_error`` when it is not current (see :class:`CheckJob`).
+    *pending* counts only the requested *checks*.
     """
     manual = library.manual_blacklist_hashes()
     exempt = library.check_exempt_hashes()
+    wanted = with_load_check(checks)
+    renders = [check for check in wanted if check in RENDER_CHECKS]
     stored = {
-        check: (set() if recheck else set(library.stored_verdicts(check, cache_keys[check])))
-        for check in checks
+        check: (
+            {}
+            if recheck and check in checks
+            else library.stored_verdicts(check, cache_keys[check])
+        )
+        for check in wanted
     }
+    loads = stored.get("load_error", {})
     seen: set[str] = set()
     jobs: list[CheckJob] = []
     pending = {check: 0 for check in checks}
@@ -109,10 +133,19 @@ def select_work(
         if digest is None or digest in seen or digest in manual or digest in exempt:
             continue
         seen.add(digest)
-        need = tuple(check for check in checks if digest not in stored[check])
+        load_failed = digest in loads and not loads[digest].passed
+        need = tuple(
+            check
+            for check in checks
+            if digest not in stored[check] and not (check in renders and load_failed)
+        )
         if not need:
             continue
-        jobs.append(CheckJob(PresetJob(hash=digest, path=str(path)), need))
+        run = need
+        if any(check in renders for check in need) and "load_error" not in need:
+            if digest not in stored["load_error"]:
+                run = with_load_check(need)
+        jobs.append(CheckJob(PresetJob(hash=digest, path=str(path)), run))
         for check in need:
             pending[check] += 1
     return ScanWork(jobs=tuple(jobs), pending=pending)
@@ -255,14 +288,16 @@ class CheckRun:
         *,
         texture_paths: Sequence[str] = (),
         command: Sequence[str] | None = None,
-        timeout_sec: float = PRESET_TIMEOUT_SEC,
+        timeout_sec: float | None = None,
         jobs: int | None = None,
+        dark_level: float = 0.0,
     ) -> None:
         self._work = work
         self._keys = cache_keys
         self._textures = tuple(texture_paths)
         self._command = tuple(command or worker_command())
-        self._timeout = timeout_sec
+        self._timeout = timeout_sec if timeout_sec is not None else timeout_for(self._checks())
+        self._dark_level = dark_level
         self._jobs = max(1, jobs or default_jobs())
         self.cancel = threading.Event()
         self._stop = threading.Event()
@@ -276,9 +311,11 @@ class CheckRun:
         return self.cancel.is_set() or self._stop.is_set()
 
     def _failures(self, job: CheckJob, detail: str) -> list[CheckVerdict]:
+        """A crash or hang fails the load-error check alone when the job has it."""
+        checks = ("load_error",) if "load_error" in job.checks else job.checks
         return [
             CheckVerdict(job.job.hash, check, self._keys[check], False, detail)
-            for check in job.checks
+            for check in checks
         ]
 
     def _start_failed(self, message: str) -> _StartFailed:
@@ -382,7 +419,9 @@ class CheckRun:
         result = CheckRunResult()
         started = time.monotonic()
         total = len(self._work.jobs)
-        request = CheckRequest(checks=self._checks(), texture_paths=self._textures)
+        request = CheckRequest(
+            checks=self._checks(), texture_paths=self._textures, dark_level=self._dark_level
+        )
         todo: queue.SimpleQueue[CheckJob] = queue.SimpleQueue()
         for job in self._work.jobs:
             todo.put(job)

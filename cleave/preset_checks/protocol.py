@@ -24,10 +24,12 @@ class PresetJob:
 
 @dataclass(frozen=True)
 class CheckRequest:
-    """The first line: which checks to run and where textures live."""
+    """The first line: which checks to run, where textures live, and the
+    too-dark check's visible level."""
 
     checks: tuple[CheckId, ...]
     texture_paths: tuple[str, ...] = ()
+    dark_level: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,7 @@ def encode_request(request: CheckRequest) -> str:
         {
             "checks": list(request.checks),
             "texture_paths": list(request.texture_paths),
+            "dark_level": request.dark_level,
         }
     )
 
@@ -71,9 +74,10 @@ def decode_request(line: str) -> CheckRequest:
         raw = json.loads(line)
         checks = tuple(_check_id(item) for item in raw["checks"])
         textures = tuple(str(item) for item in raw.get("texture_paths", ()))
-    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        dark_level = float(raw.get("dark_level", 0.0))
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise ProtocolError(f"bad check request: {exc}") from exc
-    return CheckRequest(checks=checks, texture_paths=textures)
+    return CheckRequest(checks=checks, texture_paths=textures, dark_level=dark_level)
 
 
 def encode_job(job: PresetJob) -> str:

@@ -103,12 +103,13 @@ def test_cached_passes_are_not_run_again(tmp_path: Path) -> None:
 def test_each_setting_gates_its_check() -> None:
     assert vetted_checks(PresetCheckSettings()) == ()
     assert vetted_checks(PresetCheckSettings(vet_load_errors=True)) == ("load_error",)
+    assert vetted_checks(PresetCheckSettings(vet_too_dark=True)) == ("too_dark",)
 
 
 def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setattr(pick_vet_controls, "current_cache_keys", lambda c: {x: "k" for x in c})
+    monkeypatch.setattr(pick_vet_controls, "current_cache_keys", lambda c, _s: {x: "k" for x in ("load_error", *c)})
     library, p = _library(tmp_path, "bad.milk", "good.milk", "spare.milk")
     pool = tuple(p.values())
     settings = PresetCheckSettings()

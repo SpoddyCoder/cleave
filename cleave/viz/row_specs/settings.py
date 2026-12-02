@@ -12,7 +12,9 @@ from cleave.config_schema.editor import (
     ui_scale_label,
     notification_display_label,
 )
+from cleave.config_schema.preset_checks import DARK_STRICTNESS
 from cleave.crash_log import crash_log_active
+from cleave.preset_checks.checks import CHECK_IDS, count_phrase
 from cleave.preset_library import PresetCollection
 from cleave.viz.commands import command_by_id
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
@@ -51,9 +53,13 @@ def _format_library_blacklisted(state: TuningViewState, _desc: RowDescriptor) ->
     total = overview.blacklisted_total
     if total == 0:
         return "0"
-    by_you = overview.blacklisted["manual"]
-    load_errors = overview.blacklisted["load_error"]
-    return f"{total:,} ({by_you:,} by you, {load_errors:,} load errors)"
+    parts = [f"{overview.blacklisted['manual']:,} by you"]
+    parts += [
+        count_phrase(check, overview.blacklisted[check])
+        for check in CHECK_IDS
+        if overview.blacklisted[check]
+    ]
+    return f"{total:,} ({', '.join(parts)})"
 
 def _browse_library_top(controls: TuningControls, _desc: RowDescriptor) -> None:
     controls.browse_library(None)
@@ -211,6 +217,26 @@ def _apply_settings_presets_vet_load_errors(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_vet_load_errors(forward)
+
+def _format_settings_presets_vet_too_dark(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.vet_too_dark)
+
+def _apply_settings_presets_vet_too_dark(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_vet_too_dark(forward)
+
+def _format_settings_presets_dark_strictness(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.settings.dark_strictness
+
+def _apply_settings_presets_dark_strictness(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_dark_strictness(forward=forward)
 
 def _run_command(
     command_id: str,
@@ -610,8 +636,9 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Checks",
         help_description=(
             "Keeps broken presets out of the lists Cleave picks for you.",
-            "Check presets finds them in your whole library; check picks for "
-            "load errors checks presets as they are picked.",
+            "Check presets finds them in your whole library; the check picks "
+            "settings check presets as they are picked. Too dark strictness "
+            "sets how dim a preset must be to count as too dark.",
         ),
         is_pinned=True,
         parent_group="settings_presets",
@@ -625,9 +652,9 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Check Presets",
         help_entries=(("Enter", "choose what to check"),),
         help_description=(
-            "Finds presets that fail to load and blacklists them with the "
-            "reason. The dialog asks what to check and says about how long it "
-            "will take.",
+            "Finds presets that fail to load or show nothing and blacklists "
+            "them with the reason. The dialog asks what to check and says about "
+            "how long it will take.",
         ),
         is_pinned=True,
         parent_group="settings_presets",
@@ -690,6 +717,48 @@ SPECS: dict[RowKind, RowSpec] = {
             "same folder. Failures are blacklisted.",
             "Costs a few seconds to start the checker, then a fraction of a second "
             "for each picked preset not checked before.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_VET_TOO_DARK: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="check picks for too dark",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_vet_too_dark,
+        apply_horizontal=_apply_settings_presets_vet_too_dark,
+        choice=bool_choice(lambda s, _d: s.settings.vet_too_dark),
+        help_title="Check Picks For Too Dark",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Checks the presets that Populate list, Generate timeline, and a new "
+            "project pick, and swaps any that show nothing (black, or too dim to "
+            "read) for others from the same folder. Failures are blacklisted.",
+            "Each picked preset not checked before plays off screen for about 4 "
+            "seconds of preset time, run faster than real time, after a few "
+            "seconds to start the checker.",
+        ),
+        is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_DARK_STRICTNESS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="too dark strictness",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_dark_strictness,
+        apply_horizontal=_apply_settings_presets_dark_strictness,
+        choice=options_choice(
+            DARK_STRICTNESS, lambda s, _d: s.settings.dark_strictness, combo=True
+        ),
+        help_title="Too Dark Strictness",
+        help_entries=(("Left/Right", "lenient / normal / strict"),),
+        help_description=(
+            "How dim a preset must be for the too dark check to blacklist it. "
+            "Lenient fails only presets that stay near black; strict also fails "
+            "dim, murky ones. Thin bright lines on black pass at every level.",
+            "Applies to Check presets and to check picks for too dark. Running "
+            "Check presets again after loosening this restores presets it no "
+            "longer counts as too dark.",
         ),
         is_pinned=True,
         parent_group="settings_presets",

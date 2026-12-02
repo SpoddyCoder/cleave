@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
+from cleave.config_schema.preset_checks import DarkStrictness, PresetCheckSettings
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
 
 CheckId = CheckReason
@@ -9,12 +12,18 @@ CheckId = CheckReason
 
 CHECK_IDS: tuple[CheckId, ...] = CHECK_REASONS
 
+RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark",)
+"""Checks that judge rendered frames. They only judge presets that load, so a
+run for any of them also settles the load-error check."""
+
 CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
+    "too_dark": "Too dark",
 }
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
+    "too_dark": 1,
 }
 """Bump a check's version when its algorithm changes, to re-check presets."""
 
@@ -28,16 +37,57 @@ CHECK_HEIGHT = 180
 LOAD_ERROR_FRAMES = 3
 """Frames rendered after a load, so shader compile errors are logged."""
 
-PRESET_TIMEOUT_SEC = 15.0
-"""A preset still running after this long fails as timed out."""
+LOAD_TIMEOUT_SEC = 15.0
+"""Wall time allowed to load a preset and render its first frames."""
+
+RENDER_TIMEOUT_MARGIN = 2.0
+"""Wall seconds allowed per second of preset time a render check asks for."""
+
+RENDER_WINDOW_SEC: dict[CheckId, float] = {
+    "too_dark": 10.0,
+}
+"""The longest stretch of preset time each render check renders."""
+
+DARK_LEVELS: dict[DarkStrictness, float] = {
+    "lenient": 0.08,
+    "normal": 0.15,
+    "strict": 0.25,
+}
+"""The *visible* luma level for each strictness: a frame whose brightest
+pixels stay below it shows nothing. Provisional until calibrated."""
 
 DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
 
 
-def cache_key(check_id: CheckId, projectm_version: str) -> str:
-    """What a stored verdict must match to count: check version and libprojectM."""
-    return f"{check_id}:v{CHECK_VERSION[check_id]}:pm{projectm_version}"
+def dark_level(settings: PresetCheckSettings) -> float:
+    return DARK_LEVELS[settings.dark_strictness]
+
+
+def with_load_check(checks: Iterable[CheckId]) -> tuple[CheckId, ...]:
+    """*checks*, plus ``load_error`` when a render check is among them."""
+    wanted = set(checks)
+    if wanted & set(RENDER_CHECKS):
+        wanted.add("load_error")
+    return tuple(check for check in CHECK_IDS if check in wanted)
+
+
+def timeout_for(checks: Iterable[CheckId]) -> float:
+    """Wall time a preset may take: the load, plus the longest render window
+    asked for with a margin for slow GPUs."""
+    window = max((RENDER_WINDOW_SEC.get(check, 0.0) for check in checks), default=0.0)
+    return LOAD_TIMEOUT_SEC + RENDER_TIMEOUT_MARGIN * window
+
+
+def cache_key(
+    check_id: CheckId, projectm_version: str, settings: PresetCheckSettings
+) -> str:
+    """What a stored verdict must match to count: check version, libprojectM,
+    and the check's threshold setting."""
+    key = f"{check_id}:v{CHECK_VERSION[check_id]}:pm{projectm_version}"
+    if check_id == "too_dark":
+        key += f":vis{dark_level(settings):g}"
+    return key
 
 
 def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdict:
@@ -46,6 +96,7 @@ def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdic
 
 CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
     "load_error": ("load error", "load errors"),
+    "too_dark": ("too dark", "too dark"),
 }
 """Singular and plural for counts, as in ``120 load errors``."""
 

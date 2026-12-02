@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--228%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--229%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals and other stems (plus guitar and piano, if you like) - each driving Milkdrop presets to create your own unique visual masterpieces.
 
@@ -50,8 +50,8 @@ Available commands:
 * `separate` - run stem separation without opening the editor. Add `--stems 6` for guitar and piano stems (a different count splits an existing project again), `-hq` for the slower, higher quality 4-stem model, or `--force` to split again.
 * `render` - render a project to video. Accepts a project slug or path.
 * `backup` - archive a project directory to a `.cleave-tar.gz` file (projects are command line only for now). With `--presets`, it saves your preset curation (favourites and their tags, blacklist, and roles) to a `.json` file instead, the same as Settings > Preset Library > Back up preset curation in the editor. It goes in the `backups` folder unless you name a file or folder.
-* `check-presets` - check presets for ones that fail to load and blacklist them, the same as Settings > Preset Library > Check presets. `--folder PATH` checks one folder, `--estimate` only says how long it would take, `--dry-run` reports without blacklisting, `--recheck` checks presets that were checked before, and `--jobs N` sets how many presets are checked at once. Close the editor first; it needs a display.
-* `reset-blacklists` - take presets off the blacklist, the same as Settings > Dev Tools > Reset blacklists. `--manual` resets the presets you blacklisted, `--load-errors` the ones checks found (and forgets those check results), and `--exemptions` the presets checks were told to skip; with none of these it resets all three. Your preset curation is saved to the `backups` folder first. `--dry-run` reports without changing anything. Close the editor first.
+* `check-presets` - check presets for ones that fail to load or are too dark and blacklist them, the same as Settings > Preset Library > Check presets. `--load-errors` or `--too-dark` runs one check. `--folder PATH` checks one folder, `--estimate` only says how long it would take, `--dry-run` reports without blacklisting, `--recheck` checks presets that were checked before, and `--jobs N` sets how many presets are checked at once. Close the editor first; it needs a display.
+* `reset-blacklists` - take presets off the blacklist, the same as Settings > Dev Tools > Reset blacklists. `--manual` resets the presets you blacklisted, `--load-errors` and `--too-dark` the ones each check found (and forget those check results), and `--exemptions` the presets checks were told to skip; with none of these it resets every list. Your preset curation is saved to the `backups` folder first. `--dry-run` reports without changing anything. Close the editor first.
 * `restore` - unpack a `.cleave-tar.gz` archive into `projects/<slug>/`. Given a preset curation `.json` backup, it merges that into your curation instead, the same as Settings > Preset Library > Restore preset curation; add `--replace` to clear your current curation first. Your current curation is saved to the `backups` folder before anything changes.
 
 Moving your preset curation to a fresh install:

@@ -107,7 +107,7 @@ def _fixed_keys(monkeypatch) -> None:
     monkeypatch.setattr(
         preset_check_controls,
         "current_cache_keys",
-        lambda checks: {check: "k" for check in checks},
+        lambda checks, _settings: {check: "k" for check in checks},
     )
 
 

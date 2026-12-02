@@ -42,7 +42,9 @@ from cleave.projectm import (
 
 
 def test_request_and_events_round_trip() -> None:
-    request = CheckRequest(checks=("load_error",), texture_paths=("/t",))
+    request = CheckRequest(
+        checks=("load_error", "too_dark"), texture_paths=("/t",), dark_level=0.15
+    )
     assert decode_request(encode_request(request)) == request
     job = PresetJob("a" * 32, "/p/a.milk")
     assert decode_job(encode_job(job)) == job
@@ -112,7 +114,12 @@ def test_remaining_and_format() -> None:
 
 
 def test_settings_section_round_trip() -> None:
-    settings = PresetCheckSettings(vet_load_errors=True, rates={"load_error": 0.07})
+    settings = PresetCheckSettings(
+        vet_load_errors=True,
+        vet_too_dark=True,
+        dark_strictness="strict",
+        rates={"load_error": 0.07},
+    )
     data = {"preset_checks": dump_preset_checks_section(settings)}
     assert parse_preset_checks_section(data) == settings
     assert parse_preset_checks_section({}) == PresetCheckSettings()
@@ -125,3 +132,24 @@ def test_audio_clip_gives_one_frame_of_stereo() -> None:
 
     assert Path(clip_path()).is_file()
     assert frame_pcm(0, 30).shape == (44100 // 30 * 2,)
+
+
+def test_dark_cache_key_follows_strictness() -> None:
+    from cleave.preset_checks.checks import cache_key
+
+    normal = PresetCheckSettings()
+    strict = PresetCheckSettings(dark_strictness="strict")
+    assert cache_key("too_dark", "4.2", normal) != cache_key("too_dark", "4.2", strict)
+    assert cache_key("load_error", "4.2", normal) == cache_key("load_error", "4.2", strict)
+
+
+def test_timeout_budget_covers_the_render_window() -> None:
+    from cleave.preset_checks.checks import timeout_for
+
+    assert timeout_for(("load_error",)) == 15.0
+    assert timeout_for(("load_error", "too_dark")) == 35.0
+
+
+def test_settings_reject_an_unknown_strictness() -> None:
+    with pytest.raises(ValueError):
+        parse_preset_checks_section({"preset_checks": {"dark_strictness": "harsh"}})

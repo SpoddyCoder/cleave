@@ -26,17 +26,18 @@ from cleave.cue_roles import (
 
 SCHEMA_VERSION = 4
 
-CheckReason = Literal["load_error"]
+CheckReason = Literal["load_error", "too_dark"]
 """A preset check that blacklists what it finds (see ``cleave.preset_checks``)."""
 
-CHECK_REASONS: tuple[CheckReason, ...] = ("load_error",)
+CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark")
 
-BlacklistReason = Literal["manual", "load_error"]
+BlacklistReason = Literal["manual", "load_error", "too_dark"]
 """Why a preset is blacklisted: by the user (``manual``) or by a check."""
 
 BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "manual": "blacklisted by you",
     "load_error": "load error",
+    "too_dark": "too dark",
 }
 
 BuiltinCollection = Literal[
@@ -50,6 +51,7 @@ BuiltinCollection = Literal[
     "all_blacklisted",
     "blacklisted_manual",
     "blacklisted_load_error",
+    "blacklisted_too_dark",
 ]
 """``favourites`` is the Favourites folder: it holds ``all_favourites`` and one
 collection per tag, and no presets of its own. ``blacklisted`` is one flat
@@ -59,6 +61,7 @@ collection in normal editing; preset curation browses it as a folder holding
 BLACKLIST_REASON_COLLECTION: dict[BlacklistReason, BuiltinCollection] = {
     "manual": "blacklisted_manual",
     "load_error": "blacklisted_load_error",
+    "too_dark": "blacklisted_too_dark",
 }
 
 
@@ -91,6 +94,7 @@ _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "all_blacklisted": "All blacklisted",
     "blacklisted_manual": "Blacklisted by you",
     "blacklisted_load_error": "Load errors",
+    "blacklisted_too_dark": "Too dark",
 }
 
 _COLLECTION_REASON: dict[BuiltinCollection, BlacklistReason] = {

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from cleave.config import CleaveConfig, EditorPreviewQuality
-from cleave.config_schema.preset_checks import PresetCheckSettings
+from cleave.config_schema.preset_checks import DARK_STRICTNESS, PresetCheckSettings
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
     DEFAULT_HELP_WIDTH,
@@ -140,6 +140,25 @@ class SettingsControls:
         if current.vet_load_errors == on:
             return
         self._save_preset_check_settings(replace(current, vet_load_errors=on))
+
+    def set_vet_too_dark(self, on: bool) -> None:
+        """Turn vet on pick for too dark on or off (user config, app-wide)."""
+        if self._preset_check_settings is None or self._save_preset_check_settings is None:
+            return
+        current = self._preset_check_settings()
+        if current.vet_too_dark == on:
+            return
+        self._save_preset_check_settings(replace(current, vet_too_dark=on))
+
+    def step_dark_strictness(self, *, forward: bool) -> None:
+        """Step how dim the too-dark check fails (user config, app-wide)."""
+        if self._preset_check_settings is None or self._save_preset_check_settings is None:
+            return
+        current = self._preset_check_settings()
+        level = step_choice(DARK_STRICTNESS, current.dark_strictness, 1 if forward else -1)
+        if level == current.dark_strictness:
+            return
+        self._save_preset_check_settings(replace(current, dark_strictness=level))
 
     def set_crash_log(self, on: bool) -> None:
         """Save the crash log choice. It takes effect the next time the editor starts."""

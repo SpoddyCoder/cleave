@@ -26,6 +26,7 @@ from cleave.preset_checks.checks import (
     DETAIL_TIMED_OUT,
     CheckId,
     count_phrase,
+    dark_level,
 )
 from cleave.preset_checks.estimate import (
     estimate_scan,
@@ -229,7 +230,8 @@ class PresetCheckController:
         self._reasons: dict[str, int] = {}
         self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
-        self._work_cache: dict[tuple[int, int], ScanWork] = {}
+        self._dark_level = 0.0
+        self._work_cache: dict[tuple[int, int, tuple[CheckId, ...]], ScanWork] = {}
 
     @property
     def busy(self) -> bool:
@@ -247,23 +249,18 @@ class PresetCheckController:
     def _work_for(self, values: FormValues) -> ScanWork:
         checks = tuple(check for check in CHECK_IDS if values.get(check))
         scope = values["scope"]
-        key = (scope, values["recheck"])
-        full = self._work_cache.get(key)
-        if full is None:
-            full = select_work(
+        key = (scope, values["recheck"], checks)
+        work = self._work_cache.get(key)
+        if work is None:
+            work = select_work(
                 self._library,
                 self._paths_for(scope),
-                CHECK_IDS,
+                checks,
                 self._keys,
                 recheck=bool(values["recheck"]),
             )
-            self._work_cache[key] = full
-        jobs = tuple(
-            replace(job, checks=tuple(c for c in job.checks if c in checks))
-            for job in full.jobs
-            if any(c in checks for c in job.checks)
-        )
-        return ScanWork(jobs=jobs, pending={c: full.pending.get(c, 0) for c in checks})
+            self._work_cache[key] = work
+        return work
 
     def _info(self, values: FormValues) -> str | None:
         work = self._work_for(values)
@@ -290,7 +287,9 @@ class PresetCheckController:
         without, it offers the choice from ``scopes``."""
         if self.busy:
             return
-        self._keys = current_cache_keys(CHECK_IDS)
+        settings = self._load_settings()
+        self._keys = current_cache_keys(CHECK_IDS, settings)
+        self._dark_level = dark_level(settings)
         self._work_cache = {}
         self._scope_paths = {}
         self._fixed_scope = scope is not None
@@ -380,7 +379,13 @@ class PresetCheckController:
             ),
             on_cancel=self._cancel,
         )
-        run = CheckRun(work, self._keys, texture_paths=self._textures, command=self._command)
+        run = CheckRun(
+            work,
+            self._keys,
+            texture_paths=self._textures,
+            command=self._command,
+            dark_level=self._dark_level,
+        )
         self._worker = CheckWorker(run)
 
     def tick(self) -> None:
@@ -493,5 +498,13 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
     "load_error": (
         "Presets that libprojectM cannot load: a parse error, an unreadable file, "
         "or one that crashes or hangs it.",
+    ),
+    "too_dark": (
+        "Presets that show nothing: they stay black, or so dim that nothing "
+        "reads. A thin bright line on black is kept.",
+        "Each preset plays for a few seconds with test music. A preset that "
+        "fails to load is counted as a load error instead.",
+        "How dim counts as too dark is the too dark strictness setting on "
+        "Settings > Preset Library.",
     ),
 }

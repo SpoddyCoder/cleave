@@ -1,7 +1,8 @@
 """Stand-in checker child speaking the worker protocol, for scan tests.
 
 Each preset's path names what it does: ``crash`` exits mid-preset, ``hang``
-sleeps forever, ``bad`` fails the load-error check, anything else passes.
+sleeps forever, ``bad`` fails to load (only the load-error verdict, as the
+real runner answers), ``dark`` fails the too-dark check, anything else passes.
 """
 
 from __future__ import annotations
@@ -30,11 +31,18 @@ def main() -> None:
             time.sleep(60)
         if name.startswith("slow"):
             time.sleep(0.3)
-        passed = not name.startswith("bad")
-        outcomes = [
-            {"check": check, "passed": passed, "detail": "" if passed else "parse error"}
-            for check in request["checks"]
-        ]
+        if name.startswith("bad"):
+            outcomes = [{"check": "load_error", "passed": False, "detail": "parse error"}]
+        else:
+            dark = name.startswith("dark")
+            outcomes = [
+                {
+                    "check": check,
+                    "passed": not (dark and check == "too_dark"),
+                    "detail": f"level {request.get('dark_level', 0)}" if dark else "",
+                }
+                for check in request["checks"]
+            ]
         out.write(
             json.dumps({"type": "result", "hash": job["hash"], "outcomes": outcomes}) + "\n"
         )

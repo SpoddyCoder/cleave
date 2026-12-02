@@ -1388,7 +1388,7 @@ def test_library_overview_rows_format_counts() -> None:
             favourites=40,
             tags=3,
             with_role=7,
-            blacklisted={"manual": 2, "load_error": 1_204},
+            blacklisted={"manual": 2, "load_error": 1_204, "too_dark": 30},
         ),
     )
 
@@ -1400,7 +1400,7 @@ def test_library_overview_rows_format_counts() -> None:
     assert value(RowKind.SETTINGS_PRESETS_LIBRARY_TAGS) == "3"
     assert value(RowKind.SETTINGS_PRESETS_LIBRARY_ROLES) == "7"
     assert value(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED) == (
-        "1,206 (2 by you, 1,204 load errors)"
+        "1,236 (2 by you, 1,204 load errors, 30 too dark)"
     )
     assert row_spec(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS).navigable is True
 

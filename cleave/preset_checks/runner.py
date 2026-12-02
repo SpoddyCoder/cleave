@@ -1,14 +1,18 @@
 """Run presets through libprojectM off screen and judge them.
 
 Needs a current OpenGL context (the worker's hidden window). Each preset is
-loaded, then stepped at a fixed :data:`CHECK_FPS` with the test clip, and
-libprojectM's switch-failed events and log lines decide the load-error check.
+loaded, then stepped at a fixed :data:`CHECK_FPS` with the test clip.
+libprojectM's switch-failed events and log lines decide the load-error check;
+render checks read back sampled frames and stop as soon as they have decided.
+A preset that fails to load gets only the load-error verdict.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
+
+import numpy as np
 
 from cleave.preset_checks.audio import frame_pcm
 from cleave.preset_checks.checks import (
@@ -18,6 +22,7 @@ from cleave.preset_checks.checks import (
     LOAD_ERROR_FRAMES,
     CheckId,
 )
+from cleave.preset_checks.dark import DarkAnalyser, luma
 from cleave.preset_checks.protocol import CheckOutcome
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
@@ -56,7 +61,7 @@ def _clip(text: str) -> str:
 class PresetRunner:
     """One projectM instance rendering into a small framebuffer."""
 
-    def __init__(self, texture_paths: Sequence[str] = ()) -> None:
+    def __init__(self, texture_paths: Sequence[str] = (), dark_level: float = 0.0) -> None:
         from OpenGL.GL import (
             GL_COLOR_ATTACHMENT0,
             GL_FRAMEBUFFER,
@@ -94,6 +99,7 @@ class PresetRunner:
         if texture_paths:
             self._pm.set_texture_paths(list(texture_paths))
         self._time = 0.0
+        self._dark_level = dark_level
 
     def check(self, path: Path, checks: Sequence[CheckId]) -> tuple[CheckOutcome, ...]:
         pm = self._pm
@@ -105,18 +111,55 @@ class PresetRunner:
             if not item.exhausted:
                 failure = item.message.replace(str(path), path.name)
         lines = list(pm.drain_log_lines())
-        if failure is None:
-            for frame in range(LOAD_ERROR_FRAMES):
-                self._step(frame)
-            lines.extend(pm.drain_log_lines())
-            for item in pm.drain_preset_failures():
-                if not item.exhausted:
-                    failure = item.message
+        if failure is not None:
+            return (load_error_outcome(failure, lines),)
+        analysers = [
+            DarkAnalyser(self._dark_level) for check in checks if check == "too_dark"
+        ]
+        end = max((a.end_frame for a in analysers), default=LOAD_ERROR_FRAMES)
+        frame = 0
+        while frame < end:
+            self._step(frame)
+            if frame == LOAD_ERROR_FRAMES - 1:
+                lines.extend(pm.drain_log_lines())
+                for item in pm.drain_preset_failures():
+                    if not item.exhausted:
+                        failure = item.message
+                if failure is not None:
+                    return (load_error_outcome(failure, lines),)
+                if all(a.decided for a in analysers):
+                    break
+            wanting = [a for a in analysers if not a.decided and a.wants(frame)]
+            if wanting:
+                frame_luma = luma(self._read_back())
+                for analyser in wanting:
+                    analyser.feed(frame_luma)
+                if frame >= LOAD_ERROR_FRAMES and all(a.decided for a in analysers):
+                    break
+            frame += 1
         outcomes: list[CheckOutcome] = []
         for check_id in checks:
             if check_id == "load_error":
-                outcomes.append(load_error_outcome(failure, lines))
+                outcomes.append(load_error_outcome(None, lines))
+        outcomes.extend(a.outcome() for a in analysers)
         return tuple(outcomes)
+
+    def _read_back(self) -> np.ndarray:
+        from OpenGL.GL import (
+            GL_FRAMEBUFFER,
+            GL_PACK_ALIGNMENT,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            glBindFramebuffer,
+            glPixelStorei,
+            glReadPixels,
+        )
+
+        glBindFramebuffer(GL_FRAMEBUFFER, self._fbo)
+        glPixelStorei(GL_PACK_ALIGNMENT, 1)
+        raw = glReadPixels(0, 0, CHECK_WIDTH, CHECK_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE)
+        glBindFramebuffer(GL_FRAMEBUFFER, 0)
+        return np.frombuffer(raw, dtype=np.uint8).reshape(CHECK_HEIGHT, CHECK_WIDTH, 4)
 
     def _step(self, frame: int) -> None:
         from OpenGL.GL import (

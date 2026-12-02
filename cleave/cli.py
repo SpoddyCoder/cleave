@@ -515,7 +515,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
 
         raise SystemExit(run_worker())
     from cleave.paths import default_texture_paths
-    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL
+    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL, dark_level
     from cleave.preset_checks.estimate import (
         estimate_scan,
         format_duration,
@@ -544,7 +544,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
     library = _open_library()
     try:
         paths = _check_preset_paths(args, library)
-        keys = current_cache_keys(checks)
+        keys = current_cache_keys(checks, settings)
         work = select_work(library, paths, checks, keys, recheck=args.recheck)
         estimate = estimate_scan(work, settings.rates)
         for check in checks:
@@ -566,7 +566,11 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
         user = load_user_config()
         textures = user.texture_paths or default_texture_paths()
         run = CheckRun(
-            work, keys, texture_paths=[str(path) for path in textures], jobs=jobs
+            work,
+            keys,
+            texture_paths=[str(path) for path in textures],
+            jobs=jobs,
+            dark_level=dark_level(settings),
         )
         collected = []
         fallback = max(rate_for(check, settings.rates) for check in checks)
@@ -962,6 +966,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Check for presets that fail to load (default: every check)",
     )
     check.add_argument(
+        "--too-dark",
+        dest="too_dark",
+        action="store_true",
+        help=(
+            "Check for presets that show nothing, at the too dark strictness "
+            "setting (default: every check)"
+        ),
+    )
+    check.add_argument(
         "--folder",
         metavar="PATH",
         help="Check only presets in this folder (default: the whole presets folder)",
@@ -1008,6 +1021,12 @@ def build_parser() -> argparse.ArgumentParser:
         dest="load_error",
         action="store_true",
         help="Presets a check found failing to load; also forgets those check results",
+    )
+    reset.add_argument(
+        "--too-dark",
+        dest="too_dark",
+        action="store_true",
+        help="Presets a check found too dark; also forgets those check results",
     )
     reset.add_argument(
         "--exemptions",

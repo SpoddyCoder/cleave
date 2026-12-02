@@ -18,7 +18,7 @@ from cleave.preset_checks.scan import (
 from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
 
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_worker.py"))]
-KEYS = {"load_error": "k1"}
+KEYS = {"load_error": "k1", "too_dark": "d1"}
 
 
 def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, list[Path]]:
@@ -133,3 +133,51 @@ def test_a_checker_that_cannot_start_raises(tmp_path: Path, jobs: int) -> None:
     run = CheckRun(work, KEYS, command=[sys.executable, "-c", "pass"], jobs=jobs)
     with pytest.raises(CheckRunError):
         run.run(lambda job, verdicts: None)
+
+
+def test_a_dark_job_carries_the_load_check_until_it_is_current(tmp_path: Path) -> None:
+    library, (a, b, c) = _library(tmp_path, "a.milk", "b.milk", "c.milk")
+    library.apply_verdicts(
+        [
+            (CheckVerdict(preset_hash(b), "load_error", "k1", True), "b.milk"),
+            (CheckVerdict(preset_hash(c), "load_error", "k1", False, "parse error"), "c.milk"),
+        ]
+    )
+    work = select_work(library, (a, b, c), ("too_dark",), KEYS)
+    # c failed to load, so the dark check skips it; b's load verdict is current.
+    assert [(Path(job.job.path).name, job.checks) for job in work.jobs] == [
+        ("a.milk", ("load_error", "too_dark")),
+        ("b.milk", ("too_dark",)),
+    ]
+    assert work.pending == {"too_dark": 2}
+
+
+def test_a_dark_run_files_load_failures_and_crashes_as_load_errors(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, "a.milk", "bad.milk", "crash.milk", "dark.milk")
+    work = select_work(library, paths, ("too_dark",), KEYS)
+    run = CheckRun(work, KEYS, command=FAKE, jobs=1, dark_level=0.25)
+    got: dict[str, list[CheckVerdict]] = {}
+
+    def on_result(job, verdicts) -> None:
+        got[Path(job.path).name] = verdicts
+        apply_to_library(library, [(job, verdicts)])
+
+    result = run.run(on_result)
+    assert result.failed == {"load_error": 2, "too_dark": 1}
+    assert [v.check_id for v in got["crash.milk"]] == ["load_error"]
+    assert library.blacklist_reason(paths[1]) == ("load_error", "parse error")
+    assert library.blacklist_reason(paths[2]) == ("load_error", DETAIL_CRASHED)
+    assert library.blacklist_reason(paths[3]) == ("too_dark", "level 0.25")
+    assert not library.is_blacklisted(paths[0])
+    # Nothing left: the failed loads are skipped by the dark check from now on.
+    assert select_work(library, paths, ("too_dark",), KEYS).total == 0
+
+
+def test_a_dark_pass_lifts_a_too_dark_mark(tmp_path: Path) -> None:
+    library, (a,) = _library(tmp_path, "a.milk")
+    digest = preset_hash(a)
+    library.apply_verdicts([(CheckVerdict(digest, "too_dark", "d1", False, "dim"), "a.milk")])
+    assert library.blacklist_reason(a) == ("too_dark", "dim")
+    library.apply_verdicts([(CheckVerdict(digest, "too_dark", "d2", True), "a.milk")])
+    assert not library.is_blacklisted(a)
+    assert not library.is_check_exempt(a)

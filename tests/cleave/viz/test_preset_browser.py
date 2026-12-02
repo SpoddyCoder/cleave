@@ -494,6 +494,7 @@ def test_curation_browses_blacklisted_as_a_folder_of_reasons(tree: Path) -> None
         (BrowserRowKind.COLLECTION, "All blacklisted", "2 presets"),
         (BrowserRowKind.COLLECTION, "Blacklisted by you", "1 preset"),
         (BrowserRowKind.COLLECTION, "Load errors", "1 preset"),
+        (BrowserRowKind.COLLECTION, "Too dark", "0 presets"),
     ]
     browser.select_row(3)
     assert browser.selected_restore_folder == "blacklisted_load_error"
