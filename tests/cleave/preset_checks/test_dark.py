@@ -7,7 +7,7 @@ import pytest
 
 from cleave.config_schema.preset_checks import PresetCheckSettings
 from cleave.preset_checks.checks import CHECK_HEIGHT, CHECK_WIDTH, DARK_LEVELS, dark_level
-from cleave.preset_checks.dark import DarkAnalyser, luma
+from cleave.preset_checks.dark import DarkAnalyser, block_max, luma
 
 NORMAL = DARK_LEVELS["normal"]
 
@@ -85,3 +85,20 @@ def test_dim_murky_frames_depend_on_strictness(strictness: str, passes: bool) ->
     analyser = DarkAnalyser(level)
     _run(analyser, lambda _f: _frame(0.12))
     assert analyser.decided and analyser.passed is passes
+
+
+def test_a_quarter_width_line_on_black_passes() -> None:
+    rgba = np.zeros((CHECK_HEIGHT, CHECK_WIDTH, 4), dtype=np.uint8)
+    rgba[CHECK_HEIGHT // 2, : CHECK_WIDTH // 4, :3] = 255
+    frame_luma = luma(rgba)
+    analyser = DarkAnalyser(DARK_LEVELS["strict"])
+    _run(analyser, lambda _f: frame_luma)
+    assert analyser.passed
+
+
+def test_block_max_keeps_each_tiles_brightest_pixel() -> None:
+    frame = np.zeros((9, 10), dtype=np.float32)
+    frame[1, 5] = 0.5
+    frame[6, 3] = 0.25
+    frame[8, 9] = 1.0
+    assert block_max(frame, 4).tolist() == [[0.0, 0.5], [0.25, 0.0]]

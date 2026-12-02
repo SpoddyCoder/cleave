@@ -66,7 +66,7 @@ New pygame-free package `cleave/preset_checks/`:
 - `checks.py`: `CheckId`, labels, `CHECK_VERSION`s, thresholds, `cache_key()`, and the `Verdict(hash, check_id, passed, detail)` dataclass.
 - `estimate.py`: per-preset cost model (below).
 - `audio.py`: loads the test clip once (`soundfile`) and gives the PCM for each frame at the check fps.
-- `runner.py`: one projectM instance at 320x180 on a hidden window. For each preset: load, then step frames with `set_frame_time` at a fixed 30 fps, feeding the matching audio. Hidden windows don't wait for vsync, so this runs faster than real time. Each frame goes to the requested checks' analysers. A downsampled readback is enough; analysers get a small luma array.
+- `runner.py`: one projectM instance at 1280x720 on a hidden window (see *Render size* under Phase 3 as built). For each preset: load, then step frames with `set_frame_time` at a fixed 30 fps, feeding the matching audio. Hidden windows don't wait for vsync, so this runs faster than real time. Each frame goes to the requested checks' analysers. Analysers get the frame's luma.
   - **Frame rate stays at 30 fps.** Feedback and washout build up per frame, not per second, so a lower frame rate would change how presets behave and give wrong verdicts. Speed comes from stopping early, not from skipping frames.
   - **Stopping early.** Each analyser reports *pass*, *fail*, or *undecided* after every sample, and gives a verdict once the result can no longer change. The run stops when every requested check has decided, or at the longest window any of them needs. Load errors alone stop after a few frames. Most presets are healthy and pass the render checks early, so a typical preset costs far less than the full window.
   - The 30 s clip is longer than any default window. The extra length leaves room for calibration runs and longer windows later.
@@ -171,7 +171,7 @@ Changelog *Added* bullets: Check presets, vet on pick settings, reasons in curat
 
 ## Phase 1.1: parallel checks
 
-Checking presets is mostly CPU work: parsing the file, translating and compiling shaders, and running the per-frame expressions. The GPU does little at 320x180, so several checkers at once may help on a multi-core machine.
+Checking presets is mostly CPU work: parsing the file, translating and compiling shaders, and running the per-frame expressions. The GPU does little per preset, so several checkers at once may help on a multi-core machine.
 
 - **Measure first.** Time a fixed set of about 500 presets with 1, 2, 3, and 4 checker processes, on the dev machine and on Windows (frozen build), for load errors only and for a render check. Ship parallel checks only if 2 or more checkers give at least about 1.5x. Record the results here.
 - **How it works.** `scan.py` runs N child processes. Each has its own hidden window and GL context, and each takes the next preset from a shared queue. A crash or timeout restarts only that child. Verdicts are written on the editor's main thread as they arrive, so results and progress look the same as with one checker.
@@ -324,7 +324,7 @@ Done as planned. Live load failures no longer reach the preset library; `drain_s
 Implemented on `0.5.0`. Where it differs from the plan above:
 
 - **99.9th percentile, not 99th.** At 320x180 a full-width 1-pixel line is 320 of 57,600 pixels (0.56%), under the top 1%, so the 99th percentile called it dark. The brightest ~58 pixels decide.
-- **Full readback.** `glReadPixels` of the whole 320x180 frame at each sample; no downsample, so thin lines survive. The analyser (`cleave/preset_checks/dark.py`) is pure numpy and decides early both ways: it passes after 8 lit samples and fails at the 63rd dark one.
+- **Full readback, brightest per block.** `glReadPixels` of the whole frame at each sample. The brightest level is the 99.9th percentile of 4x4 block maxima (`block_max`), so at 1280x720 it reads the same 320x180 grid as before and a 1-pixel line keeps its whole block. The analyser (`cleave/preset_checks/dark.py`) is pure numpy and decides early both ways: it passes after 8 lit samples and fails at the 63rd dark one.
 - **Render checks only judge presets that load.** A job with a render check also runs the load-error check while that has no current verdict, and a preset whose current load-error verdict failed is skipped by render checks. A load failure, crash, or timeout in such a run is a load error (filed under Load errors even when that box was off), never too dark. The runner returns only the load-error verdict when a load fails.
 - **Strictness** levels are 0.08 / 0.15 / 0.25 (lenient / normal / strict), in the too-dark `cache_key`, and passed to the child in the request line. The setting row shows the lowercase level.
 - **Timeout budget** is `timeout_for(checks)`: 15 s plus 2x the longest render window (35 s with too dark).
@@ -341,28 +341,51 @@ Implemented on `0.5.0`. Where it differs from the plan above:
 - **Load failures, crashes, and timeouts** in a whiteout run are load errors, as for too dark. The timeout budget is 45 s with whiteout.
 - **Luma, not white.** A blown-out saturated colour counts: bright yellow (255, 255, 80) has luma about 0.95. That is deliberate; a flat blown-out field is as unusable as white.
 
+### Render size
+
+The checker first rendered at 320x180. That made presets wash out that don't in the editor: *Rovastar - Sunflower Passion* is a flat yellow field from 0.5 s and *martin - starfield sectors* a white field from 1.5 s, both 99-100% above 0.92 luma, while in the editor both are detailed and only blow out for a frame or two. Many presets draw sprites, dots, and blur at fixed pixel sizes, so on a small canvas they cover more of the frame and their feedback builds to white. Frame rate (30 / 60) and audio level (0.3x / 1x) made no difference; size did:
+
+| Render size | Sunflower Passion: longest run at 0.90 | starfield sectors: median share |
+| --- | --- | --- |
+| 320x180 | 10 s (fails) | 0.99 (fails) |
+| 480x270 | 10 s (fails) | 0.95 (fails) |
+| 640x360 | 8.7 s (fails) | 0.64 |
+| 960x540 | 3.8 s | 0 |
+| 1280x720 | 2.5 s | 0 |
+
+Checks now render at **1280x720**, about the size presets are watched (`CHECK_WIDTH`, `CHECK_HEIGHT` in `checks.py`). Too dark keeps its 320x180 meaning through 4x4 block maxima (above). Both checks went to version 2, so stored verdicts are re-checked.
+
+Milkdrop original pack (541 presets), too dark plus whiteout at normal, dry run: 1 whiteout (*shifter - brain coral*, white from 5 s, 100%) and 5 too dark (*BrainStain - re entry*, *BrainStain - Blackwidow*, *Rovastar & Zylot - Crystal Ball (Many Visions Mix)*, *raron - fourth state of Milkdrop 2*, *shifter - swarm*). At 320x180 and strict the same pack had 8 whiteouts; at 720p, measured directly over 5-15 s, 7 of those 8 have no 5 s run even at 0.85 (Sunflower Passion's longest is 2 s), and *shifter - brain coral* is still white throughout.
+
+**WSL renders in software by default.** Mesa in WSL picks llvmpipe unless `GALLIUM_DRIVER=d3d12` is set, and the hidden check window inherits that. At 720p llvmpipe ran this pack for over 27 min without finishing; on the GPU (d3d12, RTX 5080) it took 3 min 29 s on three checkers, about 0.4 s per preset for both checks. Earlier timings in this plan were all on llvmpipe. Windows uses the GPU driver directly.
+
 ### Calibration
 
-500 random presets from Cream of the Crop (seed 3), 30 s each, one fresh checker process per preset, white share per sample at 10 fps. 498 rendered, 2 failed to load. First 5 s washed-out run starting at or after 5 s, by threshold (luma above 0.92):
+At 1280x720 on the GPU (d3d12, RTX 5080), libprojectM 4.2.0. 500 random presets from Cream of the Crop (`random.Random(3).sample` of the sorted file list), 30 s each with the test clip. One runner per process, three processes, as the checker runs. White share and the too-dark brightest level per sample at 10 fps. 496 rendered, 4 failed to load, none crashed or hung; about 6.5 s per preset for the full 30 s.
+
+First 5 s washed-out run starting at or after 5 s, by share of the frame above 0.92 luma:
 
 | Share of frame | Wash out within 30 s | Caught by a window ending at 10 / 15 / 20 / 25 / 30 s |
 | --- | --- | --- |
-| 0.99 | 1 | 0 / 0 / 0 / 1 / 1 |
-| 0.95 | 2 | 1 / 2 / 2 / 2 / 2 |
-| 0.90 | 7 | 2 / 3 / 5 / 7 / 7 |
-| 0.85 | 8 | 3 / 4 / 7 / 8 / 8 |
+| 0.99 | 0 | 0 / 0 / 0 / 0 / 0 |
+| 0.95 | 2 | 0 / 0 / 0 / 1 / 2 |
+| 0.90 | 3 | 0 / 2 / 2 / 2 / 3 |
+| 0.85 | 4 | 1 / 3 / 3 / 3 / 4 |
+| 0.80 | 5 | 2 / 4 / 4 / 4 / 5 |
+| 0.75 | 6 | 3 / 4 / 5 / 5 / 6 |
 
-- **The window stays at 15 s.** Every preset that washes out and stays washed out (white for 84-100% of 5-30 s) starts by 10 s. The ones that start later (13-19 s) are white less than half the time: bright presets with white phases, such as *EoS - pointfield 09 the gases beyond 85*, which look fine. A longer window would catch those, which we don't want, and would make every healthy preset cost more.
-- **Levels.** Lenient (0.95) catches the fully white ones (*Syst3mFailur - phat - EoS planetfunk-tracers*, white with coloured corners). Normal (0.90) adds blown-out colour fields (*NeW Adam Master Mashup ... Reaction Diffusion 34*, flat bright yellow). Strict (0.85) adds mostly white with detail in the middle (*shadowharlequin - lovely shiney cubes*, an orb on white; sustained share 0.918, its run at 0.90 starts at 10.1 s, one sample too late for the window).
-- **Not deterministic.** *Geiss - 3D - Cosmic Dust* was 100% white in the calibration run and green lines on black in a later render. Presets that use `rand()` can land either way; the checker judges one run.
-- **Flat non-white** (colour spread under 0.03, mean luma 0.1-0.9, for 5 s): 2 of 498, *Flexi - spirally caterpillar coop mode* (flat green) and *martin - water test 2* (flat grey with faint ripples). Rare enough that a "flat image" check can wait; *shifter - swarm* (open items) is the same family.
+Through the analyser itself (15 s window): lenient 0, normal 2 (*Isosceles mashup11*, *phat_RippleNebula99h-EoS mod_mod6*), strict 3 (adds *EoS - heater core C_Phat's_class + sparks_mix - mash0000 - flaring colored zebra gum*). At 320x180 the first calibration found 7 at 0.90 within 30 s; most of those were the small-canvas washout described under *Render size*.
 
-Measured on the dev machine (WSL2, libprojectM 4.2.0): Milkdrop original pack, whiteout alone, 541 presets in 7 min 12 s on three checkers (0.8 s per preset; about 2 s on one, the `estimate.py` default). It would blacklist 8 at normal, white from 5-8 s at 92-100%.
+- **The window stays at 15 s.** Both presets that wash out at 0.90 and stay that way (white for 78-82% of 5-30 s, median share 0.94-0.97) start by 6 s. The one that starts later (*suksma - m-martin w-geiss wp-m c-m - traversing attometers of spinfoam*, 24.6 s) is white 30% of the time.
+- **The levels stay at 0.95 / 0.90 / 0.85.** Looked at in renders: *Isosceles mashup11* is white with coloured edges, *phat_RippleNebula99h* blows out to white and pale yellow, and *heater core ... zebra gum* is a magenta figure on a white field (about 85% white). That matches lenient (fully white only; nothing in this sample), normal (almost all white), and strict (white with a little detail). Below 0.85, presets with bright phases start to count: *Beat it up AdamFX REMIX 2 ...* (0.80 from 5 s) is lines on black in a separate render.
+- **Not deterministic.** Separate renders of the same preset can differ a lot: *traversing attometers* was white from 6 s in a separate render and *phat_RippleNebula99h* was mid green at 12 s. Presets that use `rand()` can land either way; the checker judges one run.
+- **Flat non-white** (largest per-channel standard deviation under 0.03, mean luma 0.1-0.9, for 5 s): 1 of 496, *Goody - Aurora Totalis* (mean luma 0.88). A "flat image" check can still wait.
+- **Too dark at 720p** (same sample, 3-10 s): lenient 3, normal 7, strict 13 of 496. The dimmest are near-black (*213*, *martin - mandelbox explorer - high speed demo version (LamersAss Remix)*, *suksma - thoughtless slaughter of spasm rendered distortion*); strict adds dim but readable ones at 0.16-0.21 (*shifter - ice ripples*, *Serge + Jc - Neon Star Formation003*, *Flexi - shader circus [02 yep, there we go]*). Worth looking at in curation mode before trusting strict.
 
 ## Open items
 
 - The shader-error rule waits on the phase 1 survey.
-- The phase 2 levels (0.08 / 0.15 / 0.25) come from one 552-preset pack. Calibrate over the whole library (Cream of the Crop) and look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 levels (0.95 / 0.90 / 0.85) come from 500 Cream of the Crop presets; look at presets near each cut in curation mode.
+- The phase 2 levels (0.08 / 0.15 / 0.25) were set at 320x180 on one 552-preset pack. The 720p calibration gives their Cream of the Crop counts (3 / 7 / 13 of 496); look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 levels (0.95 / 0.90 / 0.85) and the 15 s window held up at 720p; look at presets near each cut in curation mode too.
 - The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
-- Per-preset costs for the estimates: the dev machine gives about 0.06 s per preset for load errors, 0.6 s for too dark, and 2 s for whiteout (above); the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
+- Per-preset costs for the estimates: the defaults (0.06 s load errors, 0.6 s too dark, 2 s whiteout, one checker) were measured at 320x180 on llvmpipe; at 720p on a GPU the pack ran at about 0.4 s per preset on three checkers, so re-measure one checker at 720p; the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
 - **Unstable feedback presets can disagree with the editor.** *shifter - swarm.milk* (Milkdrop original) fails too dark: in the checker it shows a faint smear at 1 s and is pure black from 3 s to 30 s at every size (320x180 to 1920x1080), clock start, frame rate (30 / 60), audio level (silent, test clip, 3x), and after a bright preset (hard cut or smooth). In the editor (curation mode, one layer, full mix) it is a dull full-screen colour field that flickers fast. It draws only textured shapes (copies of the last frame) and a faint hue-cycling outer border (0.5% wide, alpha 0.05), with decay 1.0, zoom -0.98, and brighten + darken + solarize all on, so black is a fixed point it cannot leave, and whether the border seed builds up or dies away depends on small differences. Blacklisting it is right (it is unusable either way), but in the editor it is a flat image, not a dark one. Revisit with phase 3's possible "flat image" check; if more presets behave like this, try the checker with the project's own full mix in place of the test clip.

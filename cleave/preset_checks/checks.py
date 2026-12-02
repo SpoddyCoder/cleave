@@ -24,8 +24,8 @@ CHECK_LABEL: dict[CheckId, str] = {
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
-    "too_dark": 1,
-    "whiteout": 1,
+    "too_dark": 2,
+    "whiteout": 2,
 }
 """Bump a check's version when its algorithm changes, to re-check presets."""
 
@@ -33,8 +33,13 @@ CHECK_FPS = 30
 """Frames per second of preset time. Feedback builds up per frame, so this
 stays fixed; checks stop early instead of skipping frames."""
 
-CHECK_WIDTH = 320
-CHECK_HEIGHT = 180
+CHECK_WIDTH = 1280
+CHECK_HEIGHT = 720
+"""The size presets render at for checks. Many presets draw sprites, dots, and
+blur at fixed pixel sizes, so on a small canvas they cover far more of the
+frame and their feedback can wash out (Rovastar - Sunflower Passion and
+martin - starfield sectors are solid white or yellow at 320x180 and fine at
+720p). Checks judge presets at about the size they are watched."""
 
 LOAD_ERROR_FRAMES = 3
 """Frames rendered after a load, so shader compile errors are logged."""

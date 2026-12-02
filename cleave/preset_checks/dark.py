@@ -2,9 +2,11 @@
 
 "Mostly black" is not the test. A thin bright waveform on black is one of the
 most useful presets in a layer stack, so a frame counts as dark only when
-nothing in it is visible: its brightest pixels (the 99.9th percentile of
-luma, about 58 pixels at 320x180) stay below the *visible* level. A preset
-fails when nearly every sampled frame is dark.
+nothing in it is visible: its brightest pixels stay below the *visible*
+level. The brightest level is taken over 4x4 blocks (each block counts as its
+brightest pixel), then the 99.9th percentile: about 58 blocks of the 320x180
+grid, so a 1-pixel line a quarter of the frame wide counts. A preset fails
+when nearly every sampled frame is dark.
 
 Pure numpy, so tests feed it synthetic frames; the runner feeds it readbacks.
 """
@@ -31,6 +33,9 @@ DARK_FAIL_SHARE = 0.9
 BRIGHT_PERCENTILE = 99.9
 """A frame's brightest level: high enough that a 1-pixel line counts."""
 
+BLOCK = 4
+"""Side of the square blocks the brightest level is taken over, in pixels."""
+
 BLACK_LUMA = 0.08
 """Pixels below this count as black, for the detail text only."""
 
@@ -41,6 +46,15 @@ def luma(rgba: np.ndarray) -> np.ndarray:
     """Rec. 709 luma (0-1) of an ``(h, w, 4)`` or ``(h, w, 3)`` uint8 image."""
     rgb = rgba[..., :3].astype(np.float32) * (1.0 / 255.0)
     return rgb @ _REC709
+
+
+def block_max(frame_luma: np.ndarray, block: int = BLOCK) -> np.ndarray:
+    """Each *block* x *block* tile's brightest pixel; trailing rows and columns
+    that do not fill a tile are dropped."""
+    h = frame_luma.shape[0] // block
+    w = frame_luma.shape[1] // block
+    rows = np.maximum.reduce([frame_luma[i : h * block : block] for i in range(block)])
+    return np.maximum.reduce([rows[:, i : w * block : block] for i in range(block)])
 
 
 class DarkAnalyser:
@@ -72,7 +86,7 @@ class DarkAnalyser:
         )
 
     def feed(self, frame_luma: np.ndarray) -> None:
-        brightest = float(np.percentile(frame_luma, BRIGHT_PERCENTILE))
+        brightest = float(np.percentile(block_max(frame_luma), BRIGHT_PERCENTILE))
         self._brightest.append(brightest)
         self._black_shares.append(float(np.mean(frame_luma < BLACK_LUMA)))
         if brightest < self.visible_level:
