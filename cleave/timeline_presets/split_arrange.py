@@ -383,12 +383,18 @@ class _Planner:
         )
         target = self._target(change, motion, weights, lo, hi)
         current = self.current
+        audible = self.order if weights is None else weights.audible(self.order)
         if change.kind == "opening":
             self._emit(change.t, frozenset(self._pick(self.order, target, weights, busy=True)), weights)
             return
         if change.kind == "finish":
-            # A build's last bar: every layer, for the next marker to break open.
-            self._emit(change.t, frozenset(self.order), weights)
+            # A build's last bar: every playing layer, for the next marker to break open.
+            self._emit(change.t, frozenset(audible or self.order), weights)
+            return
+        stale = current - frozenset(audible) if audible else frozenset()
+        if stale:
+            # A layer whose stem has gone quiet makes way for one that plays.
+            self._emit(change.t, self._resize(current - stale, target, weights), weights)
             return
         if change.kind == "marker":
             self._emit(
@@ -444,6 +450,9 @@ class _Planner:
                 target = max(target, min(hi, len(self.current)))
             elif motion.direction < 0:
                 target = min(target, max(lo, len(self.current)))
+        if weights is not None and weights.audible(self.order):
+            # Only stems that play in this phrase are shown.
+            target = min(target, len(weights.audible(self.order)))
         return target
 
     def _enter(
@@ -495,8 +504,10 @@ class _Planner:
         inactive = [s for s in self.order if s not in current]
         if not active or not inactive:
             return current
-        gone = self._pick(active, 1, weights, busy=False)
         new = self._pick(inactive, 1, weights, busy=True)
+        if not new:
+            return current
+        gone = self._pick(active, 1, weights, busy=False)
         return (current - frozenset(gone)) | frozenset(new)
 
     def _swap(
@@ -630,11 +641,22 @@ def _pick_slots(
     *,
     prefer_busy: bool,
 ) -> list[str]:
-    """*k* layers from *pool*: busy stems in (quiet ones out), fair on airtime."""
+    """*k* layers from *pool*: busy stems in (quiet ones out), fair on airtime.
+
+    Silent stems never come in while the conductor is on, and go out first.
+    """
     remaining = list(pool)
     picked: list[str] = []
     if k <= 0:
         return picked
+    if weights is not None:
+        if prefer_busy and weights.audible(list(airtime)):
+            remaining = weights.audible(remaining)
+        else:
+            picked = [slot for slot in remaining if slot in weights.silent][:k]
+            remaining = [slot for slot in remaining if slot not in picked]
+            if len(picked) >= k:
+                return picked
     n = max(len(airtime), 1)
     if weights is not None and remaining:
 

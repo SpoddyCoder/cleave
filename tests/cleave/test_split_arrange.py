@@ -439,6 +439,23 @@ def test_conductor_biases_busy_stems() -> None:
     assert vocals_second > drums_second
 
 
+def test_conductor_never_shows_a_silent_stem() -> None:
+    slots = _slots(4)
+    signals = _make_signals()
+    n = len(signals.stems["vocals"]["rms"])
+    signals.stems["vocals"]["rms"][: n // 2] = 0.0
+    markers = [SongMarker(0.0, "intro", "very calm"), SongMarker(30.0, "verse")]
+    for seed in range(8):
+        lanes = _compose(
+            slots,
+            seed=seed,
+            signals=signals,
+            slot_stems=_SLOT_STEMS,
+            song_markers=markers,
+        )
+        assert _airtime(lanes, "layer_3", 0.0, 0.45 * _DUR) == 0.0, seed
+
+
 def test_roles_only_with_the_conductor() -> None:
     slots = _slots(4)
     assert _roles(_compose(slots, seed=2)) == {None}

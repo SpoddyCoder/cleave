@@ -218,3 +218,27 @@ def test_level_tables_match_their_layer_bounds() -> None:
 def test_an_unused_layer_is_off_not_inherited() -> None:
     _slots, lanes = _lanes(1, 8, markers=[SongMarker(0.0, "intro", "very calm")])
     assert all(lane.baseline == 0.0 for lane in lanes.values())
+
+
+def test_conductor_never_shows_a_silent_stem() -> None:
+    """A late-entering vocal stays off until it plays, even in a one-layer intro."""
+    signals = _signals()
+    signals.stems["vocals"]["rms"] = np.where(
+        np.arange(0.0, _DUR, 1.0 / signals.sample_rate_hz) < 100.0, 0.0, 0.5
+    )
+    markers = [SongMarker(0.0, "intro", "very calm"), *_MARKERS]
+    slots = [f"layer_{i + 1}" for i in range(4)]
+    stems = {s: _STEMS[i] for i, s in enumerate(slots)}
+    for seed in range(12):
+        lanes = compose_stack_timeline(
+            slots,
+            _DUR,
+            random.Random(seed),
+            bar_times=_BARS,
+            song_markers=markers,
+            signals=signals,
+            slot_stems=stems,
+        )
+        for a, _b, levels in _spans(lanes, slots):
+            if a < 90.0:
+                assert levels["layer_3"] == 0.0, (seed, a)

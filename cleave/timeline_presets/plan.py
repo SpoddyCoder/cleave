@@ -182,7 +182,9 @@ def plan_timeline(
             Target(start, target[0], target[1], part, shape, together, roles)
         )
         if shape.rising and _last_bar(part, end, bars, bar_sec) is not None:
-            targets.append(_full_stack(targets[-1], order, part, bars, bar_sec, memory))
+            targets.append(
+                _full_stack(targets[-1], order, part, bars, bar_sec, memory, weights)
+            )
         previous_part = part
     return Plan(targets, bar_sec, bars)
 
@@ -207,13 +209,17 @@ def _full_stack(
     bars: Sequence[float],
     bar_sec: float,
     memory: _Memory,
+    weights: PhraseWeights | None,
 ) -> Target:
     """The build's last bar: the most layers its intensity allows, at full opacity."""
     t = _last_bar(part, part.run_end, bars, bar_sec)
     assert t is not None
     _lo, hi = layer_bounds(part.section.intensity, len(order))
     active = list(phrase.levels)
-    for slot in sorted(order, key=lambda s: memory.airtime.get(s, 0.0)):
+    pool = list(order)
+    if weights is not None and weights.audible(order):
+        pool = weights.audible(order)
+    for slot in sorted(pool, key=lambda s: memory.airtime.get(s, 0.0)):
         if len(active) >= hi:
             break
         if slot not in active:
@@ -247,6 +253,11 @@ def _plan_phrase(
     section = part.section
     progress = part.progress(0.5 * (start + end))
     count = _count(shape, section, progress, len(order), density_bias, rng)
+    pool = list(order)
+    if weights is not None and weights.audible(order):
+        # Only stems that play in this phrase are shown.
+        pool = weights.audible(order)
+        count = min(count, len(pool))
 
     def activity(slot: str) -> float:
         return 0.5 if weights is None else float(weights.slot_activity.get(slot, 0.0))
@@ -261,7 +272,7 @@ def _plan_phrase(
 
     previous_lead = memory.lead
     avoid = previous_lead if (shape.new_lead and new_run) else None
-    active = [slot for slot in memory.active if slot in order]
+    active = [slot for slot in memory.active if slot in pool]
     while len(active) > count:
         keep = memory.lead if memory.lead in active and len(active) > 1 else None
         leaving = max(
@@ -269,7 +280,7 @@ def _plan_phrase(
             key=lambda s: (held_for(s) - 4.0 * appeal(s), s),
         )
         active.remove(leaving)
-    absent = [slot for slot in order if slot not in active]
+    absent = [slot for slot in pool if slot not in active]
     while len(active) < count and absent:
         joining = max(absent, key=lambda s: (appeal(s), -order.index(s)))
         absent.remove(joining)

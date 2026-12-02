@@ -57,6 +57,13 @@ class PhraseWeights:
     budget_gain: float
     slot_activity: dict[str, float]
     near_silent: bool
+    # Slots whose stem is silent in this phrase: never brought in while an
+    # audible one is free, since a preset fed silence barely moves.
+    silent: frozenset[str] = frozenset()
+
+    def audible(self, slots: Sequence[str]) -> list[str]:
+        """*slots* whose stem plays in this phrase, in order."""
+        return [slot for slot in slots if slot not in self.silent]
 
 
 def timeline_preset_conductor_display(conductor: bool) -> str:
@@ -116,15 +123,16 @@ class StemConductor:
         # across stems (drum onsets are spiky and low-mean, rms is dense and
         # high-mean), so activity means "busier than usual for this stem".
         slot_activity_series: dict[str, np.ndarray] = {}
+        slot_silent_series: dict[str, np.ndarray] = {}
         for slot, stem in slot_stems.items():
             key = _STEM_PRESENCE[stem]
             raw = np.asarray(
                 [signals.window_mean(stem, key, t0, t1) for t0, t1 in phrases],
                 dtype=np.float64,
             )
-            slot_activity_series[slot] = np.where(
-                raw < _SLOT_SILENCE_FLOOR, 0.0, _rank_fractions(raw)
-            )
+            silent = raw < _SLOT_SILENCE_FLOOR
+            slot_silent_series[slot] = silent
+            slot_activity_series[slot] = np.where(silent, 0.0, _rank_fractions(raw))
 
         phrase_weights: list[PhraseWeights] = []
         for i in range(len(phrases)):
@@ -138,6 +146,11 @@ class StemConductor:
                         for slot, series in slot_activity_series.items()
                     },
                     near_silent=energy < CONDUCTOR_SILENCE_FLOOR,
+                    silent=frozenset(
+                        slot
+                        for slot, series in slot_silent_series.items()
+                        if bool(series[i])
+                    ),
                 )
             )
 

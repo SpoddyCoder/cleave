@@ -266,3 +266,18 @@ def test_loud_phrase_has_higher_gain() -> None:
     assert conductor is not None
     assert conductor.phrase_at(5.0).budget_gain == pytest.approx(CONDUCTOR_GAIN_MIN)
     assert conductor.phrase_at(15.0).budget_gain == pytest.approx(CONDUCTOR_GAIN_MAX)
+
+
+def test_silent_stem_is_marked_silent_and_quiet_one_is_not() -> None:
+    vocals = _envelope(0.0, 0.7)
+    other = _envelope(0.15, 0.6)
+    conductor = StemConductor.build(
+        _make_signals(vocals=vocals, other=other), _slot_stems(), _phrases()
+    )
+    assert conductor is not None
+    quiet = conductor.phrase_at(5.0)
+    # Other is at its quietest here, ranked as low as silence, yet it plays.
+    assert quiet.slot_activity["layer_4"] == pytest.approx(0.0)
+    assert quiet.silent == frozenset({"layer_3"})
+    assert quiet.audible(list(_slot_stems())) == ["layer_1", "layer_2", "layer_4"]
+    assert conductor.phrase_at(15.0).silent == frozenset()
