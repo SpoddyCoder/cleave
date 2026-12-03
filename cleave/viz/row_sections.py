@@ -183,53 +183,33 @@ SETTINGS_UI_SECTION = SectionDef(
     commands_divider=False,
 )
 
-SETTINGS_PRESETS_LIBRARY_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PRESETS_LIBRARY_HEADER,
+PRESETS_LIBRARY_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_LIBRARY_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_TAGS),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_ROLES),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED),
-        SectionNode(commands=("settings.rescan_presets",)),
-        SectionNode(commands=("settings.manage_tags",)),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_PRESETS),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_FAVOURITES),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_TAGS),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_ROLES),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_BLACKLISTED),
     ),
 )
 
-SETTINGS_PRESETS_CHECKS_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PRESETS_CHECKS_HEADER,
+PRESETS_CHECKS_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_CHECKS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_TOO_DARK),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_DARK_LEVEL),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_DARK_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_WHITEOUT),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION),
-        SectionNode(commands=("settings.check_presets",)),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_TOO_DARK),
+        SectionNode(leaf_kind=RowKind.PRESETS_DARK_LEVEL),
+        SectionNode(leaf_kind=RowKind.PRESETS_DARK_THRESHOLD),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_WHITEOUT),
+        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_DURATION),
+        SectionNode(commands=("presets.check",)),
     ),
-)
-
-SETTINGS_PRESETS_BACKUP_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PRESETS_BACKUP_HEADER,
-    context="global",
-    children=(
-        SectionNode(commands=("settings.back_up_curation",)),
-        SectionNode(commands=("settings.restore_curation",)),
-    ),
-)
-
-SETTINGS_PRESETS_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PRESETS_HEADER,
-    context="global",
-    children=(
-        SectionNode(subsection=SETTINGS_PRESETS_LIBRARY_SECTION),
-        SectionNode(subsection=SETTINGS_PRESETS_CHECKS_SECTION),
-        SectionNode(subsection=SETTINGS_PRESETS_BACKUP_SECTION),
-    ),
-    commands_in_place=True,
 )
 
 SETTINGS_DEV_TOOLS_SECTION = SectionDef(

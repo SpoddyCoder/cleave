@@ -139,6 +139,8 @@ MenuItem = Command | MenuSeparator
 class Menu:
     label: str
     items: tuple[MenuItem, ...]
+    # Index in ``label`` of the Alt+letter mnemonic, underlined in the bar.
+    mnemonic_at: int = 0
 
 
 def command_context(controls: TuningControls) -> CommandContext:
@@ -603,7 +605,7 @@ def _run_redo(controls: TuningControls) -> None:
 
 
 def _run_open_page(page_id: str) -> Callable[[TuningControls], None]:
-    """Show a Settings or Project page in the inspector."""
+    """Show a Settings, Project, or Presets page in the inspector."""
 
     def run(controls: TuningControls) -> None:
         controls.navigator.open_page(page_id)
@@ -898,7 +900,7 @@ _CALIBRATE_TAP_TIMING = Command(
 )
 
 _RESCAN_PRESETS = Command(
-    id="settings.rescan_presets",
+    id="presets.rescan",
     label="Rescan presets…",
     kind="command",
     enabled=_preset_jobs_idle,
@@ -906,7 +908,7 @@ _RESCAN_PRESETS = Command(
 )
 
 _CHECK_PRESETS = Command(
-    id="settings.check_presets",
+    id="presets.check",
     label="Check presets…",
     kind="command",
     enabled=_preset_jobs_idle,
@@ -914,7 +916,7 @@ _CHECK_PRESETS = Command(
 )
 
 _MANAGE_TAGS = Command(
-    id="settings.manage_tags",
+    id="presets.manage_tags",
     label="Manage preset tags…",
     kind="command",
     enabled=_enabled,
@@ -922,7 +924,7 @@ _MANAGE_TAGS = Command(
 )
 
 _BACK_UP_CURATION = Command(
-    id="settings.back_up_curation",
+    id="presets.back_up_curation",
     label="Back up preset curation…",
     kind="command",
     enabled=_enabled,
@@ -930,7 +932,7 @@ _BACK_UP_CURATION = Command(
 )
 
 _RESTORE_CURATION = Command(
-    id="settings.restore_curation",
+    id="presets.restore_curation",
     label="Restore preset curation…",
     kind="command",
     enabled=_enabled,
@@ -1139,6 +1141,7 @@ def layer_focus_commands(
 
 
 _PROJECT_PAGES = _page_commands("Project")
+_PRESETS_LIBRARY_PAGE, _PRESETS_CHECKS_PAGE = _page_commands("Presets")
 # Dev Tools sits at the foot of the Settings menu, after the commands.
 _DEV_TOOLS_PAGE_ID = "settings.dev_tools"
 _SETTINGS_PAGES = tuple(
@@ -1215,6 +1218,21 @@ def build_menus(
                 ),
             ),
             Menu(
+                "Presets",
+                (
+                    _PRESETS_LIBRARY_PAGE,
+                    SEPARATOR,
+                    _PRESETS_CHECKS_PAGE,
+                    _MANAGE_TAGS,
+                    SEPARATOR,
+                    _RESCAN_PRESETS,
+                    _BACK_UP_CURATION,
+                    _RESTORE_CURATION,
+                ),
+                # Project already takes P.
+                mnemonic_at=1,
+            ),
+            Menu(
                 "Settings",
                 (
                     *_SETTINGS_PAGES,
@@ -1246,11 +1264,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _BACK_TO_EDITOR,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
-    _RESCAN_PRESETS,
-    _MANAGE_TAGS,
     _CHECK_PRESETS,
-    _BACK_UP_CURATION,
-    _RESTORE_CURATION,
     _OPEN_CRASH_LOG_FOLDER,
     _RESET_BLACKLISTS,
     _OPEN_THEMES_FOLDER,

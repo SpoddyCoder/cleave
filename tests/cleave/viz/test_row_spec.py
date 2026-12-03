@@ -139,9 +139,9 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.SETTINGS_NAVIGATOR_SIDE,
         RowKind.SETTINGS_HELP_SIDE,
         RowKind.SETTINGS_UI_SCALE,
-        RowKind.SETTINGS_PRESETS_DARK_THRESHOLD,
-        RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD,
-        RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION,
+        RowKind.PRESETS_DARK_THRESHOLD,
+        RowKind.PRESETS_WHITEOUT_THRESHOLD,
+        RowKind.PRESETS_WHITEOUT_DURATION,
         RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY,
         RowKind.SETTINGS_AUDIO_LATENCY_MS,
         RowKind.SETTINGS_TAP_LATENCY_MS,
@@ -1398,20 +1398,20 @@ def test_library_overview_rows_format_counts() -> None:
     def value(kind: RowKind) -> str:
         return format_row_value(state, RowDescriptor(kind))
 
-    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS) == "12,345"
-    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES) == "40"
-    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_TAGS) == "3"
-    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_ROLES) == "7"
-    assert value(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED) == (
+    assert value(RowKind.PRESETS_LIBRARY_PRESETS) == "12,345"
+    assert value(RowKind.PRESETS_LIBRARY_FAVOURITES) == "40"
+    assert value(RowKind.PRESETS_LIBRARY_TAGS) == "3"
+    assert value(RowKind.PRESETS_LIBRARY_ROLES) == "7"
+    assert value(RowKind.PRESETS_LIBRARY_BLACKLISTED) == (
         "1,236 (2 by you, 1,204 load errors, 30 too dark)"
     )
-    assert row_spec(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS).navigable is True
+    assert row_spec(RowKind.PRESETS_LIBRARY_PRESETS).navigable is True
 
 
 def test_library_overview_blacklisted_row_reads_zero_without_breakdown() -> None:
     state = minimal_view_state()
     assert format_row_value(
-        state, RowDescriptor(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
+        state, RowDescriptor(RowKind.PRESETS_LIBRARY_BLACKLISTED)
     ) == "0"
 
 

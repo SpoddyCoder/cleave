@@ -1,4 +1,4 @@
-"""Settings and Project pages opened from the menu bar.
+"""Settings, Project, and Presets pages opened from the menu bar.
 
 They are inspector pages without a navigator row. The ids match the
 inspector section map and the header hotkey map.
@@ -19,11 +19,12 @@ class ConfigPage:
 
 
 CONFIG_PAGES: tuple[ConfigPage, ...] = (
-    ConfigPage("settings.presets", "Settings", "Preset Library"),
     ConfigPage("settings.ui", "Settings", "UI"),
     ConfigPage("settings.latency", "Settings", "Latency"),
     ConfigPage("settings.preview", "Settings", "Preview"),
     ConfigPage("settings.dev_tools", "Settings", "Dev Tools"),
+    ConfigPage("presets.library", "Presets", "Library"),
+    ConfigPage("presets.checks", "Presets", "Checks"),
     ConfigPage("project.resolution", "Project", "Resolution"),
     ConfigPage("project.projectm", "Project", "projectM"),
 )

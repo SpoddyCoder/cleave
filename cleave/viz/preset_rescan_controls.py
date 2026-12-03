@@ -1,4 +1,4 @@
-"""Settings > Preset Library > Rescan presets: re-index the preset folder without leaving the editor.
+"""Presets > Rescan presets: re-index the preset folder without leaving the editor.
 
 The index is built on a worker thread with its own SQLite connection, under a
 progress dialog with Cancel. The finished index replaces the live one on the

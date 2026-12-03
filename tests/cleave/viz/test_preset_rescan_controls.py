@@ -1,4 +1,4 @@
-"""Tests for Settings > Rescan presets (worker-thread re-index under a dialog)."""
+"""Tests for Presets > Rescan presets (worker-thread re-index under a dialog)."""
 
 from __future__ import annotations
 

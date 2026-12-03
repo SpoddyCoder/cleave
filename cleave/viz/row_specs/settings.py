@@ -110,7 +110,7 @@ def _library_count_spec(
             "preset back.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     )
 
 def _format_settings_preview_quality(
@@ -217,72 +217,72 @@ def _apply_settings_ui_animated_splash(
 ) -> None:
     controls.settings.set_animated_splash(forward)
 
-def _format_settings_presets_vet_load_errors(
+def _format_presets_vet_load_errors(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.vet_load_errors)
 
-def _apply_settings_presets_vet_load_errors(
+def _apply_presets_vet_load_errors(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_vet_load_errors(forward)
 
-def _format_settings_presets_vet_too_dark(
+def _format_presets_vet_too_dark(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.vet_too_dark)
 
-def _apply_settings_presets_vet_too_dark(
+def _apply_presets_vet_too_dark(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_vet_too_dark(forward)
 
-def _format_settings_presets_dark_level(
+def _format_presets_dark_level(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return dark_level_label(state.settings.dark_level)
 
-def _apply_settings_presets_dark_level(
+def _apply_presets_dark_level(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.step_dark_level(forward=forward)
 
-def _format_settings_presets_vet_whiteout(
+def _format_presets_vet_whiteout(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.vet_whiteout)
 
-def _apply_settings_presets_vet_whiteout(
+def _apply_presets_vet_whiteout(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_vet_whiteout(forward)
 
-def _format_settings_presets_dark_threshold(
+def _format_presets_dark_threshold(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return f"{state.settings.dark_threshold}%"
 
-def _apply_settings_presets_dark_threshold(
+def _apply_presets_dark_threshold(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.adjust_dark_threshold(forward=forward)
 
-def _format_settings_presets_whiteout_duration(
+def _format_presets_whiteout_duration(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return f"{state.settings.whiteout_duration}s"
 
-def _apply_settings_presets_whiteout_duration(
+def _apply_presets_whiteout_duration(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.adjust_whiteout_duration(forward=forward)
 
-def _format_settings_presets_whiteout_threshold(
+def _format_presets_whiteout_threshold(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return f"{state.settings.whiteout_threshold}%"
 
-def _apply_settings_presets_whiteout_threshold(
+def _apply_presets_whiteout_threshold(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.adjust_whiteout_threshold(forward=forward)
@@ -605,20 +605,7 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
-    RowKind.SETTINGS_PRESETS_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Preset Library",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Preset Library",
-        help_description=(
-            "Everything that looks after your preset library: rescanning it, "
-            "tags, checking for broken presets, and backing up your curation.",
-        ),
-        is_pinned=True,
-        parent_group="settings",
-    ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_HEADER: RowSpec(
+    RowKind.PRESETS_LIBRARY_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Library",
         present_style=RowPresentStyle.HEADING,
@@ -628,77 +615,48 @@ SPECS: dict[RowKind, RowSpec] = {
             "The presets Cleave knows about and the tags on your favourites.",
             "The counts cover the presets folder; a preset with copies in "
             "several packs counts once.",
+            "Rescan presets, Manage preset tags, and the curation backup are "
+            "in the Presets menu.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS: _library_count_spec(
+    RowKind.PRESETS_LIBRARY_PRESETS: _library_count_spec(
         "presets",
         "Library Presets",
         _format_library_presets,
         _browse_library_top,
         "at the top of your presets folder",
     ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
+    RowKind.PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
         "favourites",
         "Library Favourites",
         _format_library_favourites,
         _browse_library_in("all_favourites"),
         "in All favourites",
     ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_TAGS: _library_count_spec(
+    RowKind.PRESETS_LIBRARY_TAGS: _library_count_spec(
         "tags",
         "Library Tags",
         _format_library_tags,
         _browse_library_in("favourites"),
         "in Favourites, where each tag is a folder",
     ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_ROLES: _library_count_spec(
+    RowKind.PRESETS_LIBRARY_ROLES: _library_count_spec(
         "with a role",
         "Presets With A Role",
         _format_library_roles,
         _browse_library_roles,
         "at the top of your presets folder, on the first role folder",
     ),
-    RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED: _library_count_spec(
+    RowKind.PRESETS_LIBRARY_BLACKLISTED: _library_count_spec(
         "blacklisted",
         "Blacklisted Presets",
         _format_library_blacklisted,
         _browse_library_in("blacklisted"),
         "in Blacklisted",
     ),
-    RowKind.SETTINGS_PRESETS_RESCAN: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Rescan presets",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.rescan_presets"),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Rescan Presets",
-        help_entries=(("Enter", "confirm, then read the presets folder again"),),
-        help_description=(
-            "Rereads the presets folder, for presets added to an existing pack "
-            "or while Cleave is open. It asks first; a dialog then shows "
-            "progress, and Cancel leaves everything as it was.",
-        ),
-        is_pinned=True,
-        parent_group="settings_presets",
-    ),
-    RowKind.SETTINGS_PRESETS_MANAGE_TAGS: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Manage preset tags",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.manage_tags"),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Manage Preset Tags",
-        help_entries=(("Enter", "list your tags"),),
-        help_description=(
-            "Lists your favourite tags with how many presets each holds, to "
-            "rename, delete, add, or show them in the preset browser.",
-        ),
-        is_pinned=True,
-        parent_group="settings_presets",
-    ),
-    RowKind.SETTINGS_PRESETS_CHECKS_HEADER: RowSpec(
+    RowKind.PRESETS_CHECKS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Checks",
         present_style=RowPresentStyle.HEADING,
@@ -706,19 +664,19 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Checks",
         help_description=(
             "Keeps broken presets out of the lists Cleave picks for you.",
-            "Check presets finds them in your whole library; the check picks "
-            "settings check presets as they are picked. The settings between "
-            "them set how dim counts as too dark and how white counts as "
-            "washed out.",
+            "The check picks settings check presets as they are picked; Check "
+            "presets at the foot of the page checks your whole library. The "
+            "settings under too dark and whiteout set how dim counts as too "
+            "dark and how white counts as washed out.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_CHECK: RowSpec(
+    RowKind.PRESETS_CHECK: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Check presets",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.check_presets"),
+        apply_action=_run_command("presets.check"),
         fit_strategy=FitStrategy.NONE,
         help_title="Check Presets",
         help_entries=(("Enter", "choose what to check"),),
@@ -728,57 +686,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "how long it will take.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_BACKUP_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Curation Backup",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Curation Backup",
-        help_description=(
-            "Saves your favourites and their tags, blacklist, and roles to a "
-            "file, and brings them back on this or another computer.",
-        ),
-        is_pinned=True,
-        parent_group="settings_presets",
-    ),
-    RowKind.SETTINGS_PRESETS_BACK_UP: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Back up preset curation",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.back_up_curation"),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Back Up Preset Curation",
-        help_entries=(("Enter", "save a backup"),),
-        help_description=(
-            "Says what it will save and where, then saves a small file to the "
-            "backups folder.",
-        ),
-        is_pinned=True,
-        parent_group="settings_presets",
-    ),
-    RowKind.SETTINGS_PRESETS_RESTORE: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Restore preset curation",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.restore_curation"),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Restore Preset Curation",
-        help_entries=(("Enter", "pick a backup"),),
-        help_description=(
-            "Picks a backup, shows what it holds, and merges it into your "
-            "curation or replaces it. Your current curation is backed up first.",
-        ),
-        is_pinned=True,
-        parent_group="settings_presets",
-    ),
-    RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS: RowSpec(
+    RowKind.PRESETS_VET_LOAD_ERRORS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="check picks for load errors",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_vet_load_errors,
-        apply_horizontal=_apply_settings_presets_vet_load_errors,
+        format_value=_format_presets_vet_load_errors,
+        apply_horizontal=_apply_presets_vet_load_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_load_errors),
         help_title="Check Picks For Load Errors",
         help_entries=(("Left/Right", "off / on"),),
@@ -790,14 +705,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "for each picked preset not checked before.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_VET_TOO_DARK: RowSpec(
+    RowKind.PRESETS_VET_TOO_DARK: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="check picks for too dark",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_vet_too_dark,
-        apply_horizontal=_apply_settings_presets_vet_too_dark,
+        format_value=_format_presets_vet_too_dark,
+        apply_horizontal=_apply_presets_vet_too_dark,
         choice=bool_choice(lambda s, _d: s.settings.vet_too_dark),
         help_title="Check Picks For Too Dark",
         help_entries=(("Left/Right", "off / on"),),
@@ -810,14 +725,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "seconds to start the checker.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_DARK_LEVEL: RowSpec(
+    RowKind.PRESETS_DARK_LEVEL: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="dark level",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_dark_level,
-        apply_horizontal=_apply_settings_presets_dark_level,
+        format_value=_format_presets_dark_level,
+        apply_horizontal=_apply_presets_dark_level,
         choice=options_choice(
             DARK_LEVELS, lambda s, _d: s.settings.dark_level, dark_level_label
         ),
@@ -835,14 +750,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "longer counts as too dark.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_DARK_THRESHOLD: RowSpec(
+    RowKind.PRESETS_DARK_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="dark threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_dark_threshold,
-        apply_horizontal=_apply_settings_presets_dark_threshold,
+        format_value=_format_presets_dark_threshold,
+        apply_horizontal=_apply_presets_dark_threshold,
         numeric=_DARK_THRESHOLD_ENTRY,
         help_title="Dark Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
@@ -859,14 +774,14 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         repeatable=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_VET_WHITEOUT: RowSpec(
+    RowKind.PRESETS_VET_WHITEOUT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="check picks for whiteout",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_vet_whiteout,
-        apply_horizontal=_apply_settings_presets_vet_whiteout,
+        format_value=_format_presets_vet_whiteout,
+        apply_horizontal=_apply_presets_vet_whiteout,
         choice=bool_choice(lambda s, _d: s.settings.vet_whiteout),
         help_title="Check Picks For Whiteout",
         help_entries=(("Left/Right", "off / on"),),
@@ -879,14 +794,14 @@ SPECS: dict[RowKind, RowSpec] = {
             "seconds to start the checker.",
         ),
         is_pinned=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD: RowSpec(
+    RowKind.PRESETS_WHITEOUT_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="whiteout threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_whiteout_threshold,
-        apply_horizontal=_apply_settings_presets_whiteout_threshold,
+        format_value=_format_presets_whiteout_threshold,
+        apply_horizontal=_apply_presets_whiteout_threshold,
         numeric=_WHITEOUT_THRESHOLD_ENTRY,
         help_title="Whiteout Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
@@ -904,14 +819,14 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         repeatable=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
-    RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION: RowSpec(
+    RowKind.PRESETS_WHITEOUT_DURATION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="whiteout duration",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_whiteout_duration,
-        apply_horizontal=_apply_settings_presets_whiteout_duration,
+        format_value=_format_presets_whiteout_duration,
+        apply_horizontal=_apply_presets_whiteout_duration,
         numeric=_WHITEOUT_DURATION_ENTRY,
         help_title="Whiteout Duration",
         help_entries=(("Left/Right", "adjust time (1s)"),),
@@ -927,7 +842,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         repeatable=True,
-        parent_group="settings_presets",
+        parent_group="presets",
     ),
     RowKind.SETTINGS_DEV_TOOLS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

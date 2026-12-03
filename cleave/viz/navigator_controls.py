@@ -124,7 +124,7 @@ class NavigatorControls:
         self._enter_inspector(node.id)
 
     def open_page(self, page_id: str) -> None:
-        """Show a Settings or Project page in the inspector.
+        """Show a Settings, Project, or Presets page in the inspector.
 
         The page has no navigator row, so no row is selected and no node
         opens. Focus moves into the inspector when the page has rows.

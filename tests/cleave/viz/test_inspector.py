@@ -227,41 +227,41 @@ def test_settings_pages() -> None:
     )
 
 
-def test_preset_management_page_groups_buttons_under_headings() -> None:
-    rows = build_inspector_rows(_view_state(), "settings.presets")
-    layout = [
+def _page_layout(node_id: str) -> list[object]:
+    return [
         "divider"
         if row.divider
         else (
             row.descriptor.kind if row.is_heading or not row.command_ids else None,
             row.command_ids,
-            row.depth,
         )
-        for row in rows
+        for row in build_inspector_rows(_view_state(), node_id)
     ]
-    assert layout == [
-        (RowKind.SETTINGS_PRESETS_LIBRARY_HEADER, (), 0),
-        (RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS, (), 1),
-        (RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES, (), 1),
-        (RowKind.SETTINGS_PRESETS_LIBRARY_TAGS, (), 1),
-        (RowKind.SETTINGS_PRESETS_LIBRARY_ROLES, (), 1),
-        (RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED, (), 1),
-        (None, ("settings.rescan_presets",), 1),
-        (None, ("settings.manage_tags",), 1),
+
+
+def test_presets_library_page_has_counts_and_no_buttons() -> None:
+    assert _page_layout("presets.library") == [
+        (RowKind.PRESETS_LIBRARY_PRESETS, ()),
+        (RowKind.PRESETS_LIBRARY_FAVOURITES, ()),
+        (RowKind.PRESETS_LIBRARY_TAGS, ()),
+        (RowKind.PRESETS_LIBRARY_ROLES, ()),
+        (RowKind.PRESETS_LIBRARY_BLACKLISTED, ()),
+    ]
+
+
+def test_presets_checks_page_rules_off_each_check() -> None:
+    assert _page_layout("presets.checks") == [
+        (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
         "divider",
-        (RowKind.SETTINGS_PRESETS_CHECKS_HEADER, (), 0),
-        (RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS, (), 1),
-        (RowKind.SETTINGS_PRESETS_VET_TOO_DARK, (), 1),
-        (RowKind.SETTINGS_PRESETS_DARK_LEVEL, (), 1),
-        (RowKind.SETTINGS_PRESETS_DARK_THRESHOLD, (), 1),
-        (RowKind.SETTINGS_PRESETS_VET_WHITEOUT, (), 1),
-        (RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD, (), 1),
-        (RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION, (), 1),
-        (None, ("settings.check_presets",), 1),
+        (RowKind.PRESETS_VET_TOO_DARK, ()),
+        (RowKind.PRESETS_DARK_LEVEL, ()),
+        (RowKind.PRESETS_DARK_THRESHOLD, ()),
         "divider",
-        (RowKind.SETTINGS_PRESETS_BACKUP_HEADER, (), 0),
-        (None, ("settings.back_up_curation",), 1),
-        (None, ("settings.restore_curation",), 1),
+        (RowKind.PRESETS_VET_WHITEOUT, ()),
+        (RowKind.PRESETS_WHITEOUT_THRESHOLD, ()),
+        (RowKind.PRESETS_WHITEOUT_DURATION, ()),
+        "divider",
+        (None, ("presets.check",)),
     ]
 
 
@@ -362,7 +362,6 @@ def test_headings_are_static_and_show_their_rows() -> None:
 @pytest.mark.parametrize(
     "node_id",
     [
-        "settings.presets",
         "settings.dev_tools",
         "post_fx.fade",
         "overlay.opening_card",

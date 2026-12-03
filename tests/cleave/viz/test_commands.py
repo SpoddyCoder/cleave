@@ -49,8 +49,15 @@ _SETTINGS_PAGE_IDS = (
     "page.settings.preview",
     "page.settings.ui",
     "page.settings.latency",
-    "page.settings.presets",
     "page.settings.dev_tools",
+)
+_PRESETS_MENU_IDS = (
+    "page.presets.library",
+    "page.presets.checks",
+    "presets.manage_tags",
+    "presets.rescan",
+    "presets.back_up_curation",
+    "presets.restore_curation",
 )
 
 _STATIC_IDS = (
@@ -77,17 +84,14 @@ _STATIC_IDS = (
     "project.render",
     "project.backup",
     "project.restore",
+    *_PRESETS_MENU_IDS,
     *_SETTINGS_PAGE_IDS,
     "help.overlay",
     "help.about",
 )
 
 _OFF_MENU_IDS = (
-    "settings.manage_tags",
-    "settings.rescan_presets",
-    "settings.check_presets",
-    "settings.back_up_curation",
-    "settings.restore_curation",
+    "presets.check",
     "settings.reset_blacklists",
     "settings.measure_latency",
     "settings.calibrate_tap_timing",
@@ -207,6 +211,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "Edit",
         "View",
         "Project",
+        "Presets",
         "Settings",
         "Help",
     ]
@@ -250,14 +255,23 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "project.restore",
     ]
     assert _row_ids(menus[4]) == [
-        "page.settings.presets",
+        "page.presets.library",
+        None,
+        "page.presets.checks",
+        "presets.manage_tags",
+        None,
+        "presets.rescan",
+        "presets.back_up_curation",
+        "presets.restore_curation",
+    ]
+    assert _row_ids(menus[5]) == [
         "page.settings.ui",
         "page.settings.latency",
         "page.settings.preview",
         None,
         "page.settings.dev_tools",
     ]
-    assert _row_ids(menus[5]) == ["help.overlay", None, "help.about"]
+    assert _row_ids(menus[6]) == ["help.overlay", None, "help.about"]
     ids = [command.id for command in iter_commands(menus)]
     assert len(ids) == len(set(ids))
     assert set(ids) == set(_STATIC_IDS)
@@ -341,7 +355,7 @@ def test_disabled_items_stay_disabled() -> None:
         assert command_by_id(command_id, menus).enabled(ctx) is False
     assert {
         command.id for command in iter_commands(menus) if command.kind == "jump"
-    } == {*_PROJECT_PAGE_IDS, *_SETTINGS_PAGE_IDS}
+    } == {*_PROJECT_PAGE_IDS, "page.presets.library", "page.presets.checks", *_SETTINGS_PAGE_IDS}
     for command in layer_focus_commands(_SLOTS):
         assert command.enabled(ctx) is True
         assert command.kind == "jump"
@@ -459,9 +473,9 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("view.preset_curation", menus).run(controls)
     command_by_id("settings.measure_latency", menus).run(controls)
     command_by_id("settings.calibrate_tap_timing", menus).run(controls)
-    command_by_id("settings.rescan_presets", menus).run(controls)
-    command_by_id("settings.back_up_curation", menus).run(controls)
-    command_by_id("settings.restore_curation", menus).run(controls)
+    command_by_id("presets.rescan", menus).run(controls)
+    command_by_id("presets.back_up_curation", menus).run(controls)
+    command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("settings.reset_blacklists", menus).run(controls)
     command_by_id("file.download_packages", menus).run(controls)
     command_by_id("help.about", menus).run(controls)

@@ -35,11 +35,11 @@ _NAV_KEYS = frozenset(
 )
 
 
-def menu_mnemonic(label: str) -> str:
-    """Lowercased first character of a top-menu label."""
-    if not label:
+def menu_mnemonic(menu: Menu) -> str:
+    """Lowercased Alt+letter mnemonic of a top menu, at ``menu.mnemonic_at``."""
+    if not 0 <= menu.mnemonic_at < len(menu.label):
         return ""
-    return label[0].lower()
+    return menu.label[menu.mnemonic_at].lower()
 
 
 def menu_index_for_mnemonic(
@@ -49,7 +49,7 @@ def menu_index_for_mnemonic(
     """Index of the menu whose mnemonic matches ``letter``, or None."""
     needle = letter.lower()
     for index, menu in enumerate(menus):
-        if menu_mnemonic(menu.label) == needle:
+        if menu_mnemonic(menu) == needle:
             return index
     return None
 

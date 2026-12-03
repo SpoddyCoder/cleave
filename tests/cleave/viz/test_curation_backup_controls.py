@@ -1,4 +1,4 @@
-"""Tests for Settings > Back up / Restore preset curation."""
+"""Tests for Presets > Back up / Restore preset curation."""
 
 from __future__ import annotations
 

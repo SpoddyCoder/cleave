@@ -555,15 +555,15 @@ def test_library_count_rows_open_the_browser_where_they_point() -> None:
         assert row_spec(kind).activate_on_double_click
         assert apply_field_action(controls, RowDescriptor(kind)) is True
 
-    press(RowKind.SETTINGS_PRESETS_LIBRARY_PRESETS)
+    press(RowKind.PRESETS_LIBRARY_PRESETS)
     browse.assert_called_with("layer_1", at_root=True)
-    press(RowKind.SETTINGS_PRESETS_LIBRARY_FAVOURITES)
+    press(RowKind.PRESETS_LIBRARY_FAVOURITES)
     browse.assert_called_with("layer_1", collection="all_favourites")
-    press(RowKind.SETTINGS_PRESETS_LIBRARY_TAGS)
+    press(RowKind.PRESETS_LIBRARY_TAGS)
     browse.assert_called_with("layer_1", collection="favourites")
-    press(RowKind.SETTINGS_PRESETS_LIBRARY_ROLES)
+    press(RowKind.PRESETS_LIBRARY_ROLES)
     browse.assert_called_with("layer_1", select_collection="bed")
-    press(RowKind.SETTINGS_PRESETS_LIBRARY_BLACKLISTED)
+    press(RowKind.PRESETS_LIBRARY_BLACKLISTED)
     browse.assert_called_with("layer_1", collection="blacklisted")
 
 

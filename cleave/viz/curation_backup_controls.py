@@ -1,4 +1,4 @@
-"""Settings > Back up / Restore preset curation.
+"""Presets > Back up / Restore preset curation.
 
 Back up says what it will save and where, then on confirm writes the
 library's favourites, tags, blacklist, and roles to the backups folder (no file

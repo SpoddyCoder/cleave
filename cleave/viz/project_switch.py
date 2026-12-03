@@ -1,4 +1,4 @@
-"""In-session file picker: File > New, File > Open, and Settings > Restore
+"""In-session file picker: File > New, File > Open, and Presets > Restore
 preset curation.
 
 Holds the picker and the accepted target. A curation backup goes to the

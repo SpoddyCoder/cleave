@@ -434,7 +434,7 @@ def index_fingerprint(root: Path) -> str:
     """Cheap signature of ``root``'s top level: the root and each folder's mtime.
 
     Adding, removing, or renaming a preset pack (or a file directly in the
-    root) changes it. Changes deeper inside a pack do not; Settings > Rescan
+    root) changes it. Changes deeper inside a pack do not; Presets > Rescan
     presets picks those up.
     """
     try:

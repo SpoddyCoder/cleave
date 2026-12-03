@@ -1,4 +1,4 @@
-"""Settings > Manage preset tags: see every favourite tag and act on one.
+"""Presets > Manage preset tags: see every favourite tag and act on one.
 
 One dialog lists the tags, each with how many presets it holds, and three
 icons on its right: Rename and Delete open their own dialog, then come back

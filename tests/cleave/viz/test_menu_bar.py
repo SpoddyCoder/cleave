@@ -142,15 +142,17 @@ def test_disabled_enter_does_not_run() -> None:
     assert state.highlighted_command(menus).id == "disabled"
 
 
-def test_menu_mnemonics_are_the_unique_first_letters() -> None:
-    letters = tuple(menu_mnemonic(menu.label).upper() for menu in MENUS)
-    assert letters == ("F", "E", "V", "P", "S", "H")
+def test_menu_mnemonics_are_unique() -> None:
+    letters = tuple(menu_mnemonic(menu).upper() for menu in MENUS)
+    assert letters == ("F", "E", "V", "P", "R", "S", "H")
     assert len(set(letters)) == len(letters)
     assert MENUS[0].label == "File"
     assert menu_index_for_mnemonic(MENUS, "F") == 0
     assert menu_index_for_mnemonic(MENUS, "f") == 0
+    assert menu_index_for_mnemonic(MENUS, "p") == 3
+    assert menu_index_for_mnemonic(MENUS, "r") == 4
     assert menu_index_for_mnemonic(MENUS, "q") is None
-    assert menu_mnemonic("") == ""
+    assert menu_mnemonic(Menu("", ())) == ""
 
 
 def test_open_menu_focuses_dropdown_and_stays_open() -> None:

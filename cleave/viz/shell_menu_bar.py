@@ -69,12 +69,13 @@ def _menu_bar_frame_padding() -> Iterator[None]:
         imgui.pop_style_var()
 
 
-def _draw_mnemonic_underline(label: str, color: tuple[int, int, int]) -> None:
-    """1px underline two pixels under the ink of a top menu's first letter."""
-    letter = label[:1]
+def _draw_mnemonic_underline(menu: Menu, color: tuple[int, int, int]) -> None:
+    """1px underline two pixels under the ink of a top menu's mnemonic letter."""
+    letter = menu.label[menu.mnemonic_at : menu.mnemonic_at + 1]
     if not letter:
         return
     origin_x, origin_y = selectable_label_origin()
+    origin_x += imgui.calc_text_size(menu.label[: menu.mnemonic_at]).x
     glyph = imgui.get_font_baked().find_glyph(ord(letter))
     letter_width = imgui.calc_text_size(letter).x
     # Two pixels under the glyph. The line box still has descent below that.
@@ -201,7 +202,7 @@ class MenuBarPanel:
                             imgui.pop_style_color()
                     label_y = selectable_label_origin()[1]
                     underline = palette().on_hover if lit else palette().label
-                    _draw_mnemonic_underline(menu.label, underline)
+                    _draw_mnemonic_underline(menu, underline)
                     # The dropdown's top border sits on the rule row. The
                     # title's item rect ends a few pixels above the bar
                     # bottom, so anchoring there doubled the top border

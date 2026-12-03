@@ -1,4 +1,4 @@
-"""Tests for Settings > Manage preset tags."""
+"""Tests for Presets > Manage preset tags."""
 
 from __future__ import annotations
 

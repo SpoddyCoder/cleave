@@ -1,7 +1,7 @@
 """Check presets: find broken presets and blacklist them.
 
 The dialog picks a scope (``preset_check_scope``) and checks and shows how
-long they will take. Settings > Preset Library opens it on a choice of
+long they will take. Presets > Checks opens it on a choice of
 scopes; a right-click on a layer's folder or preset list opens it on that
 alone. The
 scan runs the checker child process (``cleave.preset_checks.scan``) on a
@@ -504,7 +504,7 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "Each preset plays for a few seconds with test music. A preset that "
         "fails to load is counted as a load error instead.",
         "How dim counts as too dark, and for how much of the time, are the "
-        "dark level and dark threshold settings on Settings > Preset Library.",
+        "dark level and dark threshold settings on Presets > Checks.",
     ),
     "whiteout": (
         "Presets that wash out to white and stay there (5 seconds by default). "
@@ -513,6 +513,6 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "faster than real time, so this is the slowest check. A preset that "
         "fails to load is counted as a load error instead.",
         "How much of the picture must be white, and for how long, are the "
-        "whiteout threshold and whiteout duration settings on Settings > Preset Library.",
+        "whiteout threshold and whiteout duration settings on Presets > Checks.",
     ),
 }

@@ -125,7 +125,7 @@ A new 6-stem project starts with six layers, one per stem. To change an existing
 
 The numbers below refer to the screenshot at the top of this guide.
 
-1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
+1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Presets, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** rewind and forward buttons, play state, current time, and current bar. Click PLAYING / PAUSED to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward; Shift+click moves 2 seconds and Ctrl+click 30 seconds, like Shift+Left/Right and Ctrl+Left/Right. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Hover over play / pause, rewind, or forward to see its keyboard shortcuts. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show in the middle of the bar; a long one scrolls to show the rest. Click a warning to dismiss it.
 3. **Navigator:** the structure of your show, in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on, and the inspector shows Layout > [Mixer](#mixer).
 4. **Inspector:** the settings for the page selected in the navigator.
@@ -413,7 +413,7 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 - **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A layer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too.
 - **Names:** a tag name can be up to 40 characters, cannot contain `/` or `\`, and must differ from your other tags by more than capital letters.
 
-**Managing tags.** Inside **Favourites** in the preset browser, right-click a tag folder to **Rename** or **Delete** it, or highlight it and press F2 (rename) or Delete. The **New tag** row at the end of the Favourites list, or a right-click anywhere in Favourites, adds a tag. To see every tag in one place, choose **Settings > Preset Library > Manage preset tags**: it lists your tags, each with how many presets it holds in brackets and three buttons on its right. The pencil renames the tag and the bin deletes it (after you confirm); either way you come back to the list. The arrow closes the list and opens the preset browser in that tag. **New tag** at the bottom adds one, and **Close** shuts the list. From the keyboard, Up and Down move between tags, Left and Right pick a button, and Enter presses it; F2 renames the highlighted tag and Delete deletes it.
+**Managing tags.** Inside **Favourites** in the preset browser, right-click a tag folder to **Rename** or **Delete** it, or highlight it and press F2 (rename) or Delete. The **New tag** row at the end of the Favourites list, or a right-click anywhere in Favourites, adds a tag. To see every tag in one place, choose **Presets > Manage preset tags**: it lists your tags, each with how many presets it holds in brackets and three buttons on its right. The pencil renames the tag and the bin deletes it (after you confirm); either way you come back to the list. The arrow closes the list and opens the preset browser in that tag. **New tag** at the bottom adds one, and **Close** shuts the list. From the keyboard, Up and Down move between tags, Left and Right pick a button, and Enter presses it; F2 renames the highlighted tag and Delete deletes it.
 
 - **Rename** keeps the tag on its presets, and a layer playing the tag stays on it. A new name can differ from the old one only in capital letters.
 - **Delete** asks first. The tag comes off its presets, which stay favourites, and a layer playing the tag moves to All favourites. Restoring a curation backup brings a deleted tag back.
@@ -422,7 +422,7 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 Some presets in big packs are simply broken: they fail to load, crash or hang projectM, show nothing at all, or wash out to a white screen. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them.
 
-Choose **Settings > Preset Library > Check presets**. The dialog asks which presets to check, under **Scope**, and what to check them for, under **Checks**:
+Choose **Presets > Checks > Check presets**. The dialog asks which presets to check, under **Scope**, and what to check them for, under **Checks**:
 
 | Option | What it does |
 | --- | --- |
@@ -432,7 +432,7 @@ Choose **Settings > Preset Library > Check presets**. The dialog asks which pres
 | Too dark | Presets that show nothing: they stay black, or are too dim to read. A thin bright line on black, which is often just what you want on a layer above others, is kept. Each preset plays about 4 to 10 seconds of test music off screen. A preset that fails to load here counts as a load error, even when Load errors is off. |
 | Whiteout | Presets that wash out to white and stay there for 5 seconds or more. A preset that flashes white on beats and recovers is kept. Each preset plays about 10 to 15 seconds of test music off screen, so this is the slowest check. A preset that fails to load counts as a load error. |
 
-Every check starts ticked, and the dialog remembers your choice until you close Cleave. Too dark and Whiteout each have two settings on **Settings > Preset Library**: how dark or how white, and for how long.
+Every check starts ticked, and the dialog remembers your choice until you close Cleave. Too dark and Whiteout each have two settings on **Presets > Checks**: how dark or how white, and for how long.
 
 | Setting | What it sets | Default |
 | --- | --- | --- |
@@ -451,7 +451,7 @@ When it finishes, Cleave says how many presets it checked and how many it blackl
 
 **Reviewing what was found.** In preset curation mode, **Blacklisted** is a folder in the preset browser, holding **All blacklisted**, **Blacklisted by you**, and one folder per check (**Load errors**, **Too dark**, and **Whiteout**), each with how many presets it holds. Outside curation mode it stays one list. Hover over a preset's `[B]` marker to see why a check blacklisted it. A preset in Load errors plays black when you step to it, and the yellow message in the transport bar says why it failed. A preset in Too dark or Whiteout plays as you step to it, so you can judge it by eye. If a check got one wrong, take it off the blacklist the usual way (B, or its right-click menu): checks will skip it from then on, though you can still blacklist it yourself. To restore a whole folder, right-click it in the browser and choose **Restore all in this folder**, or highlight it and press Delete; Cleave asks first.
 
-**Checking picks as they happen.** **Settings > Preset Library > check picks for load errors**, **check picks for too dark**, and **check picks for whiteout** (all off by default) check each preset as Populate list, Generate timeline, or a new project picks it, and swap any that fail for another from the same folder or role. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each picked preset not checked before (more for too dark and whiteout, which play each preset for several seconds faster than real time). They sit under **Checks** next to the settings above, just above the **Check presets** button.
+**Checking picks as they happen.** **Presets > Checks > check picks for load errors**, **check picks for too dark**, and **check picks for whiteout** (all off by default) check each preset as Populate list, Generate timeline, or a new project picks it, and swap any that fail for another from the same folder or role. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each picked preset not checked before (more for too dark and whiteout, which play each preset for several seconds faster than real time). They sit on the same page as the settings above, just above the **Check presets** button.
 
 **From the command line.** `cleave check-presets` runs the same check without the editor (close the editor first). It needs a display, since presets play off screen.
 
@@ -493,8 +493,8 @@ Before anything changes, Cleave saves your whole preset curation to the `backups
 
 Your favourites, tags, blacklist, and roles can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
 
-1. Choose **Settings > Preset Library > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones checks made), and tags it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
-2. On the other computer, choose **Settings > Preset Library > Restore preset curation** and pick the file. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere.
+1. Choose **Presets > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones checks made), and tags it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
+2. On the other computer, choose **Presets > Restore preset curation** and pick the file. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere.
 3. Cleave shows what the backup holds, how many of its presets are in your presets folder, and how many would change role. Choose:
    - **Merge** to add the backup's favourites, tags, blacklist marks, and roles to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different role, the backup's role wins.
    - **Replace** to clear your current curation first, so you end up with exactly what the backup holds.
@@ -983,14 +983,22 @@ A **Render project** dialog tracks progress and tells you when the render is don
 
 ---
 
+## Presets
+
+The **Presets** menu looks after your preset library, which every project shares:
+
+- **Library:** an overview of your library comes first: how many **presets** it holds, how many are **favourites**, how many **tags** you have, how many presets have a role (**with a role**), and how many are **blacklisted**, split into those you blacklisted and those each check found (load errors, too dark, whiteout). A preset with copies in several packs counts once. The counts update as you curate and after a rescan. Double-click a count, or highlight it and press Enter, to open the preset browser on Layer 1 there: **presets** opens it at the top of your presets folder, **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **blacklisted** in Blacklisted, and **with a role** at the top of your presets folder on the first role folder, since each role has its own folder. Layer 1 plays each preset you move to; Esc puts its preset back.
+- **Checks:** whether presets are checked as they are picked, each check ruled off from the next: **check picks for load errors**; **check picks for too dark** with how dim counts as too dark (**dark level** and **dark threshold**); and **check picks for whiteout** with how white counts as washed out (**whiteout threshold** and **whiteout duration**). **Check presets** at the foot of the page finds presets in your library that fail to load, show nothing, or wash out to white and blacklists them (see [Checking presets for problems](#checking-presets-for-problems)).
+- **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
+- **Rescan presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
+- **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
+
+---
+
 ## Settings
 
 The **Settings** menu holds preferences that apply to every project:
 
-- **Preset Library:** everything that looks after your preset library, in three groups:
-  - **Library:** an overview of your library comes first: how many **presets** it holds, how many are **favourites**, how many **tags** you have, how many presets have a role (**with a role**), and how many are **blacklisted**, split into those you blacklisted and those each check found (load errors, too dark, whiteout). A preset with copies in several packs counts once. The counts update as you curate and after a rescan. Double-click a count, or highlight it and press Enter, to open the preset browser on Layer 1 there: **presets** opens it at the top of your presets folder, **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **blacklisted** in Blacklisted, and **with a role** at the top of your presets folder on the first role folder, since each role has its own folder. Layer 1 plays each preset you move to; Esc puts its preset back. Below them, **Rescan presets** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm. **Manage preset tags** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
-  - **Checks:** whether presets are checked for load errors, for being too dark, and for washing out as they are picked, how dim counts as too dark and how white counts as washed out (**dark level**, **dark threshold**, **whiteout threshold**, and **whiteout duration**), and **Check presets**, which finds presets in your library that fail to load, show nothing, or wash out to white and blacklists them (see [Checking presets for problems](#checking-presets-for-problems)).
-  - **Curation Backup:** **Back up preset curation** and **Restore preset curation** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 - **UI:** the editor theme (Ultraviolet, Chocolate, Mint, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls, or both are there at once (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
 - **Preview:** preview quality.
@@ -1086,7 +1094,7 @@ Many thousands of Milkdrop presets are available online. Copy preset folders int
 
 When you add a new pack folder, Cleave picks it up the next time you open a project, showing "New Milkdrop presets found, re-indexing" while it reads the folder. A very large collection can take a while, but only the first time.
 
-Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Settings > Preset Library > Rescan presets** for those, and your favourites, roles, blacklist, and collections will include them. Cleave asks first; choose **Rescan** to go ahead (the help column explains the rescan in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
+Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Presets > Rescan presets** for those, and your favourites, roles, blacklist, and collections will include them. Cleave asks first; choose **Rescan** to go ahead (the help column explains the rescan in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
 
 ### Reporting a crash
 
