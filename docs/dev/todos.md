@@ -42,6 +42,18 @@ Generate timeline was rebuilt around song sections and intensity: [plans-complet
 
 ---
 
+## Preview and render size
+
+Presets can look very different at different render sizes (see [.claude/rules/projectm-render-size.md](../../.claude/rules/projectm-render-size.md) for the measurements). The editor renders each layer at its on-screen size, at least 256 px wide, and preview quality shrinks lower layers further, down to a quarter. Offline render uses the project resolution. So a small preview (panels, help, and the timeline showing) can show a preset blown out to white that renders dark at 1080p, and a 4K render can look far darker and sparser than a preview that looked right. *martin - starfield sectors* is mostly white at 640x360, mean luma 0.24 at 1280x720, and 0.04 (near black) at 3840x2160. Only **output** preview quality matches the render.
+
+- **Decide how to make preview and render agree.** Options, roughly in order of preference:
+  - **One projectM size for everything.** Render projectM layers at one fixed size for the preview, the render, and checks, such as a project setting defaulting to 1920x1080 (or the project resolution, capped), and scale the result to the window or the output frame. Preview and render then match by design, and a 4K render costs far less, at the price of a softer upscaled image. Preview quality would then trade speed for a known mismatch and should say so in its help. The preset check size should follow this size, with a recalibration.
+  - **Default preview to output size** where the machine keeps up, and fall back with a notice when it does not.
+  - **Warn** in the preview (or the render dialog) when a layer's live size is far from its render size, so the user knows to check at output quality before rendering.
+- Measure first: the cost of 1080p and 4K projectM layers on the Windows build, and how many presets in the 720p calibration sample change by more than a set amount between the preview sizes a typical window gives and 1080p / 4K.
+
+---
+
 ## Preset check follow-ups
 
 Load errors, too dark, and whiteout are built: [plans/preset-checks-plan.md](plans/preset-checks-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.

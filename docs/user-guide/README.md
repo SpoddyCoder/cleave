@@ -949,6 +949,8 @@ Running several Milkdrop layers at once is demanding. If the preview stutters, l
 
 Preview quality never affects the render, which always runs at full quality and full frame rate.
 
+Milkdrop presets can look different at different sizes. Many draw dots, sprites, and blur at a fixed size in pixels, so in a small preview they fill more of the frame and can look much brighter, even washed out to white, while at 1080p or 4K the same preset can look darker and sparser. Before you render, switch preview quality to **output** to see presets as they will look in the video.
+
 ---
 
 ## Rendering a video
