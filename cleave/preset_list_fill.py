@@ -68,7 +68,7 @@ def _pool(folder: Path, catalog: PresetCatalog) -> list[Path]:
     return list(catalog.visible(milk_files_in_dir(folder)))
 
 
-VET_MESSAGE = "Checking picked presets…"
+VET_MESSAGE = "Checking chosen presets…"
 
 ProgressFn = Callable[[str, float | None], None]
 

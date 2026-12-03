@@ -195,19 +195,41 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     ),
 )
 
+PRESETS_CHECK_AS_YOU_GO_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_CHECK_AS_YOU_GO_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_TOO_DARK),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_WHITEOUT),
+    ),
+)
+
+PRESETS_TOO_DARK_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_TOO_DARK_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PRESETS_DARK_LEVEL),
+        SectionNode(leaf_kind=RowKind.PRESETS_DARK_THRESHOLD),
+    ),
+)
+
+PRESETS_WHITEOUT_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_WHITEOUT_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_DURATION),
+    ),
+)
+
 PRESETS_CHECKS_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_CHECKS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.PRESETS_VET_TOO_DARK),
-        SectionNode(leaf_kind=RowKind.PRESETS_DARK_LEVEL),
-        SectionNode(leaf_kind=RowKind.PRESETS_DARK_THRESHOLD),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.PRESETS_VET_WHITEOUT),
-        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.PRESETS_WHITEOUT_DURATION),
+        SectionNode(subsection=PRESETS_CHECK_AS_YOU_GO_SECTION),
+        SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
+        SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
         SectionNode(commands=("presets.check",)),
     ),
 )

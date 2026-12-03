@@ -25,8 +25,8 @@ from cleave.viz.preset_check_controls import (
     CheckWorker,
 )
 
-PROGRESS_TITLE = "Check picked presets"
-FAILED_TITLE = "Could not check picked presets"
+PROGRESS_TITLE = "Check chosen presets"
+FAILED_TITLE = "Could not check chosen presets"
 _ABORT_JOIN_SEC = 1.0
 
 

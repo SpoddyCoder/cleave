@@ -249,15 +249,18 @@ def test_presets_library_page_has_counts_and_no_buttons() -> None:
     ]
 
 
-def test_presets_checks_page_rules_off_each_check() -> None:
+def test_presets_checks_page_groups_check_as_you_go_and_thresholds() -> None:
     assert _page_layout("presets.checks") == [
+        (RowKind.PRESETS_CHECK_AS_YOU_GO_HEADER, ()),
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
-        "divider",
         (RowKind.PRESETS_VET_TOO_DARK, ()),
+        (RowKind.PRESETS_VET_WHITEOUT, ()),
+        "divider",
+        (RowKind.PRESETS_TOO_DARK_HEADER, ()),
         (RowKind.PRESETS_DARK_LEVEL, ()),
         (RowKind.PRESETS_DARK_THRESHOLD, ()),
         "divider",
-        (RowKind.PRESETS_VET_WHITEOUT, ()),
+        (RowKind.PRESETS_WHITEOUT_HEADER, ()),
         (RowKind.PRESETS_WHITEOUT_THRESHOLD, ()),
         (RowKind.PRESETS_WHITEOUT_DURATION, ()),
         "divider",
@@ -362,6 +365,7 @@ def test_headings_are_static_and_show_their_rows() -> None:
 @pytest.mark.parametrize(
     "node_id",
     [
+        "presets.checks",
         "settings.dev_tools",
         "post_fx.fade",
         "overlay.opening_card",
