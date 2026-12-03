@@ -555,16 +555,20 @@ def test_library_count_rows_open_the_browser_where_they_point() -> None:
         assert row_spec(kind).activate_on_double_click
         assert apply_field_action(controls, RowDescriptor(kind)) is True
 
-    press(RowKind.PRESETS_LIBRARY_PRESETS)
-    browse.assert_called_with("layer_1", at_root=True)
     press(RowKind.PRESETS_LIBRARY_FAVOURITES)
     browse.assert_called_with("layer_1", collection="all_favourites")
     press(RowKind.PRESETS_LIBRARY_TAGS)
     browse.assert_called_with("layer_1", collection="favourites")
     press(RowKind.PRESETS_LIBRARY_ROLES)
     browse.assert_called_with("layer_1", select_collection="bed")
-    press(RowKind.PRESETS_LIBRARY_BLACKLISTED)
-    browse.assert_called_with("layer_1", collection="blacklisted")
+    press(RowKind.PRESETS_BLACKLISTED_MANUAL)
+    browse.assert_called_with("layer_1", collection="blacklisted_manual")
+    press(RowKind.PRESETS_BLACKLISTED_LOAD_ERROR)
+    browse.assert_called_with("layer_1", collection="blacklisted_load_error")
+    press(RowKind.PRESETS_BLACKLISTED_TOO_DARK)
+    browse.assert_called_with("layer_1", collection="blacklisted_too_dark")
+    press(RowKind.PRESETS_BLACKLISTED_WHITEOUT)
+    browse.assert_called_with("layer_1", collection="blacklisted_whiteout")
 
 
 def test_click_on_a_list_entry_auditions_it(tmp_path: Path) -> None:

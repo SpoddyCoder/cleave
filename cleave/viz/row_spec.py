@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 class RowPresentStyle(Enum):
     LABELED_VALUE = auto()
     HEADING = auto()
+    # A subheading with its value right-aligned in the value colour, where a
+    # row's value sits (Presets > Library counts).
+    HEADING_VALUE = auto()
     PATH_ICON = auto()
     FULL_LINE = auto()
     DYNAMIC = auto()

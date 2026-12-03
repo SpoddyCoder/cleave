@@ -511,6 +511,22 @@ def _begin_inspector_rows() -> None:
         imgui.pop_style_var()
 
 
+def _draw_heading_with_value(label: str, value: str) -> None:
+    """A subheading, then its value right-aligned where a row's value sits."""
+    # A row's selectable runs to the content region's right edge; its value
+    # ends one frame padding inside that.
+    right = imgui.get_cursor_screen_pos().x + imgui.get_content_region_avail().x
+    imgui.text_colored(rgba(palette().subheading), label)
+    if not value:
+        return
+    x = right - imgui.get_style().frame_padding.x - imgui.calc_text_size(value).x
+    imgui.get_window_draw_list().add_text(
+        imgui.ImVec2(x, imgui.get_item_rect_min().y),
+        imgui.get_color_u32(rgba(palette().value)),
+        value,
+    )
+
+
 class InspectorPanel:
     """The inspector page: title line, value rows, and command buttons."""
 
@@ -690,7 +706,12 @@ class InspectorPanel:
             label = row_label(state, desc)
             if row.is_heading:
                 value = format_row_value(state, desc) if spec.format_value else ""
-                imgui.text_colored(rgba(palette().subheading), f"{label} {value}".rstrip())
+                if spec.present_style is RowPresentStyle.HEADING_VALUE:
+                    _draw_heading_with_value(label, value)
+                else:
+                    imgui.text_colored(
+                        rgba(palette().subheading), f"{label} {value}".rstrip()
+                    )
                 return
             selected = _inspector_row_selected(self._ctx.controls.shell_focus, desc)
             label_color, value_color = inspector_field_colors(state, desc)

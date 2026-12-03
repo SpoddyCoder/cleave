@@ -239,13 +239,18 @@ def _page_layout(node_id: str) -> list[object]:
     ]
 
 
-def test_presets_library_page_has_counts_and_no_buttons() -> None:
+def test_presets_library_page_heads_each_block_with_its_count() -> None:
     assert _page_layout("presets.library") == [
-        (RowKind.PRESETS_LIBRARY_PRESETS, ()),
+        (RowKind.PRESETS_LIBRARY_PRESETS_HEADER, ()),
         (RowKind.PRESETS_LIBRARY_FAVOURITES, ()),
         (RowKind.PRESETS_LIBRARY_TAGS, ()),
         (RowKind.PRESETS_LIBRARY_ROLES, ()),
-        (RowKind.PRESETS_LIBRARY_BLACKLISTED, ()),
+        "divider",
+        (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
+        (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
+        (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, ()),
+        (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
+        (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
     ]
 
 

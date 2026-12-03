@@ -23,8 +23,11 @@ from cleave.config_schema.preset_checks import (
     dark_level_label,
 )
 from cleave.crash_log import crash_log_active
-from cleave.preset_checks.checks import CHECK_IDS, count_phrase
-from cleave.preset_library import PresetCollection
+from cleave.preset_library import (
+    BLACKLIST_REASON_COLLECTION,
+    BlacklistReason,
+    PresetCollection,
+)
 from cleave.viz.commands import command_by_id
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.config_schema.editor import (
@@ -57,21 +60,16 @@ def _format_library_tags(state: TuningViewState, _desc: RowDescriptor) -> str:
 def _format_library_roles(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"{state.preset_library.with_role:,}"
 
-def _format_library_blacklisted(state: TuningViewState, _desc: RowDescriptor) -> str:
-    overview = state.preset_library
-    total = overview.blacklisted_total
-    if total == 0:
-        return "0"
-    parts = [f"{overview.blacklisted['manual']:,} by you"]
-    parts += [
-        count_phrase(check, overview.blacklisted[check])
-        for check in CHECK_IDS
-        if overview.blacklisted.get(check)
-    ]
-    return f"{total:,} ({', '.join(parts)})"
+def _format_blacklisted_total(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.blacklisted_total:,}"
 
-def _browse_library_top(controls: TuningControls, _desc: RowDescriptor) -> None:
-    controls.browse_library(None)
+def _format_blacklisted(
+    reason: BlacklistReason,
+) -> Callable[[TuningViewState, RowDescriptor], str]:
+    def format_value(state: TuningViewState, _desc: RowDescriptor) -> str:
+        return f"{state.preset_library.blacklisted.get(reason, 0):,}"
+
+    return format_value
 
 def _browse_library_in(
     collection: PresetCollection,
@@ -621,12 +619,20 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_LIBRARY_PRESETS: _library_count_spec(
-        "presets",
-        "Library Presets",
-        _format_library_presets,
-        _browse_library_top,
-        "at the top of your presets folder",
+    RowKind.PRESETS_LIBRARY_PRESETS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Presets",
+        present_style=RowPresentStyle.HEADING_VALUE,
+        format_value=_format_library_presets,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Presets",
+        help_description=(
+            "How many presets your presets folder holds, then how many are "
+            "favourites, how many tags you have, and how many presets have a "
+            "role.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
     ),
     RowKind.PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
         "favourites",
@@ -649,12 +655,49 @@ SPECS: dict[RowKind, RowSpec] = {
         _browse_library_roles,
         "at the top of your presets folder, on the first role folder",
     ),
-    RowKind.PRESETS_LIBRARY_BLACKLISTED: _library_count_spec(
-        "blacklisted",
-        "Blacklisted Presets",
-        _format_library_blacklisted,
-        _browse_library_in("blacklisted"),
-        "in Blacklisted",
+    RowKind.PRESETS_BLACKLISTED_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Blacklisted",
+        present_style=RowPresentStyle.HEADING_VALUE,
+        format_value=_format_blacklisted_total,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Blacklisted",
+        help_description=(
+            "Presets Cleave leaves out of the lists it fills and of preset "
+            "switching. The number beside the heading is the total; the rows "
+            "under it say why. By you counts the ones you blacklisted; load "
+            "errors, too dark, and whiteout count the ones each check found.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_BLACKLISTED_MANUAL: _library_count_spec(
+        "by you",
+        "Blacklisted By You",
+        _format_blacklisted("manual"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["manual"]),
+        "in Blacklisted by you",
+    ),
+    RowKind.PRESETS_BLACKLISTED_LOAD_ERROR: _library_count_spec(
+        "load errors",
+        "Blacklisted For Load Errors",
+        _format_blacklisted("load_error"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["load_error"]),
+        "on the presets the load error check blacklisted",
+    ),
+    RowKind.PRESETS_BLACKLISTED_TOO_DARK: _library_count_spec(
+        "too dark",
+        "Blacklisted As Too Dark",
+        _format_blacklisted("too_dark"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["too_dark"]),
+        "on the presets the too dark check blacklisted",
+    ),
+    RowKind.PRESETS_BLACKLISTED_WHITEOUT: _library_count_spec(
+        "whiteout",
+        "Blacklisted For Whiteout",
+        _format_blacklisted("whiteout"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["whiteout"]),
+        "on the presets the whiteout check blacklisted",
     ),
     RowKind.PRESETS_CHECKS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

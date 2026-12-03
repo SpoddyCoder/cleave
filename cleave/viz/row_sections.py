@@ -183,15 +183,33 @@ SETTINGS_UI_SECTION = SectionDef(
     commands_divider=False,
 )
 
+PRESETS_LIBRARY_PRESETS_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_LIBRARY_PRESETS_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_FAVOURITES),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_TAGS),
+        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_ROLES),
+    ),
+)
+
+PRESETS_BLACKLISTED_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_BLACKLISTED_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_MANUAL),
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_LOAD_ERROR),
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_TOO_DARK),
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_WHITEOUT),
+    ),
+)
+
 PRESETS_LIBRARY_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_LIBRARY_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_PRESETS),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_FAVOURITES),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_TAGS),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_ROLES),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_BLACKLISTED),
+        SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
+        SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
     ),
 )
 

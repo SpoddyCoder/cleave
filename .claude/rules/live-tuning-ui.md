@@ -20,7 +20,7 @@ The shell is a menu bar, a navigator stacked on an inspector in one side column,
 A new field is a page child or a command. Pages are `SectionDef`s in `row_sections.py`, mapped to navigator ids in `inspector.py` (`_PAGE_SECTIONS`, `_LAYER_PAGE_SECTIONS`):
 
 - Settings: `SETTINGS_PREVIEW_SECTION`, `SETTINGS_UI_SECTION`, `SETTINGS_LATENCY_SECTION`, `SETTINGS_DEV_TOOLS_SECTION`
-- Presets: `PRESETS_LIBRARY_SECTION` (counts only; rescan, tags, and curation backup are Presets menu commands), `PRESETS_CHECKS_SECTION` (Check as you go, Too dark, and Whiteout subsections; Check presets button at the foot)
+- Presets: `PRESETS_LIBRARY_SECTION` (counts only: Presets and Blacklisted subsections whose headings carry their totals right-aligned, `RowPresentStyle.HEADING_VALUE`; rescan, tags, and curation backup are Presets menu commands), `PRESETS_CHECKS_SECTION` (Check as you go, Too dark, and Whiteout subsections; Check presets button at the foot)
 - Project: `PROJECT_MILKDROP_SECTION`, `PROJECT_RESOLUTION_SECTION` (render settings live in the Project > Render dialog, `project_render_controls.py`)
 - Overlay: `OVERLAY_PAGE_SECTION`, `OVERLAY_OPENING_CARD_SECTION`, `OVERLAY_CLOSING_CARD_SECTION`
 - Post-FX: `POST_FX_PAGE_SECTION`, `POST_FX_FADE_SECTION`

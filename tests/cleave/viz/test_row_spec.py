@@ -1398,21 +1398,33 @@ def test_library_overview_rows_format_counts() -> None:
     def value(kind: RowKind) -> str:
         return format_row_value(state, RowDescriptor(kind))
 
-    assert value(RowKind.PRESETS_LIBRARY_PRESETS) == "12,345"
+    assert value(RowKind.PRESETS_LIBRARY_PRESETS_HEADER) == "12,345"
     assert value(RowKind.PRESETS_LIBRARY_FAVOURITES) == "40"
     assert value(RowKind.PRESETS_LIBRARY_TAGS) == "3"
     assert value(RowKind.PRESETS_LIBRARY_ROLES) == "7"
-    assert value(RowKind.PRESETS_LIBRARY_BLACKLISTED) == (
-        "1,236 (2 by you, 1,204 load errors, 30 too dark)"
-    )
-    assert row_spec(RowKind.PRESETS_LIBRARY_PRESETS).navigable is True
+    assert value(RowKind.PRESETS_BLACKLISTED_HEADER) == "1,236"
+    assert value(RowKind.PRESETS_BLACKLISTED_MANUAL) == "2"
+    assert value(RowKind.PRESETS_BLACKLISTED_LOAD_ERROR) == "1,204"
+    assert value(RowKind.PRESETS_BLACKLISTED_TOO_DARK) == "30"
+    assert value(RowKind.PRESETS_BLACKLISTED_WHITEOUT) == "0"
+    assert row_spec(RowKind.PRESETS_LIBRARY_FAVOURITES).navigable is True
+    for heading in (
+        RowKind.PRESETS_LIBRARY_PRESETS_HEADER,
+        RowKind.PRESETS_BLACKLISTED_HEADER,
+    ):
+        assert row_spec(heading).present_style is RowPresentStyle.HEADING_VALUE
 
 
-def test_library_overview_blacklisted_row_reads_zero_without_breakdown() -> None:
+def test_library_overview_blacklisted_rows_read_zero_when_empty() -> None:
     state = minimal_view_state()
-    assert format_row_value(
-        state, RowDescriptor(RowKind.PRESETS_LIBRARY_BLACKLISTED)
-    ) == "0"
+    for kind in (
+        RowKind.PRESETS_BLACKLISTED_HEADER,
+        RowKind.PRESETS_BLACKLISTED_MANUAL,
+        RowKind.PRESETS_BLACKLISTED_LOAD_ERROR,
+        RowKind.PRESETS_BLACKLISTED_TOO_DARK,
+        RowKind.PRESETS_BLACKLISTED_WHITEOUT,
+    ):
+        assert format_row_value(state, RowDescriptor(kind)) == "0"
 
 
 @pytest.mark.parametrize(
