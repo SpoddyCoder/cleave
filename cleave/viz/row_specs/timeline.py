@@ -708,12 +708,12 @@ def _clip_starts(state: TuningViewState, desc: RowDescriptor) -> bool:
 
 
 def _clip_starts_display(starts: bool) -> str:
-    return "new preset" if starts else "continues"
+    return "new preset" if starts else "keep preset"
 
 
 def _set_clip_starts(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
     assert desc.slot is not None
-    # Options run continues, new preset: Right starts a new one.
+    # Options run keep preset, new preset: Right starts a new one.
     controls.clip_editor.set_starts_preset(desc.slot, delta > 0)
 
 
@@ -1276,7 +1276,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=PRESET_LIST_MARKER_HELP_ENTRIES,
     ),
     RowKind.TIMELINE_CLIP_STARTS: _clip_spec(
-        "starts",
+        "at clip start",
         _clip_field_text_from(_clip_starts, _clip_starts_display),
         _apply_clip_starts,
         _clip_starts_available,
@@ -1286,10 +1286,10 @@ SPECS: dict[RowKind, RowSpec] = {
             _clip_starts_display,
             jump=_jump_clip_starts,
         ),
-        help_title="Clip Starts",
-        help_entries=(("Left/Right", "continues / new preset"),),
+        help_title="At Clip Start",
+        help_entries=(("Left/Right", "keep preset / new preset"),),
         help_description=(
-            "Whether the clip starts a new preset or carries on the preset of the clip it touches before it. A split clip takes the next spare preset, or carries on when there is none. Only a clip touching the one before can carry on: after a gap, a clip always starts a new preset.",
+            "What the preset does where the clip starts: new preset starts a preset of the clip's own, and keep preset carries on the preset of the clip it touches before it. A split clip takes the next spare preset, or carries on when there is none. Only a clip touching the one before can carry on: after a gap, a clip always starts a new preset.",
         ),
     ),
     RowKind.TIMELINE_CLIP_START: _clip_spec(

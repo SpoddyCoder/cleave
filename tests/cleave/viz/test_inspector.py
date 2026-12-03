@@ -10,6 +10,7 @@ from cleave.effects.registry import effect_roster
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.inspector import build_inspector_rows, page_title_command
 from cleave.timeline import TimelineClip
+from cleave.viz.clip_presets import ClipPresetView
 from cleave.viz.preset_schedule import PROJECTM_LABEL, ClipPresetRow
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
@@ -707,13 +708,13 @@ def test_paused_switching_button_moves_below_preset_fields() -> None:
 
 _CLIP_KINDS = [
     RowKind.TIMELINE_CLIP_PRESET,
+    RowKind.TIMELINE_CLIP_ROLE,
     RowKind.TIMELINE_CLIP_START,
     RowKind.TIMELINE_CLIP_END,
-    RowKind.TIMELINE_CLIP_OPACITY,
-    RowKind.TIMELINE_CLIP_BLEND,
-    RowKind.TIMELINE_CLIP_ROLE,
     RowKind.TIMELINE_CLIP_CUT_IN,
     RowKind.TIMELINE_CLIP_CUT_OUT,
+    RowKind.TIMELINE_CLIP_OPACITY,
+    RowKind.TIMELINE_CLIP_BLEND,
 ]
 
 
@@ -759,7 +760,7 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
     assert _clip_page(state, "layer_1") == (
         "01:05 - 01:20",
         _CLIP_KINDS,
-        ["Aurora", "01:05.00", "01:20.50", "25%", "add", "lead", "soft", "hard"],
+        ["Aurora", "lead", "01:05.00", "01:20.50", "soft", "hard", "25%", "add"],
     )
     rows = [
         row
@@ -840,7 +841,43 @@ def test_timeline_row_page_for_a_missing_layer_is_empty() -> None:
     assert build_inspector_rows(state, timeline_row_node_id("gone")) == ()
 
 
-def test_timeline_clip_preset_row_sits_above_a_divider() -> None:
-    rows = build_inspector_rows(_clip_view(), timeline_row_node_id("layer_1"))
-    assert rows[0].descriptor.kind is RowKind.TIMELINE_CLIP_PRESET
-    assert rows[1].descriptor is None
+def _clip_groups(state: TuningViewState, slot: str) -> list[list[RowKind]]:
+    """Clip row kinds, split where a divider rules them off."""
+    groups: list[list[RowKind]] = [[]]
+    for row in build_inspector_rows(state, timeline_row_node_id(slot)):
+        if row.descriptor is None:
+            groups.append([])
+        else:
+            groups[-1].append(row.descriptor.kind)
+    return groups
+
+
+def test_timeline_clip_rows_rule_off_preset_its_source_timing_and_mix() -> None:
+    state = _clip_view()
+    assert _clip_groups(state, "layer_1") == [
+        _CLIP_KINDS[:1], _CLIP_KINDS[1:2], _CLIP_KINDS[2:6], _CLIP_KINDS[6:]
+    ]
+    state.layout.mode = "split"
+    assert _clip_groups(state, "layer_1") == [
+        _CLIP_KINDS[:1], _CLIP_KINDS[1:2], _CLIP_KINDS[2:6]
+    ]
+
+
+def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
+    state = _clip_view()
+    state.timeline = replace(
+        state.timeline,
+        selected_clip_presets={
+            "layer_1": ClipPresetView(
+                name="Aurora", starts=False, empty=False, butted=True, list_index=None
+            )
+        },
+    )
+    groups = _clip_groups(state, "layer_1")
+    assert groups[:2] == [
+        [RowKind.TIMELINE_CLIP_PRESET],
+        [RowKind.TIMELINE_CLIP_STARTS, RowKind.TIMELINE_CLIP_ROLE],
+    ]
+    starts = RowDescriptor(RowKind.TIMELINE_CLIP_STARTS, slot="layer_1")
+    assert row_label(state, starts) == "at clip start"
+    assert format_row_value(state, starts) == "keep preset"

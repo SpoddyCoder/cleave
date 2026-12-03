@@ -606,7 +606,7 @@ To move around the strip:
 
 ### Editing clips
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. The clip's preset comes first, then its timing, opacity, blend, role, and cuts below a divider.
+Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its preset comes first, under its own divider, then the rest of its settings in groups ruled off by dividers: what happens to the preset at the clip's start and the clip's role, its timing (start, end, cut in, and cut out), and, while the layout is stack, how it mixes into the frame (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -622,7 +622,7 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 
 The pointer shows what a drag will do: a four-way arrow moves a clip, a bracket with an arrow trims one end, and a left-right arrow rolls a join.
 
-Each clip also has its own **blend** mode and **role**, set in the inspector or from the context menu.
+Each clip also has its own **blend** mode and **role**, set in the inspector or from the context menu. The role says what part the layer plays during the clip, so it sits with the preset: Left/Right on the preset row and Populate list (clip roles) pick presets by it.
 
 ### Presets on clips
 
@@ -654,14 +654,14 @@ The timer follows the song, including while the layer is off, so a preset whose 
 
 #### Choosing a preset for each clip
 
-With **each timeline clip**, a clip either **starts** a new preset or **continues** the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
+With **each timeline clip**, a clip either starts a new preset or continues the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
 
 Select a clip to edit its preset in the inspector:
 
 | Row | What it does |
 | --- | --- |
 | preset | The preset the clip plays, shortened to fit (hover for the full name). Enter or a double-click opens the preset browser to choose another; Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. |
-| starts | **new preset** or **continues**. Only a clip touching the one before can continue it. |
+| at clip start | **new preset** starts a preset of the clip's own, and **keep preset** carries on the preset of the clip before. Only a clip touching the one before can keep its preset. |
 
 The same choices are in the clip's right-click menu, under **Preset**, which also lists the spares: choose one to give it to the clip, and the clip's own preset becomes the last spare.
 

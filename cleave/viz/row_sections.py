@@ -772,7 +772,7 @@ def _timeline_clip_holds_preset(state: TuningViewState, desc: RowDescriptor) -> 
     return desc.slot is not None and desc.slot in state.timeline.selected_clip_presets
 
 
-# Starts, on a layer whose presets change on each clip. It stays listed and
+# At clip start, on a layer whose presets change on each clip. It stays listed and
 # draws disabled on a clip after a gap.
 TIMELINE_CLIP_STARTS_ROWS = ConditionalRowsDef(
     name="timeline_clip_starts",
@@ -784,11 +784,13 @@ def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
     return not state.layout.split
 
 
-# Clip opacity and blend mode apply only while layers stack.
+# Clip opacity and blend mode apply only while layers stack. They mix the
+# clip into the frame, so they sit under a divider of their own.
 TIMELINE_CLIP_STACK_ROWS = ConditionalRowsDef(
     name="timeline_clip_stack",
     predicate=_layout_stack,
     children=(
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_OPACITY),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_BLEND),
     ),
@@ -801,12 +803,13 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
         SectionNode(divider=True),
         SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
-        SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
+        SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
     ),
 )
 
