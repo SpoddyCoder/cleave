@@ -26,8 +26,9 @@ from cleave.preset_checks.checks import (
     RENDER_CHECKS,
     CheckId,
     cache_key,
-    dark_level,
+    dark_share,
     timeout_for,
+    visible_level,
     white_share,
     with_load_check,
 )
@@ -425,8 +426,10 @@ class CheckRun:
         request = CheckRequest(
             checks=self._checks(),
             texture_paths=self._textures,
-            dark_level=dark_level(self._settings),
+            dark_level=visible_level(self._settings),
+            dark_share=dark_share(self._settings),
             white_share=white_share(self._settings),
+            white_run_sec=float(self._settings.whiteout_duration),
         )
         todo: queue.SimpleQueue[CheckJob] = queue.SimpleQueue()
         for job in self._work.jobs:

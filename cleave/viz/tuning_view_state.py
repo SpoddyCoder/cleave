@@ -34,11 +34,13 @@ from cleave.config_schema.editor import (
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
 )
 from cleave.config_schema.preset_checks import (
-    DEFAULT_DARK_STRICTNESS,
+    DEFAULT_DARK_LEVEL,
+    DEFAULT_DARK_THRESHOLD,
     DEFAULT_VET_LOAD_ERRORS,
     DEFAULT_VET_TOO_DARK,
     DEFAULT_VET_WHITEOUT,
-    DEFAULT_WHITEOUT_STRICTNESS,
+    DEFAULT_WHITEOUT_DURATION,
+    DEFAULT_WHITEOUT_THRESHOLD,
     PresetCheckSettings,
 )
 from cleave.config_schema.project_resolution import (
@@ -521,8 +523,10 @@ class SettingsBlock:
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
     vet_whiteout: bool = DEFAULT_VET_WHITEOUT
-    dark_strictness: str = DEFAULT_DARK_STRICTNESS
-    whiteout_strictness: str = DEFAULT_WHITEOUT_STRICTNESS
+    dark_level: str = DEFAULT_DARK_LEVEL
+    dark_threshold: int = DEFAULT_DARK_THRESHOLD
+    whiteout_threshold: int = DEFAULT_WHITEOUT_THRESHOLD
+    whiteout_duration: int = DEFAULT_WHITEOUT_DURATION
     notification_display_sec: int = DEFAULT_NOTIFICATION_DISPLAY_SEC
     theme: str = DEFAULT_THEME
     ui_scale: int = DEFAULT_UI_SCALE
@@ -550,8 +554,10 @@ class SettingsBlock:
             vet_load_errors=checks.vet_load_errors,
             vet_too_dark=checks.vet_too_dark,
             vet_whiteout=checks.vet_whiteout,
-            dark_strictness=checks.dark_strictness,
-            whiteout_strictness=checks.whiteout_strictness,
+            dark_level=checks.dark_level,
+            dark_threshold=checks.dark_threshold,
+            whiteout_threshold=checks.whiteout_threshold,
+            whiteout_duration=checks.whiteout_duration,
             notification_display_sec=editor.notification_display_sec,
             theme=editor.theme,
             ui_scale=editor.ui_scale,

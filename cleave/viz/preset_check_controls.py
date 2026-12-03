@@ -503,16 +503,16 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "reads. A thin bright line on black is kept.",
         "Each preset plays for a few seconds with test music. A preset that "
         "fails to load is counted as a load error instead.",
-        "How dim counts as too dark is the too dark strictness setting on "
-        "Settings > Preset Library.",
+        "How dim counts as too dark, and for how much of the time, are the "
+        "dark level and dark threshold settings on Settings > Preset Library.",
     ),
     "whiteout": (
-        "Presets that wash out to white and stay there for 5 seconds or more. "
+        "Presets that wash out to white and stay there (5 seconds by default). "
         "A preset that flashes white on beats and recovers is kept.",
         "Each preset plays for about 10 to 15 seconds with test music, run "
         "faster than real time, so this is the slowest check. A preset that "
         "fails to load is counted as a load error instead.",
-        "How white counts as washed out is the whiteout strictness setting on "
-        "Settings > Preset Library.",
+        "How much of the picture must be white, and for how long, are the "
+        "whiteout threshold and whiteout duration settings on Settings > Preset Library.",
     ),
 }

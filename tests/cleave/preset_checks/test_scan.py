@@ -157,7 +157,7 @@ def test_a_dark_run_files_load_failures_and_crashes_as_load_errors(tmp_path: Pat
     library, paths = _library(tmp_path, "a.milk", "bad.milk", "crash.milk", "dark.milk")
     work = select_work(library, paths, ("too_dark",), KEYS)
     run = CheckRun(
-        work, KEYS, command=FAKE, jobs=1, settings=PresetCheckSettings(dark_strictness="strict")
+        work, KEYS, command=FAKE, jobs=1, settings=PresetCheckSettings(dark_level="dim")
     )
     got: dict[str, list[CheckVerdict]] = {}
 

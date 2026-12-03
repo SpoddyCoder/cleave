@@ -1,9 +1,9 @@
 """The whiteout check: presets that wash out to white and stay there.
 
-A frame is washed out when nearly all of it (:data:`WHITE_SHARE`) is
-brighter than :data:`WHITE_LUMA`. Washing out "after a short time" means
+A frame is washed out when at least the share setting of it is brighter
+than :data:`WHITE_LUMA`. Washing out "after a short time" means
 judging late frames, so the first seconds are skipped. A preset fails once
-it stays washed out for :data:`WHITE_RUN_SEC` in a row; a preset that flashes
+it stays washed out for the run setting's seconds in a row; a preset that flashes
 white on beats and recovers passes.
 
 Pure numpy, so tests feed it synthetic frames; the runner feeds it readbacks.
@@ -23,9 +23,6 @@ WHITE_END_SEC = RENDER_WINDOW_SEC["whiteout"]
 
 SAMPLE_FPS = 10
 
-WHITE_RUN_SEC = 5.0
-"""How long a preset must stay washed out to fail."""
-
 WHITE_LUMA = 0.92
 """Pixels brighter than this count as white."""
 
@@ -33,19 +30,19 @@ WHITE_LUMA = 0.92
 class WhiteoutAnalyser:
     """Samples frames from 5 s to the window's end at 10 fps.
 
-    It fails as soon as a washed-out run reaches :data:`WHITE_RUN_SEC`, and
+    It fails as soon as a washed-out run reaches *run_sec*, and
     passes as soon as no such run can fit in the samples that are left.
     """
 
     check = "whiteout"
 
-    def __init__(self, white_share: float) -> None:
+    def __init__(self, white_share: float, run_sec: float) -> None:
         self.white_share = white_share
         self._step = CHECK_FPS // SAMPLE_FPS
         self._first = round(WHITE_SKIP_SEC * CHECK_FPS)
         self.end_frame = round(WHITE_END_SEC * CHECK_FPS)
         self._samples = len(range(self._first, self.end_frame, self._step))
-        self._need = round(WHITE_RUN_SEC * SAMPLE_FPS)
+        self._need = max(1, round(run_sec * SAMPLE_FPS))
         self._fed = 0
         self._run: list[float] = []
         self._failed_at: int | None = None

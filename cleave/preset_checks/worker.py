@@ -64,9 +64,7 @@ def run_worker(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int
         from cleave.preset_checks.runner import PresetRunner
         from cleave.projectm import library_version_string
 
-        runner = PresetRunner(
-            request.texture_paths, request.dark_level, request.white_share
-        )
+        runner = PresetRunner(request)
     except Exception as exc:  # noqa: BLE001 - any GL or library failure ends the run
         channel.send(WorkerEvent("error", message=f"could not start the checker: {exc}"))
         return 3

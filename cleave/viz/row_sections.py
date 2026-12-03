@@ -203,9 +203,11 @@ SETTINGS_PRESETS_CHECKS_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_LOAD_ERRORS),
         SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_TOO_DARK),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_DARK_STRICTNESS),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_DARK_LEVEL),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_DARK_THRESHOLD),
         SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_VET_WHITEOUT),
-        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_WHITEOUT_STRICTNESS),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION),
         SectionNode(commands=("settings.check_presets",)),
     ),
 )

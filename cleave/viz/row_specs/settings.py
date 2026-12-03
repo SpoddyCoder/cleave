@@ -12,7 +12,16 @@ from cleave.config_schema.editor import (
     ui_scale_label,
     notification_display_label,
 )
-from cleave.config_schema.preset_checks import STRICTNESS
+from cleave.config_schema.preset_checks import (
+    DARK_LEVELS,
+    DARK_THRESHOLD_MAX,
+    DARK_THRESHOLD_MIN,
+    WHITEOUT_DURATION_MAX,
+    WHITEOUT_DURATION_MIN,
+    WHITEOUT_THRESHOLD_MAX,
+    WHITEOUT_THRESHOLD_MIN,
+    dark_level_label,
+)
 from cleave.crash_log import crash_log_active
 from cleave.preset_checks.checks import CHECK_IDS, count_phrase
 from cleave.preset_library import PresetCollection
@@ -228,15 +237,15 @@ def _apply_settings_presets_vet_too_dark(
 ) -> None:
     controls.settings.set_vet_too_dark(forward)
 
-def _format_settings_presets_dark_strictness(
+def _format_settings_presets_dark_level(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return state.settings.dark_strictness
+    return dark_level_label(state.settings.dark_level)
 
-def _apply_settings_presets_dark_strictness(
+def _apply_settings_presets_dark_level(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.step_dark_strictness(forward=forward)
+    controls.settings.step_dark_level(forward=forward)
 
 def _format_settings_presets_vet_whiteout(
     state: TuningViewState, _desc: RowDescriptor
@@ -248,15 +257,35 @@ def _apply_settings_presets_vet_whiteout(
 ) -> None:
     controls.settings.set_vet_whiteout(forward)
 
-def _format_settings_presets_whiteout_strictness(
+def _format_settings_presets_dark_threshold(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return state.settings.whiteout_strictness
+    return f"{state.settings.dark_threshold}%"
 
-def _apply_settings_presets_whiteout_strictness(
+def _apply_settings_presets_dark_threshold(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.step_whiteout_strictness(forward=forward)
+    controls.settings.adjust_dark_threshold(forward=forward)
+
+def _format_settings_presets_whiteout_duration(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.settings.whiteout_duration}s"
+
+def _apply_settings_presets_whiteout_duration(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.adjust_whiteout_duration(forward=forward)
+
+def _format_settings_presets_whiteout_threshold(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.settings.whiteout_threshold}%"
+
+def _apply_settings_presets_whiteout_threshold(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.adjust_whiteout_threshold(forward=forward)
 
 def _run_command(
     command_id: str,
@@ -361,6 +390,27 @@ _UI_SCALE_ENTRY = NumericEntry(
     write=lambda c, _d, v: c.settings.set_ui_scale(v),
     minimum=UI_SCALE_MIN,
     maximum=UI_SCALE_MAX,
+    unit="%",
+)
+_DARK_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.preset_checks().dark_threshold,
+    write=lambda c, _d, v: c.settings.set_dark_threshold(v),
+    minimum=DARK_THRESHOLD_MIN,
+    maximum=DARK_THRESHOLD_MAX,
+    unit="%",
+)
+_WHITEOUT_DURATION_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.preset_checks().whiteout_duration,
+    write=lambda c, _d, v: c.settings.set_whiteout_duration(v),
+    minimum=WHITEOUT_DURATION_MIN,
+    maximum=WHITEOUT_DURATION_MAX,
+    unit="s",
+)
+_WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.preset_checks().whiteout_threshold,
+    write=lambda c, _d, v: c.settings.set_whiteout_threshold(v),
+    minimum=WHITEOUT_THRESHOLD_MIN,
+    maximum=WHITEOUT_THRESHOLD_MAX,
     unit="%",
 )
 _AUDIO_LATENCY_ENTRY = NumericEntry(
@@ -657,8 +707,9 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Keeps broken presets out of the lists Cleave picks for you.",
             "Check presets finds them in your whole library; the check picks "
-            "settings check presets as they are picked. The strictness settings "
-            "set how dim counts as too dark and how white counts as washed out.",
+            "settings check presets as they are picked. The settings between "
+            "them set how dim counts as too dark and how white counts as "
+            "washed out.",
         ),
         is_pinned=True,
         parent_group="settings_presets",
@@ -761,26 +812,53 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings_presets",
     ),
-    RowKind.SETTINGS_PRESETS_DARK_STRICTNESS: RowSpec(
+    RowKind.SETTINGS_PRESETS_DARK_LEVEL: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="too dark strictness",
+        panel_label="dark level",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_dark_strictness,
-        apply_horizontal=_apply_settings_presets_dark_strictness,
+        format_value=_format_settings_presets_dark_level,
+        apply_horizontal=_apply_settings_presets_dark_level,
         choice=options_choice(
-            STRICTNESS, lambda s, _d: s.settings.dark_strictness, combo=True
+            DARK_LEVELS, lambda s, _d: s.settings.dark_level, dark_level_label
         ),
-        help_title="Too Dark Strictness",
-        help_entries=(("Left/Right", "lenient / normal / strict"),),
+        help_title="Dark Level",
+        help_entries=(("Left/Right", "catch fewer / more"),),
         help_description=(
-            "How dim a preset must be for the too dark check to blacklist it. "
-            "Lenient fails only presets that stay near black; strict also fails "
-            "dim, murky ones. Thin bright lines on black pass at every level.",
+            "How dim a preset must stay for the too dark check to blacklist "
+            "it. Near black catches only presets that stay black. Very dim, "
+            "the default, adds presets too faint to make out. Dim adds dark "
+            "but readable ones, such as shifter - ice ripples. Murky adds "
+            "dull, low-contrast presets. Thin bright lines on black pass at "
+            "every level.",
             "Applies to Check presets and to check picks for too dark. Running "
             "Check presets again after loosening this restores presets it no "
             "longer counts as too dark.",
         ),
         is_pinned=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_DARK_THRESHOLD: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="dark threshold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_dark_threshold,
+        apply_horizontal=_apply_settings_presets_dark_threshold,
+        numeric=_DARK_THRESHOLD_ENTRY,
+        help_title="Dark Threshold",
+        help_entries=(("Left/Right", "adjust share (5%)"),),
+        help_description=(
+            "The share of the time a preset must be dark for the too dark "
+            "check to blacklist it. The check watches each preset from 3 to "
+            "10 seconds in, after its fade-in. Lower catches more: at 90%, the "
+            "default, a preset that shows something for more than a moment "
+            "passes; at 50%, one that stays dark for half the time fails. "
+            "100% fails only presets that never show anything.",
+            "Applies to Check presets and to check picks for too dark. Running "
+            "Check presets again after raising this restores presets it no "
+            "longer counts as too dark.",
+        ),
+        is_pinned=True,
+        repeatable=True,
         parent_group="settings_presets",
     ),
     RowKind.SETTINGS_PRESETS_VET_WHITEOUT: RowSpec(
@@ -803,27 +881,52 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings_presets",
     ),
-    RowKind.SETTINGS_PRESETS_WHITEOUT_STRICTNESS: RowSpec(
+    RowKind.SETTINGS_PRESETS_WHITEOUT_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="whiteout strictness",
+        panel_label="whiteout threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_presets_whiteout_strictness,
-        apply_horizontal=_apply_settings_presets_whiteout_strictness,
-        choice=options_choice(
-            STRICTNESS, lambda s, _d: s.settings.whiteout_strictness, combo=True
-        ),
-        help_title="Whiteout Strictness",
-        help_entries=(("Left/Right", "lenient / normal / strict"),),
+        format_value=_format_settings_presets_whiteout_threshold,
+        apply_horizontal=_apply_settings_presets_whiteout_threshold,
+        numeric=_WHITEOUT_THRESHOLD_ENTRY,
+        help_title="Whiteout Threshold",
+        help_entries=(("Left/Right", "adjust share (5%)"),),
         help_description=(
-            "How much of the picture must stay white for the whiteout check to "
-            "blacklist a preset. Lenient fails only presets that go fully "
-            "white; strict also fails ones with a little detail left. A preset "
-            "that flashes white on beats and recovers passes at every level.",
+            "How much of the picture must be white for the whiteout check to "
+            "blacklist a preset, for as long as whiteout duration says. Lower "
+            "catches more: 95% "
+            "catches only presets that go fully white, 85% also catches ones "
+            "with a little detail left, and below about 80% presets with "
+            "bright phases start to count. A preset that flashes white on "
+            "beats and recovers passes at every level.",
             "Applies to Check presets and to check picks for whiteout. Running "
             "Check presets again after loosening this restores presets it no "
             "longer counts as washed out.",
         ),
         is_pinned=True,
+        repeatable=True,
+        parent_group="settings_presets",
+    ),
+    RowKind.SETTINGS_PRESETS_WHITEOUT_DURATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="whiteout duration",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_presets_whiteout_duration,
+        apply_horizontal=_apply_settings_presets_whiteout_duration,
+        numeric=_WHITEOUT_DURATION_ENTRY,
+        help_title="Whiteout Duration",
+        help_entries=(("Left/Right", "adjust time (1s)"),),
+        help_description=(
+            "The whiteout check watches each preset from 5 to 15 seconds in, "
+            "after its opening, and blacklists it when it stays white without "
+            "a break for this long. Shorter catches more: presets that go "
+            "white often but not for long. Longer catches only presets that "
+            "wash out and stay that way.",
+            "Applies to Check presets and to check picks for whiteout. Running "
+            "Check presets again after raising this restores presets it no "
+            "longer counts as washed out.",
+        ),
+        is_pinned=True,
+        repeatable=True,
         parent_group="settings_presets",
     ),
     RowKind.SETTINGS_DEV_TOOLS_HEADER: RowSpec(

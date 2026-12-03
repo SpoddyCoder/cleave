@@ -970,8 +970,8 @@ def build_parser() -> argparse.ArgumentParser:
         dest="too_dark",
         action="store_true",
         help=(
-            "Check for presets that show nothing, at the too dark strictness "
-            "setting (default: every check)"
+            "Check for presets that show nothing, at the editor's too dark "
+            "settings (default: every check)"
         ),
     )
     check.add_argument(
@@ -979,8 +979,8 @@ def build_parser() -> argparse.ArgumentParser:
         dest="whiteout",
         action="store_true",
         help=(
-            "Check for presets that wash out to white, at the whiteout "
-            "strictness setting (default: every check)"
+            "Check for presets that wash out to white, at the editor's whiteout "
+            "settings (default: every check)"
         ),
     )
     check.add_argument(

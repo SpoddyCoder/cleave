@@ -30,7 +30,9 @@ class CheckRequest:
     checks: tuple[CheckId, ...]
     texture_paths: tuple[str, ...] = ()
     dark_level: float = 0.0
+    dark_share: float = 1.0
     white_share: float = 1.0
+    white_run_sec: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,9 @@ def encode_request(request: CheckRequest) -> str:
             "checks": list(request.checks),
             "texture_paths": list(request.texture_paths),
             "dark_level": request.dark_level,
+            "dark_share": request.dark_share,
             "white_share": request.white_share,
+            "white_run_sec": request.white_run_sec,
         }
     )
 
@@ -77,14 +81,18 @@ def decode_request(line: str) -> CheckRequest:
         checks = tuple(_check_id(item) for item in raw["checks"])
         textures = tuple(str(item) for item in raw.get("texture_paths", ()))
         dark_level = float(raw.get("dark_level", 0.0))
+        dark_share = float(raw.get("dark_share", 1.0))
         white_share = float(raw.get("white_share", 1.0))
+        white_run_sec = float(raw.get("white_run_sec", 0.0))
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise ProtocolError(f"bad check request: {exc}") from exc
     return CheckRequest(
         checks=checks,
         texture_paths=textures,
         dark_level=dark_level,
+        dark_share=dark_share,
         white_share=white_share,
+        white_run_sec=white_run_sec,
     )
 
 

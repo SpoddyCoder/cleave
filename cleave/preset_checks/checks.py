@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from cleave.config_schema.preset_checks import PresetCheckSettings, Strictness
+from cleave.config_schema.preset_checks import DarkLevel, PresetCheckSettings
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
 
 CheckId = CheckReason
@@ -56,33 +56,33 @@ RENDER_WINDOW_SEC: dict[CheckId, float] = {
 }
 """The longest stretch of preset time each render check renders."""
 
-DARK_LEVELS: dict[Strictness, float] = {
-    "lenient": 0.08,
-    "normal": 0.15,
-    "strict": 0.25,
+VISIBLE_LEVELS: dict[DarkLevel, float] = {
+    "near-black": 0.08,
+    "very-dim": 0.15,
+    "dim": 0.25,
+    "murky": 0.35,
 }
-"""The *visible* luma level for each strictness: a frame whose brightest
-pixels stay below it shows nothing. Provisional until calibrated."""
-
-WHITE_SHARES: dict[Strictness, float] = {
-    "lenient": 0.95,
-    "normal": 0.90,
-    "strict": 0.85,
-}
-"""The share of a frame brighter than the white level that makes it washed
-out, for each strictness. From a 500-preset calibration run (see the preset
-checks plan)."""
+"""The *visible* luma level for each too dark level: a frame whose brightest
+pixels stay below it shows nothing. At 720p the first three fail 3 / 7 / 13
+of 496 Cream of the Crop presets (see the preset checks plan); murky is not
+calibrated yet."""
 
 DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
 
 
-def dark_level(settings: PresetCheckSettings) -> float:
-    return DARK_LEVELS[settings.dark_strictness]
+def visible_level(settings: PresetCheckSettings) -> float:
+    return VISIBLE_LEVELS[settings.dark_level]
+
+
+def dark_share(settings: PresetCheckSettings) -> float:
+    """The dark threshold setting as a fraction of the samples."""
+    return settings.dark_threshold / 100
 
 
 def white_share(settings: PresetCheckSettings) -> float:
-    return WHITE_SHARES[settings.whiteout_strictness]
+    """The whiteout share setting as a fraction of the frame."""
+    return settings.whiteout_threshold / 100
 
 
 def with_load_check(checks: Iterable[CheckId]) -> tuple[CheckId, ...]:
@@ -107,9 +107,9 @@ def cache_key(
     and the check's threshold setting."""
     key = f"{check_id}:v{CHECK_VERSION[check_id]}:pm{projectm_version}"
     if check_id == "too_dark":
-        key += f":vis{dark_level(settings):g}"
+        key += f":vis{visible_level(settings):g}:dark{dark_share(settings):g}"
     elif check_id == "whiteout":
-        key += f":white{white_share(settings):g}"
+        key += f":white{white_share(settings):g}:run{settings.whiteout_duration}"
     return key
 
 

@@ -46,7 +46,9 @@ def test_request_and_events_round_trip() -> None:
         checks=("load_error", "too_dark", "whiteout"),
         texture_paths=("/t",),
         dark_level=0.15,
+        dark_share=0.8,
         white_share=0.95,
+        white_run_sec=3.0,
     )
     assert decode_request(encode_request(request)) == request
     job = PresetJob("a" * 32, "/p/a.milk")
@@ -121,8 +123,10 @@ def test_settings_section_round_trip() -> None:
         vet_load_errors=True,
         vet_too_dark=True,
         vet_whiteout=True,
-        dark_strictness="strict",
-        whiteout_strictness="lenient",
+        dark_level="murky",
+        dark_threshold=60,
+        whiteout_threshold=75,
+        whiteout_duration=8,
         rates={"load_error": 0.07},
     )
     data = {"preset_checks": dump_preset_checks_section(settings)}
@@ -139,14 +143,21 @@ def test_audio_clip_gives_one_frame_of_stereo() -> None:
     assert frame_pcm(0, 30).shape == (44100 // 30 * 2,)
 
 
-def test_dark_cache_key_follows_strictness() -> None:
+def test_cache_keys_follow_the_threshold_settings() -> None:
     from cleave.preset_checks.checks import cache_key
 
     normal = PresetCheckSettings()
-    strict = PresetCheckSettings(dark_strictness="strict")
+    assert cache_key("too_dark", "4.2", normal).endswith(":vis0.15:dark0.9")
+    assert cache_key("whiteout", "4.2", normal).endswith(":white0.9:run5")
+    for changed, check in (
+        (PresetCheckSettings(dark_threshold=80), "too_dark"),
+        (PresetCheckSettings(whiteout_duration=3), "whiteout"),
+    ):
+        assert cache_key(check, "4.2", changed) != cache_key(check, "4.2", normal)
+    strict = PresetCheckSettings(dark_level="dim")
     assert cache_key("too_dark", "4.2", normal) != cache_key("too_dark", "4.2", strict)
     assert cache_key("load_error", "4.2", normal) == cache_key("load_error", "4.2", strict)
-    white = PresetCheckSettings(whiteout_strictness="lenient")
+    white = PresetCheckSettings(whiteout_threshold=95)
     assert cache_key("whiteout", "4.2", normal) != cache_key("whiteout", "4.2", white)
     assert cache_key("too_dark", "4.2", normal) == cache_key("too_dark", "4.2", white)
 
@@ -159,6 +170,27 @@ def test_timeout_budget_covers_the_render_window() -> None:
     assert timeout_for(("load_error", "too_dark", "whiteout")) == 45.0
 
 
-def test_settings_reject_an_unknown_strictness() -> None:
+@pytest.mark.parametrize(
+    "section",
+    [
+        {"dark_level": "harsh"},
+        {"whiteout_threshold": 50},
+        {"whiteout_threshold": 100},
+        {"whiteout_threshold": 0.9},
+        {"whiteout_threshold": True},
+        {"dark_threshold": 45},
+        {"dark_threshold": 101},
+        {"whiteout_duration": 1},
+        {"whiteout_duration": 11},
+    ],
+)
+def test_settings_reject_bad_thresholds(section: dict) -> None:
     with pytest.raises(ValueError):
-        parse_preset_checks_section({"preset_checks": {"dark_strictness": "harsh"}})
+        parse_preset_checks_section({"preset_checks": section})
+
+
+def test_the_whiteout_window_holds_the_longest_run() -> None:
+    from cleave.config_schema.preset_checks import WHITEOUT_DURATION_MAX
+    from cleave.preset_checks.whiteout import WHITE_END_SEC, WHITE_SKIP_SEC
+
+    assert WHITE_END_SEC - WHITE_SKIP_SEC >= WHITEOUT_DURATION_MAX

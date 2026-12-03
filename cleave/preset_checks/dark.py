@@ -6,7 +6,7 @@ nothing in it is visible: its brightest pixels stay below the *visible*
 level. The brightest level is taken over 4x4 blocks (each block counts as its
 brightest pixel), then the 99.9th percentile: about 58 blocks of the 320x180
 grid, so a 1-pixel line a quarter of the frame wide counts. A preset fails
-when nearly every sampled frame is dark.
+when at least the dark threshold setting of its sampled frames are dark.
 
 Pure numpy, so tests feed it synthetic frames; the runner feeds it readbacks.
 """
@@ -27,8 +27,6 @@ DARK_END_SEC = RENDER_WINDOW_SEC["too_dark"]
 
 SAMPLE_FPS = 10
 
-DARK_FAIL_SHARE = 0.9
-"""The preset fails when at least this share of samples are dark."""
 
 BRIGHT_PERCENTILE = 99.9
 """A frame's brightest level: high enough that a 1-pixel line counts."""
@@ -60,19 +58,19 @@ def block_max(frame_luma: np.ndarray, block: int = BLOCK) -> np.ndarray:
 class DarkAnalyser:
     """Samples frames from 3 s to 10 s at 10 fps and decides as soon as it can.
 
-    It passes once more than 10% of the window's samples are not dark, and
-    fails once at least 90% are dark; either way the answer can no longer change.
+    It fails once at least *dark_share* of the window's samples are dark, and
+    passes once enough are lit that it no longer can.
     """
 
     check = "too_dark"
 
-    def __init__(self, visible_level: float) -> None:
+    def __init__(self, visible_level: float, dark_share: float) -> None:
         self.visible_level = visible_level
         self._step = CHECK_FPS // SAMPLE_FPS
         self._first = round(DARK_SKIP_SEC * CHECK_FPS)
         self.end_frame = round(DARK_END_SEC * CHECK_FPS)
         samples = len(range(self._first, self.end_frame, self._step))
-        self._fail_at = math.ceil(round(DARK_FAIL_SHARE * samples, 6))
+        self._fail_at = max(1, math.ceil(round(dark_share * samples, 6)))
         self._pass_at = samples - self._fail_at + 1
         self._dark = 0
         self._lit = 0

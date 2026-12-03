@@ -6,7 +6,16 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from cleave.config import CleaveConfig, EditorPreviewQuality
-from cleave.config_schema.preset_checks import STRICTNESS, PresetCheckSettings
+from cleave.config_schema.preset_checks import (
+    DARK_LEVELS,
+    DARK_THRESHOLD_STEP,
+    WHITEOUT_THRESHOLD_STEP,
+    PresetCheckSettings,
+    clamp_dark_threshold,
+    clamp_whiteout_duration,
+    clamp_whiteout_threshold,
+    step_to_multiple,
+)
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
     DEFAULT_HELP_WIDTH,
@@ -149,19 +158,48 @@ class SettingsControls:
         """Turn vet on pick for whiteout on or off (user config, app-wide)."""
         self._set_preset_check("vet_whiteout", on)
 
-    def step_dark_strictness(self, *, forward: bool) -> None:
+    def step_dark_level(self, *, forward: bool) -> None:
         """Step how dim the too-dark check fails (user config, app-wide)."""
-        self._step_strictness("dark_strictness", forward=forward)
-
-    def step_whiteout_strictness(self, *, forward: bool) -> None:
-        """Step how white the whiteout check fails (user config, app-wide)."""
-        self._step_strictness("whiteout_strictness", forward=forward)
-
-    def _step_strictness(self, field: str, *, forward: bool) -> None:
         if self._preset_check_settings is None:
             return
-        current = getattr(self._preset_check_settings(), field)
-        self._set_preset_check(field, step_choice(STRICTNESS, current, 1 if forward else -1))
+        current = self._preset_check_settings().dark_level
+        self._set_preset_check(
+            "dark_level", step_choice(DARK_LEVELS, current, 1 if forward else -1)
+        )
+
+    def preset_checks(self) -> PresetCheckSettings:
+        """The saved check settings, or the defaults when there is no store."""
+        if self._preset_check_settings is None:
+            return PresetCheckSettings()
+        return self._preset_check_settings()
+
+    def adjust_dark_threshold(self, *, forward: bool) -> None:
+        """Step the dark threshold to the next multiple of the step."""
+        current = self.preset_checks().dark_threshold
+        self.set_dark_threshold(
+            step_to_multiple(current, DARK_THRESHOLD_STEP, forward=forward)
+        )
+
+    def set_dark_threshold(self, percent: int | float) -> None:
+        """Set how much of the watched time a preset must be dark to fail."""
+        self._set_preset_check("dark_threshold", clamp_dark_threshold(percent))
+
+    def adjust_whiteout_threshold(self, *, forward: bool) -> None:
+        """Step the whiteout share to the next multiple of the step."""
+        current = self.preset_checks().whiteout_threshold
+        self.set_whiteout_threshold(step_to_multiple(current, WHITEOUT_THRESHOLD_STEP, forward=forward))
+
+    def set_whiteout_threshold(self, percent: int | float) -> None:
+        """Set how much of the frame stays white for the whiteout check to fail."""
+        self._set_preset_check("whiteout_threshold", clamp_whiteout_threshold(percent))
+
+    def adjust_whiteout_duration(self, *, forward: bool) -> None:
+        current = self.preset_checks().whiteout_duration
+        self.set_whiteout_duration(current + (1 if forward else -1))
+
+    def set_whiteout_duration(self, seconds: int | float) -> None:
+        """Set how long a preset must stay white for the whiteout check to fail."""
+        self._set_preset_check("whiteout_duration", clamp_whiteout_duration(seconds))
 
     def _set_preset_check(self, field: str, value: object) -> None:
         if self._preset_check_settings is None or self._save_preset_check_settings is None:

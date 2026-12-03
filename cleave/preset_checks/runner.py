@@ -25,7 +25,7 @@ from cleave.preset_checks.checks import (
 )
 from cleave.preset_checks.dark import DarkAnalyser, luma
 from cleave.preset_checks.whiteout import WhiteoutAnalyser
-from cleave.preset_checks.protocol import CheckOutcome
+from cleave.preset_checks.protocol import CheckOutcome, CheckRequest
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
     ProjectM,
@@ -65,9 +65,7 @@ class PresetRunner:
 
     def __init__(
         self,
-        texture_paths: Sequence[str] = (),
-        dark_level: float = 0.0,
-        white_share: float = 1.0,
+        request: CheckRequest,
     ) -> None:
         from OpenGL.GL import (
             GL_COLOR_ATTACHMENT0,
@@ -103,11 +101,10 @@ class PresetRunner:
         self._pm.set_preset_duration(1e6)
         self._pm.set_hard_cut_enabled(False)
         self._pm.lock_preset(True)
-        if texture_paths:
-            self._pm.set_texture_paths(list(texture_paths))
+        if request.texture_paths:
+            self._pm.set_texture_paths(list(request.texture_paths))
         self._time = 0.0
-        self._dark_level = dark_level
-        self._white_share = white_share
+        self._request = request
 
     def check(self, path: Path, checks: Sequence[CheckId]) -> tuple[CheckOutcome, ...]:
         pm = self._pm
@@ -154,9 +151,11 @@ class PresetRunner:
         """One analyser per requested render check, in :data:`CHECK_IDS` order."""
         out: list[DarkAnalyser | WhiteoutAnalyser] = []
         if "too_dark" in checks:
-            out.append(DarkAnalyser(self._dark_level))
+            out.append(DarkAnalyser(self._request.dark_level, self._request.dark_share))
         if "whiteout" in checks:
-            out.append(WhiteoutAnalyser(self._white_share))
+            out.append(
+                WhiteoutAnalyser(self._request.white_share, self._request.white_run_sec)
+            )
         return out
 
     def _read_back(self) -> np.ndarray:
