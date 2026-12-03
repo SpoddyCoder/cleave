@@ -72,6 +72,26 @@ Load errors, too dark, and whiteout are built: [plans/preset-checks-plan.md](pla
 
 ---
 
+## Stem audio into projectM
+
+Presets are written for a full mix. Volume is not the gap: projectM's `bass`, `mid`, and `treb` are each band's level divided by its own long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`, about a 4 s decay), so a constant gain on a quiet stem cancels out and an RMS-based sensitivity boost would change nothing. Gain only changes raw-amplitude parts: waveform size and the spectrum arrays. What stems do lose:
+
+- **Empty bands.** A vocal stem has almost no bass, so its `bass` is near-silence over a near-silence average: noise, not "low".
+- **Silence gaps.** When a stem drops out, the long average collapses, so on re-entry the relative values spike for a few seconds. In long silence the average falls below 0.001 and the value snaps to 1.0, so the preset idles at a fake "average" instead of going quiet.
+- **Cross-band behaviour.** A bass stem drives only bass-linked motion. Mostly the point of Cleave, not a loss.
+
+Work, in order:
+
+1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix. Confirm the empty-band noise and re-entry spikes before building anything.
+2. **Beat sensitivity is not what it says.** `projectm_set_beat_sensitivity` stores a value nothing in our libprojectM reads. Cleave's own effect is a PCM pre-gain in `ProjectMInstance.feed_pcm` ([cleave/projectm.py](../../cleave/projectm.py)), which by the normalisation above does not change `bass` / `mid` / `treb`; it only scales waveforms and, above 1.0, pushes samples past +/-1. Drop the dead native call, then either rename the control to what it does (waveform gain, clamped) or make it change reactivity for real, such as expanding or compressing dynamics around the running average.
+3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Clamp to +/-1.
+4. **Mix blend per layer.** A layer setting that feeds the stem plus a share of the full mix (about 0-30%, default 0). Fills empty bands and silence gaps so presets behave more as written, under the user's control.
+5. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against the blend, which may make this unnecessary.
+
+User-visible steps need the changelog, guide, and help updates.
+
+---
+
 ## Theme follow-ups
 
 Settings > UI > Theme picks the live `Palette` in [cleave/viz/theme.py](../../cleave/viz/theme.py). The built-ins are Ultraviolet (the default), Chocolate, Mint, and Daylight (light); user theme files in the data folder's `themes/` add more ([cleave/viz/user_themes.py](../../cleave/viz/user_themes.py)). Draw code reads `palette()` at draw time, and `palette_generation()` rebuilds caches that hold drawn pixels.
