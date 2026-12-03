@@ -213,8 +213,8 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     ),
 )
 
-PRESETS_CHECK_AS_YOU_GO_SECTION = SectionDef(
-    header_kind=RowKind.PRESETS_CHECK_AS_YOU_GO_HEADER,
+PRESETS_SCREEN_AS_YOU_GO_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
@@ -241,14 +241,14 @@ PRESETS_WHITEOUT_SECTION = SectionDef(
     ),
 )
 
-PRESETS_CHECKS_SECTION = SectionDef(
-    header_kind=RowKind.PRESETS_CHECKS_HEADER,
+PRESETS_SCREENING_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_SCREENING_HEADER,
     context="global",
     children=(
-        SectionNode(subsection=PRESETS_CHECK_AS_YOU_GO_SECTION),
+        SectionNode(subsection=PRESETS_SCREEN_AS_YOU_GO_SECTION),
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
         SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
-        SectionNode(commands=("presets.check",)),
+        SectionNode(commands=("presets.screen",)),
     ),
 )
 

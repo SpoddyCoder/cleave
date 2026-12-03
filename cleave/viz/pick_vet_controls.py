@@ -1,6 +1,6 @@
 """Vet on pick in the editor: check what Populate list and Generate picked.
 
-Each round of :class:`~cleave.preset_checks.vet.VetSession` runs on a
+Each round of :class:`~cleave.preset_screening.vet.VetSession` runs on a
 worker thread under a progress dialog; its verdicts are applied on the main
 thread before the next round starts. Cancel keeps the picks as they are.
 With every vet setting off, :meth:`PickVetController.vet` answers at once.
@@ -12,12 +12,12 @@ import queue
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.scan import VET_JOBS, CheckRun, current_cache_keys
-from cleave.preset_checks.vet import Pick, VetResult, VetSession, vetted_checks
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.scan import VET_JOBS, CheckRun, current_cache_keys
+from cleave.preset_screening.vet import Pick, VetResult, VetSession, vetted_checks
 from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.viz.modal import ModalHost
-from cleave.viz.preset_check_controls import (
+from cleave.viz.preset_screening_controls import (
     CANCELLING_MESSAGE,
     progress_lines,
     CheckFinished,
@@ -25,8 +25,8 @@ from cleave.viz.preset_check_controls import (
     CheckWorker,
 )
 
-PROGRESS_TITLE = "Check chosen presets"
-FAILED_TITLE = "Could not check chosen presets"
+PROGRESS_TITLE = "Screen chosen presets"
+FAILED_TITLE = "Could not screen chosen presets"
 _ABORT_JOIN_SEC = 1.0
 
 
@@ -38,7 +38,7 @@ class PickVetController:
         library: PresetLibrary,
         modal_host: ModalHost,
         *,
-        settings: Callable[[], PresetCheckSettings],
+        settings: Callable[[], ScreeningSettings],
         texture_paths: Sequence[Path],
         command: Sequence[str] | None = None,
     ) -> None:
@@ -51,7 +51,7 @@ class PickVetController:
         self._on_done: Callable[[VetResult], None] | None = None
         self._worker: CheckWorker | None = None
         self._keys: dict = {}
-        self._run_settings = PresetCheckSettings()
+        self._run_settings = ScreeningSettings()
         self._verdicts: list[CheckVerdict] = []
         self._names: dict[str, str] = {}
         self._cancelled = False

@@ -12,8 +12,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from cleave.preset_checks.checks import CHECK_IDS, CheckId
-from cleave.preset_checks.scan import ScanWork
+from cleave.preset_screening.checks import CHECK_IDS, CheckId
+from cleave.preset_screening.scan import ScanWork
 
 DEFAULT_SECONDS_PER_PRESET: dict[CheckId, float] = {
     "load_error": 0.06,

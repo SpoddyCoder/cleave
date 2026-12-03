@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
-from cleave.preset_checks.scan import (
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
+from cleave.preset_screening.scan import (
     CheckRun,
     CheckRunError,
     apply_to_library,
@@ -51,8 +51,8 @@ def test_select_work_skips_manual_exempt_cached_and_duplicates(tmp_path: Path) -
 
     stale = select_work(library, (c,), ("load_error",), {"load_error": "k2"})
     assert stale.total == 1
-    rechecked = select_work(library, (a, b, c), ("load_error",), KEYS, recheck=True)
-    assert [job.job.path for job in rechecked.jobs] == [str(c)]
+    rescreened = select_work(library, (a, b, c), ("load_error",), KEYS, rescreen=True)
+    assert [job.job.path for job in rescreened.jobs] == [str(c)]
 
 
 def _run(library: PresetLibrary, paths: list[Path], **kwargs):
@@ -157,7 +157,7 @@ def test_a_dark_run_files_load_failures_and_crashes_as_load_errors(tmp_path: Pat
     library, paths = _library(tmp_path, "a.milk", "bad.milk", "crash.milk", "dark.milk")
     work = select_work(library, paths, ("too_dark",), KEYS)
     run = CheckRun(
-        work, KEYS, command=FAKE, jobs=1, settings=PresetCheckSettings(dark_level="dim")
+        work, KEYS, command=FAKE, jobs=1, settings=ScreeningSettings(dark_level="dim")
     )
     got: dict[str, list[CheckVerdict]] = {}
 

@@ -56,7 +56,7 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ## Preset check follow-ups
 
-Load errors, too dark, and whiteout are built: [plans/preset-checks-plan.md](plans/preset-checks-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
+Load errors, too dark, and whiteout are built: [plans/preset-screening-plan.md](plans/preset-screening-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
 
 - **Washout check.** A fourth render check, with its own blacklist folder, for presets that are pale and faded rather than white. Whiteout counts pixels above 0.92 luma, so it misses them. Measured at 720p over 5-30 s, three presets that strict whiteout caught at 320x180 and the user counts as washed out:
   - *Flexi, Phat, Zylot + Eo.S - work with lines of code*: near-white with fine grey linework. Mean luma 0.92, 73% of pixels above 0.92 (never reaches 85%), 94% above 0.75, saturation 0.01.

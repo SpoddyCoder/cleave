@@ -2,20 +2,20 @@
 description: projectM output depends on render size; keep preview, checks, and render sizes in mind
 paths:
   - "cleave/projectm.py"
-  - "cleave/preset_checks/**/*.py"
+  - "cleave/preset_screening/**/*.py"
   - "cleave/viz/layer_pipeline.py"
   - "cleave/viz/layer_preview_resolution.py"
   - "cleave/viz/render.py"
   - "cleave/viz/launch_backdrop.py"
-  - "tests/cleave/preset_checks/**/*.py"
+  - "tests/cleave/preset_screening/**/*.py"
 globs:
   - "cleave/projectm.py"
-  - "cleave/preset_checks/**/*.py"
+  - "cleave/preset_screening/**/*.py"
   - "cleave/viz/layer_pipeline.py"
   - "cleave/viz/layer_preview_resolution.py"
   - "cleave/viz/render.py"
   - "cleave/viz/launch_backdrop.py"
-  - "tests/cleave/preset_checks/**/*.py"
+  - "tests/cleave/preset_screening/**/*.py"
 alwaysApply: false
 ---
 
@@ -32,7 +32,7 @@ Measured on the GPU over 5-15 s of the preset check clip (median share of pixels
 | Hexcollie, Flexi + Adam - Julian Sploosh | 0.33 / 0.84 | 0.04 / 0.70 | 0.00 / 0.43 | 0.00 / 0.24 | 0.00 / 0.08 |
 | shifter - brain coral | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
 
-- **Preset checks** render at 1280x720 (`CHECK_WIDTH`, `CHECK_HEIGHT`). At 320x180 the whiteout check blacklisted presets that look fine in the editor. Do not lower the check size to save time; any change to it needs a recalibration (see [docs/dev/plans/preset-checks-plan.md](../../docs/dev/plans/preset-checks-plan.md), *Render size*) and a `CHECK_VERSION` bump for every render check. Analysers that need a fixed pixel grid pool the frame (too dark uses 4x4 block maxima) rather than shrinking the render.
+- **Preset screening** renders at 1280x720 (`CHECK_WIDTH`, `CHECK_HEIGHT`). At 320x180 the whiteout check blacklisted presets that look fine in the editor. Do not lower the check size to save time; any change to it needs a recalibration (see [docs/dev/plans/preset-screening-plan.md](../../docs/dev/plans/preset-screening-plan.md), *Render size*) and a `CHECK_VERSION` bump for every render check. Analysers that need a fixed pixel grid pool the frame (too dark uses 4x4 block maxima) rather than shrinking the render.
 - **Editor preview** renders each layer at its on-screen size (`live_content_size`, at least 256 px wide), and preview quality shrinks lower layers further (down to 0.25). **Offline render** uses the project resolution. So the preview matches the render only at **output** preview quality; a small preview window or a 4K project can differ a lot. Any change to layer sizing in the editor or render changes how presets look, not only speed.
 - When judging a preset by its pixels (checks, calibration, tests on real renders, comparing editor and render), state the size and use the same size on both sides.
 - On WSL, Mesa defaults to llvmpipe (software GL); set `GALLIUM_DRIVER=d3d12` to render on the GPU, or large renders are very slow and timings are wrong.

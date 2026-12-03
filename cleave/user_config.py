@@ -42,11 +42,11 @@ from cleave.config_schema.first_run import (
     dump_first_run_section,
     parse_first_run_section,
 )
-from cleave.config_schema.preset_checks import (
-    PRESET_CHECKS_SECTION_KEY,
-    PresetCheckSettings,
-    dump_preset_checks_section,
-    parse_preset_checks_section,
+from cleave.config_schema.preset_screening import (
+    SCREENING_SECTION_KEY,
+    ScreeningSettings,
+    dump_screening_section,
+    parse_screening_section,
 )
 from cleave.config_schema.window import (
     WINDOW_SECTION_KEY,
@@ -296,26 +296,26 @@ def persist_first_run_state(
     )
 
 
-def saved_preset_check_settings(path: Path | None = None) -> PresetCheckSettings:
+def saved_screening_settings(path: Path | None = None) -> ScreeningSettings:
     """The saved preset check settings. A missing or unreadable user config gives the default."""
     resolved = (path or user_config_path()).resolve()
     try:
         if not resolved.is_file():
-            return PresetCheckSettings()
+            return ScreeningSettings()
         with resolved.open(encoding="utf-8") as fh:
             data = yaml.safe_load(fh)
         if not isinstance(data, dict):
-            return PresetCheckSettings()
-        return parse_preset_checks_section(data)
+            return ScreeningSettings()
+        return parse_screening_section(data)
     except (OSError, ValueError, yaml.YAMLError):
-        return PresetCheckSettings()
+        return ScreeningSettings()
 
 
-def persist_preset_check_settings(
-    settings: PresetCheckSettings, path: Path | None = None
+def persist_screening_settings(
+    settings: ScreeningSettings, path: Path | None = None
 ) -> None:
-    """Write only the ``preset_checks:`` section of the user config."""
+    """Write only the ``preset_screening:`` section of the user config."""
     resolved = (path or user_config_path()).resolve()
     _write_user_config_section(
-        resolved, PRESET_CHECKS_SECTION_KEY, dump_preset_checks_section(settings)
+        resolved, SCREENING_SECTION_KEY, dump_screening_section(settings)
     )

@@ -63,23 +63,23 @@ class CurationCounts:
     favourites: int
     roles: int
     blacklisted_manual: int
-    blacklisted_by_checks: int = 0
+    blacklisted_by_screening: int = 0
     tags: int = 0
 
     @property
     def blacklisted(self) -> int:
-        return self.blacklisted_manual + self.blacklisted_by_checks
+        return self.blacklisted_manual + self.blacklisted_by_screening
 
     def summary(self) -> str:
         """Such as ``312 presets: 40 favourites, 242 roles, 30 blacklisted, 4 tags``.
 
-        With marks from checks the blacklist splits, as in ``30 blacklisted by
-        you, 12 by checks``. The tag count is left out when there are no tags.
+        With marks from screening the blacklist splits, as in ``30 blacklisted by
+        you, 12 by screening``. The tag count is left out when there are no tags.
         """
-        if self.blacklisted_by_checks:
+        if self.blacklisted_by_screening:
             blacklisted = (
                 f"{self.blacklisted_manual:,} blacklisted by you, "
-                f"{self.blacklisted_by_checks:,} by checks"
+                f"{self.blacklisted_by_screening:,} by screening"
             )
         else:
             blacklisted = f"{self.blacklisted_manual:,} blacklisted"
@@ -107,7 +107,7 @@ def count_curation(curation: Curation) -> CurationCounts:
         blacklisted_manual=sum(
             entry.blacklisted and entry.blacklist_reason == "manual" for entry in entries
         ),
-        blacklisted_by_checks=sum(
+        blacklisted_by_screening=sum(
             entry.blacklisted and entry.blacklist_reason != "manual" for entry in entries
         ),
         tags=len(curation.tags),
@@ -346,7 +346,7 @@ class BlacklistResetResult:
     presets: int
     """Presets taken off the blacklist."""
     exemptions: int
-    """Presets checks no longer skip."""
+    """Presets screening no longer skips."""
     safety: Path | None
 
     def summary(self) -> str:

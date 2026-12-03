@@ -86,12 +86,12 @@ def test_dialog_lists_each_reason_with_its_count_and_starts_on_cancel(
         "Load errors (1)",
         "Too dark (1)",
         "Whiteout (1)",
-        "Restored from checks (1)",
+        "Restored from screening (1)",
     ]
     assert all(row.value == 1 for row in view.form_rows)
     assert not any(row.focused for row in view.form_rows)
     assert view.form_info == (
-        "Takes 4 presets off the blacklist\nLets checks look at 1 preset again"
+        "Takes 4 presets off the blacklist\nLets screening look at 1 preset again"
     )
 
 

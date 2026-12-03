@@ -33,7 +33,7 @@ from cleave.config_schema.editor import (
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
 )
-from cleave.config_schema.preset_checks import (
+from cleave.config_schema.preset_screening import (
     DEFAULT_DARK_LEVEL,
     DEFAULT_DARK_THRESHOLD,
     DEFAULT_VET_LOAD_ERRORS,
@@ -41,7 +41,7 @@ from cleave.config_schema.preset_checks import (
     DEFAULT_VET_WHITEOUT,
     DEFAULT_WHITEOUT_DURATION,
     DEFAULT_WHITEOUT_THRESHOLD,
-    PresetCheckSettings,
+    ScreeningSettings,
 )
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -538,9 +538,9 @@ class SettingsBlock:
         cls,
         session: TuningSession,
         editor: EditorConfig,
-        preset_checks: PresetCheckSettings | None = None,
+        screening: ScreeningSettings | None = None,
     ) -> SettingsBlock:
-        checks = preset_checks or PresetCheckSettings()
+        checks = screening or ScreeningSettings()
         return cls(
             editor_mode=session.settings.editor_mode,
             preview_quality=editor.preview_quality,
@@ -786,7 +786,7 @@ class TuningViewStateBuilder:
         config_save: ConfigSaveController,
         get_notification: Callable[[], PanelNotificationActive],
         layers_by_slot: dict[str, StemLayer] | None = None,
-        get_preset_check_settings: Callable[[], PresetCheckSettings] | None = None,
+        get_screening_settings: Callable[[], ScreeningSettings] | None = None,
     ) -> None:
         self.session = session
         self.playback = playback
@@ -799,7 +799,7 @@ class TuningViewStateBuilder:
         self._config_save = config_save
         self._get_notification = get_notification
         self._layers_by_slot = layers_by_slot
-        self._get_preset_check_settings = get_preset_check_settings
+        self._get_screening_settings = get_screening_settings
         self._auto_display_cache: dict[Path, PresetPlaylist] = {}
         self._preset_list_label_cache: dict[
             tuple[PresetListEntry, ...], list[str]
@@ -1183,8 +1183,8 @@ class TuningViewStateBuilder:
                 session,
                 self._config_save.cfg.editor,
                 None
-                if self._get_preset_check_settings is None
-                else self._get_preset_check_settings(),
+                if self._get_screening_settings is None
+                else self._get_screening_settings(),
             ),
             project=ProjectBlock.from_session(session),
             preset_library=self._library.overview(),

@@ -237,7 +237,7 @@ def test_format_3_keeps_reasons_and_exemptions(tmp_path: Path) -> None:
 
     path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
     assert counts.summary() == (
-        "3 presets: 0 favourites, 0 roles, 1 blacklisted by you, 1 by checks"
+        "3 presets: 0 favourites, 0 roles, 1 blacklisted by you, 1 by screening"
     )
     restored = read_backup(path)
     assert set(restored.entries) == set(library.curation_entries())

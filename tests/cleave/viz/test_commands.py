@@ -53,9 +53,9 @@ _SETTINGS_PAGE_IDS = (
 )
 _PRESETS_MENU_IDS = (
     "page.presets.library",
-    "page.presets.checks",
+    "page.presets.screening",
     "presets.manage_tags",
-    "presets.rescan",
+    "presets.check_new",
     "presets.back_up_curation",
     "presets.restore_curation",
 )
@@ -91,7 +91,7 @@ _STATIC_IDS = (
 )
 
 _OFF_MENU_IDS = (
-    "presets.check",
+    "presets.screen",
     "settings.reset_blacklists",
     "settings.measure_latency",
     "settings.calibrate_tap_timing",
@@ -173,7 +173,7 @@ def _fake_controls(
         prompt_save_config=MagicMock(),
         request_quit=MagicMock(),
         prompt_welcome=MagicMock(),
-        preset_rescan=SimpleNamespace(prompt=MagicMock()),
+        new_presets=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
@@ -257,10 +257,11 @@ def test_menus_list_taxonomy_ids_once() -> None:
     assert _row_ids(menus[4]) == [
         "page.presets.library",
         None,
-        "page.presets.checks",
+        "page.presets.screening",
         "presets.manage_tags",
         None,
-        "presets.rescan",
+        "presets.check_new",
+        None,
         "presets.back_up_curation",
         "presets.restore_curation",
     ]
@@ -355,7 +356,7 @@ def test_disabled_items_stay_disabled() -> None:
         assert command_by_id(command_id, menus).enabled(ctx) is False
     assert {
         command.id for command in iter_commands(menus) if command.kind == "jump"
-    } == {*_PROJECT_PAGE_IDS, "page.presets.library", "page.presets.checks", *_SETTINGS_PAGE_IDS}
+    } == {*_PROJECT_PAGE_IDS, "page.presets.library", "page.presets.screening", *_SETTINGS_PAGE_IDS}
     for command in layer_focus_commands(_SLOTS):
         assert command.enabled(ctx) is True
         assert command.kind == "jump"
@@ -473,7 +474,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("view.preset_curation", menus).run(controls)
     command_by_id("settings.measure_latency", menus).run(controls)
     command_by_id("settings.calibrate_tap_timing", menus).run(controls)
-    command_by_id("presets.rescan", menus).run(controls)
+    command_by_id("presets.check_new", menus).run(controls)
     command_by_id("presets.back_up_curation", menus).run(controls)
     command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("settings.reset_blacklists", menus).run(controls)
@@ -484,7 +485,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.project_render.prompt.assert_called_once_with()
     controls.editor_mode.toggle_editor_mode.assert_called_once_with()
     controls.prompt_welcome.assert_called_once_with()
-    controls.preset_rescan.prompt.assert_called_once_with()
+    controls.new_presets.prompt.assert_called_once_with()
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()
     controls.blacklist_reset.prompt.assert_called_once_with()

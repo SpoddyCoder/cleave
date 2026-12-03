@@ -5652,7 +5652,7 @@ def test_generate_waits_for_vetted_picks_and_undoes_as_one_step(
     assert len(pending) == 1
     assert controls.edit_history.pending
     picks, then = pending[0]
-    from cleave.preset_checks.vet import VetResult
+    from cleave.preset_screening.vet import VetResult
 
     then(VetResult(aligned=[pick.source for pick in picks]))
     assert not controls.edit_history.pending

@@ -423,7 +423,7 @@ def test_new_tag_without_a_preset_only_adds_it(tmp_path: Path) -> None:
     assert notes[-1] == "Added tag bright"
 
 
-def test_restoring_a_check_mark_says_checks_will_skip_it(tmp_path: Path) -> None:
+def test_restoring_a_screening_mark_says_screening_will_skip_it(tmp_path: Path) -> None:
     src = tmp_path / "pack" / "demo.milk"
     _write(src, "milk")
     notes: list[str] = []
@@ -433,7 +433,7 @@ def test_restoring_a_check_mark_says_checks_will_skip_it(tmp_path: Path) -> None
     controller.toggle_blacklist("layer_1", src)
     assert not library.is_blacklisted(src)
     assert library.is_check_exempt(src)
-    assert notes == ["Removed from blacklist; checks will skip this preset"]
+    assert notes == ["Removed from blacklist; screening will skip this preset"]
 
 
 def test_restore_all_in_a_reason_folder_confirms_first(tmp_path: Path) -> None:
@@ -449,7 +449,7 @@ def test_restore_all_in_a_reason_folder_confirms_first(tmp_path: Path) -> None:
     controller.prompt_restore_blacklist("blacklisted_load_error")
     view = modal.view_state()
     assert view is not None and view.message == "Restore 1 preset?"
-    assert "Checks will skip" in (view.body or "")
+    assert "Screening will skip" in (view.body or "")
     modal.activate_option(0)
     assert not library.is_blacklisted(a) and library.is_check_exempt(a)
     assert library.is_blacklisted(b)

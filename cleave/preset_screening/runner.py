@@ -15,17 +15,17 @@ from pathlib import Path
 import numpy as np
 
 from cleave.gl_state import reset_gl_for_projectm
-from cleave.preset_checks.audio import frame_pcm
-from cleave.preset_checks.checks import (
+from cleave.preset_screening.audio import frame_pcm
+from cleave.preset_screening.checks import (
     CHECK_FPS,
     CHECK_HEIGHT,
     CHECK_WIDTH,
     LOAD_ERROR_FRAMES,
     CheckId,
 )
-from cleave.preset_checks.dark import DarkAnalyser, luma
-from cleave.preset_checks.whiteout import WhiteoutAnalyser
-from cleave.preset_checks.protocol import CheckOutcome, CheckRequest
+from cleave.preset_screening.dark import DarkAnalyser, luma
+from cleave.preset_screening.whiteout import WhiteoutAnalyser
+from cleave.preset_screening.protocol import CheckOutcome, CheckRequest
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
     ProjectM,

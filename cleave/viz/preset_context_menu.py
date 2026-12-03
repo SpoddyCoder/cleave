@@ -6,7 +6,7 @@ presets in this folder. A preset list entry
 offers Audition; Cut, Copy, a Paste submenu (over, before, after), and
 Duplicate; Replace with (the browser), a Current preset submenu (replace this
 entry, insert after it, add to the end of the list); Populate and Clear list
-(after a confirmation); Check presets in this list; Move up and down, and
+(after a confirmation); Screen presets in this list; Move up and down, and
 Remove; then Favourite, Tags (the
 tag picker), Blacklist, and a Role submenu. The layer's current preset row offers Browse
 presets, Copy and Paste, Add to preset list, and the same curation items. A
@@ -17,7 +17,7 @@ browser's Favourites folder, a tag folder offers Rename and Delete, and
 anywhere there offers New tag. A right-click on the
 Preset List page away from any entry (the only way in while the list is
 empty) offers Paste at the end of the list, Add current preset, Populate,
-Clear list, and Check presets in this list. Each item calls the same path as its key, and a disabled item
+Clear list, and Screen presets in this list. Each item calls the same path as its key, and a disabled item
 says why in its hint.
 """
 
@@ -38,8 +38,8 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
     join_groups,
 )
-from cleave.viz.preset_check_scope import (
-    CheckScope,
+from cleave.viz.preset_screening_scope import (
+    ScreeningScope,
     layer_folder_scope,
     layer_list_scope,
 )
@@ -71,7 +71,7 @@ PRESET_MENU_KINDS = frozenset(
 
 _LOCK_HINT = "Locked: unlock to change"
 _NO_PROJECT_HINT = "No project open"
-_JOBS_BUSY_HINT = "A preset rescan or check is running"
+_JOBS_BUSY_HINT = "Cleave is reading or screening presets"
 _EMPTY_LIST_HINT = "The preset list is empty"
 
 
@@ -101,7 +101,7 @@ def preset_row_menu_entries(
                 _clipboard_items(controls, desc, slot, index),
                 _fill_items(controls, desc, slot, index),
                 _whole_list_items(controls, desc, slot),
-                (_check_list_item(controls, slot),),
+                (_screen_list_item(controls, slot),),
                 _list_edit_items(controls, desc, slot, index),
                 _curate_items(controls, desc, slot),
             ]
@@ -112,10 +112,10 @@ def preset_row_menu_entries(
                 (_browse_item(controls, desc, slot),),
                 _jump_items(controls, desc, slot),
                 (
-                    _check_item(
+                    _screen_item(
                         controls,
-                        "preset.check_folder",
-                        "Check presets in this folder…",
+                        "preset.screen_folder",
+                        "Screen presets in this folder…",
                         layer_folder_scope(controls.session, controls.library, slot),
                     ),
                 ),
@@ -208,7 +208,7 @@ def preset_list_page_menu(
                 ),
                 (_add_item(controls, desc, slot, label="Add current preset"),),
                 _whole_list_items(controls, desc, slot),
-                (_check_list_item(controls, slot),),
+                (_screen_list_item(controls, slot),),
             ]
         )
 
@@ -289,31 +289,31 @@ def browser_restore_menu(
     return entries
 
 
-def _check_item(
+def _screen_item(
     controls: TuningControls,
     item_id: str,
     label: str,
-    scope: CheckScope,
+    scope: ScreeningScope,
     hint: str | None = None,
 ) -> ContextMenuItem:
-    """Open Check presets on *scope* alone. *hint* disables it, saying why."""
+    """Open Screen presets on *scope* alone. *hint* disables it, saying why."""
     if hint is None and controls.preset_jobs_busy:
         hint = _JOBS_BUSY_HINT
     return ContextMenuItem(
         id=item_id,
         label=label,
-        run=lambda: controls.preset_check.prompt(scope),
+        run=lambda: controls.preset_screening.prompt(scope),
         enabled=hint is None,
         hint=hint,
     )
 
 
-def _check_list_item(controls: TuningControls, slot: str) -> ContextMenuItem:
+def _screen_list_item(controls: TuningControls, slot: str) -> ContextMenuItem:
     empty = not controls.session.layers[slot].preset_list
-    return _check_item(
+    return _screen_item(
         controls,
-        "preset.check_list",
-        "Check presets in this list…",
+        "preset.screen_list",
+        "Screen presets in this list…",
         layer_list_scope(controls.session, slot),
         hint=_EMPTY_LIST_HINT if empty else None,
     )

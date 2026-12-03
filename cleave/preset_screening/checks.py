@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from cleave.config_schema.preset_checks import DarkLevel, PresetCheckSettings
+from cleave.config_schema.preset_screening import DarkLevel, ScreeningSettings
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
 
 CheckId = CheckReason
@@ -71,16 +71,16 @@ DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
 
 
-def visible_level(settings: PresetCheckSettings) -> float:
+def visible_level(settings: ScreeningSettings) -> float:
     return VISIBLE_LEVELS[settings.dark_level]
 
 
-def dark_share(settings: PresetCheckSettings) -> float:
+def dark_share(settings: ScreeningSettings) -> float:
     """The dark threshold setting as a fraction of the samples."""
     return settings.dark_threshold / 100
 
 
-def white_share(settings: PresetCheckSettings) -> float:
+def white_share(settings: ScreeningSettings) -> float:
     """The whiteout share setting as a fraction of the frame."""
     return settings.whiteout_threshold / 100
 
@@ -101,7 +101,7 @@ def timeout_for(checks: Iterable[CheckId]) -> float:
 
 
 def cache_key(
-    check_id: CheckId, projectm_version: str, settings: PresetCheckSettings
+    check_id: CheckId, projectm_version: str, settings: ScreeningSettings
 ) -> str:
     """What a stored verdict must match to count: check version, libprojectM,
     and the check's threshold setting."""

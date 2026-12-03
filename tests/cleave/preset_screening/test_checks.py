@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from cleave.config_schema.preset_checks import (
-    PresetCheckSettings,
-    dump_preset_checks_section,
-    parse_preset_checks_section,
+from cleave.config_schema.preset_screening import (
+    ScreeningSettings,
+    dump_screening_section,
+    parse_screening_section,
 )
-from cleave.preset_checks.estimate import (
+from cleave.preset_screening.estimate import (
     DEFAULT_SECONDS_PER_PRESET,
     STARTUP_SEC,
     estimate_scan,
@@ -19,7 +19,7 @@ from cleave.preset_checks.estimate import (
     learned_rates,
     remaining_seconds,
 )
-from cleave.preset_checks.protocol import (
+from cleave.preset_screening.protocol import (
     CheckOutcome,
     CheckRequest,
     PresetJob,
@@ -32,8 +32,8 @@ from cleave.preset_checks.protocol import (
     encode_job,
     encode_request,
 )
-from cleave.preset_checks.runner import SHADER_ERROR_PREFIX, load_error_outcome
-from cleave.preset_checks.scan import CheckJob, ScanWork
+from cleave.preset_screening.runner import SHADER_ERROR_PREFIX, load_error_outcome
+from cleave.preset_screening.scan import CheckJob, ScanWork
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
     PROJECTM_LOG_LEVEL_WARN,
@@ -119,7 +119,7 @@ def test_remaining_and_format() -> None:
 
 
 def test_settings_section_round_trip() -> None:
-    settings = PresetCheckSettings(
+    settings = ScreeningSettings(
         vet_load_errors=True,
         vet_too_dark=True,
         vet_whiteout=True,
@@ -129,41 +129,41 @@ def test_settings_section_round_trip() -> None:
         whiteout_duration=8,
         rates={"load_error": 0.07},
     )
-    data = {"preset_checks": dump_preset_checks_section(settings)}
-    assert parse_preset_checks_section(data) == settings
-    assert parse_preset_checks_section({}) == PresetCheckSettings()
+    data = {"preset_screening": dump_screening_section(settings)}
+    assert parse_screening_section(data) == settings
+    assert parse_screening_section({}) == ScreeningSettings()
     with pytest.raises(ValueError):
-        parse_preset_checks_section({"preset_checks": {"rates": {"load_error": -1}}})
+        parse_screening_section({"preset_screening": {"rates": {"load_error": -1}}})
 
 
 def test_audio_clip_gives_one_frame_of_stereo() -> None:
-    from cleave.preset_checks.audio import clip_path, frame_pcm
+    from cleave.preset_screening.audio import clip_path, frame_pcm
 
     assert Path(clip_path()).is_file()
     assert frame_pcm(0, 30).shape == (44100 // 30 * 2,)
 
 
 def test_cache_keys_follow_the_threshold_settings() -> None:
-    from cleave.preset_checks.checks import cache_key
+    from cleave.preset_screening.checks import cache_key
 
-    normal = PresetCheckSettings()
+    normal = ScreeningSettings()
     assert cache_key("too_dark", "4.2", normal).endswith(":vis0.15:dark0.9")
     assert cache_key("whiteout", "4.2", normal).endswith(":white0.9:run5")
     for changed, check in (
-        (PresetCheckSettings(dark_threshold=80), "too_dark"),
-        (PresetCheckSettings(whiteout_duration=3), "whiteout"),
+        (ScreeningSettings(dark_threshold=80), "too_dark"),
+        (ScreeningSettings(whiteout_duration=3), "whiteout"),
     ):
         assert cache_key(check, "4.2", changed) != cache_key(check, "4.2", normal)
-    strict = PresetCheckSettings(dark_level="dim")
+    strict = ScreeningSettings(dark_level="dim")
     assert cache_key("too_dark", "4.2", normal) != cache_key("too_dark", "4.2", strict)
     assert cache_key("load_error", "4.2", normal) == cache_key("load_error", "4.2", strict)
-    white = PresetCheckSettings(whiteout_threshold=95)
+    white = ScreeningSettings(whiteout_threshold=95)
     assert cache_key("whiteout", "4.2", normal) != cache_key("whiteout", "4.2", white)
     assert cache_key("too_dark", "4.2", normal) == cache_key("too_dark", "4.2", white)
 
 
 def test_timeout_budget_covers_the_render_window() -> None:
-    from cleave.preset_checks.checks import timeout_for
+    from cleave.preset_screening.checks import timeout_for
 
     assert timeout_for(("load_error",)) == 15.0
     assert timeout_for(("load_error", "too_dark")) == 35.0
@@ -186,11 +186,11 @@ def test_timeout_budget_covers_the_render_window() -> None:
 )
 def test_settings_reject_bad_thresholds(section: dict) -> None:
     with pytest.raises(ValueError):
-        parse_preset_checks_section({"preset_checks": section})
+        parse_screening_section({"preset_screening": section})
 
 
 def test_the_whiteout_window_holds_the_longest_run() -> None:
-    from cleave.config_schema.preset_checks import WHITEOUT_DURATION_MAX
-    from cleave.preset_checks.whiteout import WHITE_END_SEC, WHITE_SKIP_SEC
+    from cleave.config_schema.preset_screening import WHITEOUT_DURATION_MAX
+    from cleave.preset_screening.whiteout import WHITE_END_SEC, WHITE_SKIP_SEC
 
     assert WHITE_END_SEC - WHITE_SKIP_SEC >= WHITEOUT_DURATION_MAX

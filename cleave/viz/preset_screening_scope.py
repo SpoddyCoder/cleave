@@ -1,12 +1,12 @@
-"""Which presets Check presets looks at.
+"""Which presets Screen presets looks at.
 
-A ``CheckScope`` names a set of presets and gathers their paths when asked,
+A ``ScreeningScope`` names a set of presets and gathers their paths when asked,
 so the dialog's estimate follows the library as it is when the dialog opens.
-``dialog_scopes`` lists the choices the Check presets dialog offers when it
+``dialog_scopes`` lists the choices the Screen presets dialog offers when it
 is opened from a menu or button; ``layer_folder_scope`` and
 ``layer_list_scope`` are the fixed scopes a right-click opens it on. A new
 kind of scope (a preset pack, a role, a tag) is another function returning a
-``CheckScope``, added to ``dialog_scopes`` or to a context menu.
+``ScreeningScope``, added to ``dialog_scopes`` or to a context menu.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ ALL_LAYERS_ID = "layers"
 
 
 @dataclass(frozen=True)
-class CheckScope:
+class ScreeningScope:
     """A set of presets to check. ``label`` is how the dialog names it."""
 
     id: str
@@ -37,11 +37,11 @@ class CheckScope:
     paths: Callable[[], tuple[Path, ...]]
 
 
-def all_presets_scope(library: PresetLibrary) -> CheckScope:
-    return CheckScope(ALL_PRESETS_ID, "All presets", library.indexed_paths)
+def all_presets_scope(library: PresetLibrary) -> ScreeningScope:
+    return ScreeningScope(ALL_PRESETS_ID, "All presets", library.indexed_paths)
 
 
-def all_layers_scope(session: TuningSession, library: PresetLibrary) -> CheckScope:
+def all_layers_scope(session: TuningSession, library: PresetLibrary) -> ScreeningScope:
     """Every layer's folder and preset list."""
 
     def paths() -> tuple[Path, ...]:
@@ -51,41 +51,41 @@ def all_layers_scope(session: TuningSession, library: PresetLibrary) -> CheckSco
             for path in (*_folder_paths(session, library, slot), *_list_paths(session, slot))
         )
 
-    return CheckScope(ALL_LAYERS_ID, "All layers: folders and preset lists", paths)
+    return ScreeningScope(ALL_LAYERS_ID, "All layers: folders and preset lists", paths)
 
 
-def layer_scope(session: TuningSession, library: PresetLibrary, slot: str) -> CheckScope:
+def layer_scope(session: TuningSession, library: PresetLibrary, slot: str) -> ScreeningScope:
     """One layer's folder and preset list."""
 
     def paths() -> tuple[Path, ...]:
         return _unique((*_folder_paths(session, library, slot), *_list_paths(session, slot)))
 
-    return CheckScope(
+    return ScreeningScope(
         f"layer:{slot}", f"{_layer_name(session, slot)}: folder and preset list", paths
     )
 
 
 def layer_folder_scope(
     session: TuningSession, library: PresetLibrary, slot: str
-) -> CheckScope:
+) -> ScreeningScope:
     """The folder or collection one layer is browsing, and the folders under it."""
-    return CheckScope(
+    return ScreeningScope(
         f"folder:{slot}",
         f"{_layer_name(session, slot)} folder: {_folder_name(session, slot)}",
         lambda: _folder_paths(session, library, slot),
     )
 
 
-def layer_list_scope(session: TuningSession, slot: str) -> CheckScope:
+def layer_list_scope(session: TuningSession, slot: str) -> ScreeningScope:
     """The presets in one layer's preset list."""
-    return CheckScope(
+    return ScreeningScope(
         f"list:{slot}",
         f"{_layer_name(session, slot)} preset list",
         lambda: _list_paths(session, slot),
     )
 
 
-def dialog_scopes(session: TuningSession, library: PresetLibrary) -> tuple[CheckScope, ...]:
+def dialog_scopes(session: TuningSession, library: PresetLibrary) -> tuple[ScreeningScope, ...]:
     """The choices the dialog offers: all presets, all layers, then each layer."""
     slots = tuple(session.layer_z_order)
     scopes = [all_presets_scope(library)]

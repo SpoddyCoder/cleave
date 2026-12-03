@@ -47,7 +47,7 @@ COMMANDS = (
     "render",
     "backup",
     "restore",
-    "check-presets",
+    "screen-presets",
     "reset-blacklists",
 )
 _PAUSE_PROMPT = "Press Enter to close…"
@@ -488,7 +488,7 @@ def _positive_int(text: str) -> int:
     return value
 
 
-def _check_preset_paths(args: argparse.Namespace, library) -> tuple[Path, ...]:
+def _screen_preset_paths(args: argparse.Namespace, library) -> tuple[Path, ...]:
     from cleave.paths import default_preset_root
     from cleave.user_config import load_user_config
 
@@ -509,21 +509,21 @@ def _check_preset_paths(args: argparse.Namespace, library) -> tuple[Path, ...]:
     return tuple(sorted(p.resolve() for p in folder.rglob("*.milk")))
 
 
-def cmd_check_presets(args: argparse.Namespace) -> None:
+def cmd_screen_presets(args: argparse.Namespace) -> None:
     if args.worker:
-        from cleave.preset_checks.worker import run_worker
+        from cleave.preset_screening.worker import run_worker
 
         raise SystemExit(run_worker())
     from cleave.paths import default_texture_paths
-    from cleave.preset_checks.checks import CHECK_IDS, CHECK_LABEL
-    from cleave.preset_checks.estimate import (
+    from cleave.preset_screening.checks import CHECK_IDS, CHECK_LABEL
+    from cleave.preset_screening.estimate import (
         estimate_scan,
         format_duration,
         learned_rates,
         rate_for,
         remaining_seconds,
     )
-    from cleave.preset_checks.scan import (
+    from cleave.preset_screening.scan import (
         CheckProgress,
         CheckRun,
         CheckRunError,
@@ -533,28 +533,28 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
     )
     from cleave.user_config import (
         load_user_config,
-        persist_preset_check_settings,
-        saved_preset_check_settings,
+        persist_screening_settings,
+        saved_screening_settings,
     )
 
     checks = tuple(check for check in CHECK_IDS if getattr(args, check))
     if not checks:
         checks = CHECK_IDS
-    settings = saved_preset_check_settings()
+    settings = saved_screening_settings()
     library = _open_library()
     try:
-        paths = _check_preset_paths(args, library)
+        paths = _screen_preset_paths(args, library)
         keys = current_cache_keys(checks, settings)
-        work = select_work(library, paths, checks, keys, recheck=args.recheck)
+        work = select_work(library, paths, checks, keys, rescreen=args.rescreen)
         estimate = estimate_scan(work, settings.rates)
         for check in checks:
             print(
-                f"{CHECK_LABEL[check]}: {work.pending[check]:,} presets to check, "
+                f"{CHECK_LABEL[check]}: {work.pending[check]:,} presets to screen, "
                 f"{format_duration(estimate.per_check[check])}",
                 file=sys.stderr,
             )
         jobs = args.jobs or default_jobs()
-        noun = "checker" if jobs == 1 else "checkers"
+        noun = "preset" if jobs == 1 else "presets"
         print(
             f"Total: {work.total:,} presets, {format_duration(estimate.total)}, "
             f"{jobs} {noun} at once",
@@ -585,7 +585,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
                 progress.done, progress.total, progress.elapsed, fallback
             )
             line = (
-                f"Checked {progress.done:,} / {progress.total:,}, "
+                f"Screened {progress.done:,} / {progress.total:,}, "
                 f"{format_duration(left)} left"
             )
             print(f"\r{line}   " if tty else line, end="" if tty else "\n",
@@ -611,7 +611,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
             print(file=sys.stderr)
         verb = "Would blacklist" if args.dry_run else "Blacklisted"
         print(
-            f"Checked {result.checked:,} presets in "
+            f"Screened {result.checked:,} presets in "
             f"{_format_elapsed(result.elapsed)}. {verb} {len(collected):,}.",
             file=sys.stderr,
         )
@@ -626,7 +626,7 @@ def cmd_check_presets(args: argparse.Namespace) -> None:
             if rates != settings.rates:
                 from dataclasses import replace
 
-                persist_preset_check_settings(replace(settings, rates=rates))
+                persist_screening_settings(replace(settings, rates=rates))
     except (OSError, sqlite3.Error) as e:
         _exit_error(f"error: {e}")
     finally:
@@ -652,7 +652,7 @@ def cmd_reset_blacklists(args: argparse.Namespace) -> None:
                 print(f"Would take {counts[reason]:,} off the blacklist: "
                       f"{BLACKLIST_REASON_LABEL[reason]}")
             if exemptions:
-                print(f"Would clear {exempt:,} check exemptions")
+                print(f"Would clear {exempt:,} screening exemptions")
             return
         if not presets and not exempt:
             print("Nothing to reset")
@@ -951,66 +951,66 @@ def build_parser() -> argparse.ArgumentParser:
     )
     restore.set_defaults(func=cmd_restore)
 
-    check = subparsers.add_parser(
-        "check-presets",
-        prog="cleave check-presets",
+    screen = subparsers.add_parser(
+        "screen-presets",
+        prog="cleave screen-presets",
         help=(
-            "Check presets for problems and blacklist the ones that fail "
+            "Screen presets for problems and blacklist the ones that fail "
             "(close the editor first)"
         ),
     )
-    check.add_argument(
+    screen.add_argument(
         "--load-errors",
         dest="load_error",
         action="store_true",
-        help="Check for presets that fail to load (default: every check)",
+        help="Screen for presets that fail to load (default: every test)",
     )
-    check.add_argument(
+    screen.add_argument(
         "--too-dark",
         dest="too_dark",
         action="store_true",
         help=(
-            "Check for presets that show nothing, at the editor's too dark "
-            "settings (default: every check)"
+            "Screen for presets that show nothing, at the editor's too dark "
+            "settings (default: every test)"
         ),
     )
-    check.add_argument(
+    screen.add_argument(
         "--whiteout",
         dest="whiteout",
         action="store_true",
         help=(
-            "Check for presets that wash out to white, at the editor's whiteout "
-            "settings (default: every check)"
+            "Screen for presets that wash out to white, at the editor's whiteout "
+            "settings (default: every test)"
         ),
     )
-    check.add_argument(
+    screen.add_argument(
         "--folder",
         metavar="PATH",
-        help="Check only presets in this folder (default: the whole presets folder)",
+        help="Screen only presets in this folder (default: the whole presets folder)",
     )
-    check.add_argument(
-        "--recheck",
+    screen.add_argument(
+        "--rescreen",
         action="store_true",
-        help="Check presets again even when they were checked before",
+        help="Screen presets again even when they were screened before",
     )
-    check.add_argument(
+    screen.add_argument(
         "--estimate",
         action="store_true",
-        help="Print how many presets need checking and how long it would take",
+        help="Print how many presets need screening and how long it would take",
     )
-    check.add_argument(
+    screen.add_argument(
         "--dry-run",
         action="store_true",
         help="Report what would be blacklisted without changing anything",
     )
-    check.add_argument(
+    screen.add_argument(
         "--jobs",
         metavar="N",
         type=_positive_int,
-        help="How many presets to check at once (default: half the CPU cores, at most 3)",
+        help="How many presets to screen at once (default: half the CPU cores, at most 3)",
     )
-    check.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
-    check.set_defaults(func=cmd_check_presets)
+    screen.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    screen.set_defaults(func=cmd_screen_presets)
 
     reset = subparsers.add_parser(
         "reset-blacklists",
@@ -1029,24 +1029,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--load-errors",
         dest="load_error",
         action="store_true",
-        help="Presets a check found failing to load; also forgets those check results",
+        help="Presets screening found failing to load; also forgets those results",
     )
     reset.add_argument(
         "--too-dark",
         dest="too_dark",
         action="store_true",
-        help="Presets a check found too dark; also forgets those check results",
+        help="Presets screening found too dark; also forgets those results",
     )
     reset.add_argument(
         "--whiteout",
         dest="whiteout",
         action="store_true",
-        help="Presets a check found washing out; also forgets those check results",
+        help="Presets screening found washing out; also forgets those results",
     )
     reset.add_argument(
         "--exemptions",
         action="store_true",
-        help="Presets you took off a check's blacklist, so checks look at them again",
+        help="Presets you took off a screening blacklist, so screening looks at them again",
     )
     reset.add_argument(
         "--dry-run",

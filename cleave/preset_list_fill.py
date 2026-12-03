@@ -22,7 +22,7 @@ from cleave.preset_library import (
     PresetLibrary,
     PresetLibraryError,
 )
-from cleave.preset_checks.vet import Pick
+from cleave.preset_screening.vet import Pick
 from cleave.preset_playlist import milk_files_in_dir
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
 
@@ -68,7 +68,7 @@ def _pool(folder: Path, catalog: PresetCatalog) -> list[Path]:
     return list(catalog.visible(milk_files_in_dir(folder)))
 
 
-VET_MESSAGE = "Checking chosen presets…"
+VET_MESSAGE = "Screening chosen presets…"
 
 ProgressFn = Callable[[str, float | None], None]
 
@@ -79,18 +79,18 @@ def _vet_picks(
     texture_paths: tuple[Path, ...],
     on_progress: ProgressFn | None,
 ) -> list[list[Path]]:
-    """Vet each layer's picks with the user's vet settings (see ``cleave.preset_checks.vet``)."""
-    from cleave.preset_checks.scan import (
+    """Vet each layer's picks with the user's vet settings (see ``cleave.preset_screening.vet``)."""
+    from cleave.preset_screening.scan import (
         VET_JOBS,
         CheckRun,
         CheckRunError,
         current_cache_keys,
     )
-    from cleave.preset_checks.vet import VetSession, vet_blocking, vetted_checks
-    from cleave.user_config import saved_preset_check_settings
+    from cleave.preset_screening.vet import VetSession, vet_blocking, vetted_checks
+    from cleave.user_config import saved_screening_settings
 
     plain = [[pick.source for pick in layer] for layer in picks]
-    settings = saved_preset_check_settings()
+    settings = saved_screening_settings()
     checks = vetted_checks(settings)
     flat = [pick for layer in picks for pick in layer]
     if not checks or not flat:

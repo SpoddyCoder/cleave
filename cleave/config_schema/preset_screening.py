@@ -27,7 +27,7 @@ from cleave.config_schema.descriptors import (
     parse_field,
 )
 
-PRESET_CHECKS_SECTION_KEY = "preset_checks"
+SCREENING_SECTION_KEY = "preset_screening"
 
 DarkLevel = Literal["near-black", "very-dim", "dim", "murky"]
 DARK_LEVELS: tuple[DarkLevel, ...] = ("near-black", "very-dim", "dim", "murky")
@@ -58,7 +58,7 @@ DEFAULT_WHITEOUT_DURATION = 5
 
 
 @dataclass(frozen=True)
-class PresetCheckSettings:
+class ScreeningSettings:
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
     vet_whiteout: bool = DEFAULT_VET_WHITEOUT
@@ -129,7 +129,7 @@ def _dump_rates(value: dict[str, float], _ctx: PersistCtx) -> dict[str, float]:
     return dict(sorted(value.items()))
 
 
-PRESET_CHECKS_FIELDS: tuple[FieldDescriptor, ...] = (
+SCREENING_FIELDS: tuple[FieldDescriptor, ...] = (
     FieldDescriptor("vet_load_errors", DEFAULT_VET_LOAD_ERRORS, _parse_bool, dump_scalar),
     FieldDescriptor("vet_too_dark", DEFAULT_VET_TOO_DARK, _parse_bool, dump_scalar),
     FieldDescriptor("vet_whiteout", DEFAULT_VET_WHITEOUT, _parse_bool, dump_scalar),
@@ -156,14 +156,14 @@ PRESET_CHECKS_FIELDS: tuple[FieldDescriptor, ...] = (
 )
 
 
-def parse_preset_checks_section(data: dict[str, Any]) -> PresetCheckSettings:
-    section = as_mapping(data.get(PRESET_CHECKS_SECTION_KEY), PRESET_CHECKS_SECTION_KEY)
+def parse_screening_section(data: dict[str, Any]) -> ScreeningSettings:
+    section = as_mapping(data.get(SCREENING_SECTION_KEY), SCREENING_SECTION_KEY)
     ctx = ParseCtx()
     parsed = {
-        f.yaml_key: parse_field(section, f, ctx, PRESET_CHECKS_SECTION_KEY)
-        for f in PRESET_CHECKS_FIELDS
+        f.yaml_key: parse_field(section, f, ctx, SCREENING_SECTION_KEY)
+        for f in SCREENING_FIELDS
     }
-    return PresetCheckSettings(
+    return ScreeningSettings(
         vet_load_errors=parsed["vet_load_errors"],
         vet_too_dark=parsed["vet_too_dark"],
         vet_whiteout=parsed["vet_whiteout"],
@@ -175,7 +175,7 @@ def parse_preset_checks_section(data: dict[str, Any]) -> PresetCheckSettings:
     )
 
 
-def dump_preset_checks_section(settings: PresetCheckSettings) -> dict[str, Any]:
+def dump_screening_section(settings: ScreeningSettings) -> dict[str, Any]:
     values = {
         "vet_load_errors": settings.vet_load_errors,
         "vet_too_dark": settings.vet_too_dark,
@@ -186,4 +186,4 @@ def dump_preset_checks_section(settings: PresetCheckSettings) -> dict[str, Any]:
         "whiteout_duration": settings.whiteout_duration,
         "rates": settings.rates,
     }
-    return dump_fields(PRESET_CHECKS_FIELDS, values, PersistCtx(cfg=None, session=None))
+    return dump_fields(SCREENING_FIELDS, values, PersistCtx(cfg=None, session=None))

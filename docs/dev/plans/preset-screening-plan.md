@@ -1,4 +1,4 @@
-# Preset checks plan
+# Preset screening plan
 
 Presets that are picked automatically (Populate list, Generate, a new project's first fill) are often broken: they fail to load, stay black, or wash out to white. Preset checks find those presets, blacklist them with a reason, tell the user, and let them review and restore the results in preset curation mode.
 
@@ -22,13 +22,13 @@ Settled with the user:
 - **Restore sticks.** Restoring a preset that a check blacklisted exempts it from every automatic check. The user can still blacklist it by hand.
 - **Vet on pick is opt-in, one setting per check.** Three settings, all off by default, kept in the user config (app-wide, not per project).
 - **Review lives in preset curation mode only.** Normal editing keeps one flat Blacklisted collection.
-- **Test audio is real music.** A 30 s clip from the middle of the user's own track *Sights and Sounds* (142.7-172.7 s of the full mix, steady at about -11 to -12 dB RMS), saved as [assets/preset-check-audio.flac](../../../assets/preset-check-audio.flac) (stereo, 44.1 kHz, 3.7 MB, 50 ms fades at each end). It is the user's own music, so it can ship. Verdicts do not depend on the open project.
+- **Test audio is real music.** A 30 s clip from the middle of the user's own track *Sights and Sounds* (142.7-172.7 s of the full mix, steady at about -11 to -12 dB RMS), saved as [assets/preset-screening-audio.flac](../../../assets/preset-screening-audio.flac) (stereo, 44.1 kHz, 3.7 MB, 50 ms fades at each end). It is the user's own music, so it can ship. Verdicts do not depend on the open project.
 - **Every scan shows an estimate** for each check and for the total, based on how many presets still need checking.
 
 Settled in this plan:
 
-- **Name.** The feature is called **Check presets**. *Settings > Rescan presets* already means rebuilding the file index, so "scan" would clash.
-- **The checker runs in a child process.** Some presets hang or crash libprojectM. Running in the editor's own process would take the editor down with them. The child is `cleave check-presets --worker` (the frozen exe, with no console window). It opens its own hidden GL window, the way offline render does (`pygame.OPENGL | pygame.HIDDEN` in `cleave/viz/render.py`), and sends one JSON line per preset on stdout. The editor reads verdicts on a thread and writes them on the main thread. If the child crashes, the preset it was on fails as a load error ("crashed projectM") and a new child picks up from the next preset. A preset that has not finished after 15 s fails as "timed out" and the child is killed.
+- **Name.** The feature is called **Screen presets** (page Presets > Screening). *Presets > Check for new presets* rebuilds the file index.
+- **The checker runs in a child process.** Some presets hang or crash libprojectM. Running in the editor's own process would take the editor down with them. The child is `cleave screen-presets --worker` (the frozen exe, with no console window). It opens its own hidden GL window, the way offline render does (`pygame.OPENGL | pygame.HIDDEN` in `cleave/viz/render.py`), and sends one JSON line per preset on stdout. The editor reads verdicts on a thread and writes them on the main thread. If the child crashes, the preset it was on fails as a load error ("crashed projectM") and a new child picks up from the next preset. A preset that has not finished after 15 s fails as "timed out" and the child is killed.
 - **Old curation backups still restore.** Backups are user files, so format 2 backups keep reading, with every blacklist mark as "blacklisted by you". New backups are format 3.
 
 ---
@@ -61,7 +61,7 @@ CREATE TABLE check_verdicts (
 
 ## Checker framework (phase 1)
 
-New pygame-free package `cleave/preset_checks/`:
+New pygame-free package `cleave/preset_screening/`:
 
 - `checks.py`: `CheckId`, labels, `CHECK_VERSION`s, thresholds, `cache_key()`, and the `Verdict(hash, check_id, passed, detail)` dataclass.
 - `estimate.py`: per-preset cost model (below).
@@ -73,7 +73,7 @@ New pygame-free package `cleave/preset_checks/`:
 - `worker.py`: the `--worker` loop. It takes preset paths and settings on stdin as JSON, sends `{"hash", "verdicts": [...], "elapsed"}` per preset, and sends heartbeats so the editor can tell a hang from a slow preset.
 - `scan.py`: the parent side, used by both the editor and the CLI. It spawns and restarts the child, applies the timeout, and returns verdicts through a callback. It decides which presets need work: indexed presets in scope, minus manual blacklist marks, `check_exempt`, and presets with a current verdict for every requested check.
 
-The editor side is `cleave/viz/preset_check_controls.py`, modelled on `PresetRescanController` (worker thread, modal progress, Cancel, `tick()` on the main thread). Applying a verdict writes `check_verdicts` and, on a failure, `set_blacklisted(..., reason=check_id, detail=...)`. Cancel keeps everything checked so far, so the next scan carries on where it stopped.
+The editor side is `cleave/viz/preset_screening_controls.py`, modelled on `PresetRescanController` (worker thread, modal progress, Cancel, `tick()` on the main thread). Applying a verdict writes `check_verdicts` and, on a failure, `set_blacklisted(..., reason=check_id, detail=...)`. Cancel keeps everything checked so far, so the next scan carries on where it stopped.
 
 ### Time estimates
 
@@ -124,7 +124,7 @@ Vetting runs after a pick and before the presets are copied into the project. Pi
 ## CLI (phase 1)
 
 ```
-cleave check-presets [--load-errors] [--too-dark] [--whiteout] [--folder PATH]
+cleave screen-presets [--load-errors] [--too-dark] [--whiteout] [--folder PATH]
                      [--recheck] [--estimate] [--dry-run]
 ```
 
@@ -152,7 +152,7 @@ The runner drains the instance's log queue after each load and after the first f
 
 Also in phase 1: measure the default per-preset costs for `estimate.py` on the dev machine and on Windows. Measure load only, plus the render loop's cost per second of preset time, so phases 2 and 3 can turn window lengths and early-stop rates into averages.
 
-Packaging: add `assets/preset-check-audio.flac` to the datas in `packaging/cleave.spec`.
+Packaging: add `assets/preset-screening-audio.flac` to the datas in `packaging/cleave.spec`.
 
 ### Phase 1 tests (`tests/cleave/`)
 
@@ -165,7 +165,7 @@ Packaging: add `assets/preset-check-audio.flac` to the datas in `packaging/cleav
 
 ### Phase 1 docs
 
-Changelog *Added* bullets: Check presets, vet on pick settings, reasons in curation mode, `cleave check-presets`. In [README.md](../../../README.md) and the [user guide](../../user-guide/README.md): a new *Checking presets for problems* section (dialog, estimates, what happens after, vet on pick, review and restore), and updates to the preset curation mode section, the Blacklisted collection text, and the CLI table. Update help content in `cleave/viz/help_content.py`. New screenshots for the dialog and the curation folders.
+Changelog *Added* bullets: Check presets, vet on pick settings, reasons in curation mode, `cleave screen-presets`. In [README.md](../../../README.md) and the [user guide](../../user-guide/README.md): a new *Checking presets for problems* section (dialog, estimates, what happens after, vet on pick, review and restore), and updates to the preset curation mode section, the Blacklisted collection text, and the CLI table. Update help content in `cleave/viz/help_content.py`. New screenshots for the dialog and the curation folders.
 
 ---
 
@@ -195,9 +195,9 @@ Why:
 
 Remove:
 
-- `blacklist_live_failure` and `LIVE_FAILURE_TEXT` in `cleave/viz/preset_check_controls.py`, and `note_live_load_failure` in `cleave/viz/controls.py`.
+- `blacklist_live_failure` and `LIVE_FAILURE_TEXT` in `cleave/viz/preset_screening_controls.py`, and `note_live_load_failure` in `cleave/viz/controls.py`.
 - The callback that only fed them: `on_preset_load_failure` in `cleave/viz/app.py` and `cleave/viz/layer_pipeline.py`, and `on_load_failure` in `cleave/projectm_health.py`. The black layer, the transport message, and the warning sign stay as they are.
-- `test_live_failure_blacklists_only_with_the_setting_on` in `tests/cleave/viz/test_preset_check_controls.py`, plus any `projectm_health` test that covers the callback.
+- `test_live_failure_blacklists_only_with_the_setting_on` in `tests/cleave/viz/test_preset_screening_controls.py`, plus any `projectm_health` test that covers the callback.
 - Docs: the *Also blacklists a preset that fails to load while it plays* help line in `cleave/viz/row_specs/settings.py`; the matching sentence in the Unreleased *check picks for load errors* changelog bullet (edit the bullet in place, since it has not shipped); and *With it on, a preset that fails to load while it plays is blacklisted too* in the user guide's *Checking picks as they happen*.
 
 ---
@@ -256,11 +256,11 @@ The rule is already "nothing visible", so calibration tunes it rather than decid
 
 ### Build list
 
-- `cleave/preset_checks/`: the dark analyser, `CHECK_LABEL` / `CHECK_VERSION` / `CHECK_NOUN` entries, the dark level in `cache_key`, the render loop in `runner.py` with max-pooled readback, and the timeout budget in `scan.py`.
+- `cleave/preset_screening/`: the dark analyser, `CHECK_LABEL` / `CHECK_VERSION` / `CHECK_NOUN` entries, the dark level in `cache_key`, the render loop in `runner.py` with max-pooled readback, and the timeout budget in `scan.py`.
 - `cleave/preset_library.py`: `"too_dark"` reason and the `"blacklisted_too_dark"` collection (*Too dark*).
-- `cleave/config_schema/preset_checks.py`: `vet_too_dark` (off) and `dark_strictness` (normal), with Settings rows and help lines.
+- `cleave/config_schema/preset_screening.py`: `vet_too_dark` (off) and `dark_strictness` (normal), with Settings rows and help lines.
 - Vet on pick: `vet_too_dark` gates the dark check in `vet.py`.
-- CLI: `--too-dark` on `check-presets` and `reset-blacklists`.
+- CLI: `--too-dark` on `screen-presets` and `reset-blacklists`.
 - Reset blacklists dialog row and library overview count.
 
 ### Tests
@@ -324,7 +324,7 @@ Done as planned. Live load failures no longer reach the preset library; `drain_s
 Implemented on `0.5.0`. Where it differs from the plan above:
 
 - **99.9th percentile, not 99th.** At 320x180 a full-width 1-pixel line is 320 of 57,600 pixels (0.56%), under the top 1%, so the 99th percentile called it dark. The brightest ~58 pixels decide.
-- **Full readback, brightest per block.** `glReadPixels` of the whole frame at each sample. The brightest level is the 99.9th percentile of 4x4 block maxima (`block_max`), so at 1280x720 it reads the same 320x180 grid as before and a 1-pixel line keeps its whole block. The analyser (`cleave/preset_checks/dark.py`) is pure numpy and decides early both ways: it passes after 8 lit samples and fails at the 63rd dark one.
+- **Full readback, brightest per block.** `glReadPixels` of the whole frame at each sample. The brightest level is the 99.9th percentile of 4x4 block maxima (`block_max`), so at 1280x720 it reads the same 320x180 grid as before and a 1-pixel line keeps its whole block. The analyser (`cleave/preset_screening/dark.py`) is pure numpy and decides early both ways: it passes after 8 lit samples and fails at the 63rd dark one.
 - **Render checks only judge presets that load.** A job with a render check also runs the load-error check while that has no current verdict, and a preset whose current load-error verdict failed is skipped by render checks. A load failure, crash, or timeout in such a run is a load error (filed under Load errors even when that box was off), never too dark. The runner returns only the load-error verdict when a load fails.
 - **Strictness** levels are 0.08 / 0.15 / 0.25 (lenient / normal / strict), in the too-dark `cache_key`, and passed to the child in the request line. The setting row shows the lowercase level.
 - **Timeout budget** is `timeout_for(checks)`: 15 s plus 2x the longest render window (35 s with too dark).
@@ -336,7 +336,7 @@ Measured on the dev machine (WSL2, libprojectM 4.2.0), Milkdrop original pack (5
 
 Implemented on `0.5.0`. Where it differs from the plan above:
 
-- **A pass comes early too.** The analyser (`cleave/preset_checks/whiteout.py`) passes as soon as a 5 s washed-out run can no longer fit in the samples left, so a healthy preset passes at 10 s of preset time, not 15. It fails as soon as a run reaches 5 s.
+- **A pass comes early too.** The analyser (`cleave/preset_screening/whiteout.py`) passes as soon as a 5 s washed-out run can no longer fit in the samples left, so a healthy preset passes at 10 s of preset time, not 15. It fails as soon as a run reaches 5 s.
 - **Whiteout strictness** (lenient / normal / strict) is a setting like too dark strictness: the share of the frame brighter than 0.92 luma that makes it washed out, 0.95 / 0.90 / 0.85. It is in the whiteout `cache_key` and the request line. `CheckRun` now takes the check settings and derives both render thresholds from them.
 - **Load failures, crashes, and timeouts** in a whiteout run are load errors, as for too dark. The timeout budget is 45 s with whiteout.
 - **Luma, not white.** A blown-out saturated colour counts: bright yellow (255, 255, 80) has luma about 0.95. That is deliberate; a flat blown-out field is as unusable as white.

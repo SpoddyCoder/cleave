@@ -1,7 +1,7 @@
 """Settings > Dev Tools > Reset blacklists: clear blacklist marks by reason.
 
 One exclude/include field per blacklist reason (yours, and each check's) plus the
-presets checks skip. Reset saves the current curation to the backups folder,
+presets screening skips. Reset saves the current curation to the backups folder,
 then clears what was chosen through :func:`cleave.preset_curation.reset_blacklists`.
 """
 
@@ -27,19 +27,19 @@ from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 DIALOG_TITLE = "Reset blacklists"
 CONFIRM_LABEL = "Reset"
 EXEMPT_FIELD = "exempt"
-EXEMPT_LABEL = "Restored from checks"
+EXEMPT_LABEL = "Restored from screening"
 BODY = "Your current preset curation is saved to the backups folder first."
 HELP = (
     "Use this when the blacklist no longer fits, for instance after a "
     "projectM update fixes presets that used to fail to load.",
-    "Resetting a check's list also forgets that check's results, so the next "
-    "Check presets looks at every preset again. Presets that still fail are "
+    "Resetting a screening test's list also forgets that test's results, so "
+    "the next Screen presets looks at every preset again. Presets that still fail are "
     "blacklisted again.",
     "Favourites, tags, and roles are not touched. Restore preset curation "
     "brings the reset marks back from the backup.",
 )
 NOTHING_TITLE = "Nothing to reset"
-NOTHING_BODY = "No preset is blacklisted, and checks skip none."
+NOTHING_BODY = "No preset is blacklisted, and screening skips none."
 NOTHING_CHOSEN = "Turn on a list to reset"
 FAILED_TITLE = "Could not reset blacklists"
 _EXCLUDE_INCLUDE = ("Exclude", "Include")
@@ -47,21 +47,21 @@ _EXCLUDE_INCLUDE = ("Exclude", "Include")
 _REASON_HELP: dict[BlacklistReason, tuple[str, ...]] = {
     "manual": ("Presets you blacklisted yourself.",),
     "load_error": (
-        "Presets Check presets found failing to load. Also forgets the "
-        "load error results, so the next check looks at every preset again.",
+        "Presets Screen presets found failing to load. Also forgets the "
+        "load error results, so the next screening looks at every preset again.",
     ),
     "too_dark": (
-        "Presets Check presets found too dark. Also forgets the too dark "
-        "results, so the next check looks at every preset again.",
+        "Presets Screen presets found too dark. Also forgets the too dark "
+        "results, so the next screening looks at every preset again.",
     ),
     "whiteout": (
-        "Presets Check presets found washing out to white. Also forgets the "
-        "whiteout results, so the next check looks at every preset again.",
+        "Presets Screen presets found washing out to white. Also forgets the "
+        "whiteout results, so the next screening looks at every preset again.",
     ),
 }
 _EXEMPT_HELP = (
-    "Presets you took off a check's blacklist, which checks then skip. "
-    "Resetting this lets checks look at them again.",
+    "Presets you took off a screening blacklist, which screening then skips. "
+    "Resetting this lets screening look at them again.",
 )
 
 
@@ -157,7 +157,7 @@ class BlacklistResetController:
             lines.append(f"Takes {presets:,} {noun} off the blacklist")
         if exemptions and exempt:
             noun = "preset" if exempt == 1 else "presets"
-            lines.append(f"Lets checks look at {exempt:,} {noun} again")
+            lines.append(f"Lets screening look at {exempt:,} {noun} again")
         return "\n".join(lines) or NOTHING_CHOSEN
 
     def _confirm(self, values: FormValues) -> None:

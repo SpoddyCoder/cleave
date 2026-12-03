@@ -12,7 +12,7 @@ from cleave.config_schema.editor import (
     ui_scale_label,
     notification_display_label,
 )
-from cleave.config_schema.preset_checks import (
+from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_MAX,
     DARK_THRESHOLD_MIN,
@@ -391,21 +391,21 @@ _UI_SCALE_ENTRY = NumericEntry(
     unit="%",
 )
 _DARK_THRESHOLD_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.preset_checks().dark_threshold,
+    read=lambda c, _d: c.settings.screening().dark_threshold,
     write=lambda c, _d, v: c.settings.set_dark_threshold(v),
     minimum=DARK_THRESHOLD_MIN,
     maximum=DARK_THRESHOLD_MAX,
     unit="%",
 )
 _WHITEOUT_DURATION_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.preset_checks().whiteout_duration,
+    read=lambda c, _d: c.settings.screening().whiteout_duration,
     write=lambda c, _d, v: c.settings.set_whiteout_duration(v),
     minimum=WHITEOUT_DURATION_MIN,
     maximum=WHITEOUT_DURATION_MAX,
     unit="s",
 )
 _WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.preset_checks().whiteout_threshold,
+    read=lambda c, _d: c.settings.screening().whiteout_threshold,
     write=lambda c, _d, v: c.settings.set_whiteout_threshold(v),
     minimum=WHITEOUT_THRESHOLD_MIN,
     maximum=WHITEOUT_THRESHOLD_MAX,
@@ -613,7 +613,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The presets Cleave knows about and the tags on your favourites.",
             "The counts cover the presets folder; a preset with copies in "
             "several packs counts once.",
-            "Rescan presets, Manage preset tags, and the curation backup are "
+            "Check for new presets, Manage preset tags, and the curation backup are "
             "in the Presets menu.",
         ),
         is_pinned=True,
@@ -666,7 +666,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out of the lists it fills and of preset "
             "switching. The number beside the heading is the total; the rows "
             "under it say why. By you counts the ones you blacklisted; load "
-            "errors, too dark, and whiteout count the ones each check found.",
+            "errors, too dark, and whiteout count the ones each screening test found.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -683,51 +683,51 @@ SPECS: dict[RowKind, RowSpec] = {
         "Blacklisted For Load Errors",
         _format_blacklisted("load_error"),
         _browse_library_in(BLACKLIST_REASON_COLLECTION["load_error"]),
-        "on the presets the load error check blacklisted",
+        "on the presets the load error test blacklisted",
     ),
     RowKind.PRESETS_BLACKLISTED_TOO_DARK: _library_count_spec(
         "too dark",
         "Blacklisted As Too Dark",
         _format_blacklisted("too_dark"),
         _browse_library_in(BLACKLIST_REASON_COLLECTION["too_dark"]),
-        "on the presets the too dark check blacklisted",
+        "on the presets the too dark test blacklisted",
     ),
     RowKind.PRESETS_BLACKLISTED_WHITEOUT: _library_count_spec(
         "whiteout",
         "Blacklisted For Whiteout",
         _format_blacklisted("whiteout"),
         _browse_library_in(BLACKLIST_REASON_COLLECTION["whiteout"]),
-        "on the presets the whiteout check blacklisted",
+        "on the presets the whiteout test blacklisted",
     ),
-    RowKind.PRESETS_CHECKS_HEADER: RowSpec(
+    RowKind.PRESETS_SCREENING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Checks",
+        panel_label="Screening",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Checks",
+        help_title="Screening",
         help_description=(
             "Keeps broken presets out of the lists Cleave fills for you.",
-            "Check as you go checks each preset as Cleave chooses it. Check "
-            "presets, at the foot of the page, checks your whole library once. "
+            "Screen as you go screens each preset as Cleave chooses it. Screen "
+            "presets, at the foot of the page, screens your whole library once. "
             "Too dark and Whiteout set what counts as a problem for both.",
         ),
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_CHECK_AS_YOU_GO_HEADER: RowSpec(
+    RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Check as you go",
+        panel_label="Screen as you go",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Check As You Go",
+        help_title="Screen As You Go",
         help_description=(
-            "Checks each preset as Cleave chooses it for you: when you "
+            "Screens each preset as Cleave chooses it for you: when you "
             "populate a preset list, generate a timeline, or start a new "
             "project. A preset that fails is blacklisted and swapped for "
             "another from the same folder or role.",
-            "Presets checked before cost nothing; the first check of a "
-            "preset adds a moment to the job. To check your whole library at "
-            "once instead, use Check presets at the foot of the page.",
+            "Presets screened before cost nothing; the first screening of a "
+            "preset adds a moment to the job. To screen your whole library at "
+            "once instead, use Screen presets at the foot of the page.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -740,7 +740,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Too Dark",
         help_description=(
             "How dim a preset must stay, and for how much of the time, to "
-            "count as too dark. Applies to Check as you go and Check presets "
+            "count as too dark. Applies to Screen as you go and Screen presets "
             "alike.",
         ),
         is_pinned=True,
@@ -754,23 +754,23 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Whiteout",
         help_description=(
             "How much of the picture must turn white, and for how long, to "
-            "count as washed out. Applies to Check as you go and Check presets "
+            "count as washed out. Applies to Screen as you go and Screen presets "
             "alike.",
         ),
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_CHECK: RowSpec(
+    RowKind.PRESETS_SCREEN: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Check presets",
+        panel_label="Screen presets",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("presets.check"),
+        apply_action=_run_command("presets.screen"),
         fit_strategy=FitStrategy.NONE,
-        help_title="Check Presets",
-        help_entries=(("Enter", "choose what to check"),),
+        help_title="Screen Presets",
+        help_entries=(("Enter", "choose what to screen"),),
         help_description=(
             "Finds presets that fail to load, show nothing, or wash out to "
-            "white, and blacklists them with the reason. The dialog asks what to check and says about "
+            "white, and blacklists them with the reason. The dialog asks what to screen and says about "
             "how long it will take.",
         ),
         is_pinned=True,
@@ -783,14 +783,14 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_load_errors,
         apply_horizontal=_apply_presets_vet_load_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_load_errors),
-        help_title="Check As You Go: Load Errors",
+        help_title="Screen As You Go: Load Errors",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Checks each preset as Cleave chooses it (Populate list, Generate "
+            "Screens each preset as Cleave chooses it (Populate list, Generate "
             "timeline, a new project) and swaps any that fail to load for "
             "another from the same folder. Failures are blacklisted.",
-            "Costs a few seconds to start the checker, then a fraction of a second "
-            "for each chosen preset not checked before.",
+            "Costs a few seconds to start screening, then a fraction of a second "
+            "for each chosen preset not screened before.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -802,16 +802,16 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_too_dark,
         apply_horizontal=_apply_presets_vet_too_dark,
         choice=bool_choice(lambda s, _d: s.settings.vet_too_dark),
-        help_title="Check As You Go: Too Dark",
+        help_title="Screen As You Go: Too Dark",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Checks each preset as Cleave chooses it (Populate list, Generate "
+            "Screens each preset as Cleave chooses it (Populate list, Generate "
             "timeline, a new project) and swaps any that show nothing (black, or "
             "too dim to read) for another from the same folder. Failures are "
             "blacklisted. The Too dark settings below say what counts.",
-            "Each chosen preset not checked before plays off screen for about 4 "
+            "Each chosen preset not screened before plays off screen for about 4 "
             "seconds of preset time, run faster than real time, after a few "
-            "seconds to start the checker.",
+            "seconds to start screening.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -828,14 +828,14 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Dark Level",
         help_entries=(("Left/Right", "catch fewer / more"),),
         help_description=(
-            "How dim a preset must stay for the too dark check to blacklist "
+            "How dim a preset must stay for the too dark test to blacklist "
             "it. Near black catches only presets that stay black. Very dim, "
             "the default, adds presets too faint to make out. Dim adds dark "
             "but readable ones, such as shifter - ice ripples. Murky adds "
             "dull, low-contrast presets. Thin bright lines on black pass at "
             "every level.",
-            "Applies to Check presets and to Check as you go. Running "
-            "Check presets again after loosening this restores presets it no "
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after loosening this restores presets it no "
             "longer counts as too dark.",
         ),
         is_pinned=True,
@@ -852,13 +852,13 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "adjust share (5%)"),),
         help_description=(
             "The share of the time a preset must be dark for the too dark "
-            "check to blacklist it. The check watches each preset from 3 to "
+            "test to blacklist it. The test watches each preset from 3 to "
             "10 seconds in, after its fade-in. Lower catches more: at 90%, the "
             "default, a preset that shows something for more than a moment "
             "passes; at 50%, one that stays dark for half the time fails. "
             "100% fails only presets that never show anything.",
-            "Applies to Check presets and to Check as you go. Running "
-            "Check presets again after raising this restores presets it no "
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after raising this restores presets it no "
             "longer counts as too dark.",
         ),
         is_pinned=True,
@@ -872,16 +872,16 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_whiteout,
         apply_horizontal=_apply_presets_vet_whiteout,
         choice=bool_choice(lambda s, _d: s.settings.vet_whiteout),
-        help_title="Check As You Go: Whiteout",
+        help_title="Screen As You Go: Whiteout",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Checks each preset as Cleave chooses it (Populate list, Generate "
+            "Screens each preset as Cleave chooses it (Populate list, Generate "
             "timeline, a new project) and swaps any that wash out to white and "
             "stay there for another from the same folder. Failures are "
             "blacklisted. The Whiteout settings below say what counts.",
-            "Each chosen preset not checked before plays off screen for about 10 "
+            "Each chosen preset not screened before plays off screen for about 10 "
             "seconds of preset time, run faster than real time, after a few "
-            "seconds to start the checker.",
+            "seconds to start screening.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -896,15 +896,15 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Whiteout Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
         help_description=(
-            "How much of the picture must be white for the whiteout check to "
+            "How much of the picture must be white for the whiteout test to "
             "blacklist a preset, for as long as whiteout duration says. Lower "
             "catches more: 95% "
             "catches only presets that go fully white, 85% also catches ones "
             "with a little detail left, and below about 80% presets with "
             "bright phases start to count. A preset that flashes white on "
             "beats and recovers passes at every level.",
-            "Applies to Check presets and to Check as you go. Running "
-            "Check presets again after loosening this restores presets it no "
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after loosening this restores presets it no "
             "longer counts as washed out.",
         ),
         is_pinned=True,
@@ -921,13 +921,13 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Whiteout Duration",
         help_entries=(("Left/Right", "adjust time (1s)"),),
         help_description=(
-            "The whiteout check watches each preset from 5 to 15 seconds in, "
+            "The whiteout test watches each preset from 5 to 15 seconds in, "
             "after its opening, and blacklists it when it stays white without "
             "a break for this long. Shorter catches more: presets that go "
             "white often but not for long. Longer catches only presets that "
             "wash out and stay that way.",
-            "Applies to Check presets and to Check as you go. Running "
-            "Check presets again after raising this restores presets it no "
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after raising this restores presets it no "
             "longer counts as washed out.",
         ),
         is_pinned=True,
@@ -988,8 +988,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "choose which blacklists to reset"),),
         help_description=(
             "Takes presets off the blacklist by why they are there: blacklisted "
-            "by you, or by each check. Resetting a check's list also forgets its "
-            "results, so the next check looks at every preset again.",
+            "by you, or by each screening test. Resetting a test's list also "
+            "forgets its results, so the next screening looks at every preset again.",
             "Your preset curation is saved to the backups folder first, so "
             "Restore preset curation can bring the marks back.",
         ),

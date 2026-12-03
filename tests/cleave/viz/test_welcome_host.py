@@ -274,7 +274,7 @@ def _editor_controls(*, paused: bool) -> SimpleNamespace:
         welcome=WelcomeFlow(host),
         playback=playback,
         transport=SimpleNamespace(toggle_pause=MagicMock(side_effect=toggle)),
-        preset_rescan=SimpleNamespace(start=MagicMock()),
+        new_presets=SimpleNamespace(start=MagicMock()),
     )
 
 
@@ -310,26 +310,26 @@ def _download_in_editor(
     _tick_until(controls.welcome, until or (lambda: not controls.welcome.active))
 
 
-def test_editor_rescans_presets_after_downloading_them(persist: MagicMock) -> None:
+def test_editor_checks_for_new_presets_after_downloading_them(persist: MagicMock) -> None:
     controls = _editor_controls(paused=False)
     _download_in_editor(controls, _item(FirstRunItemId.MILKDROP_ORIGINAL, lambda _p: None))
 
     assert controls.welcome.downloaded == frozenset({FirstRunItemId.MILKDROP_ORIGINAL})
-    controls.preset_rescan.start.assert_called_once_with()
+    controls.new_presets.start.assert_called_once_with()
     assert not controls.playback.paused
 
 
-def test_editor_skips_rescan_when_presets_were_not_downloaded(
+def test_editor_skips_new_presets_check_when_presets_were_not_downloaded(
     persist: MagicMock,
 ) -> None:
     controls = _editor_controls(paused=False)
     _download_in_editor(controls, _item(FirstRunItemId.DEMUCS, lambda _p: None))
 
     assert controls.welcome.downloaded == frozenset({FirstRunItemId.DEMUCS})
-    controls.preset_rescan.start.assert_not_called()
+    controls.new_presets.start.assert_not_called()
 
 
-def test_editor_skips_rescan_when_the_presets_download_fails(
+def test_editor_skips_new_presets_check_when_the_presets_download_fails(
     persist: MagicMock,
 ) -> None:
     def fail(_progress) -> None:
@@ -345,7 +345,7 @@ def test_editor_skips_rescan_when_the_presets_download_fails(
 
     assert not controls.welcome.active
     assert controls.welcome.downloaded == frozenset()
-    controls.preset_rescan.start.assert_not_called()
+    controls.new_presets.start.assert_not_called()
 
 
 def _buttons(host: ModalHost) -> tuple[str, ...]:

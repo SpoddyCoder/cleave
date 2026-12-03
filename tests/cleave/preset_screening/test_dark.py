@@ -5,18 +5,18 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import (
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import (
     CHECK_HEIGHT,
     CHECK_WIDTH,
     VISIBLE_LEVELS,
     dark_share,
     visible_level,
 )
-from cleave.preset_checks.dark import DarkAnalyser, block_max, luma
+from cleave.preset_screening.dark import DarkAnalyser, block_max, luma
 
 NORMAL = VISIBLE_LEVELS["very-dim"]
-SHARE = dark_share(PresetCheckSettings())
+SHARE = dark_share(ScreeningSettings())
 
 
 def _frame(level: float) -> np.ndarray:
@@ -89,7 +89,7 @@ def test_luma_is_rec709() -> None:
     [("near-black", True), ("very-dim", False), ("dim", False), ("murky", False)],
 )
 def test_dim_murky_frames_depend_on_the_dark_level(dark_level: str, passes: bool) -> None:
-    level = visible_level(PresetCheckSettings(dark_level=dark_level))
+    level = visible_level(ScreeningSettings(dark_level=dark_level))
     analyser = DarkAnalyser(level, SHARE)
     _run(analyser, lambda _f: _frame(0.12))
     assert analyser.decided and analyser.passed is passes

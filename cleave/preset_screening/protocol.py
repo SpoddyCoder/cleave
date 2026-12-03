@@ -13,7 +13,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Literal
 
-from cleave.preset_checks.checks import CHECK_IDS, CheckId
+from cleave.preset_screening.checks import CHECK_IDS, CheckId
 
 
 @dataclass(frozen=True)

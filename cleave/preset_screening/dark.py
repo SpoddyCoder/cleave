@@ -17,8 +17,8 @@ import math
 
 import numpy as np
 
-from cleave.preset_checks.checks import CHECK_FPS, RENDER_WINDOW_SEC
-from cleave.preset_checks.protocol import CheckOutcome
+from cleave.preset_screening.checks import CHECK_FPS, RENDER_WINDOW_SEC
+from cleave.preset_screening.protocol import CheckOutcome
 
 DARK_SKIP_SEC = 3.0
 """Fade-in and feedback warm-up, not judged."""

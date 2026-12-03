@@ -27,12 +27,12 @@ from cleave.cue_roles import (
 SCHEMA_VERSION = 4
 
 CheckReason = Literal["load_error", "too_dark", "whiteout"]
-"""A preset check that blacklists what it finds (see ``cleave.preset_checks``)."""
+"""A screening test that blacklists what it finds (see ``cleave.preset_screening``)."""
 
 CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark", "whiteout")
 
 BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout"]
-"""Why a preset is blacklisted: by the user (``manual``) or by a check."""
+"""Why a preset is blacklisted: by the user (``manual``) or by screening."""
 
 BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "manual": "blacklisted by you",
@@ -286,7 +286,7 @@ class CurationEntry:
     """Why it is blacklisted; meaningful only while ``blacklisted``."""
     blacklist_detail: str = ""
     check_exempt: bool = False
-    """The user restored it from a check's blacklist, so checks skip it."""
+    """The user restored it from a screening blacklist, so screening skips it."""
 
 
 @dataclass(frozen=True)
@@ -434,7 +434,7 @@ def index_fingerprint(root: Path) -> str:
     """Cheap signature of ``root``'s top level: the root and each folder's mtime.
 
     Adding, removing, or renaming a preset pack (or a file directly in the
-    root) changes it. Changes deeper inside a pack do not; Presets > Rescan
+    root) changes it. Changes deeper inside a pack do not; Presets > Check for new
     presets picks those up.
     """
     try:

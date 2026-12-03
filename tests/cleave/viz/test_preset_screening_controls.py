@@ -1,4 +1,4 @@
-"""Tests for Check presets (dialog and its scopes, scan under a progress dialog, summary)."""
+"""Tests for Screen presets (dialog and its scopes, scan under a progress dialog, summary)."""
 
 from __future__ import annotations
 
@@ -10,21 +10,21 @@ from types import SimpleNamespace
 import pytest
 
 from cleave.choice import ChoiceKind
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.scan import CheckRunResult
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.scan import CheckRunResult
 from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import playlist_at_dir
-from cleave.viz import preset_check_controls
+from cleave.viz import preset_screening_controls
 from cleave.viz.modal import ModalHost, ModalKind
-from cleave.viz.preset_check_controls import (
+from cleave.viz.preset_screening_controls import (
     DONE_TITLE,
     PROGRESS_TITLE,
     REVIEW_LABEL,
-    PresetCheckController,
+    PresetScreeningController,
     summary_text,
 )
-from cleave.viz.preset_check_scope import (
+from cleave.viz.preset_screening_scope import (
     dialog_scopes,
     layer_folder_scope,
     layer_list_scope,
@@ -32,7 +32,7 @@ from cleave.viz.preset_check_scope import (
 
 FAKE = [
     sys.executable,
-    str(Path(__file__).parents[1] / "preset_checks" / "fake_worker.py"),
+    str(Path(__file__).parents[1] / "preset_screening" / "fake_worker.py"),
 ]
 
 
@@ -62,11 +62,11 @@ def _session(library: PresetLibrary, layers: dict[str, tuple[Path, list[Path]]])
 class _Harness:
     def __init__(self, library: PresetLibrary, session=None) -> None:
         self.modal = ModalHost()
-        self.settings = PresetCheckSettings()
+        self.settings = ScreeningSettings()
         self.reviews = 0
         self.holds = 0
         self.resumes = 0
-        self.controller = PresetCheckController(
+        self.controller = PresetScreeningController(
             library,
             self.modal,
             scopes=lambda: dialog_scopes(
@@ -80,7 +80,7 @@ class _Harness:
             command=FAKE,
         )
 
-    def _save(self, settings: PresetCheckSettings) -> None:
+    def _save(self, settings: ScreeningSettings) -> None:
         self.settings = settings
 
     def _review(self) -> None:
@@ -105,7 +105,7 @@ class _Harness:
 @pytest.fixture(autouse=True)
 def _fixed_keys(monkeypatch) -> None:
     monkeypatch.setattr(
-        preset_check_controls,
+        preset_screening_controls,
         "current_cache_keys",
         lambda checks, _settings: {check: "k" for check in checks},
     )
@@ -142,7 +142,7 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     # Everything is checked now, so a second scan has nothing to do.
     harness.controller.prompt()
     info = harness.modal.view_state().form_info or ""
-    assert "checked before" in info
+    assert "screened before" in info
 
     # A re-check finds the same failure, which an earlier check blacklisted.
     harness.modal.set_form_value(1, 1)
@@ -176,7 +176,7 @@ def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) ->
     rows = harness.modal.view_state().form_rows
     assert [(row.label, row.heading) for row in rows[:2]] == [
         ("Presets", "Scope"),
-        ("Re-check presets checked before", None),
+        ("Re-screen presets screened before", None),
     ]
     assert rows[0].options == (
         "All presets",
@@ -186,7 +186,7 @@ def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) ->
     )
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
-    assert rows[2].heading == "Checks"
+    assert rows[2].heading == "Screen for"
     assert "Total: 4 presets" in _total(harness)
     harness.modal.set_form_value(0, 1)
     assert "Total: 2 presets" in _total(harness)
@@ -266,26 +266,26 @@ def test_a_given_scope_leaves_the_remembered_choice_alone(tmp_path: Path) -> Non
 def test_summary_text() -> None:
     result = CheckRunResult(checked=9812, failed={"load_error": 120}, elapsed=41 * 60)
     assert summary_text(result, 9812, 95) == (
-        "Checked 9,812 presets in 41 min. Blacklisted 120 (95 new): 120 load errors."
+        "Screened 9,812 presets in 41 min. Blacklisted 120 (95 new): 120 load errors."
     )
     assert summary_text(CheckRunResult(checked=5, elapsed=3), 5, 0) == (
-        "Checked 5 presets in under a minute. No problems found."
+        "Screened 5 presets in under a minute. No problems found."
     )
 
 
 def test_progress_keeps_a_fixed_line_count() -> None:
-    from cleave.viz.preset_check_controls import progress_lines
+    from cleave.viz.preset_screening_controls import progress_lines
 
     start = progress_lines(0, 10, "", "about 2 min")
     later = progress_lines(3, 10, "x" * 300 + ".milk", "under a minute")
     assert len(start) == len(later) == 4
-    assert [line.label for line in later] == ["Checked", "Preset", "Blacklisted", "Time left"]
+    assert [line.label for line in later] == ["Screened", "Preset", "Blacklisted", "Time left"]
     assert start[2].value == "none yet"
 
 
 def test_blacklisted_line_counts_failures_by_reason() -> None:
-    from cleave.preset_checks.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
-    from cleave.viz.preset_check_controls import blacklisted_text, failure_reason
+    from cleave.preset_screening.checks import DETAIL_CRASHED, DETAIL_TIMED_OUT
+    from cleave.viz.preset_screening_controls import blacklisted_text, failure_reason
 
     def fail(detail: str) -> CheckVerdict:
         return CheckVerdict("h", "load_error", "k", False, detail)

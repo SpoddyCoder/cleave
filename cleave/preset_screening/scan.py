@@ -1,4 +1,4 @@
-"""Parent side of preset checks, shared by the editor and the CLI.
+"""Parent side of preset screening, shared by the editor and the CLI.
 
 :func:`select_work` decides which presets need checking. :class:`CheckRun`
 runs them through several checker child processes at once, replaces one after
@@ -17,9 +17,9 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
+from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.paths import is_frozen
-from cleave.preset_checks.checks import (
+from cleave.preset_screening.checks import (
     CHECK_IDS,
     DETAIL_CRASHED,
     DETAIL_TIMED_OUT,
@@ -32,7 +32,7 @@ from cleave.preset_checks.checks import (
     white_share,
     with_load_check,
 )
-from cleave.preset_checks.protocol import (
+from cleave.preset_screening.protocol import (
     CheckRequest,
     PresetJob,
     ProtocolError,
@@ -63,7 +63,7 @@ class CheckRunError(RuntimeError):
 
 
 def current_cache_keys(
-    checks: Iterable[CheckId], settings: PresetCheckSettings
+    checks: Iterable[CheckId], settings: ScreeningSettings
 ) -> dict[CheckId, str]:
     """Cache keys for *checks*, plus ``load_error``, which render checks settle too."""
     from cleave.projectm import library_version_string
@@ -105,12 +105,12 @@ def select_work(
     checks: Sequence[CheckId],
     cache_keys: dict[CheckId, str],
     *,
-    recheck: bool = False,
+    rescreen: bool = False,
 ) -> ScanWork:
     """Presets in *paths* that need any of *checks*, one per content hash.
 
     Skips presets the user blacklisted, presets exempt from checks, and,
-    unless *recheck*, presets with a current verdict for every check. Render
+    unless *rescreen*, presets with a current verdict for every check. Render
     checks skip presets whose current load-error verdict failed; their jobs
     carry ``load_error`` when it is not current (see :class:`CheckJob`).
     *pending* counts only the requested *checks*.
@@ -122,7 +122,7 @@ def select_work(
     stored = {
         check: (
             {}
-            if recheck and check in checks
+            if rescreen and check in checks
             else library.stored_verdicts(check, cache_keys[check])
         )
         for check in wanted
@@ -156,8 +156,8 @@ def select_work(
 
 def worker_command() -> list[str]:
     if is_frozen():
-        return [sys.executable, "check-presets", "--worker"]
-    return [sys.executable, "-m", "cleave", "check-presets", "--worker"]
+        return [sys.executable, "screen-presets", "--worker"]
+    return [sys.executable, "-m", "cleave", "screen-presets", "--worker"]
 
 
 @dataclass(frozen=True)
@@ -293,7 +293,7 @@ class CheckRun:
         command: Sequence[str] | None = None,
         timeout_sec: float | None = None,
         jobs: int | None = None,
-        settings: PresetCheckSettings | None = None,
+        settings: ScreeningSettings | None = None,
     ) -> None:
         self._work = work
         self._keys = cache_keys
@@ -301,7 +301,7 @@ class CheckRun:
         self._command = tuple(command or worker_command())
         self._timeout = timeout_sec if timeout_sec is not None else timeout_for(self._checks())
         # Thresholds the render checks judge by; they match the cache keys.
-        self._settings = settings or PresetCheckSettings()
+        self._settings = settings or ScreeningSettings()
         self._jobs = max(1, jobs or default_jobs())
         self.cancel = threading.Event()
         self._stop = threading.Event()

@@ -235,7 +235,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "settings.reload_themes": RowKind.SETTINGS_UI_RELOAD_THEMES,
     "settings.measure_latency": RowKind.SETTINGS_MEASURE_AUDIO_LATENCY,
     "settings.calibrate_tap_timing": RowKind.SETTINGS_CALIBRATE_TAP_TIMING,
-    "presets.check": RowKind.PRESETS_CHECK,
+    "presets.screen": RowKind.PRESETS_SCREEN,
 }
 
 

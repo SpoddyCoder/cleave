@@ -1,7 +1,7 @@
-"""``cleave check-presets --worker``: the checker child process.
+"""``cleave screen-presets --worker``: the checker child process.
 
 Some presets hang or crash libprojectM, so checks run here, never in the
-editor. The parent (:mod:`cleave.preset_checks.scan`) restarts this process
+editor. The parent (:mod:`cleave.preset_screening.scan`) restarts this process
 after a crash and skips the preset it was on.
 """
 
@@ -14,8 +14,8 @@ import time
 from pathlib import Path
 from typing import TextIO
 
-from cleave.preset_checks.checks import CHECK_HEIGHT, CHECK_WIDTH
-from cleave.preset_checks.protocol import (
+from cleave.preset_screening.checks import CHECK_HEIGHT, CHECK_WIDTH
+from cleave.preset_screening.protocol import (
     ProtocolError,
     WorkerEvent,
     decode_job,
@@ -61,7 +61,7 @@ def run_worker(stdin: TextIO | None = None, stdout: TextIO | None = None) -> int
         return 2
     try:
         _open_hidden_window()
-        from cleave.preset_checks.runner import PresetRunner
+        from cleave.preset_screening.runner import PresetRunner
         from cleave.projectm import library_version_string
 
         runner = PresetRunner(request)

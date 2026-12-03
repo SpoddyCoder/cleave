@@ -73,7 +73,7 @@ class CommandContext:
     solo_slot: str | None = None
     config_dirty: bool = False
     render_busy: bool = False
-    # A preset rescan or check is running.
+    # A check for new presets or a screening is running.
     preset_jobs_busy: bool = False
     selected_slot: str | None = None
     can_add_layer: bool = False
@@ -344,16 +344,16 @@ def _run_calibrate_tap_timing(controls: TuningControls) -> None:
     controls.tap_sync.prompt_start()
 
 
-def _run_rescan_presets(controls: TuningControls) -> None:
-    controls.preset_rescan.prompt()
+def _run_check_new_presets(controls: TuningControls) -> None:
+    controls.new_presets.prompt()
 
 
 def _preset_jobs_idle(ctx: CommandContext) -> bool:
     return not ctx.preset_jobs_busy
 
 
-def _run_check_presets(controls: TuningControls) -> None:
-    controls.preset_check.prompt()
+def _run_screen_presets(controls: TuningControls) -> None:
+    controls.preset_screening.prompt()
 
 
 def _run_manage_tags(controls: TuningControls) -> None:
@@ -899,20 +899,20 @@ _CALIBRATE_TAP_TIMING = Command(
     run=_run_calibrate_tap_timing,
 )
 
-_RESCAN_PRESETS = Command(
-    id="presets.rescan",
-    label="Rescan presets…",
+_CHECK_NEW_PRESETS = Command(
+    id="presets.check_new",
+    label="Check for new presets…",
     kind="command",
     enabled=_preset_jobs_idle,
-    run=_run_rescan_presets,
+    run=_run_check_new_presets,
 )
 
-_CHECK_PRESETS = Command(
-    id="presets.check",
-    label="Check presets…",
+_SCREEN_PRESETS = Command(
+    id="presets.screen",
+    label="Screen presets…",
     kind="command",
     enabled=_preset_jobs_idle,
-    run=_run_check_presets,
+    run=_run_screen_presets,
 )
 
 _MANAGE_TAGS = Command(
@@ -1141,7 +1141,7 @@ def layer_focus_commands(
 
 
 _PROJECT_PAGES = _page_commands("Project")
-_PRESETS_LIBRARY_PAGE, _PRESETS_CHECKS_PAGE = _page_commands("Presets")
+_PRESETS_LIBRARY_PAGE, _PRESETS_SCREENING_PAGE = _page_commands("Presets")
 # Dev Tools sits at the foot of the Settings menu, after the commands.
 _DEV_TOOLS_PAGE_ID = "settings.dev_tools"
 _SETTINGS_PAGES = tuple(
@@ -1222,10 +1222,11 @@ def build_menus(
                 (
                     _PRESETS_LIBRARY_PAGE,
                     SEPARATOR,
-                    _PRESETS_CHECKS_PAGE,
+                    _PRESETS_SCREENING_PAGE,
                     _MANAGE_TAGS,
                     SEPARATOR,
-                    _RESCAN_PRESETS,
+                    _CHECK_NEW_PRESETS,
+                    SEPARATOR,
                     _BACK_UP_CURATION,
                     _RESTORE_CURATION,
                 ),
@@ -1264,7 +1265,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _BACK_TO_EDITOR,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
-    _CHECK_PRESETS,
+    _SCREEN_PRESETS,
     _OPEN_CRASH_LOG_FOLDER,
     _RESET_BLACKLISTS,
     _OPEN_THEMES_FOLDER,

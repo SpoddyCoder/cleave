@@ -79,7 +79,7 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
             "preset.populate",
             "preset.clear",
             None,
-            "preset.check_list",
+            "preset.screen_list",
             None,
             "preset.move_up",
             "preset.move_down",
@@ -344,7 +344,7 @@ def test_list_page_menu_pastes_into_an_empty_list() -> None:
             "preset.add_current",
             "preset.populate",
             "preset.clear",
-            "preset.check_list",
+            "preset.screen_list",
         }
         assert page["preset.clear"].enabled is False
         assert page["preset.clear"].hint == "The list is already empty"
@@ -362,7 +362,7 @@ def test_list_page_menu_is_disabled_when_locked() -> None:
         controls.session.layers["layer_1"].locked = True
         page = _flatten(preset_list_page_menu(controls, "layer_1")())
         # Checking presets changes nothing on the layer, so the lock allows it.
-        assert page.pop("preset.check_list").enabled is True
+        assert page.pop("preset.screen_list").enabled is True
         for item in page.values():
             assert item.enabled is False, item.id
             assert item.hint == "Locked: unlock to change"
@@ -448,7 +448,7 @@ def test_directory_row_has_browse_and_check_without_collections() -> None:
         assert [getattr(entry, "id", None) for entry in entries] == [
             "preset.browse",
             None,
-            "preset.check_folder",
+            "preset.screen_folder",
         ]
 
 
@@ -459,7 +459,7 @@ def test_directory_row_jumps_to_a_collection() -> None:
         assert [
             getattr(entry, "id", None)
             for entry in preset_row_menu_entries(controls, _dir_desc())
-        ] == ["preset.browse", None, "preset.jump", None, "preset.check_folder"]
+        ] == ["preset.browse", None, "preset.jump", None, "preset.screen_folder"]
         assert items["preset.browse"].label == "Browse presets…"
         jump = items["preset.jump"]
         assert jump.label == "Jump to directory"
@@ -510,25 +510,25 @@ def test_browser_tag_menu_offers_rename_delete_and_new() -> None:
         assert controls.modal_host.active
 
 
-def test_check_items_open_the_dialog_on_their_scope() -> None:
+def test_screen_items_open_the_dialog_on_their_scope() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_list(tmp, slots=("layer_1", "layer_2"))
-        folder = _entries(controls, _dir_desc())["preset.check_folder"]
-        assert folder.label == "Check presets in this folder…"
+        folder = _entries(controls, _dir_desc())["preset.screen_folder"]
+        assert folder.label == "Screen presets in this folder…"
         folder.run()
         row = controls.modal_host.view_state().form_rows[0]
         assert row.locked and row.options[0].startswith("Layer 1 (")
         assert " folder: " in row.options[0]
         controls.modal_host.cancel()
 
-        listed = _entries(controls, _item_desc(1))["preset.check_list"]
-        assert listed.label == "Check presets in this list…"
+        listed = _entries(controls, _item_desc(1))["preset.screen_list"]
+        assert listed.label == "Screen presets in this list…"
         listed.run()
         row = controls.modal_host.view_state().form_rows[0]
         assert row.locked and row.options[0].endswith("preset list")
         controls.modal_host.cancel()
 
-        empty = _flatten(preset_list_page_menu(controls, "layer_2")())["preset.check_list"]
+        empty = _flatten(preset_list_page_menu(controls, "layer_2")())["preset.screen_list"]
         assert empty.enabled is False
         assert empty.hint == "The preset list is empty"
 

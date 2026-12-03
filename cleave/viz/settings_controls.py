@@ -6,11 +6,11 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from cleave.config import CleaveConfig, EditorPreviewQuality
-from cleave.config_schema.preset_checks import (
+from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_STEP,
     WHITEOUT_THRESHOLD_STEP,
-    PresetCheckSettings,
+    ScreeningSettings,
     clamp_dark_threshold,
     clamp_whiteout_duration,
     clamp_whiteout_threshold,
@@ -54,13 +54,13 @@ class SettingsControls:
         *,
         on_notification: Callable[[str], None] | None = None,
         on_notification_display_changed: Callable[[int], None] | None = None,
-        preset_check_settings: Callable[[], PresetCheckSettings] | None = None,
-        save_preset_check_settings: Callable[[PresetCheckSettings], None] | None = None,
+        screening_settings: Callable[[], ScreeningSettings] | None = None,
+        save_screening_settings: Callable[[ScreeningSettings], None] | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
-        self._preset_check_settings = preset_check_settings
-        self._save_preset_check_settings = save_preset_check_settings
+        self._screening_settings = screening_settings
+        self._save_screening_settings = save_screening_settings
         self._on_notification = on_notification
         self._on_notification_display_changed = on_notification_display_changed
 
@@ -143,71 +143,71 @@ class SettingsControls:
 
     def set_vet_load_errors(self, on: bool) -> None:
         """Turn vet on pick for load errors on or off (user config, app-wide)."""
-        if self._preset_check_settings is None or self._save_preset_check_settings is None:
+        if self._screening_settings is None or self._save_screening_settings is None:
             return
-        current = self._preset_check_settings()
+        current = self._screening_settings()
         if current.vet_load_errors == on:
             return
-        self._save_preset_check_settings(replace(current, vet_load_errors=on))
+        self._save_screening_settings(replace(current, vet_load_errors=on))
 
     def set_vet_too_dark(self, on: bool) -> None:
         """Turn vet on pick for too dark on or off (user config, app-wide)."""
-        self._set_preset_check("vet_too_dark", on)
+        self._set_screening("vet_too_dark", on)
 
     def set_vet_whiteout(self, on: bool) -> None:
         """Turn vet on pick for whiteout on or off (user config, app-wide)."""
-        self._set_preset_check("vet_whiteout", on)
+        self._set_screening("vet_whiteout", on)
 
     def step_dark_level(self, *, forward: bool) -> None:
         """Step how dim the too-dark check fails (user config, app-wide)."""
-        if self._preset_check_settings is None:
+        if self._screening_settings is None:
             return
-        current = self._preset_check_settings().dark_level
-        self._set_preset_check(
+        current = self._screening_settings().dark_level
+        self._set_screening(
             "dark_level", step_choice(DARK_LEVELS, current, 1 if forward else -1)
         )
 
-    def preset_checks(self) -> PresetCheckSettings:
+    def screening(self) -> ScreeningSettings:
         """The saved check settings, or the defaults when there is no store."""
-        if self._preset_check_settings is None:
-            return PresetCheckSettings()
-        return self._preset_check_settings()
+        if self._screening_settings is None:
+            return ScreeningSettings()
+        return self._screening_settings()
 
     def adjust_dark_threshold(self, *, forward: bool) -> None:
         """Step the dark threshold to the next multiple of the step."""
-        current = self.preset_checks().dark_threshold
+        current = self.screening().dark_threshold
         self.set_dark_threshold(
             step_to_multiple(current, DARK_THRESHOLD_STEP, forward=forward)
         )
 
     def set_dark_threshold(self, percent: int | float) -> None:
         """Set how much of the watched time a preset must be dark to fail."""
-        self._set_preset_check("dark_threshold", clamp_dark_threshold(percent))
+        self._set_screening("dark_threshold", clamp_dark_threshold(percent))
 
     def adjust_whiteout_threshold(self, *, forward: bool) -> None:
         """Step the whiteout share to the next multiple of the step."""
-        current = self.preset_checks().whiteout_threshold
+        current = self.screening().whiteout_threshold
         self.set_whiteout_threshold(step_to_multiple(current, WHITEOUT_THRESHOLD_STEP, forward=forward))
 
     def set_whiteout_threshold(self, percent: int | float) -> None:
         """Set how much of the frame stays white for the whiteout check to fail."""
-        self._set_preset_check("whiteout_threshold", clamp_whiteout_threshold(percent))
+        self._set_screening("whiteout_threshold", clamp_whiteout_threshold(percent))
 
     def adjust_whiteout_duration(self, *, forward: bool) -> None:
-        current = self.preset_checks().whiteout_duration
+        current = self.screening().whiteout_duration
         self.set_whiteout_duration(current + (1 if forward else -1))
 
     def set_whiteout_duration(self, seconds: int | float) -> None:
         """Set how long a preset must stay white for the whiteout check to fail."""
-        self._set_preset_check("whiteout_duration", clamp_whiteout_duration(seconds))
+        self._set_screening("whiteout_duration", clamp_whiteout_duration(seconds))
 
-    def _set_preset_check(self, field: str, value: object) -> None:
-        if self._preset_check_settings is None or self._save_preset_check_settings is None:
+    def _set_screening(self, field: str, value: object) -> None:
+        if self._screening_settings is None or self._save_screening_settings is None:
             return
-        current = self._preset_check_settings()
+        current = self._screening_settings()
         if getattr(current, field) == value:
             return
-        self._save_preset_check_settings(replace(current, **{field: value}))
+        self._save_screening_settings(replace(current, **{field: value}))
 
     def set_crash_log(self, on: bool) -> None:
         """Save the crash log choice. It takes effect the next time the editor starts."""

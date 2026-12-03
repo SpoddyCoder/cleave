@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import numpy as np
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import CHECK_FPS, CHECK_HEIGHT, CHECK_WIDTH, white_share
-from cleave.preset_checks.whiteout import WhiteoutAnalyser
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import CHECK_FPS, CHECK_HEIGHT, CHECK_WIDTH, white_share
+from cleave.preset_screening.whiteout import WhiteoutAnalyser
 
-NORMAL = white_share(PresetCheckSettings())
-RUN = float(PresetCheckSettings().whiteout_duration)
+NORMAL = white_share(ScreeningSettings())
+RUN = float(ScreeningSettings().whiteout_duration)
 
 
 def _frame(white_share: float) -> np.ndarray:
@@ -52,7 +52,7 @@ def test_bright_but_detailed_passes_at_90_and_fails_at_85() -> None:
     normal = WhiteoutAnalyser(NORMAL, RUN)
     _run(normal, lambda _t: 0.87)
     assert normal.passed
-    strict = WhiteoutAnalyser(white_share(PresetCheckSettings(whiteout_threshold=85)), RUN)
+    strict = WhiteoutAnalyser(white_share(ScreeningSettings(whiteout_threshold=85)), RUN)
     _run(strict, lambda _t: 0.87)
     assert not strict.passed
 

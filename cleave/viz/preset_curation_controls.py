@@ -31,7 +31,7 @@ NOTIFICATION_FAVOURITED_TEXT = "Favourited"
 NOTIFICATION_UNFAVOURITED_TEXT = "Removed from favourites"
 NOTIFICATION_UNBLACKLISTED_TEXT = "Removed from blacklist"
 NOTIFICATION_UNBLACKLISTED_EXEMPT_TEXT = (
-    "Removed from blacklist; checks will skip this preset"
+    "Removed from blacklist; screening will skip this preset"
 )
 
 
@@ -39,7 +39,7 @@ def restore_folder_body(count: int, checks: bool) -> str:
     noun = "It comes" if count == 1 else "They come"
     text = f"{noun} off the blacklist and can be picked again."
     if checks:
-        text += " Checks will skip them from now on."
+        text += " Screening will skip them from now on."
     return text
 
 

@@ -46,15 +46,15 @@ from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.curation_backup_controls import CurationBackupController
-from cleave.config_schema.preset_checks import PresetCheckSettings
+from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.user_config import (
-    persist_preset_check_settings,
-    saved_preset_check_settings,
+    persist_screening_settings,
+    saved_screening_settings,
 )
 from cleave.viz.pick_vet_controls import PickVetController
-from cleave.viz.preset_check_scope import dialog_scopes
-from cleave.viz.preset_check_controls import PresetCheckController
-from cleave.viz.preset_rescan_controls import PresetRescanController
+from cleave.viz.preset_screening_scope import dialog_scopes
+from cleave.viz.preset_screening_controls import PresetScreeningController
+from cleave.viz.new_presets_controls import NewPresetsController
 from cleave.viz.key_repeat import KeyRepeatController
 from cleave.viz.value_nudge import ValueNudgeHold
 from cleave.viz.context_menu import ContextMenuState
@@ -198,7 +198,7 @@ class TuningControls:
     ) -> None:
         self.session = session
         self.cfg = cfg
-        self._preset_check_settings = saved_preset_check_settings(cfg.user_config_path)
+        self._screening_settings = saved_screening_settings(cfg.user_config_path)
         self.preset_root = preset_root
         self.library = library if library is not None else PresetLibrary.in_memory()
         self.project_dir = project_dir
@@ -289,7 +289,7 @@ class TuningControls:
         self.pick_vet = PickVetController(
             self.library,
             self._modal_host,
-            settings=self.preset_check_settings,
+            settings=self.screening_settings,
             texture_paths=cfg.paths.texture_paths,
         )
         self.preset_list = PresetListController(
@@ -365,7 +365,7 @@ class TuningControls:
             config_save=self._config_save,
             get_notification=self._notification_host.active,
             layers_by_slot=layers_by_slot,
-            get_preset_check_settings=self.preset_check_settings,
+            get_screening_settings=self.screening_settings,
         )
         self.overlays = OverlaysControls(session)
         self.post_fx = PostFxControls(session)
@@ -375,8 +375,8 @@ class TuningControls:
             cfg,
             on_notification=self.show_notification,
             on_notification_display_changed=self._notification_host.set_display_sec,
-            preset_check_settings=self.preset_check_settings,
-            save_preset_check_settings=self.save_preset_check_settings,
+            screening_settings=self.screening_settings,
+            save_screening_settings=self.save_screening_settings,
         )
         self.theme_files = ThemeFileControls(
             cfg,
@@ -410,20 +410,20 @@ class TuningControls:
             project_dir=project_dir,
         )
         self.welcome = WelcomeFlow(self._modal_host)
-        self.preset_rescan = PresetRescanController(
+        self.new_presets = NewPresetsController(
             self.library,
             preset_root,
             self._modal_host,
             hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
             on_notification=self.show_notification,
         )
-        self.preset_check = PresetCheckController(
+        self.preset_screening = PresetScreeningController(
             self.library,
             self._modal_host,
             scopes=lambda: dialog_scopes(self.session, self.library),
             texture_paths=cfg.paths.texture_paths,
-            load_settings=self.preset_check_settings,
-            save_settings=self.save_preset_check_settings,
+            load_settings=self.screening_settings,
+            save_settings=self.save_screening_settings,
             hold_playback=lambda: hold_paused(self.playback, self.transport.toggle_pause),
             on_review=lambda: self.editor_mode.request_enter_curation(
                 then=self._browse_curation_blacklist
@@ -696,8 +696,8 @@ class TuningControls:
         if self.project_render.busy:
             self.project_render.abort()
         self.welcome.abort()
-        self.preset_rescan.abort()
-        self.preset_check.abort()
+        self.new_presets.abort()
+        self.preset_screening.abort()
         self.pick_vet.abort()
         return self._config_save.try_quit()
 
@@ -711,16 +711,16 @@ class TuningControls:
         if self.try_quit():
             self._config_save.mark_pending_exit()
 
-    def preset_check_settings(self) -> PresetCheckSettings:
-        """App-wide preset check settings (vet on pick, learned rates)."""
-        return self._preset_check_settings
+    def screening_settings(self) -> ScreeningSettings:
+        """App-wide screening settings (screen as you go, learned rates)."""
+        return self._screening_settings
 
-    def save_preset_check_settings(self, settings: PresetCheckSettings) -> None:
-        self._preset_check_settings = settings
+    def save_screening_settings(self, settings: ScreeningSettings) -> None:
+        self._screening_settings = settings
         try:
-            persist_preset_check_settings(settings, self.cfg.user_config_path)
+            persist_screening_settings(settings, self.cfg.user_config_path)
         except (OSError, ValueError) as exc:
-            self.show_notification(f"Could not save preset check settings: {exc}")
+            self.show_notification(f"Could not save screening settings: {exc}")
 
     def _browse_curation_blacklist(self) -> None:
         """Open the curation layer's preset browser on the Blacklisted folder."""
@@ -730,14 +730,14 @@ class TuningControls:
 
     @property
     def preset_jobs_busy(self) -> bool:
-        """A preset rescan or check is running."""
-        return self.preset_rescan.busy or self.preset_check.busy or self.pick_vet.busy
+        """A check for new presets or a screening is running."""
+        return self.new_presets.busy or self.preset_screening.busy or self.pick_vet.busy
 
     def prompt_welcome(self) -> None:
         """Open the Welcome to Cleave step for whatever is still missing.
 
         Playback pauses while the step is open and resumes when it closes.
-        When a preset pack was downloaded, Rescan presets runs next.
+        When a preset pack was downloaded, Check for new presets runs next.
         """
         from cleave.first_run import PRESET_PACK_IDS, first_run_items, needed_items
 
@@ -748,7 +748,7 @@ class TuningControls:
         def closed() -> None:
             resume()
             if PRESET_PACK_IDS & self.welcome.downloaded:
-                self.preset_rescan.start()
+                self.new_presets.start()
 
         self.welcome.start(
             needed_items(first_run_items()),
@@ -843,8 +843,8 @@ class TuningControls:
         self._notification_host.clear_expired()
         self.project_render.tick()
         self.welcome.tick()
-        self.preset_rescan.tick()
-        self.preset_check.tick()
+        self.new_presets.tick()
+        self.preset_screening.tick()
         self.pick_vet.tick()
         self.latency_setup.tick()
         # The layout mode can change from its row, Generate, or Undo; HDR and

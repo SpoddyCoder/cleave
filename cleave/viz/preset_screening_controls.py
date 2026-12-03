@@ -1,13 +1,13 @@
-"""Check presets: find broken presets and blacklist them.
+"""Screen presets: find broken presets and blacklist them.
 
-The dialog picks a scope (``preset_check_scope``) and checks and shows how
-long they will take. Presets > Checks opens it on a choice of
+The dialog picks a scope (``preset_screening_scope``) and tests and shows how
+long they will take. Presets > Screening opens it on a choice of
 scopes; a right-click on a layer's folder or preset list opens it on that
 alone. The
-scan runs the checker child process (``cleave.preset_checks.scan``) on a
+scan runs the checker child process (``cleave.preset_screening.scan``) on a
 worker thread under a progress dialog with Cancel; verdicts and blacklist
 marks are written on the main thread as they arrive, so Cancel keeps
-everything checked so far and the next scan carries on from there.
+everything screened so far and the next scan carries on from there.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import (
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import (
     CHECK_IDS,
     CHECK_LABEL,
     DETAIL_CRASHED,
@@ -27,7 +27,7 @@ from cleave.preset_checks.checks import (
     CheckId,
     count_phrase,
 )
-from cleave.preset_checks.estimate import (
+from cleave.preset_screening.estimate import (
     estimate_scan,
     format_duration,
     format_elapsed,
@@ -35,8 +35,8 @@ from cleave.preset_checks.estimate import (
     rate_for,
     remaining_seconds,
 )
-from cleave.preset_checks.protocol import PresetJob
-from cleave.preset_checks.scan import (
+from cleave.preset_screening.protocol import PresetJob
+from cleave.preset_screening.scan import (
     CheckProgress,
     CheckRun,
     CheckRunError,
@@ -46,7 +46,7 @@ from cleave.preset_checks.scan import (
     select_work,
 )
 from cleave.preset_library import CheckVerdict, PresetLibrary
-from cleave.viz.preset_check_scope import CheckScope
+from cleave.viz.preset_screening_scope import ScreeningScope
 from cleave.viz.modal import (
     ButtonRole,
     FormField,
@@ -57,31 +57,31 @@ from cleave.viz.modal import (
     ModalOption,
 )
 
-DIALOG_TITLE = "Check presets"
-PROGRESS_TITLE = "Check presets"
+DIALOG_TITLE = "Screen presets"
+PROGRESS_TITLE = "Screen presets"
 CANCELLING_MESSAGE = "Cancelling…"
-FAILED_TITLE = "Could not check presets"
-DONE_TITLE = "Presets checked"
+FAILED_TITLE = "Could not screen presets"
+DONE_TITLE = "Presets screened"
 REVIEW_LABEL = "Review in curation mode"
-NOTHING_TO_CHECK = "Every preset here was checked before"
+NOTHING_TO_SCREEN = "Every preset here was screened before"
 NO_PRESETS = "No presets here"
 _ABORT_JOIN_SEC = 1.0
 
 SCOPE_SECTION = "Scope"
-CHECKS_SECTION = "Checks"
+SCREEN_FOR_SECTION = "Screen for"
 _OFF_ON = ("Off", "On")
 
 
 def summary_text(result: CheckRunResult, total: int, new: int) -> str:
-    """Such as ``Checked 9,812 presets in 41 min. Blacklisted 213 (180 new): 213 load errors.``
+    """Such as ``Screened 9,812 presets in 41 min. Blacklisted 213 (180 new): 213 load errors.``
 
     *new* counts the presets this run put on the blacklist; the rest of the
-    failures were blacklisted by an earlier check (a re-check finds them again).
+    failures were blacklisted by an earlier screening (a re-screen finds them again).
     """
-    checked = f"Checked {result.checked:,} presets in {format_elapsed(result.elapsed)}."
+    checked = f"Screened {result.checked:,} presets in {format_elapsed(result.elapsed)}."
     if result.cancelled:
         checked = (
-            f"Checked {result.checked:,} of {total:,} presets in "
+            f"Screened {result.checked:,} of {total:,} presets in "
             f"{format_elapsed(result.elapsed)} before you cancelled."
         )
     found = sum(result.failed.values())
@@ -93,7 +93,7 @@ def summary_text(result: CheckRunResult, total: int, new: int) -> str:
     return f"{checked} Blacklisted {found:,} ({new:,} new): {parts}."
 
 
-STARTING_PRESET = "starting the checker…"
+STARTING_PRESET = "starting…"
 NONE_BLACKLISTED = "none yet"
 
 _CRASHED = "crashed"
@@ -102,7 +102,7 @@ _TIMED_OUT = "timed out"
 
 def failure_reason(verdict: CheckVerdict) -> str:
     """What a failed verdict is counted under while a scan runs: a crash or a
-    hang by itself, otherwise its check."""
+    hang by itself, otherwise its test."""
     if verdict.detail == DETAIL_CRASHED:
         return _CRASHED
     if verdict.detail == DETAIL_TIMED_OUT:
@@ -132,7 +132,7 @@ def progress_lines(
     """Progress dialog lines. The dialog shortens each value to fit, and the
     line count stays fixed, so a long preset name never resizes the panel."""
     lines = [
-        ModalLabeledLine("Checked", f"{done:,} / {total:,}"),
+        ModalLabeledLine("Screened", f"{done:,} / {total:,}"),
         ModalLabeledLine("Preset", name or STARTING_PRESET),
         ModalLabeledLine("Blacklisted", blacklisted_text(reasons or {})),
     ]
@@ -160,7 +160,7 @@ class CheckWorker:
     def __init__(self, run: CheckRun) -> None:
         self.run = run
         self.events: queue.SimpleQueue[_Event] = queue.SimpleQueue()
-        self._thread = threading.Thread(target=self._go, name="cleave-preset-check", daemon=True)
+        self._thread = threading.Thread(target=self._go, name="cleave-preset-screening", daemon=True)
         self._thread.start()
 
     def _go(self) -> None:
@@ -181,11 +181,11 @@ class CheckWorker:
         self._thread.join(timeout)
 
 
-class PresetCheckController:
-    """The Check presets dialog, scan, and summary. Call :meth:`tick` every frame.
+class PresetScreeningController:
+    """The Screen presets dialog, scan, and summary. Call :meth:`tick` every frame.
 
     ``scopes`` gives the scope choices for a dialog opened without one
-    (``preset_check_scope.dialog_scopes``). ``on_review`` enters preset curation mode
+    (``preset_screening_scope.dialog_scopes``). ``on_review`` enters preset curation mode
     (through the unsaved-changes prompt).
     """
 
@@ -194,10 +194,10 @@ class PresetCheckController:
         library: PresetLibrary,
         modal_host: ModalHost,
         *,
-        scopes: Callable[[], tuple[CheckScope, ...]],
+        scopes: Callable[[], tuple[ScreeningScope, ...]],
         texture_paths: Sequence[Path],
-        load_settings: Callable[[], PresetCheckSettings],
-        save_settings: Callable[[PresetCheckSettings], None],
+        load_settings: Callable[[], ScreeningSettings],
+        save_settings: Callable[[ScreeningSettings], None],
         hold_playback: Callable[[], Callable[[], None]],
         on_review: Callable[[], None],
         command: Sequence[str] | None = None,
@@ -206,7 +206,7 @@ class PresetCheckController:
         self._modal = modal_host
         self._scopes = scopes
         # The scopes the open dialog offers, and their paths once gathered.
-        self._open_scopes: tuple[CheckScope, ...] = ()
+        self._open_scopes: tuple[ScreeningScope, ...] = ()
         self._scope_paths: dict[int, tuple[Path, ...]] = {}
         self._fixed_scope = False
         # The scope last confirmed from the choice, for the next dialog.
@@ -227,9 +227,9 @@ class PresetCheckController:
         self._newly_blacklisted = 0
         # Failures this run found, by :func:`failure_reason`.
         self._reasons: dict[str, int] = {}
-        self._draft: FormValues = {"recheck": 0} | {c: 1 for c in CHECK_IDS}
+        self._draft: FormValues = {"rescreen": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
-        self._run_settings = PresetCheckSettings()
+        self._run_settings = ScreeningSettings()
         self._work_cache: dict[tuple[int, int, tuple[CheckId, ...]], ScanWork] = {}
 
     @property
@@ -248,7 +248,7 @@ class PresetCheckController:
     def _work_for(self, values: FormValues) -> ScanWork:
         checks = tuple(check for check in CHECK_IDS if values.get(check))
         scope = values["scope"]
-        key = (scope, values["recheck"], checks)
+        key = (scope, values["rescreen"], checks)
         work = self._work_cache.get(key)
         if work is None:
             work = select_work(
@@ -256,7 +256,7 @@ class PresetCheckController:
                 self._paths_for(scope),
                 checks,
                 self._keys,
-                recheck=bool(values["recheck"]),
+                rescreen=bool(values["rescreen"]),
             )
             self._work_cache[key] = work
         return work
@@ -274,15 +274,15 @@ class PresetCheckController:
         if not self._paths_for(values["scope"]):
             lines.append(NO_PRESETS)
         elif not work.jobs:
-            lines.append(NOTHING_TO_CHECK)
+            lines.append(NOTHING_TO_SCREEN)
         else:
             lines.append(
                 f"Total: {work.total:,} presets, {format_duration(estimate.total)}"
             )
         return "\n".join(lines)
 
-    def prompt(self, scope: CheckScope | None = None) -> None:
-        """Open the dialog. With *scope* it checks only that, and says so;
+    def prompt(self, scope: ScreeningScope | None = None) -> None:
+        """Open the dialog. With *scope* it screens only that, and says so;
         without, it offers the choice from ``scopes``."""
         if self.busy:
             return
@@ -305,20 +305,20 @@ class PresetCheckController:
                 section=SCOPE_SECTION,
                 locked=scope is not None,
                 help=(
-                    "The presets this check looks at."
+                    "The presets this screening looks at."
                     if scope is not None
-                    else "Which presets to check: your whole library, the folder "
+                    else "Which presets to screen: your whole library, the folder "
                     "and preset list of every layer, or one layer's.",
                 ),
             ),
             FormField(
-                "recheck",
-                "Re-check presets checked before",
+                "rescreen",
+                "Re-screen presets screened before",
                 _OFF_ON,
-                value=draft["recheck"],
+                value=draft["rescreen"],
                 section=SCOPE_SECTION,
                 help=(
-                    "Check presets again even when they have a result. "
+                    "Screen presets again even when they have a result. "
                     "Presets you restored from the blacklist are still skipped.",
                 ),
             ),
@@ -328,7 +328,7 @@ class PresetCheckController:
                     CHECK_LABEL[check],
                     _OFF_ON,
                     value=draft[check],
-                    section=CHECKS_SECTION,
+                    section=SCREEN_FOR_SECTION,
                     help=_CHECK_HELP[check],
                 )
                 for check in CHECK_IDS
@@ -338,7 +338,7 @@ class PresetCheckController:
             FormSpec(
                 title=DIALOG_TITLE,
                 fields=tuple(fields),
-                confirm_label="Check",
+                confirm_label="Screen",
                 on_confirm=self._confirm,
                 info=self._info,
                 help=(
@@ -354,7 +354,7 @@ class PresetCheckController:
             self._chosen_scope_id = self._open_scopes[values["scope"]].id
         work = self._work_for(values)
         if not work.jobs:
-            self._modal.prompt_notice(DONE_TITLE, body=f"{NOTHING_TO_CHECK}. No problems found.")
+            self._modal.prompt_notice(DONE_TITLE, body=f"{NOTHING_TO_SCREEN}. No problems found.")
             return
         self.start(work)
 
@@ -459,7 +459,7 @@ class PresetCheckController:
         work = self._work
         self._end()
         if event.error is not None or event.result is None:
-            self._modal.prompt_notice(FAILED_TITLE, body=event.error or "The checker stopped")
+            self._modal.prompt_notice(FAILED_TITLE, body=event.error or "Screening stopped")
             return
         result = event.result
         total = work.total if work is not None else result.checked
@@ -504,15 +504,15 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "Each preset plays for a few seconds with test music. A preset that "
         "fails to load is counted as a load error instead.",
         "How dim counts as too dark, and for how much of the time, are the "
-        "dark level and dark threshold settings on Presets > Checks.",
+        "dark level and dark threshold settings on Presets > Screening.",
     ),
     "whiteout": (
         "Presets that wash out to white and stay there (5 seconds by default). "
         "A preset that flashes white on beats and recovers is kept.",
         "Each preset plays for about 10 to 15 seconds with test music, run "
-        "faster than real time, so this is the slowest check. A preset that "
+        "faster than real time, so this is the slowest test. A preset that "
         "fails to load is counted as a load error instead.",
         "How much of the picture must be white, and for how long, are the "
-        "whiteout threshold and whiteout duration settings on Presets > Checks.",
+        "whiteout threshold and whiteout duration settings on Presets > Screening.",
     ),
 }

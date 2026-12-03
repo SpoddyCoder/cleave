@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from cleave.preset_checks.checks import CHECK_FPS, RENDER_WINDOW_SEC
-from cleave.preset_checks.protocol import CheckOutcome
+from cleave.preset_screening.checks import CHECK_FPS, RENDER_WINDOW_SEC
+from cleave.preset_screening.protocol import CheckOutcome
 
 WHITE_SKIP_SEC = 5.0
 """Not judged: a preset may flash white as it starts."""

@@ -9,7 +9,7 @@ import numpy as np
 
 from cleave.paths import resource_dir
 
-CLIP_NAME = "preset-check-audio.flac"
+CLIP_NAME = "preset-screening-audio.flac"
 
 
 def clip_path() -> Path:

@@ -17,9 +17,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cleave.config_schema.preset_checks import PresetCheckSettings
-from cleave.preset_checks.checks import CHECK_IDS, CheckId, count_phrase
-from cleave.preset_checks.scan import ScanWork, select_work
+from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import CHECK_IDS, CheckId, count_phrase
+from cleave.preset_screening.scan import ScanWork, select_work
 from cleave.preset_library import CheckVerdict, PresetLibrary
 
 VET_ROUNDS = 5
@@ -35,7 +35,7 @@ class Pick:
     pool: tuple[Path, ...] = ()
 
 
-def vetted_checks(settings: PresetCheckSettings) -> tuple[CheckId, ...]:
+def vetted_checks(settings: ScreeningSettings) -> tuple[CheckId, ...]:
     """The checks each vet setting turns on."""
     wanted = {
         "load_error": settings.vet_load_errors,
@@ -73,7 +73,7 @@ def vet_notification(result: VetResult) -> str | None:
     )
     replaced = total - result.dropped
     noun = "preset" if replaced == 1 else "presets"
-    text = f"Replaced {replaced:,} {noun} that failed checks ({reasons})"
+    text = f"Replaced {replaced:,} {noun} that failed screening ({reasons})"
     if result.dropped:
         text += f"; {result.dropped:,} had no replacement, so the list is shorter"
     return f"{text}; {REVIEW_HINT}"

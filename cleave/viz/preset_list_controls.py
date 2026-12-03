@@ -12,7 +12,7 @@ from collections.abc import Callable, Hashable
 from contextlib import AbstractContextManager
 from pathlib import Path
 
-from cleave.preset_checks.vet import Pick, VetResult, vet_notification
+from cleave.preset_screening.vet import Pick, VetResult, vet_notification
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import scan_preset_playlist

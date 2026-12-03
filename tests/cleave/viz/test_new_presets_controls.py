@@ -1,4 +1,4 @@
-"""Tests for Presets > Rescan presets (worker-thread re-index under a dialog)."""
+"""Tests for Presets > Check for new presets (worker-thread re-index under a dialog)."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ import time
 from pathlib import Path
 
 from cleave.preset_library import PresetLibrary
-from cleave.viz import preset_rescan_controls
+from cleave.viz import new_presets_controls
 from cleave.viz.modal import ModalHost, ModalKind
-from cleave.viz.preset_rescan_controls import (
+from cleave.viz.new_presets_controls import (
     CANCELLING_MESSAGE,
     CONFIRM_BODY,
     CONFIRM_HELP,
@@ -18,7 +18,7 @@ from cleave.viz.preset_rescan_controls import (
     FAILED_TITLE,
     PROGRESS_TITLE,
     SCANNING_MESSAGE,
-    PresetRescanController,
+    NewPresetsController,
     done_message,
 )
 
@@ -35,7 +35,7 @@ class _Harness:
         self.notes: list[str] = []
         self.holds = 0
         self.resumes = 0
-        self.controller = PresetRescanController(
+        self.controller = NewPresetsController(
             library,
             root,
             self.modal,
@@ -54,12 +54,12 @@ class _Harness:
     def run_until_idle(self, timeout: float = 5.0) -> None:
         deadline = time.monotonic() + timeout
         while self.controller.busy:
-            assert time.monotonic() < deadline, "rescan did not finish"
+            assert time.monotonic() < deadline, "check for new presets did not finish"
             self.controller.tick()
             time.sleep(0.005)
 
 
-def test_rescan_adopts_new_presets_and_resumes_playback(tmp_path: Path) -> None:
+def test_check_adopts_new_presets_and_resumes_playback(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     fav = _write(root / "old" / "a.milk", "a")
     library = PresetLibrary.open(tmp_path / "cleave.db")
@@ -86,7 +86,7 @@ def test_rescan_adopts_new_presets_and_resumes_playback(tmp_path: Path) -> None:
     library.close()
 
 
-def test_prompt_confirms_before_rescanning(tmp_path: Path) -> None:
+def test_prompt_confirms_before_checking(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     _write(root / "a.milk", "a")
     library = PresetLibrary.in_memory()
@@ -101,7 +101,7 @@ def test_prompt_confirms_before_rescanning(tmp_path: Path) -> None:
     assert not harness.controller.busy
     assert harness.holds == 0
     (section,) = harness.modal.help_sections()
-    assert section.title == "Rescan Presets"
+    assert section.title == "Check For New Presets"
     assert section.lines == CONFIRM_HELP
     assert ("Esc", "cancel") in section.keys
 
@@ -130,11 +130,11 @@ def test_prompt_cancel_leaves_index_alone(tmp_path: Path) -> None:
 
 
 def test_done_message_counts_found_and_new() -> None:
-    assert done_message(12345, 0) == "Presets rescanned: 12,345 found, 0 new"
-    assert done_message(12345, 1200) == "Presets rescanned: 12,345 found, 1,200 new"
+    assert done_message(12345, 0) == "Checked for new presets: 12,345 found, 0 new"
+    assert done_message(12345, 1200) == "Checked for new presets: 12,345 found, 1,200 new"
 
 
-def test_rescan_works_on_an_in_memory_library(tmp_path: Path) -> None:
+def test_check_works_on_an_in_memory_library(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     _write(root / "a.milk", "a")
     library = PresetLibrary.in_memory()
@@ -160,7 +160,7 @@ def test_cancel_keeps_previous_index(tmp_path: Path, monkeypatch) -> None:
             gate.wait(0.01)
         return None
 
-    monkeypatch.setattr(preset_rescan_controls, "build_index", slow_build)
+    monkeypatch.setattr(new_presets_controls, "build_index", slow_build)
     harness = _Harness(library, root)
     harness.controller.start()
     harness.controller.tick()
@@ -180,7 +180,7 @@ def test_failure_shows_a_notice(tmp_path: Path, monkeypatch) -> None:
     def broken(conn, preset_root, on_progress):
         raise OSError("disk gone")
 
-    monkeypatch.setattr(preset_rescan_controls, "build_index", broken)
+    monkeypatch.setattr(new_presets_controls, "build_index", broken)
     harness = _Harness(PresetLibrary.in_memory(), tmp_path)
 
     harness.controller.start()
@@ -200,7 +200,7 @@ def test_start_while_busy_is_ignored(tmp_path: Path, monkeypatch) -> None:
         gate.wait(5)
         return None
 
-    monkeypatch.setattr(preset_rescan_controls, "build_index", blocked)
+    monkeypatch.setattr(new_presets_controls, "build_index", blocked)
     harness = _Harness(PresetLibrary.in_memory(), tmp_path)
     harness.controller.start()
     harness.controller.start()

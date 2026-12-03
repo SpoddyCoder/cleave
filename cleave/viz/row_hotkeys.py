@@ -48,7 +48,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "settings.ui": RowKind.SETTINGS_UI_HEADER,
     "settings.latency": RowKind.SETTINGS_LATENCY_HEADER,
     "presets.library": RowKind.PRESETS_LIBRARY_HEADER,
-    "presets.checks": RowKind.PRESETS_CHECKS_HEADER,
+    "presets.screening": RowKind.PRESETS_SCREENING_HEADER,
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.projectm": RowKind.PROJECT_MILKDROP_HEADER,
     "project.resolution": RowKind.PROJECT_RESOLUTION_HEADER,

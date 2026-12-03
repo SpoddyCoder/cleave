@@ -1,4 +1,4 @@
-"""Presets > Rescan presets: re-index the preset folder without leaving the editor.
+"""Presets > Check for new presets: re-index the preset folder without leaving the editor.
 
 The index is built on a worker thread with its own SQLite connection, under a
 progress dialog with Cancel. The finished index replaces the live one on the
@@ -18,34 +18,34 @@ from pathlib import Path
 from cleave.preset_library import PresetIndex, PresetLibrary, build_index
 from cleave.viz.modal import ModalHost
 
-CONFIRM_TITLE = "Rescan presets?"
-CONFIRM_LABEL = "Rescan"
+CONFIRM_TITLE = "Check for new presets?"
+CONFIRM_LABEL = "Check"
 CONFIRM_BODY = (
     "Reads the presets folder again to pick up presets added, changed, or "
-    "removed since the last scan."
+    "removed since Cleave last read it."
 )
 CONFIRM_HELP = (
     "Cleave indexes the presets folder when it starts and when a new pack "
     "folder appears. Presets added to a pack that was already there, or "
-    "added while Cleave is open, are not seen until you rescan.",
-    "A rescan reads every preset folder again, so the preset browser, "
+    "added while Cleave is open, are not seen until you check for new presets.",
+    "Checking reads every preset folder again, so the preset browser, "
     "Populate list, and Generate timeline see what is on disk now. Your "
-    "favourites, tags, roles, blacklist, and check results stay attached to "
+    "favourites, tags, roles, blacklist, and screening results stay attached to "
     "their presets.",
     "Playback pauses while it runs, and a dialog shows progress. Cancel "
     "keeps the presets you had before. A large library can take a minute.",
 )
-PROGRESS_TITLE = "Rescan presets"
+PROGRESS_TITLE = "Check for new presets"
 SCANNING_MESSAGE = "Scanning preset folders…"
 INDEXING_MESSAGE = "Indexing presets…"
 CANCELLING_MESSAGE = "Cancelling…"
-FAILED_TITLE = "Could not rescan presets"
+FAILED_TITLE = "Could not check for new presets"
 _ABORT_JOIN_SEC = 1.0
 
 
 def done_message(count: int, added: int) -> str:
-    """Toast after a rescan: presets now indexed, and how many are new."""
-    return f"Presets rescanned: {count:,} found, {added:,} new"
+    """Toast after the check: presets now indexed, and how many are new."""
+    return f"Checked for new presets: {count:,} found, {added:,} new"
 
 
 @dataclass(frozen=True)
@@ -63,7 +63,7 @@ class _Finished:
 _WorkerEvent = _Progress | _Finished
 
 
-class _RescanWorker:
+class _ReindexWorker:
     """Run :func:`build_index` on a daemon thread; events go to a queue."""
 
     def __init__(self, database_uri: str, preset_root: Path) -> None:
@@ -72,7 +72,7 @@ class _RescanWorker:
         self._database_uri = database_uri
         self._preset_root = preset_root
         self._thread = threading.Thread(
-            target=self._run, name="cleave-preset-rescan", daemon=True
+            target=self._run, name="cleave-new-presets", daemon=True
         )
         self._thread.start()
 
@@ -98,10 +98,10 @@ class _RescanWorker:
         self._thread.join(timeout)
 
 
-class PresetRescanController:
-    """Rescan of ``preset_root`` into ``library``, with progress.
+class NewPresetsController:
+    """Re-index of ``preset_root`` into ``library``, with progress.
 
-    :meth:`prompt` asks first; :meth:`start` runs at once, for a rescan the
+    :meth:`prompt` asks first; :meth:`start` runs at once, for a check the
     user already asked for (a downloaded preset pack).
 
     ``hold_playback`` pauses playback and returns the call that resumes it.
@@ -122,7 +122,7 @@ class PresetRescanController:
         self._modal = modal_host
         self._hold_playback = hold_playback
         self._notify = on_notification
-        self._worker: _RescanWorker | None = None
+        self._worker: _ReindexWorker | None = None
         self._resume: Callable[[], None] | None = None
         self._cancelling = False
 
@@ -131,7 +131,7 @@ class PresetRescanController:
         return self._worker is not None
 
     def prompt(self) -> None:
-        """Confirm, then rescan. Does nothing while a rescan runs."""
+        """Confirm, then re-index. Does nothing while a check runs."""
         if self._worker is not None:
             return
         self._modal.prompt_confirm(
@@ -150,7 +150,7 @@ class PresetRescanController:
         self._modal.prompt_progress(
             PROGRESS_TITLE, body=SCANNING_MESSAGE, on_cancel=self._cancel
         )
-        self._worker = _RescanWorker(self._library.database_uri, self._preset_root)
+        self._worker = _ReindexWorker(self._library.database_uri, self._preset_root)
 
     def tick(self) -> None:
         worker = self._worker
