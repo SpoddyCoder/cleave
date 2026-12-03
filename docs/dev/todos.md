@@ -56,14 +56,8 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ## Preset check follow-ups
 
-Load errors, too dark, and whiteout are built: [plans/preset-screening-plan.md](plans/preset-screening-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
+Load errors, too dark, whiteout, and flat are built: [plans/preset-screening-plan.md](plans/preset-screening-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
 
-- **Washout check.** A fourth render check, with its own blacklist folder, for presets that are pale and faded rather than white. Whiteout counts pixels above 0.92 luma, so it misses them. Measured at 720p over 5-30 s, three presets that strict whiteout caught at 320x180 and the user counts as washed out:
-  - *Flexi, Phat, Zylot + Eo.S - work with lines of code*: near-white with fine grey linework. Mean luma 0.92, 73% of pixels above 0.92 (never reaches 85%), 94% above 0.75, saturation 0.01.
-  - *Rovastar - Solarized Space*: a pale pinkish-grey field with blobs. Mean luma 0.70-0.75, about 5% above 0.92, saturation 0.05.
-  - *Hexcollie, Flexi + Adam - Julian Sploosh*: grey-purple haze. Mean luma 0.40-0.52, nothing above 0.92, saturation 0.11-0.15. Borderline: more dull grey than pale, and catching it risks catching many grey presets.
-
-  Both measurements were the same across two runs. *shifter - brain coral* (pure white) is a whiteout and stays one. A frame is a candidate for washed out when it is bright overall, low in colour, and low in contrast: for example mean luma above a level, mean saturation (max minus min channel) below one, and luma spread below one, held for a run of seconds like whiteout. Calibrate the way the plan's 720p calibration did (500 random Cream of the Crop presets, 30 s each, per-sample stats at 10 fps), recording mean luma, mean saturation, and luma standard deviation, then look at presets near each cut by eye. Related: the "flat image" idea in the plan (1 of 496 at 720p, *Goody - Aurora Totalis*) may fold into this. On WSL, run checks with `GALLIUM_DRIVER=d3d12`, or they render in software.
 - **Calibrate murky.** *dark level* has a fourth level, **murky**, at a visible level of 0.35, set without calibration. Run the 720p calibration sample (500 Cream of the Crop presets) through the dark analyser at 0.35, count what it adds over **dim** (13 of 496), and look at those presets in curation mode. Move the level, and its help line ("dull, low-contrast presets"), to match what it actually catches.
 
 ---

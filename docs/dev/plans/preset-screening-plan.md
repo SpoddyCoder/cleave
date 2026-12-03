@@ -9,6 +9,7 @@ Phases:
 - **Phase 1.2: no blacklisting during playback.** Remove live load-failure blacklisting; only checks blacklist.
 - **Phase 2: too dark.** A rendering check on the framework that fails presets that show nothing.
 - **Phase 3: whiteout.** A second rendering check, sharing the render pass with phase 2.
+- **Phase 4: flat.** A third rendering check for pale, faded, or plain presets that whiteout misses, sharing the whiteout run.
 
 Related: [AGENTS.md](../../../AGENTS.md) (editor first), [projectm-api-coverage.md](../projectm-api-coverage.md), [windows-freeze.md](../windows-freeze.md).
 
@@ -290,6 +291,36 @@ Changelog *Added* bullets: the Too dark check, *check picks for too dark*, the s
 
 ---
 
+## Phase 4: flat (as built)
+
+Whiteout counts pixels above 0.92 luma, so it misses presets that are pale, faded, or a plain field of colour. Flat is a fourth check with its own blacklist folder (*Flat*, reason `flat`, CLI `--flat`). The name avoids Layout's Washout Guards and the Whiteout check. It folds in the earlier "flat image" idea.
+
+**Rule** (`cleave/preset_screening/flat.py`). A sampled frame is flat when its mean luma is at least *flat brightness* and its *contrast* is at most *flat contrast*. Contrast is the standard deviation of 16 px block means divided by the mean luma: block means keep fine linework from counting, and dividing by the mean judges a pale field and a mid-tone field alike. Colour is ignored, so a flat bright colour counts. A preset fails when at least *flat threshold* of its samples are flat, sampled at 10 fps from 5 s to 15 s (the whiteout window, so flat plus whiteout costs one run). It decides early both ways, like too dark. Whiteout comes before flat in `CHECK_REASONS`, so a fully white preset is filed as a whiteout (`apply_verdicts` keeps the first failure; the CLI dry run reports only that one too).
+
+**Settings** (Presets > Screening > Flat): flat brightness 20-90% (step 5, default 45%), flat contrast 2-20% (step 1, default 8%), flat threshold 50-100% of the time (step 5, default 70%), and *Screen as you go: flat*. All three are in the flat `cache_key`.
+
+**Why not plain contrast and a duration.** Measured at 720p on the GPU, 5-15 s, two runs each (identical): plain luma standard deviation puts *Flexi, Phat, Zylot + Eo.S - work with lines of code* (0.13) level with healthy *Rovastar - Sunflower Passion* (0.13) and *Geiss - Swirlie 4* (0.15), because of its grey linework. Relative block contrast separates them:
+
+| Preset | Median mean luma | Median contrast | Share flat at 8% / 10% / 12% |
+| --- | --- | --- | --- |
+| Flexi, Phat, Zylot + Eo.S - work with lines of code | 0.90 | 0.068 | 0.53 / 1.0 / 1.0 (at 45% brightness; 8% caught it at 92% / 6% in the pack run) |
+| Goody - Aurora Totalis | 0.70-0.78 | 0.017 | 0.99 / 1.0 / 1.0 |
+| Rovastar - Solarized Space | 0.70 | 0.09 | 0.18 / 0.57 / 0.69 |
+| Hexcollie, Flexi + Adam - Julian Sploosh | 0.55 | 0.097 | 0 / 0.74 / 1.0 |
+| Rovastar - Sunflower Passion | 0.89 | 0.12-0.13 | 0.22 / 0.34 / 0.46 |
+| shifter - brain coral | 0.99 | 0.009 | 0.90 (whiteout) |
+| Controls (starfield sectors, Swirlie 4, Myriad Spirals, Ghast Entity, Tentacle Dreams, infused with the spiral, Dance Of The Planets) | | 0.30-3.4 | 0 |
+
+Solarized Space flickers and is never flat for more than 2.6 s in a row, so a run-length duration could not reach it before Sunflower Passion (3 s runs); a share of the time can. The user's targets: the defaults catch Lines of code and Aurora Totalis; contrast 10% with threshold 50% adds Solarized Space and Julian Sploosh while Sunflower Passion stays out.
+
+**Calibration** (the phase 3 sample: 500 Cream of the Crop presets, `random.Random(3).sample`, 720p, d3d12, three processes, all rendered). Failures by brightness / contrast / threshold: 45/8/80: 1; 45/8/70: 1; 45/8/50: 6; 45/10/80: 2; 45/10/50: 8; 45/12/60: 8; 45/15/50: 16; 45/20/50: 31. Brightness 30% or 45% made no difference; 60% caught nothing. The defaults catch only *Goody - Aurora Totalis* in the sample. At 50% the next in are *suksma - m-martin w-geiss wp-m c-m - sunny night fakeestate*, *phat_RippleNebula99h-EoS mod_mod6* (both whiteout-like), *$$$ Royal - Mashup (149)*, *placebo heal drift backfire ...*, and *Stahlregen & Aderrasi + EoS + Geiss + Unchained + Zylot - MashUp 8*; look at these in curation mode before trusting loose settings.
+
+Milkdrop original pack (552), flat plus whiteout at defaults, dry run, 3 min 28 s on three checkers: flat catches *Flexi, Phat, Zylot + Eo.S - work with lines of code* (92%, 6%), *Fvese - Snowflake Like 2* (87%, 3%), *phat_2C-B6* (56%, 3%), and *shifter - brain coral (left brained)* (96%, 4%); *shifter - brain coral* is a whiteout.
+
+**Threshold default 70%, not 80%.** *Goody - Aurora Totalis* is not deterministic: in eight separate renders its flat share was 1.0, 1.0, 1.0, 0.91, 0.84, 0.83, 0.83, and once 0 (a different, detailed render), and the pack run passed it at 80%. At 70% the borderline renders fail, and the Cream sample still has 1 failure. A render like the 0 run cannot be caught; the checker judges one run.
+
+**Cost.** Flat shares the whiteout run and its 45 s timeout. A healthy preset passes once 31 samples are not flat (about 8 s of preset time at the default threshold). `estimate.py` starts flat at the whiteout default (2 s per preset, one checker); learned rates take over after a scan.
+
 ## Phase 1 as built
 
 Phase 1 is implemented on `0.5.0`. Where it differs from the plan above:
@@ -379,7 +410,7 @@ Through the analyser itself (15 s window): lenient 0, normal 2 (*Isosceles mashu
 - **The window stays at 15 s.** Both presets that wash out at 0.90 and stay that way (white for 78-82% of 5-30 s, median share 0.94-0.97) start by 6 s. The one that starts later (*suksma - m-martin w-geiss wp-m c-m - traversing attometers of spinfoam*, 24.6 s) is white 30% of the time.
 - **The levels stay at 0.95 / 0.90 / 0.85.** Looked at in renders: *Isosceles mashup11* is white with coloured edges, *phat_RippleNebula99h* blows out to white and pale yellow, and *heater core ... zebra gum* is a magenta figure on a white field (about 85% white). That matches lenient (fully white only; nothing in this sample), normal (almost all white), and strict (white with a little detail). Below 0.85, presets with bright phases start to count: *Beat it up AdamFX REMIX 2 ...* (0.80 from 5 s) is lines on black in a separate render.
 - **Not deterministic.** Separate renders of the same preset can differ a lot: *traversing attometers* was white from 6 s in a separate render and *phat_RippleNebula99h* was mid green at 12 s. Presets that use `rand()` can land either way; the checker judges one run.
-- **Flat non-white** (largest per-channel standard deviation under 0.03, mean luma 0.1-0.9, for 5 s): 1 of 496, *Goody - Aurora Totalis* (mean luma 0.88). A "flat image" check can still wait.
+- **Flat non-white** (largest per-channel standard deviation under 0.03, mean luma 0.1-0.9, for 5 s): 1 of 496, *Goody - Aurora Totalis* (mean luma 0.88). Now covered by the flat check (phase 4).
 - **Too dark at 720p** (same sample, 3-10 s): lenient 3, normal 7, strict 13 of 496. The dimmest are near-black (*213*, *martin - mandelbox explorer - high speed demo version (LamersAss Remix)*, *suksma - thoughtless slaughter of spasm rendered distortion*); strict adds dim but readable ones at 0.16-0.21 (*shifter - ice ripples*, *Serge + Jc - Neon Star Formation003*, *Flexi - shader circus [02 yep, there we go]*). Worth looking at in curation mode before trusting strict.
 
 ## Open items
@@ -388,4 +419,4 @@ Through the analyser itself (15 s window): lenient 0, normal 2 (*Isosceles mashu
 - The phase 2 levels (0.08 / 0.15 / 0.25) were set at 320x180 on one 552-preset pack. The 720p calibration gives their Cream of the Crop counts (3 / 7 / 13 of 496); look at presets near each cut in curation mode, especially line-on-black presets at strict. The phase 3 levels (0.95 / 0.90 / 0.85) and the 15 s window held up at 720p; look at presets near each cut in curation mode too.
 - The parallel default (3) is unmeasured on Windows; revisit if the frozen build shows little gain or high memory.
 - Per-preset costs for the estimates: the defaults (0.06 s load errors, 0.6 s too dark, 2 s whiteout, one checker) were measured at 320x180 on llvmpipe; at 720p on a GPU the pack ran at about 0.4 s per preset on three checkers, so re-measure one checker at 720p; the frozen Windows build is still to measure. Learned rates in the user config cover the gap on each machine.
-- **Unstable feedback presets can disagree with the editor.** *shifter - swarm.milk* (Milkdrop original) fails too dark: in the checker it shows a faint smear at 1 s and is pure black from 3 s to 30 s at every size (320x180 to 1920x1080), clock start, frame rate (30 / 60), audio level (silent, test clip, 3x), and after a bright preset (hard cut or smooth). In the editor (curation mode, one layer, full mix) it is a dull full-screen colour field that flickers fast. It draws only textured shapes (copies of the last frame) and a faint hue-cycling outer border (0.5% wide, alpha 0.05), with decay 1.0, zoom -0.98, and brighten + darken + solarize all on, so black is a fixed point it cannot leave, and whether the border seed builds up or dies away depends on small differences. Blacklisting it is right (it is unusable either way), but in the editor it is a flat image, not a dark one. Revisit with phase 3's possible "flat image" check; if more presets behave like this, try the checker with the project's own full mix in place of the test clip.
+- **Unstable feedback presets can disagree with the editor.** *shifter - swarm.milk* (Milkdrop original) fails too dark: in the checker it shows a faint smear at 1 s and is pure black from 3 s to 30 s at every size (320x180 to 1920x1080), clock start, frame rate (30 / 60), audio level (silent, test clip, 3x), and after a bright preset (hard cut or smooth). In the editor (curation mode, one layer, full mix) it is a dull full-screen colour field that flickers fast. It draws only textured shapes (copies of the last frame) and a faint hue-cycling outer border (0.5% wide, alpha 0.05), with decay 1.0, zoom -0.98, and brighten + darken + solarize all on, so black is a fixed point it cannot leave, and whether the border seed builds up or dies away depends on small differences. Blacklisting it is right (it is unusable either way), but in the editor it is a flat image, not a dark one. The flat check (phase 4) does not help here, since the checker sees black, not the editor's flat field; if more presets behave like this, try the checker with the project's own full mix in place of the test clip.

@@ -593,7 +593,11 @@ def cmd_screen_presets(args: argparse.Namespace) -> None:
 
         def on_result(job, verdicts) -> None:
             if args.dry_run:
-                collected.extend((job, v) for v in verdicts if not v.passed)
+                # One mark per preset, named by its first failing test, as
+                # apply_verdicts would file it.
+                failed = next((v for v in verdicts if not v.passed), None)
+                if failed is not None:
+                    collected.append((job, failed))
                 return
             for verdict in library.apply_verdicts(
                 (v, Path(job.path).name) for v in verdicts
@@ -984,6 +988,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     screen.add_argument(
+        "--flat",
+        dest="flat",
+        action="store_true",
+        help=(
+            "Screen for presets that stay pale, faded, or plain, at the editor's "
+            "flat settings (default: every test)"
+        ),
+    )
+    screen.add_argument(
         "--folder",
         metavar="PATH",
         help="Screen only presets in this folder (default: the whole presets folder)",
@@ -1042,6 +1055,12 @@ def build_parser() -> argparse.ArgumentParser:
         dest="whiteout",
         action="store_true",
         help="Presets screening found washing out; also forgets those results",
+    )
+    reset.add_argument(
+        "--flat",
+        dest="flat",
+        action="store_true",
+        help="Presets screening found flat; also forgets those results",
     )
     reset.add_argument(
         "--exemptions",

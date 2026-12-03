@@ -253,6 +253,7 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
+        (RowKind.PRESETS_BLACKLISTED_FLAT, ()),
     ]
 
 
@@ -262,6 +263,7 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
         (RowKind.PRESETS_VET_TOO_DARK, ()),
         (RowKind.PRESETS_VET_WHITEOUT, ()),
+        (RowKind.PRESETS_VET_FLAT, ()),
         "divider",
         (RowKind.PRESETS_TOO_DARK_HEADER, ()),
         (RowKind.PRESETS_DARK_LEVEL, ()),
@@ -270,6 +272,11 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
         (RowKind.PRESETS_WHITEOUT_HEADER, ()),
         (RowKind.PRESETS_WHITEOUT_THRESHOLD, ()),
         (RowKind.PRESETS_WHITEOUT_DURATION, ()),
+        "divider",
+        (RowKind.PRESETS_FLAT_HEADER, ()),
+        (RowKind.PRESETS_FLAT_BRIGHTNESS, ()),
+        (RowKind.PRESETS_FLAT_CONTRAST, ()),
+        (RowKind.PRESETS_FLAT_THRESHOLD, ()),
         "divider",
         (None, ("presets.screen",)),
     ]

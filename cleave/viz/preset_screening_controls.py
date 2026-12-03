@@ -515,4 +515,15 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "How much of the picture must be white, and for how long, are the "
         "whiteout threshold and whiteout duration settings on Presets > Screening.",
     ),
+    "flat": (
+        "Presets that stay pale, faded, or a plain field of colour, with "
+        "little to see. Thin lines on a pale field still count as flat. A "
+        "preset that turns fully white is counted as a whiteout instead.",
+        "Each preset plays for up to 15 seconds with test music, run faster "
+        "than real time; it shares that run with the whiteout test. A preset "
+        "that fails to load is counted as a load error instead.",
+        "How bright, how plain, and for how much of the time are the flat "
+        "brightness, flat contrast, and flat threshold settings on "
+        "Presets > Screening.",
+    ),
 }

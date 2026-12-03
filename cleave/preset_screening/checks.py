@@ -12,7 +12,7 @@ CheckId = CheckReason
 
 CHECK_IDS: tuple[CheckId, ...] = CHECK_REASONS
 
-RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark", "whiteout")
+RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark", "whiteout", "flat")
 """Checks that judge rendered frames. They only judge presets that load, so a
 run for any of them also settles the load-error check."""
 
@@ -20,12 +20,14 @@ CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
     "too_dark": "Too dark",
     "whiteout": "Whiteout",
+    "flat": "Flat",
 }
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
     "too_dark": 2,
     "whiteout": 2,
+    "flat": 1,
 }
 """Bump a check's version when its algorithm changes, to re-check presets."""
 
@@ -53,6 +55,7 @@ RENDER_TIMEOUT_MARGIN = 2.0
 RENDER_WINDOW_SEC: dict[CheckId, float] = {
     "too_dark": 10.0,
     "whiteout": 15.0,
+    "flat": 15.0,
 }
 """The longest stretch of preset time each render check renders."""
 
@@ -85,6 +88,21 @@ def white_share(settings: ScreeningSettings) -> float:
     return settings.whiteout_threshold / 100
 
 
+def flat_brightness(settings: ScreeningSettings) -> float:
+    """The flat brightness setting as a mean luma (0-1)."""
+    return settings.flat_brightness / 100
+
+
+def flat_contrast(settings: ScreeningSettings) -> float:
+    """The flat contrast setting as a fraction of the frame's mean luma."""
+    return settings.flat_contrast / 100
+
+
+def flat_share(settings: ScreeningSettings) -> float:
+    """The flat threshold setting as a fraction of the samples."""
+    return settings.flat_threshold / 100
+
+
 def with_load_check(checks: Iterable[CheckId]) -> tuple[CheckId, ...]:
     """*checks*, plus ``load_error`` when a render check is among them."""
     wanted = set(checks)
@@ -110,6 +128,11 @@ def cache_key(
         key += f":vis{visible_level(settings):g}:dark{dark_share(settings):g}"
     elif check_id == "whiteout":
         key += f":white{white_share(settings):g}:run{settings.whiteout_duration}"
+    elif check_id == "flat":
+        key += (
+            f":bright{flat_brightness(settings):g}:contrast{flat_contrast(settings):g}"
+            f":flat{flat_share(settings):g}"
+        )
     return key
 
 
@@ -121,6 +144,7 @@ CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
     "load_error": ("load error", "load errors"),
     "too_dark": ("too dark", "too dark"),
     "whiteout": ("whiteout", "whiteouts"),
+    "flat": ("flat", "flat"),
 }
 """Singular and plural for counts, as in ``120 load errors``."""
 

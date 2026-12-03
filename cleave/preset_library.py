@@ -26,12 +26,14 @@ from cleave.cue_roles import (
 
 SCHEMA_VERSION = 4
 
-CheckReason = Literal["load_error", "too_dark", "whiteout"]
+CheckReason = Literal["load_error", "too_dark", "whiteout", "flat"]
 """A screening test that blacklists what it finds (see ``cleave.preset_screening``)."""
 
-CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark", "whiteout")
+CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark", "whiteout", "flat")
+"""In verdict order: when a preset fails more than one, the first names its mark,
+so a fully white preset is a whiteout rather than flat."""
 
-BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout"]
+BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout", "flat"]
 """Why a preset is blacklisted: by the user (``manual``) or by screening."""
 
 BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
@@ -39,6 +41,7 @@ BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "load_error": "load error",
     "too_dark": "too dark",
     "whiteout": "whiteout",
+    "flat": "flat",
 }
 
 BuiltinCollection = Literal[
@@ -54,6 +57,7 @@ BuiltinCollection = Literal[
     "blacklisted_load_error",
     "blacklisted_too_dark",
     "blacklisted_whiteout",
+    "blacklisted_flat",
 ]
 """``favourites`` is the Favourites folder: it holds ``all_favourites`` and one
 collection per tag, and no presets of its own. ``blacklisted`` is one flat
@@ -65,6 +69,7 @@ BLACKLIST_REASON_COLLECTION: dict[BlacklistReason, BuiltinCollection] = {
     "load_error": "blacklisted_load_error",
     "too_dark": "blacklisted_too_dark",
     "whiteout": "blacklisted_whiteout",
+    "flat": "blacklisted_flat",
 }
 
 
@@ -99,6 +104,7 @@ _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "blacklisted_load_error": "Load errors",
     "blacklisted_too_dark": "Too dark",
     "blacklisted_whiteout": "Whiteout",
+    "blacklisted_flat": "Flat",
 }
 
 _COLLECTION_REASON: dict[BuiltinCollection, BlacklistReason] = {

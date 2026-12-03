@@ -58,6 +58,10 @@ _REASON_HELP: dict[BlacklistReason, tuple[str, ...]] = {
         "Presets Screen presets found washing out to white. Also forgets the "
         "whiteout results, so the next screening looks at every preset again.",
     ),
+    "flat": (
+        "Presets Screen presets found flat: pale, faded, or plain. Also forgets "
+        "the flat results, so the next screening looks at every preset again.",
+    ),
 }
 _EXEMPT_HELP = (
     "Presets you took off a screening blacklist, which screening then skips. "

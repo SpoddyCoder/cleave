@@ -16,6 +16,12 @@ from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_MAX,
     DARK_THRESHOLD_MIN,
+    FLAT_BRIGHTNESS_MAX,
+    FLAT_BRIGHTNESS_MIN,
+    FLAT_CONTRAST_MAX,
+    FLAT_CONTRAST_MIN,
+    FLAT_THRESHOLD_MAX,
+    FLAT_THRESHOLD_MIN,
     WHITEOUT_DURATION_MAX,
     WHITEOUT_DURATION_MIN,
     WHITEOUT_THRESHOLD_MAX,
@@ -285,6 +291,46 @@ def _apply_presets_whiteout_threshold(
 ) -> None:
     controls.settings.adjust_whiteout_threshold(forward=forward)
 
+def _format_presets_vet_flat(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.vet_flat)
+
+def _apply_presets_vet_flat(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_vet_flat(forward)
+
+def _format_presets_flat_brightness(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.settings.flat_brightness}%"
+
+def _apply_presets_flat_brightness(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.adjust_flat_brightness(forward=forward)
+
+def _format_presets_flat_contrast(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.settings.flat_contrast}%"
+
+def _apply_presets_flat_contrast(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.adjust_flat_contrast(forward=forward)
+
+def _format_presets_flat_threshold(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.settings.flat_threshold}%"
+
+def _apply_presets_flat_threshold(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.adjust_flat_threshold(forward=forward)
+
 def _run_command(
     command_id: str,
 ) -> Callable[[TuningControls, RowDescriptor], None]:
@@ -409,6 +455,27 @@ _WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
     write=lambda c, _d, v: c.settings.set_whiteout_threshold(v),
     minimum=WHITEOUT_THRESHOLD_MIN,
     maximum=WHITEOUT_THRESHOLD_MAX,
+    unit="%",
+)
+_FLAT_BRIGHTNESS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().flat_brightness,
+    write=lambda c, _d, v: c.settings.set_flat_brightness(v),
+    minimum=FLAT_BRIGHTNESS_MIN,
+    maximum=FLAT_BRIGHTNESS_MAX,
+    unit="%",
+)
+_FLAT_CONTRAST_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().flat_contrast,
+    write=lambda c, _d, v: c.settings.set_flat_contrast(v),
+    minimum=FLAT_CONTRAST_MIN,
+    maximum=FLAT_CONTRAST_MAX,
+    unit="%",
+)
+_FLAT_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().flat_threshold,
+    write=lambda c, _d, v: c.settings.set_flat_threshold(v),
+    minimum=FLAT_THRESHOLD_MIN,
+    maximum=FLAT_THRESHOLD_MAX,
     unit="%",
 )
 _AUDIO_LATENCY_ENTRY = NumericEntry(
@@ -666,7 +733,8 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out of the lists it fills and of preset "
             "switching. The number beside the heading is the total; the rows "
             "under it say why. By you counts the ones you blacklisted; load "
-            "errors, too dark, and whiteout count the ones each screening test found.",
+            "errors, too dark, whiteout, and flat count the ones each screening "
+            "test found.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -699,6 +767,13 @@ SPECS: dict[RowKind, RowSpec] = {
         _browse_library_in(BLACKLIST_REASON_COLLECTION["whiteout"]),
         "on the presets the whiteout test blacklisted",
     ),
+    RowKind.PRESETS_BLACKLISTED_FLAT: _library_count_spec(
+        "flat",
+        "Blacklisted As Flat",
+        _format_blacklisted("flat"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["flat"]),
+        "on the presets the flat test blacklisted",
+    ),
     RowKind.PRESETS_SCREENING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Screening",
@@ -709,7 +784,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Keeps broken presets out of the lists Cleave fills for you.",
             "Screen as you go screens each preset as Cleave chooses it. Screen "
             "presets, at the foot of the page, screens your whole library once. "
-            "Too dark and Whiteout set what counts as a problem for both.",
+            "Too dark, Whiteout, and Flat set what counts as a problem for both.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -756,6 +831,21 @@ SPECS: dict[RowKind, RowSpec] = {
             "How much of the picture must turn white, and for how long, to "
             "count as washed out. Applies to Screen as you go and Screen presets "
             "alike.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_FLAT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Flat",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Flat",
+        help_description=(
+            "How bright and how featureless the picture must be, and for how "
+            "much of the time, to count as flat: pale, faded, or a plain field "
+            "of colour. A preset that turns fully white counts as a whiteout "
+            "instead. Applies to Screen as you go and Screen presets alike.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -929,6 +1019,97 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as washed out.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_VET_FLAT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="flat",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_presets_vet_flat,
+        apply_horizontal=_apply_presets_vet_flat,
+        choice=bool_choice(lambda s, _d: s.settings.vet_flat),
+        help_title="Screen As You Go: Flat",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Screens each preset as Cleave chooses it (Populate list, Generate "
+            "timeline, a new project) and swaps any that stay pale, faded, or "
+            "plain for another from the same folder. Failures are blacklisted. "
+            "The Flat settings below say what counts.",
+            "Each chosen preset not screened before plays off screen for about "
+            "8 to 15 seconds of preset time, run faster than real time, after a "
+            "few seconds to start screening. With whiteout on too, both share one "
+            "run.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_FLAT_BRIGHTNESS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="flat brightness",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_presets_flat_brightness,
+        apply_horizontal=_apply_presets_flat_brightness,
+        numeric=_FLAT_BRIGHTNESS_ENTRY,
+        help_title="Flat Brightness",
+        help_entries=(("Left/Right", "adjust level (5%)"),),
+        help_description=(
+            "How bright the picture must be, on average, before the flat test "
+            "looks at it. Lower catches more: at 45%, the default, pale and "
+            "mid-tone fields count; raise it to catch only pale, near-white "
+            "ones. Dark presets are left to the too dark test.",
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after raising this restores presets it no "
+            "longer counts as flat.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_FLAT_CONTRAST: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="flat contrast",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_presets_flat_contrast,
+        apply_horizontal=_apply_presets_flat_contrast,
+        numeric=_FLAT_CONTRAST_ENTRY,
+        help_title="Flat Contrast",
+        help_entries=(("Left/Right", "adjust contrast (1%)"),),
+        help_description=(
+            "The most contrast a picture may have and still count as flat, "
+            "measured against its brightness. Fine lines barely count, so a "
+            "pale field with thin linework stays flat. Higher catches more: "
+            "8%, the default, catches near-blank pale or plain fields; around "
+            "10% adds faded, hazy presets with soft shapes. Well above that, "
+            "detailed presets start to count.",
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after lowering this restores presets it no "
+            "longer counts as flat.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_FLAT_THRESHOLD: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="flat threshold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_presets_flat_threshold,
+        apply_horizontal=_apply_presets_flat_threshold,
+        numeric=_FLAT_THRESHOLD_ENTRY,
+        help_title="Flat Threshold",
+        help_entries=(("Left/Right", "adjust share (5%)"),),
+        help_description=(
+            "The share of the time a preset must be flat for the flat test to "
+            "blacklist it. The test watches each preset from 5 to 15 seconds "
+            "in. Lower catches more: at 70%, the default, a preset that shows "
+            "real detail for more than about 3 seconds passes; at 50%, one "
+            "that flickers between faded and detailed fails.",
+            "Applies to Screen presets and to Screen as you go. Running "
+            "Screen presets again after raising this restores presets it no "
+            "longer counts as flat.",
         ),
         is_pinned=True,
         repeatable=True,

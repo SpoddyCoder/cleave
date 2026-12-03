@@ -72,3 +72,44 @@ def test_whiteout_duration_step_by_one_and_clamp() -> None:
     assert saved[-1].whiteout_duration == 10
     controls.set_whiteout_duration(0)
     assert saved[-1].whiteout_duration == 2
+
+
+def test_flat_brightness_steps_by_five_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(flat_brightness=87))
+    controls.adjust_flat_brightness(forward=True)
+    assert saved[-1].flat_brightness == 90
+    controls.adjust_flat_brightness(forward=True)
+    assert saved[-1].flat_brightness == 90
+    controls.adjust_flat_brightness(forward=False)
+    assert saved[-1].flat_brightness == 85
+    controls.set_flat_brightness(5)
+    assert saved[-1].flat_brightness == 20
+
+
+def test_flat_contrast_steps_by_one_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(flat_contrast=19))
+    controls.adjust_flat_contrast(forward=True)
+    controls.adjust_flat_contrast(forward=True)
+    assert saved[-1].flat_contrast == 20
+    controls.adjust_flat_contrast(forward=False)
+    assert saved[-1].flat_contrast == 19
+    controls.set_flat_contrast(0)
+    assert saved[-1].flat_contrast == 2
+
+
+def test_flat_threshold_steps_by_five_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(flat_threshold=50))
+    controls.adjust_flat_threshold(forward=False)
+    assert saved[-1].flat_threshold == 50
+    controls.adjust_flat_threshold(forward=True)
+    assert saved[-1].flat_threshold == 55
+    controls.set_flat_threshold(120)
+    assert saved[-1].flat_threshold == 100
+
+
+def test_vet_flat_turns_on_and_off() -> None:
+    controls, saved = _controls(ScreeningSettings())
+    controls.set_vet_flat(True)
+    assert saved[-1].vet_flat
+    controls.set_vet_flat(False)
+    assert not saved[-1].vet_flat

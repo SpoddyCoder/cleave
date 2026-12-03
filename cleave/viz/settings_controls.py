@@ -9,9 +9,14 @@ from cleave.config import CleaveConfig, EditorPreviewQuality
 from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_STEP,
+    FLAT_BRIGHTNESS_STEP,
+    FLAT_THRESHOLD_STEP,
     WHITEOUT_THRESHOLD_STEP,
     ScreeningSettings,
     clamp_dark_threshold,
+    clamp_flat_brightness,
+    clamp_flat_contrast,
+    clamp_flat_threshold,
     clamp_whiteout_duration,
     clamp_whiteout_threshold,
     step_to_multiple,
@@ -158,6 +163,10 @@ class SettingsControls:
         """Turn vet on pick for whiteout on or off (user config, app-wide)."""
         self._set_screening("vet_whiteout", on)
 
+    def set_vet_flat(self, on: bool) -> None:
+        """Turn vet on pick for flat on or off (user config, app-wide)."""
+        self._set_screening("vet_flat", on)
+
     def step_dark_level(self, *, forward: bool) -> None:
         """Step how dim the too-dark check fails (user config, app-wide)."""
         if self._screening_settings is None:
@@ -200,6 +209,36 @@ class SettingsControls:
     def set_whiteout_duration(self, seconds: int | float) -> None:
         """Set how long a preset must stay white for the whiteout check to fail."""
         self._set_screening("whiteout_duration", clamp_whiteout_duration(seconds))
+
+    def adjust_flat_brightness(self, *, forward: bool) -> None:
+        """Step the flat brightness to the next multiple of the step."""
+        current = self.screening().flat_brightness
+        self.set_flat_brightness(
+            step_to_multiple(current, FLAT_BRIGHTNESS_STEP, forward=forward)
+        )
+
+    def set_flat_brightness(self, percent: int | float) -> None:
+        """Set how bright a frame must be for the flat check to count it."""
+        self._set_screening("flat_brightness", clamp_flat_brightness(percent))
+
+    def adjust_flat_contrast(self, *, forward: bool) -> None:
+        current = self.screening().flat_contrast
+        self.set_flat_contrast(current + (1 if forward else -1))
+
+    def set_flat_contrast(self, percent: int | float) -> None:
+        """Set the most detail a frame may have for the flat check to count it."""
+        self._set_screening("flat_contrast", clamp_flat_contrast(percent))
+
+    def adjust_flat_threshold(self, *, forward: bool) -> None:
+        """Step the flat threshold to the next multiple of the step."""
+        current = self.screening().flat_threshold
+        self.set_flat_threshold(
+            step_to_multiple(current, FLAT_THRESHOLD_STEP, forward=forward)
+        )
+
+    def set_flat_threshold(self, percent: int | float) -> None:
+        """Set how much of the watched time a preset must be flat to fail."""
+        self._set_screening("flat_threshold", clamp_flat_threshold(percent))
 
     def _set_screening(self, field: str, value: object) -> None:
         if self._screening_settings is None or self._save_screening_settings is None:

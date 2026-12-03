@@ -43,12 +43,15 @@ from cleave.projectm import (
 
 def test_request_and_events_round_trip() -> None:
     request = CheckRequest(
-        checks=("load_error", "too_dark", "whiteout"),
+        checks=("load_error", "too_dark", "whiteout", "flat"),
         texture_paths=("/t",),
         dark_level=0.15,
         dark_share=0.8,
         white_share=0.95,
         white_run_sec=3.0,
+        flat_brightness=0.45,
+        flat_contrast=0.08,
+        flat_share=0.8,
     )
     assert decode_request(encode_request(request)) == request
     job = PresetJob("a" * 32, "/p/a.milk")
@@ -123,10 +126,14 @@ def test_settings_section_round_trip() -> None:
         vet_load_errors=True,
         vet_too_dark=True,
         vet_whiteout=True,
+        vet_flat=True,
         dark_level="murky",
         dark_threshold=60,
         whiteout_threshold=75,
         whiteout_duration=8,
+        flat_brightness=60,
+        flat_contrast=12,
+        flat_threshold=55,
         rates={"load_error": 0.07},
     )
     data = {"preset_screening": dump_screening_section(settings)}
@@ -149,9 +156,13 @@ def test_cache_keys_follow_the_threshold_settings() -> None:
     normal = ScreeningSettings()
     assert cache_key("too_dark", "4.2", normal).endswith(":vis0.15:dark0.9")
     assert cache_key("whiteout", "4.2", normal).endswith(":white0.9:run5")
+    assert cache_key("flat", "4.2", normal).endswith(":bright0.45:contrast0.08:flat0.7")
     for changed, check in (
         (ScreeningSettings(dark_threshold=80), "too_dark"),
         (ScreeningSettings(whiteout_duration=3), "whiteout"),
+        (ScreeningSettings(flat_brightness=50), "flat"),
+        (ScreeningSettings(flat_contrast=10), "flat"),
+        (ScreeningSettings(flat_threshold=50), "flat"),
     ):
         assert cache_key(check, "4.2", changed) != cache_key(check, "4.2", normal)
     strict = ScreeningSettings(dark_level="dim")
@@ -168,6 +179,7 @@ def test_timeout_budget_covers_the_render_window() -> None:
     assert timeout_for(("load_error",)) == 15.0
     assert timeout_for(("load_error", "too_dark")) == 35.0
     assert timeout_for(("load_error", "too_dark", "whiteout")) == 45.0
+    assert timeout_for(("load_error", "flat")) == 45.0
 
 
 @pytest.mark.parametrize(
@@ -182,6 +194,12 @@ def test_timeout_budget_covers_the_render_window() -> None:
         {"dark_threshold": 101},
         {"whiteout_duration": 1},
         {"whiteout_duration": 11},
+        {"flat_brightness": 15},
+        {"flat_brightness": 95},
+        {"flat_contrast": 1},
+        {"flat_contrast": 21},
+        {"flat_threshold": 45},
+        {"flat_threshold": 0.8},
     ],
 )
 def test_settings_reject_bad_thresholds(section: dict) -> None:
