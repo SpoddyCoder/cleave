@@ -356,6 +356,35 @@ def _run_screen_presets(controls: TuningControls) -> None:
     controls.preset_screening.prompt()
 
 
+RESET_SCREENING_TITLE = "Reset screening settings?"
+RESET_SCREENING_LABEL = "Reset"
+RESET_SCREENING_BODY = (
+    "Puts the Too dark, Whiteout, and Flat settings back to their defaults. "
+    "The Screen as you go switches stay as they are. Run Screen presets again "
+    "to apply them to presets screened before."
+)
+RESET_SCREENING_DONE = "Screening settings reset to their defaults"
+RESET_SCREENING_ALREADY = "Screening settings are already at their defaults"
+
+
+def _run_reset_screening(controls: TuningControls) -> None:
+    settings = controls.settings
+    if settings.screening_dials_at_defaults():
+        controls.show_notification(RESET_SCREENING_ALREADY)
+        return
+
+    def reset() -> None:
+        settings.reset_screening_dials()
+        controls.show_notification(RESET_SCREENING_DONE)
+
+    controls.modal_host.prompt_confirm(
+        RESET_SCREENING_TITLE,
+        RESET_SCREENING_LABEL,
+        reset,
+        body=RESET_SCREENING_BODY,
+    )
+
+
 def _run_manage_tags(controls: TuningControls) -> None:
     controls.tag_manager.prompt()
 
@@ -915,6 +944,14 @@ _SCREEN_PRESETS = Command(
     run=_run_screen_presets,
 )
 
+_RESET_SCREENING = Command(
+    id="presets.reset_screening",
+    label="Reset to default settings…",
+    kind="command",
+    enabled=_enabled,
+    run=_run_reset_screening,
+)
+
 _MANAGE_TAGS = Command(
     id="presets.manage_tags",
     label="Manage preset tags…",
@@ -1266,6 +1303,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
     _SCREEN_PRESETS,
+    _RESET_SCREENING,
     _OPEN_CRASH_LOG_FOLDER,
     _RESET_BLACKLISTS,
     _OPEN_THEMES_FOLDER,

@@ -278,7 +278,7 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
         (RowKind.PRESETS_FLAT_CONTRAST, ()),
         (RowKind.PRESETS_FLAT_THRESHOLD, ()),
         "divider",
-        (None, ("presets.screen",)),
+        (None, ("presets.screen", "presets.reset_screening")),
     ]
 
 

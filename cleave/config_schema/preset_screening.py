@@ -17,7 +17,7 @@ match this machine.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from cleave.config_schema.descriptors import (
@@ -93,6 +93,27 @@ class ScreeningSettings:
     flat_contrast: int = DEFAULT_FLAT_CONTRAST
     flat_threshold: int = DEFAULT_FLAT_THRESHOLD
     rates: dict[str, float] = field(default_factory=dict)
+
+
+SCREENING_DIAL_FIELDS: tuple[str, ...] = (
+    "dark_level",
+    "dark_threshold",
+    "whiteout_threshold",
+    "whiteout_duration",
+    "flat_brightness",
+    "flat_contrast",
+    "flat_threshold",
+)
+"""The settings that say what each render test counts as a problem (not the
+Screen as you go switches or the learned rates)."""
+
+
+def with_default_dials(settings: ScreeningSettings) -> ScreeningSettings:
+    """*settings* with every test setting back at its default."""
+    defaults = ScreeningSettings()
+    return replace(
+        settings, **{name: getattr(defaults, name) for name in SCREENING_DIAL_FIELDS}
+    )
 
 
 def _parse_bool(raw: Any, _ctx: ParseCtx, label: str) -> bool:

@@ -113,3 +113,97 @@ def test_vet_flat_turns_on_and_off() -> None:
     assert saved[-1].vet_flat
     controls.set_vet_flat(False)
     assert not saved[-1].vet_flat
+
+
+_TUNED = ScreeningSettings(
+    vet_flat=True,
+    vet_whiteout=True,
+    dark_level="murky",
+    dark_threshold=60,
+    whiteout_threshold=75,
+    whiteout_duration=8,
+    flat_brightness=60,
+    flat_contrast=12,
+    flat_threshold=50,
+    rates={"flat": 1.5},
+)
+
+
+def test_reset_puts_test_settings_back_and_keeps_switches_and_rates() -> None:
+    controls, saved = _controls(_TUNED)
+    assert not controls.screening_dials_at_defaults()
+    controls.reset_screening_dials()
+    expected = ScreeningSettings(vet_flat=True, vet_whiteout=True, rates={"flat": 1.5})
+    assert saved[-1] == expected
+    assert controls.screening_dials_at_defaults()
+    count = len(saved)
+    controls.reset_screening_dials()
+    assert len(saved) == count
+
+
+def _reset_harness(settings: ScreeningSettings):
+    from types import SimpleNamespace
+
+    from cleave.viz.modal import ModalHost
+
+    controls, saved = _controls(settings)
+    notes: list[str] = []
+    tuning = SimpleNamespace(
+        settings=controls, modal_host=ModalHost(), show_notification=notes.append
+    )
+    return tuning, saved, notes
+
+
+def test_reset_command_asks_then_resets() -> None:
+    from cleave.viz.commands import (
+        RESET_SCREENING_DONE,
+        RESET_SCREENING_LABEL,
+        RESET_SCREENING_TITLE,
+        command_by_id,
+    )
+
+    tuning, saved, notes = _reset_harness(_TUNED)
+    command_by_id("presets.reset_screening").run(tuning)
+    view = tuning.modal_host.view_state()
+    assert view is not None and view.message == RESET_SCREENING_TITLE
+    assert saved[-1] == _TUNED
+    tuning.modal_host.activate_option(view.options.index(RESET_SCREENING_LABEL))
+    assert tuning.settings.screening_dials_at_defaults()
+    assert notes == [RESET_SCREENING_DONE]
+
+
+def test_reset_command_cancel_changes_nothing() -> None:
+    from cleave.viz.commands import command_by_id
+
+    tuning, saved, notes = _reset_harness(_TUNED)
+    command_by_id("presets.reset_screening").run(tuning)
+    view = tuning.modal_host.view_state()
+    assert view is not None
+    tuning.modal_host.activate_option(view.options.index("Cancel"))
+    assert saved[-1] == _TUNED and notes == []
+
+
+def test_reset_command_at_defaults_only_says_so() -> None:
+    from cleave.viz.commands import RESET_SCREENING_ALREADY, command_by_id
+
+    tuning, _saved, notes = _reset_harness(ScreeningSettings())
+    command_by_id("presets.reset_screening").run(tuning)
+    assert tuning.modal_host.view_state() is None
+    assert notes == [RESET_SCREENING_ALREADY]
+
+
+def test_each_screening_setting_helps_with_lenient_normal_and_strict() -> None:
+    from cleave.viz.row_kinds import RowKind
+    from cleave.viz.row_spec import row_spec
+
+    for kind in (
+        RowKind.PRESETS_DARK_LEVEL,
+        RowKind.PRESETS_DARK_THRESHOLD,
+        RowKind.PRESETS_WHITEOUT_THRESHOLD,
+        RowKind.PRESETS_WHITEOUT_DURATION,
+        RowKind.PRESETS_FLAT_BRIGHTNESS,
+        RowKind.PRESETS_FLAT_CONTRAST,
+        RowKind.PRESETS_FLAT_THRESHOLD,
+    ):
+        entries = row_spec(kind).help_mode_entries or ()
+        assert [key for key, _ in entries] == ["lenient", "normal", "strict"], kind

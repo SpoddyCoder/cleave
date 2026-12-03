@@ -457,6 +457,44 @@ _WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
     maximum=WHITEOUT_THRESHOLD_MAX,
     unit="%",
 )
+# Typical settings for each screening test setting, shown as a table in the
+# help column. Counts are from the 720p calibration (500 Cream of the Crop
+# presets; see docs/dev/plans/preset-screening-plan.md).
+_DARK_LEVEL_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "near black: only presets that stay black (about 3 in 500)."),
+    ("normal", "very dim: adds presets too faint to make out (about 7 in 500)."),
+    ("strict", "dim: adds dark but readable presets (about 13 in 500). Murky goes further."),
+)
+_DARK_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "95-100%: only presets that are dark the whole time."),
+    ("normal", "85-90%: dark nearly all the time; a moment of light passes."),
+    ("strict", "60-80%: also presets dark most of the time with short bursts."),
+)
+_WHITEOUT_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "95%: only a fully white picture (none in 500)."),
+    ("normal", "90%: almost all white (about 2 in 500)."),
+    ("strict", "85%: white with a little detail left (about 3 in 500). Below 80%, bright phases count."),
+)
+_WHITEOUT_DURATION_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "7-10s: only presets that wash out and stay that way."),
+    ("normal", "5s: white for half of the 10 seconds watched."),
+    ("strict", "2-4s: also presets that go white often but not for long."),
+)
+_FLAT_BRIGHTNESS_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "60-90%: only pale, near-white pictures."),
+    ("normal", "40-50%: pale and mid-tone pictures."),
+    ("strict", "20-35%: darker plain pictures too; in tests this added little."),
+)
+_FLAT_CONTRAST_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "2-6%: only near-blank fields of one colour."),
+    ("normal", "7-8%: near-blank pale or plain fields (about 1 in 500)."),
+    ("strict", "9-12%: adds faded, hazy presets with soft shapes (about 8 in 500 at 10% with a 50% threshold). Above 12%, detailed presets start to count."),
+)
+_FLAT_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "85-100%: only presets flat nearly all the time."),
+    ("normal", "70-80%: flat most of the time; real detail for a few seconds passes."),
+    ("strict", "50-60%: also presets that flicker between faded and detailed."),
+)
 _FLAT_BRIGHTNESS_ENTRY = NumericEntry(
     read=lambda c, _d: c.settings.screening().flat_brightness,
     write=lambda c, _d, v: c.settings.set_flat_brightness(v),
@@ -859,9 +897,27 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Screen Presets",
         help_entries=(("Enter", "choose what to screen"),),
         help_description=(
-            "Finds presets that fail to load, show nothing, or wash out to "
-            "white, and blacklists them with the reason. The dialog asks what to screen and says about "
+            "Finds presets that fail to load, show nothing, wash out to "
+            "white, or stay flat, and blacklists them with the reason. The dialog asks what to screen and says about "
             "how long it will take.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_RESET_SCREENING: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Reset to default settings",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("presets.reset_screening"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Reset To Default Settings",
+        help_entries=(("Enter", "reset, after asking"),),
+        help_description=(
+            "Puts the Too dark, Whiteout, and Flat settings back to the "
+            "recommended defaults, after asking first. The Screen as you go "
+            "switches stay as they are.",
+            "Presets screened before keep their results until you run Screen "
+            "presets again, which then judges them at the defaults.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -917,6 +973,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_title="Dark Level",
         help_entries=(("Left/Right", "catch fewer / more"),),
+        help_mode_entries=_DARK_LEVEL_GUIDE,
         help_description=(
             "How dim a preset must stay for the too dark test to blacklist "
             "it. Near black catches only presets that stay black. Very dim, "
@@ -927,6 +984,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after loosening this restores presets it no "
             "longer counts as too dark.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -940,6 +998,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_DARK_THRESHOLD_ENTRY,
         help_title="Dark Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
+        help_mode_entries=_DARK_THRESHOLD_GUIDE,
         help_description=(
             "The share of the time a preset must be dark for the too dark "
             "test to blacklist it. The test watches each preset from 3 to "
@@ -950,6 +1009,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as too dark.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
@@ -985,6 +1045,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_WHITEOUT_THRESHOLD_ENTRY,
         help_title="Whiteout Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
+        help_mode_entries=_WHITEOUT_THRESHOLD_GUIDE,
         help_description=(
             "How much of the picture must be white for the whiteout test to "
             "blacklist a preset, for as long as whiteout duration says. Lower "
@@ -996,6 +1057,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after loosening this restores presets it no "
             "longer counts as washed out.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
@@ -1010,6 +1072,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_WHITEOUT_DURATION_ENTRY,
         help_title="Whiteout Duration",
         help_entries=(("Left/Right", "adjust time (1s)"),),
+        help_mode_entries=_WHITEOUT_DURATION_GUIDE,
         help_description=(
             "The whiteout test watches each preset from 5 to 15 seconds in, "
             "after its opening, and blacklists it when it stays white without "
@@ -1019,6 +1082,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as washed out.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
@@ -1055,6 +1119,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_FLAT_BRIGHTNESS_ENTRY,
         help_title="Flat Brightness",
         help_entries=(("Left/Right", "adjust level (5%)"),),
+        help_mode_entries=_FLAT_BRIGHTNESS_GUIDE,
         help_description=(
             "How bright the picture must be, on average, before the flat test "
             "looks at it. Lower catches more: at 45%, the default, pale and "
@@ -1063,6 +1128,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as flat.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
@@ -1077,6 +1143,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_FLAT_CONTRAST_ENTRY,
         help_title="Flat Contrast",
         help_entries=(("Left/Right", "adjust contrast (1%)"),),
+        help_mode_entries=_FLAT_CONTRAST_GUIDE,
         help_description=(
             "The most contrast a picture may have and still count as flat, "
             "measured against its brightness. Fine lines barely count, so a "
@@ -1087,6 +1154,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after lowering this restores presets it no "
             "longer counts as flat.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
@@ -1101,6 +1169,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_FLAT_THRESHOLD_ENTRY,
         help_title="Flat Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
+        help_mode_entries=_FLAT_THRESHOLD_GUIDE,
         help_description=(
             "The share of the time a preset must be flat for the flat test to "
             "blacklist it. The test watches each preset from 5 to 15 seconds "
@@ -1110,6 +1179,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as flat.",
+            "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,

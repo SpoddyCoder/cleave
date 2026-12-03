@@ -261,7 +261,7 @@ PRESETS_SCREENING_SECTION = SectionDef(
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
         SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
         SectionNode(subsection=PRESETS_FLAT_SECTION),
-        SectionNode(commands=("presets.screen",)),
+        SectionNode(commands=("presets.screen", "presets.reset_screening")),
     ),
 )
 

@@ -20,6 +20,7 @@ from cleave.config_schema.preset_screening import (
     clamp_whiteout_duration,
     clamp_whiteout_threshold,
     step_to_multiple,
+    with_default_dials,
 )
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
@@ -239,6 +240,23 @@ class SettingsControls:
     def set_flat_threshold(self, percent: int | float) -> None:
         """Set how much of the watched time a preset must be flat to fail."""
         self._set_screening("flat_threshold", clamp_flat_threshold(percent))
+
+    def screening_dials_at_defaults(self) -> bool:
+        """True when every Too dark, Whiteout, and Flat setting is its default."""
+        current = self.screening()
+        return with_default_dials(current) == current
+
+    def reset_screening_dials(self) -> None:
+        """Put the Too dark, Whiteout, and Flat settings back to their defaults.
+
+        The Screen as you go switches and learned rates stay as they are.
+        """
+        if self._screening_settings is None or self._save_screening_settings is None:
+            return
+        current = self._screening_settings()
+        reset = with_default_dials(current)
+        if reset != current:
+            self._save_screening_settings(reset)
 
     def _set_screening(self, field: str, value: object) -> None:
         if self._screening_settings is None or self._save_screening_settings is None:
