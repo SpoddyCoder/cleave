@@ -450,11 +450,12 @@ def _clip_cut_out_available(state: TuningViewState, desc: RowDescriptor) -> bool
     )
 
 
-def _format_clip_heading(state: TuningViewState, desc: RowDescriptor) -> str:
-    clip = _selected_clip(state, desc)
+def selected_clip_span(state: TuningViewState, slot: str) -> str:
+    """The selected clip's span on *slot*'s row page title, or that none is selected."""
+    clip = state.timeline.selected_clips.get(slot)
     if clip is None:
-        return "no clip selected"
-    return f"clip {format_mmss(clip.start)}-{format_mmss(clip.end)}"
+        return "No clip selected"
+    return f"{format_mmss(clip.start)} - {format_mmss(clip.end)}"
 
 
 def _format_clip_start(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -1238,14 +1239,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES,
         blocked_by_section_lock=True,
-    ),
-    RowKind.TIMELINE_CLIP_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="selected clip",
-        present_style=RowPresentStyle.HEADING,
-        format_label=_format_clip_heading,
-        fit_strategy=FitStrategy.NONE,
-        navigable=False,
     ),
     RowKind.TIMELINE_CLIP_PRESET: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

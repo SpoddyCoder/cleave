@@ -26,6 +26,7 @@ from cleave.viz.imgui_theme import (
 )
 from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section, page_title_command
 from cleave.viz.row_sections import LAYOUT_MIXER_SECTION
+from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.inspector_controls import (
     inspector_command_enabled,
     inspector_command_locked,
@@ -596,6 +597,7 @@ class InspectorPanel:
             self._mixer.column_headings(state)
             if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION
             else (),
+            None if row_slot is None else selected_clip_span(state, row_slot),
         )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)

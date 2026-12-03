@@ -799,6 +799,7 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     predicate=_timeline_clip_selected,
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
+        SectionNode(divider=True),
         SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
@@ -809,19 +810,13 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     ),
 )
 
-# The heading names the selected clip's span, or says none is selected. Cut
-# out stays listed and draws disabled on a clip with no end cue of its own.
-TIMELINE_CLIP_SECTION = SectionDef(
-    header_kind=RowKind.TIMELINE_CLIP_HEADER,
-    context="per_slot",
-    children=(SectionNode(conditional=TIMELINE_CLIP_SELECTED),),
-)
-
-# Page of one timeline strip row, shown while that row is selected.
+# Page of one timeline strip row, shown while that row is selected. The
+# title's second line names the selected clip's span. Cut out stays listed and
+# draws disabled on a clip with no end cue of its own.
 TIMELINE_ROW_SECTION = SectionDef(
     header_kind=None,
     context="per_slot",
-    children=(SectionNode(subsection=TIMELINE_CLIP_SECTION),),
+    children=(SectionNode(conditional=TIMELINE_CLIP_SELECTED),),
 )
 
 SONG_MARKERS_SECTION = SectionDef(
@@ -978,7 +973,6 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
         RowKind.TIMELINE_GLIDE,
         RowKind.TIMELINE_SET_CUT_TYPE,
-        RowKind.TIMELINE_CLIP_HEADER,
         RowKind.TIMELINE_CLIP_START,
         RowKind.TIMELINE_CLIP_END,
         RowKind.TIMELINE_CLIP_OPACITY,

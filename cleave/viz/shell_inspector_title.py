@@ -261,6 +261,7 @@ def draw_inspector_title(
     line_gap: float = 0.0,
     button_rects: dict[str, FRect] | None = None,
     headings: Sequence[tuple[float, str]] = (),
+    subtitle: str | None = None,
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line.
@@ -270,7 +271,8 @@ def draw_inspector_title(
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
     line; *command*, if any, sits at its left, a framed button one row band
     tall. *headings* are column
-    labels on the icon line, each at an x offset from the rows' left edge. *line_gap*
+    labels on the icon line, each at an x offset from the rows' left edge.
+    *subtitle*, if any, starts the icon line in the value colour. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
@@ -376,6 +378,10 @@ def draw_inspector_title(
         heading_y = text_y + side + line_gap
         for heading_x, heading in headings:
             draw.add_text(imgui.ImVec2(start.x + heading_x, heading_y), heading_colour, heading)
+        if subtitle:
+            draw.add_text(
+                imgui.ImVec2(start.x, heading_y), packed_color(palette().value), subtitle
+            )
         pressed = _draw_title_buttons(buttons, start, slot_xs, icon_band, button_rects)
         history_pressed = _draw_history_buttons(
             history, history_xs, history_button_width(side), (bar_y0, bar_y1), button_rects

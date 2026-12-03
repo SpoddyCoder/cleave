@@ -21,6 +21,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
 from cleave.viz.row_sections import SECTION_SWITCH_KINDS
 from cleave.viz.row_spec import format_row_value, row_available, row_label
+from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import (
     SettingsBlock,
@@ -717,12 +718,12 @@ _CLIP_KINDS = [
 
 
 def _clip_page(state: TuningViewState, slot: str) -> tuple[str, list[RowKind], list[str]]:
-    """Heading label, shown clip row kinds, and their values."""
+    """Title span, shown clip row kinds, and their values."""
     rows = build_inspector_rows(state, timeline_row_node_id(slot))
-    heading = next(row.descriptor for row in rows if row.is_heading)
+    assert not any(row.is_heading for row in rows)
     kinds = _kinds(rows)
     values = [format_row_value(state, RowDescriptor(k, slot=slot)) for k in kinds]
-    return row_label(state, heading), kinds, values
+    return selected_clip_span(state, slot), kinds, values
 
 
 def _clip_view() -> TuningViewState:
@@ -750,19 +751,23 @@ def _clip_view() -> TuningViewState:
 
 
 def test_timeline_row_page_hides_clip_rows_with_no_clip_selected() -> None:
-    assert _clip_page(_clip_view(), "layer_3") == ("no clip selected", [], [])
+    assert _clip_page(_clip_view(), "layer_3") == ("No clip selected", [], [])
 
 
 def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
     state = _clip_view()
     assert _clip_page(state, "layer_1") == (
-        "clip 01:05-01:20",
+        "01:05 - 01:20",
         _CLIP_KINDS,
         ["Aurora", "01:05.00", "01:20.50", "25%", "add", "lead", "soft", "hard"],
     )
-    rows = build_inspector_rows(state, timeline_row_node_id("layer_1"))
+    rows = [
+        row
+        for row in build_inspector_rows(state, timeline_row_node_id("layer_1"))
+        if row.descriptor is not None
+    ]
     assert all(row.descriptor.slot == "layer_1" for row in rows)
-    assert all(row.navigable for row in rows if not row.is_heading)
+    assert all(row.navigable for row in rows)
     _label, value = inspector_field_colors(
         state, RowDescriptor(RowKind.TIMELINE_CLIP_START, slot="layer_1")
     )
@@ -833,3 +838,9 @@ def test_timeline_clip_rows_are_unavailable_while_recording() -> None:
 def test_timeline_row_page_for_a_missing_layer_is_empty() -> None:
     state = _layer_view(("layer_1",))
     assert build_inspector_rows(state, timeline_row_node_id("gone")) == ()
+
+
+def test_timeline_clip_preset_row_sits_above_a_divider() -> None:
+    rows = build_inspector_rows(_clip_view(), timeline_row_node_id("layer_1"))
+    assert rows[0].descriptor.kind is RowKind.TIMELINE_CLIP_PRESET
+    assert rows[1].descriptor is None

@@ -606,7 +606,7 @@ To move around the strip:
 
 ### Editing clips
 
-Click a clip to select it and edit its details in the inspector.
+Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. The clip's preset comes first, then its timing, opacity, blend, role, and cuts below a divider.
 
 | To do this | Do this |
 | --- | --- |

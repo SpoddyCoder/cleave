@@ -169,12 +169,12 @@ def timeline_row_slot_of(node_id: str) -> str | None:
 
 
 def timeline_row_title(session: TuningSession, slot: str) -> str:
-    """Breadcrumb for a timeline row page, such as ``Timeline > 1  Drums``."""
+    """Breadcrumb for a timeline row page, such as ``Timeline > 1  Drums > Clip``."""
     if slot not in session.layers:
         return "Timeline"
     index = session.layer_z_order.index(slot)
     header = stem_overlay_header(session.layers[slot].stem)
-    return f"Timeline > {index + 1}  {header}"
+    return f"Timeline > {index + 1}  {header} > Clip"
 
 
 def layer_slot_of(node_id: str) -> str | None:
