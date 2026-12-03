@@ -147,7 +147,7 @@ def test_baking_keeps_the_look_and_plays_what_the_timer_played(period) -> None:
 
 
 @pytest.mark.parametrize("trigger", ["off", "timer", "projectm", "timeline"])
-def test_the_strip_draws_names_and_redraws_when_they_change(trigger) -> None:
+def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch) -> None:
     import pygame
 
     from cleave.viz.timeline_overlay import TimelineOverlay
@@ -182,6 +182,8 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger) -> None:
         assert signature(base) != signature(other)
 
     pygame.font.init()
+    # The playhead blinks on the pygame clock; hold it so draws compare equal.
+    monkeypatch.setattr(pygame.time, "get_ticks", lambda: 0)
 
     def pixels(presets: RowPresets, *, enabled: bool = True) -> bytes:
         surface = pygame.Surface((1280, 400), pygame.SRCALPHA)

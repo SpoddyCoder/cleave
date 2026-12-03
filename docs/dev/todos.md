@@ -8,7 +8,7 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 Outstanding bugs and issues.
 
-- **Flaky strip test.** `tests/cleave/viz/test_preset_schedule.py::test_the_strip_draws_names_and_redraws_when_they_change[projectm]` failed once in a full suite run (2026-11-28, during preset checks phase 1) and passed on its own and in two later full runs. Likely timing or shared state between tests. Find the cause and make it deterministic.
+None open.
 
 ---
 
