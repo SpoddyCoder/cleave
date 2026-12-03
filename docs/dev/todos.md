@@ -42,6 +42,24 @@ Generate timeline was rebuilt around song sections and intensity: [plans-complet
 
 ---
 
+## Preset check follow-ups
+
+Load errors, too dark, and whiteout are built: [plans/preset-checks-plan.md](plans/preset-checks-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
+
+- **Washout check.** A fourth render check, with its own blacklist folder, for presets that are pale and faded rather than white. Whiteout counts pixels above 0.92 luma, so it misses them. Measured at 720p over 5-30 s, three presets that strict whiteout caught at 320x180 and the user counts as washed out:
+  - *Flexi, Phat, Zylot + Eo.S - work with lines of code*: near-white with fine grey linework. Mean luma 0.92, 73% of pixels above 0.92 (never reaches 85%), 94% above 0.75, saturation 0.01.
+  - *Rovastar - Solarized Space*: a pale pinkish-grey field with blobs. Mean luma 0.70-0.75, about 5% above 0.92, saturation 0.05.
+  - *Hexcollie, Flexi + Adam - Julian Sploosh*: grey-purple haze. Mean luma 0.40-0.52, nothing above 0.92, saturation 0.11-0.15. Borderline: more dull grey than pale, and catching it risks catching many grey presets.
+
+  Both measurements were the same across two runs. *shifter - brain coral* (pure white) is a whiteout and stays one. A frame is a candidate for washed out when it is bright overall, low in colour, and low in contrast: for example mean luma above a level, mean saturation (max minus min channel) below one, and luma spread below one, held for a run of seconds like whiteout. Calibrate the way the plan's 720p calibration did (500 random Cream of the Crop presets, 30 s each, per-sample stats at 10 fps), recording mean luma, mean saturation, and luma standard deviation, then look at presets near each cut by eye. Related: the "flat image" idea in the plan (1 of 496 at 720p, *Goody - Aurora Totalis*) may fold into this. On WSL, run checks with `GALLIUM_DRIVER=d3d12`, or they render in software.
+- **Clearer check controls.** *too dark strictness* and *whiteout strictness* (lenient / normal / strict) are hard to read: the word does not say which way blacklists more, or what is measured, and three steps leave no way past strict. Replace them with controls that state the measure:
+  - **Whiteout:** `whiteout when` with a percentage, such as **85% white**: blacklist a preset that stays at least this share of the frame white. Steps of 5% (1% on the large step), about 70-99%; lower blacklists more. Calibration at 720p: 95 / 90 / 85% blacklist 0 / 2 / 3 of 496 presets, 80% adds 1 and 75% adds 2, and below about 80% presets with bright phases start to count (*Beat it up AdamFX REMIX 2 ...*). Default 90%.
+  - **Whiteout duration:** an optional second row, `for`, such as **5 s** (about 2-10 s), the run that fails a preset (`WHITE_RUN_SEC`). Shorter catches presets that go white often but not for long, and also ones that flash white. The 15 s render window has to stay at least skip (5 s) plus duration, so a longer duration costs scan time.
+  - **Too dark:** its measure (the brightest 4x4 blocks' 99.9th percentile luma) does not read as a number. Use labels that say what each step catches, such as **near black / very dim / dim**, or a brightness percentage if that reads well in the inspector. At 720p the current levels blacklist 3 / 7 / 13 of 496; strict adds dim but readable presets (brightest level 0.16-0.21, such as *shifter - ice ripples*), so look at those before choosing the new steps.
+  - Each value is in its check's `cache_key`, so changing it re-checks presets, and loosening it restores presets that now pass, as today. Rename the config keys (`whiteout_strictness`, `dark_strictness`) to match; update the inspector rows and help, `check-presets` and `reset-blacklists` help, the guide's *Checking presets for problems* and Settings sections, and the changelog.
+
+---
+
 ## Theme follow-ups
 
 Settings > UI > Theme picks the live `Palette` in [cleave/viz/theme.py](../../cleave/viz/theme.py). The built-ins are Ultraviolet (the default), Chocolate, Mint, and Daylight (light); user theme files in the data folder's `themes/` add more ([cleave/viz/user_themes.py](../../cleave/viz/user_themes.py)). Draw code reads `palette()` at draw time, and `palette_generation()` rebuilds caches that hold drawn pixels.
