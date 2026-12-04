@@ -34,6 +34,7 @@ from cleave.viz.modal import (
     LIST_VISIBLE_ROWS,
     ButtonRole,
     FormRowView,
+    InfoTable,
     ModalHost,
     ModalKind,
     ModalLabeledLine,
@@ -67,6 +68,8 @@ from cleave.viz.modal_layout import (
     body_lines,
     option_text,
     panel_labeled_lines,
+    table_column_gap,
+    table_column_widths,
     title_lines,
     panel_pad_x,
     panel_pad_y,
@@ -345,6 +348,45 @@ def _draw_labeled(
         if index + 1 < len(lines):
             y += line_gap
     return y
+
+
+def _draw_table(
+    draw: imgui.ImDrawList,
+    x: int,
+    y: int,
+    table: InfoTable,
+    measure: TextMeasure,
+    line_h: int,
+    line_gap: int,
+) -> int:
+    """Headings in subheading over the value columns, then each row: its label
+    in label, its values in value. Numeric columns are right-aligned."""
+    widths = table_column_widths(measure, table)
+    gap = table_column_gap(measure)
+    starts = [x]
+    for width in widths[:-1]:
+        starts.append(starts[-1] + width + gap)
+
+    def cell(column: int, text: str, role: _Role) -> None:
+        start = starts[column + 1]
+        numeric = column < len(table.numeric) and table.numeric[column]
+        offset = widths[column + 1] - measure.size(text)[0] if numeric else 0
+        _text(draw, start + offset, y, text, role)
+
+    first = True
+    if table.columns:
+        for column, heading in enumerate(table.columns):
+            cell(column, heading, palette().subheading)
+        first = False
+    for label, values in table.rows:
+        if not first:
+            y += line_h + line_gap
+        first = False
+        _text(draw, x, y, label, palette().label)
+        role = palette().subheading if label in table.emphasis else palette().value
+        for column, text in enumerate(values):
+            cell(column, text, role)
+    return y + line_h
 
 
 def _button_focused(view: ModalViewState, index: int, rect: Rect) -> bool:
@@ -916,6 +958,10 @@ class ModalSurface:
                     y += line_gap
                 _text(draw, x, y, line, palette().highlight)
                 y += line_h
+        if view.form_table is not None:
+            if has_message or view.form_info is not None:
+                y += line_h if view.form_info is not None else line_gap
+            y = _draw_table(draw, x, y, view.form_table, measure, line_h, line_gap)
         if has_labeled:
             if has_message:
                 y += line_h + line_gap
@@ -938,7 +984,7 @@ class ModalSurface:
                 view.progress_fraction or 0.0,
             )
             y += bar_h
-        if view.form_rows or view.form_info is not None:
+        if view.form_rows or view.form_info is not None or view.form_table is not None:
             if has_message:
                 y += line_h
             y, self._form_hits, self._form_controls = _draw_form_rows(

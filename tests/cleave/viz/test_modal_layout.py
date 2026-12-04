@@ -315,3 +315,36 @@ def test_list_width_fits_every_row_and_a_checklist_adds_its_tickbox() -> None:
     assert measure_list(measure, checklist)[0] - measure_list(measure, plain)[0] == (
         tickbox_width(measure.get_linesize())
     )
+
+
+def test_info_table_columns_fit_their_widest_text() -> None:
+    from cleave.viz.modal import InfoTable
+    from cleave.viz.modal_layout import measure_table, table_column_widths
+
+    measure = _FixedMeasure()
+    table = InfoTable(
+        rows=(("To screen", ("9,812 presets",)), ("Load errors", ("about 6 min",))),
+    )
+    assert table_column_widths(measure, table) == (110, 130)
+    width, height = measure_table(measure, table, line_gap=4)
+    assert width == 110 + 130 + 20
+    assert height == 2 * 16 + 4
+    headed = InfoTable(rows=table.rows, columns=("Value",))
+    assert measure_table(measure, headed, line_gap=4)[1] == 3 * 16 + 2 * 4
+    assert table.row("Load errors") == ("about 6 min",)
+    assert table.row("Nope") is None
+
+
+def test_a_form_table_makes_the_panel_taller_and_wide_enough() -> None:
+    from cleave.viz.modal import InfoTable
+
+    measure = _FixedMeasure()
+    plain = ModalViewState(
+        kind=ModalKind.FORM, message="Screen presets", options=("Screen", "Cancel"), focus_index=0
+    )
+    table = InfoTable(rows=(("Total", ("under a minute",)),))
+    with_table = replace(plain, form_table=table)
+    plain_w, plain_h = measure_panel(measure, plain, line_gap=4, screen_w=4000)
+    table_w, table_h = measure_panel(measure, with_table, line_gap=4, screen_w=4000)
+    assert table_h > plain_h
+    assert table_w >= len("Total  under a minute") * 10

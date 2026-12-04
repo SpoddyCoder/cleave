@@ -10,6 +10,7 @@ from cleave.viz.icon_button import icon_gap
 from cleave.viz.modal import (
     LIST_VISIBLE_ROWS,
     FormRowView,
+    InfoTable,
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
@@ -43,6 +44,32 @@ BANNER_HEIGHT_LINES = 6
 def form_info_lines(info: str) -> list[str]:
     """A form's info text, one entry per line it draws on."""
     return info.split("\n")
+
+
+def table_column_gap(measure: TextMeasure) -> int:
+    """Space between an info table's columns: two characters."""
+    return measure.size("  ")[0]
+
+
+def table_column_widths(measure: TextMeasure, table: InfoTable) -> tuple[int, ...]:
+    """The label column, then each value column, as wide as its widest text."""
+    widths = [max((measure.size(label)[0] for label, _ in table.rows), default=0)]
+    for index in range(table.value_columns()):
+        heading = table.columns[index] if index < len(table.columns) else ""
+        cells = (values[index] for _, values in table.rows if index < len(values))
+        widths.append(max(measure.size(text)[0] for text in (heading, *cells)))
+    return tuple(widths)
+
+
+def measure_table(
+    measure: TextMeasure, table: InfoTable, *, line_gap: int
+) -> tuple[int, int]:
+    """Width and height of an info table: a heading line when it has
+    headings, then one line per row."""
+    widths = table_column_widths(measure, table)
+    width = sum(widths) + table_column_gap(measure) * (len(widths) - 1)
+    lines = len(table.rows) + (1 if table.columns else 0)
+    return width, lines_block_height(lines, measure.get_linesize(), line_gap)
 
 
 # Spacing reads the live UI scale, so a scale change applies on the next frame.
@@ -370,6 +397,13 @@ def measure_panel(
         content_w = max(content_w, *(measure.size(line)[0] for line in info_lines))
         content_h += len(info_lines) * line_h + (len(info_lines) - 1) * line_gap
 
+    if state.form_table is not None:
+        if has_message or state.form_info is not None:
+            content_h += line_h if state.form_info is not None else line_gap
+        table_w, table_h = measure_table(measure, state.form_table, line_gap=line_gap)
+        content_w = max(content_w, table_w)
+        content_h += table_h
+
     if has_labeled:
         if has_message:
             content_h += line_h + line_gap
@@ -386,7 +420,7 @@ def measure_panel(
             content_h += line_h + line_gap
         content_h += progress_bar_height()
 
-    if state.form_rows or state.form_info is not None:
+    if state.form_rows or state.form_info is not None or state.form_table is not None:
         if has_message:
             content_h += line_h
         form_w, form_h = measure_form(measure, state, line_gap=line_gap)

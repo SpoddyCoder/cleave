@@ -12,7 +12,7 @@ import pytest
 from cleave.choice import ChoiceKind
 from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.preset_screening.scan import CheckRunResult
-from cleave.preset_library import CheckVerdict, PresetLibrary
+from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import playlist_at_dir
 from cleave.viz import preset_screening_controls
@@ -122,7 +122,10 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     harness.controller.prompt()
     view = harness.modal.view_state()
     assert view is not None and view.kind == ModalKind.FORM
-    assert view.form_info is not None and "Load errors: 2 presets" in view.form_info
+    assert view.form_info is None
+    assert view.form_table is not None
+    assert view.form_table.row("To screen") == ("2 presets",)
+    assert view.form_table.row("Load errors") == ("under a minute",)
     harness.modal.activate_option(0)
     view = harness.modal.view_state()
     assert view is not None and view.message == PROGRESS_TITLE
@@ -151,8 +154,14 @@ def test_scan_blacklists_failures_and_offers_review(tmp_path: Path) -> None:
     assert "Blacklisted 1 (0 new): 1 load error." in (harness.modal.view_state().body or "")
 
 
-def _total(harness: _Harness) -> str:
-    return harness.modal.view_state().form_info or ""
+def _to_screen(harness: _Harness) -> str:
+    """How many presets the dialog says it will screen, or its info line
+    when there is nothing to screen."""
+    view = harness.modal.view_state()
+    if view.form_table is not None:
+        (count,) = view.form_table.row("To screen") or ("",)
+        return count
+    return view.form_info or ""
 
 
 def _two_layer_library(tmp_path: Path):
@@ -187,13 +196,13 @@ def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) ->
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
     assert rows[2].heading == "Screen for"
-    assert "Total: 4 presets" in _total(harness)
+    assert _to_screen(harness) == "4 presets"
     harness.modal.set_form_value(0, 1)
-    assert "Total: 2 presets" in _total(harness)
+    assert _to_screen(harness) == "2 presets"
     harness.modal.set_form_value(0, 2)
-    assert "Total: 2 presets" in _total(harness)
+    assert _to_screen(harness) == "2 presets"
     harness.modal.set_form_value(0, 3)
-    assert "Total: 1 presets" in _total(harness)
+    assert _to_screen(harness) == "1 preset"
 
 
 def test_dialog_remembers_the_confirmed_scope(tmp_path: Path) -> None:
@@ -229,7 +238,7 @@ def test_a_given_scope_is_shown_locked(tmp_path: Path) -> None:
     row = harness.modal.view_state().form_rows[0]
     assert row.locked
     assert row.options == ("Layer 1 (drums) folder: a",)
-    assert "Total: 1 presets" in _total(harness)
+    assert _to_screen(harness) == "1 preset"
 
 
 def test_list_scope_checks_the_list_and_empty_says_so(tmp_path: Path) -> None:
@@ -238,11 +247,11 @@ def test_list_scope_checks_the_list_and_empty_says_so(tmp_path: Path) -> None:
 
     harness.controller.prompt(layer_list_scope(session, "layer_1"))
     assert harness.modal.view_state().form_rows[0].options == ("Layer 1 (drums) preset list",)
-    assert "Total: 1 presets" in _total(harness)
+    assert _to_screen(harness) == "1 preset"
     harness.modal.dismiss()
 
     harness.controller.prompt(layer_list_scope(session, "layer_2"))
-    assert "No presets here" in _total(harness)
+    assert _to_screen(harness) == "No presets here"
 
 
 def test_a_given_scope_leaves_the_remembered_choice_alone(tmp_path: Path) -> None:
@@ -296,3 +305,20 @@ def test_blacklisted_line_counts_failures_by_reason() -> None:
         reasons[key] = reasons.get(key, 0) + 1
     assert blacklisted_text(reasons) == "5: 3 load errors, 1 timed out, 1 crashed"
     assert blacklisted_text({"load_error": 1}) == "1: 1 load error"
+
+
+def test_a_test_with_fewer_presets_left_says_how_many(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    a = _write(root / "a.milk", "a")
+    _write(root / "b.milk", "b")
+    library = PresetLibrary.in_memory()
+    library.index(root)
+    library.apply_verdicts([(CheckVerdict(preset_hash(a), "load_error", "k", True), "a.milk")])
+    harness = _Harness(library)
+    harness.controller.prompt()
+    table = harness.modal.view_state().form_table
+    assert table is not None
+    assert table.row("To screen") == ("2 presets",)
+    assert table.row("Load errors") == ("under a minute for 1 preset",)
+    assert table.row("Total") is not None
+    assert table.emphasis == ("To screen", "Total")

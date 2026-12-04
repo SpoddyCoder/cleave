@@ -52,6 +52,7 @@ from cleave.viz.modal import (
     FormField,
     FormSpec,
     FormValues,
+    InfoTable,
     ModalHost,
     ModalLabeledLine,
     ModalOption,
@@ -65,6 +66,8 @@ DONE_TITLE = "Presets screened"
 REVIEW_LABEL = "Review in curation mode"
 NOTHING_TO_SCREEN = "Every preset here was screened before"
 NO_PRESETS = "No presets here"
+TABLE_TO_SCREEN = "To screen"
+TABLE_TOTAL = "Total"
 _ABORT_JOIN_SEC = 1.0
 
 SCOPE_SECTION = "Scope"
@@ -262,24 +265,34 @@ class PresetScreeningController:
         return work
 
     def _info(self, values: FormValues) -> str | None:
-        work = self._work_for(values)
-        rates = self._load_settings().rates
-        estimate = estimate_scan(work, rates)
-        lines = [
-            f"{CHECK_LABEL[check]}: {work.pending[check]:,} presets, "
-            f"{format_duration(estimate.per_check[check])}"
-            for check in CHECK_IDS
-            if check in work.pending
-        ]
+        """A line only when there is nothing to screen; the table says the rest."""
         if not self._paths_for(values["scope"]):
-            lines.append(NO_PRESETS)
-        elif not work.jobs:
-            lines.append(NOTHING_TO_SCREEN)
-        else:
-            lines.append(
-                f"Total: {work.total:,} presets, {format_duration(estimate.total)}"
-            )
-        return "\n".join(lines)
+            return NO_PRESETS
+        if not self._work_for(values).jobs:
+            return NOTHING_TO_SCREEN
+        return None
+
+    def _table(self, values: FormValues) -> InfoTable | None:
+        """How many presets need screening, then about how long each test and
+        the whole run take. A test that needs fewer presets than the run,
+        because it screened some before, says how many."""
+        if not self._paths_for(values["scope"]):
+            return None
+        work = self._work_for(values)
+        if not work.jobs:
+            return None
+        estimate = estimate_scan(work, self._load_settings().rates)
+        rows = [(TABLE_TO_SCREEN, (_presets_phrase(work.total),))]
+        for check in CHECK_IDS:
+            if check not in work.pending:
+                continue
+            time = format_duration(estimate.per_check[check])
+            count = work.pending[check]
+            if count != work.total:
+                time = f"{time} for {_presets_phrase(count)}"
+            rows.append((CHECK_LABEL[check], (time,)))
+        rows.append((TABLE_TOTAL, (format_duration(estimate.total),)))
+        return InfoTable(rows=tuple(rows), emphasis=(TABLE_TO_SCREEN, TABLE_TOTAL))
 
     def prompt(self, scope: ScreeningScope | None = None) -> None:
         """Open the dialog. With *scope* it screens only that, and says so;
@@ -341,6 +354,7 @@ class PresetScreeningController:
                 confirm_label="Screen",
                 on_confirm=self._confirm,
                 info=self._info,
+                table=self._table,
                 help=(
                     "Finds presets that are broken and blacklists them, with the reason. "
                     "Review and restore them in preset curation mode.",
@@ -491,6 +505,10 @@ class PresetScreeningController:
         self._resume = None
         if resume is not None:
             resume()
+
+
+def _presets_phrase(count: int) -> str:
+    return f"{count:,} preset" if count == 1 else f"{count:,} presets"
 
 
 _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {

@@ -79,12 +79,42 @@ class FormField:
 
 
 @dataclass(frozen=True)
+class InfoTable:
+    """Figures a form shows under its title, such as counts and times.
+
+    Each row is a label, drawn in the label colour, then its values, drawn
+    in the value colour; labels and each value column line up. ``columns``
+    heads the value columns, and has no heading line when empty. A column
+    marked in ``numeric`` is right-aligned. Rows named in ``emphasis`` draw
+    their values in the subheading colour, such as a count and a total that
+    frame the rows between them; their labels stay in the label colour.
+    """
+
+    rows: tuple[tuple[str, tuple[str, ...]], ...]
+    columns: tuple[str, ...] = ()
+    numeric: tuple[bool, ...] = ()
+    emphasis: tuple[str, ...] = ()
+
+    def row(self, label: str) -> tuple[str, ...] | None:
+        """The values in row *label*, if there is one."""
+        for row_label, values in self.rows:
+            if row_label == label:
+                return values
+        return None
+
+    def value_columns(self) -> int:
+        return max((len(values) for _, values in self.rows), default=len(self.columns))
+
+
+@dataclass(frozen=True)
 class FormSpec:
     """A dialog of parameters. Nothing is applied until confirm.
 
     ``info`` is a line of feedback on the draft values, such as a count of the
-    cues a command would change. It runs when a value changes, not every frame.
-    It draws in brackets under the title, in lower case.
+    cues a command would change. It runs when a value changes, not every frame,
+    and draws in yellow under the title. ``table`` is figures that go with it,
+    such as counts and times per item; it runs with ``info`` and draws under
+    it as an :class:`InfoTable`.
     ``on_change`` runs after a field changes, with its id, and may adjust
     other draft values in place, such as keeping a start before an end.
     ``help`` describes the whole dialog in the help column.
@@ -99,6 +129,7 @@ class FormSpec:
     cancel_label: str = "Cancel"
     body: str | None = None
     info: Callable[[FormValues], str | None] | None = None
+    table: Callable[[FormValues], InfoTable | None] | None = None
     destructive: bool = False
     help: tuple[str, ...] = ()
     on_change: Callable[[str, FormValues], None] | None = None
@@ -144,6 +175,7 @@ class FormState:
     values: FormValues
     field_index: int | None
     info: str | None = None
+    table: InfoTable | None = None
 
     def visible_fields(self) -> tuple[FormField, ...]:
         return tuple(
@@ -155,6 +187,8 @@ class FormState:
     def refresh_info(self) -> None:
         info = self.spec.info
         self.info = None if info is None else info(self.values)
+        table = self.spec.table
+        self.table = None if table is None else table(self.values)
 
 
 def _form_field_kind(field: FormField) -> ChoiceKind | None:
@@ -383,6 +417,7 @@ class ModalViewState:
     option_roles: tuple[ButtonRole, ...] = ()
     form_rows: tuple[FormRowView, ...] = ()
     form_info: str | None = None
+    form_table: InfoTable | None = None
     form_buttons_focused: bool = False
     # The open combo list of a form row; ``target`` is the row index.
     form_choice: ChoiceListView | None = None
@@ -513,6 +548,7 @@ class ModalHost:
             option_roles=tuple(option.role for option in self._request.options),
             form_rows=form_rows,
             form_info=None if form is None else form.info,
+            form_table=None if form is None else form.table,
             form_buttons_focused=form is not None and form.field_index is None,
             form_choice=choice_list_view(self._form_choice),
             form_step_held=(
