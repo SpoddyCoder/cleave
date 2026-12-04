@@ -463,7 +463,7 @@ _WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
 _DARK_LEVEL_GUIDE: tuple[tuple[str, str], ...] = (
     ("lenient", "near black: only presets that stay black (about 3 in 500)."),
     ("normal", "very dim: adds presets too faint to make out (about 7 in 500)."),
-    ("strict", "dim: adds dark but readable presets (about 13 in 500). Murky goes further."),
+    ("strict", "dim: adds dark but readable presets (about 13 in 500). Murky goes further (about 20)."),
 )
 _DARK_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
     ("lenient", "95-100%: only presets that are dark the whole time."),
@@ -979,8 +979,10 @@ SPECS: dict[RowKind, RowSpec] = {
             "it. Near black catches only presets that stay black. Very dim, "
             "the default, adds presets too faint to make out. Dim adds dark "
             "but readable ones, such as shifter - ice ripples. Murky adds "
-            "dull, low-contrast presets. Thin bright lines on black pass at "
-            "every level.",
+            "muddy ones: faint glows or trails on black, or a dull dark "
+            "colour field. It can also catch vivid deep blue or purple "
+            "presets, which the test sees as dimmer than they look. Thin "
+            "bright lines on black pass at every level.",
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after loosening this restores presets it no "
             "longer counts as too dark.",

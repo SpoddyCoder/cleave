@@ -437,7 +437,7 @@ Every test starts ticked, and the dialog remembers your choice until you close C
 
 | Setting | What it sets | Default |
 | --- | --- | --- |
-| Too dark: **level** | How dim counts as dark. **near black** catches only presets that stay black, **very dim** also catches presets too faint to make out, **dim** also catches dark but readable ones, and **murky** also catches dull, low-contrast presets. | very dim |
+| Too dark: **level** | How dim counts as dark. **near black** catches only presets that stay black, **very dim** also catches presets too faint to make out, **dim** also catches dark but readable ones, and **murky** also catches muddy ones, such as faint glows or trails on black or a dull dark colour field. Murky can also catch vivid deep blue or purple presets, which the test sees as dimmer than they look. | very dim |
 | Too dark: **threshold** | The share of the time a preset must be dark, from 50% to 100%. The test watches each preset from 3 to 10 seconds in, after the fade-in. Lower catches presets that show something only some of the time. | 90% |
 | Whiteout: **threshold** | How much of the picture must be white, from 70% to 95%. 95% catches only presets that go fully white, 85% also catches ones with a little detail left, and below about 80% presets with bright phases start to count. | 90% |
 | Whiteout: **duration** | How long the picture must stay white without a break, from 2 to 10 seconds, within the 10 seconds watched (from 5 to 15 seconds in). Shorter catches presets that go white often but not for long. | 5s |

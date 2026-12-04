@@ -54,14 +54,6 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ---
 
-## Preset check follow-ups
-
-Load errors, too dark, whiteout, and flat are built: [plans/preset-screening-plan.md](plans/preset-screening-plan.md) (render size and the 720p calibration under *Phase 3 as built*). Whiteout stays as it is: it flags blown-out white presets correctly at 720p.
-
-- **Calibrate murky.** *dark level* has a fourth level, **murky**, at a visible level of 0.35, set without calibration. Run the 720p calibration sample (500 Cream of the Crop presets) through the dark analyser at 0.35, count what it adds over **dim** (13 of 496), and look at those presets in curation mode. Move the level, and its help line ("dull, low-contrast presets"), to match what it actually catches.
-
----
-
 ## Stem audio into projectM
 
 Presets are written for a full mix. Volume is not the gap: projectM's `bass`, `mid`, and `treb` are each band's level divided by its own long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`, about a 4 s decay), so a constant gain on a quiet stem cancels out and an RMS-based sensitivity boost would change nothing. Gain only changes raw-amplitude parts: waveform size and the spectrum arrays. What stems do lose:

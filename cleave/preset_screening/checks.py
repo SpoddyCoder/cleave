@@ -66,9 +66,10 @@ VISIBLE_LEVELS: dict[DarkLevel, float] = {
     "murky": 0.35,
 }
 """The *visible* luma level for each too dark level: a frame whose brightest
-pixels stay below it shows nothing. At 720p the first three fail 3 / 7 / 13
-of 496 Cream of the Crop presets (see the preset checks plan); murky is not
-calibrated yet."""
+pixels stay below it shows nothing. At 720p they fail about 3 / 7 / 13 / 20
+of 500 Cream of the Crop presets (see the preset checks plan). Luma weights
+blue lightly, so murky also catches some vivid deep blue presets; a higher
+level catches more of those than muddy ones."""
 
 DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
