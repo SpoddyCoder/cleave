@@ -55,6 +55,7 @@ _PRESETS_MENU_IDS = (
     "page.presets.library",
     "page.presets.screening",
     "presets.manage_tags",
+    "presets.download_packs",
     "presets.check_new",
     "presets.back_up_curation",
     "presets.restore_curation",
@@ -172,7 +173,8 @@ def _fake_controls(
         project_render=SimpleNamespace(busy=render_busy, prompt=MagicMock()),
         prompt_save_config=MagicMock(),
         request_quit=MagicMock(),
-        prompt_welcome=MagicMock(),
+        prompt_download_packages=MagicMock(),
+        prompt_download_preset_packs=MagicMock(),
         new_presets=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
@@ -260,6 +262,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "page.presets.screening",
         "presets.manage_tags",
         None,
+        "presets.download_packs",
         "presets.check_new",
         None,
         "presets.back_up_curation",
@@ -479,12 +482,14 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("settings.reset_blacklists", menus).run(controls)
     command_by_id("file.download_packages", menus).run(controls)
+    command_by_id("presets.download_packs", menus).run(controls)
     command_by_id("help.about", menus).run(controls)
     controls.prompt_save_config.assert_called_once_with()
     controls.request_quit.assert_called_once_with()
     controls.project_render.prompt.assert_called_once_with()
     controls.editor_mode.toggle_editor_mode.assert_called_once_with()
-    controls.prompt_welcome.assert_called_once_with()
+    controls.prompt_download_packages.assert_called_once_with()
+    controls.prompt_download_preset_packs.assert_called_once_with()
     controls.new_presets.prompt.assert_called_once_with()
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()

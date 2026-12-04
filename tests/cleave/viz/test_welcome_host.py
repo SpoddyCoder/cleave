@@ -12,7 +12,7 @@ import pygame
 import pytest
 
 from cleave.config_schema.first_run import FirstRunState
-from cleave.first_run import FirstRunItem, FirstRunItemId
+from cleave.first_run import PRESET_PACK_IDS, FirstRunItem, FirstRunItemId
 from cleave.model_weights import WeightDownloadError
 from cleave.viz.controls import TuningControls
 from cleave.viz.modal import ModalHost
@@ -269,20 +269,31 @@ def _editor_controls(*, paused: bool) -> SimpleNamespace:
         playback.paused = not playback.paused
 
     host = ModalHost()
-    return SimpleNamespace(
+    controls = SimpleNamespace(
         host=host,
         welcome=WelcomeFlow(host),
         playback=playback,
         transport=SimpleNamespace(toggle_pause=MagicMock(side_effect=toggle)),
         new_presets=SimpleNamespace(start=MagicMock()),
     )
+    controls._prompt_downloads = lambda items, copy: TuningControls._prompt_downloads(
+        controls, items, copy
+    )
+    return controls
+
+
+def _form_ids(host: ModalHost) -> tuple[str, ...]:
+    """The offered items' ids: a fake item's name is its id."""
+    view = host.view_state()
+    assert view is not None
+    return tuple(row.label.split(" - ")[0] for row in view.form_rows)
 
 
 def test_editor_pauses_playback_while_the_step_is_open(persist: MagicMock) -> None:
     controls = _editor_controls(paused=False)
     item = _item(FirstRunItemId.MILKDROP_ORIGINAL, lambda _p: None)
     with patch("cleave.first_run.first_run_items", return_value=(item,)):
-        TuningControls.prompt_welcome(controls)
+        TuningControls.prompt_download_preset_packs(controls)
     assert controls.playback.paused
     assert controls.welcome.active
     controls.host.handle_keydown(_keydown(pygame.K_ESCAPE))
@@ -292,7 +303,7 @@ def test_editor_pauses_playback_while_the_step_is_open(persist: MagicMock) -> No
 def test_editor_leaves_paused_playback_paused(persist: MagicMock) -> None:
     controls = _editor_controls(paused=True)
     with patch("cleave.first_run.first_run_items", return_value=()):
-        TuningControls.prompt_welcome(controls)
+        TuningControls.prompt_download_packages(controls)
     controls.host.handle_keydown(_keydown(pygame.K_RETURN))
     assert controls.playback.paused
     controls.transport.toggle_pause.assert_not_called()
@@ -304,8 +315,13 @@ def _download_in_editor(
     *,
     until: Callable[[], bool] | None = None,
 ) -> None:
+    prompt = (
+        TuningControls.prompt_download_preset_packs
+        if item.id in PRESET_PACK_IDS
+        else TuningControls.prompt_download_packages
+    )
     with patch("cleave.first_run.first_run_items", return_value=(item,)):
-        TuningControls.prompt_welcome(controls)
+        prompt(controls)
     controls.host.handle_keydown(_keydown(pygame.K_RETURN))
     _tick_until(controls.welcome, until or (lambda: not controls.welcome.active))
 
@@ -363,8 +379,45 @@ def test_editor_form_offers_cancel(persist: MagicMock) -> None:
     controls = _editor_controls(paused=True)
     item = _item(FirstRunItemId.MILKDROP_ORIGINAL, lambda _p: None)
     with patch("cleave.first_run.first_run_items", return_value=(item,)):
-        TuningControls.prompt_welcome(controls)
+        TuningControls.prompt_download_preset_packs(controls)
     assert _buttons(controls.host) == ("Download", "Cancel")
+
+
+def _pack_and_model() -> tuple[FirstRunItem, ...]:
+    return (
+        _item(FirstRunItemId.MILKDROP_ORIGINAL, lambda _p: None),
+        _item(FirstRunItemId.DEMUCS, lambda _p: None),
+    )
+
+
+def test_download_packages_leaves_out_the_preset_packs(persist: MagicMock) -> None:
+    controls = _editor_controls(paused=True)
+    with patch("cleave.first_run.first_run_items", return_value=_pack_and_model()):
+        TuningControls.prompt_download_packages(controls)
+    assert _message(controls.host) == "Download packages"
+    assert _form_ids(controls.host) == (FirstRunItemId.DEMUCS.value,)
+
+
+def test_download_preset_packs_offers_only_the_packs(persist: MagicMock) -> None:
+    controls = _editor_controls(paused=True)
+    with patch("cleave.first_run.first_run_items", return_value=_pack_and_model()):
+        TuningControls.prompt_download_preset_packs(controls)
+    assert _message(controls.host) == "Download preset packs"
+    assert _form_ids(controls.host) == (FirstRunItemId.MILKDROP_ORIGINAL.value,)
+
+
+def test_download_preset_packs_does_not_mark_the_welcome_done(
+    persist: MagicMock,
+) -> None:
+    controls = _editor_controls(paused=False)
+    _download_in_editor(controls, _item(FirstRunItemId.MILKDROP_ORIGINAL, lambda _p: None))
+    persist.assert_not_called()
+
+
+def test_download_packages_marks_the_welcome_done(persist: MagicMock) -> None:
+    controls = _editor_controls(paused=False)
+    _download_in_editor(controls, _item(FirstRunItemId.DEMUCS, lambda _p: None))
+    persist.assert_called_once()
 
 
 def test_required_item_is_locked_on_and_always_downloads(persist: MagicMock) -> None:

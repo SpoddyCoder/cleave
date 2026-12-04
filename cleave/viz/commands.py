@@ -402,7 +402,11 @@ def _run_reset_blacklists(controls: TuningControls) -> None:
 
 
 def _run_download_packages(controls: TuningControls) -> None:
-    controls.prompt_welcome()
+    controls.prompt_download_packages()
+
+
+def _run_download_preset_packs(controls: TuningControls) -> None:
+    controls.prompt_download_preset_packs()
 
 
 def _run_open_crash_log_folder(controls: TuningControls) -> None:
@@ -936,6 +940,14 @@ _CHECK_NEW_PRESETS = Command(
     run=_run_check_new_presets,
 )
 
+_DOWNLOAD_PRESET_PACKS = Command(
+    id="presets.download_packs",
+    label="Download preset packs…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_download_preset_packs,
+)
+
 _SCREEN_PRESETS = Command(
     id="presets.screen",
     label="Screen presets…",
@@ -1262,6 +1274,7 @@ def build_menus(
                     _PRESETS_SCREENING_PAGE,
                     _MANAGE_TAGS,
                     SEPARATOR,
+                    _DOWNLOAD_PRESET_PACKS,
                     _CHECK_NEW_PRESETS,
                     SEPARATOR,
                     _BACK_UP_CURATION,

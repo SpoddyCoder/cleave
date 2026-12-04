@@ -74,7 +74,7 @@ Cleave opens on a short splash with its logo, credit, and version, which fades o
 | Demucs HQ | A slower, higher-quality separation model. | No |
 | Demucs 6-stem | The model for 6-stem projects, which adds guitar and piano stems. | No |
 
-The five preset packs are grouped under **projectM curated preset packs**, one line each, so you can pick just the ones you want. Milkdrop Original and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed, or you can get it at any time from **File > Download packages**.
+The five preset packs are grouped under **projectM curated preset packs**, one line each, so you can pick just the ones you want. Milkdrop Original and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed. Later, **File > Download packages** fetches the AI models and the CUDA Toolkit, and **Presets > Download preset packs** fetches the preset packs.
 
 The first time the editor opens a project, a **Set up audio latency** dialog offers the two latency settings worth setting up for your computer, both switched on:
 
@@ -512,7 +512,7 @@ Marks follow each preset's contents, not its file name or folder, so they still 
 
 A backup keeps why each preset was blacklisted and which presets screening should skip. Backups from earlier versions of Cleave still restore, with every blacklist mark counted as your own.
 
-Backups hold only your marks, not the presets themselves, so install your preset packs on the new computer as well (**File > Download packages**, or copy your `presets` folder across).
+Backups hold only your marks, not the presets themselves, so install your preset packs on the new computer as well (**Presets > Download preset packs**, or copy your `presets` folder across).
 
 **From the command line.** On Linux, or from a script, the same backup and restore are available without opening the editor. Close the editor first, since it reads your curation when it starts:
 
@@ -997,6 +997,7 @@ The **Presets** menu looks after your preset library, which every project shares
 - **Library:** an overview of your library in two groups, each heading showing its total on the right. **Presets** gives how many presets your library holds, then how many are **favourites**, how many **tags** you have, and how many presets have a role (**with a role**). **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **with a role** at the top of your presets folder on the first role folder, since each role has its own folder, and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back.
 - **Screening:** four groups, then a button. **Screen as you go** has a switch for each test (**load errors**, **too dark**, **whiteout**, **faded**) that runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the foot of the page screens your whole library once, finding presets that fail to load, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
+- **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
 - **Check for new presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
 - **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 
@@ -1011,7 +1012,7 @@ The **Settings** menu holds preferences that apply to every project:
 - **Preview:** preview quality.
 - **Dev Tools:** tools for tracking down problems, kept out of the way: the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
-The **File** menu also holds **Download packages**, which fetches anything you skipped on first launch. Presets downloaded here are indexed immediately, ready to curate.
+The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
 
 The **Project** menu holds settings saved with the current song:
 
@@ -1066,7 +1067,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 
 ### No visuals appear
 
-Cleave needs Milkdrop presets to draw anything. Get the starter set from **File > Download packages**, or add your own preset folders (see below).
+Cleave needs Milkdrop presets to draw anything. Get the starter set from **Presets > Download preset packs**, or add your own preset folders (see below).
 
 ### The visuals are out of time with the music
 

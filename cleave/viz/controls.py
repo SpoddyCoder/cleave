@@ -83,7 +83,13 @@ from cleave.viz.calibration_clicks import CalibrationClicks, CalibrationUiSnapsh
 from cleave.viz.latency_setup_controls import LatencySetupFlow
 from cleave.viz.tap_sync_controls import TapSyncControls
 from cleave.viz.transport_controls import TransportControls, hold_paused
-from cleave.viz.welcome_host import CANCEL_LABEL, WelcomeFlow
+from cleave.viz.welcome_host import (
+    CANCEL_LABEL,
+    PACKAGES_COPY,
+    PRESET_PACKS_COPY,
+    DownloadCopy,
+    WelcomeFlow,
+)
 from cleave.viz.window_controls import WindowControls
 from cleave.viz.timeline_phase_controls import TimelinePhaseController
 from cleave.viz.edit_history import (
@@ -128,6 +134,7 @@ from cleave.viz.visualiser_resolution import VisualiserResolutionSync
 from cleave.viz.still_capture import StillCaptureController
 
 if TYPE_CHECKING:
+    from cleave.first_run import FirstRunItem
     from cleave.gl_compositor import GlCompositor
     from cleave.gl_masked_compositor import GlMaskedCompositor
     from cleave.gl_post_process import GlPostProcess
@@ -733,13 +740,42 @@ class TuningControls:
         """A check for new presets or a screening is running."""
         return self.new_presets.busy or self.preset_screening.busy or self.pick_vet.busy
 
-    def prompt_welcome(self) -> None:
-        """Open the Welcome to Cleave step for whatever is still missing.
+    def prompt_download_packages(self) -> None:
+        """File > Download packages: the missing packages Cleave runs on.
 
-        Playback pauses while the step is open and resumes when it closes.
-        When a preset pack was downloaded, Check for new presets runs next.
+        Everything the welcome step offers except the preset packs.
         """
         from cleave.first_run import PRESET_PACK_IDS, first_run_items, needed_items
+
+        items = tuple(
+            item
+            for item in needed_items(first_run_items())
+            if item.id not in PRESET_PACK_IDS
+        )
+        self._prompt_downloads(items, PACKAGES_COPY)
+
+    def prompt_download_preset_packs(self) -> None:
+        """Presets > Download preset packs: the missing preset packs.
+
+        When a pack was downloaded, Check for new presets runs next.
+        """
+        from cleave.first_run import PRESET_PACK_IDS, first_run_items, needed_items
+
+        items = tuple(
+            item
+            for item in needed_items(first_run_items())
+            if item.id in PRESET_PACK_IDS
+        )
+        self._prompt_downloads(items, PRESET_PACKS_COPY)
+
+    def _prompt_downloads(
+        self, items: tuple[FirstRunItem, ...], copy: DownloadCopy
+    ) -> None:
+        """Open the download step on *items*.
+
+        Playback pauses while the step is open and resumes when it closes.
+        """
+        from cleave.first_run import PRESET_PACK_IDS
 
         if self.welcome.active:
             return
@@ -751,9 +787,10 @@ class TuningControls:
                 self.new_presets.start()
 
         self.welcome.start(
-            needed_items(first_run_items()),
+            items,
             on_close=closed,
             cancel_label=CANCEL_LABEL,
+            copy=copy,
         )
 
     def prompt_about(self) -> None:

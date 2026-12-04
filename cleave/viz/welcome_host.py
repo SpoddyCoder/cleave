@@ -1,13 +1,15 @@
 """The "Welcome to Cleave" step: pick downloads, run them, offer Retry.
 
-One form lists every missing download (presets and model weights). Download
-runs them in order on a worker thread under a progress dialog with a status
+One form lists every missing download it is given. At startup that is every
+download (presets and model weights); in the editor, File > Download packages
+offers the packages Cleave runs on and Presets > Download preset packs the
+preset packs, each with its own :class:`DownloadCopy`. Download runs them in order on a worker thread under a progress dialog with a status
 line per item and a Cancel button. Failures are reported in the same step,
 with Retry.
 
 :class:`WelcomeFlow` is tick-driven on a :class:`ModalHost`, so the same step
 runs on the loading window at startup (:func:`run_welcome`) and in the editor
-from Settings.
+from the menus.
 """
 
 from __future__ import annotations
@@ -44,10 +46,53 @@ from cleave.viz.modal import (
     ModalOption,
 )
 
-WELCOME_TITLE = "Welcome to Cleave"
-_WELCOME_BODY = (
-    "Cleave needs a few one-time downloads. "
-    "Anything you skip downloads when it is first needed."
+
+
+@dataclass(frozen=True)
+class DownloadCopy:
+    """Wording for one way into the step.
+
+    ``nothing_title`` / ``nothing_body`` are the notice shown when nothing is
+    missing. ``marks_done`` sets ``welcome_done`` when the step closes, so the
+    startup step stops asking for the default downloads.
+    """
+
+    title: str
+    body: str
+    nothing_title: str
+    nothing_body: str
+    banner: Logo | None = None
+    marks_done: bool = True
+
+
+WELCOME_COPY = DownloadCopy(
+    title="Welcome to Cleave",
+    body=(
+        "Cleave needs a few one-time downloads. "
+        "Anything you skip downloads when it is first needed."
+    ),
+    nothing_title="Everything is downloaded",
+    nothing_body="Cleave already has every download on this computer.",
+    banner=Logo.FULL,
+)
+PACKAGES_COPY = DownloadCopy(
+    title="Download packages",
+    body=(
+        "The AI models Cleave uses to separate stems and find beats. "
+        "Anything you skip downloads when it is first needed."
+    ),
+    nothing_title="Every package is downloaded",
+    nothing_body="Cleave already has every package on this computer.",
+)
+PRESET_PACKS_COPY = DownloadCopy(
+    title="Download preset packs",
+    body=(
+        "projectM curated preset packs. "
+        "Cleave checks for new presets once they are downloaded."
+    ),
+    nothing_title="Every preset pack is downloaded",
+    nothing_body="Cleave already has every preset pack on this computer.",
+    marks_done=False,
 )
 _SECTION = "Downloads"
 _PACKS_SECTION = "projectM curated preset packs"
@@ -60,8 +105,6 @@ _FAILED_TITLE = "Some downloads failed"
 _FAILED_BODY = "Check your internet connection, then try again."
 _DOWNLOAD_FAILED = "Download failed"
 _CANCELLING = "Cancelling…"
-_NOTHING_TITLE = "Everything is downloaded"
-_NOTHING_BODY = "Cleave already has every download on this computer."
 
 _WAITING = "Waiting"
 _DOWNLOADING = "Downloading"
@@ -194,8 +237,8 @@ class WelcomeFlow:
     """The welcome step on *host*: form, downloads, and Retry.
 
     Call :meth:`tick` every frame. Downloading or skipping marks the step done
-    in the user config and runs ``on_close``; :meth:`abort` (the window is
-    closing) does neither.
+    in the user config (unless the :class:`DownloadCopy` says not to) and runs
+    ``on_close``; :meth:`abort` (the window is closing) does neither.
     """
 
     def __init__(self, host: ModalHost) -> None:
@@ -206,6 +249,7 @@ class WelcomeFlow:
         self._message = ""
         self._cancelling = False
         self._on_close: Callable[[], None] | None = None
+        self._copy = WELCOME_COPY
         self._downloaded: set[FirstRunItemId] = set()
 
     @property
@@ -226,8 +270,9 @@ class WelcomeFlow:
         *,
         on_close: Callable[[], None] | None = None,
         cancel_label: str = SKIP_LABEL,
+        copy: DownloadCopy = WELCOME_COPY,
     ) -> None:
-        """Offer *items* (already filtered to the missing ones).
+        """Offer *items* (already filtered to the missing ones) under *copy*.
 
         *on_close* runs once when the step closes, including the notice shown
         when nothing is missing. *cancel_label* names the form's dismiss
@@ -238,8 +283,11 @@ class WelcomeFlow:
             return
         self._downloaded = set()
         if not items:
-            self._host.prompt_notice(_NOTHING_TITLE, on_close, body=_NOTHING_BODY)
+            self._host.prompt_notice(
+                copy.nothing_title, on_close, body=copy.nothing_body
+            )
             return
+        self._copy = copy
         self._active = True
         self._on_close = on_close
         self._prompt_choose(items, cancel_label)
@@ -311,16 +359,16 @@ class WelcomeFlow:
 
         self._host.prompt_form(
             FormSpec(
-                title=WELCOME_TITLE,
-                body=_WELCOME_BODY,
+                title=self._copy.title,
+                body=self._copy.body,
                 fields=tuple(_item_field(item) for item in items),
                 confirm_label="Download",
                 on_confirm=confirm,
                 cancel_label=cancel_label,
                 on_cancel=dismiss,
                 info=info,
-                help=(_WELCOME_BODY,),
-                banner=Logo.FULL,
+                help=(self._copy.body,),
+                banner=self._copy.banner,
             )
         )
 
@@ -329,11 +377,11 @@ class WelcomeFlow:
         self._cancelling = False
         self._message = _downloading_message(items[0])
         self._host.prompt_progress(
-            WELCOME_TITLE,
+            self._copy.title,
             body=self._message,
             labeled_lines=self._view.lines(),
             on_cancel=self._cancel,
-            banner=Logo.FULL,
+            banner=self._copy.banner,
         )
         self._worker = _DownloadWorker(items)
 
@@ -345,11 +393,11 @@ class WelcomeFlow:
         worker.cancel.set()
         self._cancelling = True
         self._host.prompt_progress(
-            WELCOME_TITLE,
+            self._copy.title,
             body=_CANCELLING,
             labeled_lines=view.lines(),
             fraction=view.fraction,
-            banner=Logo.FULL,
+            banner=self._copy.banner,
         )
 
     def _finish_downloads(self, result: FirstRunResult) -> None:
@@ -382,7 +430,8 @@ class WelcomeFlow:
     def _complete(self) -> None:
         if not self._active:
             return
-        _mark_done()
+        if self._copy.marks_done:
+            _mark_done()
         on_close = self._on_close
         self._end()
         if on_close is not None:
@@ -394,6 +443,7 @@ class WelcomeFlow:
         self._view = None
         self._cancelling = False
         self._on_close = None
+        self._copy = WELCOME_COPY
 
 
 def run_welcome(window: LoadingWindow, items: tuple[FirstRunItem, ...]) -> None:
