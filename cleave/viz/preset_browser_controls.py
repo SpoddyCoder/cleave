@@ -23,7 +23,12 @@ from pathlib import Path
 
 import pygame
 
-from cleave.preset_library import PresetCollection, PresetLibrary, collection_parent
+from cleave.preset_library import (
+    PresetCollection,
+    PresetLibrary,
+    collection_parent,
+    marker_tooltip,
+)
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import KeyRepeatController, mod_alt, mod_ctrl
 from cleave.viz.layer_mutations import LayerMutations
@@ -206,6 +211,14 @@ class PresetBrowserControls:
             return self._library.marker(path, in_preset_list=in_list).strip()
 
         return marker
+
+    def marker_tooltip(self, path: Path, token: str) -> str | None:
+        """Hover text for one of *path*'s marker tokens, as in the inspector."""
+        return marker_tooltip(
+            token,
+            tags=self._library.tags_of(path),
+            blacklist=self._library.blacklist_reason(path),
+        )
 
     # -- open / close ------------------------------------------------------
 

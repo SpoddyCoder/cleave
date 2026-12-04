@@ -765,7 +765,7 @@ class ShellHost:
         nav = layout.navigator
         insp = layout.inspector
         column = (nav[0], nav[1], nav[2], nav[3] + insp[3])
-        surface = PresetBrowserSurface(view)
+        surface = PresetBrowserSurface(view, browser.marker_tooltip)
         surface.draw(overlap_panel(column, overlap), active=True)
         self._browser_surface = surface
         browser.apply_pointer(surface.intent)

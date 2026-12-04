@@ -365,7 +365,7 @@ A preset that fails to load shows black on its layer, and a message names it and
 
 ### Preset markers
 
-Markers after a preset's name show its curation status and role. Hover over one for a reminder; on a favourite, the `[F]` reminder also lists its tags.
+Markers after a preset's name show its curation status and role, on the preset rows and in the preset browser. Hover over one for a reminder; on a favourite, the `[F]` reminder also lists its tags, and on a preset screening blacklisted, the `[B]` reminder says why.
 
 | Marker | Meaning |
 | --- | --- |

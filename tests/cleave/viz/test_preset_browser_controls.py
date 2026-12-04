@@ -576,3 +576,14 @@ def test_click_on_a_list_entry_auditions_it(tmp_path: Path) -> None:
     controls.preset_list.audition = MagicMock()
     assert apply_field_click(controls, entry) is True
     controls.preset_list.audition.assert_called_once_with("layer_1", 0)
+
+
+def test_marker_tooltip_names_tags_and_blacklist_reason(rig: _Rig) -> None:
+    rig.library.set_favourite(rig.a1, True)
+    rig.library.set_tagged(rig.a1, rig.library.add_tag("chill"), True)
+    rig.library.set_blacklisted(rig.a2, True, reason="too_dark", detail="mean 2%")
+    assert rig.controls.marker_tooltip(rig.a1, "[F]") == "Favourite. Tags: chill"
+    tip = rig.controls.marker_tooltip(rig.a2, "[B]")
+    assert tip is not None and tip.startswith("Blacklisted: ")
+    assert "mean 2%" in tip
+    assert rig.controls.marker_tooltip(rig.a1, "[?]") is None

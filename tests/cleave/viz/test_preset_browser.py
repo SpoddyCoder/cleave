@@ -336,6 +336,7 @@ def test_shell_draws_the_open_browser_over_the_column(tree: Path) -> None:
         host.context.controls.preset_browser = SimpleNamespace(
             active=True,
             view_state=browser.view_state,
+            marker_tooltip=lambda _path, _token: None,
             apply_pointer=apply_pointer,
             browser=browser,
             slot="layer_1",
@@ -508,3 +509,22 @@ def test_curation_browses_blacklisted_as_a_folder_of_reasons(tree: Path) -> None
     assert browser.collection == "blacklisted"
     browser.select_row(1)
     assert browser.selected_restore_folder is None
+
+
+class _CharMeasure:
+    """Every character 10 px wide."""
+
+    def size(self, text: str) -> tuple[int, int]:
+        return (10 * len(text), 10)
+
+
+def test_marker_token_at_finds_the_token_under_the_pointer() -> None:
+    from cleave.viz.preset_browser_surface import marker_token_at
+
+    measure = _CharMeasure()
+    markers = "[F] [R:B]"
+    assert marker_token_at(measure, markers, 100, 105) == "[F]"
+    assert marker_token_at(measure, markers, 100, 135) is None
+    assert marker_token_at(measure, markers, 100, 145) == "[R:B]"
+    assert marker_token_at(measure, markers, 100, 95) is None
+    assert marker_token_at(measure, markers, 100, 190) is None

@@ -11,6 +11,8 @@ import functools
 import math
 from dataclasses import dataclass
 from enum import Enum
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from cleave.viz.breadcrumbs import CRUMB_ELLIPSIS, CRUMB_SEPARATOR, fit_crumbs
@@ -63,6 +65,22 @@ class BrowserPointerIntent:
     index: int | None = None
 
 
+def marker_token_at(measure, markers: str, x: int, pointer_x: float) -> str | None:
+    """The marker token (such as ``[F]`` or ``[R:B]``) under *pointer_x*.
+
+    *markers* is drawn starting at *x*; the spaces between tokens hit nothing.
+    """
+    start = 0
+    for token in markers.split(" "):
+        if token:
+            left = x + measure.size(markers[:start])[0]
+            right = x + measure.size(markers[: start + len(token)])[0]
+            if left <= pointer_x < right:
+                return token
+        start += len(token) + 1
+    return None
+
+
 def row_label(row: BrowserRow) -> str:
     """Display text for *row*, with the folder slash."""
     if row.kind is BrowserRowKind.FOLDER:
@@ -110,8 +128,14 @@ def _row_role(row: BrowserRow):
 class PresetBrowserSurface:
     """One frame of the browser. ``intent`` is that frame's pointer result."""
 
-    def __init__(self, view: BrowserViewState) -> None:
+    def __init__(
+        self,
+        view: BrowserViewState,
+        marker_tooltip: Callable[[Path, str], str | None] | None = None,
+    ) -> None:
         self.view = view
+        # Hover text for a preset row's marker token, as in the inspector.
+        self._marker_tooltip = marker_tooltip
         self.intent: BrowserPointerIntent | None = None
         self.row_rects: tuple[Rect, ...] = ()
         self.row_indices: tuple[int, ...] = ()
@@ -488,6 +512,8 @@ class PresetBrowserSurface:
                     finally:
                         draw.pop_clip_rect()
                 self._paint_row(draw, measure, row, left, text_y, row_w, selected)
+                if hovered:
+                    self._row_marker_tooltip(measure, row, left + row_w, pointer.x)
                 rects.append(rect)
                 indices.append(index)
             self.row_rects = tuple(rects)
@@ -522,6 +548,27 @@ class PresetBrowserSurface:
         if detail:
             detail_role = palette().muted if row.kind is BrowserRowKind.FOLDER else palette().highlight
             draw_text(draw, x + width - detail_w, y, detail, detail_role)
+
+    def _row_marker_tooltip(
+        self, measure, row: BrowserRow, right: int, pointer_x: float
+    ) -> None:
+        """Tooltip for the preset row marker under the pointer, such as ``[F]``."""
+        from cleave.viz.tooltips import show_tooltip
+
+        if (
+            self._marker_tooltip is None
+            or row.kind is not BrowserRowKind.PRESET
+            or row.path is None
+            or not row.detail
+        ):
+            return
+        x = right - measure.size(row.detail)[0]
+        token = marker_token_at(measure, row.detail, x, pointer_x)
+        if token is None:
+            return
+        text = self._marker_tooltip(row.path, token)
+        if text is not None:
+            show_tooltip(text)
 
     def _sync_scroll(self, row_step: int, view_h: float) -> float:
         """Keep the selection on screen when it or the listing changes; apply the wheel."""
