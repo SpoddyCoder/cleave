@@ -179,7 +179,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
             ("Double-click", "open folder / keep preset"),
             ("Right-click preset", "favourite, blacklist, role"),
             ("Right-click folder", "tag: rename, delete; blacklist reason: restore all"),
-            ("Back arrow", "close, keeping the preset that is playing"),
+            ("Back arrow", "close without keeping changes, as Esc"),
         ),
     ),
 )

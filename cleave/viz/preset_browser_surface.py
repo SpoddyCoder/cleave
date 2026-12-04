@@ -43,7 +43,7 @@ PRESET_BROWSER_WINDOW = "##preset-browser"
 PRESET_BROWSER_LIST = "##preset-browser-list"
 FILTER_LABEL = "Filter: "
 LOADING_LABEL = "Loading presets…"
-BACK_TOOLTIP = "Back to the inspector"
+BACK_TOOLTIP = "Back to the inspector without keeping changes. Double-click a preset to keep it."
 # Divider between the path and the filter, as a fraction of the text line.
 DIVIDER_LINES = 0.5
 SPINNER_TURNS_PER_SEC = 1.2

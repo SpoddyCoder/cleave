@@ -500,7 +500,9 @@ class PresetBrowserControls:
             return
         kind = intent.kind
         if kind is BrowserPointerKind.CLOSE:
-            self.commit()
+            # Back puts the starting preset back, as Esc does; a double-click
+            # on a preset is the mouse's way to keep one.
+            self.cancel()
             return
         if kind is BrowserPointerKind.EDIT_FILTER:
             if not browser.editing:
