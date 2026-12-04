@@ -58,6 +58,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Settings > UI > Theme** lists Mint second, after Ultraviolet and before Chocolate.
 - Preset packs download from the new **Presets > Download preset packs**, next to Check for new presets, which runs straight after. **File > Download packages** now offers only the AI models and the CUDA Toolkit. The Welcome to Cleave step still offers both.
 - The preset browser's Back button now leaves without changes, as Esc does: the layer goes back to the preset and folder it had when the browser opened. Double-click a preset to keep it. Its tooltip says so.
 - A selected clip's inspector page is titled with the row's layer and **Clip** (such as Timeline > 3  Vocals > Clip), with the clip's start and end under the title (such as 01:05 - 01:20) in place of the clip heading over its rows. A divider sets the preset row apart, as on the Milkdrop Preset page, and the rows under it are in three groups, ruled off by dividers: the clip's preset change and role; then its start, end, cut in, and cut out; then its opacity and blend (while the layout is stack). The clip's starts row is now **at clip start**, reading **new preset** (the clip starts a preset of its own) or **keep preset** (it carries on the preset of the clip before).

@@ -1,6 +1,6 @@
 # Custom Themes
 
-Cleave ships with four themes: three dark ones (Ultraviolet, the default, plus Chocolate and Mint) and the light Daylight. You can add your own as small YAML files in the `themes` folder (see [Where your files live](README.md#where-your-files-live)); **Settings > UI > Open themes folder** takes you there.
+Cleave ships with four themes: three dark ones (Ultraviolet, the default, plus Mint and Chocolate) and the light Daylight. You can add your own as small YAML files in the `themes` folder (see [Where your files live](README.md#where-your-files-live)); **Settings > UI > Open themes folder** takes you there.
 
 ## Making a theme
 
@@ -15,7 +15,7 @@ button_bg: "#202040"
 ```
 
 - **name** is the label shown in the Theme setting. If omitted, the file name is used.
-- **base** is the built-in theme to inherit from: `ultraviolet`, `chocolate`, or `mint` for a dark theme, or `daylight` for a light one. If omitted, it defaults to Ultraviolet.
+- **base** is the built-in theme to inherit from: `ultraviolet`, `mint`, or `chocolate` for a dark theme, or `daylight` for a light one. If omitted, it defaults to Ultraviolet.
 - Every other key sets one colour, either as a quoted hex string (`"#rrggbb"`) or as an `[r, g, b]` list with values from 0 to 255.
 - A few keys take numbers rather than colours:
   - Keys ending in `_alpha` take 0 to 255, except the row bands, which take a pair of values from 0 to 1.

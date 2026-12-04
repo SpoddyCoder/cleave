@@ -2,7 +2,7 @@
 
 A theme is a named ``Palette``: one frozen dataclass holding every colour role
 below plus its alphas and shading amounts. ``ULTRAVIOLET`` is the default
-built-in theme; ``CHOCOLATE`` and ``MINT`` are dark alternatives and
+built-in theme; ``MINT`` and ``CHOCOLATE`` are dark alternatives and
 ``DAYLIGHT`` is light. Draw code reads the live one with ``palette()`` at
 draw time, never at import; ``set_palette()`` switches it and bumps
 ``palette_generation()`` so caches that hold drawn pixels rebuild. Roles are
@@ -1033,7 +1033,7 @@ CHOCOLATE: Palette = _chocolate()
 MINT: Palette = _mint()
 DAYLIGHT: Palette = _daylight()
 # Built-in themes, in the order the Theme setting lists them.
-BUILTIN_PALETTES: tuple[Palette, ...] = (ULTRAVIOLET, CHOCOLATE, MINT, DAYLIGHT)
+BUILTIN_PALETTES: tuple[Palette, ...] = (ULTRAVIOLET, MINT, CHOCOLATE, DAYLIGHT)
 
 _palette: Palette = ULTRAVIOLET
 _palette_generation: int = 0

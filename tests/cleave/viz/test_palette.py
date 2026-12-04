@@ -54,11 +54,11 @@ def _variant() -> Palette:
 
 def test_builtin_themes_in_setting_order() -> None:
     assert palette() is ULTRAVIOLET
-    assert BUILTIN_PALETTES == (ULTRAVIOLET, CHOCOLATE, MINT, DAYLIGHT)
+    assert BUILTIN_PALETTES == (ULTRAVIOLET, MINT, CHOCOLATE, DAYLIGHT)
     assert [(p.id, p.name) for p in BUILTIN_PALETTES] == [
         ("ultraviolet", "Ultraviolet"),
-        ("chocolate", "Chocolate"),
         ("mint", "Mint"),
+        ("chocolate", "Chocolate"),
         ("daylight", "Daylight"),
     ]
 
@@ -133,7 +133,7 @@ def test_default_theme_is_ultraviolet_and_unknown_ids_fall_back() -> None:
     from cleave.viz.theme import palette_for_theme, theme_ids, theme_label
 
     assert DEFAULT_THEME == ULTRAVIOLET.id
-    assert theme_ids() == ("ultraviolet", "chocolate", "mint", "daylight")
+    assert theme_ids() == ("ultraviolet", "mint", "chocolate", "daylight")
     assert palette_for_theme("ultraviolet") is ULTRAVIOLET
     assert palette_for_theme("deleted-user-theme") is ULTRAVIOLET
     assert theme_label("ultraviolet") == "Ultraviolet"
