@@ -964,14 +964,14 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_DARK_LEVEL: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="dark level",
+        panel_label="level",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_dark_level,
         apply_horizontal=_apply_presets_dark_level,
         choice=options_choice(
             DARK_LEVELS, lambda s, _d: s.settings.dark_level, dark_level_label
         ),
-        help_title="Dark Level",
+        help_title="Too Dark Level",
         help_entries=(("Left/Right", "catch fewer / more"),),
         help_mode_entries=_DARK_LEVEL_GUIDE,
         help_description=(
@@ -991,12 +991,12 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_DARK_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="dark threshold",
+        panel_label="threshold",
+        help_title="Too Dark Threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_dark_threshold,
         apply_horizontal=_apply_presets_dark_threshold,
         numeric=_DARK_THRESHOLD_ENTRY,
-        help_title="Dark Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
         help_mode_entries=_DARK_THRESHOLD_GUIDE,
         help_description=(
@@ -1038,7 +1038,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_WHITEOUT_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="whiteout threshold",
+        panel_label="threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_whiteout_threshold,
         apply_horizontal=_apply_presets_whiteout_threshold,
@@ -1048,7 +1048,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=_WHITEOUT_THRESHOLD_GUIDE,
         help_description=(
             "How much of the picture must be white for the whiteout test to "
-            "blacklist a preset, for as long as whiteout duration says. Lower "
+            "blacklist a preset, for as long as the duration below says. Lower "
             "catches more: 95% "
             "catches only presets that go fully white, 85% also catches ones "
             "with a little detail left, and below about 80% presets with "
@@ -1065,7 +1065,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_WHITEOUT_DURATION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="whiteout duration",
+        panel_label="duration",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_whiteout_duration,
         apply_horizontal=_apply_presets_whiteout_duration,
@@ -1112,7 +1112,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_FLAT_BRIGHTNESS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="flat brightness",
+        panel_label="brightness",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_flat_brightness,
         apply_horizontal=_apply_presets_flat_brightness,
@@ -1136,7 +1136,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_FLAT_CONTRAST: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="flat contrast",
+        panel_label="contrast",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_flat_contrast,
         apply_horizontal=_apply_presets_flat_contrast,
@@ -1162,7 +1162,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.PRESETS_FLAT_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="flat threshold",
+        panel_label="threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_presets_flat_threshold,
         apply_horizontal=_apply_presets_flat_threshold,
