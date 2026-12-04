@@ -265,7 +265,7 @@ To search, click the **Filter** line under the path, or press Up from the top of
 
 The line along the bottom of the browser is a reminder of the main keys.
 
-Right-click a preset in the browser to favourite it, tag it, blacklist it, or give it a role. While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work.
+Right-click a preset in the browser to favourite it, tag it, blacklist it, or give it a role. Right-click a folder, **Favourites**, a tag, or a role folder to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work.
 
 ### Preset switching
 
@@ -426,7 +426,7 @@ Choose **Presets > Screening > Screen presets**. The dialog asks which presets t
 
 | Option | What it does |
 | --- | --- |
-| Presets | **All presets** screens your whole library. **All layers** screens the folder each layer is browsing (and the folders inside it) plus each layer's preset list. **Layer 1**, **Layer 2**, and so on screen one layer's folder and preset list. The dialog remembers your choice until you close Cleave. |
+| Presets | **All presets** screens your whole library. The other choices add a field under this one to pick which: **Layers** screens the folder a layer is browsing (and the folders inside it) plus its preset list, for **All layers** or one layer. **Pack** screens one preset pack, a folder at the top of your presets folder. **Favourites** screens **All favourites** or the favourites with one tag. **Role** screens the presets you gave one role. The dialog remembers both choices until you close Cleave. |
 | Re-screen presets screened before | Screens presets again even when they already have a result, for example after updating Cleave. Off by default. |
 | Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. |
 | Too dark | Presets that show nothing: they stay black, or are too dim to read. A thin bright line on black, which is often just what you want on a layer above others, is kept. Each preset plays about 4 to 10 seconds of test music off screen. A preset that fails to load here counts as a load error, even when Load errors is off. |
@@ -449,7 +449,7 @@ Highlight any of these settings and press H to see typical lenient, normal, and 
 
 If a test took presets you wanted, loosen its settings and run Screen presets again with **Re-screen presets screened before** off: presets it no longer counts come off the blacklist, since changing the setting makes Cleave look at them again.
 
-To screen just what you are working on, right-click a layer's preset directory row and choose **Screen presets in this folder**, or right-click its preset list (an entry or the page) and choose **Screen presets in this list**. The dialog then names what it will screen in place of the choice.
+To screen just what you are working on, right-click a layer's preset directory row and choose **Screen presets in this folder**, or right-click its preset list (an entry or the page) and choose **Screen presets in this list**. In the preset browser, right-click a folder or pack, **Favourites** or one of its tags, or a role folder and choose **Screen presets in this folder** (folders inside it are screened too). The dialog then names what it will screen in place of the choice.
 
 Under the title the dialog says how many presets it will screen, then about how long each test and the whole run will take. A test that screened some of them before says how many it has left. Presets screened before are skipped, so a second run is usually quick, and the estimate learns your computer's speed after each run. Choose **Screen** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. On a computer with several cores, a few presets are screened at once. A progress dialog shows how far it has got, the preset it is on, how many presets it has blacklisted so far and why (load errors, timeouts, crashes), and the time left. **Cancel** keeps everything screened so far; the next run carries on from there.
 

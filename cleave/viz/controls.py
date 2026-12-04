@@ -52,7 +52,7 @@ from cleave.user_config import (
     saved_screening_settings,
 )
 from cleave.viz.pick_vet_controls import PickVetController
-from cleave.viz.preset_screening_scope import dialog_scopes
+from cleave.viz.preset_screening_scope import dialog_scope_groups
 from cleave.viz.preset_screening_controls import PresetScreeningController
 from cleave.viz.new_presets_controls import NewPresetsController
 from cleave.viz.key_repeat import KeyRepeatController
@@ -420,7 +420,7 @@ class TuningControls:
         self.preset_screening = PresetScreeningController(
             self.library,
             self._modal_host,
-            scopes=lambda: dialog_scopes(self.session, self.library),
+            scopes=lambda: dialog_scope_groups(self.session, self.library, preset_root),
             texture_paths=cfg.paths.texture_paths,
             load_settings=self.screening_settings,
             save_settings=self.save_screening_settings,

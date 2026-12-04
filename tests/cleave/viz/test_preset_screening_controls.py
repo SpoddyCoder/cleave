@@ -25,7 +25,9 @@ from cleave.viz.preset_screening_controls import (
     summary_text,
 )
 from cleave.viz.preset_screening_scope import (
-    dialog_scopes,
+    collection_scope,
+    dialog_scope_groups,
+    folder_scope,
     layer_folder_scope,
     layer_list_scope,
 )
@@ -60,7 +62,7 @@ def _session(library: PresetLibrary, layers: dict[str, tuple[Path, list[Path]]])
 
 
 class _Harness:
-    def __init__(self, library: PresetLibrary, session=None) -> None:
+    def __init__(self, library: PresetLibrary, session=None, root: Path = Path("/")) -> None:
         self.modal = ModalHost()
         self.settings = ScreeningSettings()
         self.reviews = 0
@@ -69,8 +71,8 @@ class _Harness:
         self.controller = PresetScreeningController(
             library,
             self.modal,
-            scopes=lambda: dialog_scopes(
-                session or _session(library, {}), library
+            scopes=lambda: dialog_scope_groups(
+                session or _session(library, {}), library, root
             ),
             texture_paths=(),
             load_settings=lambda: self.settings,
@@ -177,9 +179,13 @@ def _two_layer_library(tmp_path: Path):
     return library, session, one, two
 
 
-def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) -> None:
-    library, session, _one, _two = _two_layer_library(tmp_path)
-    harness = _Harness(library, session)
+def _harness(tmp_path: Path):
+    library, session, one, two = _two_layer_library(tmp_path)
+    return _Harness(library, session, tmp_path / "presets"), library, session
+
+
+def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> None:
+    harness, _library, _session_ = _harness(tmp_path)
 
     harness.controller.prompt()
     rows = harness.modal.view_state().form_rows
@@ -187,47 +193,81 @@ def test_dialog_offers_all_presets_all_layers_then_each_layer(tmp_path: Path) ->
         ("Presets", "Scope"),
         ("Re-screen presets screened before", None),
     ]
-    assert rows[0].options == (
-        "All presets",
-        "All layers: folders and preset lists",
-        "Layer 1 (drums): folder and preset list",
-        "Layer 2 (bass): folder and preset list",
-    )
+    assert rows[0].options == ("All presets", "Layers", "Pack", "Favourites", "Role")
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
     assert rows[2].heading == "Screen for"
     assert _to_screen(harness) == "4 presets"
+
     harness.modal.set_form_value(0, 1)
+    rows = harness.modal.view_state().form_rows
+    assert rows[1].label == "Layer"
+    assert rows[1].options == ("All layers", "Layer 1 (drums)", "Layer 2 (bass)")
+    assert rows[2].label == "Re-screen presets screened before"
     assert _to_screen(harness) == "2 presets"
-    harness.modal.set_form_value(0, 2)
+    harness.modal.set_form_value(1, 1)
     assert _to_screen(harness) == "2 presets"
-    harness.modal.set_form_value(0, 3)
+    harness.modal.set_form_value(1, 2)
     assert _to_screen(harness) == "1 preset"
 
 
-def test_dialog_remembers_the_confirmed_scope(tmp_path: Path) -> None:
-    library, session, _one, _two = _two_layer_library(tmp_path)
-    harness = _Harness(library, session)
+def test_pack_scope_screens_one_top_level_folder(tmp_path: Path) -> None:
+    harness, _library, _session_ = _harness(tmp_path)
+
+    harness.controller.prompt()
+    harness.modal.set_form_value(0, 2)
+    row = harness.modal.view_state().form_rows[1]
+    assert (row.label, row.options) == ("Pack", ("a", "b", "c"))
+    harness.modal.set_form_value(1, 2)
+    assert _to_screen(harness) == "2 presets"
+
+
+def test_favourites_and_role_scopes_list_empty_choices(tmp_path: Path) -> None:
+    harness, library, _session_ = _harness(tmp_path)
+    one = (tmp_path / "presets" / "a" / "one.milk").resolve()
+    library.set_favourite(one, True)
 
     harness.controller.prompt()
     harness.modal.set_form_value(0, 3)
+    row = harness.modal.view_state().form_rows[1]
+    assert (row.label, row.options[0]) == ("Favourites", "All favourites")
+    assert _to_screen(harness) == "1 preset"
+
+    harness.modal.set_form_value(0, 4)
+    row = harness.modal.view_state().form_rows[1]
+    assert (row.label, row.options) == ("Role", ("bed", "pulse", "lead", "accent"))
+    assert _to_screen(harness) == "No presets here"
+
+
+def test_dialog_remembers_both_scope_fields(tmp_path: Path) -> None:
+    harness, _library, _session_ = _harness(tmp_path)
+
+    harness.controller.prompt()
+    harness.modal.set_form_value(0, 2)
+    harness.modal.set_form_value(1, 1)
     harness.modal.activate_option(0)
     harness.run_until_idle()
     harness.modal.dismiss()
 
     harness.controller.prompt()
-    assert harness.modal.view_state().form_rows[0].value == 3
+    rows = harness.modal.view_state().form_rows
+    assert (rows[0].value, rows[1].value) == (2, 1)
+    assert "screened before" in _to_screen(harness)
 
 
-def test_without_layers_the_dialog_offers_only_all_presets(tmp_path: Path) -> None:
+def test_without_layers_the_dialog_leaves_out_layers(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     _write(root / "a.milk", "a")
     library = PresetLibrary.in_memory()
     library.index(root)
-    harness = _Harness(library)
+    harness = _Harness(library, root=root)
 
     harness.controller.prompt()
-    assert harness.modal.view_state().form_rows[0].options == ("All presets",)
+    assert harness.modal.view_state().form_rows[0].options == (
+        "All presets",
+        "Favourites",
+        "Role",
+    )
 
 
 def test_a_given_scope_is_shown_locked(tmp_path: Path) -> None:
@@ -270,6 +310,22 @@ def test_a_given_scope_leaves_the_remembered_choice_alone(tmp_path: Path) -> Non
 
     harness.controller.prompt()
     assert harness.modal.view_state().form_rows[0].value == 2
+
+
+def test_folder_and_collection_scopes_open_locked(tmp_path: Path) -> None:
+    library, session, one, _two = _two_layer_library(tmp_path)
+    library.set_favourite(one, True)
+    harness = _Harness(library, session)
+
+    harness.controller.prompt(folder_scope(library, tmp_path / "presets" / "c", "c"))
+    row = harness.modal.view_state().form_rows[0]
+    assert row.locked and row.options == ("c",)
+    assert harness.modal.view_state().form_rows[1].label == "Re-screen presets screened before"
+    assert _to_screen(harness) == "2 presets"
+    harness.modal.dismiss()
+
+    harness.controller.prompt(collection_scope(library, "all_favourites"))
+    assert _to_screen(harness) == "1 preset"
 
 
 def test_summary_text() -> None:

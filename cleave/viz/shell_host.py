@@ -41,6 +41,8 @@ from cleave.viz.preset_browser import BrowserRowKind
 from cleave.viz.preset_browser_surface import PresetBrowserSurface
 from cleave.viz.preset_context_menu import (
     PRESET_MENU_KINDS,
+    browser_folder_menu,
+    browser_folder_scope,
     browser_preset_menu,
     browser_restore_menu,
     browser_tag_menu,
@@ -771,8 +773,8 @@ class ShellHost:
 
     def _browser_menu_at(self, x: float, y: float) -> ContextMenuProvider | None:
         """Menu for the browser row under (*x*, *y*): curation for a preset,
-        inside Favourites the tag items, and on a curation reason folder
-        Restore all."""
+        on a curation reason folder Restore all, on a folder, tag, or role
+        Screen presets in this folder, and inside Favourites the tag items."""
         surface = self._browser_surface
         controls = self.context.controls
         browser = controls.preset_browser.browser
@@ -783,18 +785,22 @@ class ShellHost:
         row = browser.rows[index] if index is not None and 0 <= index < len(browser.rows) else None
         if row is not None and row.kind is BrowserRowKind.PRESET and row.path is not None:
             return browser_preset_menu(controls, slot, row.path)
-        if row is not None and isinstance(row.collection, FavouriteTag):
-            return browser_tag_menu(controls, row.collection.name)
         if row is not None and index is not None and browser.blacklist_folder:
             browser.select_row(index)
             folder = browser.selected_restore_folder
             if folder is not None:
                 return browser_restore_menu(controls, folder)
-        if browser.collection == "favourites" or (
+        tags: ContextMenuProvider | None = None
+        if row is not None and isinstance(row.collection, FavouriteTag):
+            tags = browser_tag_menu(controls, row.collection.name)
+        elif browser.collection == "favourites" or (
             row is not None and row.collection == "favourites"
         ):
-            return browser_tag_menu(controls, None)
-        return None
+            tags = browser_tag_menu(controls, None)
+        scope = browser_folder_scope(controls.library, row) if row is not None else None
+        if scope is not None:
+            return browser_folder_menu(controls, scope, tags)
+        return tags
 
     def _draw_help(
         self,

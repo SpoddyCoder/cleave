@@ -1,9 +1,10 @@
 """Screen presets: find broken presets and blacklist them.
 
 The dialog picks a scope (``preset_screening_scope``) and tests and shows how
-long they will take. Presets > Screening opens it on a choice of
-scopes; a right-click on a layer's folder or preset list opens it on that
-alone. The
+long they will take. Presets > Screening opens it on a choice of scope
+groups (all presets, layers, packs, favourites, roles), each with a second
+field for which one; a right-click on a layer's folder or preset list, or on
+a folder or collection in the preset browser, opens it on that alone. The
 scan runs the checker child process (``cleave.preset_screening.scan``) on a
 worker thread under a progress dialog with Cancel; verdicts and blacklist
 marks are written on the main thread as they arrive, so Cancel keeps
@@ -46,7 +47,7 @@ from cleave.preset_screening.scan import (
     select_work,
 )
 from cleave.preset_library import CheckVerdict, PresetLibrary
-from cleave.viz.preset_screening_scope import ScreeningScope
+from cleave.viz.preset_screening_scope import ScopeGroup, ScreeningScope, fixed_scope_group
 from cleave.viz.modal import (
     ButtonRole,
     FormField,
@@ -187,8 +188,8 @@ class CheckWorker:
 class PresetScreeningController:
     """The Screen presets dialog, scan, and summary. Call :meth:`tick` every frame.
 
-    ``scopes`` gives the scope choices for a dialog opened without one
-    (``preset_screening_scope.dialog_scopes``). ``on_review`` enters preset curation mode
+    ``scopes`` gives the scope groups for a dialog opened without one
+    (``preset_screening_scope.dialog_scope_groups``). ``on_review`` enters preset curation mode
     (through the unsaved-changes prompt).
     """
 
@@ -197,7 +198,7 @@ class PresetScreeningController:
         library: PresetLibrary,
         modal_host: ModalHost,
         *,
-        scopes: Callable[[], tuple[ScreeningScope, ...]],
+        scopes: Callable[[], tuple[ScopeGroup, ...]],
         texture_paths: Sequence[Path],
         load_settings: Callable[[], ScreeningSettings],
         save_settings: Callable[[ScreeningSettings], None],
@@ -208,12 +209,14 @@ class PresetScreeningController:
         self._library = library
         self._modal = modal_host
         self._scopes = scopes
-        # The scopes the open dialog offers, and their paths once gathered.
-        self._open_scopes: tuple[ScreeningScope, ...] = ()
-        self._scope_paths: dict[int, tuple[Path, ...]] = {}
+        # The scope groups the open dialog offers, and each scope's paths
+        # once gathered, by (group, option).
+        self._open_groups: tuple[ScopeGroup, ...] = ()
+        self._scope_paths: dict[tuple[int, int], tuple[Path, ...]] = {}
         self._fixed_scope = False
-        # The scope last confirmed from the choice, for the next dialog.
-        self._chosen_scope_id: str | None = None
+        # The group, and each group's option, last confirmed, for the next dialog.
+        self._chosen_group_id: str | None = None
+        self._chosen_options: dict[str, str] = {}
         self._textures = tuple(str(path) for path in texture_paths)
         self._load_settings = load_settings
         self._save_settings = save_settings
@@ -233,7 +236,7 @@ class PresetScreeningController:
         self._draft: FormValues = {"rescreen": 0} | {c: 1 for c in CHECK_IDS}
         self._keys: dict[CheckId, str] = {}
         self._run_settings = ScreeningSettings()
-        self._work_cache: dict[tuple[int, int, tuple[CheckId, ...]], ScanWork] = {}
+        self._work_cache: dict[tuple[tuple[int, int], int, tuple[CheckId, ...]], ScanWork] = {}
 
     @property
     def busy(self) -> bool:
@@ -241,22 +244,32 @@ class PresetScreeningController:
 
     # Dialog -------------------------------------------------------------
 
-    def _paths_for(self, scope: int) -> tuple[Path, ...]:
-        paths = self._scope_paths.get(scope)
+    def _chosen(self, values: FormValues) -> tuple[int, int]:
+        """The (group, option) the draft values pick."""
+        group = values["scope"]
+        return group, values.get(_option_field(self._open_groups[group]), 0)
+
+    def _scope_for(self, values: FormValues) -> ScreeningScope:
+        group, option = self._chosen(values)
+        return self._open_groups[group].options[option][1]
+
+    def _paths_for(self, values: FormValues) -> tuple[Path, ...]:
+        chosen = self._chosen(values)
+        paths = self._scope_paths.get(chosen)
         if paths is None:
-            paths = self._open_scopes[scope].paths()
-            self._scope_paths[scope] = paths
+            paths = self._scope_for(values).paths()
+            self._scope_paths[chosen] = paths
         return paths
 
     def _work_for(self, values: FormValues) -> ScanWork:
         checks = tuple(check for check in CHECK_IDS if values.get(check))
-        scope = values["scope"]
+        scope = self._chosen(values)
         key = (scope, values["rescreen"], checks)
         work = self._work_cache.get(key)
         if work is None:
             work = select_work(
                 self._library,
-                self._paths_for(scope),
+                self._paths_for(values),
                 checks,
                 self._keys,
                 rescreen=bool(values["rescreen"]),
@@ -266,7 +279,7 @@ class PresetScreeningController:
 
     def _info(self, values: FormValues) -> str | None:
         """A line only when there is nothing to screen; the table says the rest."""
-        if not self._paths_for(values["scope"]):
+        if not self._paths_for(values):
             return NO_PRESETS
         if not self._work_for(values).jobs:
             return NOTHING_TO_SCREEN
@@ -276,7 +289,7 @@ class PresetScreeningController:
         """How many presets need screening, then about how long each test and
         the whole run take. A test that needs fewer presets than the run,
         because it screened some before, says how many."""
-        if not self._paths_for(values["scope"]):
+        if not self._paths_for(values):
             return None
         work = self._work_for(values)
         if not work.jobs:
@@ -305,24 +318,34 @@ class PresetScreeningController:
         self._work_cache = {}
         self._scope_paths = {}
         self._fixed_scope = scope is not None
-        self._open_scopes = (scope,) if scope is not None else self._scopes()
-        ids = [option.id for option in self._open_scopes]
-        chosen = ids.index(self._chosen_scope_id) if self._chosen_scope_id in ids else 0
+        self._open_groups = (fixed_scope_group(scope),) if scope is not None else self._scopes()
+        group_ids = [group.id for group in self._open_groups]
+        chosen = (
+            group_ids.index(self._chosen_group_id)
+            if self._chosen_group_id in group_ids
+            else 0
+        )
         draft = dict(self._draft)
         fields = [
             FormField(
                 "scope",
                 "Presets",
-                tuple(option.label for option in self._open_scopes),
+                tuple(group.label for group in self._open_groups),
                 value=chosen,
                 section=SCOPE_SECTION,
                 locked=scope is not None,
                 help=(
                     "The presets this screening looks at."
                     if scope is not None
-                    else "Which presets to screen: your whole library, the folder "
-                    "and preset list of every layer, or one layer's.",
+                    else "Which presets to screen: your whole library, the layers' "
+                    "folders and preset lists, one preset pack, your favourites, "
+                    "or a role. The field under it picks which one.",
                 ),
+            ),
+            *(
+                self._option_field(index, group)
+                for index, group in enumerate(self._open_groups)
+                if group.field_label is not None
             ),
             FormField(
                 "rescreen",
@@ -362,10 +385,28 @@ class PresetScreeningController:
             )
         )
 
+    def _option_field(self, index: int, group: ScopeGroup) -> FormField:
+        """The second scope field for *group*, shown while it is picked."""
+        ids = [scope.id for _, scope in group.options]
+        remembered = self._chosen_options.get(group.id)
+        return FormField(
+            _option_field(group),
+            group.field_label or "",
+            tuple(label for label, _ in group.options),
+            value=ids.index(remembered) if remembered in ids else 0,
+            visible=lambda values, index=index: values["scope"] == index,
+            section=SCOPE_SECTION,
+            help=(group.help,) if group.help else (),
+        )
+
     def _confirm(self, values: FormValues) -> None:
-        self._draft = {key: value for key, value in values.items() if key != "scope"}
+        self._draft = {
+            key: value for key, value in values.items() if not key.startswith("scope")
+        }
         if not self._fixed_scope:
-            self._chosen_scope_id = self._open_scopes[values["scope"]].id
+            group = self._open_groups[values["scope"]]
+            self._chosen_group_id = group.id
+            self._chosen_options[group.id] = self._scope_for(values).id
         work = self._work_for(values)
         if not work.jobs:
             self._modal.prompt_notice(DONE_TITLE, body=f"{NOTHING_TO_SCREEN}. No problems found.")
@@ -505,6 +546,11 @@ class PresetScreeningController:
         self._resume = None
         if resume is not None:
             resume()
+
+
+def _option_field(group: ScopeGroup) -> str:
+    """The form field id of the option field under *group*."""
+    return f"scope.{group.id}"
 
 
 def _presets_phrase(count: int) -> str:

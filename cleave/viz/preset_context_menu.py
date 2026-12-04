@@ -12,7 +12,9 @@ tag picker), Blacklist, and a Role submenu. The layer's current preset row offer
 presets, Copy and Paste, Add to preset list, and the same curation items. A
 selected clip's preset row offers the strip clip menu's preset items for the
 layer's switching, then Copy and the curation items. A
-preset in the browser offers Copy and the curation items. Inside the
+preset in the browser offers Copy and the curation items. A browser folder,
+the Favourites folder or one of its tags, or a role folder offers Screen
+presets in this folder (blacklisted folders do not). Inside the
 browser's Favourites folder, a tag folder offers Rename and Delete, and
 anywhere there offers New tag. A right-click on the
 Preset List page away from any entry (the only way in while the list is
@@ -28,7 +30,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cleave.cue_roles import CUE_ROLES, CueRole
-from cleave.preset_library import PresetCollection, collection_label
+from cleave.preset_library import (
+    FavouriteTag,
+    PresetCollection,
+    PresetLibrary,
+    collection_label,
+)
 
 from cleave.viz.commands import COPY, CUT, DUPLICATE, PASTE, PASTE_AFTER
 from cleave.viz.context_menu import (
@@ -38,8 +45,11 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
     join_groups,
 )
+from cleave.viz.preset_browser import BrowserRow, BrowserRowKind
 from cleave.viz.preset_screening_scope import (
     ScreeningScope,
+    collection_scope,
+    folder_scope,
     layer_folder_scope,
     layer_list_scope,
 )
@@ -264,6 +274,42 @@ def browser_tag_menu(controls: TuningControls, tag: str | None) -> ContextMenuPr
                 (new,),
             ]
         )
+
+    return entries
+
+
+_SCREENABLE_COLLECTIONS: frozenset[PresetCollection] = frozenset(
+    {"all_favourites", *CUE_ROLES}
+)
+
+
+def browser_folder_scope(library: PresetLibrary, row: BrowserRow) -> ScreeningScope | None:
+    """What Screen presets in this folder screens for a browser folder row: a
+    folder and the folders under it, Favourites or one tag, or a role.
+    Blacklisted folders and preset rows have none."""
+    if row.kind is BrowserRowKind.FOLDER and row.path is not None:
+        return folder_scope(library, row.path, row.path.name)
+    if row.kind is not BrowserRowKind.COLLECTION or row.collection is None:
+        return None
+    collection = "all_favourites" if row.collection == "favourites" else row.collection
+    if isinstance(collection, FavouriteTag) or collection in _SCREENABLE_COLLECTIONS:
+        return collection_scope(library, collection)
+    return None
+
+
+def browser_folder_menu(
+    controls: TuningControls,
+    scope: ScreeningScope,
+    then: ContextMenuProvider | None = None,
+) -> ContextMenuProvider:
+    """Provider on a browser folder: Screen presets in this folder, then the
+    items of *then* (the tag items inside Favourites)."""
+
+    def entries() -> tuple[ContextMenuEntry, ...]:
+        screen = _screen_item(
+            controls, "browser.screen_folder", "Screen presets in this folder…", scope
+        )
+        return join_groups([(screen,), then() if then is not None else ()])
 
     return entries
 
