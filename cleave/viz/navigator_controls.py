@@ -102,6 +102,7 @@ class NavigatorControls:
 
     def select(self, node_id: str) -> None:
         """Select *node_id*, open its ancestors, and stay on the navigator."""
+        self._close_preset_browser()
         focus = self._controls.shell_focus
         focus.nav_expanded |= ancestor_ids(node_id)
         node_id = reconcile_nav_id(
@@ -129,6 +130,7 @@ class NavigatorControls:
         The page has no navigator row, so no row is selected and no node
         opens. Focus moves into the inspector when the page has rows.
         """
+        self._close_preset_browser()
         focus = self._controls.shell_focus
         focus.selected_id = page_id
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
@@ -169,6 +171,7 @@ class NavigatorControls:
         to the navigator when the page has none. A strip row page moves the
         strip lane with it; any other page takes focus off the strip.
         """
+        self._close_preset_browser()
         controls = self._controls
         focus = controls.shell_focus
         focus.nav_expanded |= ancestor_ids(page_id)
@@ -190,6 +193,17 @@ class NavigatorControls:
             controls.set_shell_region(ShellRegion.NAVIGATOR)
             return
         _set_inspector_cursor(focus, first)
+
+    def _close_preset_browser(self) -> None:
+        """Close an open preset browser, which covers the navigator and inspector.
+
+        A move to another page (a menu jump, Back, a tree step) would
+        otherwise land out of sight behind it. Closing puts back the layer's
+        starting preset, as Esc does.
+        """
+        browser = self._controls.preset_browser
+        if browser.active:
+            browser.cancel()
 
     def _enter_inspector(self, node_id: str) -> None:
         focus = self._controls.shell_focus

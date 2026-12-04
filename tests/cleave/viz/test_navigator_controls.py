@@ -268,3 +268,28 @@ def test_back_from_the_strip_to_a_navigator_page_leaves_the_strip() -> None:
     controls.navigator.go_forward()
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
     assert controls.session.timeline.focus_row == 1
+
+
+class _OpenBrowser:
+    """Stand-in for an open preset browser that records a cancel."""
+
+    def __init__(self) -> None:
+        self.active = True
+        self.cancelled = 0
+
+    def cancel(self) -> None:
+        self.cancelled += 1
+        self.active = False
+
+
+def test_moving_to_another_page_closes_the_preset_browser() -> None:
+    controls = make_controls(("layer_1",))
+    for move in (
+        lambda: controls.navigator.open_page("settings.preview"),
+        lambda: controls.navigator.select(layer_node_id("layer_1")),
+        lambda: controls.navigator.quick_step(1),
+    ):
+        browser = _OpenBrowser()
+        controls.preset_browser = browser
+        move()
+        assert browser.cancelled == 1
