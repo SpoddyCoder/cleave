@@ -9,14 +9,14 @@ from cleave.config import CleaveConfig, EditorPreviewQuality
 from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_STEP,
-    FLAT_BRIGHTNESS_STEP,
-    FLAT_THRESHOLD_STEP,
+    FADED_BRIGHTNESS_STEP,
+    FADED_THRESHOLD_STEP,
     WHITEOUT_THRESHOLD_STEP,
     ScreeningSettings,
     clamp_dark_threshold,
-    clamp_flat_brightness,
-    clamp_flat_contrast,
-    clamp_flat_threshold,
+    clamp_faded_brightness,
+    clamp_faded_contrast,
+    clamp_faded_threshold,
     clamp_whiteout_duration,
     clamp_whiteout_threshold,
     step_to_multiple,
@@ -164,9 +164,9 @@ class SettingsControls:
         """Turn vet on pick for whiteout on or off (user config, app-wide)."""
         self._set_screening("vet_whiteout", on)
 
-    def set_vet_flat(self, on: bool) -> None:
-        """Turn vet on pick for flat on or off (user config, app-wide)."""
-        self._set_screening("vet_flat", on)
+    def set_vet_faded(self, on: bool) -> None:
+        """Turn vet on pick for faded on or off (user config, app-wide)."""
+        self._set_screening("vet_faded", on)
 
     def step_dark_level(self, *, forward: bool) -> None:
         """Step how dim the too-dark check fails (user config, app-wide)."""
@@ -211,43 +211,43 @@ class SettingsControls:
         """Set how long a preset must stay white for the whiteout check to fail."""
         self._set_screening("whiteout_duration", clamp_whiteout_duration(seconds))
 
-    def adjust_flat_brightness(self, *, forward: bool) -> None:
-        """Step the flat brightness to the next multiple of the step."""
-        current = self.screening().flat_brightness
-        self.set_flat_brightness(
-            step_to_multiple(current, FLAT_BRIGHTNESS_STEP, forward=forward)
+    def adjust_faded_brightness(self, *, forward: bool) -> None:
+        """Step the faded brightness to the next multiple of the step."""
+        current = self.screening().faded_brightness
+        self.set_faded_brightness(
+            step_to_multiple(current, FADED_BRIGHTNESS_STEP, forward=forward)
         )
 
-    def set_flat_brightness(self, percent: int | float) -> None:
-        """Set how bright a frame must be for the flat check to count it."""
-        self._set_screening("flat_brightness", clamp_flat_brightness(percent))
+    def set_faded_brightness(self, percent: int | float) -> None:
+        """Set how bright a frame must be for the faded check to count it."""
+        self._set_screening("faded_brightness", clamp_faded_brightness(percent))
 
-    def adjust_flat_contrast(self, *, forward: bool) -> None:
-        current = self.screening().flat_contrast
-        self.set_flat_contrast(current + (1 if forward else -1))
+    def adjust_faded_contrast(self, *, forward: bool) -> None:
+        current = self.screening().faded_contrast
+        self.set_faded_contrast(current + (1 if forward else -1))
 
-    def set_flat_contrast(self, percent: int | float) -> None:
-        """Set the most detail a frame may have for the flat check to count it."""
-        self._set_screening("flat_contrast", clamp_flat_contrast(percent))
+    def set_faded_contrast(self, percent: int | float) -> None:
+        """Set the most detail a frame may have for the faded check to count it."""
+        self._set_screening("faded_contrast", clamp_faded_contrast(percent))
 
-    def adjust_flat_threshold(self, *, forward: bool) -> None:
-        """Step the flat threshold to the next multiple of the step."""
-        current = self.screening().flat_threshold
-        self.set_flat_threshold(
-            step_to_multiple(current, FLAT_THRESHOLD_STEP, forward=forward)
+    def adjust_faded_threshold(self, *, forward: bool) -> None:
+        """Step the faded threshold to the next multiple of the step."""
+        current = self.screening().faded_threshold
+        self.set_faded_threshold(
+            step_to_multiple(current, FADED_THRESHOLD_STEP, forward=forward)
         )
 
-    def set_flat_threshold(self, percent: int | float) -> None:
-        """Set how much of the watched time a preset must be flat to fail."""
-        self._set_screening("flat_threshold", clamp_flat_threshold(percent))
+    def set_faded_threshold(self, percent: int | float) -> None:
+        """Set how much of the watched time a preset must be faded to fail."""
+        self._set_screening("faded_threshold", clamp_faded_threshold(percent))
 
     def screening_dials_at_defaults(self) -> bool:
-        """True when every Too dark, Whiteout, and Flat setting is its default."""
+        """True when every Too dark, Whiteout, and Faded setting is its default."""
         current = self.screening()
         return with_default_dials(current) == current
 
     def reset_screening_dials(self) -> None:
-        """Put the Too dark, Whiteout, and Flat settings back to their defaults.
+        """Put the Too dark, Whiteout, and Faded settings back to their defaults.
 
         The Screen as you go switches and learned rates stay as they are.
         """

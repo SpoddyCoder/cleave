@@ -621,7 +621,7 @@ def _blacklist_by_every_reason(tmp_path: Path):
 
 def test_blacklist_counts_by_reason(tmp_path: Path) -> None:
     library, _, _ = _blacklist_by_every_reason(tmp_path)
-    assert library.blacklist_counts() == {"manual": 1, "load_error": 0, "too_dark": 0, "whiteout": 0, "flat": 0}
+    assert library.blacklist_counts() == {"manual": 1, "load_error": 0, "too_dark": 0, "whiteout": 0, "faded": 0}
     assert library.check_exempt_count() == 1
 
 
@@ -669,7 +669,7 @@ def test_reason_collections_split_the_blacklist(tmp_path: Path) -> None:
         "blacklisted_load_error",
         "blacklisted_too_dark",
         "blacklisted_whiteout",
-        "blacklisted_flat",
+        "blacklisted_faded",
     )
     assert library.collection_paths("blacklisted") == (a.resolve(), b.resolve())
     assert library.collection_paths("all_blacklisted") == (a.resolve(), b.resolve())
@@ -708,34 +708,34 @@ def test_overview_counts_indexed_presets_once_each(tmp_path: Path) -> None:
     assert overview.favourites == 1
     assert overview.tags == 1
     assert overview.with_role == 1
-    assert overview.blacklisted == {"manual": 1, "load_error": 1, "too_dark": 0, "whiteout": 0, "flat": 0}
+    assert overview.blacklisted == {"manual": 1, "load_error": 1, "too_dark": 0, "whiteout": 0, "faded": 0}
     assert overview.blacklisted_total == 2
 
     library.set_blacklisted(c, False)
-    assert library.overview().blacklisted == {"manual": 1, "load_error": 0, "too_dark": 0, "whiteout": 0, "flat": 0}
+    assert library.overview().blacklisted == {"manual": 1, "load_error": 0, "too_dark": 0, "whiteout": 0, "faded": 0}
 
 
-def test_whiteout_names_the_mark_when_flat_fails_too(tmp_path: Path) -> None:
+def test_whiteout_names_the_mark_when_faded_fails_too(tmp_path: Path) -> None:
     library, a, b = _checked_library(tmp_path)
     ha, hb = preset_hash(a), preset_hash(b)
-    assert CHECK_REASONS.index("whiteout") < CHECK_REASONS.index("flat")
+    assert CHECK_REASONS.index("whiteout") < CHECK_REASONS.index("faded")
     library.apply_verdicts(
         [
             (CheckVerdict(ha, "whiteout", "k", False, "white from 5 s, 100%"), "a.milk"),
-            (CheckVerdict(ha, "flat", "k", False, "flat"), "a.milk"),
+            (CheckVerdict(ha, "faded", "k", False, "faded"), "a.milk"),
             (CheckVerdict(hb, "whiteout", "k", True), "b.milk"),
-            (CheckVerdict(hb, "flat", "k", False, "flat"), "b.milk"),
+            (CheckVerdict(hb, "faded", "k", False, "faded"), "b.milk"),
         ]
     )
     assert library.blacklist_reason(a) == ("whiteout", "white from 5 s, 100%")
-    assert library.blacklist_reason(b) == ("flat", "flat")
-    assert library.collection_paths("blacklisted_flat") == (b.resolve(),)
+    assert library.blacklist_reason(b) == ("faded", "faded")
+    assert library.collection_paths("blacklisted_faded") == (b.resolve(),)
 
-    # A flat pass lifts only a flat mark.
+    # A faded pass lifts only a faded mark.
     library.apply_verdicts(
         [
-            (CheckVerdict(ha, "flat", "k2", True), "a.milk"),
-            (CheckVerdict(hb, "flat", "k2", True), "b.milk"),
+            (CheckVerdict(ha, "faded", "k2", True), "a.milk"),
+            (CheckVerdict(hb, "faded", "k2", True), "b.milk"),
         ]
     )
     assert library.blacklist_reason(a)[0] == "whiteout"

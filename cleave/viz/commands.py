@@ -359,7 +359,7 @@ def _run_screen_presets(controls: TuningControls) -> None:
 RESET_SCREENING_TITLE = "Reset screening settings?"
 RESET_SCREENING_LABEL = "Reset"
 RESET_SCREENING_BODY = (
-    "Puts the Too dark, Whiteout, and Flat settings back to their defaults. "
+    "Puts the Too dark, Whiteout, and Faded settings back to their defaults. "
     "The Screen as you go switches stay as they are. Run Screen presets again "
     "to apply them to presets screened before."
 )

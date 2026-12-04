@@ -15,7 +15,7 @@ from cleave.viz.blacklist_reset_controls import (
 )
 from cleave.viz.modal import ModalHost
 
-_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FLAT, _EXEMPT = 0, 1, 2, 3, 4, 5
+_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT = 0, 1, 2, 3, 4, 5
 
 
 def _write(path: Path, content: str) -> Path:
@@ -86,7 +86,7 @@ def test_dialog_lists_each_reason_with_its_count_and_starts_on_cancel(
         "Load errors (1)",
         "Too dark (1)",
         "Whiteout (1)",
-        "Flat (0)",
+        "Faded (0)",
         "Restored from screening (1)",
     ]
     assert [row.value for row in view.form_rows] == [1, 1, 1, 1, 0, 1]
@@ -156,7 +156,7 @@ def test_nothing_turned_on_changes_nothing(tmp_path: Path) -> None:
     backups = tmp_path / "backups"
     harness = _Harness(library, backups)
     harness.controller.prompt()
-    for row in (_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FLAT, _EXEMPT):
+    for row in (_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT):
         harness.modal.set_form_value(row, 0)
     view = harness.modal.view_state()
     assert view is not None and view.form_info == NOTHING_CHOSEN

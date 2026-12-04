@@ -555,7 +555,7 @@ def test_browser_folder_scope_covers_folders_favourites_tags_and_roles() -> None
         assert scope(collection(FavouriteTag("dark"))) is not None
         assert scope(collection("bed")) is not None
         assert scope(collection("blacklisted")) is None
-        assert scope(collection("blacklisted_flat")) is None
+        assert scope(collection("blacklisted_faded")) is None
         assert scope(BrowserRow(BrowserRowKind.PRESET, "a.milk", path=Path(tmp) / "a.milk")) is None
 
 

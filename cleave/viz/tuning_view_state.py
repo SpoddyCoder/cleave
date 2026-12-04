@@ -38,11 +38,11 @@ from cleave.config_schema.preset_screening import (
     DEFAULT_DARK_THRESHOLD,
     DEFAULT_VET_LOAD_ERRORS,
     DEFAULT_VET_TOO_DARK,
-    DEFAULT_VET_FLAT,
+    DEFAULT_VET_FADED,
     DEFAULT_VET_WHITEOUT,
-    DEFAULT_FLAT_BRIGHTNESS,
-    DEFAULT_FLAT_CONTRAST,
-    DEFAULT_FLAT_THRESHOLD,
+    DEFAULT_FADED_BRIGHTNESS,
+    DEFAULT_FADED_CONTRAST,
+    DEFAULT_FADED_THRESHOLD,
     DEFAULT_WHITEOUT_DURATION,
     DEFAULT_WHITEOUT_THRESHOLD,
     ScreeningSettings,
@@ -527,14 +527,14 @@ class SettingsBlock:
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
     vet_whiteout: bool = DEFAULT_VET_WHITEOUT
-    vet_flat: bool = DEFAULT_VET_FLAT
+    vet_faded: bool = DEFAULT_VET_FADED
     dark_level: str = DEFAULT_DARK_LEVEL
     dark_threshold: int = DEFAULT_DARK_THRESHOLD
     whiteout_threshold: int = DEFAULT_WHITEOUT_THRESHOLD
     whiteout_duration: int = DEFAULT_WHITEOUT_DURATION
-    flat_brightness: int = DEFAULT_FLAT_BRIGHTNESS
-    flat_contrast: int = DEFAULT_FLAT_CONTRAST
-    flat_threshold: int = DEFAULT_FLAT_THRESHOLD
+    faded_brightness: int = DEFAULT_FADED_BRIGHTNESS
+    faded_contrast: int = DEFAULT_FADED_CONTRAST
+    faded_threshold: int = DEFAULT_FADED_THRESHOLD
     notification_display_sec: int = DEFAULT_NOTIFICATION_DISPLAY_SEC
     theme: str = DEFAULT_THEME
     ui_scale: int = DEFAULT_UI_SCALE
@@ -562,14 +562,14 @@ class SettingsBlock:
             vet_load_errors=checks.vet_load_errors,
             vet_too_dark=checks.vet_too_dark,
             vet_whiteout=checks.vet_whiteout,
-            vet_flat=checks.vet_flat,
+            vet_faded=checks.vet_faded,
             dark_level=checks.dark_level,
             dark_threshold=checks.dark_threshold,
             whiteout_threshold=checks.whiteout_threshold,
             whiteout_duration=checks.whiteout_duration,
-            flat_brightness=checks.flat_brightness,
-            flat_contrast=checks.flat_contrast,
-            flat_threshold=checks.flat_threshold,
+            faded_brightness=checks.faded_brightness,
+            faded_contrast=checks.faded_contrast,
+            faded_threshold=checks.faded_threshold,
             notification_display_sec=editor.notification_display_sec,
             theme=editor.theme,
             ui_scale=editor.ui_scale,

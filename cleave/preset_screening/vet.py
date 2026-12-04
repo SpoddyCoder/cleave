@@ -41,7 +41,7 @@ def vetted_checks(settings: ScreeningSettings) -> tuple[CheckId, ...]:
         "load_error": settings.vet_load_errors,
         "too_dark": settings.vet_too_dark,
         "whiteout": settings.vet_whiteout,
-        "flat": settings.vet_flat,
+        "faded": settings.vet_faded,
     }
     return tuple(check for check in CHECK_IDS if wanted.get(check))
 

@@ -253,7 +253,7 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
-        (RowKind.PRESETS_BLACKLISTED_FLAT, ()),
+        (RowKind.PRESETS_BLACKLISTED_FADED, ()),
     ]
 
 
@@ -263,7 +263,7 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
         (RowKind.PRESETS_VET_TOO_DARK, ()),
         (RowKind.PRESETS_VET_WHITEOUT, ()),
-        (RowKind.PRESETS_VET_FLAT, ()),
+        (RowKind.PRESETS_VET_FADED, ()),
         "divider",
         (RowKind.PRESETS_TOO_DARK_HEADER, ()),
         (RowKind.PRESETS_DARK_LEVEL, ()),
@@ -273,10 +273,10 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
         (RowKind.PRESETS_WHITEOUT_THRESHOLD, ()),
         (RowKind.PRESETS_WHITEOUT_DURATION, ()),
         "divider",
-        (RowKind.PRESETS_FLAT_HEADER, ()),
-        (RowKind.PRESETS_FLAT_BRIGHTNESS, ()),
-        (RowKind.PRESETS_FLAT_CONTRAST, ()),
-        (RowKind.PRESETS_FLAT_THRESHOLD, ()),
+        (RowKind.PRESETS_FADED_HEADER, ()),
+        (RowKind.PRESETS_FADED_BRIGHTNESS, ()),
+        (RowKind.PRESETS_FADED_CONTRAST, ()),
+        (RowKind.PRESETS_FADED_THRESHOLD, ()),
         "divider",
         (None, ("presets.screen", "presets.reset_screening")),
     ]

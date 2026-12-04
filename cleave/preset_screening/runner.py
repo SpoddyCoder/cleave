@@ -24,7 +24,7 @@ from cleave.preset_screening.checks import (
     CheckId,
 )
 from cleave.preset_screening.dark import DarkAnalyser, luma
-from cleave.preset_screening.flat import FlatAnalyser
+from cleave.preset_screening.faded import FadedAnalyser
 from cleave.preset_screening.whiteout import WhiteoutAnalyser
 from cleave.preset_screening.protocol import CheckOutcome, CheckRequest
 from cleave.projectm import (
@@ -150,19 +150,19 @@ class PresetRunner:
 
     def _analysers(
         self, checks: Sequence[CheckId]
-    ) -> list[DarkAnalyser | WhiteoutAnalyser | FlatAnalyser]:
+    ) -> list[DarkAnalyser | WhiteoutAnalyser | FadedAnalyser]:
         """One analyser per requested render check, in :data:`CHECK_IDS` order."""
-        out: list[DarkAnalyser | WhiteoutAnalyser | FlatAnalyser] = []
+        out: list[DarkAnalyser | WhiteoutAnalyser | FadedAnalyser] = []
         if "too_dark" in checks:
             out.append(DarkAnalyser(self._request.dark_level, self._request.dark_share))
         if "whiteout" in checks:
             out.append(
                 WhiteoutAnalyser(self._request.white_share, self._request.white_run_sec)
             )
-        if "flat" in checks:
+        if "faded" in checks:
             request = self._request
             out.append(
-                FlatAnalyser(request.flat_brightness, request.flat_contrast, request.flat_share)
+                FadedAnalyser(request.faded_brightness, request.faded_contrast, request.faded_share)
             )
         return out
 

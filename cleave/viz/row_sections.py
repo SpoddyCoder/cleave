@@ -201,7 +201,7 @@ PRESETS_BLACKLISTED_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_LOAD_ERROR),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_TOO_DARK),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_WHITEOUT),
-        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_FLAT),
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_FADED),
     ),
 )
 
@@ -221,7 +221,7 @@ PRESETS_SCREEN_AS_YOU_GO_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_TOO_DARK),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_WHITEOUT),
-        SectionNode(leaf_kind=RowKind.PRESETS_VET_FLAT),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_FADED),
     ),
 )
 
@@ -243,13 +243,13 @@ PRESETS_WHITEOUT_SECTION = SectionDef(
     ),
 )
 
-PRESETS_FLAT_SECTION = SectionDef(
-    header_kind=RowKind.PRESETS_FLAT_HEADER,
+PRESETS_FADED_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_FADED_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PRESETS_FLAT_BRIGHTNESS),
-        SectionNode(leaf_kind=RowKind.PRESETS_FLAT_CONTRAST),
-        SectionNode(leaf_kind=RowKind.PRESETS_FLAT_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.PRESETS_FADED_BRIGHTNESS),
+        SectionNode(leaf_kind=RowKind.PRESETS_FADED_CONTRAST),
+        SectionNode(leaf_kind=RowKind.PRESETS_FADED_THRESHOLD),
     ),
 )
 
@@ -260,7 +260,7 @@ PRESETS_SCREENING_SECTION = SectionDef(
         SectionNode(subsection=PRESETS_SCREEN_AS_YOU_GO_SECTION),
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
         SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
-        SectionNode(subsection=PRESETS_FLAT_SECTION),
+        SectionNode(subsection=PRESETS_FADED_SECTION),
         SectionNode(commands=("presets.screen", "presets.reset_screening")),
     ),
 )

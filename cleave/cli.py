@@ -988,12 +988,12 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     screen.add_argument(
-        "--flat",
-        dest="flat",
+        "--faded",
+        dest="faded",
         action="store_true",
         help=(
-            "Screen for presets that stay pale, faded, or plain, at the editor's "
-            "flat settings (default: every test)"
+            "Screen for presets that stay pale, dull, or plain, at the editor's "
+            "faded settings (default: every test)"
         ),
     )
     screen.add_argument(
@@ -1057,10 +1057,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Presets screening found washing out; also forgets those results",
     )
     reset.add_argument(
-        "--flat",
-        dest="flat",
+        "--faded",
+        dest="faded",
         action="store_true",
-        help="Presets screening found flat; also forgets those results",
+        help="Presets screening found faded; also forgets those results",
     )
     reset.add_argument(
         "--exemptions",

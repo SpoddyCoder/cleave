@@ -33,9 +33,9 @@ class CheckRequest:
     dark_share: float = 1.0
     white_share: float = 1.0
     white_run_sec: float = 0.0
-    flat_brightness: float = 1.0
-    flat_contrast: float = 0.0
-    flat_share: float = 1.0
+    faded_brightness: float = 1.0
+    faded_contrast: float = 0.0
+    faded_share: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -74,9 +74,9 @@ def encode_request(request: CheckRequest) -> str:
             "dark_share": request.dark_share,
             "white_share": request.white_share,
             "white_run_sec": request.white_run_sec,
-            "flat_brightness": request.flat_brightness,
-            "flat_contrast": request.flat_contrast,
-            "flat_share": request.flat_share,
+            "faded_brightness": request.faded_brightness,
+            "faded_contrast": request.faded_contrast,
+            "faded_share": request.faded_share,
         }
     )
 
@@ -90,9 +90,9 @@ def decode_request(line: str) -> CheckRequest:
         dark_share = float(raw.get("dark_share", 1.0))
         white_share = float(raw.get("white_share", 1.0))
         white_run_sec = float(raw.get("white_run_sec", 0.0))
-        flat_brightness = float(raw.get("flat_brightness", 1.0))
-        flat_contrast = float(raw.get("flat_contrast", 0.0))
-        flat_share = float(raw.get("flat_share", 1.0))
+        faded_brightness = float(raw.get("faded_brightness", 1.0))
+        faded_contrast = float(raw.get("faded_contrast", 0.0))
+        faded_share = float(raw.get("faded_share", 1.0))
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         raise ProtocolError(f"bad check request: {exc}") from exc
     return CheckRequest(
@@ -102,9 +102,9 @@ def decode_request(line: str) -> CheckRequest:
         dark_share=dark_share,
         white_share=white_share,
         white_run_sec=white_run_sec,
-        flat_brightness=flat_brightness,
-        flat_contrast=flat_contrast,
-        flat_share=flat_share,
+        faded_brightness=faded_brightness,
+        faded_contrast=faded_contrast,
+        faded_share=faded_share,
     )
 
 

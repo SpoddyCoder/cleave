@@ -16,12 +16,12 @@ from cleave.config_schema.preset_screening import (
     DARK_LEVELS,
     DARK_THRESHOLD_MAX,
     DARK_THRESHOLD_MIN,
-    FLAT_BRIGHTNESS_MAX,
-    FLAT_BRIGHTNESS_MIN,
-    FLAT_CONTRAST_MAX,
-    FLAT_CONTRAST_MIN,
-    FLAT_THRESHOLD_MAX,
-    FLAT_THRESHOLD_MIN,
+    FADED_BRIGHTNESS_MAX,
+    FADED_BRIGHTNESS_MIN,
+    FADED_CONTRAST_MAX,
+    FADED_CONTRAST_MIN,
+    FADED_THRESHOLD_MAX,
+    FADED_THRESHOLD_MIN,
     WHITEOUT_DURATION_MAX,
     WHITEOUT_DURATION_MIN,
     WHITEOUT_THRESHOLD_MAX,
@@ -291,45 +291,45 @@ def _apply_presets_whiteout_threshold(
 ) -> None:
     controls.settings.adjust_whiteout_threshold(forward=forward)
 
-def _format_presets_vet_flat(
+def _format_presets_vet_faded(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return on_off_text(state.settings.vet_flat)
+    return on_off_text(state.settings.vet_faded)
 
-def _apply_presets_vet_flat(
+def _apply_presets_vet_faded(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.set_vet_flat(forward)
+    controls.settings.set_vet_faded(forward)
 
-def _format_presets_flat_brightness(
+def _format_presets_faded_brightness(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return f"{state.settings.flat_brightness}%"
+    return f"{state.settings.faded_brightness}%"
 
-def _apply_presets_flat_brightness(
+def _apply_presets_faded_brightness(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.adjust_flat_brightness(forward=forward)
+    controls.settings.adjust_faded_brightness(forward=forward)
 
-def _format_presets_flat_contrast(
+def _format_presets_faded_contrast(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return f"{state.settings.flat_contrast}%"
+    return f"{state.settings.faded_contrast}%"
 
-def _apply_presets_flat_contrast(
+def _apply_presets_faded_contrast(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.adjust_flat_contrast(forward=forward)
+    controls.settings.adjust_faded_contrast(forward=forward)
 
-def _format_presets_flat_threshold(
+def _format_presets_faded_threshold(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return f"{state.settings.flat_threshold}%"
+    return f"{state.settings.faded_threshold}%"
 
-def _apply_presets_flat_threshold(
+def _apply_presets_faded_threshold(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
-    controls.settings.adjust_flat_threshold(forward=forward)
+    controls.settings.adjust_faded_threshold(forward=forward)
 
 def _run_command(
     command_id: str,
@@ -480,40 +480,40 @@ _WHITEOUT_DURATION_GUIDE: tuple[tuple[str, str], ...] = (
     ("normal", "5s: white for half of the 10 seconds watched."),
     ("strict", "2-4s: also presets that go white often but not for long."),
 )
-_FLAT_BRIGHTNESS_GUIDE: tuple[tuple[str, str], ...] = (
+_FADED_BRIGHTNESS_GUIDE: tuple[tuple[str, str], ...] = (
     ("lenient", "60-90%: only pale, near-white pictures."),
     ("normal", "40-50%: pale and mid-tone pictures."),
     ("strict", "20-35%: darker plain pictures too; in tests this added little."),
 )
-_FLAT_CONTRAST_GUIDE: tuple[tuple[str, str], ...] = (
+_FADED_CONTRAST_GUIDE: tuple[tuple[str, str], ...] = (
     ("lenient", "2-6%: only near-blank fields of one colour."),
     ("normal", "7-8%: near-blank pale or plain fields (about 1 in 500)."),
     ("strict", "9-12%: adds faded, hazy presets with soft shapes (about 8 in 500 at 10% with a 50% threshold). Above 12%, detailed presets start to count."),
 )
-_FLAT_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
-    ("lenient", "85-100%: only presets flat nearly all the time."),
-    ("normal", "70-80%: flat most of the time; real detail for a few seconds passes."),
+_FADED_THRESHOLD_GUIDE: tuple[tuple[str, str], ...] = (
+    ("lenient", "85-100%: only presets faded nearly all the time."),
+    ("normal", "70-80%: faded most of the time; real detail for a few seconds passes."),
     ("strict", "50-60%: also presets that flicker between faded and detailed."),
 )
-_FLAT_BRIGHTNESS_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.screening().flat_brightness,
-    write=lambda c, _d, v: c.settings.set_flat_brightness(v),
-    minimum=FLAT_BRIGHTNESS_MIN,
-    maximum=FLAT_BRIGHTNESS_MAX,
+_FADED_BRIGHTNESS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().faded_brightness,
+    write=lambda c, _d, v: c.settings.set_faded_brightness(v),
+    minimum=FADED_BRIGHTNESS_MIN,
+    maximum=FADED_BRIGHTNESS_MAX,
     unit="%",
 )
-_FLAT_CONTRAST_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.screening().flat_contrast,
-    write=lambda c, _d, v: c.settings.set_flat_contrast(v),
-    minimum=FLAT_CONTRAST_MIN,
-    maximum=FLAT_CONTRAST_MAX,
+_FADED_CONTRAST_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().faded_contrast,
+    write=lambda c, _d, v: c.settings.set_faded_contrast(v),
+    minimum=FADED_CONTRAST_MIN,
+    maximum=FADED_CONTRAST_MAX,
     unit="%",
 )
-_FLAT_THRESHOLD_ENTRY = NumericEntry(
-    read=lambda c, _d: c.settings.screening().flat_threshold,
-    write=lambda c, _d, v: c.settings.set_flat_threshold(v),
-    minimum=FLAT_THRESHOLD_MIN,
-    maximum=FLAT_THRESHOLD_MAX,
+_FADED_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: c.settings.screening().faded_threshold,
+    write=lambda c, _d, v: c.settings.set_faded_threshold(v),
+    minimum=FADED_THRESHOLD_MIN,
+    maximum=FADED_THRESHOLD_MAX,
     unit="%",
 )
 _AUDIO_LATENCY_ENTRY = NumericEntry(
@@ -771,7 +771,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out of the lists it fills and of preset "
             "switching. The number beside the heading is the total; the rows "
             "under it say why. By you counts the ones you blacklisted; load "
-            "errors, too dark, whiteout, and flat count the ones each screening "
+            "errors, too dark, whiteout, and faded count the ones each screening "
             "test found.",
         ),
         is_pinned=True,
@@ -805,12 +805,12 @@ SPECS: dict[RowKind, RowSpec] = {
         _browse_library_in(BLACKLIST_REASON_COLLECTION["whiteout"]),
         "on the presets the whiteout test blacklisted",
     ),
-    RowKind.PRESETS_BLACKLISTED_FLAT: _library_count_spec(
-        "flat",
-        "Blacklisted As Flat",
-        _format_blacklisted("flat"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["flat"]),
-        "on the presets the flat test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_FADED: _library_count_spec(
+        "faded",
+        "Blacklisted As Faded",
+        _format_blacklisted("faded"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["faded"]),
+        "on the presets the faded test blacklisted",
     ),
     RowKind.PRESETS_SCREENING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -822,7 +822,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Keeps broken presets out of the lists Cleave fills for you.",
             "Screen as you go screens each preset as Cleave chooses it. Screen "
             "presets, at the foot of the page, screens your whole library once. "
-            "Too dark, Whiteout, and Flat set what counts as a problem for both.",
+            "Too dark, Whiteout, and Faded set what counts as a problem for both.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -873,15 +873,15 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_FLAT_HEADER: RowSpec(
+    RowKind.PRESETS_FADED_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Flat",
+        panel_label="Faded",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Flat",
+        help_title="Faded",
         help_description=(
             "How bright and how featureless the picture must be, and for how "
-            "much of the time, to count as flat: pale, faded, or a plain field "
+            "much of the time, to count as faded: pale, dull, or a plain field "
             "of colour. A preset that turns fully white counts as a whiteout "
             "instead. Applies to Screen as you go and Screen presets alike.",
         ),
@@ -898,7 +898,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "choose what to screen"),),
         help_description=(
             "Finds presets that fail to load, show nothing, wash out to "
-            "white, or stay flat, and blacklists them with the reason. The dialog asks what to screen and says about "
+            "white, or stay faded, and blacklists them with the reason. The dialog asks what to screen and says about "
             "how long it will take.",
         ),
         is_pinned=True,
@@ -913,7 +913,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Reset To Default Settings",
         help_entries=(("Enter", "reset, after asking"),),
         help_description=(
-            "Puts the Too dark, Whiteout, and Flat settings back to the "
+            "Puts the Too dark, Whiteout, and Faded settings back to the "
             "recommended defaults, after asking first. The Screen as you go "
             "switches stay as they are.",
             "Presets screened before keep their results until you run Screen "
@@ -1090,20 +1090,20 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_VET_FLAT: RowSpec(
+    RowKind.PRESETS_VET_FADED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="flat",
+        panel_label="faded",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_presets_vet_flat,
-        apply_horizontal=_apply_presets_vet_flat,
-        choice=bool_choice(lambda s, _d: s.settings.vet_flat),
-        help_title="Screen As You Go: Flat",
+        format_value=_format_presets_vet_faded,
+        apply_horizontal=_apply_presets_vet_faded,
+        choice=bool_choice(lambda s, _d: s.settings.vet_faded),
+        help_title="Screen As You Go: Faded",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that stay pale, faded, or "
+            "timeline, a new project) and swaps any that stay pale, dull, or "
             "plain for another from the same folder. Failures are blacklisted. "
-            "The Flat settings below say what counts.",
+            "The Faded settings below say what counts.",
             "Each chosen preset not screened before plays off screen for about "
             "8 to 15 seconds of preset time, run faster than real time, after a "
             "few seconds to start screening. With whiteout on too, both share one "
@@ -1112,75 +1112,75 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_FLAT_BRIGHTNESS: RowSpec(
+    RowKind.PRESETS_FADED_BRIGHTNESS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="brightness",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_presets_flat_brightness,
-        apply_horizontal=_apply_presets_flat_brightness,
-        numeric=_FLAT_BRIGHTNESS_ENTRY,
-        help_title="Flat Brightness",
+        format_value=_format_presets_faded_brightness,
+        apply_horizontal=_apply_presets_faded_brightness,
+        numeric=_FADED_BRIGHTNESS_ENTRY,
+        help_title="Faded Brightness",
         help_entries=(("Left/Right", "adjust level (5%)"),),
-        help_mode_entries=_FLAT_BRIGHTNESS_GUIDE,
+        help_mode_entries=_FADED_BRIGHTNESS_GUIDE,
         help_description=(
-            "How bright the picture must be, on average, before the flat test "
+            "How bright the picture must be, on average, before the faded test "
             "looks at it. Lower catches more: at 45%, the default, pale and "
             "mid-tone fields count; raise it to catch only pale, near-white "
             "ones. Dark presets are left to the too dark test.",
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
-            "longer counts as flat.",
+            "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_FLAT_CONTRAST: RowSpec(
+    RowKind.PRESETS_FADED_CONTRAST: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="contrast",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_presets_flat_contrast,
-        apply_horizontal=_apply_presets_flat_contrast,
-        numeric=_FLAT_CONTRAST_ENTRY,
-        help_title="Flat Contrast",
+        format_value=_format_presets_faded_contrast,
+        apply_horizontal=_apply_presets_faded_contrast,
+        numeric=_FADED_CONTRAST_ENTRY,
+        help_title="Faded Contrast",
         help_entries=(("Left/Right", "adjust contrast (1%)"),),
-        help_mode_entries=_FLAT_CONTRAST_GUIDE,
+        help_mode_entries=_FADED_CONTRAST_GUIDE,
         help_description=(
-            "The most contrast a picture may have and still count as flat, "
+            "The most contrast a picture may have and still count as faded, "
             "measured against its brightness. Fine lines barely count, so a "
-            "pale field with thin linework stays flat. Higher catches more: "
+            "pale field with thin linework stays faded. Higher catches more: "
             "8%, the default, catches near-blank pale or plain fields; around "
             "10% adds faded, hazy presets with soft shapes. Well above that, "
             "detailed presets start to count.",
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after lowering this restores presets it no "
-            "longer counts as flat.",
+            "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,
         repeatable=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_FLAT_THRESHOLD: RowSpec(
+    RowKind.PRESETS_FADED_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="threshold",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_presets_flat_threshold,
-        apply_horizontal=_apply_presets_flat_threshold,
-        numeric=_FLAT_THRESHOLD_ENTRY,
-        help_title="Flat Threshold",
+        format_value=_format_presets_faded_threshold,
+        apply_horizontal=_apply_presets_faded_threshold,
+        numeric=_FADED_THRESHOLD_ENTRY,
+        help_title="Faded Threshold",
         help_entries=(("Left/Right", "adjust share (5%)"),),
-        help_mode_entries=_FLAT_THRESHOLD_GUIDE,
+        help_mode_entries=_FADED_THRESHOLD_GUIDE,
         help_description=(
-            "The share of the time a preset must be flat for the flat test to "
+            "The share of the time a preset must be faded for the faded test to "
             "blacklist it. The test watches each preset from 5 to 15 seconds "
             "in. Lower catches more: at 70%, the default, a preset that shows "
             "real detail for more than about 3 seconds passes; at 50%, one "
             "that flickers between faded and detailed fails.",
             "Applies to Screen presets and to Screen as you go. Running "
             "Screen presets again after raising this restores presets it no "
-            "longer counts as flat.",
+            "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",
         ),
         is_pinned=True,

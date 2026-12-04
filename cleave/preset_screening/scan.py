@@ -27,9 +27,9 @@ from cleave.preset_screening.checks import (
     CheckId,
     cache_key,
     dark_share,
-    flat_brightness,
-    flat_contrast,
-    flat_share,
+    faded_brightness,
+    faded_contrast,
+    faded_share,
     timeout_for,
     visible_level,
     white_share,
@@ -433,9 +433,9 @@ class CheckRun:
             dark_share=dark_share(self._settings),
             white_share=white_share(self._settings),
             white_run_sec=float(self._settings.whiteout_duration),
-            flat_brightness=flat_brightness(self._settings),
-            flat_contrast=flat_contrast(self._settings),
-            flat_share=flat_share(self._settings),
+            faded_brightness=faded_brightness(self._settings),
+            faded_contrast=faded_contrast(self._settings),
+            faded_share=faded_share(self._settings),
         )
         todo: queue.SimpleQueue[CheckJob] = queue.SimpleQueue()
         for job in self._work.jobs:

@@ -74,58 +74,58 @@ def test_whiteout_duration_step_by_one_and_clamp() -> None:
     assert saved[-1].whiteout_duration == 2
 
 
-def test_flat_brightness_steps_by_five_and_clamps() -> None:
-    controls, saved = _controls(ScreeningSettings(flat_brightness=87))
-    controls.adjust_flat_brightness(forward=True)
-    assert saved[-1].flat_brightness == 90
-    controls.adjust_flat_brightness(forward=True)
-    assert saved[-1].flat_brightness == 90
-    controls.adjust_flat_brightness(forward=False)
-    assert saved[-1].flat_brightness == 85
-    controls.set_flat_brightness(5)
-    assert saved[-1].flat_brightness == 20
+def test_faded_brightness_steps_by_five_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(faded_brightness=87))
+    controls.adjust_faded_brightness(forward=True)
+    assert saved[-1].faded_brightness == 90
+    controls.adjust_faded_brightness(forward=True)
+    assert saved[-1].faded_brightness == 90
+    controls.adjust_faded_brightness(forward=False)
+    assert saved[-1].faded_brightness == 85
+    controls.set_faded_brightness(5)
+    assert saved[-1].faded_brightness == 20
 
 
-def test_flat_contrast_steps_by_one_and_clamps() -> None:
-    controls, saved = _controls(ScreeningSettings(flat_contrast=19))
-    controls.adjust_flat_contrast(forward=True)
-    controls.adjust_flat_contrast(forward=True)
-    assert saved[-1].flat_contrast == 20
-    controls.adjust_flat_contrast(forward=False)
-    assert saved[-1].flat_contrast == 19
-    controls.set_flat_contrast(0)
-    assert saved[-1].flat_contrast == 2
+def test_faded_contrast_steps_by_one_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(faded_contrast=19))
+    controls.adjust_faded_contrast(forward=True)
+    controls.adjust_faded_contrast(forward=True)
+    assert saved[-1].faded_contrast == 20
+    controls.adjust_faded_contrast(forward=False)
+    assert saved[-1].faded_contrast == 19
+    controls.set_faded_contrast(0)
+    assert saved[-1].faded_contrast == 2
 
 
-def test_flat_threshold_steps_by_five_and_clamps() -> None:
-    controls, saved = _controls(ScreeningSettings(flat_threshold=50))
-    controls.adjust_flat_threshold(forward=False)
-    assert saved[-1].flat_threshold == 50
-    controls.adjust_flat_threshold(forward=True)
-    assert saved[-1].flat_threshold == 55
-    controls.set_flat_threshold(120)
-    assert saved[-1].flat_threshold == 100
+def test_faded_threshold_steps_by_five_and_clamps() -> None:
+    controls, saved = _controls(ScreeningSettings(faded_threshold=50))
+    controls.adjust_faded_threshold(forward=False)
+    assert saved[-1].faded_threshold == 50
+    controls.adjust_faded_threshold(forward=True)
+    assert saved[-1].faded_threshold == 55
+    controls.set_faded_threshold(120)
+    assert saved[-1].faded_threshold == 100
 
 
-def test_vet_flat_turns_on_and_off() -> None:
+def test_vet_faded_turns_on_and_off() -> None:
     controls, saved = _controls(ScreeningSettings())
-    controls.set_vet_flat(True)
-    assert saved[-1].vet_flat
-    controls.set_vet_flat(False)
-    assert not saved[-1].vet_flat
+    controls.set_vet_faded(True)
+    assert saved[-1].vet_faded
+    controls.set_vet_faded(False)
+    assert not saved[-1].vet_faded
 
 
 _TUNED = ScreeningSettings(
-    vet_flat=True,
+    vet_faded=True,
     vet_whiteout=True,
     dark_level="murky",
     dark_threshold=60,
     whiteout_threshold=75,
     whiteout_duration=8,
-    flat_brightness=60,
-    flat_contrast=12,
-    flat_threshold=50,
-    rates={"flat": 1.5},
+    faded_brightness=60,
+    faded_contrast=12,
+    faded_threshold=50,
+    rates={"faded": 1.5},
 )
 
 
@@ -133,7 +133,7 @@ def test_reset_puts_test_settings_back_and_keeps_switches_and_rates() -> None:
     controls, saved = _controls(_TUNED)
     assert not controls.screening_dials_at_defaults()
     controls.reset_screening_dials()
-    expected = ScreeningSettings(vet_flat=True, vet_whiteout=True, rates={"flat": 1.5})
+    expected = ScreeningSettings(vet_faded=True, vet_whiteout=True, rates={"faded": 1.5})
     assert saved[-1] == expected
     assert controls.screening_dials_at_defaults()
     count = len(saved)
@@ -201,9 +201,9 @@ def test_each_screening_setting_helps_with_lenient_normal_and_strict() -> None:
         RowKind.PRESETS_DARK_THRESHOLD,
         RowKind.PRESETS_WHITEOUT_THRESHOLD,
         RowKind.PRESETS_WHITEOUT_DURATION,
-        RowKind.PRESETS_FLAT_BRIGHTNESS,
-        RowKind.PRESETS_FLAT_CONTRAST,
-        RowKind.PRESETS_FLAT_THRESHOLD,
+        RowKind.PRESETS_FADED_BRIGHTNESS,
+        RowKind.PRESETS_FADED_CONTRAST,
+        RowKind.PRESETS_FADED_THRESHOLD,
     ):
         entries = row_spec(kind).help_mode_entries or ()
         assert [key for key, _ in entries] == ["lenient", "normal", "strict"], kind

@@ -9,7 +9,7 @@ Phases:
 - **Phase 1.2: no blacklisting during playback.** Remove live load-failure blacklisting; only checks blacklist.
 - **Phase 2: too dark.** A rendering check on the framework that fails presets that show nothing.
 - **Phase 3: whiteout.** A second rendering check, sharing the render pass with phase 2.
-- **Phase 4: flat.** A third rendering check for pale, faded, or plain presets that whiteout misses, sharing the whiteout run.
+- **Phase 4: faded.** A third rendering check for pale, dull, or plain presets that whiteout misses, sharing the whiteout run.
 
 Related: [AGENTS.md](../../../AGENTS.md) (editor first), [projectm-api-coverage.md](../projectm-api-coverage.md), [windows-freeze.md](../windows-freeze.md).
 
@@ -291,17 +291,17 @@ Changelog *Added* bullets: the Too dark check, *check picks for too dark*, the s
 
 ---
 
-## Phase 4: flat (as built)
+## Phase 4: faded (as built)
 
-Whiteout counts pixels above 0.92 luma, so it misses presets that are pale, faded, or a plain field of colour. Flat is a fourth check with its own blacklist folder (*Flat*, reason `flat`, CLI `--flat`). The name avoids Layout's Washout Guards and the Whiteout check. It folds in the earlier "flat image" idea.
+Whiteout counts pixels above 0.92 luma, so it misses presets that are pale, dull, or a plain field of colour. Faded is a fourth check with its own blacklist folder (*Faded*, reason `faded`, CLI `--faded`). The name says what it catches, a pale or dull picture with the detail drained out, and avoids Layout's Washout Guards and the Whiteout check. It folds in the earlier "flat image" idea.
 
-**Rule** (`cleave/preset_screening/flat.py`). A sampled frame is flat when its mean luma is at least *flat brightness* and its *contrast* is at most *flat contrast*. Contrast is the standard deviation of 16 px block means divided by the mean luma: block means keep fine linework from counting, and dividing by the mean judges a pale field and a mid-tone field alike. Colour is ignored, so a flat bright colour counts. A preset fails when at least *flat threshold* of its samples are flat, sampled at 10 fps from 5 s to 15 s (the whiteout window, so flat plus whiteout costs one run). It decides early both ways, like too dark. Whiteout comes before flat in `CHECK_REASONS`, so a fully white preset is filed as a whiteout (`apply_verdicts` keeps the first failure; the CLI dry run reports only that one too).
+**Rule** (`cleave/preset_screening/faded.py`). A sampled frame is faded when its mean luma is at least *faded brightness* and its *contrast* is at most *faded contrast*. Contrast is the standard deviation of 16 px block means divided by the mean luma: block means keep fine linework from counting, and dividing by the mean judges a pale field and a mid-tone field alike. Colour is ignored, so a faded bright colour counts. A preset fails when at least *faded threshold* of its samples are faded, sampled at 10 fps from 5 s to 15 s (the whiteout window, so faded plus whiteout costs one run). It decides early both ways, like too dark. Whiteout comes before faded in `CHECK_REASONS`, so a fully white preset is filed as a whiteout (`apply_verdicts` keeps the first failure; the CLI dry run reports only that one too).
 
-**Settings** (Presets > Screening > Flat): flat brightness 20-90% (step 5, default 45%), flat contrast 2-20% (step 1, default 8%), flat threshold 50-100% of the time (step 5, default 70%), and *Screen as you go: flat*. All three are in the flat `cache_key`.
+**Settings** (Presets > Screening > Faded): faded brightness 20-90% (step 5, default 45%), faded contrast 2-20% (step 1, default 8%), faded threshold 50-100% of the time (step 5, default 70%), and *Screen as you go: faded*. All three are in the faded `cache_key`.
 
 **Why not plain contrast and a duration.** Measured at 720p on the GPU, 5-15 s, two runs each (identical): plain luma standard deviation puts *Flexi, Phat, Zylot + Eo.S - work with lines of code* (0.13) level with healthy *Rovastar - Sunflower Passion* (0.13) and *Geiss - Swirlie 4* (0.15), because of its grey linework. Relative block contrast separates them:
 
-| Preset | Median mean luma | Median contrast | Share flat at 8% / 10% / 12% |
+| Preset | Median mean luma | Median contrast | Share faded at 8% / 10% / 12% |
 | --- | --- | --- | --- |
 | Flexi, Phat, Zylot + Eo.S - work with lines of code | 0.90 | 0.068 | 0.53 / 1.0 / 1.0 (at 45% brightness; 8% caught it at 92% / 6% in the pack run) |
 | Goody - Aurora Totalis | 0.70-0.78 | 0.017 | 0.99 / 1.0 / 1.0 |
@@ -311,15 +311,15 @@ Whiteout counts pixels above 0.92 luma, so it misses presets that are pale, fade
 | shifter - brain coral | 0.99 | 0.009 | 0.90 (whiteout) |
 | Controls (starfield sectors, Swirlie 4, Myriad Spirals, Ghast Entity, Tentacle Dreams, infused with the spiral, Dance Of The Planets) | | 0.30-3.4 | 0 |
 
-Solarized Space flickers and is never flat for more than 2.6 s in a row, so a run-length duration could not reach it before Sunflower Passion (3 s runs); a share of the time can. The user's targets: the defaults catch Lines of code and Aurora Totalis; contrast 10% with threshold 50% adds Solarized Space and Julian Sploosh while Sunflower Passion stays out.
+Solarized Space flickers and is never faded for more than 2.6 s in a row, so a run-length duration could not reach it before Sunflower Passion (3 s runs); a share of the time can. The user's targets: the defaults catch Lines of code and Aurora Totalis; contrast 10% with threshold 50% adds Solarized Space and Julian Sploosh while Sunflower Passion stays out.
 
 **Calibration** (the phase 3 sample: 500 Cream of the Crop presets, `random.Random(3).sample`, 720p, d3d12, three processes, all rendered). Failures by brightness / contrast / threshold: 45/8/80: 1; 45/8/70: 1; 45/8/50: 6; 45/10/80: 2; 45/10/50: 8; 45/12/60: 8; 45/15/50: 16; 45/20/50: 31. Brightness 30% or 45% made no difference; 60% caught nothing. The defaults catch only *Goody - Aurora Totalis* in the sample. At 50% the next in are *suksma - m-martin w-geiss wp-m c-m - sunny night fakeestate*, *phat_RippleNebula99h-EoS mod_mod6* (both whiteout-like), *$$$ Royal - Mashup (149)*, *placebo heal drift backfire ...*, and *Stahlregen & Aderrasi + EoS + Geiss + Unchained + Zylot - MashUp 8*; look at these in curation mode before trusting loose settings.
 
-Milkdrop original pack (552), flat plus whiteout at defaults, dry run, 3 min 28 s on three checkers: flat catches *Flexi, Phat, Zylot + Eo.S - work with lines of code* (92%, 6%), *Fvese - Snowflake Like 2* (87%, 3%), *phat_2C-B6* (56%, 3%), and *shifter - brain coral (left brained)* (96%, 4%); *shifter - brain coral* is a whiteout.
+Milkdrop original pack (552), faded plus whiteout at defaults, dry run, 3 min 28 s on three checkers: faded catches *Flexi, Phat, Zylot + Eo.S - work with lines of code* (92%, 6%), *Fvese - Snowflake Like 2* (87%, 3%), *phat_2C-B6* (56%, 3%), and *shifter - brain coral (left brained)* (96%, 4%); *shifter - brain coral* is a whiteout.
 
-**Threshold default 70%, not 80%.** *Goody - Aurora Totalis* is not deterministic: in eight separate renders its flat share was 1.0, 1.0, 1.0, 0.91, 0.84, 0.83, 0.83, and once 0 (a different, detailed render), and the pack run passed it at 80%. At 70% the borderline renders fail, and the Cream sample still has 1 failure. A render like the 0 run cannot be caught; the checker judges one run.
+**Threshold default 70%, not 80%.** *Goody - Aurora Totalis* is not deterministic: in eight separate renders its faded share was 1.0, 1.0, 1.0, 0.91, 0.84, 0.83, 0.83, and once 0 (a different, detailed render), and the pack run passed it at 80%. At 70% the borderline renders fail, and the Cream sample still has 1 failure. A render like the 0 run cannot be caught; the checker judges one run.
 
-**Cost.** Flat shares the whiteout run and its 45 s timeout. A healthy preset passes once 31 samples are not flat (about 8 s of preset time at the default threshold). `estimate.py` starts flat at the whiteout default (2 s per preset, one checker); learned rates take over after a scan.
+**Cost.** Faded shares the whiteout run and its 45 s timeout. A healthy preset passes once 31 samples are not faded (about 8 s of preset time at the default threshold). `estimate.py` starts faded at the whiteout default (2 s per preset, one checker); learned rates take over after a scan.
 
 ## Phase 1 as built
 
@@ -410,7 +410,7 @@ Through the analyser itself (15 s window): lenient 0, normal 2 (*Isosceles mashu
 - **The window stays at 15 s.** Both presets that wash out at 0.90 and stay that way (white for 78-82% of 5-30 s, median share 0.94-0.97) start by 6 s. The one that starts later (*suksma - m-martin w-geiss wp-m c-m - traversing attometers of spinfoam*, 24.6 s) is white 30% of the time.
 - **The levels stay at 0.95 / 0.90 / 0.85.** Looked at in renders: *Isosceles mashup11* is white with coloured edges, *phat_RippleNebula99h* blows out to white and pale yellow, and *heater core ... zebra gum* is a magenta figure on a white field (about 85% white). That matches lenient (fully white only; nothing in this sample), normal (almost all white), and strict (white with a little detail). Below 0.85, presets with bright phases start to count: *Beat it up AdamFX REMIX 2 ...* (0.80 from 5 s) is lines on black in a separate render.
 - **Not deterministic.** Separate renders of the same preset can differ a lot: *traversing attometers* was white from 6 s in a separate render and *phat_RippleNebula99h* was mid green at 12 s. Presets that use `rand()` can land either way; the checker judges one run.
-- **Flat non-white** (largest per-channel standard deviation under 0.03, mean luma 0.1-0.9, for 5 s): 1 of 496, *Goody - Aurora Totalis* (mean luma 0.88). Now covered by the flat check (phase 4).
+- **Flat non-white** (largest per-channel standard deviation under 0.03, mean luma 0.1-0.9, for 5 s): 1 of 496, *Goody - Aurora Totalis* (mean luma 0.88). Now covered by the faded check (phase 4).
 - **Too dark at 720p** (same sample, 3-10 s): lenient 3, normal 7, strict 13 of 496. The dimmest are near-black (*213*, *martin - mandelbox explorer - high speed demo version (LamersAss Remix)*, *suksma - thoughtless slaughter of spasm rendered distortion*); strict adds dim but readable ones at 0.16-0.21 (*shifter - ice ripples*, *Serge + Jc - Neon Star Formation003*, *Flexi - shader circus [02 yep, there we go]*). Worth looking at in curation mode before trusting strict.
 - **Murky stays at 0.35.** Rerun of the same sample on the GPU (d3d12, RTX 5080), the brightest level per sample over 3-10 s, 494 rendered. Failures at a 90% threshold by visible level: 0.08: 3, 0.15: 6, 0.25: 11, 0.30: 15, 0.35: 19, 0.40: 23, 0.45: 25, 0.50: 31 (one render each, so a few presets move between runs; the first calibration had 3 / 7 / 13). Frames at 4, 6, and 9 s of what each level adds over dim:
   - 0.30 adds *Stahlregen + Flexi - dots (layered) ...* (dull olive field fading to dark green), *suksma - sleightly* (near black with faint streaks), *213* (black in this run), and *LuxXx - My Soul i* (vivid blue and magenta).
