@@ -20,12 +20,18 @@ from cleave.viz.icon_button import (
     icon_gap,
     tab_box,
 )
-from cleave.viz.imgui_icon_button import history_button, icon_button, tab_button
+from cleave.viz.imgui_icon_button import (
+    box_button,
+    history_button,
+    icon_button,
+    tab_button,
+)
 from cleave.viz.imgui_theme import row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
     build_navigator,
     preset_preview_tooltip,
+    root_id,
     NavNode,
     PageStatus,
     PageTab,
@@ -47,6 +53,7 @@ from cleave.viz.panel_notification import (
     notification_attention,
 )
 from cleave.viz.progress_bar import accent_at
+from cleave.viz.row_paint import paint_look, row_look, RowState
 from cleave.viz.shell_navigator import (
     navigator_toggle_color,
     navigator_toggle_fill,
@@ -60,6 +67,9 @@ if TYPE_CHECKING:
 
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
+# The title's first breadcrumb, pressed to open the page's root.
+TITLE_ROOT = "root"
+BREADCRUMB_SEPARATOR = " > "
 
 
 def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
@@ -75,7 +85,30 @@ def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
     while parent is not None:
         labels.insert(0, parent.label)
         parent = by_id.get(parent.parent_id)
-    return " > ".join(labels)
+    return BREADCRUMB_SEPARATOR.join(labels)
+
+
+def title_root_id(page_id: str) -> str | None:
+    """The root page the title's first breadcrumb opens, or None when it opens
+    nothing: on a root page itself, and on a Settings, Project, or Presets
+    page, whose first breadcrumb is a menu, not a page."""
+    if is_config_page(page_id):
+        return None
+    root = root_id(page_id)
+    return None if root == page_id else root
+
+
+def title_crumb_box(
+    text_x: float, text_w: float, space_w: float, clip: tuple[float, float], band: Band
+) -> FRect | None:
+    """Hover and press box for a breadcrumb drawn at *text_x*, *text_w* wide:
+    the text with half a space either side, cut to the title's visible
+    *clip* span. None while the title has scrolled it out of view."""
+    x0 = max(clip[0], text_x - space_w * 0.5)
+    x1 = min(clip[1], text_x + text_w + space_w * 0.5)
+    if x1 - x0 < 1.0:
+        return None
+    return x0, band[0], x1 - x0, band[1] - band[0]
 
 
 def page_title(session: TuningSession, expanded: Collection[str], page_id: str) -> str:
@@ -252,6 +285,7 @@ def draw_inspector_title(
     button_rects: dict[str, FRect] | None = None,
     headings: Sequence[tuple[float, str]] = (),
     subtitle: str | None = None,
+    root_link: bool = False,
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line.
@@ -261,7 +295,10 @@ def draw_inspector_title(
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
     line; *tabs* sit at its left, in order, an icon gap apart. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge.
-    *subtitle*, if any, starts the icon line in the value colour. *line_gap*
+    *subtitle*, if any, starts the icon line in the value colour. With
+    *root_link*, the title's first breadcrumb takes the hand pointer and,
+    under it, the lit row's solid fill with its text in ``on_hover``, and a press on it returns ``TITLE_ROOT``; the rest of
+    the title is inert. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
@@ -341,6 +378,17 @@ def draw_inspector_title(
             swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC,
             stay_at_end=True,
         )
+        root_pressed, root_hover = (
+            _draw_root_crumb(
+                title,
+                start.x - offset,
+                space_w,
+                (bar_x0, start.x + title_room),
+                (bar_y0, bar_y1),
+            )
+            if root_link
+            else (False, None)
+        )
         draw.push_clip_rect(
             imgui.ImVec2(start.x, bar_y0),
             imgui.ImVec2(start.x + title_room, bar_y1),
@@ -361,6 +409,14 @@ def draw_inspector_title(
                     draw.add_text(title_xy, packed_color(palette().on_accent), title)
                 finally:
                     draw.pop_clip_rect()
+            if root_hover is not None:
+                # The hovered crumb sits on the lit fill, so it takes on_hover.
+                x, y, w, h = root_hover
+                draw.push_clip_rect(imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), True)
+                try:
+                    draw.add_text(title_xy, packed_color(palette().on_hover), title)
+                finally:
+                    draw.pop_clip_rect()
         finally:
             draw.pop_clip_rect()
         heading_colour = packed_color(palette().label)
@@ -377,12 +433,32 @@ def draw_inspector_title(
         )
         if history_pressed is not None:
             pressed = history_pressed
+        if root_pressed:
+            pressed = TITLE_ROOT
         tab_pressed = _draw_title_tabs(tabs, bar_x0, icon_band, space_w)
         if tab_pressed is not None:
             pressed = tab_pressed
         return pressed
     finally:
         imgui.pop_clip_rect()
+
+
+def _draw_root_crumb(
+    title: str, text_x: float, space_w: float, clip: tuple[float, float], band: Band
+) -> tuple[bool, FRect | None]:
+    """The title's first breadcrumb as a link to its root page: the hand
+    pointer over its visible part, and under the pointer the lit row's solid
+    button-hover fill (``RowState.LIT``, no bar). Returns whether it was
+    pressed, and the hovered box, for its text in ``on_hover``."""
+    crumb = title.split(BREADCRUMB_SEPARATOR, 1)[0]
+    box = title_crumb_box(text_x, imgui.calc_text_size(crumb).x, space_w, clip, band)
+    if box is None:
+        return False, None
+    state = box_button("##inspector-title-root", box)
+    if not state.hovered:
+        return state.pressed, None
+    paint_look(imgui.get_window_draw_list(), box, row_look(RowState.LIT, bar=False))
+    return state.pressed, box
 
 
 def _draw_title_buttons(

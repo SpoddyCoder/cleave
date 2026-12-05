@@ -51,6 +51,8 @@ from cleave.viz.shell_inspector_title import (
     inspector_title_icon_xs,
     page_history_tooltip,
     page_title,
+    title_crumb_box,
+    title_root_id,
     page_toggle_buttons,
 )
 from cleave.viz.shell_menu_bar import menu_bar_project_label
@@ -707,3 +709,25 @@ def test_inspector_title_bar_swipes_in_and_stays() -> None:
 
 def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
     assert inspector_title_bar_progress(math.inf) == 1.0
+
+
+def test_title_root_crumb_opens_the_root_from_pages_under_it() -> None:
+    assert title_root_id("layout.mixer") == "layout"
+    assert title_root_id("layer:layer_1") == "layers"
+    assert title_root_id("layer:layer_1:preset_list") == "layers"
+    assert title_root_id("timeline.row:layer_1") == "timeline"
+
+
+def test_title_root_crumb_is_inert_on_a_root_or_config_page() -> None:
+    assert title_root_id("layout") is None
+    assert title_root_id("settings.preview") is None
+    assert title_root_id("presets.library") is None
+
+
+def test_title_crumb_box_pads_the_crumb_and_cuts_it_to_the_title() -> None:
+    band = (10.0, 30.0)
+    assert title_crumb_box(100.0, 50.0, 8.0, (90.0, 400.0), band) == (96.0, 10.0, 58.0, 20.0)
+    # Scrolled partly out of view: only the visible part takes the pointer.
+    assert title_crumb_box(70.0, 50.0, 8.0, (90.0, 400.0), band) == (90.0, 10.0, 34.0, 20.0)
+    # Scrolled fully out of view: no link.
+    assert title_crumb_box(20.0, 50.0, 8.0, (90.0, 400.0), band) is None

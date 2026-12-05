@@ -183,6 +183,10 @@ Pasting into a box that takes one line turns line breaks into spaces.
 
 The two arrow buttons at the right end of the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
 
+### Going back to the top-level page
+
+On any page under Layout, Layers, Timeline, Post-FX, or Overlay, the first part of the inspector title (such as **Layout** in Layout > Mixer) is a link: it lights up when you point at it, and clicking it opens that top-level page. The rest of the title is just a label.
+
 ### Page tabs
 
 Layout, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the left of the line under the inspector title, one for each page under them, so you can move between those pages without going back to the navigator. The tabs show on the parent's own page and on every page under it. The open page's tab is lit in blue and underlined; click any other tab to open its page:
