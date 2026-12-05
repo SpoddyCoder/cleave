@@ -141,6 +141,23 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
+# Short names for the page tabs on the inspector title's icon line, which
+# has little room at the default panel width.
+_PAGE_TAB_LABELS: dict[str, str] = {
+    "layout.mixer": "Mixer",
+    "layout.washout_guards": "Guards",
+    "layout.regions": "Regions",
+    "timeline.grid": "Grid",
+    "timeline.clip_cuts": "Cuts",
+    "timeline.song_markers": "Markers",
+    "post_fx.fade": "Fade",
+    "overlay.opening_card": "Open",
+    "overlay.closing_card": "Close",
+    LAYER_PAGE_MILKDROP_PRESET: "Preset",
+    LAYER_PAGE_PRESET_LIST: "List",
+    LAYER_PAGE_EFFECTS: "Effects",
+}
+
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(node.id for node in _TOP_LEVEL)
 
 _HIDDEN_IN_CURATION = frozenset({"overlay", "post_fx", "layout", "timeline"})
@@ -693,6 +710,53 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
         for page, label in _LAYER_PAGES
         if _layer_page_visible(session, slot, page)
     )
+
+
+@dataclass(frozen=True)
+class PageTab:
+    """One tab on the inspector title's icon line: a page in the open page's
+    group, its short *label*, and whether it is the open page."""
+
+    page_id: str
+    label: str
+    active: bool
+
+
+def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
+    """Tabs for the pages under *node_id*'s root or layer, shown on that root
+    or layer page and on every page under it.
+
+    A root lists its child pages the navigator shows (Layout's Mixer, then
+    Guards in stack or Regions in split). A layer lists its Milkdrop Preset
+    page, its Preset List while preset switching is on, then its Effects
+    page. The open page's tab is active; on the root or layer page itself
+    none is. Timeline strip rows, Settings, Project, and Presets
+    pages, and every page in preset curation, have none.
+    """
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return ()
+    slot = layer_slot_of(node_id)
+    if slot is not None:
+        if slot not in session.layers:
+            return ()
+        pages = tuple(
+            (layer_page_node_id(slot, page), _PAGE_TAB_LABELS[page])
+            for page in (
+                LAYER_PAGE_MILKDROP_PRESET,
+                LAYER_PAGE_PRESET_LIST,
+                LAYER_PAGE_EFFECTS,
+            )
+            if _layer_page_visible(session, slot, page)
+        )
+    elif timeline_row_slot_of(node_id) is not None:
+        return ()
+    else:
+        pages = tuple(
+            (child_id, _PAGE_TAB_LABELS[child_id])
+            for child_id, _label in _STATIC_CHILDREN.get(root_id(node_id), ())
+            if _static_child_visible(session, child_id)
+        )
+    return tuple(PageTab(page_id, label, page_id == node_id) for page_id, label in pages)
 
 
 def _layer_badge(session: TuningSession, slot: str) -> str | None:

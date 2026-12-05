@@ -24,13 +24,12 @@ from cleave.viz.imgui_theme import (
     second_line_drop,
     two_line_row_height,
 )
-from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section, page_title_command
+from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section
 from cleave.viz.row_sections import LAYOUT_MIXER_SECTION
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.inspector_controls import (
     inspector_command_enabled,
     inspector_command_locked,
-    run_inspector_command,
 )
 from cleave.viz.material_icons import (
     ARROW_BACK_GLYPH,
@@ -44,6 +43,7 @@ from cleave.viz.navigator import (
     TOGGLE_NOTICE,
     TOGGLE_WARN,
     layer_slot_of,
+    page_tabs,
     page_status,
     page_toggles,
     PageStatus,
@@ -88,7 +88,6 @@ from cleave.viz.shell_inspector_title import (
     TITLE_BACK,
     TITLE_FORWARD,
     TitleButton,
-    TitleCommand,
 )
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
@@ -585,13 +584,14 @@ class InspectorPanel:
         # The gap under the title bar pushes the divider down by as much.
         line_gap = inspector_title_line_gap(rule_y)
         button_rects: dict[str, tuple[float, float, float, float]] = {}
+        tabs = page_tabs(session, focus.selected_id)
         pressed = draw_inspector_title(
             title,
             elapsed,
             rule_y + line_gap,
             page_toggle_buttons(toggles, self._page_status),
             self._page_history_buttons(frame.command_ctx),
-            self._title_command(frame, focus.selected_id),
+            tabs,
             line_gap,
             button_rects,
             self._mixer.column_headings(state)
@@ -611,8 +611,10 @@ class InspectorPanel:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:
             self._ctx.controls.navigator.go_forward()
-        elif pressed is not None and pressed == page_title_command(state, focus.selected_id):
-            run_inspector_command(self._ctx.controls, pressed)
+        elif any(tab.page_id == pressed for tab in tabs):
+            navigator = self._ctx.controls.navigator
+            navigator.select(pressed)
+            navigator.activate()
         _draw_inspector_divider()
         cursor = imgui.get_cursor_screen_pos()
         imgui.set_cursor_screen_pos(
@@ -636,26 +638,6 @@ class InspectorPanel:
             imgui.end_child()
         self.values.draw_colour_picker()
         self.values.draw_choice_list_window()
-
-    def _title_command(self, frame: ShellFrame, page_id: str) -> TitleCommand | None:
-        """The page's title-line command button, coloured like the page's buttons."""
-        command_id = page_title_command(frame.view_state, page_id)
-        if command_id is None:
-            return None
-        ctx = frame.command_ctx
-        enabled = inspector_command_enabled(ctx, command_id)
-        locked = (
-            inspector_command_locked(ctx, command_id)
-            or self._page_status.locked_by is not None
-        )
-        page_off = self._page_status.off_by is not None
-        return TitleCommand(
-            command_id,
-            command_by_id(command_id).label,
-            enabled,
-            _button_text_role(enabled, locked, page_off=page_off),
-            off=_button_off(enabled, locked, page_off=page_off),
-        )
 
     def _page_history_buttons(
         self, ctx: CommandContext

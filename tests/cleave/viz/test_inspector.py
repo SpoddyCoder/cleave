@@ -8,7 +8,7 @@ import pytest
 
 from cleave.effects.registry import effect_roster
 from cleave.viz.focus_nav import MainFocus
-from cleave.viz.inspector import build_inspector_rows, page_title_command
+from cleave.viz.inspector import build_inspector_rows
 from cleave.timeline import TimelineClip
 from cleave.viz.clip_presets import ClipPresetView
 from cleave.viz.preset_schedule import PROJECTM_LABEL, ClipPresetRow
@@ -552,13 +552,15 @@ def test_clip_cuts_page_follows_enabled_flags() -> None:
     ]
 
 
-def test_song_markers_page_is_marker_rows_with_snap_in_title() -> None:
+def test_song_markers_page_is_marker_rows_then_snap() -> None:
     state = _view_state()
     state.timeline.song_marker_times = (1.0, 4.0, 9.0)
     rows = build_inspector_rows(state, "timeline.song_markers")
     kinds = _kinds(rows)
 
-    assert page_title_command(state, "timeline.song_markers") == "timeline.snap_to_markers"
+    assert rows[-2].divider
+    assert rows[-1].command_ids == ("timeline.snap_to_markers",)
+    rows = rows[:-2]
     assert all(not row.command_ids and not row.divider for row in rows)
     markers = [
         row.descriptor
@@ -634,15 +636,16 @@ def test_dynamic_effect_and_preset_rows_keep_slot_identity() -> None:
         state, layer_page_node_id("layer_1", "preset_list")
     )
     assert _headings(rows) == []
-    # The page opens on the layer's preset directory, then its switching,
-    # each ruled off.
+    # The page opens on the layer's preset directory, then its switching
+    # with Populate list under it, each ruled off.
     assert rows[0].descriptor == RowDescriptor(RowKind.TRACK_PRESET_DIR, slot="layer_1")
     assert rows[0].navigable
     assert rows[1].divider
     assert rows[2].descriptor == RowDescriptor(
         RowKind.TRACK_PRESET_SWITCHING_SUMMARY, slot="layer_1"
     )
-    assert rows[3].divider
+    assert rows[3].command_ids == ("layers.populate_presets",)
+    assert rows[4].divider
     items = [
         row.descriptor
         for row in rows
@@ -653,10 +656,7 @@ def test_dynamic_effect_and_preset_rows_keep_slot_identity() -> None:
         ("layer_1", 0),
         ("layer_1", 1),
     ]
-    assert all(not row.command_ids for row in rows)
-    page_id = layer_page_node_id("layer_1", "preset_list")
-    assert page_title_command(state, page_id) == "layers.populate_presets"
-    assert page_title_command(state, layer_node_id("layer_1")) is None
+    assert all(not row.command_ids for row in rows[4:])
 
 
 def test_section_lock_inspector_field_colors() -> None:

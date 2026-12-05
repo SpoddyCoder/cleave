@@ -3,7 +3,8 @@
 Every icon or arrow a press acts on (navigator twisties and toggles, the
 inspector title's icon line, row icons, steppers, the transport bar) draws
 here. Back and Forward (the inspector title, the preset browser) draw with
-``history_button``, a solid button wider than an icon box.
+``history_button``, a solid button wider than an icon box, and the
+inspector title's page tabs with ``tab_button``.
 Callers pass the glyph, its colours and state, and the row's band; the box,
 the hover wash, glyph placement, the pointer, and the tooltip are the same
 everywhere. Geometry lives in ``icon_button``.
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
-from cleave.viz.icon_button import Band, FRect, glyph_x, icon_box, ink_origin
+from cleave.viz.icon_button import Band, FRect, glyph_x, icon_box, ink_origin, tab_rule_px
 from cleave.viz.imgui_theme import rgba, shift, shift_brightness
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.theme import palette
@@ -236,3 +237,36 @@ def history_button(
     x, y = ink_origin(box, glyph_ink(glyph))
     imgui.get_window_draw_list().add_text(imgui.ImVec2(x, y), _u32(colour), glyph)
     return state
+
+
+def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconButtonState:
+    """A page tab over *box*, sized by ``icon_button.tab_box``.
+
+    The active tab is the open page: the selection's blue band with a
+    ``row_selected_bar`` underline and its label in ``value``, and a press on
+    it does nothing, so it keeps the arrow pointer. Any other tab rests bare
+    with its label in ``muted``, and takes the violet hover wash under the
+    pointer.
+    """
+    state = box_button(item_id, box, inert=active)
+    draw = imgui.get_window_draw_list()
+    if active:
+        paint_wash(box, palette().row_select_tint, palette().row_selected_alpha[0])
+        x, y, w, h = box
+        rule = tab_rule_px()
+        paint_wash((x, y + h - rule, w, rule), palette().row_selected_bar, 1.0)
+        colour = palette().value
+    elif state.hovered:
+        paint_hover(box)
+        colour = palette().icon_hover_fg
+    else:
+        colour = palette().muted
+    x = glyph_x(box, imgui.calc_text_size(label).x)
+    draw.add_text(imgui.ImVec2(x, text_top(box)), _u32(colour), label)
+    return IconButtonState(
+        pressed=state.pressed and not active,
+        hovered=state.hovered,
+        held=state.held,
+        activated=state.activated,
+        released=state.released,
+    )

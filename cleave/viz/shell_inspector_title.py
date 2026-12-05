@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then an icon line with an optional page command button on the left and page toggles on the right."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then an icon line with the page tabs on the left and page toggles on the right."""
 
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ from cleave.viz.icon_button import (
     icon_box,
     icon_columns,
     icon_gap,
+    tab_box,
 )
-from cleave.viz.imgui_icon_button import history_button, icon_button
+from cleave.viz.imgui_icon_button import history_button, icon_button, tab_button
 from cleave.viz.imgui_theme import row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
@@ -27,6 +28,7 @@ from cleave.viz.navigator import (
     preset_preview_tooltip,
     NavNode,
     PageStatus,
+    PageTab,
     PageToggle,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
@@ -50,7 +52,7 @@ from cleave.viz.shell_navigator import (
     navigator_toggle_fill,
     navigator_toggle_glyph,
 )
-from cleave.viz.shell_widgets import draw_button, packed_color, PANEL_BORDER_PX, swipe_fill
+from cleave.viz.shell_widgets import packed_color, PANEL_BORDER_PX, swipe_fill
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
@@ -158,18 +160,6 @@ class TitleButton:
     inert: bool = False
 
 
-@dataclass(frozen=True)
-class TitleCommand:
-    """A labelled button on the left of the inspector title's icon line."""
-
-    id: str
-    label: str
-    enabled: bool
-    text_role: tuple[int, int, int]
-    # Rests in the darker OFF tone (locked, switched-off page, or not enabled).
-    off: bool = False
-
-
 def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
     """Hover text for a page's warning or notice, held-switching, on/off, solo, preview, layout mode, or lock button on the title's icon line."""
     toggle = item.toggle
@@ -257,7 +247,7 @@ def draw_inspector_title(
     rule_y: float,
     buttons: Sequence[TitleButton] = (),
     history: Sequence[TitleButton] = (),
-    command: TitleCommand | None = None,
+    tabs: Sequence[PageTab] = (),
     line_gap: float = 0.0,
     button_rects: dict[str, FRect] | None = None,
     headings: Sequence[tuple[float, str]] = (),
@@ -269,8 +259,7 @@ def draw_inspector_title(
     *history* (Back, Forward) sit flush right on the title line as solid
     amber buttons wider than an icon box; the accent bar and the title stop short
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
-    line; *command*, if any, sits at its left, a framed button one row band
-    tall. *headings* are column
+    line; *tabs* sit at its left, in order, an icon gap apart. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge.
     *subtitle*, if any, starts the icon line in the value colour. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
@@ -281,8 +270,8 @@ def draw_inspector_title(
     and stays there, cut at its left edge, so the page's own name shows.
     The bar stays once it has swiped in. With the highlight off
     (*elapsed_sec* infinite) the bar is already in and the title shows its
-    last words at once. Returns the id of a pressed, enabled button
-    or command. *button_rects*, when given, receives each button's screen
+    last words at once. Returns the id of a pressed, enabled button,
+    or the page id of a pressed tab. *button_rects*, when given, receives each button's screen
     box by id, for a right-click after the frame.
     """
     start = imgui.get_cursor_screen_pos()
@@ -388,8 +377,9 @@ def draw_inspector_title(
         )
         if history_pressed is not None:
             pressed = history_pressed
-        if command is not None and _draw_title_command(command, bar_x0, icon_band):
-            pressed = command.id
+        tab_pressed = _draw_title_tabs(tabs, bar_x0, icon_band, space_w)
+        if tab_pressed is not None:
+            pressed = tab_pressed
         return pressed
     finally:
         imgui.pop_clip_rect()
@@ -450,27 +440,17 @@ def _draw_history_buttons(
     return pressed_id
 
 
-def _draw_title_command(
-    command: TitleCommand, left_x: float, band: tuple[float, float]
-) -> bool:
-    """The command button at *left_x*, the title bar's left end, filling the icon line's row band.
-    Returns whether it was clicked while enabled. The cursor is put back after."""
-    cursor = imgui.get_cursor_screen_pos()
-    band_top, band_bottom = band
-    pad_y = max(0.0, (band_bottom - band_top - imgui.get_text_line_height()) * 0.5)
-    imgui.set_cursor_screen_pos(imgui.ImVec2(left_x, band_top))
-    imgui.push_style_var(
-        imgui.StyleVar_.frame_padding,
-        imgui.ImVec2(imgui.get_style().frame_padding.x, pad_y),
-    )
-    try:
-        clicked = draw_button(
-            f"{command.label}##inspector-title-cmd-{command.id}",
-            text_role=command.text_role,
-            enabled=command.enabled,
-            off=command.off,
-        )
-    finally:
-        imgui.pop_style_var()
-        imgui.set_cursor_screen_pos(cursor)
-    return clicked and command.enabled
+def _draw_title_tabs(
+    tabs: Sequence[PageTab], left_x: float, band: Band, space_w: float
+) -> str | None:
+    """The page tabs from *left_x*, the title bar's left end, on the icon
+    line's row band. Returns the page id of a pressed tab."""
+    pressed_id: str | None = None
+    x = left_x
+    for tab in tabs:
+        box = tab_box(x, imgui.calc_text_size(tab.label).x, space_w, band)
+        item_id = f"##inspector-title-tab-{tab.page_id}"
+        if tab_button(item_id, tab.label, box, active=tab.active).pressed:
+            pressed_id = tab.page_id
+        x = box[0] + box[2] + icon_gap()
+    return pressed_id

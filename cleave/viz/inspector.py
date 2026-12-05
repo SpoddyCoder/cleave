@@ -136,28 +136,9 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     return TRACK_SECTION
 
 
-def page_title_command(state: TuningViewState, node_id: str) -> str | None:
-    """Command id for the button on the left of the page title's icon line, if any."""
-    section = page_section(state, node_id)
-    if section is None or section.title_command is None:
-        return None
-    if section.title_command_when is None:
-        return section.title_command
-    slot = layer_slot_of(node_id) or timeline_row_slot_of(node_id)
-    if slot is not None and slot not in state.tracks:
-        return None
-    probe = RowDescriptor(RowKind.TRACK_HEADER, slot=slot, card=section.card)
-    if not section.title_command_when(state, probe):
-        return None
-    return section.title_command
-
-
 def page_command_ids(state: TuningViewState, node_id: str) -> tuple[str, ...]:
-    """Every button the page shows: the title command, then its button rows."""
+    """Every button the page shows, in page order."""
     ids: list[str] = []
-    title = page_title_command(state, node_id)
-    if title is not None:
-        ids.append(title)
     for row in build_inspector_rows(state, node_id):
         ids.extend(command_id for command_id in row.command_ids if command_id not in ids)
     return tuple(ids)

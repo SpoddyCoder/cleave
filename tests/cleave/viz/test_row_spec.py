@@ -959,19 +959,6 @@ def test_preset_row_add_button_appends_current_preset() -> None:
     assert calls == ["layer_1"]
 
 
-def test_go_to_preset_list_opens_the_page() -> None:
-    from cleave.viz.commands import command_by_id
-    from cleave.viz.navigator import LAYER_PAGE_PRESET_LIST, layer_page_node_id
-
-    controls = make_controls(("layer_1",))
-    controls.session.layers["layer_1"].preset_switching_trigger = "duration"
-    controls.navigator.select(layer_page_node_id("layer_1", "milkdrop_preset"))
-    command_by_id("layers.go_to_preset_list").run(controls)
-    assert controls.shell_focus.selected_id == layer_page_node_id(
-        "layer_1", LAYER_PAGE_PRESET_LIST
-    )
-
-
 def test_resume_switching_row_only_while_paused() -> None:
     from cleave.viz.inspector import build_inspector_rows
     from cleave.viz.navigator import layer_page_node_id

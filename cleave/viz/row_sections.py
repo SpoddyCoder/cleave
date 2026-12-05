@@ -78,10 +78,6 @@ class SectionDef:
     # True: a divider between each pair of dynamic rows (Layout > Mixer cards).
     divide_dynamic_children: bool = False
     card: str | None = None
-    # A command drawn as a button on the left of the page title's icon line,
-    # shown while *title_command_when* (if set) holds for the page's slot.
-    title_command: str | None = None
-    title_command_when: PredicateFn | None = None
     # False: the page's buttons join its last group of rows instead of
     # sitting under a divider of their own.
     commands_divider: bool = True
@@ -731,10 +727,12 @@ TRACK_PRESET_LIST_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_SUMMARY),
+        SectionNode(commands=("layers.populate_presets",)),
         SectionNode(divider=True),
     ),
     append_dynamic_children=_append_preset_list_rows,
-    title_command="layers.populate_presets",
+    # Populate list sits under the switching summary, above the list it fills.
+    commands_in_place=True,
 )
 
 PRESET_SWITCHING_USES_DURATION = ConditionalRowsDef(
@@ -793,8 +791,6 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
         SectionNode(conditional=PRESET_SWITCHING_ACTIVE),
         SectionNode(conditional=PRESET_SWITCHING_PAUSED),
     ),
-    title_command="layers.go_to_preset_list",
-    title_command_when=_preset_switching_active,
 )
 
 # Blend mode and opacity live on Layout > Mixer; the note row says what they
@@ -884,9 +880,8 @@ TIMELINE_ROW_SECTION = SectionDef(
 SONG_MARKERS_SECTION = SectionDef(
     header_kind=RowKind.SONG_MARKERS_HEADER,
     context="global",
-    children=(),
+    children=(SectionNode(commands=("timeline.snap_to_markers",)),),
     append_dynamic_children=_append_song_marker_rows,
-    title_command="timeline.snap_to_markers",
 )
 
 BEAT_BAR_GRID_SECTION = SectionDef(

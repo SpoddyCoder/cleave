@@ -158,17 +158,6 @@ def test_timeline_pages_offer_their_buttons() -> None:
     assert "navigator.page.timeline.snap_to_markers" in markers
 
 
-def test_go_to_preset_list_follows_the_switching_trigger() -> None:
-    controls = make_controls(("layer_1",))
-    _open(controls, "layer:layer_1")
-    layer = controls.session.layers["layer_1"]
-    page = "layer:layer_1:milkdrop_preset"
-    layer.preset_switching_trigger = "off"
-    assert "navigator.page.layers.go_to_preset_list" not in _entries(controls, page)
-    layer.preset_switching_trigger = "timeline"
-    assert "navigator.page.layers.go_to_preset_list" in _entries(controls, page)
-
-
 def test_preset_list_row_takes_the_page_menu() -> None:
     controls = make_controls(("layer_1",))
     _open(controls, "layer:layer_1")

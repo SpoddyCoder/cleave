@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from cleave.effects.registry import effect_roster
-from cleave.viz.inspector import build_inspector_rows, page_title_command
+from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
@@ -90,19 +90,6 @@ def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
     assert rows[preset + 1].divider
     assert rows[preset + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
     assert all(not row.command_ids for row in build_inspector_rows(state, page_id))
-    assert page_title_command(state, page_id) == "layers.go_to_preset_list"
-
-
-def test_go_to_preset_list_hides_while_switching_is_off() -> None:
-    state = minimal_view_state(
-        tracks={
-            "layer_1": _track_block(
-                preset_switching="off", preset_switching_trigger="off"
-            )
-        }
-    )
-    page_id = layer_page_node_id("layer_1", "milkdrop_preset")
-    assert page_title_command(state, page_id) is None
 
 
 def test_preset_switching_trigger_off_hides_switching_rows() -> None:

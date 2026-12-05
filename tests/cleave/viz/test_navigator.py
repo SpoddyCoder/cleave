@@ -31,6 +31,8 @@ from cleave.viz.navigator import (
     navigator_row_text_color,
     navigator_tree_rails,
     PageStatus,
+    PageTab,
+    page_tabs,
     page_status,
     page_toggles,
     parent_id_of,
@@ -768,3 +770,79 @@ def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:
 
     layer.preset_switching = "off"
     assert TOGGLE_HOLD not in toggle_ids()
+
+
+def _tabs(session: TuningSession, node_id: str) -> list[tuple[str, str, bool]]:
+    return [(tab.page_id, tab.label, tab.active) for tab in page_tabs(session, node_id)]
+
+
+def test_page_tabs_name_each_roots_pages() -> None:
+    session = _session()
+
+    assert _tabs(session, "layout") == [
+        ("layout.mixer", "Mixer", False),
+        ("layout.washout_guards", "Guards", False),
+    ]
+    assert _tabs(session, "timeline") == [
+        ("timeline.grid", "Grid", False),
+        ("timeline.clip_cuts", "Cuts", False),
+        ("timeline.song_markers", "Markers", False),
+    ]
+    assert _tabs(session, "post_fx") == [("post_fx.fade", "Fade", False)]
+    assert _tabs(session, "overlay") == [
+        ("overlay.opening_card", "Open", False),
+        ("overlay.closing_card", "Close", False),
+    ]
+    assert _tabs(session, "layers") == []
+
+
+def test_page_tabs_stay_on_child_pages_with_the_open_one_active() -> None:
+    session = _session()
+
+    assert _tabs(session, "layout.mixer") == [
+        ("layout.mixer", "Mixer", True),
+        ("layout.washout_guards", "Guards", False),
+    ]
+    assert [tab.active for tab in page_tabs(session, "timeline.song_markers")] == [
+        False,
+        False,
+        True,
+    ]
+
+
+def test_page_tabs_follow_the_layout_mode() -> None:
+    session = _session()
+    session.layout.mode = "split"
+
+    assert _tabs(session, "layout.regions") == [
+        ("layout.mixer", "Mixer", False),
+        ("layout.regions", "Regions", True),
+    ]
+
+
+def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
+    session = _two_layers()
+    layer = layer_node_id("layer_1")
+    preset = layer_page_node_id("layer_1", "milkdrop_preset")
+    preset_list = layer_page_node_id("layer_1", "preset_list")
+
+    effects = layer_page_node_id("layer_1", "effects")
+
+    assert page_tabs(session, layer) == (
+        PageTab(preset, "Preset", False),
+        PageTab(effects, "Effects", False),
+    )
+    session.layers["layer_1"].preset_switching_trigger = "timer"
+    assert page_tabs(session, preset_list) == (
+        PageTab(preset, "Preset", False),
+        PageTab(preset_list, "List", True),
+        PageTab(effects, "Effects", False),
+    )
+    assert [tab.active for tab in page_tabs(session, effects)] == [False, False, True]
+
+
+def test_strip_row_and_config_pages_have_no_tabs() -> None:
+    session = _two_layers()
+
+    assert page_tabs(session, timeline_row_node_id("layer_1")) == ()
+    assert page_tabs(session, "settings.preview") == ()
