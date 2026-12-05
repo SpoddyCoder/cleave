@@ -587,3 +587,42 @@ def test_marker_tooltip_names_tags_and_blacklist_reason(rig: _Rig) -> None:
     assert tip is not None and tip.startswith("Blacklisted: ")
     assert "mean 2%" in tip
     assert rig.controls.marker_tooltip(rig.a1, "[?]") is None
+
+
+def test_clipboard_keys_edit_the_filter_and_never_reach_the_editor(rig: _Rig) -> None:
+    from cleave.viz import system_clipboard
+    from cleave.viz.text_edit import TextPointer
+
+    clipboard = system_clipboard.MemoryClipboard("a2\n")
+    system_clipboard.set_backend(clipboard)
+    try:
+        rig.controls.open("layer_1")
+        rig.controls.apply_pointer(BrowserPointerIntent(BrowserPointerKind.EDIT_FILTER))
+        browser = rig.controls.browser
+        assert rig.key(pygame.K_v, mod=pygame.KMOD_LCTRL)
+        assert browser.draft == "a2 "
+        assert browser.filter_text == "a2"
+        assert rig.key(pygame.K_a, mod=pygame.KMOD_LCTRL)
+        assert browser.view_state().selection == (0, 3)
+        assert rig.key(pygame.K_x, mod=pygame.KMOD_LCTRL)
+        assert clipboard.text == "a2 "
+        assert browser.draft == ""
+        assert not rig.key(pygame.K_s, mod=pygame.KMOD_LCTRL)
+        rig.controls.handle_text_input("abc")
+        rig.controls.apply_pointer(
+            BrowserPointerIntent(
+                BrowserPointerKind.FILTER_POINTER, text_pointer=TextPointer(1)
+            )
+        )
+        rig.controls.apply_pointer(
+            BrowserPointerIntent(
+                BrowserPointerKind.FILTER_POINTER,
+                text_pointer=TextPointer(3, extend=True),
+            )
+        )
+        assert browser.editing
+        assert browser.view_state().selection == (1, 3)
+        assert rig.key(pygame.K_DELETE)
+        assert browser.draft == "a"
+    finally:
+        system_clipboard.set_backend(None)

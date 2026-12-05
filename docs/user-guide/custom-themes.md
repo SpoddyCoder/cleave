@@ -57,6 +57,7 @@ Every key a theme can set, grouped by where it appears:
 | Back and Forward buttons | `history_button_bg`, `on_history_button` |
 | Menus, dialogs, and progress bars | `surface_bg`, `surface_edge`, `surface_text`, `accent_from`, `accent_to` |
 | Rows | `hover`, `hover_bg_alpha`, `row_select_tint`, `row_selected_alpha`, `row_selected_bar`, `row_focused_alpha`, `row_focused_bar`, `row_focus_edge` |
+| Text fields | `text_selection_bg` |
 | Icon hover | `icon_hover_fg`, `icon_hover_bg`, `icon_hover_bg_alpha`, `icon_hover_edge`, `icon_lit_hover_lift`, `icon_lit_hover_edge_lift` |
 | Timeline strip | `timeline_track_colors`, `timeline_off_segment`, `timeline_clip_text`, `bar_grid`, `song_bound`, `playhead`, `playhead_flash`, `song_marker`, `song_marker_selected`, `song_section_colors`, `timeline_scroll_rail`, `timeline_scroll_thumb` |
 | Calibration | `calibration_flash` |
@@ -164,6 +165,9 @@ row_selected_bar: "#3a78d7"
 row_focused_alpha: [0.5, 0.14]
 row_focused_bar: "#7cb8ff"
 row_focus_edge: "#2e5eac"
+
+# Text fields
+text_selection_bg: "#2852a0"
 
 # Icon hover
 icon_hover_fg: "#ffeb82"

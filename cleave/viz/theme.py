@@ -87,6 +87,8 @@ Rows (row_paint.row_look turns them into a band, edge, and marker bar):
     row whose list does not hold the keys
   row_focused_alpha, row_focused_bar, row_focus_edge - the row the keys act on
     (row_focus_edge also rings a focused panel button)
+  text_selection_bg - the band behind selected text in a text field; the text on
+    it stays value
   ROW_BAR_PX - marker bar width at shell scale 1.0
   The LIT look (menu and choice list rows) is the plain button hover gradient
   with a highlight bar. Text on a selected or focused row is value; on a lit
@@ -420,6 +422,7 @@ class Palette:
     row_focused_alpha: tuple[float, float]
     row_focused_bar: RGB
     row_focus_edge: RGB
+    text_selection_bg: RGB
 
     # Icon hover
     icon_hover_fg: RGB
@@ -565,6 +568,7 @@ def _ultraviolet() -> Palette:
         row_focused_alpha=(0.50, 0.14),
         row_focused_bar=(124, 184, 255),
         row_focus_edge=(46, 94, 172),
+        text_selection_bg=(40, 82, 160),
         icon_hover_fg=highlight,
         icon_hover_bg=violet,
         icon_hover_bg_alpha=120,
@@ -699,6 +703,7 @@ def _chocolate() -> Palette:
         row_focused_alpha=(0.5, 0.14),
         row_focused_bar=(255, 201, 138),
         row_focus_edge=(156, 96, 48),
+        text_selection_bg=(112, 70, 38),
         icon_hover_fg=(255, 226, 168),
         icon_hover_bg=(168, 100, 46),
         icon_hover_bg_alpha=130,
@@ -835,6 +840,7 @@ def _mint() -> Palette:
         row_focused_alpha=(0.5, 0.14),
         row_focused_bar=(168, 255, 224),
         row_focus_edge=(35, 134, 106),
+        text_selection_bg=(26, 98, 80),
         icon_hover_fg=(255, 240, 138),
         icon_hover_bg=(36, 160, 124),
         icon_hover_bg_alpha=120,
@@ -980,6 +986,7 @@ def _daylight() -> Palette:
         row_focused_alpha=(0.28, 0.08),
         row_focused_bar=(40, 90, 190),
         row_focus_edge=(70, 120, 210),
+        text_selection_bg=(184, 208, 246),
         icon_hover_fg=(88, 40, 190),
         icon_hover_bg=violet,
         icon_hover_bg_alpha=50,

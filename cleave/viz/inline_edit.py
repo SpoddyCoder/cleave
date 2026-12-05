@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass
+from typing import ClassVar
 
 import pygame
 
@@ -25,11 +26,18 @@ from cleave.viz.choice_list import (
 from cleave.viz.key_repeat import KeyRepeatController
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.text_edit import (
-    TEXT_EDIT_REPEAT_KEYS,
+    TEXT_EDIT_KEYS,
+    TextPointer,
     apply_text_edit_key,
+    apply_text_shortcut,
     insert_text_at_caret,
     reset_caret_blink,
+    select_all,
+    select_range,
+    selection_range,
+    set_caret,
     text_caret_visible,
+    word_bounds,
 )
 
 Rgb = tuple[int, int, int]
@@ -46,6 +54,8 @@ class InlineTextState:
     editing: bool = True
     error: str | None = None
     caret_blink_sec: float = 0.0
+    anchor_index: int | None = None
+    single_line: ClassVar[bool] = True
 
 
 @dataclass(frozen=True)
@@ -54,6 +64,8 @@ class InlineTextView:
     caret_index: int
     caret_visible: bool
     error: str | None
+    # The selected span (start, end), or None.
+    selection: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -116,6 +128,7 @@ class InlineEditController:
             state.caret_index,
             text_caret_visible(state),
             state.error,
+            selection_range(state),
         )
 
     def begin_text(
@@ -135,6 +148,7 @@ class InlineEditController:
             on_commit=on_commit,
             validate=validate,
         )
+        select_all(self._text)
         if self._on_start_text_input is not None:
             self._on_start_text_input()
 
@@ -213,14 +227,16 @@ class InlineEditController:
         if event.key == pygame.K_TAB:
             self.finish()
             return True
+        if apply_text_shortcut(state, event.key, event.mod):
+            return True
         if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._commit_from_enter(state)
-        elif event.key in TEXT_EDIT_REPEAT_KEYS:
-            apply_text_edit_key(state, event.key)
+        elif event.key in TEXT_EDIT_KEYS:
+            apply_text_edit_key(state, event.key, mod=event.mod)
             self._key_repeat.on_keydown(
                 event.key,
                 event.mod,
-                on_repeat=lambda key, _mod: self._repeat_key(key),
+                on_repeat=self._repeat_key,
             )
         return True
 
@@ -237,6 +253,17 @@ class InlineEditController:
         insert_text_at_caret(state, text)
         return True
 
+    def pointer(self, pointer: TextPointer) -> None:
+        """Place the caret, extend the selection, or select a word."""
+        state = self._text
+        if state is None:
+            return
+        if pointer.word:
+            start, end = word_bounds(state.draft, pointer.index)
+            select_range(state, start, end)
+            return
+        set_caret(state, pointer.index, extend=pointer.extend)
+
     def tick(self, dt_sec: float) -> None:
         state = self._text
         if state is None:
@@ -252,9 +279,9 @@ class InlineEditController:
             return
         self.finish()
 
-    def _repeat_key(self, key: int) -> None:
+    def _repeat_key(self, key: int, mod: int) -> None:
         if self._text is not None:
-            apply_text_edit_key(self._text, key)
+            apply_text_edit_key(self._text, key, mod=mod)
 
     def _end_text(self) -> None:
         self._text = None

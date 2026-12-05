@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import Enum
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from cleave.viz.breadcrumbs import CRUMB_ELLIPSIS, CRUMB_SEPARATOR, fit_crumbs
 from cleave.viz.file_picker_surface import (
@@ -35,7 +35,11 @@ from cleave.viz.preset_browser import (
     BrowserRowKind,
     BrowserViewState,
 )
+from cleave.viz.text_edit import TextPointer
 from cleave.viz.text_fit import fit_text_to_width
+
+if TYPE_CHECKING:
+    from cleave.viz.shell_widgets import InlineField
 
 Rect = tuple[int, int, int, int]
 
@@ -56,6 +60,8 @@ class BrowserPointerKind(Enum):
     OPEN_ROW = "open-row"
     GOTO_CRUMB = "goto-crumb"
     EDIT_FILTER = "edit-filter"
+    # A press, drag, or double-click in the filter while it is being edited.
+    FILTER_POINTER = "filter-pointer"
     CLOSE = "close"
 
 
@@ -63,6 +69,7 @@ class BrowserPointerKind(Enum):
 class BrowserPointerIntent:
     kind: BrowserPointerKind
     index: int | None = None
+    text_pointer: TextPointer | None = None
 
 
 def marker_token_at(measure, markers: str, x: int, pointer_x: float) -> str | None:
@@ -132,8 +139,15 @@ class PresetBrowserSurface:
         self,
         view: BrowserViewState,
         marker_tooltip: Callable[[Path, str], str | None] | None = None,
+        *,
+        filter_field: InlineField | None = None,
     ) -> None:
+        from cleave.viz.shell_widgets import InlineField
+
         self.view = view
+        # The filter's text field, kept across frames so a drag can select.
+        self._filter_field = InlineField() if filter_field is None else filter_field
+        self._filter_pointer: TextPointer | None = None
         # Hover text for a preset row's marker token, as in the inspector.
         self._marker_tooltip = marker_tooltip
         self.intent: BrowserPointerIntent | None = None
@@ -162,6 +176,7 @@ class PresetBrowserSurface:
         self.crumb_indices = ()
         self.filter_rect = None
         self.list_rect = None
+        self._filter_pointer = None
         draw_fixed_window(
             PRESET_BROWSER_WINDOW,
             rect,
@@ -348,7 +363,6 @@ class PresetBrowserSurface:
     ) -> None:
         from cleave.viz.inline_edit import InlineTextView
         from cleave.viz.pointer_cursor import PointerShape, request_pointer
-        from cleave.viz.shell_widgets import InlineField
         from cleave.viz.theme import palette
 
         imgui = _imgui()
@@ -364,10 +378,16 @@ class PresetBrowserSurface:
             draw_text(draw, x, y, FILTER_LABEL, palette().label)
             field_min = imgui.ImVec2(float(x + label_w), float(row[1]))
             field_max = imgui.ImVec2(float(row[0] + row[2]), float(row[1] + row[3]))
-            InlineField().paint(
+            self._filter_pointer = self._filter_field.paint(
                 field_min,
                 field_max,
-                InlineTextView(view.draft, view.caret_index, view.caret_visible, None),
+                InlineTextView(
+                    view.draft,
+                    view.caret_index,
+                    view.caret_visible,
+                    None,
+                    view.selection,
+                ),
                 text_y=float(y),
             )
             return
@@ -617,6 +637,11 @@ class PresetBrowserSurface:
 
     def _record_pointer(self) -> None:
         if self.intent is not None:
+            return
+        if self._filter_pointer is not None:
+            self.intent = BrowserPointerIntent(
+                BrowserPointerKind.FILTER_POINTER, text_pointer=self._filter_pointer
+            )
             return
         imgui = _imgui()
         io = imgui.get_io()

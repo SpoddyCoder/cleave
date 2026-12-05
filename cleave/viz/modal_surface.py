@@ -106,6 +106,10 @@ class ModalPointerKind(Enum):
     ACTIVATE_OPTION = "activate_option"
     CANCEL = "cancel"
     FOCUS_TEXT_FIELD = "focus_text_field"
+    # Shift+click or a drag in the field: move the caret, keep the other end.
+    EXTEND_TEXT_SELECTION = "extend_text_selection"
+    # A double-click in the field selects the word under it.
+    SELECT_TEXT_WORD = "select_text_word"
     HOVER_TEXT_FIELD = "hover_text_field"
     HOVER_TEXT_BUTTON = "hover_text_button"
     ACTIVATE_TEXT_BUTTON = "activate_text_button"
@@ -159,6 +163,11 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
     elif kind is ModalPointerKind.FOCUS_TEXT_FIELD:
         caret = 0 if intent.caret_index is None else intent.caret_index
         host.focus_text_field(caret)
+    elif kind is ModalPointerKind.EXTEND_TEXT_SELECTION:
+        caret = 0 if intent.caret_index is None else intent.caret_index
+        host.focus_text_field(caret, extend=True)
+    elif kind is ModalPointerKind.SELECT_TEXT_WORD:
+        host.select_text_word(0 if intent.caret_index is None else intent.caret_index)
     elif kind is ModalPointerKind.HOVER_TEXT_FIELD:
         host.hover_text_field()
     elif kind is ModalPointerKind.HOVER_TEXT_BUTTON:
@@ -191,6 +200,50 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
         host.scroll_list(intent.value)
     elif kind is ModalPointerKind.TOGGLE_LIST_ROW:
         host.toggle_list_row(_intent_index(intent))
+
+
+def _draw_text_selection(
+    draw: imgui.ImDrawList,
+    measure: TextMeasure,
+    draft: str,
+    lines: list[str],
+    selection: tuple[int, int],
+    *,
+    first_line: int,
+    visible_count: int,
+    origin: tuple[float, float],
+    line_h: int,
+    line_gap: int,
+) -> None:
+    """The selection band behind the visible lines of a text field.
+
+    A selection that runs past the end of a line marks that with one space's
+    width, so a selected line break shows.
+    """
+    start_line, start_col = caret_line_column(draft, lines, selection[0])
+    end_line, end_col = caret_line_column(draft, lines, selection[1])
+    x0, y0 = origin
+    colour = _packed(palette().text_selection_bg)
+    space = measure.size(" ")[0]
+    for offset in range(visible_count):
+        line_i = first_line + offset
+        if line_i < start_line or line_i > end_line or line_i >= len(lines):
+            continue
+        line = lines[line_i]
+        a = start_col if line_i == start_line else 0
+        b = end_col if line_i == end_line else len(line)
+        left = x0 + measure.size(line[:a])[0]
+        right = x0 + measure.size(line[:b])[0]
+        if line_i != end_line:
+            right += space
+        if right <= left:
+            continue
+        top = y0 + offset * (line_h + line_gap)
+        draw.add_rect_filled(
+            imgui.ImVec2(float(left), float(top)),
+            imgui.ImVec2(float(right), float(top + line_h)),
+            colour,
+        )
 
 
 @dataclass(frozen=True)
@@ -1086,6 +1139,19 @@ class ModalSurface:
             _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
 
         with _clipped(draw, field_rect):
+            if view.selection is not None:
+                _draw_text_selection(
+                    draw,
+                    measure,
+                    draft,
+                    field_lines,
+                    view.selection,
+                    first_line=clamped - visual_caret,
+                    visible_count=len(visible),
+                    origin=(x - scroll_x, y),
+                    line_h=line_h,
+                    line_gap=line_gap,
+                )
             line_y = y
             for index, line in enumerate(visible):
                 _text(draw, x - scroll_x, line_y, line, palette().value)
@@ -1225,9 +1291,24 @@ class ModalSurface:
             request_pointer(PointerShape.TEXT)
         elif button is not None:
             request_pointer(PointerShape.HAND)
-        if clicked and in_field:
+        if in_field and imgui.is_mouse_double_clicked(0):
             self.intent = ModalPointerIntent(
-                ModalPointerKind.FOCUS_TEXT_FIELD,
+                ModalPointerKind.SELECT_TEXT_WORD,
+                caret_index=self._caret_at(x, y),
+            )
+            return
+        if clicked and in_field:
+            extend = self.view.editing and imgui.get_io().key_shift
+            self.intent = ModalPointerIntent(
+                ModalPointerKind.EXTEND_TEXT_SELECTION
+                if extend
+                else ModalPointerKind.FOCUS_TEXT_FIELD,
+                caret_index=self._caret_at(x, y),
+            )
+            return
+        if self._dragging_in_field(field):
+            self.intent = ModalPointerIntent(
+                ModalPointerKind.EXTEND_TEXT_SELECTION,
                 caret_index=self._caret_at(x, y),
             )
             return
@@ -1248,6 +1329,14 @@ class ModalSurface:
             self.intent = ModalPointerIntent(
                 ModalPointerKind.HOVER_TEXT_BUTTON, index=button
             )
+
+    def _dragging_in_field(self, field: Rect | None) -> bool:
+        """The button is held after a press in the field, and has moved."""
+        if field is None or not self.view.editing or not imgui.is_mouse_dragging(0, 0.0):
+            return False
+        pos = imgui.get_io().mouse_pos
+        delta = imgui.get_mouse_drag_delta(0, 0.0)
+        return _contains(field, float(pos.x - delta.x), float(pos.y - delta.y))
 
     def _caret_at(self, x: float, y: float) -> int:
         hit = self._text_field_hit

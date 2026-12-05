@@ -73,7 +73,16 @@ _REPEAT_ACTIONS = frozenset(
         BrowserAction.PAGE_DOWN,
     }
 )
-_EDIT_KEYS = frozenset({pygame.K_BACKSPACE, pygame.K_LEFT, pygame.K_RIGHT})
+_EDIT_KEYS = frozenset(
+    {
+        pygame.K_BACKSPACE,
+        pygame.K_DELETE,
+        pygame.K_LEFT,
+        pygame.K_RIGHT,
+        pygame.K_HOME,
+        pygame.K_END,
+    }
+)
 _FUNCTION_KEYS = frozenset(
     getattr(pygame, f"K_F{number}") for number in range(1, 16)
 )
@@ -83,6 +92,15 @@ _GLOBAL_KEYS = frozenset({pygame.K_SPACE, pygame.K_h})
 
 def browser_action_for(key: int) -> BrowserAction | None:
     return _KEY_ACTIONS.get(key)
+
+
+def _word_edit_key(event: pygame.event.Event) -> bool:
+    """Ctrl with a caret or delete key: a word move or delete in the filter."""
+    return (
+        mod_ctrl(event.mod)
+        and not mod_alt(event.mod)
+        and event.key in _EDIT_KEYS
+    )
 
 
 def _passes_through(event: pygame.event.Event, *, editing: bool) -> bool:
@@ -438,6 +456,13 @@ class PresetBrowserControls:
         browser = self._browser
         if browser is None or event.type != pygame.KEYDOWN:
             return False
+        if browser.editing and browser.edit_shortcut(event.key, event.mod):
+            self._pump()
+            self._apply(BrowserOutcome.NONE)
+            return True
+        if browser.editing and _word_edit_key(event):
+            self._edit_keydown(browser, event)
+            return True
         if _passes_through(event, editing=browser.editing):
             return False
         if browser.editing:
@@ -457,10 +482,8 @@ class PresetBrowserControls:
             browser.commit_edit()
         elif key == pygame.K_ESCAPE:
             browser.cancel_edit()
-        elif key in (pygame.K_HOME, pygame.K_END):
-            browser.caret_home(end=key == pygame.K_END)
         elif key in _EDIT_KEYS:
-            browser.edit_key(key)
+            browser.edit_key(key, event.mod)
             self._pump()
             self._repeat.on_keydown(key, event.mod, on_repeat=self._on_edit_repeat)
             return
@@ -488,10 +511,10 @@ class PresetBrowserControls:
             return
         self._apply(browser.handle(action))
 
-    def _on_edit_repeat(self, key: int, _mod: int) -> None:
+    def _on_edit_repeat(self, key: int, mod: int) -> None:
         browser = self._browser
         if browser is not None and browser.editing:
-            browser.edit_key(key)
+            browser.edit_key(key, mod)
             self._pump()
 
     def apply_pointer(self, intent: BrowserPointerIntent | None) -> None:
@@ -503,6 +526,10 @@ class PresetBrowserControls:
             # Back puts the starting preset back, as Esc does; a double-click
             # on a preset is the mouse's way to keep one.
             self.cancel()
+            return
+        if kind is BrowserPointerKind.FILTER_POINTER:
+            if intent.text_pointer is not None:
+                browser.pointer(intent.text_pointer)
             return
         if kind is BrowserPointerKind.EDIT_FILTER:
             if not browser.editing:

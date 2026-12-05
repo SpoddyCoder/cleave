@@ -161,6 +161,24 @@ Everything can also be driven from the keyboard:
 | Alt or F10 | Focus the menu bar. Alt plus an underlined letter opens that menu. |
 | Shift+F10 or the Menu key | Open the context menu for the highlighted item. |
 
+### Editing text
+
+Text boxes (a card's title, a typed number or time, a dialog that asks for a name, the preset browser's filter) work like text boxes elsewhere. A box you open from the inspector or the transport bar starts with its text selected, so typing replaces it; press End or click to put the caret where you want it.
+
+| Key or mouse | What it does |
+| --- | --- |
+| Shift+Left/Right, Shift+Home/End | Select text (Shift+Up/Down too in a box of several lines) |
+| Ctrl+Left/Right | Move a word at a time (add Shift to select) |
+| Home / End | Go to the start or end of the line |
+| Backspace / Delete | Delete the selection, or one character (a word with Ctrl) |
+| Ctrl+A | Select all |
+| Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, and paste, to and from other apps too |
+| Click / Shift+click | Place the caret / select up to the click |
+| Drag | Select |
+| Double-click | Select a word |
+
+Pasting into a box that takes one line turns line breaks into spaces.
+
 ### Back and Forward
 
 The two arrow buttons at the right end of the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
@@ -265,7 +283,7 @@ To search, click the **Filter** line under the path, or press Up from the top of
 
 The line along the bottom of the browser is a reminder of the main keys.
 
-Right-click a preset in the browser to favourite it, tag it, blacklist it, or give it a role. Right-click a folder, **Favourites**, a tag, or a role folder to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work.
+Right-click a preset in the browser to favourite it, tag it, blacklist it, or give it a role. Right-click a folder, **Favourites**, a tag, or a role folder to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work. While you are typing, Ctrl+X, Ctrl+C, Ctrl+V, and Ctrl+A cut, copy, paste, and select text in the filter ([Editing text](#editing-text)) rather than acting on presets.
 
 ### Preset switching
 

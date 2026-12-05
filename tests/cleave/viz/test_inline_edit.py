@@ -6,7 +6,9 @@ import pygame
 
 from cleave.viz.colour_parse import validate_hex_colour
 from cleave.viz.inline_edit import ColourTarget, InlineEditController
+from cleave.viz import system_clipboard
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.text_edit import TextPointer
 from tests.support.viz import keydown
 
 _ROW = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
@@ -23,6 +25,8 @@ def _text(
         lambda: events.append("start"), lambda: events.append("stop")
     )
     edit.begin_text(_ROW, initial, committed.append, validate=validate)
+    # A field opens with its text selected; End puts the caret after it.
+    edit.handle_keydown(keydown(pygame.K_END))
     return edit, committed, events
 
 
@@ -129,3 +133,60 @@ def test_a_new_edit_finishes_the_last_one() -> None:
     assert committed == ["Title!"]
     assert edit.text_target is None
     assert edit.colour_edit is not None
+
+
+def test_a_field_opens_with_its_text_selected_so_typing_replaces_it() -> None:
+    committed: list[str] = []
+    edit = InlineEditController()
+    edit.begin_text(_ROW, "Title", committed.append)
+    assert edit.text_view().selection == (0, 5)
+    edit.handle_text_input("New")
+    edit.handle_keydown(keydown(pygame.K_RETURN))
+    assert committed == ["New"]
+
+
+def test_shift_arrows_select_and_backspace_removes_the_selection() -> None:
+    edit, committed, _events = _text("abcd")
+    edit.handle_keydown(keydown(pygame.K_LEFT, mod=pygame.KMOD_SHIFT))
+    edit.handle_keydown(keydown(pygame.K_LEFT, mod=pygame.KMOD_SHIFT))
+    assert edit.text_view().selection == (2, 4)
+    edit.handle_keydown(keydown(pygame.K_BACKSPACE))
+    edit.handle_keydown(keydown(pygame.K_RETURN))
+    assert committed == ["ab"]
+
+
+def test_pointer_places_extends_and_selects_a_word() -> None:
+    edit, _committed, _events = _text("one two")
+    edit.pointer(TextPointer(1))
+    assert edit.text_view().selection is None
+    assert edit.text_view().caret_index == 1
+    edit.pointer(TextPointer(3, extend=True))
+    assert edit.text_view().selection == (1, 3)
+    edit.pointer(TextPointer(5, word=True))
+    assert edit.text_view().selection == (4, 7)
+
+
+def test_cut_copy_paste_use_the_clipboard() -> None:
+    clipboard = system_clipboard.MemoryClipboard()
+    system_clipboard.set_backend(clipboard)
+    try:
+        edit, committed, _events = _text("Title")
+        edit.handle_keydown(keydown(pygame.K_a, mod=pygame.KMOD_CTRL))
+        edit.handle_keydown(keydown(pygame.K_c, mod=pygame.KMOD_CTRL))
+        assert clipboard.text == "Title"
+        assert edit.text_view().draft == "Title"
+        edit.handle_keydown(keydown(pygame.K_x, mod=pygame.KMOD_CTRL))
+        assert edit.text_view().draft == ""
+        clipboard.text = "line one\nline two"
+        edit.handle_keydown(keydown(pygame.K_v, mod=pygame.KMOD_CTRL))
+        edit.handle_keydown(keydown(pygame.K_RETURN))
+        assert committed == ["line one line two"]
+    finally:
+        system_clipboard.set_backend(None)
+
+
+def test_up_and_down_do_nothing_in_a_one_line_field() -> None:
+    edit, _committed, _events = _text("abc")
+    edit.handle_keydown(keydown(pygame.K_UP))
+    edit.handle_keydown(keydown(pygame.K_DOWN))
+    assert edit.text_view().caret_index == 3

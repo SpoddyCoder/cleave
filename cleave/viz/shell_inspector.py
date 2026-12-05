@@ -1118,7 +1118,11 @@ class InspectorPanel:
             width = (rect_max.x - rect_min.x) * _INLINE_FIELD_WIDTH_FRACTION
             field_min = imgui.ImVec2(rect_max.x - pad - width, rect_min.y)
             field_max = imgui.ImVec2(rect_max.x - pad, rect_max.y)
-        self._inline.paint(field_min, field_max, view, text_y=row_text_y(rect_min.y))
+        pointer = self._inline.paint(
+            field_min, field_max, view, text_y=row_text_y(rect_min.y)
+        )
+        if pointer is not None:
+            self._ctx.controls.inline_edit.pointer(pointer)
 
     def _draw_command_row(self, row: InspectorRow) -> None:
         """One row of buttons. A click focuses that button, then runs it."""

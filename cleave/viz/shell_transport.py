@@ -370,9 +370,11 @@ class TransportBar:
             imgui.dummy(imgui.ImVec2(width, line))
             view = inline.text_view()
             if view is not None:
-                self._inline.paint(
+                pointer = self._inline.paint(
                     imgui.get_item_rect_min(), imgui.get_item_rect_max(), view
                 )
+                if pointer is not None:
+                    inline.pointer(pointer)
             return
         imgui.dummy(imgui.ImVec2(text_w + space, line))
         origin = imgui.get_item_rect_min()

@@ -927,6 +927,8 @@ def test_overlay_title_text_confirm_updates_session() -> None:
     row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
+    # The field opens with its text selected; End appends instead of replacing.
+    controls.inline_edit.handle_keydown(keydown(pygame.K_END))
     controls.inline_edit.handle_text_input(" edited")
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.inline_edit.active

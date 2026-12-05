@@ -120,6 +120,7 @@ class ShellHost:
         self._preview_menu = preview_menu
         self._play_menu = play_menu
         self._inline = InlineField()
+        self._filter_field = InlineField()
         self._row_drag = RowDrag(self.context)
         self.menu_bar = MenuBarPanel(self.context, bar_height)
         self.transport = TransportBar(self.context, self._inline)
@@ -675,6 +676,7 @@ class ShellHost:
         )
         stop = self._cycle_stop(menu_state)
         self._inline.reset()
+        self._filter_field.reset()
         style = imgui.get_style()
         # Default WindowMinSize is 32px, taller than this one-line bar, so the
         # transport was painted through its own text and over the side panels.
@@ -765,7 +767,9 @@ class ShellHost:
         nav = layout.navigator
         insp = layout.inspector
         column = (nav[0], nav[1], nav[2], nav[3] + insp[3])
-        surface = PresetBrowserSurface(view, browser.marker_tooltip)
+        surface = PresetBrowserSurface(
+            view, browser.marker_tooltip, filter_field=self._filter_field
+        )
         surface.draw(overlap_panel(column, overlap), active=True)
         self._browser_surface = surface
         browser.apply_pointer(surface.intent)

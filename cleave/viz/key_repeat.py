@@ -23,6 +23,7 @@ _REPEAT_KEYS = frozenset(
         pygame.K_COMMA,
         pygame.K_PERIOD,
         pygame.K_BACKSPACE,
+        pygame.K_DELETE,
     }
 )
 

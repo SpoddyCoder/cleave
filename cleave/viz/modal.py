@@ -18,11 +18,16 @@ from cleave.viz.choice_list import (
     handle_choice_list_key,
 )
 from cleave.viz.text_edit import (
-    TEXT_EDIT_REPEAT_KEYS,
+    TEXT_EDIT_KEYS,
     apply_text_edit_key,
+    apply_text_shortcut,
     insert_text_at_caret,
     reset_caret_blink,
+    select_range,
+    selection_range,
+    set_caret,
     text_caret_visible,
+    word_bounds,
 )
 from cleave.viz.input_modality import InputModality, PointerMotionTracker
 from cleave.viz.key_repeat import KeyRepeatController, RepeatClock, mod_shift
@@ -378,6 +383,7 @@ class TextModalState:
     validate: Callable[[str], str | None] | None = None
     error: str | None = None
     caret_blink_sec: float = 0.0
+    anchor_index: int | None = None
 
 
 @dataclass
@@ -413,6 +419,8 @@ class ModalViewState:
     button_index: int = 0
     caret_visible: bool = True
     error: str | None = None
+    # The text field's selected span (start, end), or None.
+    selection: tuple[int, int] | None = None
     body: str | None = None
     option_roles: tuple[ButtonRole, ...] = ()
     form_rows: tuple[FormRowView, ...] = ()
@@ -518,6 +526,7 @@ class ModalHost:
                 button_index=text.button_index,
                 caret_visible=text_caret_visible(text),
                 error=text.error,
+                selection=selection_range(text) if text.editing else None,
             )
         form = self._form_state
         form_rows: tuple[FormRowView, ...] = ()
@@ -1275,6 +1284,7 @@ class ModalHost:
             if state.editing:
                 state.draft = state.initial
                 state.caret_index = len(state.initial)
+                state.anchor_index = None
                 state.error = None
                 self._leave_text_edit(state)
                 return
@@ -1282,12 +1292,24 @@ class ModalHost:
             return
         self._dismiss()
 
-    def focus_text_field(self, caret_index: int) -> None:
-        """TEXT only. Enter edit mode and place the caret. Does not clear an error."""
+    def focus_text_field(self, caret_index: int, *, extend: bool = False) -> None:
+        """TEXT only. Enter edit mode and place the caret. Does not clear an error.
+
+        *extend* (Shift+click, or a drag) keeps the selection's other end.
+        """
         state = self._text_state_or_none()
         if state is None:
             return
-        self._begin_field_edit(state, caret_index)
+        self._begin_field_edit(state, caret_index, extend=extend)
+
+    def select_text_word(self, index: int) -> None:
+        """TEXT only. Edit the field with the word at *index* selected."""
+        state = self._text_state_or_none()
+        if state is None:
+            return
+        self._begin_field_edit(state)
+        start, end = word_bounds(state.draft, index)
+        select_range(state, start, end)
 
     def activate_text_button(self, index: int) -> None:
         """TEXT only. ``0`` confirms (with validation); ``1`` cancels.
@@ -1419,6 +1441,8 @@ class ModalHost:
         if event.key == pygame.K_ESCAPE:
             self.cancel()
             return True
+        if apply_text_shortcut(state, event.key, event.mod):
+            return True
         if event.key == pygame.K_RETURN:
             if mod_shift(event.mod):
                 if not state.single_line:
@@ -1430,21 +1454,21 @@ class ModalHost:
                 state, focus_region=TextFocusRegion.BUTTONS
             )
             return True
-        if event.key in TEXT_EDIT_REPEAT_KEYS:
-            apply_text_edit_key(state, event.key, self._text_field_wrap)
+        if event.key in TEXT_EDIT_KEYS:
+            apply_text_edit_key(state, event.key, self._text_field_wrap, mod=event.mod)
             self._text_key_repeat.on_keydown(
                 event.key,
                 event.mod,
-                on_repeat=lambda key, _mod: self._repeat_text_edit_key(key),
+                on_repeat=self._repeat_text_edit_key,
             )
             return True
         return True
 
-    def _repeat_text_edit_key(self, key: int) -> None:
+    def _repeat_text_edit_key(self, key: int, mod: int) -> None:
         state = self._text_state
         if state is None or not state.editing:
             return
-        apply_text_edit_key(state, key, self._text_field_wrap)
+        apply_text_edit_key(state, key, self._text_field_wrap, mod=mod)
 
     def _handle_text_navigate_keydown(
         self,
@@ -1508,12 +1532,18 @@ class ModalHost:
         return self._text_state
 
     def _begin_field_edit(
-        self, state: TextModalState, caret_index: int | None = None
+        self,
+        state: TextModalState,
+        caret_index: int | None = None,
+        *,
+        extend: bool = False,
     ) -> None:
+        if not state.editing:
+            extend = False
         state.editing = True
         state.focus_region = TextFocusRegion.FIELD
         if caret_index is not None:
-            state.caret_index = max(0, min(caret_index, len(state.draft)))
+            set_caret(state, caret_index, extend=extend)
         reset_caret_blink(state)
         self.start_text_input()
 

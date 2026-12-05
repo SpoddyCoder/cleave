@@ -37,10 +37,16 @@ from cleave.preset_library import (
 )
 from cleave.preset_playlist import list_navigable_dirs, milk_files_in_dir
 from cleave.viz.text_edit import (
+    TextPointer,
     apply_text_edit_key,
+    apply_text_shortcut,
     insert_text_at_caret,
     reset_caret_blink,
+    select_range,
+    selection_range,
+    set_caret,
     text_caret_visible,
+    word_bounds,
 )
 
 ROOT_LABEL = "presets"
@@ -185,6 +191,12 @@ class BrowserViewState:
     caret_index: int = 0
     caret_visible: bool = False
     loading: bool = False
+    # The filter's selected span while editing, or None.
+    selection: tuple[int, int] | None = None
+
+
+def _printable(text: str) -> str:
+    return "".join(ch for ch in text if ch.isprintable())
 
 
 def preset_count_text(count: int) -> str:
@@ -417,6 +429,7 @@ class PresetBrowser:
     editing: bool = False
     draft: str = ""
     caret_index: int = 0
+    anchor_index: int | None = None
     error: str | None = None
     caret_blink_sec: float = 0.0
     loading: bool = False
@@ -614,6 +627,7 @@ class PresetBrowser:
             caret_index=self.caret_index,
             caret_visible=text_caret_visible(self),
             loading=self.loading,
+            selection=selection_range(self) if self.editing else None,
         )
 
     # -- list actions --------------------------------------------------------
@@ -775,8 +789,7 @@ class PresetBrowser:
         self.editing = True
         self.draft = self.filter_text
         self._filter_before_edit = self.filter_text
-        self.caret_index = len(self.draft)
-        reset_caret_blink(self)
+        set_caret(self, len(self.draft))
 
     def commit_edit(self) -> None:
         """Stop editing and go back to the list, keeping the search shown."""
@@ -794,25 +807,43 @@ class PresetBrowser:
         self.draft = self._filter_before_edit
         self.set_filter(self._filter_before_edit)
 
+    @property
+    def single_line(self) -> bool:
+        return True
+
     def type_text(self, text: str) -> None:
         """Insert typed characters at the caret; the list follows at once."""
         if not self.editing:
             return
-        printable = "".join(ch for ch in text if ch.isprintable())
+        printable = _printable(text)
         if printable:
             insert_text_at_caret(self, printable)
             self.set_filter(self.draft)
 
-    def edit_key(self, key: int) -> None:
-        """Backspace or a caret move inside the field (pygame key codes)."""
+    def edit_key(self, key: int, mod: int = 0) -> None:
+        """A delete or caret move key inside the field (pygame key codes)."""
         if self.editing:
-            apply_text_edit_key(self, key)
+            apply_text_edit_key(self, key, mod=mod)
             self.set_filter(self.draft)
 
-    def caret_home(self, *, end: bool) -> None:
-        if self.editing:
-            self.caret_index = len(self.draft) if end else 0
-            reset_caret_blink(self)
+    def edit_shortcut(self, key: int, mod: int) -> bool:
+        """Ctrl+A, X, C, or V in the field. False for any other key."""
+        if not self.editing or not apply_text_shortcut(
+            self, key, mod, clean=_printable
+        ):
+            return False
+        self.set_filter(self.draft)
+        return True
+
+    def pointer(self, pointer: TextPointer) -> None:
+        """Place the caret, extend the selection, or select a word."""
+        if not self.editing:
+            return
+        if pointer.word:
+            start, end = word_bounds(self.draft, pointer.index)
+            select_range(self, start, end)
+        else:
+            set_caret(self, pointer.index, extend=pointer.extend)
 
     def tick(self, dt_sec: float) -> None:
         self.caret_blink_sec += dt_sec

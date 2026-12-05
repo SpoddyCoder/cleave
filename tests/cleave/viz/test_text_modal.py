@@ -1348,3 +1348,62 @@ def test_prompt_buttons_passes_labeled_lines() -> None:
     assert view.message == "Render complete"
     assert view.labeled_lines == labeled
     assert view.options == ("OK",)
+
+
+def test_text_field_selection_from_keys_and_pointer() -> None:
+    from cleave.viz.modal_surface import (
+        ModalPointerIntent,
+        ModalPointerKind,
+        apply_modal_pointer,
+    )
+
+    modal = ModalHost()
+    confirmed, _cancelled = _open_text(modal, initial="one two")
+    modal.handle_keydown(_keydown(pygame.K_LEFT, pygame.KMOD_SHIFT))
+    assert modal.view_state().selection == (6, 7)
+    apply_modal_pointer(
+        modal, ModalPointerIntent(ModalPointerKind.FOCUS_TEXT_FIELD, caret_index=1)
+    )
+    assert modal.view_state().selection is None
+    apply_modal_pointer(
+        modal,
+        ModalPointerIntent(ModalPointerKind.EXTEND_TEXT_SELECTION, caret_index=3),
+    )
+    assert modal.view_state().selection == (1, 3)
+    apply_modal_pointer(
+        modal, ModalPointerIntent(ModalPointerKind.SELECT_TEXT_WORD, caret_index=5)
+    )
+    assert modal.view_state().selection == (4, 7)
+    modal.handle_text_input("2")
+    _confirm_text(modal)
+    assert confirmed == ["one 2"]
+
+
+def test_text_field_paste_keeps_line_breaks_only_when_multi_line() -> None:
+    from cleave.viz import system_clipboard
+
+    system_clipboard.set_backend(system_clipboard.MemoryClipboard("a\nb"))
+    try:
+        single = ModalHost()
+        single_confirmed, _ = _open_text(single, initial="", single_line=True)
+        single.handle_keydown(_keydown(pygame.K_v, pygame.KMOD_CTRL))
+        _confirm_text(single)
+        multi = ModalHost()
+        multi_confirmed, _ = _open_text(multi, initial="", single_line=False)
+        multi.handle_keydown(_keydown(pygame.K_v, pygame.KMOD_CTRL))
+        _confirm_text(multi)
+    finally:
+        system_clipboard.set_backend(None)
+    assert single_confirmed == ["a b"]
+    assert multi_confirmed == ["a\nb"]
+
+
+def test_escape_restores_the_text_and_drops_the_selection() -> None:
+    modal = ModalHost()
+    _open_text(modal, initial="hello")
+    modal.handle_keydown(_keydown(pygame.K_a, pygame.KMOD_CTRL))
+    modal.handle_text_input("x")
+    modal.handle_keydown(_keydown(pygame.K_ESCAPE))
+    view = modal.view_state()
+    assert view.draft == "hello"
+    assert view.selection is None
