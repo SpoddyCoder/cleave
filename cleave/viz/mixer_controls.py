@@ -52,7 +52,7 @@ class MixerControls:
     """Edits from the mixer cards, refused while the Layout or the layer is locked.
 
     Blend mode and opacity are refused under the split layout too, which uses
-    each layer at full opacity with screen blend.
+    each layer at full opacity with screen blend; audio gain is not.
     """
 
     def __init__(
@@ -77,6 +77,11 @@ class MixerControls:
 
     def step_opacity(self, slot: str, delta: int) -> None:
         self.set_opacity(slot, self.session.layers[slot].opacity_pct + delta)
+
+    def set_audio_gain(self, slot: str, value: float) -> None:
+        """The audio meter's handle; gain feeds the preset under split too."""
+        if not self._locked(slot):
+            self._layer_mutations.set_audio_gain(slot, value)
 
     def step_blend(self, slot: str, delta: int) -> None:
         if not self._locked(slot) and not self._split():

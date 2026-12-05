@@ -140,7 +140,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("M", "mute"),
         ),
         help_description=(
-            "Blend mode is how the layer combines with the layers beneath it. Opacity is how strongly it shows. Drag the handle by the layer number to change the layer order. S plays this layer on its own; M hides it; FX opens the layer's Effects page. While the timeline is on, M overrides the timeline for this layer, as the strip's eye does.",
+            "Blend mode is how the layer combines with the layers beneath it. Opacity is how strongly it shows. The handle over the audio meter sets the layer's audio gain, how loud its stem reaches the preset; the meter still shows the stem as it is. Drag the handle by the layer number to change the layer order. S plays this layer on its own; M hides it; FX opens the layer's Effects page. While the timeline is on, M overrides the timeline for this layer, as the strip's eye does.",
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
         repeatable=True,

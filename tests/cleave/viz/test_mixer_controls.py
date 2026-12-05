@@ -16,6 +16,9 @@ from cleave.viz.mixer_meters import OutputReading
 from cleave.viz.shell_inspector_mixer import (
     LIMITER_OFF,
     cut_text,
+    gain_at,
+    gain_fraction,
+    gain_tooltip,
     limiter_text,
     mixer_layer_label,
     mixer_layer_number,
@@ -216,3 +219,32 @@ def test_limiter_figures_read_as_the_opacity_taken_off() -> None:
     assert cut_text(0.28) == "-28%"
     assert limiter_text(OutputReading()) == LIMITER_OFF
     assert limiter_text(OutputReading(cut=0.5, cut_figure=0.276)) == "-28%"
+
+
+def test_audio_gain_handle_maps_the_meter_and_snaps() -> None:
+    assert gain_at(100.0, 200.0, 100.0) == 0.0
+    assert gain_at(100.0, 200.0, 200.0) == 2.5
+    assert gain_at(100.0, 200.0, 400.0) == 5.0
+    assert gain_at(100.0, 200.0, 50.0) == 0.0
+    assert gain_at(100.0, 200.0, 162.0) == 1.55
+    assert gain_fraction(1.5) == 0.3
+    assert gain_fraction(9.0) == 1.0
+
+
+def test_audio_gain_tooltip_names_the_gain() -> None:
+    assert gain_tooltip(1.5) == "Audio gain: 1.50"
+
+
+def test_audio_gain_holds_under_locks_but_not_under_split() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    controls.session.layout.mode = "split"
+    controls.mixer.set_audio_gain("layer_1", 2.25)
+    assert layer.audio_gain == 2.25
+    controls.session.layout.locked = True
+    controls.mixer.set_audio_gain("layer_1", 3.0)
+    assert layer.audio_gain == 2.25
+    controls.session.layout.locked = False
+    layer.locked = True
+    controls.mixer.set_audio_gain("layer_1", 3.0)
+    assert layer.audio_gain == 2.25
