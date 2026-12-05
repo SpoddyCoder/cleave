@@ -790,8 +790,8 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
     assert _tabs(session, "post_fx") == [("post_fx.fade", "Fade", False)]
     assert _tabs(session, "overlay") == [
-        ("overlay.opening_card", "Open", False),
-        ("overlay.closing_card", "Close", False),
+        ("overlay.opening_card", "Opening", False),
+        ("overlay.closing_card", "Closing", False),
     ]
     assert _tabs(session, "layers") == []
 

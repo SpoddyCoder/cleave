@@ -195,7 +195,7 @@ Layout, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the lef
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Fade**.
-- **Overlay**: **Open** (Opening Card) and **Close** (Closing Card).
+- **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
 
 ### On, solo, and lock icons
 
