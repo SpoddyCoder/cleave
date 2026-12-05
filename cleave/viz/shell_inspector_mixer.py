@@ -1,7 +1,7 @@
 """Layout > Mixer cards in the inspector.
 
 A short headings row under the page title labels the columns over every
-card. Each card is
+card; a click on a heading opens its Set all to menu (``mixer_context_menu``). Each card is
 one two-line row: the first line names the layer, behind a drag handle that
 takes the layer number with it and reorders the layers, and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
@@ -54,6 +54,7 @@ from cleave.viz.material_icons import (
     LIMITER_METER_GLYPH,
     REGIONS_METER_GLYPH,
 )
+from cleave.viz.mixer_context_menu import MixerColumn
 from cleave.viz.mixer_meters import OutputReading
 from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -278,16 +279,22 @@ class MixerCards:
         )
         return blend_x, blend_w, blend_x + blend_w + 2 * space
 
-    def column_headings(self, state: TuningViewState) -> tuple[tuple[float, str], ...]:
+    def column_headings(
+        self, state: TuningViewState
+    ) -> tuple[tuple[float, str, MixerColumn], ...]:
         """The blend mode and opacity headings for the row above the cards.
 
-        Each is an x offset from the rows' left edge, where a card's name starts.
+        Each is an x offset from the rows' left edge, where a card's name
+        starts, its label, and the column its Set all to menu sets.
         Split has neither control, so it has no headings.
         """
         if state.layout.split:
             return ()
         blend_x, _blend_w, fader_x = self._columns(state, 0.0)
-        return ((blend_x, BLEND_HEADING), (fader_x, OPACITY_HEADING))
+        return (
+            (blend_x, BLEND_HEADING, MixerColumn.BLEND),
+            (fader_x, OPACITY_HEADING, MixerColumn.OPACITY),
+        )
 
     def draw(
         self,

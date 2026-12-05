@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
-from cleave.blend_modes import BLEND_MODES
+from cleave.blend_modes import BLEND_MODES, BlendMode
 from cleave.config import clamp_audio_gain, clamp_effect_pct
 from cleave.config_schema.layers import (
     HARD_CUT_DURATION_MAX,
@@ -396,6 +396,9 @@ class LayerMutations:
         layer.blend_mode = step_choice(
             BLEND_MODES, layer.blend_mode, delta
         )
+
+    def set_blend(self, slot: str, mode: BlendMode) -> None:
+        self.session.layers[slot].blend_mode = mode
 
     def step_stem(self, slot: str, *, delta: int) -> None:
         layer = self.session.layers[slot]

@@ -27,6 +27,7 @@ from cleave.viz.imgui_host import ImGuiHost, mouse_button
 from cleave.viz.imgui_theme import rgba
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.menu_rows import ContextMenuSurface, ContextSubmenuSurface
+from cleave.viz.mixer_context_menu import mixer_heading_menu
 from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     layer_node_id,
@@ -431,11 +432,15 @@ class ShellHost:
         Off any row, the open page's own menu (the Preset List page's).
 
         The layer warning or notice mark on the title line opens the layer
-        row's menu, which lists every problem.
+        row's menu, which lists every problem. A Mixer column heading opens
+        its Set all to menu.
         """
         hit = self.inspector.title_issue_hit
         if hit is not None and rect_has_point(hit[0], x, y):
             return self._nav_menu(layer_node_id(hit[1]))
+        for rect, column in self.inspector.heading_hits:
+            if rect_has_point(rect, x, y):
+                return mixer_heading_menu(self.context.controls.mixer, column)
         for desc, (rect, row) in self.inspector.row_rects.items():
             if not rect_has_point(rect, x, y):
                 continue

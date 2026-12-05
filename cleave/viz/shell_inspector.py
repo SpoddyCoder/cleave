@@ -13,8 +13,8 @@ from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
-from cleave.viz.icon_button import box_contains, icon_box, icon_gap
-from cleave.viz.imgui_icon_button import glyph_drop, paint_box, paint_hover
+from cleave.viz.icon_button import FRect, box_contains, icon_box, icon_gap
+from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_box, paint_hover
 from cleave.viz.imgui_theme import (
     first_line_band,
     padded_row_spacing_y,
@@ -76,6 +76,7 @@ from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector_values import ValueControls, stepper_value_box
+from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
@@ -90,7 +91,7 @@ from cleave.viz.shell_inspector_title import (
     title_crumb_targets,
     TitleButton,
 )
-from cleave.viz.row_paint import RowState, row_band
+from cleave.viz.row_paint import RowState, paint_look, row_band, row_look
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.shell_widgets import (
     cluster_widths,
@@ -488,8 +489,8 @@ class _RowItem:
 
 
 def _draw_column_headings(
-    headings: Sequence[tuple[float, str]], rule_y: float
-) -> None:
+    headings: Sequence[tuple[float, str, MixerColumn]], rule_y: float
+) -> tuple[tuple[tuple[FRect, MixerColumn], ...], tuple[FRect, MixerColumn] | None]:
     """Column labels on their own narrow row under the title's divider, each
     at an x offset from the rows' left edge, ruled off from the rows by a
     divider of their own. They stay in view while the rows scroll. No
@@ -498,17 +499,38 @@ def _draw_column_headings(
     The text sits ``_HEADINGS_MARGIN_PX`` under the title's rule on pixel row
     *rule_y*, and the new rule as far under the text. The rows start as far
     under the new rule as they would under the title's.
+
+    Each heading is a button that opens its Set all to menu: the hand
+    pointer, and under it the lit row's fill (``RowState.LIT``, no bar) with
+    its text in ``on_hover``. Returns each heading's box and column, for a
+    right-click after the frame, and the pressed one, if any.
     """
     if not headings:
-        return
+        return (), None
     origin = imgui.get_cursor_screen_pos()
     margin = float(round(ui_chrome_px(_HEADINGS_MARGIN_PX)))
     text_y = rule_y + 1.0 + margin
     below_rule_y = text_y + imgui.get_text_line_height() + margin
+    space = imgui.calc_text_size(" ").x
     draw = imgui.get_window_draw_list()
-    colour = packed_color(palette().label)
-    for heading_x, heading in headings:
-        draw.add_text(imgui.ImVec2(origin.x + heading_x, text_y), colour, heading)
+    hits: list[tuple[FRect, MixerColumn]] = []
+    pressed: tuple[FRect, MixerColumn] | None = None
+    for heading_x, heading, column in headings:
+        text_x = origin.x + heading_x
+        box = (
+            text_x - 0.5 * space,
+            rule_y + 1.0,
+            imgui.calc_text_size(heading).x + space,
+            below_rule_y - rule_y - 1.0,
+        )
+        hits.append((box, column))
+        state = box_button(f"##mixer-heading-{column.value}", box)
+        if state.hovered:
+            paint_look(draw, box, row_look(RowState.LIT, bar=False))
+        colour = palette().on_hover if state.hovered else palette().label
+        draw.add_text(imgui.ImVec2(text_x, text_y), packed_color(colour), heading)
+        if state.pressed:
+            pressed = (box, column)
     stroke_h_rule(
         origin.x,
         origin.x + imgui.get_content_region_avail().x,
@@ -523,6 +545,7 @@ def _draw_column_headings(
         + ui_chrome_px(_TITLE_RULE_GAP_PX)
     )
     imgui.set_cursor_screen_pos(imgui.ImVec2(origin.x, rows_y))
+    return tuple(hits), pressed
 
 
 def _begin_inspector_rows() -> None:
@@ -589,6 +612,8 @@ class InspectorPanel:
         # The layer warning or notice mark on the title line in the last draw,
         # and its layer, for a right-click.
         self.title_issue_hit: tuple[tuple[int, int, int, int], str] | None = None
+        # The Mixer's column heading boxes from the last draw, for a right-click.
+        self.heading_hits: tuple[tuple[FRect, MixerColumn], ...] = ()
         # Rows with a descriptor from the last draw, for right-click and Shift+F10.
         self.row_rects: dict[
             RowDescriptor, tuple[tuple[int, int, int, int], InspectorRow]
@@ -665,7 +690,18 @@ class InspectorPanel:
             imgui.ImVec2(cursor.x, cursor.y + ui_chrome_px(_TITLE_RULE_GAP_PX))
         )
         if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION:
-            _draw_column_headings(self._mixer.column_headings(state), title_rule_y)
+            self.heading_hits, pressed_heading = _draw_column_headings(
+                self._mixer.column_headings(state), title_rule_y
+            )
+            if pressed_heading is not None:
+                (x, y, _w, h), column = pressed_heading
+                # A left click opens the same menu as a right-click.
+                self._ctx.menu_state.blur()
+                self._ctx.controls.context_menu.open(
+                    mixer_heading_menu(self._ctx.controls.mixer, column), (x, y + h)
+                )
+        else:
+            self.heading_hits = ()
         self.values.choice_rects = {}
         self.row_rects = {}
         # Only the rows scroll, so the title line stays in view and the

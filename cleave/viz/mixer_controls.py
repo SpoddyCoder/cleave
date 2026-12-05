@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from cleave.blend_modes import BlendMode
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_visibility import (
     timeline_blend_at,
@@ -95,6 +96,37 @@ class MixerControls:
     def step_blend(self, slot: str, delta: int) -> None:
         if not self._locked(slot) and not self._split():
             self._layer_mutations.step_blend(slot, delta=delta)
+
+    def set_all_refusal(self) -> str | None:
+        """Why Set all to cannot change any layer, or None when it can."""
+        if self._split():
+            return "Split uses every layer at full opacity with screen blend"
+        if all(self._locked(slot) for slot in self.session.layers):
+            return "Locked: unlock Layout and the layers to change"
+        return None
+
+    def set_blend_all(self, mode: BlendMode) -> None:
+        """Give every unlocked layer *mode*; refused under split."""
+        if self._split():
+            return
+        for slot in self.session.layers:
+            if not self._locked(slot):
+                self._layer_mutations.set_blend(slot, mode)
+
+    def set_opacity_all(self, pct: int) -> None:
+        """Give every unlocked layer *pct* opacity; refused under split."""
+        for slot in self.session.layers:
+            self.set_opacity(slot, pct)
+
+    def shared_blend(self) -> BlendMode | None:
+        """The blend mode every layer has, or None when they differ."""
+        modes = {layer.blend_mode for layer in self.session.layers.values()}
+        return next(iter(modes)) if len(modes) == 1 else None
+
+    def shared_opacity(self) -> int | None:
+        """The opacity every layer has, or None when they differ."""
+        levels = {layer.opacity_pct for layer in self.session.layers.values()}
+        return next(iter(levels)) if len(levels) == 1 else None
 
     def toggle_solo(self, slot: str) -> None:
         """Solo plays one layer on its own, so the locks do not hold it."""
