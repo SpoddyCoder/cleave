@@ -383,11 +383,11 @@ In the dialog:
 | Setting | What it does |
 | --- | --- |
 | **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
-| **randomize** | **directory and presets**, **presets only** (each layer keeps its folder), or **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list). |
+| **randomize** | **directory and presets**, **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list), or **presets only** (each layer keeps its folder). |
 | **directory from** | **anywhere in the library**, **inside each layer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
 | **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
 
-What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One on a timer or projectM decides gets a new list, as long as Populate list would make it. One set to each timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. The figures under the dialog's title list each ticked layer with what it will get.
+What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One on a timer or projectM decides gets a new list, as long as Populate list would make it. One set to each timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, below a divider, the dialog lists each ticked layer with what it will get, and updates as you change them.
 
 No two layers get the same preset while the folder has others to choose from, and Screen as you go checks the new presets as it does for Populate list (see [Screening presets for problems](#screening-presets-for-problems)). A layer you were previewing goes back to switching. Ctrl+Z puts every layer's folder, preset, and list back in one step.
 

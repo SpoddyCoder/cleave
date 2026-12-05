@@ -112,7 +112,8 @@ Shell rules (not text roles):
   panel_focus_edge - outline of the panel that holds the keys
   transport_rule — rule under the menu bar and transport, and ImGui separators
   navigator_tree_line — connector lines between navigator rows
-  inspector_divider — thin rule under the inspector title and above its buttons
+  inspector_divider — thin rule under the inspector title and above its buttons,
+    and between a dialog's fields and the results under them
   icon_hover_fg - glyph of an icon or text button under the pointer (highlight)
   icon_hover_bg, icon_hover_bg_alpha - violet wash behind it, complementary to the
     yellow glyph; icon_hover_edge is its opaque 1px outline

@@ -53,7 +53,9 @@ from cleave.viz.modal_layout import (
     focus_highlight_rect,
     form_control_width,
     form_field_height,
+    form_divider_height,
     form_info_lines,
+    has_form_results,
     form_heading_height,
     form_row_height,
     form_row_pad_y,
@@ -590,6 +592,38 @@ def _draw_form_radio_list(
     ]
 
 
+def _draw_rule(draw: imgui.ImDrawList, x0: int, x1: int, y: int) -> None:
+    """A one-pixel rule on row *y*, filled so it stays crisp."""
+    draw.add_rect_filled(
+        imgui.ImVec2(x0, y),
+        imgui.ImVec2(x1, y + 1),
+        imgui.get_color_u32(rgba(palette().inspector_divider)),
+    )
+
+
+def _draw_form_results(
+    draw: imgui.ImDrawList,
+    x: int,
+    y: int,
+    view: ModalViewState,
+    measure: TextMeasure,
+    line_h: int,
+    line_gap: int,
+) -> int:
+    """A form's info lines in yellow, then its table a line below."""
+    if view.form_info is not None:
+        for index, line in enumerate(form_info_lines(view.form_info)):
+            if index:
+                y += line_gap
+            _text(draw, x, y, line, palette().highlight)
+            y += line_h
+    if view.form_table is not None:
+        if view.form_info is not None:
+            y += line_h
+        y = _draw_table(draw, x, y, view.form_table, measure, line_h, line_gap)
+    return y
+
+
 def _draw_form_rows(
     draw: imgui.ImDrawList,
     view: ModalViewState,
@@ -1016,19 +1050,11 @@ class ModalSurface:
                 line_h,
                 line_gap,
             )
-        if view.form_info is not None:
+        results = has_form_results(view)
+        if results and not view.form_results_below:
             if has_message:
                 y += line_gap
-            info_lines = form_info_lines(view.form_info)
-            for index, line in enumerate(info_lines):
-                if index:
-                    y += line_gap
-                _text(draw, x, y, line, palette().highlight)
-                y += line_h
-        if view.form_table is not None:
-            if has_message or view.form_info is not None:
-                y += line_h if view.form_info is not None else line_gap
-            y = _draw_table(draw, x, y, view.form_table, measure, line_h, line_gap)
+            y = _draw_form_results(draw, x, y, view, measure, line_h, line_gap)
         if has_labeled:
             if has_message:
                 y += line_h + line_gap
@@ -1051,7 +1077,7 @@ class ModalSurface:
                 view.progress_fraction or 0.0,
             )
             y += bar_h
-        if view.form_rows or view.form_info is not None or view.form_table is not None:
+        if view.form_rows or results:
             if has_message:
                 y += line_h
             y, self._form_hits, self._form_controls = _draw_form_rows(
@@ -1064,6 +1090,11 @@ class ModalSurface:
                 line_h=line_h,
                 line_gap=line_gap,
             )
+            if results and view.form_results_below:
+                divider_h = form_divider_height(line_h)
+                _draw_rule(draw, x, ox + panel_w - panel_pad_x(), y + divider_h // 2)
+                y += divider_h
+                y = _draw_form_results(draw, x, y, view, measure, line_h, line_gap)
         if view.list_rows:
             if has_message:
                 y += line_h

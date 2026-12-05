@@ -313,6 +313,36 @@ def form_value_x(
     return max(offset, content_w - widest)
 
 
+def form_divider_height(line_h: int) -> int:
+    """Space for the rule between a form's fields and its results under
+    them, the rule in the middle."""
+    return line_h
+
+
+def has_form_results(state: ModalViewState) -> bool:
+    return state.form_info is not None or state.form_table is not None
+
+
+def measure_form_results(
+    measure: TextMeasure, state: ModalViewState, *, line_gap: int
+) -> tuple[int, int]:
+    """Width and height of a form's info lines and table, a line apart."""
+    line_h = measure.get_linesize()
+    width = 0
+    height = 0
+    if state.form_info is not None:
+        info_lines = form_info_lines(state.form_info)
+        width = max(measure.size(line)[0] for line in info_lines)
+        height += len(info_lines) * line_h + (len(info_lines) - 1) * line_gap
+    if state.form_table is not None:
+        if state.form_info is not None:
+            height += line_h
+        table_w, table_h = measure_table(measure, state.form_table, line_gap=line_gap)
+        width = max(width, table_w)
+        height += table_h
+    return width, height
+
+
 def measure_form(
     measure: TextMeasure,
     state: ModalViewState,
@@ -393,19 +423,13 @@ def measure_panel(
         content_w = max(content_w, body_w)
         content_h += len(lines) * line_h + max(0, len(lines) - 1) * line_gap
 
-    if state.form_info is not None:
+    results = has_form_results(state)
+    if results and not state.form_results_below:
         if has_message:
             content_h += line_gap
-        info_lines = form_info_lines(state.form_info)
-        content_w = max(content_w, *(measure.size(line)[0] for line in info_lines))
-        content_h += len(info_lines) * line_h + (len(info_lines) - 1) * line_gap
-
-    if state.form_table is not None:
-        if has_message or state.form_info is not None:
-            content_h += line_h if state.form_info is not None else line_gap
-        table_w, table_h = measure_table(measure, state.form_table, line_gap=line_gap)
-        content_w = max(content_w, table_w)
-        content_h += table_h
+        results_w, results_h = measure_form_results(measure, state, line_gap=line_gap)
+        content_w = max(content_w, results_w)
+        content_h += results_h
 
     if has_labeled:
         if has_message:
@@ -423,12 +447,17 @@ def measure_panel(
             content_h += line_h + line_gap
         content_h += progress_bar_height()
 
-    if state.form_rows or state.form_info is not None or state.form_table is not None:
+    if state.form_rows or results:
         if has_message:
             content_h += line_h
         form_w, form_h = measure_form(measure, state, line_gap=line_gap)
         content_w = max(content_w, form_w)
         content_h += form_h
+        if results and state.form_results_below:
+            content_h += form_divider_height(line_h)
+            results_w, results_h = measure_form_results(measure, state, line_gap=line_gap)
+            content_w = max(content_w, results_w)
+            content_h += results_h
 
     if state.list_rows:
         if has_message:

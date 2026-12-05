@@ -140,7 +140,7 @@ def test_presets_only_changes_a_never_layers_preset_and_undo_puts_it_back(
     layer = session.layers["layer_1"]
     before = layer.playlist.current
     controller.prompt("layer_1")
-    modal.set_form_value(3, 1)  # presets only
+    modal.set_form_value(3, 2)  # presets only
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert layer.playlist.current != before
     assert layer.playlist.current is not None
@@ -157,7 +157,7 @@ def test_directory_only_leaves_never_layers_alone(tmp_path: Path) -> None:
     )
     start = session.layers["layer_1"].playlist.current_dir
     controller.prompt()
-    modal.set_form_value(3, 2)  # directory only
+    modal.set_form_value(3, 1)  # directory only
     table = modal.view_state().form_table
     assert table is not None
     assert table.row("1 Drums") == ("never", "keeps its preset")

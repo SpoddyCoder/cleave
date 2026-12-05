@@ -45,15 +45,15 @@ from cleave.viz.session import TuningSession
 _WHATS: tuple[tuple[RandomizeWhat, str, str], ...] = (
     ("both", "directory and presets", "a new preset directory, and new presets from it."),
     (
-        "presets",
-        "presets only (keep each directory)",
-        "new presets from the directory each layer already uses.",
-    ),
-    (
         "directory",
         "directory only (keep presets)",
         "a new preset directory to browse and populate from; the presets stay. "
         "A layer that never switches keeps its folder, since its preset sets it.",
+    ),
+    (
+        "presets",
+        "presets only (keep each directory)",
+        "new presets from the directory each layer already uses.",
     ),
 )
 
@@ -217,6 +217,7 @@ class PresetRandomizeController:
                 "randomize",
                 tuple(w[1] for w in _WHATS),
                 whats.index(self._last_what),
+                section="Layers",
                 help=("What each chosen layer gets.",),
                 option_help=tuple(w[2] for w in _WHATS),
                 vertical=True,
@@ -232,6 +233,7 @@ class PresetRandomizeController:
                 "directory from",
                 tuple(s[1] for s in sources),
                 source_ids.index(last_source),
+                section="Layers",
                 visible=changes_directory,
                 help=("Where the new directories come from.",),
                 option_help=tuple(s[2] for s in sources),
@@ -246,6 +248,7 @@ class PresetRandomizeController:
                 1 if self._last_same else 0,
                 visible=lambda values: changes_directory(values)
                 and source_ids[values["source"]] != "inside",
+                section="Layers",
                 checkbox=True,
                 help=_SAME_HELP,
             )
@@ -277,6 +280,7 @@ class PresetRandomizeController:
                 on_cancel=self._unlock_all,
                 info=lambda values: self._info(choices(values), slots),
                 table=lambda values: self._table(choices(values)),
+                results_below=True,
                 help=(
                     "Gives the chosen layers a random preset directory, random presets, or both. "
                     "A layer that never switches gets a new preset; a switching layer gets a new "

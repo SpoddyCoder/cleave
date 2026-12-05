@@ -348,3 +348,25 @@ def test_a_form_table_makes_the_panel_taller_and_wide_enough() -> None:
     table_w, table_h = measure_panel(measure, with_table, line_gap=4, screen_w=4000)
     assert table_h > plain_h
     assert table_w >= len("Total  under a minute") * 10
+
+
+def test_form_results_below_the_fields_add_a_divider_line() -> None:
+    from cleave.viz.modal import InfoTable
+    from cleave.viz.modal_layout import form_divider_height
+
+    measure = _FixedMeasure()
+    above = ModalViewState(
+        kind=ModalKind.FORM,
+        message="Randomize presets",
+        options=("Randomize", "Cancel"),
+        focus_index=0,
+        form_info="Changes 2 layers",
+        form_table=InfoTable(rows=(("Layer 1", ("new list",)),)),
+    )
+    below = replace(above, form_results_below=True)
+    above_w, above_h = measure_panel(measure, above, line_gap=4, screen_w=4000)
+    below_w, below_h = measure_panel(measure, below, line_gap=4, screen_w=4000)
+    assert below_w == above_w
+    # Above the fields the results follow the title a line gap down; below,
+    # they follow the fields after the divider.
+    assert below_h == above_h - 4 + form_divider_height(16)
