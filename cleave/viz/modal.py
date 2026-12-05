@@ -66,7 +66,9 @@ class FormField:
     column while the field is focused. ``section`` groups the field under a
     heading; consecutive fields with the same section share one heading.
     A ``locked`` field shows its value as plain text and cannot be changed;
-    it still takes focus so its help shows.
+    it still takes focus so its help shows. A ``checkbox`` field is a tickbox
+    over two options, off then on: a click or Space flips it, and Left/Right
+    step it like any other field.
     """
 
     id: str
@@ -81,6 +83,7 @@ class FormField:
     large_step: int = 1
     vertical: bool = False
     locked: bool = False
+    checkbox: bool = False
 
 
 @dataclass(frozen=True)
@@ -172,6 +175,7 @@ class FormRowView:
     stepper: bool = False
     vertical: bool = False
     locked: bool = False
+    checkbox: bool = False
 
 
 @dataclass
@@ -197,8 +201,9 @@ class FormState:
 
 
 def _form_field_kind(field: FormField) -> ChoiceKind | None:
-    """How a field draws: None for a stepper, a vertical list, or a locked field."""
-    if field.stepper or field.vertical or field.locked:
+    """How a field draws: None for a stepper, a vertical list, a checkbox, or
+    a locked field."""
+    if field.stepper or field.vertical or field.locked or field.checkbox:
         return None
     return choice_kind(len(field.options))
 
@@ -220,6 +225,7 @@ def _form_row_views(form: FormState) -> tuple[FormRowView, ...]:
                 stepper=field.stepper,
                 vertical=field.vertical,
                 locked=field.locked,
+                checkbox=field.checkbox,
             )
         )
         previous = section
@@ -1111,6 +1117,8 @@ class ModalHost:
             keys.append(("PgUp/PgDn", "large step"))
         if any(_form_field_kind(field) is ChoiceKind.COMBO for field in fields):
             keys.append(("Space", "open the setting's list"))
+        elif any(field.checkbox for field in fields):
+            keys.append(("Space", "tick or untick"))
         keys.append(
             ("Enter", "press the focused button" if spec.destructive else confirm)
         )
@@ -1161,6 +1169,8 @@ class ModalHost:
             key == pygame.K_DOWN and event.mod & pygame.KMOD_ALT
         )
         if opens_list and state.field_index is not None:
+            if key == pygame.K_SPACE and self._flip_checkbox(state):
+                return True
             self.open_form_choice(state.field_index)
             return True
         if key == pygame.K_ESCAPE:
@@ -1183,6 +1193,17 @@ class ModalHost:
                 )
         elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             self._activate_form(state)
+        return True
+
+    def _flip_checkbox(self, state: FormState) -> bool:
+        """Space on a checkbox field: tick or untick it. False on any other field."""
+        row = state.field_index
+        if row is None:
+            return False
+        field = state.visible_fields()[row]
+        if not field.checkbox:
+            return False
+        self.set_form_value(row, 1 - state.values[field.id])
         return True
 
     def _step_vertical_field(self, state: FormState, delta: int) -> bool:

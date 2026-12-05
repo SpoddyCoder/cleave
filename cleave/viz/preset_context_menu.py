@@ -615,8 +615,10 @@ def _fill_items(
 def _whole_list_items(
     controls: TuningControls, desc: RowDescriptor, slot: str
 ) -> tuple[ContextMenuEntry, ...]:
-    """Populate list and Clear list: the items that rework the whole list."""
+    """Populate list, Randomize presets, and Clear list: the items that
+    rework the whole list."""
     hint = _fill_hint(controls, desc)
+    refusal = controls.preset_randomize.refusal(slot)
     return (
         ContextMenuItem(
             id="preset.populate",
@@ -624,6 +626,13 @@ def _whole_list_items(
             run=lambda: controls.preset_list.prompt_populate(slot),
             enabled=hint is None,
             hint=hint,
+        ),
+        ContextMenuItem(
+            id="preset.randomize",
+            label="Randomize presets…",
+            run=lambda: controls.preset_randomize.prompt(slot),
+            enabled=refusal is None,
+            hint=None if refusal is None else _LOCK_HINT,
         ),
         _clear_item(controls, desc, slot),
     )

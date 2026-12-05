@@ -16,6 +16,11 @@ changed. An edit a lock forbids is put back as it finishes, unrecorded.
 Edits that share a merge key and follow each other closely fold into one
 entry, so a held nudge key or a whole drag undoes as one step. The clip
 selection is restored with the lanes but does not count as a change.
+
+Each layer's own preset and browse folder are captured too. Most edits
+restore them only for a layer whose switching they turn on or off; an edit
+begun with ``restores_browse`` (Randomize presets) counts them as a change
+and puts them back on every layer.
 """
 
 from __future__ import annotations
@@ -104,6 +109,7 @@ class _Entry:
     committed_at: float
     scope: EditScope
     scopes: frozenset[EditScope]
+    restores_browse: bool = False
 
 
 @dataclass(frozen=True)
@@ -112,6 +118,7 @@ class _Pending:
     before: EditSnapshot
     merge_key: Hashable | None
     scope: EditScope
+    restores_browse: bool = False
 
 
 class EditHistory:
@@ -123,6 +130,7 @@ class EditHistory:
         *,
         on_preset_list_change: Callable[[str], None] | None = None,
         on_trigger_restored: Callable[[str], None] | None = None,
+        on_browse_restored: Callable[[str], None] | None = None,
         scope_locked: Callable[[EditScope], bool] | None = None,
         before_commit: Callable[[EditSnapshot], None] | None = None,
         refuse: Callable[[EditSnapshot], str | None] | None = None,
@@ -135,11 +143,14 @@ class EditHistory:
         ``refuse`` then says why a lock forbids the edit, if one does: the
         edit is put back and ``on_refused`` told. Undo and redo call
         ``on_trigger_restored`` for a layer whose switching trigger they
-        change, else ``on_preset_list_change`` for one whose list they do.
+        change, else ``on_preset_list_change`` for one whose list they do,
+        and ``on_browse_restored`` for one whose own preset or browse folder
+        a ``restores_browse`` edit puts back.
         """
         self.session = session
         self._on_preset_list_change = on_preset_list_change
         self._on_trigger_restored = on_trigger_restored
+        self._on_browse_restored = on_browse_restored
         self._before_commit = before_commit
         self._refuse = refuse
         self._on_refused = on_refused
@@ -156,12 +167,17 @@ class EditHistory:
         *,
         merge_key: Hashable | None = None,
         scope: EditScope = TIMELINE_SCOPE,
+        restores_browse: bool = False,
     ) -> Iterator[EditOutcome]:
         """Record the edit in this block. One that changes nothing is skipped.
 
         The outcome it gives says, after the block, whether a lock refused it.
         """
-        outcome = EditOutcome(self.begin(label, merge_key=merge_key, scope=scope))
+        outcome = EditOutcome(
+            self.begin(
+                label, merge_key=merge_key, scope=scope, restores_browse=restores_browse
+            )
+        )
         try:
             yield outcome
         finally:
@@ -178,6 +194,7 @@ class EditHistory:
         *,
         merge_key: Hashable | None = None,
         scope: EditScope = TIMELINE_SCOPE,
+        restores_browse: bool = False,
     ) -> EditSnapshot:
         """Start an edit that may span frames, such as a drag or a take.
 
@@ -187,7 +204,7 @@ class EditHistory:
         if self._pending is not None:
             self.commit()
         before = self._capture()
-        self._pending = _Pending(label, before, merge_key, scope)
+        self._pending = _Pending(label, before, merge_key, scope, restores_browse)
         return before
 
     def commit(self) -> str | None:
@@ -202,14 +219,17 @@ class EditHistory:
         if self._before_commit is not None:
             self._before_commit(pending.before)
         after = self._capture()
-        if after.same_content(pending.before):
+        browse_changed = pending.restores_browse and after.browse != pending.before.browse
+        if after.same_content(pending.before) and not browse_changed:
             return None
         refused = None if self._refuse is None else self._refuse(pending.before)
         if refused is not None:
-            self._restore(pending.before)
+            self._restore(pending.before, restores_browse=pending.restores_browse)
             self.report_refused(refused)
             return refused
         scopes = _changed_scopes(pending.before, after) | {pending.scope}
+        if pending.restores_browse:
+            scopes |= _browse_scopes(pending.before, after)
         now = self._clock()
         top = self._undo[-1] if self._undo else None
         if (
@@ -241,6 +261,7 @@ class EditHistory:
                     now,
                     pending.scope,
                     scopes,
+                    pending.restores_browse,
                 )
             )
             del self._undo[:-_MAX_ENTRIES]
@@ -258,8 +279,9 @@ class EditHistory:
 
     def rollback(self, before: EditSnapshot) -> None:
         """Put a failed edit back to *before*, its ``begin`` state, unrecorded."""
+        restores_browse = self._pending is not None and self._pending.restores_browse
         self._pending = None
-        self._restore(before)
+        self._restore(before, restores_browse=restores_browse)
 
     @property
     def can_undo(self) -> bool:
@@ -330,7 +352,7 @@ class EditHistory:
         if not self.can_undo:
             return None
         entry = self._undo.pop()
-        self._restore(entry.before)
+        self._restore(entry.before, restores_browse=entry.restores_browse)
         self._redo.append(entry)
         return entry.label
 
@@ -339,7 +361,7 @@ class EditHistory:
         if not self.can_redo:
             return None
         entry = self._redo.pop()
-        self._restore(entry.after)
+        self._restore(entry.after, restores_browse=entry.restores_browse)
         self._undo.append(entry)
         return entry.label
 
@@ -385,7 +407,7 @@ class EditHistory:
             },
         )
 
-    def _restore(self, snapshot: EditSnapshot) -> None:
+    def _restore(self, snapshot: EditSnapshot, *, restores_browse: bool = False) -> None:
         session = self.session
         session.timeline.lanes = {
             slot: copy_lane(lane) for slot, lane in snapshot.lanes.items()
@@ -422,6 +444,31 @@ class EditHistory:
                     self._on_trigger_restored(slot)
             elif self._on_preset_list_change is not None:
                 self._on_preset_list_change(slot)
+        if restores_browse:
+            self._restore_browse(snapshot)
+
+    def _restore_browse(self, snapshot: EditSnapshot) -> None:
+        for slot, (layer_preset, browse) in snapshot.browse.items():
+            layer = self.session.layers.get(slot)
+            if layer is None:
+                continue
+            if layer.layer_preset == layer_preset and layer.browse_snapshot() == browse:
+                continue
+            layer.layer_preset = layer_preset
+            layer.restore_browse(browse)
+            if self._on_browse_restored is not None:
+                self._on_browse_restored(slot)
+
+
+def _browse_scopes(
+    before: EditSnapshot, after: EditSnapshot
+) -> frozenset[EditScope]:
+    """Layers whose own preset or browse folder changed."""
+    return frozenset(
+        preset_list_scope(slot)
+        for slot, browse in after.browse.items()
+        if browse != before.browse.get(slot)
+    )
 
 
 def _changed_scopes(

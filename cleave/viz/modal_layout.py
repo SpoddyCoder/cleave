@@ -20,6 +20,7 @@ from cleave.viz.choice_layout import (
     choice_width,
     radio_width,
     stepper_width,
+    tickbox_side,
     tickbox_width,
 )
 from cleave.viz.progress_bar import progress_bar_height
@@ -267,13 +268,15 @@ def form_field_height(line_h: int, row: FormRowView) -> int:
 
 
 def form_control_width(measure: TextMeasure, row: FormRowView) -> int:
-    """Width of a row's segments, combo, stepper, radio list, or locked value: it fits the
+    """Width of a row's segments, combo, stepper, radio list, tickbox, or locked value: it fits the
     widest option.
     """
     if row.vertical:
         return radio_width(measure, row.options)
     if row.locked:
         return measure.size(row.options[row.value])[0]
+    if row.checkbox:
+        return tickbox_side(measure.get_linesize())
     if row.stepper:
         return stepper_width(
             measure, row.options, side=form_row_height(measure.get_linesize())

@@ -14,6 +14,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [Finding your way around](#finding-your-way-around)
 - [Layers](#layers)
 - [Choosing presets](#choosing-presets)
+  - [Randomizing presets](#randomizing-presets)
 - [Curating your presets](#curating-your-presets)
   - [Screening presets for problems](#screening-presets-for-problems)
   - [Starting the blacklist over](#starting-the-blacklist-over)
@@ -235,6 +236,7 @@ To manage layers:
 
 - **Add** a layer with the **+** on the Layers row, **Add layer** on the Layers page, or Ctrl+L.
 - **Delete** a layer with **Delete layer** on its page, or from its context menu.
+- **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
 - **Jump** to a layer with its number key, 1 to 8.
 - **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
@@ -371,6 +373,26 @@ The same commands are in the **Edit** menu, acting on the highlighted entry. You
 Cleave keeps a copy of every preset in the list inside the project, so the project plays the same on another computer or after the original pack changes. The list still shows each preset under its own name, and previewing an entry takes the preset rows to the folder it came from, so the arrows and the preset browser carry on from there. If that file has since been moved, deleted, or edited, the preview shows the project's own copy instead, in the project's presets folder.
 
 ![Right-click menu on a preset list entry](images/preset-list-menu.png)
+
+### Randomizing presets
+
+When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it from:
+
+- the **Randomize presets** button on the Layers page, or **Presets > Randomize presets**, with every layer ticked (or only the layer whose page you are on);
+- a layer's right-click menu in the navigator, or the right-click menu of its Preset List page or any entry in it, with only that layer ticked.
+
+In the dialog:
+
+| Setting | What it does |
+| --- | --- |
+| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
+| **randomize** | **directory and presets**, **presets only** (each layer keeps its folder), or **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list). |
+| **directory from** | **anywhere in the library**, **inside each layer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
+| **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
+
+What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One on a timer or projectM decides gets a new list, as long as Populate list would make it. One set to each timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. The figures under the dialog's title list each ticked layer with what it will get.
+
+No two layers get the same preset while the folder has others to choose from, and Screen as you go checks the new presets as it does for Populate list (see [Screening presets for problems](#screening-presets-for-problems)). A layer you were previewing goes back to switching. Ctrl+Z puts every layer's folder, preset, and list back in one step.
 
 ### When a layer has a problem
 

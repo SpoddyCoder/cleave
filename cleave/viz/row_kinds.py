@@ -37,6 +37,7 @@ class RowKind(Enum):
     TRACK_EFFECT = auto()
     LAYER_MANAGEMENT_ADD = auto()
     LAYER_MANAGEMENT_DELETE = auto()
+    LAYER_MANAGEMENT_RANDOMIZE_PRESETS = auto()
     OVERLAYS_HEADER = auto()
     OVERLAYS_PREVIEW = auto()
     OVERLAYS_LOCKED = auto()

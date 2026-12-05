@@ -308,7 +308,7 @@ def _layers_show_add(state: TuningViewState, _desc: RowDescriptor) -> bool:
 LAYERS_SHOW_ADD = ConditionalRowsDef(
     name="layers_show_add",
     predicate=_layers_show_add,
-    children=(SectionNode(commands=("layers.add",)),),
+    children=(SectionNode(commands=("layers.add", "layers.randomize_presets")),),
 )
 
 LAYERS_SECTION = SectionDef(

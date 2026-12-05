@@ -43,6 +43,7 @@ from cleave.viz.editor_mode_controls import (
 from cleave.viz.post_fx import sync_live_compositor_format
 from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
+from cleave.viz.preset_randomize_controls import PresetRandomizeController
 from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.curation_backup_controls import CurationBackupController
@@ -288,6 +289,9 @@ class TuningControls:
             on_trigger_restored=lambda slot: (
                 self.layer_mutations.refresh_preset_switching(slot)
             ),
+            on_browse_restored=lambda slot: (
+                self.layer_mutations.show_restored_browse(slot)
+            ),
             scope_locked=self._edit_scope_locked,
             before_commit=self._sync_each_clip_layers,
             refuse=lambda before: edit_refusal(session, duration_sec, before),
@@ -462,6 +466,19 @@ class TuningControls:
             history=self.edit_history,
             on_enter_each_clip=self._enter_each_clip,
             confirm_each_clip=self._confirm_each_clip,
+        )
+        self.preset_randomize = PresetRandomizeController(
+            session,
+            preset_root,
+            project_dir,
+            duration_sec,
+            self._modal_host,
+            layer_bindings,
+            self.layer_mutations,
+            history=self.edit_history,
+            catalog=self.library,
+            vetter=self.pick_vet,
+            on_notification=self.show_notification,
         )
         self.mixer = MixerControls(session, self.layer_mutations)
         self.mixer_meters = MixerMeters()

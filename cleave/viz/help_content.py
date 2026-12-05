@@ -236,6 +236,7 @@ _ENTER_AFFORDANCES = frozenset(
 _INSPECTOR_COMMAND_KINDS = {
     "layers.add": RowKind.LAYER_MANAGEMENT_ADD,
     "layers.delete": RowKind.LAYER_MANAGEMENT_DELETE,
+    "layers.randomize_presets": RowKind.LAYER_MANAGEMENT_RANDOMIZE_PRESETS,
     "layers.resume_switching": RowKind.TRACK_PRESET_SWITCHING_RESUME,
     "timeline.generate": RowKind.TIMELINE_GENERATE,
     "timeline.reset": RowKind.TIMELINE_RESET,

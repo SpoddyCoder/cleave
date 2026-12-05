@@ -766,13 +766,23 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     return tuple(PageTab(page_id, label, page_id == node_id) for page_id, label in pages)
 
 
+def layer_tab_label(session: TuningSession, slot: str) -> str:
+    """A layer's number in the stack and its stem, as its tab shows it (1 Drums)."""
+    number = session.layer_z_order.index(slot) + 1
+    name = stem_overlay_header(session.layers[slot].stem).capitalize()
+    return f"{number} {name}"
+
+
 def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:
-    tabs: list[PageTab] = []
-    for index, slot in enumerate(session.layer_z_order):
-        number = str(index + 1)
-        name = stem_overlay_header(session.layers[slot].stem).capitalize()
-        tabs.append(PageTab(layer_node_id(slot), f"{number} {name}", False, compact=number))
-    return tuple(tabs)
+    return tuple(
+        PageTab(
+            layer_node_id(slot),
+            layer_tab_label(session, slot),
+            False,
+            compact=str(index + 1),
+        )
+        for index, slot in enumerate(session.layer_z_order)
+    )
 
 
 def _layer_badge(session: TuningSession, slot: str) -> str | None:

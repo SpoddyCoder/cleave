@@ -511,13 +511,27 @@ def _draw_form_control(
     hover: bool,
     held: int | None = None,
 ) -> list[_FormHit]:
-    """Segments, a stepper, a combo that opens the row's list, or a locked
-    field's muted value, filling ``rect``.
+    """Segments, a stepper, a combo that opens the row's list, a tickbox, or
+    a locked field's muted value, filling ``rect``.
     """
     x, y, _w, h = rect
     if row.locked:
         _text(draw, x, y, row.options[row.value], palette().muted)
         return []
+    if row.checkbox:
+        under = hover and _pointer_inside(rect)
+        if under:
+            request_pointer(PointerShape.HAND)
+        draw_tickbox(
+            draw,
+            x=x,
+            y=y,
+            row_h=h,
+            line_h=measure.get_linesize(),
+            checked=row.value == 1,
+            lit=row.focused or under,
+        )
+        return [_FormHit(rect, ModalPointerKind.SET_FORM_VALUE, index, 1 - row.value)]
     if row.stepper:
         back, forward = draw_stepper(
             draw,
@@ -635,7 +649,7 @@ def _draw_form_rows(
             continue
         # A stepper's arrows are square buttons the row tall, like the
         # inspector's. Segments and combos sit on the text line.
-        if row.stepper:
+        if row.stepper or (row.checkbox and not row.locked):
             control = (value_x, y, width, height)
         else:
             control = (value_x, text_y, width, line_h)

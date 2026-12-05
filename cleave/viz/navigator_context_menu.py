@@ -308,6 +308,18 @@ def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:
     )
 
 
+def _randomize_item(controls: TuningControls, slot: str) -> ContextMenuItem:
+    """Randomize presets with only *slot* ticked."""
+    refusal = controls.preset_randomize.refusal(slot)
+    return ContextMenuItem(
+        id="navigator.layer.randomize_presets",
+        label="Randomize presets…",
+        run=lambda: controls.preset_randomize.prompt(slot),
+        enabled=refusal is None,
+        hint=None if refusal is None else f"{refusal.capitalize()}: unlock to change",
+    )
+
+
 def _is_layer_row(controls: TuningControls, node: NavNode) -> bool:
     return (
         node.parent_id == "layers"
@@ -348,6 +360,8 @@ def _layer_items(
             hint=lock_hint
             or (None if index < len(order) - 1 else "Already the last layer"),
         ),
+        CONTEXT_SEPARATOR,
+        _randomize_item(controls, slot),
         CONTEXT_SEPARATOR,
         _add_item(controls, blocked=False),
         ContextMenuItem(

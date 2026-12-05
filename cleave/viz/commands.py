@@ -465,6 +465,16 @@ def _run_populate_presets(controls: TuningControls) -> None:
     controls.preset_list.prompt_populate(_selected_slot(controls))
 
 
+def _randomize_enabled(ctx: CommandContext) -> bool:
+    return not is_preset_curation_mode(ctx.editor_mode)
+
+
+def _run_randomize_presets(controls: TuningControls) -> None:
+    """Open Randomize presets on the selected layer, or on every layer when
+    no layer is selected (the Layers page)."""
+    controls.preset_randomize.prompt(command_context(controls).selected_slot)
+
+
 def _run_resume_switching(controls: TuningControls) -> None:
     controls.preset_list.resume(_selected_slot(controls))
 
@@ -763,6 +773,13 @@ _POPULATE_PRESETS = Command(
     enabled=_preset_list_enabled,
     run=_when_enabled(_preset_list_enabled, _run_populate_presets),
     locked=_layer_locked,
+)
+_RANDOMIZE_PRESETS = Command(
+    id="layers.randomize_presets",
+    label="Randomize presets…",
+    kind="command",
+    enabled=_randomize_enabled,
+    run=_when_enabled(_randomize_enabled, _run_randomize_presets),
 )
 _RESUME_SWITCHING = Command(
     id="layers.resume_switching",
@@ -1251,6 +1268,8 @@ def build_menus(
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
                     _MANAGE_TAGS,
+                    SEPARATOR,
+                    _RANDOMIZE_PRESETS,
                     SEPARATOR,
                     _DOWNLOAD_PRESET_PACKS,
                     _CHECK_NEW_PRESETS,

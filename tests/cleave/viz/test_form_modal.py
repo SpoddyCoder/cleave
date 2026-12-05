@@ -654,3 +654,61 @@ def test_a_locked_field_takes_focus_but_never_changes() -> None:
     modal.handle_keydown(keydown(pygame.K_RIGHT))
     modal.activate_option(0)
     assert confirmed == [{"pack": 0, "other": 1}]
+
+
+def _checkbox_form(modal: ModalHost, confirmed: list[FormValues]) -> None:
+    modal.prompt_form(
+        FormSpec(
+            title="Pick layers",
+            fields=(
+                FormField("one", "1 Drums", ("off", "on"), 1, checkbox=True),
+                FormField("two", "2 Bass", ("off", "on"), 0, checkbox=True),
+            ),
+            confirm_label="Go",
+            on_confirm=confirmed.append,
+        )
+    )
+
+
+def test_checkbox_rows_report_checkbox_and_have_no_choice_list() -> None:
+    modal = ModalHost()
+    _checkbox_form(modal, [])
+    rows = modal.view_state().form_rows
+    assert [row.checkbox for row in rows] == [True, True]
+    modal.open_form_choice(0)
+    assert modal.view_state().form_choice is None
+
+
+def test_space_flips_a_checkbox_and_enter_confirms_the_ticks() -> None:
+    modal = ModalHost()
+    confirmed: list[FormValues] = []
+    _checkbox_form(modal, confirmed)
+    modal.handle_keydown(keydown(pygame.K_SPACE))
+    modal.handle_keydown(keydown(pygame.K_DOWN))
+    modal.handle_keydown(keydown(pygame.K_SPACE))
+    modal.handle_keydown(keydown(pygame.K_RETURN))
+    assert confirmed == [{"one": 0, "two": 1}]
+
+
+def test_clicking_a_checkbox_flips_it() -> None:
+    modal = ModalHost()
+    confirmed: list[FormValues] = []
+    _checkbox_form(modal, confirmed)
+    apply_modal_pointer(
+        modal, ModalPointerIntent(ModalPointerKind.SET_FORM_VALUE, index=1, value=1)
+    )
+    assert modal.view_state().form_rows[1].value == 1
+
+
+def test_checkbox_help_names_space() -> None:
+    modal = ModalHost()
+    modal.prompt_form(
+        FormSpec(
+            title="Pick layers",
+            fields=(FormField("one", "1 Drums", ("off", "on"), checkbox=True, help=("Tick it.",)),),
+            confirm_label="Go",
+            on_confirm=lambda _values: None,
+        )
+    )
+    keys = dict(modal.help_sections()[-1].keys)
+    assert keys["Space"] == "tick or untick"

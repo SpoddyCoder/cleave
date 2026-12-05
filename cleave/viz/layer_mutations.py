@@ -170,6 +170,35 @@ class LayerMutations:
         self.session.layers[slot].restore_browse(snapshot)
         self._publish_browse_preset(slot)
 
+    def show_restored_browse(self, slot: str) -> None:
+        """After undo puts a layer's browse position back, play it when the
+        layer shows its own preset; a switching layer's list decides instead."""
+        if self.session.layers[slot].preset_switching != "on":
+            self._publish_browse_preset(slot)
+
+    def move_browse(
+        self,
+        slot: str,
+        *,
+        folder: Path | None = None,
+        collection: PresetCollection | None = None,
+    ) -> None:
+        """Browse *folder* or *collection* from now on, without playing it, so
+        a switching layer keeps playing its list."""
+        layer = self.session.layers[slot]
+        playlist = layer.playlist
+        if collection is not None:
+            target = playlist_at_collection(
+                collection, current_dir=playlist.current_dir, catalog=playlist.catalog
+            )
+        elif folder is not None:
+            resolved = folder.resolve()
+            target = playlist_at_dir(resolved, catalog=playlist.catalog)
+            layer.browse_floor = preset_browse_floor(resolved, self.preset_root)
+        else:
+            return
+        playlist.replace_with(target)
+
     def step_preset(self, slot: str, *, forward: bool, large: bool) -> None:
         layer = self.session.layers[slot]
         playlist = layer.playlist

@@ -80,6 +80,7 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
             "preset.current",
             None,
             "preset.populate",
+            "preset.randomize",
             "preset.clear",
             None,
             "preset.screen_list",
@@ -248,6 +249,7 @@ def test_lock_disables_edits_but_not_audition() -> None:
             "preset.insert_current",
             "preset.add_current",
             "preset.populate",
+            "preset.randomize",
             "preset.clear",
         ):
             assert items[item_id].enabled is False, item_id
@@ -346,6 +348,7 @@ def test_list_page_menu_pastes_into_an_empty_list() -> None:
             "preset.paste_end",
             "preset.add_current",
             "preset.populate",
+            "preset.randomize",
             "preset.clear",
             "preset.screen_list",
         }

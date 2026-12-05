@@ -613,6 +613,12 @@ def _apply_layer_add_action(controls: TuningControls, _desc: RowDescriptor) -> N
     command_by_id("layers.add").run(controls)
 
 
+def _apply_layer_randomize_presets_action(
+    controls: TuningControls, _desc: RowDescriptor
+) -> None:
+    command_by_id("layers.randomize_presets").run(controls)
+
+
 def _apply_layer_delete_action(controls: TuningControls, _desc: RowDescriptor) -> None:
     if is_preset_curation_mode(controls.session.settings.editor_mode):
         return
@@ -1134,6 +1140,18 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Add Layer",
         help_description=(
             "Adds a layer at the top of the stack. A project can hold up to eight.",
+        ),
+    ),
+    RowKind.LAYER_MANAGEMENT_RANDOMIZE_PRESETS: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Randomize presets…",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_apply_layer_randomize_presets_action,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Randomize Presets",
+        help_entries=(("Enter", "open randomize dialog"),),
+        help_description=(
+            "Gives some or all layers a random preset directory, random presets, or both, in one dialog. Locked layers are left as they are, and Ctrl+Z undoes it all.",
         ),
     ),
     RowKind.LAYER_MANAGEMENT_DELETE: RowSpec(

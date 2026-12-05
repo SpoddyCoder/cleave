@@ -679,7 +679,7 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
     state = _layer_view(("layer_1", "layer_2"))
     rows = build_inspector_rows(state, "layers")
     assert _kinds(rows) == []
-    assert [row.command_ids for row in rows] == [("layers.add",)]
+    assert [row.command_ids for row in rows] == [("layers.add", "layers.randomize_presets")]
     assert rows[0].navigable is True
 
     state.settings.editor_mode = "preset_curation"
