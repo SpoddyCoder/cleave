@@ -18,11 +18,20 @@ from tests.support.viz import use_preset_root
 _FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _pygame_session() -> None:
-    """Initialize pygame once for control and overlay tests."""
+@pytest.fixture(autouse=True)
+def _pygame_ready() -> None:
+    """Give every test an initialized pygame, display, and font module.
+
+    GL integration tests end with ``pygame.quit()``, so a test cannot count
+    on an earlier one having left pygame running; a filtered run (``-k``)
+    would otherwise fail where the full suite passes.
+    """
     if not pygame.get_init():
         pygame.init()
+    if not pygame.display.get_init():
+        pygame.display.init()
+    if not pygame.font.get_init():
+        pygame.font.init()
 
 
 @pytest.fixture(autouse=True)
