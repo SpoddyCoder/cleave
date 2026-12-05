@@ -376,10 +376,7 @@ Cleave keeps a copy of every preset in the list inside the project, so the proje
 
 ### Randomizing presets
 
-When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it from:
-
-- the **Randomize presets** button on the Layers page, or **Presets > Randomize presets**, with every layer ticked (or only the layer whose page you are on);
-- a layer's right-click menu in the navigator, or the right-click menu of its Preset List page or any entry in it, with only that layer ticked.
+When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it with the **Randomize presets** button on the Layers page; every layer starts ticked.
 
 In the dialog:
 
