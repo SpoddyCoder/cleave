@@ -354,10 +354,7 @@ def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.SETTINGS_PREVIEW_HEADER).parent_group == "settings"
     assert row_spec(RowKind.SETTINGS_NAVIGATOR_SIDE).parent_group == "settings_ui"
     assert row_spec(RowKind.SETTINGS_HELP_SIDE).parent_group == "settings_ui"
-    assert row_spec(RowKind.LAYER_MANAGEMENT_COUNT).navigable is False
-    assert row_spec(RowKind.LAYER_MANAGEMENT_COUNT).affordance == (
-        RowAffordance.DISPLAY
-    )
+    assert row_spec(RowKind.TRACK_MIXER_NOTE).affordance == RowAffordance.DISPLAY
 
 
 def test_track_sub_row_kinds() -> None:
@@ -720,7 +717,7 @@ def test_apply_field_horizontal_display_row_is_not_editable() -> None:
     assert (
         apply_field_horizontal(
             controls,
-            RowDescriptor(RowKind.LAYER_MANAGEMENT_COUNT),
+            RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1"),
             True,
             False,
         )
@@ -732,7 +729,7 @@ def test_apply_field_horizontal_unknown_kind_returns_false() -> None:
     controls = make_controls()
     assert (
         apply_field_horizontal(
-            controls, RowDescriptor(RowKind.LAYER_MANAGEMENT_COUNT), True, False
+            controls, RowDescriptor(RowKind.LAYER_MANAGEMENT_ADD), True, False
         )
         is False
     )

@@ -82,12 +82,6 @@ def test_action_row_value_color() -> None:
     assert row_value_color_for(state, delete_row) == palette().value
 
 
-def test_display_row_uses_label_color() -> None:
-    state = minimal_view_state()
-    desc = RowDescriptor(RowKind.LAYER_MANAGEMENT_COUNT)
-    assert row_value_color_for(state, desc) == palette().label
-
-
 def _inspector_kinds(state, node_id: str) -> list[RowKind]:
     rows = build_inspector_rows(state, node_id)
     return [row.descriptor.kind for row in rows if row.descriptor is not None]

@@ -727,7 +727,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     or layer page and on every page under it.
 
     A root lists its child pages the navigator shows (Layout's Mixer, then
-    Guards in stack or Regions in split). A layer lists its Milkdrop Preset
+    Guards in stack or Regions in split). Layers lists one tab per layer,
+    labelled by its number in the stack. A layer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects
     page. The open page's tab is active; on the root or layer page itself
     none is. Timeline strip rows, Settings, Project, and Presets
@@ -750,6 +751,11 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         )
     elif timeline_row_slot_of(node_id) is not None:
         return ()
+    elif node_id == "layers":
+        pages = tuple(
+            (layer_node_id(slot), str(index + 1))
+            for index, slot in enumerate(session.layer_z_order)
+        )
     else:
         pages = tuple(
             (child_id, _PAGE_TAB_LABELS[child_id])

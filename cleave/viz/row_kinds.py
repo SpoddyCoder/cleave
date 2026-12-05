@@ -35,7 +35,6 @@ class RowKind(Enum):
     TRACK_AUDIO_GAIN = auto()
     TRACK_EFFECTS_HEADER = auto()
     TRACK_EFFECT = auto()
-    LAYER_MANAGEMENT_COUNT = auto()
     LAYER_MANAGEMENT_ADD = auto()
     LAYER_MANAGEMENT_DELETE = auto()
     OVERLAYS_HEADER = auto()

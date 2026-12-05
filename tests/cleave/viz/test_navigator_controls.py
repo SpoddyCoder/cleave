@@ -90,9 +90,7 @@ def test_enter_on_layers_opens_inspector() -> None:
     rows = build_inspector_rows(
         view, "layers"
     )
-    assert [row.descriptor.kind for row in rows if row.descriptor is not None] == [
-        RowKind.LAYER_MANAGEMENT_COUNT,
-    ]
+    assert [row.descriptor.kind for row in rows if row.descriptor is not None] == []
     assert focus.inspector_command_id == "layers.add"
     assert focus.inspector_cursor is None
 

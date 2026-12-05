@@ -65,14 +65,6 @@ def row_value_color_for(
     locked_blocked = section_locked(state, desc) and row_blocked_by_section_lock(kind)
     affordance = row_spec(kind).affordance
 
-    if (
-        affordance == RowAffordance.DISPLAY
-        and field is not None
-        and field.present_style == RowPresentStyle.LABELED_VALUE
-        and not field.panel_label
-    ):
-        return palette().label
-
     if kind in SECTION_SWITCH_KINDS:
         return palette().locked if locked_blocked else palette().value
 

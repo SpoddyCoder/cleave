@@ -675,21 +675,15 @@ def test_section_lock_inspector_field_colors() -> None:
     assert any(row.navigable and "layers.delete" in row.command_ids for row in rows)
 
 
-def test_layers_root_count_and_curation_omits_add() -> None:
+def test_layers_root_holds_add_and_curation_omits_it() -> None:
     state = _layer_view(("layer_1", "layer_2"))
     rows = build_inspector_rows(state, "layers")
-    assert _kinds(rows) == [RowKind.LAYER_MANAGEMENT_COUNT]
-    assert rows[1].divider and rows[1].navigable is False
-    assert rows[2].command_ids == ("layers.add",)
-    assert rows[2].navigable is True
-    count = rows[0]
-    assert count.navigable is False
-    assert count.is_heading is False
-    assert format_row_value(state, count.descriptor) == "2 of 8 layers"
+    assert _kinds(rows) == []
+    assert [row.command_ids for row in rows] == [("layers.add",)]
+    assert rows[0].navigable is True
 
     state.settings.editor_mode = "preset_curation"
     curation_rows = build_inspector_rows(state, "layers")
-    assert _kinds(curation_rows) == [RowKind.LAYER_MANAGEMENT_COUNT]
     assert all("layers.add" not in row.command_ids for row in curation_rows)
     layer_rows = build_inspector_rows(state, layer_node_id("layer_1"))
     assert [
@@ -721,7 +715,6 @@ def test_layer_missing_from_view_state_has_no_rows(page: str | None) -> None:
         "timeline",
         "timeline.grid",
         "timeline.clip_cuts",
-        "layers",
     ),
 )
 def test_buttons_sit_at_page_bottom_under_one_divider(node_id: str) -> None:

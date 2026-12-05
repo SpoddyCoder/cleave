@@ -315,7 +315,6 @@ LAYERS_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.LAYER_MANAGEMENT_COUNT),
         SectionNode(conditional=LAYERS_SHOW_ADD),
     ),
 )
