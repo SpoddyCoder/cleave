@@ -242,25 +242,28 @@ def history_button(
 def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconButtonState:
     """A page tab over *box*, sized by ``icon_button.tab_box``.
 
-    The active tab is the open page: the selection's blue band with a
-    ``row_selected_bar`` underline and its label in ``value``, and a press on
-    it does nothing, so it keeps the arrow pointer. Any other tab rests bare
-    with its label in ``muted``, and takes the violet hover wash under the
-    pointer.
+    The active tab is the open page: the selection's blue at the focused
+    row's strength with a ``row_selected_bar`` underline and its label in
+    ``value``, and a press on it does nothing, so it keeps the arrow pointer.
+    Any other tab is a flat ``button_bg`` fill (no gradient or border, so it
+    does not read as a button) with its label in ``label``; under the pointer it
+    takes the violet hover wash and its label turns ``subheading``.
     """
     state = box_button(item_id, box, inert=active)
     draw = imgui.get_window_draw_list()
     if active:
-        paint_wash(box, palette().row_select_tint, palette().row_selected_alpha[0])
+        paint_wash(box, palette().row_select_tint, palette().row_focused_alpha[0])
         x, y, w, h = box
         rule = tab_rule_px()
         paint_wash((x, y + h - rule, w, rule), palette().row_selected_bar, 1.0)
         colour = palette().value
-    elif state.hovered:
-        paint_hover(box)
-        colour = palette().icon_hover_fg
     else:
-        colour = palette().muted
+        paint_wash(box, palette().button_bg, 1.0)
+        if state.hovered:
+            paint_hover(box)
+            colour = palette().subheading
+        else:
+            colour = palette().label
     x = glyph_x(box, imgui.calc_text_size(label).x)
     draw.add_text(imgui.ImVec2(x, text_top(box)), _u32(colour), label)
     return IconButtonState(

@@ -185,7 +185,7 @@ The two arrow buttons at the right end of the inspector title step through your 
 
 ### Page tabs
 
-Layout, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the left of the line under the inspector title, one for each page under them, so you can move between those pages without going back to the navigator. The tabs show on the parent's own page and on every page under it. The open page's tab is lit, and the others are greyed until you point at them:
+Layout, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the left of the line under the inspector title, one for each page under them, so you can move between those pages without going back to the navigator. The tabs show on the parent's own page and on every page under it. The open page's tab is lit in blue and underlined; click any other tab to open its page:
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
