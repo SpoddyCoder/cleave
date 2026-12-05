@@ -1,7 +1,7 @@
 """Render layout YAML parse, serialize, and defaults.
 
-The mode (stack or split), which layers show while the timeline is off, the
-transition both modes share, the split's regions, and the stack-only
+The mode (stack or split), automatic layer visibility while the timeline is
+off, the transition both modes share, the split's regions, and the stack-only
 highlight rolloff, chroma boost, and visual limiter.
 """
 
@@ -50,12 +50,6 @@ LAYOUT_TRANSITION_UNITS: tuple[LayoutTransitionUnit, ...] = (
     "seconds",
 )
 
-# Who decides which layers show while the timeline is off: each layer's own
-# on/off switch (always), or whether the layer's stem is playing (stems).
-LayersShow = Literal["always", "stems"]
-
-LAYERS_SHOW_CHOICES: tuple[LayersShow, ...] = ("always", "stems")
-
 SPLIT_PATTERNS: tuple[SplitPattern, ...] = (
     "strips",
     "bars",
@@ -74,7 +68,10 @@ SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
 DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: LayoutTransitionUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
-DEFAULT_RENDER_LAYOUT_LAYERS_SHOW: LayersShow = "always"
+# While the timeline is off, on brings each layer in while its stem plays
+# and takes it out while the stem is quiet; off leaves every layer that is on
+# playing the whole song.
+DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY = False
 DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY = 50
 DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS = 2
 DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC = 2.0
@@ -268,9 +265,9 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
-        "layers_show",
-        DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
-        _parse_choice(LAYERS_SHOW_CHOICES),
+        "auto_visibility",
+        DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
+        lambda raw, _ctx, _label: bool(raw),
         dump_scalar,
     ),
     FieldDescriptor(
@@ -352,7 +349,7 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "invert": runtime.invert,
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
-        "layers_show": runtime.layers_show,
+        "auto_visibility": runtime.auto_visibility,
         "stem_sensitivity": runtime.stem_sensitivity,
         "stem_hold_bars": runtime.stem_hold_bars,
         "stem_hold_sec": runtime.stem_hold_sec,
@@ -392,7 +389,7 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "invert": DEFAULT_RENDER_LAYOUT_INVERT,
         "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
-        "layers_show": DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
+        "auto_visibility": DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
         "stem_sensitivity": DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
         "stem_hold_bars": DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
         "stem_hold_sec": DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,

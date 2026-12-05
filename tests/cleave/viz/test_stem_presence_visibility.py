@@ -56,7 +56,7 @@ def _session(*, mode: str = "stack", timeline: bool = False) -> TuningSession:
     )
     session.song_tempo = SongTempo(beat_sec=BAR_SEC / 4, bar_sec=BAR_SEC)
     session.layout.mode = mode
-    session.layout.layers_show = "stems"
+    session.layout.auto_visibility = True
     session.layout.stem_hold_bars = 1
     session.layout.transition = 1.0
     session.layout.transition_unit = "bars"
@@ -115,7 +115,7 @@ def test_effective_enabled_and_mixer_follow_the_stem() -> None:
 
 def test_always_ignores_the_stems() -> None:
     session = _session()
-    session.layout.layers_show = "always"
+    session.layout.auto_visibility = False
     layers = _layers()
     apply_layer_visibility(session, layers, 0.5)
     assert layers["layer_3"].fbo.enabled is True

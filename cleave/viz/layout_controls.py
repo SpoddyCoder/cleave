@@ -9,7 +9,6 @@ from cleave.config_schema.render import (
     CHROMA_BOOST_VARIANTS,
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
-    LAYERS_SHOW_CHOICES,
     LAYOUT_MODES,
     STEM_HOLD_BARS_CHOICES,
     STEM_HOLD_SEC_CHOICES,
@@ -151,9 +150,8 @@ class LayoutControls:
             step_choice(LAYOUT_TRANSITION_UNITS, layout.transition_unit, delta)
         )
 
-    def step_layers_show(self, *, delta: int) -> None:
-        layout = self.session.layout
-        layout.layers_show = step_choice(LAYERS_SHOW_CHOICES, layout.layers_show, delta)
+    def set_auto_visibility(self, enabled: bool) -> None:
+        self.session.layout.auto_visibility = bool(enabled)
 
     def set_stem_sensitivity(self, sensitivity: int) -> None:
         self.session.layout.stem_sensitivity = clamp_stem_sensitivity(sensitivity)

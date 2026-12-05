@@ -697,7 +697,7 @@ def test_persist_layout_round_trip() -> None:
         "invert": True,
         "transition_unit": "seconds",
         "transition": 0.8,
-        "layers_show": "always",
+        "auto_visibility": False,
         "stem_sensitivity": 50,
         "stem_hold_bars": 2,
         "stem_hold_sec": 2.0,

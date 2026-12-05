@@ -387,7 +387,7 @@ class LayoutBlock:
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
     washout_guards: bool = _RO_LAYOUT_DEFAULTS["washout_guards"]
-    layers_show: str = _RO_LAYOUT_DEFAULTS["layers_show"]
+    auto_visibility: bool = _RO_LAYOUT_DEFAULTS["auto_visibility"]
     stem_sensitivity: int = _RO_LAYOUT_DEFAULTS["stem_sensitivity"]
     stem_hold_bars: int = _RO_LAYOUT_DEFAULTS["stem_hold_bars"]
     stem_hold_sec: float = _RO_LAYOUT_DEFAULTS["stem_hold_sec"]
@@ -425,7 +425,7 @@ class LayoutBlock:
             seed=layout.seed,
             locked=layout.locked,
             washout_guards=layout.washout_guards,
-            layers_show=layout.layers_show,
+            auto_visibility=layout.auto_visibility,
             stem_sensitivity=layout.stem_sensitivity,
             stem_hold_bars=layout.stem_hold_bars,
             stem_hold_sec=layout.stem_hold_sec,
@@ -777,11 +777,11 @@ def view_state_structure_signature(
         },
         "layout": {
             # mode picks the Regions or Washout Guards page and each layer's blend and
-            # opacity rows; pattern gates the plasma-only seed row; layers_show
+            # opacity rows; pattern gates the plasma-only seed row; auto_visibility
             # gates the stem rows.
             "mode": layout.mode,
             "pattern": layout.pattern,
-            "layers_show": layout.layers_show,
+            "auto_visibility": layout.auto_visibility,
             # The hold row's unit: bars, seconds, or none at song markers.
             "stem_hold_unit": stem_hold_unit(
                 layout.stem_snap, session.has_bar_grid

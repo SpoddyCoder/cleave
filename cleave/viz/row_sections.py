@@ -614,7 +614,7 @@ LAYOUT_MIXER_SECTION = SectionDef(
 # the hold row: in bars on the bar grid, in seconds off it, none at markers.
 LAYOUT_STEM_ROWS = ConditionalRowsDef(
     name="layout_stem_rows",
-    predicate=lambda state, _desc: state.layout.layers_show == "stems",
+    predicate=lambda state, _desc: state.layout.auto_visibility,
     children=(
         SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SENSITIVITY),
         SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SNAP),
@@ -624,7 +624,7 @@ LAYOUT_STEM_ROWS = ConditionalRowsDef(
 LAYOUT_STEM_HOLD_BARS_ROW = ConditionalRowsDef(
     name="layout_stem_hold_bars",
     predicate=lambda state, _desc: (
-        state.layout.layers_show == "stems"
+        state.layout.auto_visibility
         and state.layout.stem_hold_unit == "bars"
     ),
     children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_BARS),),
@@ -633,27 +633,43 @@ LAYOUT_STEM_HOLD_BARS_ROW = ConditionalRowsDef(
 LAYOUT_STEM_HOLD_SEC_ROW = ConditionalRowsDef(
     name="layout_stem_hold_sec",
     predicate=lambda state, _desc: (
-        state.layout.layers_show == "stems"
+        state.layout.auto_visibility
         and state.layout.stem_hold_unit == "seconds"
     ),
     children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_SEC),),
 )
 
-# The Layout page: the mode, which layers show while the timeline is off,
-# and the transition both modes use to bring a layer in or out.
+# Whether layers follow their stems while the timeline is off.
+LAYOUT_AUTO_VISIBILITY_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED),
+        SectionNode(conditional=LAYOUT_STEM_ROWS),
+        SectionNode(conditional=LAYOUT_STEM_HOLD_BARS_ROW),
+        SectionNode(conditional=LAYOUT_STEM_HOLD_SEC_ROW),
+    ),
+)
+
+# The transition both modes use to bring a layer in or out.
+LAYOUT_LAYER_IN_OUT_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_LAYER_IN_OUT_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
+    ),
+)
+
+# The Layout page: the mode, automatic layer visibility, then layer in / out.
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.LAYOUT_MODE),
         SectionNode(leaf_kind=RowKind.LAYOUT_LOCKED),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.LAYOUT_LAYERS_SHOW),
-        SectionNode(conditional=LAYOUT_STEM_ROWS),
-        SectionNode(conditional=LAYOUT_STEM_HOLD_BARS_ROW),
-        SectionNode(conditional=LAYOUT_STEM_HOLD_SEC_ROW),
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
+        SectionNode(subsection=LAYOUT_AUTO_VISIBILITY_SECTION),
+        SectionNode(subsection=LAYOUT_LAYER_IN_OUT_SECTION),
     ),
 )
 

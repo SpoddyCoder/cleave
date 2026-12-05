@@ -156,7 +156,7 @@ def test_layout_page_opens_with_its_switches() -> None:
     assert _kinds(rows) == [
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
-        RowKind.LAYOUT_LAYERS_SHOW,
+        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED,
         RowKind.LAYOUT_TRANSITION_UNIT,
         RowKind.LAYOUT_TRANSITION,
     ]
@@ -164,11 +164,11 @@ def test_layout_page_opens_with_its_switches() -> None:
 
 def test_layout_page_lists_stem_rows_while_layers_follow_stems() -> None:
     state = _view_state()
-    state.layout.layers_show = "stems"
+    state.layout.auto_visibility = True
     assert _kinds(build_inspector_rows(state, "layout")) == [
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
-        RowKind.LAYOUT_LAYERS_SHOW,
+        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED,
         RowKind.LAYOUT_STEM_SENSITIVITY,
         RowKind.LAYOUT_STEM_SNAP,
         RowKind.LAYOUT_STEM_HOLD_BARS,
@@ -190,7 +190,7 @@ def test_change_on_picks_the_hold_row(
     snap: str, has_bars: bool, hold: RowKind | None
 ) -> None:
     state = _view_state()
-    state.layout.layers_show = "stems"
+    state.layout.auto_visibility = True
     state.layout.stem_snap = snap
     state.layout.has_bars = has_bars
     kinds = _kinds(build_inspector_rows(state, "layout"))
@@ -932,3 +932,19 @@ def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
     starts = RowDescriptor(RowKind.TIMELINE_CLIP_STARTS, slot="layer_1")
     assert row_label(state, starts) == "at clip start"
     assert format_row_value(state, starts) == "keep preset"
+
+
+def test_layout_page_headings() -> None:
+    rows = build_inspector_rows(_view_state(), "layout")
+    headings = [row for row in rows if row.is_heading]
+    assert [row.descriptor.kind for row in headings] == [
+        RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
+        RowKind.LAYOUT_LAYER_IN_OUT_HEADER,
+    ]
+    kinds = [row.descriptor.kind for row in rows if row.descriptor is not None]
+    assert kinds.index(RowKind.LAYOUT_AUTO_VISIBILITY_HEADER) + 1 == kinds.index(
+        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED
+    )
+    assert kinds.index(RowKind.LAYOUT_LAYER_IN_OUT_HEADER) + 1 == kinds.index(
+        RowKind.LAYOUT_TRANSITION_UNIT
+    )

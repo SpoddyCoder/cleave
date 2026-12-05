@@ -159,7 +159,7 @@ def stem_presence_applies(session: TuningSession, slot: str) -> bool:
     """True when *slot*'s stem decides whether it shows: Layout set to stems, timeline off."""
     from cleave.viz.editor_mode_controls import curation_focus_slot
 
-    if session.layout.layers_show != "stems" or session.signals is None:
+    if not session.layout.auto_visibility or session.signals is None:
         return False
     if session.timeline.enabled or session.solo_slot is not None:
         return False

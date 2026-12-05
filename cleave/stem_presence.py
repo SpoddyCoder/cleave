@@ -1,8 +1,7 @@
 """Where each stem plays in a song, as on/off lanes snapped to bars or markers.
 
 Shared by the conductor (which stems are silent in a phrase) and the Layout's
-"layers show: when their stem plays" (which layers are on while the timeline
-is off). Reads ``signals.json`` envelopes only; no viz imports.
+automatic layer visibility (which layers are on while the timeline is off). Reads ``signals.json`` envelopes only; no viz imports.
 """
 
 from __future__ import annotations

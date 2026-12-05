@@ -829,16 +829,16 @@ Layout sits at the top of the navigator, with its current mode after its name, a
 
 Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 
-The Layout page itself holds the mode, **layers show** (see [Layers that follow their stems](#layers-that-follow-their-stems)), and the transition both modes use when a layer comes in or goes out:
+The Layout page itself holds the mode, then **Automatic layer visibility** (see [Layers that follow their stems](#layers-that-follow-their-stems)), then **Layer in / out**, which both modes use when a layer comes in or goes out:
 
 - **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a change keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
 - **transition:** how long a layer takes to come in or go out: 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant. In split it is how long the regions take to wipe. In stack it is how long a layer that follows its stem takes to fade. Timeline clips in stack fade by their own cuts instead (Timeline > Clip Cuts), so the row dims while the timeline is on in stack.
 
 ### Layers that follow their stems
 
-With the timeline off, every layer that is on normally plays the whole song. Set **layers show** on the Layout page to **when their stem plays**, and each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
+With the timeline off, every layer that is on normally plays the whole song. Turn on **enabled** under **Automatic layer visibility** on the Layout page, and each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
 
-Changes use the Layout's **transition**. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully at the change, and fades out from it, so the stack thins and fills with the music.
+Changes use the Layout's **Layer in / out** transition. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully at the change, and fades out from it, so the stack thins and fills with the music.
 
 These settings, shown once it is on, tune it:
 
@@ -851,7 +851,7 @@ These settings, shown once it is on, tune it:
 
 A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering it says the stem is quiet.
 
-**layers show** only applies with the timeline off; once you turn the timeline on, its clips decide, and the row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one with the conductor, which also keeps layers off while their stems are silent.
+Automatic layer visibility only applies with the timeline off; once you turn the timeline on, its clips decide, and the **enabled** row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one with the conductor, which also keeps layers off while their stems are silent.
 
 ### Mixer
 

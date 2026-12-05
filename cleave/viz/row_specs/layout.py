@@ -1,4 +1,4 @@
-"""Layout row specs: the Layout page (mode, which layers show, transition) and the Regions page for split."""
+"""Layout row specs: the Layout page (mode, automatic layer visibility, layer in / out) and the Regions page for split."""
 
 from __future__ import annotations
 
@@ -11,7 +11,6 @@ from cleave.config_schema.render import (
     SPLIT_FEATHER_PCT_STEP,
     SPLIT_FEATHER_PCT_STEP_LARGE,
     LAYOUT_TRANSITION_UNITS,
-    LAYERS_SHOW_CHOICES,
     STEM_HOLD_BARS_CHOICES,
     STEM_HOLD_SEC_CHOICES,
     STEM_SENSITIVITY_STEP,
@@ -41,7 +40,7 @@ from cleave.viz.row_specs.common import lock_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render import SPLIT_PATTERNS
-from cleave.viz.row_specs.common import bool_choice, options_choice
+from cleave.viz.row_specs.common import bool_choice, on_off_text, options_choice
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
@@ -100,12 +99,7 @@ def _format_layout_transition_unit(
 ) -> str:
     return transition_unit_display(state.layout.transition_unit)
 
-_LAYERS_SHOW_LABELS = {"always": "always", "stems": "when their stem plays"}
 _STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker", "any": "any time"}
-
-
-def layers_show_display(value: str) -> str:
-    return _LAYERS_SHOW_LABELS[value]
 
 
 def stem_snap_display(value: str) -> str:
@@ -120,29 +114,21 @@ def stem_hold_sec_display(seconds: float) -> str:
     return f"{seconds:g}s"
 
 
-def _layers_show_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
+def _auto_visibility_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
     """The timeline decides which layers show while it is on."""
     return not state.timeline.enabled
 
 
 def _transition_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    """Split wipes always use it; stack fades only while layers follow their stems."""
+    """Split wipes always use it; stack fades only while automatic layer visibility is on."""
     layout = state.layout
-    return layout.split or (
-        layout.layers_show == "stems" and not state.timeline.enabled
-    )
+    return layout.split or (layout.auto_visibility and not state.timeline.enabled)
 
 
-def _apply_layers_show(
+def _apply_auto_visibility(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
 ) -> None:
-    controls.layout.step_layers_show(delta=1 if forward else -1)
-
-
-def _jump_layers_show(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    controls.layout.step_layers_show(delta=delta)
+    controls.layout.set_auto_visibility(forward)
 
 
 def _apply_stem_sensitivity(
@@ -392,6 +378,28 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="layout",
     ),
+    RowKind.LAYOUT_AUTO_VISIBILITY_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Automatic layer visibility",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Automatic Layer Visibility",
+        help_description=(
+            "Whether layers come in and go out with their stems while the timeline is off, and how they decide when.",
+        ),
+        parent_group="layout",
+    ),
+    RowKind.LAYOUT_LAYER_IN_OUT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Layer in / out",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Layer In / Out",
+        help_description=(
+            "How long a layer takes to come in or go out: the wipe between regions in split, and in stack the fade of a layer that follows its stem.",
+        ),
+        parent_group="layout",
+    ),
     RowKind.LAYOUT_MODE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="mode",
@@ -526,31 +534,26 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="layout",
         available=_transition_available,
     ),
-    RowKind.LAYOUT_LAYERS_SHOW: RowSpec(
+    RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="layers show",
+        panel_label="enabled",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: layers_show_display(state.layout.layers_show),
-        apply_horizontal=_apply_layers_show,
-        choice=options_choice(
-            LAYERS_SHOW_CHOICES,
-            lambda s, _d: s.layout.layers_show,
-            layers_show_display,
-            jump=_jump_layers_show,
-        ),
-        help_title="Layers Show",
-        help_entries=(("Left/Right", "always / when their stem plays"),),
+        format_value=lambda state, _d: on_off_text(state.layout.auto_visibility),
+        apply_horizontal=_apply_auto_visibility,
+        choice=bool_choice(lambda s, _d: s.layout.auto_visibility),
+        help_title="Enabled",
+        help_entries=(("Left/Right", "off / on"),),
         help_mode_entries=(
-            ("always", "every layer that is on plays the whole song."),
-            ("when their stem plays", "each layer comes in while its stem is playing and goes out while it is quiet, at the moments change on allows. A full-mix layer always plays."),
+            ("off", "every layer that is on plays the whole song."),
+            ("on", "each layer comes in while its stem is playing and goes out while it is quiet, at the moments change on allows. A full-mix layer always plays."),
         ),
         help_description=(
-            "Which layers show while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
-            "The changes use the transition below: a wipe in split, a fade in stack. Mute still hides a layer, and solo still shows only one.",
+            "Whether layers follow their stems while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
+            "The changes use the Layer in / out transition below: a wipe in split, a fade in stack. Mute still hides a layer, and solo still shows only one.",
         ),
         repeatable=True,
         parent_group="layout",
-        available=_layers_show_available,
+        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_STEM_SENSITIVITY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -570,7 +573,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="layout",
-        available=_layers_show_available,
+        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_STEM_HOLD_BARS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -591,7 +594,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="layout",
-        available=_layers_show_available,
+        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_STEM_HOLD_SEC: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -613,7 +616,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="layout",
-        available=_layers_show_available,
+        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_STEM_SNAP: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -639,7 +642,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="layout",
-        available=_layers_show_available,
+        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_SEED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
