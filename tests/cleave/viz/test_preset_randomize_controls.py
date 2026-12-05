@@ -84,11 +84,14 @@ def test_dialog_lists_a_tickbox_per_layer_and_locks_a_locked_layer(tmp_path: Pat
     session.layers["layer_3"].locked = True
     controller.prompt()
     rows = modal.view_state().form_rows
-    assert [row.checkbox for row in rows[:3]] == [True, True, False]
-    assert [row.value for row in rows[:2]] == [1, 1]
-    assert rows[2].locked and rows[2].options == ("locked",)
-    assert rows[0].heading == "Layers"
-    assert _fields(modal)[3:] == ["randomize", "directory from", "same directory for every layer"]
+    assert _fields(modal)[:3] == ["randomize", "directory from", "same directory for every layer"]
+    assert rows[0].heading == "Options"
+    assert [row.indented for row in rows[:3]] == [True, True, True]
+    layers = rows[3:]
+    assert [row.checkbox for row in layers] == [True, True, False]
+    assert [row.value for row in layers[:2]] == [1, 1]
+    assert layers[2].locked and layers[2].options == ("locked",)
+    assert layers[0].heading == "Layers"
     info = modal.view_state().form_info
     assert info is not None
     assert "Changes 2 layers" in info
@@ -100,7 +103,7 @@ def test_opening_on_one_layer_ticks_only_that_layer(tmp_path: Path) -> None:
         tmp_path, triggers=dict.fromkeys(SLOTS, "timer")
     )
     controller.prompt("layer_2")
-    assert [row.value for row in modal.view_state().form_rows[:3]] == [0, 1, 0]
+    assert [row.value for row in modal.view_state().form_rows[3:]] == [0, 1, 0]
 
 
 def test_randomize_gives_new_folders_and_lists_without_shared_presets(
@@ -140,7 +143,7 @@ def test_presets_only_changes_a_never_layers_preset_and_undo_puts_it_back(
     layer = session.layers["layer_1"]
     before = layer.playlist.current
     controller.prompt("layer_1")
-    modal.set_form_value(3, 2)  # presets only
+    modal.set_form_value(0, 2)  # presets only
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert layer.playlist.current != before
     assert layer.playlist.current is not None
@@ -157,7 +160,7 @@ def test_directory_only_leaves_never_layers_alone(tmp_path: Path) -> None:
     )
     start = session.layers["layer_1"].playlist.current_dir
     controller.prompt()
-    modal.set_form_value(3, 1)  # directory only
+    modal.set_form_value(0, 1)  # directory only
     table = modal.view_state().form_table
     assert table is not None
     assert table.row("1 Drums") == ("never", "keeps its preset")
@@ -175,7 +178,7 @@ def test_unticking_every_layer_changes_nothing(tmp_path: Path) -> None:
         tmp_path, triggers=dict.fromkeys(SLOTS, "timer")
     )
     controller.prompt("layer_1")
-    modal.set_form_value(0, 0)
+    modal.set_form_value(3, 0)  # layer 1, under the three Options rows
     assert modal.view_state().form_info == "Tick at least one layer"
     modal.handle_keydown(keydown(pygame.K_RETURN))
     assert all(not session.layers[slot].preset_list for slot in SLOTS)

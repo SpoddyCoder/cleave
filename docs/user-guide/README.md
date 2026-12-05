@@ -378,14 +378,14 @@ Cleave keeps a copy of every preset in the list inside the project, so the proje
 
 When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it with the **Randomize presets** button on the Layers page; every layer starts ticked.
 
-In the dialog:
+The dialog has two groups: **Options**, for what each layer gets, then **Layers**, for which layers get it.
 
 | Setting | What it does |
 | --- | --- |
-| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 | **randomize** | **directory and presets**, **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list), or **presets only** (each layer keeps its folder). |
 | **directory from** | **anywhere in the library**, **inside each layer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
 | **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
+| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 
 What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One on a timer or projectM decides gets a new list, as long as Populate list would make it. One set to each timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, below a divider, the dialog lists each ticked layer with what it will get, and updates as you change them.
 

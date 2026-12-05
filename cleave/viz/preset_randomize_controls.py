@@ -183,6 +183,49 @@ class PresetRandomizeController:
         source_ids = tuple(s[0] for s in sources)
         last_source = self._last_source if self._last_source in source_ids else "library"
         fields: list[FormField] = []
+        whats = tuple(w[0] for w in _WHATS)
+        fields.append(
+            FormField(
+                "what",
+                "randomize",
+                tuple(w[1] for w in _WHATS),
+                whats.index(self._last_what),
+                section="Options",
+                help=("What each chosen layer gets.",),
+                option_help=tuple(w[2] for w in _WHATS),
+                vertical=True,
+            )
+        )
+
+        def changes_directory(values: FormValues) -> bool:
+            return whats[values["what"]] != "presets"
+
+        fields.append(
+            FormField(
+                "source",
+                "directory from",
+                tuple(s[1] for s in sources),
+                source_ids.index(last_source),
+                section="Options",
+                visible=changes_directory,
+                help=("Where the new directories come from.",),
+                option_help=tuple(s[2] for s in sources),
+                vertical=True,
+            )
+        )
+        fields.append(
+            FormField(
+                "same",
+                "same directory for every layer",
+                ("off", "on"),
+                1 if self._last_same else 0,
+                visible=lambda values: changes_directory(values)
+                and source_ids[values["source"]] != "inside",
+                section="Options",
+                checkbox=True,
+                help=_SAME_HELP,
+            )
+        )
         for each in slots:
             label = layer_tab_label(self.session, each)
             refusal = self.refusal(each)
@@ -210,49 +253,6 @@ class PresetRandomizeController:
                     help=("Tick each layer to randomize.",),
                 )
             )
-        whats = tuple(w[0] for w in _WHATS)
-        fields.append(
-            FormField(
-                "what",
-                "randomize",
-                tuple(w[1] for w in _WHATS),
-                whats.index(self._last_what),
-                section="Layers",
-                help=("What each chosen layer gets.",),
-                option_help=tuple(w[2] for w in _WHATS),
-                vertical=True,
-            )
-        )
-
-        def changes_directory(values: FormValues) -> bool:
-            return whats[values["what"]] != "presets"
-
-        fields.append(
-            FormField(
-                "source",
-                "directory from",
-                tuple(s[1] for s in sources),
-                source_ids.index(last_source),
-                section="Layers",
-                visible=changes_directory,
-                help=("Where the new directories come from.",),
-                option_help=tuple(s[2] for s in sources),
-                vertical=True,
-            )
-        )
-        fields.append(
-            FormField(
-                "same",
-                "same directory for every layer",
-                ("off", "on"),
-                1 if self._last_same else 0,
-                visible=lambda values: changes_directory(values)
-                and source_ids[values["source"]] != "inside",
-                section="Layers",
-                checkbox=True,
-                help=_SAME_HELP,
-            )
-        )
 
         def choices(values: FormValues) -> _Choices:
             what = whats[values["what"]]
