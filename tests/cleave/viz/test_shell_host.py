@@ -19,6 +19,7 @@ from cleave.viz.material_icons import (
     SOLO_GLYPH,
 )
 from cleave.viz.navigator import (
+    PageTab,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_LOCK,
@@ -54,6 +55,7 @@ from cleave.viz.shell_inspector_title import (
     title_crumb_box,
     title_crumb_targets,
     page_toggle_buttons,
+    tab_labels,
 )
 from cleave.viz.shell_menu_bar import menu_bar_project_label
 from cleave.viz.shell_navigator import (
@@ -741,3 +743,19 @@ def test_title_crumb_box_pads_the_crumb_and_cuts_it_to_the_title() -> None:
     assert title_crumb_box(70.0, 50.0, 8.0, (90.0, 400.0), band) == (90.0, 10.0, 34.0, 20.0)
     # Scrolled fully out of view: no link.
     assert title_crumb_box(20.0, 50.0, 8.0, (90.0, 400.0), band) is None
+
+
+def test_tab_labels_fall_back_to_compact_when_full_labels_do_not_fit() -> None:
+    tabs = (
+        PageTab("a", "1 Drums", True, compact="1"),
+        PageTab("b", "2 Bass", False, compact="2"),
+    )
+
+    def width(text: str) -> float:
+        return float(len(text))
+
+    # Each label with a space either side, one gap apart: 9 + 2 + 8.
+    assert tab_labels(tabs, 19.0, width, 1.0, 2.0) == ("1 Drums", "2 Bass")
+    assert tab_labels(tabs, 18.0, width, 1.0, 2.0) == ("1", "2")
+    plain = (PageTab("c", "Mixer", False),)
+    assert tab_labels(plain, 0.0, width, 1.0, 2.0) == ("Mixer",)

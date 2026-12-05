@@ -447,7 +447,10 @@ def draw_inspector_title(
             pressed = history_pressed
         if crumb_pressed is not None:
             pressed = crumb_pressed
-        tab_pressed = _draw_title_tabs(tabs, bar_x0, icon_band, space_w)
+        # The tabs end an icon gap short of the page buttons, or at the
+        # line's end.
+        tabs_x1 = start.x + slot_xs[0] - icon_gap() if slot_xs else line_x1
+        tab_pressed = _draw_title_tabs(tabs, bar_x0, tabs_x1 - bar_x0, icon_band, space_w)
         if tab_pressed is not None:
             pressed = tab_pressed
         return pressed
@@ -542,17 +545,40 @@ def _draw_history_buttons(
     return pressed_id
 
 
+def tab_labels(
+    tabs: Sequence[PageTab],
+    room: float,
+    text_w: Callable[[str], float],
+    space_w: float,
+    gap: float,
+) -> tuple[str, ...]:
+    """Each tab's label: the full labels when they fit in *room*, otherwise
+    every tab's compact label (its full one when it has none)."""
+    labels = tuple(tab.label for tab in tabs)
+    if not any(tab.compact for tab in tabs):
+        return labels
+    width = sum(text_w(label) + 2.0 * space_w for label in labels)
+    width += gap * max(0, len(labels) - 1)
+    if width <= room:
+        return labels
+    return tuple(tab.compact or tab.label for tab in tabs)
+
+
 def _draw_title_tabs(
-    tabs: Sequence[PageTab], left_x: float, band: Band, space_w: float
+    tabs: Sequence[PageTab], left_x: float, room: float, band: Band, space_w: float
 ) -> str | None:
     """The page tabs from *left_x*, the title bar's left end, on the icon
-    line's row band. Returns the page id of a pressed tab."""
+    line's row band, in compact labels when the full ones are wider than
+    *room*. Returns the page id of a pressed tab."""
     pressed_id: str | None = None
     x = left_x
-    for tab in tabs:
-        box = tab_box(x, imgui.calc_text_size(tab.label).x, space_w, band)
+    labels = tab_labels(
+        tabs, room, lambda text: imgui.calc_text_size(text).x, space_w, icon_gap()
+    )
+    for tab, label in zip(tabs, labels):
+        box = tab_box(x, imgui.calc_text_size(label).x, space_w, band)
         item_id = f"##inspector-title-tab-{tab.page_id}"
-        if tab_button(item_id, tab.label, box, active=tab.active).pressed:
+        if tab_button(item_id, label, box, active=tab.active).pressed:
             pressed_id = tab.page_id
         x = box[0] + box[2] + icon_gap()
     return pressed_id

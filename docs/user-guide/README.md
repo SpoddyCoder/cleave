@@ -192,7 +192,7 @@ On any page under Layout, Layers, Timeline, Post-FX, or Overlay, the first part 
 Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at the left of the line under the inspector title, one for each page under them, so you can move between those pages without going back to the navigator. The tabs show on the parent's own page and on every page under it. The open page's tab is lit in blue and underlined; click any other tab to open its page:
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
-- **Layers**: one numbered tab for each layer in the project, **1**, **2**, and so on, in the order of the Layers list. These show on the Layers page only; a layer's own page shows its page tabs.
+- **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only; a layer's own page shows its page tabs.
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Fade**.

@@ -795,13 +795,13 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
 
 
-def test_layers_tabs_number_each_layer_in_stack_order() -> None:
+def test_layers_tabs_name_each_layer_in_stack_order() -> None:
     session = _two_layers()
 
-    assert _tabs(session, "layers") == [
-        (layer_node_id("layer_2"), "1", False),
-        (layer_node_id("layer_1"), "2", False),
-    ]
+    assert page_tabs(session, "layers") == (
+        PageTab(layer_node_id("layer_2"), "1 Drums", False, compact="1"),
+        PageTab(layer_node_id("layer_1"), "2 Bass", False, compact="2"),
+    )
 
     session.settings.editor_mode = "preset_curation"
     assert _tabs(session, "layers") == []

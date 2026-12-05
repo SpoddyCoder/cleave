@@ -715,11 +715,14 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
 @dataclass(frozen=True)
 class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
-    group, its short *label*, and whether it is the open page."""
+    group, its short *label*, and whether it is the open page. *compact*,
+    when set, is a shorter label the title line falls back to, for every
+    tab at once, when the labels do not fit."""
 
     page_id: str
     label: str
     active: bool
+    compact: str | None = None
 
 
 def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
@@ -728,7 +731,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
 
     A root lists its child pages the navigator shows (Layout's Mixer, then
     Guards in stack or Regions in split). Layers lists one tab per layer,
-    labelled by its number in the stack. A layer lists its Milkdrop Preset
+    its number in the stack and its stem (1 Drums), with the number alone as
+    the compact label. A layer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects
     page. The open page's tab is active; on the root or layer page itself
     none is. Timeline strip rows, Settings, Project, and Presets
@@ -752,10 +756,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     elif timeline_row_slot_of(node_id) is not None:
         return ()
     elif node_id == "layers":
-        pages = tuple(
-            (layer_node_id(slot), str(index + 1))
-            for index, slot in enumerate(session.layer_z_order)
-        )
+        return _layers_tabs(session)
     else:
         pages = tuple(
             (child_id, _PAGE_TAB_LABELS[child_id])
@@ -763,6 +764,15 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
             if _static_child_visible(session, child_id)
         )
     return tuple(PageTab(page_id, label, page_id == node_id) for page_id, label in pages)
+
+
+def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:
+    tabs: list[PageTab] = []
+    for index, slot in enumerate(session.layer_z_order):
+        number = str(index + 1)
+        name = stem_overlay_header(session.layers[slot].stem).capitalize()
+        tabs.append(PageTab(layer_node_id(slot), f"{number} {name}", False, compact=number))
+    return tuple(tabs)
 
 
 def _layer_badge(session: TuningSession, slot: str) -> str | None:
