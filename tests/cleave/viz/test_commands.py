@@ -52,8 +52,8 @@ _SETTINGS_PAGE_IDS = (
 )
 _PRESETS_MENU_IDS = (
     "page.presets.library",
-    "page.presets.screening",
     "presets.manage_tags",
+    "page.presets.screening",
     "presets.download_packs",
     "presets.check_new",
     "presets.back_up_curation",
@@ -257,9 +257,9 @@ def test_menus_list_taxonomy_ids_once() -> None:
     ]
     assert _row_ids(menus[4]) == [
         "page.presets.library",
+        "presets.manage_tags",
         None,
         "page.presets.screening",
-        "presets.manage_tags",
         None,
         "presets.download_packs",
         "presets.check_new",

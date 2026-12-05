@@ -1265,9 +1265,9 @@ def build_menus(
                 "Presets",
                 (
                     _PRESETS_LIBRARY_PAGE,
+                    _MANAGE_TAGS,
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
-                    _MANAGE_TAGS,
                     SEPARATOR,
                     _DOWNLOAD_PRESET_PACKS,
                     _CHECK_NEW_PRESETS,
