@@ -443,8 +443,22 @@ def test_blend_mode_help_lists_modes() -> None:
     description = _description_section(sections_for(RowKind.MIXER_CHANNEL))
     assert description is not None
     assert description.title == "Mixer"
+    assert description.entries_title == "Blend modes"
     assert description.entries == BLEND_MODE_HELP_ENTRIES
     assert [mode for mode, _ in description.entries] == list(BLEND_MODES)
+
+
+def test_mixer_card_help_has_a_topic_per_control() -> None:
+    description = _description_section(sections_for(RowKind.MIXER_CHANNEL))
+    assert description is not None
+    topics = dict(description.topics)
+    assert list(topics) == [
+        "Layer", "Blend mode", "Opacity", "S, M, FX", "Audio", "Light",
+    ]
+    assert _says(topics["Audio"], "audio gain row")
+    assert _says(topics["Light"], "washout guards")
+    text = help_column_text((description,)).splitlines()
+    assert text.index("Layer") < text.index("Light") < text.index("Blend modes")
 
 
 def test_milkdrop_preset_page_help_names_preset_switching() -> None:
@@ -618,7 +632,7 @@ def test_effects_header_and_mixer_help() -> None:
     assert header.title == "Effects"
     assert _says(header.lines, "layout > mixer")
     assert opacity is not None
-    assert _says(opacity.lines, "opacity is how strongly it shows")
+    assert _says(dict(opacity.topics)["Opacity"], "how strongly the layer shows")
     assert layout is not None
     assert _says(layout.lines, "stack", "split")
     assert note is not None
@@ -1013,6 +1027,7 @@ def test_help_column_draws_the_subject_stop() -> None:
         build_view_state=lambda **_kwargs: SimpleNamespace(
             focus_descriptor=RowDescriptor(RowKind.TRACK_HEADER),
             timeline=SimpleNamespace(enabled=False),
+            layout=SimpleNamespace(split=False),
             paused=False,
             timeline_recording=False,
             timeline_override_active=False,
@@ -1213,3 +1228,36 @@ def test_dialog_keys_draw_as_controls() -> None:
     assert modal_help_content((ModalHelpSection("Snap", keys=keys),)) == (
         HelpSection("Snap", keys),
     )
+
+
+def test_mixer_card_help_follows_the_layout_mode() -> None:
+    stack = sections_for(RowKind.MIXER_CHANNEL)
+    split = sections_for(RowKind.MIXER_CHANNEL, layout_split=True)
+    stack_topics = dict(_description_section(stack).topics)
+    split_topics = dict(_description_section(split).topics)
+    assert "Blend mode" in stack_topics and "Opacity" in stack_topics
+    assert list(split_topics) == ["Layer", "S, M, FX", "Audio", "Light"]
+    assert _description_section(split).entries == ()
+    split_keys = dict(_keyboard_section(split).entries)
+    assert set(split_keys) == {"S", "M"}
+    assert "Left/Right" in dict(_keyboard_section(stack).entries)
+    text = help_column_text(split).lower()
+    assert "blend" not in text and "opacity" not in text and "split" not in text
+
+
+def test_output_help_follows_the_layout_mode() -> None:
+    stack = help_column_text(sections_for(RowKind.MIXER_OUTPUT)).lower()
+    split = help_column_text(
+        sections_for(RowKind.MIXER_OUTPUT, layout_split=True)
+    ).lower()
+    assert "limiter" in stack and "regions" not in stack
+    assert "regions" in split and "limiter" not in split
+    assert "washout guards" not in split
+
+
+def test_inspector_stop_passes_the_layout_mode_to_the_row_help() -> None:
+    card = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
+    stack = help_sections_for_stop(CycleStop.INSPECTOR, card)
+    split = help_sections_for_stop(CycleStop.INSPECTOR, card, layout_split=True)
+    assert "Blend modes" in help_column_text(stack)
+    assert "Blend modes" not in help_column_text(split)

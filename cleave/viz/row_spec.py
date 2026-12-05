@@ -8,7 +8,7 @@ in row_sections.py. Identity types live in row_kinds.py.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
@@ -100,6 +100,41 @@ class RowNavButton:
 
 
 @dataclass(frozen=True)
+class SplitHelp:
+    """A row's help while the Layout is split, for a row whose stack-only
+    controls (blend mode, opacity, the limiter) leave it then.
+
+    Each field replaces its ``help_*`` namesake on the ``RowSpec``; None and
+    empty mean none. *numeric* False drops the help for typing and dragging
+    a number the row refuses under split.
+    """
+
+    entries: tuple[tuple[str, str], ...] | None = None
+    description: tuple[str, ...] | None = None
+    topics: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    mode_entries: tuple[tuple[str, str], ...] | None = None
+    mode_title: str | None = None
+    numeric: bool = True
+
+
+def layout_help_spec(spec: RowSpec, *, split: bool) -> RowSpec:
+    """*spec* with its help for the current Layout mode."""
+    variant = spec.split_help
+    if not split or variant is None:
+        return spec
+    return replace(
+        spec,
+        help_entries=variant.entries,
+        help_description=variant.description,
+        help_topics=variant.topics,
+        help_mode_entries=variant.mode_entries,
+        help_mode_title=variant.mode_title,
+        numeric=spec.numeric if variant.numeric else None,
+        split_help=None,
+    )
+
+
+@dataclass(frozen=True)
 class RowSpec:
     affordance: RowAffordance
     panel_label: str
@@ -145,6 +180,13 @@ class RowSpec:
     help_entries: tuple[tuple[str, str], ...] | None = None
     help_description: tuple[str, ...] | None = None
     help_mode_entries: tuple[tuple[str, str], ...] | None = None
+    # Sub-headings under help_description, each with its own short paragraphs,
+    # for a row that holds several controls (a Mixer card).
+    help_topics: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # A sub-heading over help_mode_entries; none draws them straight under the prose.
+    help_mode_title: str | None = None
+    # The row's help while the Layout is split, in place of the help above.
+    split_help: SplitHelp | None = None
     navigable: bool = True
     is_header: bool = False
     is_pinned: bool = False

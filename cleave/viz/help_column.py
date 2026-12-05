@@ -21,10 +21,11 @@ from cleave.viz.title_bar import paint_title_bar
 def _groups(
     section: HelpContent,
 ) -> tuple[tuple[str | None, tuple[HelpEntry, ...]], ...]:
-    """Entries under their sub-heading; a description's options have none."""
+    """Entries under their sub-heading; a description's options have one only
+    when it names it."""
     if isinstance(section, HelpSection):
         return control_groups(section)
-    return ((None, section.entries),) if section.entries else ()
+    return ((section.entries_title, section.entries),) if section.entries else ()
 
 
 def help_column_text(sections: tuple[HelpContent, ...]) -> str:
@@ -34,6 +35,9 @@ def help_column_text(sections: tuple[HelpContent, ...]) -> str:
         parts.append(section.title)
         if isinstance(section, DescriptionSection):
             parts.extend(section.lines)
+            for heading, lines in section.topics:
+                parts.append(heading)
+                parts.extend(lines)
         for subheading, entries in _groups(section):
             if subheading is not None:
                 parts.append(subheading)
@@ -64,12 +68,16 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
             imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height()))
         _draw_heading(section.title, wrap_x)
         if isinstance(section, DescriptionSection):
-            for position, line in enumerate(section.lines):
-                if position:
-                    # Half a line between paragraphs.
-                    imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height() * 0.5))
-                _draw_wrapped(line, palette().value, wrap_x)
-            if section.lines and section.entries:
+            _draw_paragraphs(section.lines, wrap_x)
+            # Each topic: a sub-heading, its paragraphs one character in.
+            for position, (heading, lines) in enumerate(section.topics):
+                if position or section.lines:
+                    imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height()))
+                _draw_wrapped(heading, palette().subheading, wrap_x)
+                imgui.indent(indent)
+                _draw_paragraphs(lines, wrap_x)
+                imgui.unindent(indent)
+            if (section.lines or section.topics) and section.entries:
                 imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height()))
         for position, (subheading, entries) in enumerate(_groups(section)):
             if position:
@@ -81,6 +89,14 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
                 lead = indent
             for key, description in entries:
                 _draw_key_value(key, description, start_x, lead, key_w, gap, wrap_x)
+
+
+def _draw_paragraphs(lines: tuple[str, ...], wrap_x: float) -> None:
+    for position, line in enumerate(lines):
+        if position:
+            # Half a line between paragraphs.
+            imgui.dummy(imgui.ImVec2(0.0, imgui.get_text_line_height() * 0.5))
+        _draw_wrapped(line, palette().value, wrap_x)
 
 
 def _draw_heading(text: str, wrap_x: float) -> None:

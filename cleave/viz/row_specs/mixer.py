@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
+from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec, SplitHelp
 from cleave.viz.row_specs.common import options_choice
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 
@@ -98,6 +98,19 @@ _OPACITY_ENTRY = NumericEntry(
 )
 
 
+# Help shared by a card's stack and split help.
+_CARD_INTRO = "One card per layer, in the order the frame is built. Hover a control to see what it is."
+_LAYER_TOPIC = ("Layer", (
+    "Drag the handle by the layer number to move the layer up or down the stack. Its preset and stem are on its own page under Layers.",
+))
+_BUTTONS_TOPIC = ("S, M, FX", (
+    "S plays this layer on its own and M hides it; with the timeline on, M overrides the timeline, as the strip's eye does. FX opens the layer's Effects page.",
+))
+_AUDIO_TOPIC = ("Audio", (
+    "The stem's level at the playhead. The handle over it sets the layer's audio gain: how loud the stem reaches the preset, not what you hear. The layer's audio gain row explains it in full.",
+))
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.MIXER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -106,8 +119,13 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Mixer",
         help_description=(
-            "Every layer's blend mode and opacity on one page, in the order the frame is built, then the Output card's meters. Blend mode and opacity apply while the Layout is stack; under split each layer fills its own region at full strength, so they rest switched off.",
-            "A yellow tick on a fader shows the opacity the timeline gives the layer at the playhead.",
+            "Every layer's blend mode and opacity on one page, in the order the frame is built, then the Output card's meters.",
+            "A yellow tick on a fader indicates the timeline clip is driving opacity.",
+        ),
+        split_help=SplitHelp(
+            description=(
+                "Every layer on one page, in the order the frame is built, with its audio and light meters, then the Output card's meters.",
+            ),
         ),
         parent_group="layout",
     ),
@@ -139,10 +157,36 @@ SPECS: dict[RowKind, RowSpec] = {
             ("S", "solo"),
             ("M", "mute"),
         ),
-        help_description=(
-            "Blend mode is how the layer combines with the layers beneath it. Opacity is how strongly it shows. The handle over the audio meter sets the layer's audio gain, how loud its stem reaches the preset; the meter still shows the stem as it is. Drag the handle by the layer number to change the layer order. S plays this layer on its own; M hides it; FX opens the layer's Effects page. While the timeline is on, M overrides the timeline for this layer, as the strip's eye does.",
+        help_description=(_CARD_INTRO,),
+        help_topics=(
+            _LAYER_TOPIC,
+            ("Blend mode", (
+                "How the layer combines with the layers beneath it. An asterisk indicates the timeline clip is driving the blend mode. The modes are listed below.",
+            )),
+            ("Opacity", (
+                "How strongly the layer shows. A yellow tick on the fader indicates the timeline clip is driving opacity.",
+            )),
+            _BUTTONS_TOPIC,
+            _AUDIO_TOPIC,
+            ("Light", (
+                "How much brightness the layer adds to the frame, with a tick for the recent peak. Hover the card to see what the visual limiter takes off. The Output card and Layout > Washout Guards cover the rest.",
+            )),
         ),
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
+        help_mode_title="Blend modes",
+        split_help=SplitHelp(
+            entries=(("S", "solo"), ("M", "mute")),
+            description=(_CARD_INTRO,),
+            topics=(
+                _LAYER_TOPIC,
+                _BUTTONS_TOPIC,
+                _AUDIO_TOPIC,
+                ("Light", (
+                    "How bright the layer's own picture is, however much of the frame its region takes, with a tick for the recent peak. The Output card shows how much of the frame each layer holds.",
+                )),
+            ),
+            numeric=False,
+        ),
         repeatable=True,
         parent_group="layout.mixer",
         blocked_by_section_lock=True,
@@ -156,13 +200,20 @@ SPECS: dict[RowKind, RowSpec] = {
         # Set off from the layer cards: it sums them up, it is not one more.
         double_divider_before=True,
         help_title="Output",
-        help_entries=(("Enter", "open Washout Guards (stack)"),),
+        help_entries=(("Enter", "open Washout Guards"),),
         help_description=(
             "What the finished frame looks like after the Washout Guards, before the fade and the overlay cards. Master fade is on Post-FX > Fade and the guards' settings are on Layout > Washout Guards.",
-            "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
-            "Limiter (stack): the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
-            "Regions (split): how much of the frame each layer holds, in its strip colour.",
+            "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more of the frame than the limiter threshold is bright and colourless.",
+            "Limiter: the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
             "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the layers raw against guarded. FX opens Post-FX > Fade, the effects on the finished frame.",
+        ),
+        split_help=SplitHelp(
+            description=(
+                "What the finished frame looks like, before the fade and the overlay cards.",
+                "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
+                "Regions: how much of the frame each layer holds, in its strip colour.",
+                "FX opens Post-FX > Fade, the effects on the finished frame.",
+            ),
         ),
         parent_group="layout.mixer",
     ),

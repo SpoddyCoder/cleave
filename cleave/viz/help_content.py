@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.choice import ChoiceKind
-from cleave.viz.row_spec import RowSpec, row_choice_kind, row_spec
+from cleave.viz.row_spec import RowSpec, layout_help_spec, row_choice_kind, row_spec
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 
 if TYPE_CHECKING:
@@ -29,11 +29,16 @@ class HelpSection:
 
 @dataclass(frozen=True)
 class DescriptionSection:
-    """Prose, then the options it describes. Never holds controls."""
+    """Prose, then sub-headed topics, then the options it describes. Never
+    holds controls."""
 
     title: str
     lines: tuple[str, ...] = ()
     entries: tuple[HelpEntry, ...] = ()
+    # (sub-heading, paragraphs) for each part of a row with several controls.
+    topics: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # The sub-heading over ``entries``; none draws them with no heading.
+    entries_title: str | None = None
 
 
 def description_section(
@@ -41,8 +46,16 @@ def description_section(
     *,
     lines: tuple[str, ...] = (),
     mode_entries: tuple[HelpEntry, ...] = (),
+    topics: tuple[tuple[str, tuple[str, ...]], ...] = (),
+    mode_title: str | None = None,
 ) -> DescriptionSection:
-    return DescriptionSection(title, lines=lines, entries=mode_entries)
+    return DescriptionSection(
+        title,
+        lines=lines,
+        entries=mode_entries,
+        topics=topics,
+        entries_title=mode_title,
+    )
 
 
 HelpContent = HelpSection | DescriptionSection
@@ -459,8 +472,7 @@ _NUMERIC_MOUSE_ENTRIES: tuple[HelpEntry, ...] = (
 )
 
 
-def _value_step_section(row_kind: RowKind) -> HelpSection:
-    behavior = row_spec(row_kind)
+def _value_step_section(row_kind: RowKind, behavior: RowSpec) -> HelpSection:
     if behavior.help_entries is not None:
         entries = behavior.help_entries
     elif row_kind == RowKind.TRACK_EFFECT:
@@ -486,6 +498,7 @@ def _value_step_section(row_kind: RowKind) -> HelpSection:
 
 def _description_section(
     row_kind: RowKind,
+    behavior: RowSpec,
     *,
     effect_id: str | None = None,
 ) -> DescriptionSection | None:
@@ -496,13 +509,18 @@ def _description_section(
         if lines is not None:
             return DescriptionSection(effect_help_title(effect_id), lines)
 
-    behavior = row_spec(row_kind)
-    if behavior.help_description is None and behavior.help_mode_entries is None:
+    if (
+        behavior.help_description is None
+        and behavior.help_mode_entries is None
+        and not behavior.help_topics
+    ):
         return None
     return description_section(
         behavior.help_title or "About",
         lines=behavior.help_description or (),
         mode_entries=behavior.help_mode_entries or (),
+        topics=behavior.help_topics,
+        mode_title=behavior.help_mode_title,
     )
 
 
@@ -519,9 +537,13 @@ def sections_for(
     preset_switching: str | None = None,
     preset_curation: bool = False,
     layer_count: int = 4,
+    layout_split: bool = False,
 ) -> tuple[HelpContent, ...]:
-    """Description and controls sections for one row. No global navigation."""
-    behavior = row_spec(row_kind)
+    """Description and controls sections for one row. No global navigation.
+
+    *layout_split* swaps in a row's split help (``RowSpec.split_help``).
+    """
+    behavior = layout_help_spec(row_spec(row_kind), split=layout_split)
 
     if not behavior.navigable:
         return ()
@@ -542,7 +564,7 @@ def sections_for(
                 layer_jumps=not timeline_recording,
             )
             if not section.entries:
-                description = _description_section(row_kind, effect_id=effect_id)
+                description = _description_section(row_kind, behavior, effect_id=effect_id)
                 if description is not None:
                     return (description,)
                 return ()
@@ -550,7 +572,7 @@ def sections_for(
         else:
             primary = _heading_section(behavior)
     elif behavior.affordance == RowAffordance.VALUE_STEP:
-        primary = _value_step_section(row_kind)
+        primary = _value_step_section(row_kind, behavior)
     elif row_kind == RowKind.TRACK_PRESET_LIST_ITEM:
         primary = _PRESET_LIST_ITEM_SECTION
     elif row_kind == RowKind.TRACK_PRESET_SWITCHING_RESUME:
@@ -581,7 +603,7 @@ def sections_for(
     elif behavior.affordance == RowAffordance.DISPLAY:
         entries = behavior.help_entries
         if entries is None:
-            description = _description_section(row_kind, effect_id=effect_id)
+            description = _description_section(row_kind, behavior, effect_id=effect_id)
             if description is not None:
                 return (description,)
             return ()
@@ -590,7 +612,7 @@ def sections_for(
             entries,
         )
 
-    description = _description_section(row_kind, effect_id=effect_id)
+    description = _description_section(row_kind, behavior, effect_id=effect_id)
     if primary is None:
         return () if description is None else (description,)
 
@@ -650,6 +672,7 @@ def _sections_for_row(
     preset_switching: str | None,
     preset_curation: bool,
     layer_count: int,
+    layout_split: bool,
 ) -> tuple[HelpContent, ...]:
     if described is None:
         return ()
@@ -661,6 +684,7 @@ def _sections_for_row(
         preset_switching=preset_switching,
         preset_curation=preset_curation,
         layer_count=layer_count,
+        layout_split=layout_split,
     )
 
 
@@ -676,6 +700,7 @@ def help_sections_for_stop(
     preset_switching: str | None = None,
     preset_curation: bool = False,
     layer_count: int = 4,
+    layout_split: bool = False,
 ) -> tuple[HelpContent, ...]:
     """Help for one Tab stop."""
     if stop is CycleStop.MENU:
@@ -698,6 +723,7 @@ def help_sections_for_stop(
         preset_switching=preset_switching,
         preset_curation=preset_curation,
         layer_count=layer_count,
+        layout_split=layout_split,
     )
     if stop is CycleStop.NAVIGATOR:
         return (*row_sections, _NAVIGATOR_SECTION)
@@ -728,6 +754,7 @@ def help_section_kwargs(
         "preset_switching": preset_switching,
         "preset_curation": view_state.settings.editor_mode == "preset_curation",
         "layer_count": len(view_state.layer_z_order),
+        "layout_split": view_state.layout.split,
     }
 
 
@@ -743,6 +770,7 @@ def help_sections(
     preset_switching: str | None = None,
     preset_curation: bool = False,
     layer_count: int = 4,
+    layout_split: bool = False,
 ) -> tuple[HelpContent, ...]:
     """Sections for the shell row's stop. The column passes Menu itself."""
     stop = help_stop_for_shell(
@@ -759,4 +787,5 @@ def help_sections(
         preset_switching=preset_switching,
         preset_curation=preset_curation,
         layer_count=layer_count,
+        layout_split=layout_split,
     )
