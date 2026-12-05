@@ -58,7 +58,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- **Beat sensitivity** is now **audio gain** on a layer's Milkdrop Preset page, named for what it does: it sets how loud the stem is when it reaches the preset. Its help says when raising it above 1.0 can help.
+- **Beat sensitivity** is now **audio gain**, named for what it does: it sets how loud the stem is when it reaches the preset. Its help says when raising it above 1.0 can help. It has moved from the layer's Milkdrop Preset page to the layer's own page, under **driving stem**; a divider line sets the two off from on/off, solo, and lock above them.
 - The **Project** menu's Resolution and projectM pages are now one **Project > Settings** page, with a **Resolution** block (width and height) and a **Default audio gain** block. The default audio gain is now two settings: **full mix** (1.0) for layers driven by the full mix, and **stems** (1.5) for layers driven by a separated stem. A layer still on its default follows a change to it, and moves to the other default when you switch it between the full mix and a stem; a gain you set on the layer stays. Projects save these under `audio_gain:` in `project.yaml`, so a project saved before opens on the new defaults.
 - **Settings > UI > Theme** lists Mint second, after Ultraviolet and before Chocolate.
 - Preset packs download from the new **Presets > Download preset packs**, next to Check for new presets, which runs straight after. **File > Download packages** now offers only the AI models and the CUDA Toolkit. The Welcome to Cleave step still offers both.
@@ -93,7 +93,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The separate Cleave Effects page is gone: a layer's Cleave Effects are on its Effects page, below a divider line.
 - A click on a Preset List entry now previews it: switching pauses and the layer plays that preset, as Enter does. Click the highlighted (scheduled) entry, or resume switching, to go back to the pattern. Double-click still replaces the entry from the preset browser.
 - View > Preset curation mode switches straight away in both directions, without asking you to confirm. Entering it with unsaved changes still asks whether to save them.
-- In preset curation mode, a layer's page puts audio gain last, and divider lines set off the driving stem, the preset rows, and audio gain, as on the editor's Milkdrop Preset page.
+- In preset curation mode, a layer's page puts audio gain last, and divider lines set off the driving stem, the preset rows, and audio gain.
 - The opening and closing card pages list position straight under the on/off row, then group the rest under Animation, Title, Body, Background, and Border headings. Background opacity joins the other background rows, and rows under a heading drop its name from their labels (Border > width, Title > colour).
 - Every inspector page with groups under subheadings (Presets and Dev Tools, the opening and closing card pages, and Post-FX > Fade) now draws a divider line above each subheading that follows other rows.
 - The help column no longer indents the keys and descriptions under its Mouse and Keyboard headings, leaving more room for text in a narrow column.

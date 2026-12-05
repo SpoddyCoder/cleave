@@ -299,7 +299,6 @@ _MILKDROP_PRESET_PAGE_KINDS = frozenset(
     {
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
-        RowKind.TRACK_AUDIO_GAIN,
     }
 )
 _EFFECTS_PAGE_KINDS = frozenset({RowKind.TRACK_MIXER_NOTE, RowKind.TRACK_EFFECT})

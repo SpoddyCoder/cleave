@@ -753,8 +753,6 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_TRIGGER),
         SectionNode(conditional=PRESET_SWITCHING_ACTIVE),
         SectionNode(conditional=PRESET_SWITCHING_PAUSED),
@@ -782,7 +780,9 @@ TRACK_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_ENABLED),
         SectionNode(leaf_kind=RowKind.TRACK_SOLO),
         SectionNode(leaf_kind=RowKind.TRACK_LOCKED),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_STEM),
+        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
         SectionNode(commands=("layers.delete",)),
     ),
 )

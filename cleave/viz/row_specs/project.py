@@ -196,7 +196,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Default Audio Gain",
         help_description=(
-            "The audio gain a layer starts with, by what drives it: the full mix, or a separated stem. A layer can set its own on its Milkdrop Preset page.",
+            "The audio gain a layer starts with, by what drives it: the full mix, or a separated stem. A layer can set its own on its own page, under its driving stem.",
             "Changing a default here also changes every layer still on the old default. Moving a layer between the full mix and a stem moves it to the other default, unless you set its gain yourself.",
         ),
         is_pinned=True,

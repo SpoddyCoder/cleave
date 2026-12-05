@@ -57,7 +57,16 @@ def test_layer_page_holds_only_its_own_rows() -> None:
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_STEM,
+        RowKind.TRACK_AUDIO_GAIN,
     ]
+    rows = build_inspector_rows(minimal_view_state(tracks={"layer_1": _track_block()}), layer_node_id("layer_1"))
+    stem = next(
+        i for i, row in enumerate(rows)
+        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_STEM
+    )
+    assert rows[stem - 1].divider
+    assert rows[stem - 2].descriptor.kind is RowKind.TRACK_LOCKED
+    assert rows[stem + 1].descriptor.kind is RowKind.TRACK_AUDIO_GAIN
 
 
 def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
@@ -69,18 +78,17 @@ def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
     assert kinds == [
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
-        RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
     ]
     page_id = layer_page_node_id("layer_1", "milkdrop_preset")
     state = minimal_view_state(tracks={"layer_1": _track_block()})
     rows = build_inspector_rows(state, page_id)
-    gain = next(
+    preset = next(
         i for i, row in enumerate(rows)
-        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_AUDIO_GAIN
+        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_PRESET
     )
-    assert rows[gain + 1].divider
-    assert rows[gain + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
+    assert rows[preset + 1].divider
+    assert rows[preset + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
     assert all(not row.command_ids for row in build_inspector_rows(state, page_id))
     assert page_title_command(state, page_id) == "layers.go_to_preset_list"
 

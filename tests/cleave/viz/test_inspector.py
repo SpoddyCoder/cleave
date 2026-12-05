@@ -562,6 +562,7 @@ def test_layer_page_keeps_direct_rows_and_delete() -> None:
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_STEM,
+        RowKind.TRACK_AUDIO_GAIN,
     ]
     assert rows[-1].command_ids == ("layers.delete",)
     assert rows[-1].navigable is True

@@ -193,8 +193,8 @@ Each layer has these pages in the navigator:
 
 | Page | What it holds |
 | --- | --- |
-| (the layer itself) | On/off, solo, lock, and the stem that drives the layer. |
-| Milkdrop Preset | The preset the layer renders and its audio gain, then whether and how the layer changes presets automatically. |
+| (the layer itself) | On/off, solo, and lock, then, below a divider line, the stem that drives the layer and its audio gain. |
+| Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
 
@@ -205,6 +205,7 @@ To manage layers:
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
 - **Jump** to a layer with its number key, 1 to 8.
 - **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
+- **Set the audio gain** with the **audio gain** setting under it. It sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
 
 ### Effects
 
@@ -235,7 +236,6 @@ On a layer's **Milkdrop Preset** page:
 
 - **preset directory** is the folder the layer browses. Left/Right steps to the neighbouring folder, Enter (or the down arrow) opens the first subfolder, and Backspace (or the up arrow) goes up a level. Click any folder in the path to go straight back to it. In a folder with no subfolders, Enter or a double-click opens the [preset browser](#browsing-presets) instead.
 - **preset** is the preset currently rendering. Left/Right steps through the folder, and PgUp/PgDn jumps further. Enter or a double-click opens the [preset browser](#browsing-presets).
-- **audio gain** sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
 
 Below a divider line, the same page holds the layer's [preset switching](#preset-switching) settings.
 
