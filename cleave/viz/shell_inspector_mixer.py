@@ -1,6 +1,7 @@
 """Layout > Mixer cards in the inspector.
 
-The page title's icon line labels the columns over every card. Each card is
+A short headings row under the page title labels the columns over every
+card. Each card is
 one two-line row: the first line names the layer, behind a drag handle that
 takes the layer number with it and reorders the layers, and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
@@ -10,8 +11,8 @@ level under the blend mode, with a handle over it that sets the layer's audio
 gain, and the light the layer adds under the fader.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
-Under split the card drops the blend mode and fader, and the page title their
-headings, and the meters move up to line 1 in their place.
+Under split the card drops the blend mode and fader, and the headings row
+goes, and the meters move up to line 1 in their place.
 
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
@@ -278,7 +279,7 @@ class MixerCards:
         return blend_x, blend_w, blend_x + blend_w + 2 * space
 
     def column_headings(self, state: TuningViewState) -> tuple[tuple[float, str], ...]:
-        """The blend mode and opacity headings for the title's icon line.
+        """The blend mode and opacity headings for the row above the cards.
 
         Each is an x offset from the rows' left edge, where a card's name starts.
         Split has neither control, so it has no headings.

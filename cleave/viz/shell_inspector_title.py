@@ -296,7 +296,6 @@ def draw_inspector_title(
     tabs: Sequence[PageTab] = (),
     line_gap: float = 0.0,
     button_rects: dict[str, FRect] | None = None,
-    headings: Sequence[tuple[float, str]] = (),
     subtitle: str | None = None,
     crumb_targets: Sequence[str | None] = (),
 ) -> str | None:
@@ -306,8 +305,7 @@ def draw_inspector_title(
     *history* (Back, Forward) sit flush right on the title line as solid
     amber buttons wider than an icon box; the accent bar and the title stop short
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
-    line; *tabs* sit at its left, in order, an icon gap apart. *headings* are column
-    labels on the icon line, each at an x offset from the rows' left edge.
+    line; *tabs* sit at its left, in order, an icon gap apart.
     *subtitle*, if any, starts the icon line in the value colour. Each
     breadcrumb with a page in *crumb_targets* (``title_crumb_targets``) is
     a link: it takes the hand pointer and, under it, the lit row's solid
@@ -431,10 +429,7 @@ def draw_inspector_title(
                     draw.pop_clip_rect()
         finally:
             draw.pop_clip_rect()
-        heading_colour = packed_color(palette().label)
         heading_y = text_y + side + line_gap
-        for heading_x, heading in headings:
-            draw.add_text(imgui.ImVec2(start.x + heading_x, heading_y), heading_colour, heading)
         if subtitle:
             draw.add_text(
                 imgui.ImVec2(start.x, heading_y), packed_color(palette().value), subtitle

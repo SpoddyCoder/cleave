@@ -173,6 +173,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Seek here and Play from here are gone from the timeline right-click menus. Click the time ruler to move the playhead there, and press Space to play.
 
 ### Fixed
+- On Layout > Mixer, the Mixer and Guards tabs no longer cover the blend mode and opacity column headings. The headings now sit on their own narrow row above the cards, ruled off from them by a line, and stay in view as the cards scroll.
 
 - The colour picker no longer closes as soon as you click in it, so you can drag across the colour square and the hue slider. A click outside it still closes it.
 - Pressing Up or Down while typing in a text box in the inspector or the transport bar no longer stops the editor with an error.

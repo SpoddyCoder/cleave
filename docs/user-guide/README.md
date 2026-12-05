@@ -877,7 +877,7 @@ Automatic layer visibility only applies with the timeline off; once you turn the
 
 ### Mixer
 
-The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a double line. The **blend mode** and **opacity** columns are named under the page title, and each layer card has two lines:
+The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a double line. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, and each layer card has two lines:
 
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity, then the percentage. The handle is what tells the fader apart from the meters below it.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, with a handle over it that sets the layer's **audio gain**, and the **light** the layer adds under the fader, marked with a light bulb.
@@ -907,7 +907,7 @@ While the timeline is on, the clip under the playhead can change a layer. A yell
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
-While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go from under the page title (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, the meters, and the audio gain handle still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
+While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings row goes (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, the meters, and the audio gain handle still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
 
 #### Output
 

@@ -101,6 +101,7 @@ from cleave.viz.shell_widgets import (
     drawn_row_rect,
     ImguiTextSizer,
     InlineField,
+    packed_color,
     row_text_y,
     RowDrag,
     selectable_label_origin,
@@ -126,6 +127,8 @@ _DOUBLE_RULE_STEP_PX = 6.0
 # Extra space between the rule under the page title and the first row, in
 # shell pixels at a factor of 1.0.
 _TITLE_RULE_GAP_PX = 4.0
+# The space between the Mixer's column headings and the rule above and below.
+_HEADINGS_MARGIN_PX = 2.0
 
 
 def choice_tone(value_color: tuple[int, int, int]) -> ChoiceTone:
@@ -484,6 +487,44 @@ class _RowItem:
     hovered: bool = False
 
 
+def _draw_column_headings(
+    headings: Sequence[tuple[float, str]], rule_y: float
+) -> None:
+    """Column labels on their own narrow row under the title's divider, each
+    at an x offset from the rows' left edge, ruled off from the rows by a
+    divider of their own. They stay in view while the rows scroll. No
+    headings take no height and draw no divider.
+
+    The text sits ``_HEADINGS_MARGIN_PX`` under the title's rule on pixel row
+    *rule_y*, and the new rule as far under the text. The rows start as far
+    under the new rule as they would under the title's.
+    """
+    if not headings:
+        return
+    origin = imgui.get_cursor_screen_pos()
+    margin = float(round(ui_chrome_px(_HEADINGS_MARGIN_PX)))
+    text_y = rule_y + 1.0 + margin
+    below_rule_y = text_y + imgui.get_text_line_height() + margin
+    draw = imgui.get_window_draw_list()
+    colour = packed_color(palette().label)
+    for heading_x, heading in headings:
+        draw.add_text(imgui.ImVec2(origin.x + heading_x, text_y), colour, heading)
+    stroke_h_rule(
+        origin.x,
+        origin.x + imgui.get_content_region_avail().x,
+        below_rule_y,
+        palette().inspector_divider,
+    )
+    # A divider's space runs on past its rule as far as it runs above it.
+    rows_y = (
+        below_rule_y
+        + _divider_height()
+        - math.floor(_divider_height() * 0.5)
+        + ui_chrome_px(_TITLE_RULE_GAP_PX)
+    )
+    imgui.set_cursor_screen_pos(imgui.ImVec2(origin.x, rows_y))
+
+
 def _begin_inspector_rows() -> None:
     """Open the scrolling child that holds the inspector rows.
 
@@ -596,9 +637,6 @@ class InspectorPanel:
             tabs,
             line_gap,
             button_rects,
-            self._mixer.column_headings(state)
-            if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION
-            else (),
             None if row_slot is None else selected_clip_span(state, row_slot),
             crumb_targets,
         )
@@ -620,11 +658,14 @@ class InspectorPanel:
             navigator = self._ctx.controls.navigator
             navigator.select(pressed)
             navigator.activate()
+        title_rule_y = _divider_rule_y(imgui.get_cursor_screen_pos().y)
         _draw_inspector_divider()
         cursor = imgui.get_cursor_screen_pos()
         imgui.set_cursor_screen_pos(
             imgui.ImVec2(cursor.x, cursor.y + ui_chrome_px(_TITLE_RULE_GAP_PX))
         )
+        if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION:
+            _draw_column_headings(self._mixer.column_headings(state), title_rule_y)
         self.values.choice_rects = {}
         self.row_rects = {}
         # Only the rows scroll, so the title line stays in view and the
