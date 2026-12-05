@@ -350,12 +350,12 @@ def test_a_form_table_makes_the_panel_taller_and_wide_enough() -> None:
     assert table_w >= len("Total  under a minute") * 10
 
 
-def test_form_results_below_the_fields_add_a_divider_line() -> None:
+def test_form_results_sit_under_the_fields_after_a_divider() -> None:
     from cleave.viz.modal import InfoTable
-    from cleave.viz.modal_layout import form_divider_height
+    from cleave.viz.modal_layout import form_divider_height, measure_form_results
 
     measure = _FixedMeasure()
-    above = ModalViewState(
+    results_only = ModalViewState(
         kind=ModalKind.FORM,
         message="Randomize presets",
         options=("Randomize", "Cancel"),
@@ -363,13 +363,17 @@ def test_form_results_below_the_fields_add_a_divider_line() -> None:
         form_info="Changes 2 layers",
         form_table=InfoTable(rows=(("Layer 1", ("new list",)),)),
     )
-    below = replace(above, form_results_below=True)
-    above_w, above_h = measure_panel(measure, above, line_gap=4, screen_w=4000)
-    below_w, below_h = measure_panel(measure, below, line_gap=4, screen_w=4000)
-    assert below_w == above_w
-    # Above the fields the results follow the title a line gap down; below,
-    # they follow the fields after the divider.
-    assert below_h == above_h - 4 + form_divider_height(16)
+    row = FormRowView("cut type", ChoiceKind.SEGMENT, ("hard", "soft"), 0, False)
+    with_rows = replace(results_only, form_rows=(row,))
+    fields_only = replace(with_rows, form_info=None, form_table=None)
+    _, results_h = measure_form_results(measure, results_only, line_gap=4)
+    _, only_h = measure_panel(measure, results_only, line_gap=4, screen_w=4000)
+    _, fields_h = measure_panel(measure, fields_only, line_gap=4, screen_w=4000)
+    _, both_h = measure_panel(measure, with_rows, line_gap=4, screen_w=4000)
+    # With fields, the results follow them after the divider; with none,
+    # no divider.
+    assert both_h == fields_h + form_divider_height(16) + results_h
+    assert only_h < both_h
 
 
 def test_placement_keeps_an_open_dialog_wide_and_its_top_still() -> None:

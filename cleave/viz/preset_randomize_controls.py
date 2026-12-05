@@ -280,7 +280,6 @@ class PresetRandomizeController:
                 on_cancel=self._unlock_all,
                 info=lambda values: self._info(choices(values), slots),
                 table=lambda values: self._table(choices(values)),
-                results_below=True,
                 help=(
                     "Gives the chosen layers a random preset directory, random presets, or both. "
                     "A layer that never switches gets a new preset; a switching layer gets a new "

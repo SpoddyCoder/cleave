@@ -63,6 +63,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Dialogs list their settings first, then, under a divider, the summary of what those settings will do (such as how many clips Generate replaces or how long Screen presets will take), so you read your choices before their result.
 - Dialogs hold still while you use them: one opens wide enough for every setting it can show, never narrows while open, and keeps its top edge where it opened, so a setting that appears or disappears (such as Randomize presets' same directory for every layer) only moves the bottom edge.
 - The Layout page groups its settings under two headings: **Automatic layer visibility** (enabled, then the stem settings) and **Layer in / out** (transition in and transition).
 - A page title too long for the inspector still scrolls to show its end, then after two seconds snaps back to its start, so its first part (the link back to the top-level page) can be clicked. With Highlight new page off, a long title shows its start.

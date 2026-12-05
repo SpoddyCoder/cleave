@@ -1094,10 +1094,6 @@ class ModalSurface:
                 line_gap,
             )
         results = has_form_results(view)
-        if results and not view.form_results_below:
-            if has_message:
-                y += line_gap
-            y = _draw_form_results(draw, x, y, view, measure, line_h, line_gap)
         if has_labeled:
             if has_message:
                 y += line_h + line_gap
@@ -1133,10 +1129,11 @@ class ModalSurface:
                 line_h=line_h,
                 line_gap=line_gap,
             )
-            if results and view.form_results_below:
-                divider_h = form_divider_height(line_h)
-                _draw_rule(draw, x, ox + panel_w - panel_pad_x(), y + divider_h // 2)
-                y += divider_h
+            if results:
+                if view.form_rows:
+                    divider_h = form_divider_height(line_h)
+                    _draw_rule(draw, x, ox + panel_w - panel_pad_x(), y + divider_h // 2)
+                    y += divider_h
                 y = _draw_form_results(draw, x, y, view, measure, line_h, line_gap)
         if view.list_rows:
             if has_message:

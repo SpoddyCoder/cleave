@@ -120,11 +120,10 @@ class FormSpec:
 
     ``info`` is a line of feedback on the draft values, such as a count of the
     cues a command would change. It runs when a value changes, not every frame,
-    and draws in yellow under the title. ``table`` is figures that go with it,
-    such as counts and times per item; it runs with ``info`` and draws under
-    it as an :class:`InfoTable`. ``results_below`` draws both under the
-    fields instead, after a divider, for a dialog whose figures show what the
-    fields will produce.
+    and draws in yellow under the fields, after a divider: the fields are what
+    the user chooses, and the info is what that will produce. ``table`` is
+    figures that go with it, such as counts and times per item; it runs with
+    ``info`` and draws under it as an :class:`InfoTable`.
     ``on_change`` runs after a field changes, with its id, and may adjust
     other draft values in place, such as keeping a start before an end.
     ``help`` describes the whole dialog in the help column.
@@ -144,7 +143,6 @@ class FormSpec:
     help: tuple[str, ...] = ()
     on_change: Callable[[str, FormValues], None] | None = None
     banner: Logo | None = None
-    results_below: bool = False
 
 
 @dataclass(frozen=True)
@@ -440,8 +438,6 @@ class ModalViewState:
     form_width_rows: tuple[FormRowView, ...] = ()
     form_info: str | None = None
     form_table: InfoTable | None = None
-    # Info and table draw under the fields, after a divider.
-    form_results_below: bool = False
     form_buttons_focused: bool = False
     # The open combo list of a form row; ``target`` is the row index.
     form_choice: ChoiceListView | None = None
@@ -583,7 +579,6 @@ class ModalHost:
             form_width_rows=form_width_rows,
             form_info=None if form is None else form.info,
             form_table=None if form is None else form.table,
-            form_results_below=form is not None and form.spec.results_below,
             form_buttons_focused=form is not None and form.field_index is None,
             form_choice=choice_list_view(self._form_choice),
             form_step_held=(

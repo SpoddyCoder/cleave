@@ -249,7 +249,9 @@ def _info_form(modal: ModalHost, *, info: str | None) -> None:
     )
 
 
-def test_info_adds_one_line_under_the_title() -> None:
+def test_info_adds_a_divider_and_one_line_under_the_fields() -> None:
+    from cleave.viz.modal_layout import form_divider_height
+
     plain = ModalHost()
     _info_form(plain, info=None)
     with_info = ModalHost()
@@ -258,7 +260,7 @@ def test_info_adds_one_line_under_the_title() -> None:
     info_h = measure_panel(
         _Measure(), with_info.view_state(), line_gap=2, screen_w=1920
     )[1]
-    assert info_h == plain_h + 2 + 16
+    assert info_h == plain_h + form_divider_height(16) + 16
 
 
 def _combo_form(modal: ModalHost, confirmed: list[FormValues]) -> None:

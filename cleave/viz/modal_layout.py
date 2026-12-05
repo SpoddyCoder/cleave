@@ -434,12 +434,6 @@ def measure_panel(
         content_h += len(lines) * line_h + max(0, len(lines) - 1) * line_gap
 
     results = has_form_results(state)
-    if results and not state.form_results_below:
-        if has_message:
-            content_h += line_gap
-        results_w, results_h = measure_form_results(measure, state, line_gap=line_gap)
-        content_w = max(content_w, results_w)
-        content_h += results_h
 
     if has_labeled:
         if has_message:
@@ -463,8 +457,9 @@ def measure_panel(
         form_w, form_h = measure_form(measure, state, line_gap=line_gap)
         content_w = max(content_w, form_w)
         content_h += form_h
-        if results and state.form_results_below:
-            content_h += form_divider_height(line_h)
+        if results:
+            if state.form_rows:
+                content_h += form_divider_height(line_h)
             results_w, results_h = measure_form_results(measure, state, line_gap=line_gap)
             content_w = max(content_w, results_w)
             content_h += results_h
