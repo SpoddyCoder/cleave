@@ -42,8 +42,7 @@ from tests.support.viz import (
 _SLOTS = (("slot_a", "snare"), ("slot_b", "pad"))
 
 _PROJECT_PAGE_IDS = (
-    "page.project.resolution",
-    "page.project.projectm",
+    "page.project.settings",
 )
 _SETTINGS_PAGE_IDS = (
     "page.settings.preview",

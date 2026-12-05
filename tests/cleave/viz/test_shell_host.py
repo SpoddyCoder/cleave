@@ -127,8 +127,8 @@ def test_child_page_breadcrumbs() -> None:
     assert inspector_title(nodes, page) == f"Layers > {layer.label} > Effects"
     assert inspector_title(build_navigator(session), "layers") == "Layers"
     assert (
-        inspector_title(build_navigator(session), "project.resolution")
-        == "Project > Resolution"
+        inspector_title(build_navigator(session), "project.settings")
+        == "Project > Settings"
     )
     assert (
         inspector_title(build_navigator(session, {"post_fx"}), "post_fx.fade")
@@ -431,8 +431,8 @@ def test_collapsing_layers_moves_selection_off_a_hidden_child() -> None:
     assert selection_after_nav_collapse(collapsed, child_id, "layers") == "layers"
     assert selection_after_nav_collapse(collapsed, "post_fx", "layers") == "post_fx"
     assert (
-        selection_after_nav_collapse(collapsed, "project.resolution", "layers")
-        == "project.resolution"
+        selection_after_nav_collapse(collapsed, "project.settings", "layers")
+        == "project.settings"
     )
 
 

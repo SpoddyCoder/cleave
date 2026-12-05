@@ -15,7 +15,8 @@ from cleave.config_schema.descriptors import (
     require_non_negative_number,
 )
 
-DEFAULT_AUDIO_GAIN = 1.0
+DEFAULT_FULL_MIX_AUDIO_GAIN = 1.0
+DEFAULT_STEM_AUDIO_GAIN = 1.5
 AUDIO_GAIN_MIN = 0.0
 AUDIO_GAIN_MAX = 5.0
 

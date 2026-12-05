@@ -235,7 +235,7 @@ On a layer's **Milkdrop Preset** page:
 
 - **preset directory** is the folder the layer browses. Left/Right steps to the neighbouring folder, Enter (or the down arrow) opens the first subfolder, and Backspace (or the up arrow) goes up a level. Click any folder in the path to go straight back to it. In a folder with no subfolders, Enter or a double-click opens the [preset browser](#browsing-presets) instead.
 - **preset** is the preset currently rendering. Left/Right steps through the folder, and PgUp/PgDn jumps further. Enter or a double-click opens the [preset browser](#browsing-presets).
-- **audio gain** sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
+- **audio gain** sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
 
 Below a divider line, the same page holds the layer's [preset switching](#preset-switching) settings.
 
@@ -973,7 +973,7 @@ Milkdrop presets can look different at different sizes. Many draw dots, sprites,
 
 When the show is ready, render it to a video file:
 
-1. Set the frame size on **Project > Resolution**. The default is 1920 x 1080, and the preview follows its aspect ratio.
+1. Set the frame size on **Project > Settings**, under Resolution. The default is 1920 x 1080, and the preview follows its aspect ratio.
 2. Choose **Project > Render** (Ctrl+R).
 3. Pick the frame rate, quality, and start and end times. The dialog shows the output file name.
 4. Press **Render**.
@@ -1014,10 +1014,10 @@ The **Settings** menu holds preferences that apply to every project:
 
 The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
 
-The **Project** menu holds settings saved with the current song:
+**Project > Settings** holds settings saved with the current song:
 
-- **Resolution:** the output frame size.
-- **projectM:** the default audio gain for layers.
+- **Resolution:** the output frame size, as width and height.
+- **Default audio gain:** the audio gain a layer starts with. **full mix** (default 1.0) is for layers driven by the full mix, and **stems** (default 1.5) for layers driven by a separated stem, which is quieter. Changing a default also changes every layer still on the old one, and a layer you move between the full mix and a stem moves to the other default. A gain you set on the layer yourself stays.
 
 ---
 

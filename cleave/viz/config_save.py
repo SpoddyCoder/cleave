@@ -13,7 +13,7 @@ from cleave.config import CleaveConfig
 from cleave.config_schema.persist import persisted_session_payload
 from cleave.project import (
     save_compositor_settings,
-    save_milkdrop_settings,
+    save_audio_gain_settings,
     save_render_settings,
     save_resolution_settings,
     save_song_markers,
@@ -41,7 +41,8 @@ class ProjectSavedState:
     """
 
     song_markers: tuple[SongMarker, ...]
-    milkdrop_audio_gain: float
+    full_mix_audio_gain: float
+    stem_audio_gain: float
     compositor_hdr: bool
     resolution_width: int
     resolution_height: int
@@ -52,7 +53,8 @@ def project_saved_state(session: TuningSession) -> ProjectSavedState:
     project = session.project
     return ProjectSavedState(
         song_markers=tuple(session.song_markers.markers),
-        milkdrop_audio_gain=project.milkdrop_audio_gain,
+        full_mix_audio_gain=project.full_mix_audio_gain,
+        stem_audio_gain=project.stem_audio_gain,
         compositor_hdr=project.compositor_hdr,
         resolution_width=project.resolution.width,
         resolution_height=project.resolution.height,
@@ -63,7 +65,11 @@ def project_saved_state(session: TuningSession) -> ProjectSavedState:
 def write_project_saved_state(project_dir: Path, state: ProjectSavedState) -> None:
     """Write every ``ProjectSavedState`` field to ``project.yaml``."""
     save_song_markers(project_dir, state.song_markers)
-    save_milkdrop_settings(project_dir, state.milkdrop_audio_gain)
+    save_audio_gain_settings(
+        project_dir,
+        full_mix=state.full_mix_audio_gain,
+        stems=state.stem_audio_gain,
+    )
     save_compositor_settings(project_dir, state.compositor_hdr)
     save_resolution_settings(
         project_dir,

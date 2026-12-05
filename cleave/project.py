@@ -11,7 +11,8 @@ import yaml
 
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
-    DEFAULT_AUDIO_GAIN,
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
     clamp_audio_gain,
 )
 from cleave.config_schema.project_render import (
@@ -75,17 +76,28 @@ def _song_markers_to_yaml(markers: Sequence[SongMarker]) -> list[dict]:
     ]
 
 
-def _parse_milkdrop(raw: object) -> MilkdropSettings | None:
+def _parse_gain(raw: object, label: str) -> float:
+    if isinstance(raw, bool):
+        raise ValueError(f"invalid project manifest: {label}")
+    try:
+        return clamp_audio_gain(float(raw))  # type: ignore[arg-type]
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid project manifest: {label}") from exc
+
+
+def _parse_audio_gain(raw: object) -> AudioGainSettings | None:
     if raw is None:
         return None
     if not isinstance(raw, dict):
-        raise ValueError("invalid project manifest: milkdrop")
-    gain_raw = raw.get("audio_gain", DEFAULT_AUDIO_GAIN)
-    try:
-        gain = float(gain_raw)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("invalid project manifest: milkdrop.audio_gain") from exc
-    return MilkdropSettings(audio_gain=clamp_audio_gain(gain))
+        raise ValueError("invalid project manifest: audio_gain")
+    return AudioGainSettings(
+        full_mix=_parse_gain(
+            raw.get("full_mix", DEFAULT_FULL_MIX_AUDIO_GAIN), "audio_gain.full_mix"
+        ),
+        stems=_parse_gain(
+            raw.get("stems", DEFAULT_STEM_AUDIO_GAIN), "audio_gain.stems"
+        ),
+    )
 
 
 def _parse_compositor(raw: object) -> CompositorSettings | None:
@@ -136,8 +148,11 @@ def _parse_render(raw: object) -> ProjectRenderSettings | None:
 
 
 @dataclass(frozen=True)
-class MilkdropSettings:
-    audio_gain: float = DEFAULT_AUDIO_GAIN
+class AudioGainSettings:
+    """Default audio gain for layers on the full mix and on a stem."""
+
+    full_mix: float = DEFAULT_FULL_MIX_AUDIO_GAIN
+    stems: float = DEFAULT_STEM_AUDIO_GAIN
 
 
 @dataclass(frozen=True)
@@ -166,7 +181,7 @@ class ProjectManifest:
     demucs_model: str
     restored_from: str | None = None
     song_markers: tuple[SongMarker, ...] = ()
-    milkdrop: MilkdropSettings | None = None
+    audio_gain: AudioGainSettings | None = None
     compositor: CompositorSettings | None = None
     resolution: ProjectResolutionSettings | None = None
     render: ProjectRenderSettings | None = None
@@ -191,7 +206,7 @@ class ProjectManifest:
             demucs_model=str(ingest["demucs_model"]),
             restored_from=restored_from,
             song_markers=_parse_song_markers(data.get("song-markers")),
-            milkdrop=_parse_milkdrop(data.get("milkdrop")),
+            audio_gain=_parse_audio_gain(data.get("audio_gain")),
             compositor=_parse_compositor(data.get("compositor")),
             resolution=_parse_resolution(data.get("resolution")),
             render=_parse_render(data.get("render")),
@@ -212,9 +227,10 @@ class ProjectManifest:
             data["restored-from"] = self.restored_from
         if self.song_markers:
             data["song-markers"] = _song_markers_to_yaml(self.song_markers)
-        if self.milkdrop is not None:
-            data["milkdrop"] = {
-                "audio_gain": self.milkdrop.audio_gain,
+        if self.audio_gain is not None:
+            data["audio_gain"] = {
+                "full_mix": self.audio_gain.full_mix,
+                "stems": self.audio_gain.stems,
             }
         if self.compositor is not None:
             data["compositor"] = {
@@ -318,7 +334,7 @@ def write_manifest(
     demucs_model: str,
     separated_at: datetime | None = None,
     song_markers: Sequence[SongMarker | float] | None = None,
-    milkdrop: MilkdropSettings | None = None,
+    audio_gain: AudioGainSettings | None = None,
     compositor: CompositorSettings | None = None,
     resolution: ProjectResolutionSettings | None = None,
     render: ProjectRenderSettings | None = None,
@@ -326,7 +342,7 @@ def write_manifest(
     """Create or update ``project.yaml`` mix and ingest fields.
 
     When the file already exists, only ``slug``, ``mix.filename``, and
-    ``ingest`` are updated. ``song-markers``, ``milkdrop``, ``compositor``,
+    ``ingest`` are updated. ``song-markers``, ``audio_gain``, ``compositor``,
     ``resolution``, ``render``, ``restored-from``, and other fields are preserved unless
     passed explicitly.
     """
@@ -345,10 +361,10 @@ def write_manifest(
             ingest["demucs_model"] = demucs_model
             if song_markers is not None:
                 _set_song_markers(data, coerce_song_markers(song_markers))
-            if milkdrop is not None:
-                _ensure_mapping(data, "milkdrop")["audio_gain"] = (
-                    milkdrop.audio_gain
-                )
+            if audio_gain is not None:
+                section = _ensure_mapping(data, "audio_gain")
+                section["full_mix"] = audio_gain.full_mix
+                section["stems"] = audio_gain.stems
             if compositor is not None:
                 _ensure_mapping(data, "compositor")["hdr"] = compositor.hdr
             if resolution is not None:
@@ -368,7 +384,7 @@ def write_manifest(
         separated_at=separated,
         demucs_model=demucs_model,
         song_markers=coerce_song_markers(song_markers),
-        milkdrop=milkdrop,
+        audio_gain=audio_gain,
         compositor=compositor,
         resolution=resolution,
         render=render,
@@ -396,13 +412,15 @@ def save_song_markers(
     return _patch_manifest(project_dir, patch)
 
 
-def save_milkdrop_settings(project_dir: Path, audio_gain: float) -> Path:
-    """Replace ``milkdrop`` in ``project.yaml``, preserving ingest and provenance."""
+def save_audio_gain_settings(
+    project_dir: Path, *, full_mix: float, stems: float
+) -> Path:
+    """Replace ``audio_gain`` in ``project.yaml``, preserving ingest and provenance."""
 
     def patch(data: dict) -> None:
-        _ensure_mapping(data, "milkdrop")["audio_gain"] = (
-            clamp_audio_gain(audio_gain)
-        )
+        section = _ensure_mapping(data, "audio_gain")
+        section["full_mix"] = clamp_audio_gain(full_mix)
+        section["stems"] = clamp_audio_gain(stems)
 
     return _patch_manifest(project_dir, patch)
 

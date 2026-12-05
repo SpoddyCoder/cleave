@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 import yaml
 
+from cleave.config_schema.editor import DEFAULT_FULL_MIX_AUDIO_GAIN
 from cleave.project import (
     PROJECT_FILENAME,
+    AudioGainSettings,
     CompositorSettings,
-    MilkdropSettings,
     ProjectManifest,
     ProjectRenderSettings,
     ProjectResolutionSettings,
@@ -21,7 +22,7 @@ from cleave.project import (
     resolve_mix_path,
     rewrite_manifest_slug,
     save_compositor_settings,
-    save_milkdrop_settings,
+    save_audio_gain_settings,
     save_render_settings,
     save_resolution_settings,
     save_song_markers,
@@ -369,7 +370,7 @@ def test_save_song_markers_preserves_ingest(tmp_path: Path) -> None:
     ]
 
 
-def test_manifest_round_trip_with_milkdrop(tmp_path: Path) -> None:
+def test_manifest_round_trip_with_audio_gain(tmp_path: Path) -> None:
     project = tmp_path / "song"
     project.mkdir()
     manifest = ProjectManifest(
@@ -379,7 +380,7 @@ def test_manifest_round_trip_with_milkdrop(tmp_path: Path) -> None:
         original_path=str((tmp_path / "source.flac").resolve()),
         separated_at="2026-06-08T20:15:00+00:00",
         demucs_model="htdemucs",
-        milkdrop=MilkdropSettings(audio_gain=1.5),
+        audio_gain=AudioGainSettings(full_mix=1.5, stems=2.5),
     )
     with (project / PROJECT_FILENAME).open("w", encoding="utf-8") as handle:
         yaml.safe_dump(manifest.to_dict(), handle, sort_keys=False)
@@ -388,10 +389,10 @@ def test_manifest_round_trip_with_milkdrop(tmp_path: Path) -> None:
     assert loaded == manifest
     with (project / PROJECT_FILENAME).open(encoding="utf-8") as handle:
         data = yaml.safe_load(handle)
-    assert data["milkdrop"] == {"audio_gain": 1.5}
+    assert data["audio_gain"] == {"full_mix": 1.5, "stems": 2.5}
 
 
-def test_manifest_omits_milkdrop_when_none(tmp_path: Path) -> None:
+def test_manifest_omits_audio_gain_when_none(tmp_path: Path) -> None:
     project = tmp_path / "song"
     project.mkdir()
     write_manifest(
@@ -403,11 +404,11 @@ def test_manifest_omits_milkdrop_when_none(tmp_path: Path) -> None:
     )
     with (project / PROJECT_FILENAME).open(encoding="utf-8") as handle:
         data = yaml.safe_load(handle)
-    assert "milkdrop" not in data
-    assert load_manifest(project).milkdrop is None
+    assert "audio_gain" not in data
+    assert load_manifest(project).audio_gain is None
 
 
-def test_write_manifest_update_preserves_milkdrop(tmp_path: Path) -> None:
+def test_write_manifest_update_preserves_audio_gain(tmp_path: Path) -> None:
     project = tmp_path / "song"
     project.mkdir()
     original = tmp_path / "source.flac"
@@ -418,7 +419,7 @@ def test_write_manifest_update_preserves_milkdrop(tmp_path: Path) -> None:
         mix_filename="song.flac",
         original_path=original,
         demucs_model="htdemucs",
-        milkdrop=MilkdropSettings(audio_gain=3.25),
+        audio_gain=AudioGainSettings(full_mix=3.25, stems=1.5),
     )
     write_manifest(
         project,
@@ -429,10 +430,10 @@ def test_write_manifest_update_preserves_milkdrop(tmp_path: Path) -> None:
     )
     manifest = load_manifest(project)
     assert manifest.mix_filename == "song.wav"
-    assert manifest.milkdrop == MilkdropSettings(audio_gain=3.25)
+    assert manifest.audio_gain == AudioGainSettings(full_mix=3.25, stems=1.5)
 
 
-def test_save_milkdrop_settings_preserves_ingest_and_markers(tmp_path: Path) -> None:
+def test_save_audio_gain_settings_preserves_ingest_and_markers(tmp_path: Path) -> None:
     project = tmp_path / "song"
     project.mkdir()
     original = tmp_path / "source.flac"
@@ -446,10 +447,10 @@ def test_save_milkdrop_settings_preserves_ingest_and_markers(tmp_path: Path) -> 
         song_markers=(10.0, 42.5),
     )
     rewrite_manifest_slug(project, "song", restored_from="archived-slug")
-    save_milkdrop_settings(project, 6.0)
+    save_audio_gain_settings(project, full_mix=6.0, stems=-1.0)
 
     manifest = load_manifest(project)
-    assert manifest.milkdrop == MilkdropSettings(audio_gain=5.0)
+    assert manifest.audio_gain == AudioGainSettings(full_mix=5.0, stems=0.0)
     assert [m.time for m in manifest.song_markers] == [10.0, 42.5]
     assert manifest.restored_from == "archived-slug"
     assert manifest.mix_filename == "song.flac"
@@ -683,7 +684,7 @@ def _write_unknown_key(project: Path) -> None:
     path = project / PROJECT_FILENAME
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["custom_metadata"] = True
-    data["milkdrop"] = {"audio_gain": 4.0, "extra_pm": "keep"}
+    data["audio_gain"] = {"full_mix": 1.0, "stems": 4.0, "extra_gain": "keep"}
     data["compositor"] = {"hdr": True, "extra_comp": 1}
     data["resolution"] = {"width": 1920, "height": 1080, "extra_res": "keep"}
     data["render"] = {"fps": 60, "extra_render": "keep"}
@@ -696,7 +697,7 @@ def _assert_unknown_keys_survive(project: Path) -> None:
         (project / PROJECT_FILENAME).read_text(encoding="utf-8")
     )
     assert data["custom_metadata"] is True
-    assert data["milkdrop"]["extra_pm"] == "keep"
+    assert data["audio_gain"]["extra_gain"] == "keep"
     assert data["compositor"]["extra_comp"] == 1
     assert data["resolution"]["extra_res"] == "keep"
     assert data["render"]["extra_render"] == "keep"
@@ -723,11 +724,11 @@ def test_save_song_markers_preserves_unknown_keys(tmp_path: Path) -> None:
     assert load_manifest(project).song_markers == (SongMarker(1.5),)
 
 
-def test_save_milkdrop_settings_preserves_unknown_keys(tmp_path: Path) -> None:
+def test_save_audio_gain_settings_preserves_unknown_keys(tmp_path: Path) -> None:
     project = _seed_manifest(tmp_path)
-    save_milkdrop_settings(project, 2.5)
+    save_audio_gain_settings(project, full_mix=1.5, stems=2.5)
     _assert_unknown_keys_survive(project)
-    assert load_manifest(project).milkdrop == MilkdropSettings(2.5)
+    assert load_manifest(project).audio_gain == AudioGainSettings(1.5, 2.5)
 
 
 def test_save_compositor_settings_preserves_unknown_keys(tmp_path: Path) -> None:
@@ -834,3 +835,18 @@ def test_bad_song_marker_intensity_names_the_marker(tmp_path: Path) -> None:
     _write_markers(project, [{"time": 4.0, "type": "drop", "intensity": "loud"}])
     with pytest.raises(ValueError, match=r"song marker at 00:04.00: invalid song marker intensity 'loud'"):
         load_manifest(project)
+
+
+def test_audio_gain_defaults_fill_missing_keys(tmp_path: Path) -> None:
+    project = _seed_manifest(tmp_path)
+    path = project / PROJECT_FILENAME
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["audio_gain"] = {"stems": 3.0}
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    assert load_manifest(project).audio_gain == AudioGainSettings(
+        full_mix=DEFAULT_FULL_MIX_AUDIO_GAIN, stems=3.0
+    )
+
+
+def test_audio_gain_defaults_for_mix_and_stems() -> None:
+    assert AudioGainSettings() == AudioGainSettings(full_mix=1.0, stems=1.5)

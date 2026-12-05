@@ -150,7 +150,8 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.SETTINGS_TAP_LATENCY_MS,
         RowKind.PROJECT_RESOLUTION_WIDTH,
         RowKind.PROJECT_RESOLUTION_HEIGHT,
-        RowKind.PROJECT_MILKDROP_AUDIO_GAIN,
+        RowKind.PROJECT_AUDIO_GAIN_FULL_MIX,
+        RowKind.PROJECT_AUDIO_GAIN_STEMS,
         RowKind.STACK_HDR,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_HARD_CUTS,
@@ -562,8 +563,9 @@ def test_row_panel_label_names_a_track_effect() -> None:
 
 
 def test_row_panel_label_settings_header() -> None:
-    assert row_panel_label(RowKind.PROJECT_MILKDROP_HEADER) == "projectM"
+    assert row_panel_label(RowKind.PROJECT_SETTINGS_HEADER) == "Settings"
     assert row_panel_label(RowKind.PROJECT_RESOLUTION_HEADER) == "Resolution"
+    assert row_panel_label(RowKind.PROJECT_AUDIO_GAIN_HEADER) == "Default audio gain"
 
 
 def test_format_row_value_settings() -> None:

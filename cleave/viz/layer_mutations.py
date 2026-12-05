@@ -36,7 +36,7 @@ from cleave.viz.edit_history import EditHistory, preset_list_scope
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.preset_list_fill import needed_preset_count
 from cleave.viz.preset_switching import layer_notification
-from cleave.viz.session import BrowseSnapshot, TuningSession
+from cleave.viz.session import BrowseSnapshot, TuningSession, set_layer_stem
 
 
 
@@ -373,11 +373,13 @@ class LayerMutations:
         stem = step_choice(self.session.stem_sources, layer.stem, delta)
         if stem == layer.stem:
             return
-        layer.stem = stem
+        gain_changed = set_layer_stem(self.session.project, layer, stem)
         layer.effects = {}
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_stem_change(slot, layer.stem)
+            if gain_changed:
+                bindings.on_audio_gain_change(slot, layer.audio_gain)
 
     def enter_solo(self, slot: str) -> None:
         if self.session.solo_slot == slot:

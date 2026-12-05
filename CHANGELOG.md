@@ -58,7 +58,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- **Beat sensitivity** is now **audio gain**, on a layer's Milkdrop Preset page and as **default audio gain** under **Project > projectM**, named for what it does: it sets how loud the stem is when it reaches the preset. Its help says when raising it above 1.0 can help. Projects save it as `audio_gain`; a project saved with the old name opens at 1.0.
+- **Beat sensitivity** is now **audio gain** on a layer's Milkdrop Preset page, named for what it does: it sets how loud the stem is when it reaches the preset. Its help says when raising it above 1.0 can help.
+- The **Project** menu's Resolution and projectM pages are now one **Project > Settings** page, with a **Resolution** block (width and height) and a **Default audio gain** block. The default audio gain is now two settings: **full mix** (1.0) for layers driven by the full mix, and **stems** (1.5) for layers driven by a separated stem. A layer still on its default follows a change to it, and moves to the other default when you switch it between the full mix and a stem; a gain you set on the layer stays. Projects save these under `audio_gain:` in `project.yaml`, so a project saved before opens on the new defaults.
 - **Settings > UI > Theme** lists Mint second, after Ultraviolet and before Chocolate.
 - Preset packs download from the new **Presets > Download preset packs**, next to Check for new presets, which runs straight after. **File > Download packages** now offers only the AI models and the CUDA Toolkit. The Welcome to Cleave step still offers both.
 - The preset browser's Back button now leaves without changes, as Esc does: the layer goes back to the preset and folder it had when the browser opened. Double-click a preset to keep it. Its tooltip says so.

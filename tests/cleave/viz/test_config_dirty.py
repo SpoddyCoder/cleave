@@ -357,8 +357,13 @@ def _mutate_timeline_enabled(controls: TuningControls) -> None:
     controls.navigator.handle_hotkey(keydown(pygame.K_e))
 
 
-def _mutate_milkdrop_audio_gain(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_AUDIO_GAIN)
+def _mutate_full_mix_audio_gain(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_AUDIO_GAIN_FULL_MIX)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+
+
+def _mutate_stem_audio_gain_default(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_AUDIO_GAIN_STEMS)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
@@ -446,7 +451,8 @@ _PERSISTED_MUTATIONS: list[
     ("layout.chroma_boost.amount_pct", _mutate_stack_chroma_boost_amount, ("layer_1",), {}),
     ("timeline.enabled", _mutate_timeline_enabled, ("layer_1",), {"timeline_enabled": True}),
     ("timeline.locked", _mutate_timeline_locked, ("layer_1",), {}),
-    ("project.milkdrop_audio_gain", _mutate_milkdrop_audio_gain, ("layer_1",), {}),
+    ("project.full_mix_audio_gain", _mutate_full_mix_audio_gain, ("layer_1",), {}),
+    ("project.stem_audio_gain", _mutate_stem_audio_gain_default, ("layer_1",), {}),
     ("project.compositor.hdr", _mutate_compositor_hdr, ("layer_1",), {}),
     ("project.resolution.width", _mutate_resolution_width, ("layer_1",), {}),
     ("project.resolution.height", _mutate_resolution_height, ("layer_1",), {}),
@@ -624,7 +630,7 @@ def test_session_only_mutation_does_not_mark_config_dirty(
     assert not controls.config_dirty
 
 
-def test_commit_save_flushes_milkdrop_to_project_yaml(tmp_path: Path) -> None:
+def test_commit_save_flushes_audio_gain_to_project_yaml(tmp_path: Path) -> None:
     from datetime import datetime, timezone
 
     from cleave.project import load_manifest, write_manifest
@@ -638,13 +644,15 @@ def test_commit_save_flushes_milkdrop_to_project_yaml(tmp_path: Path) -> None:
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     controls = make_controls(("layer_1",), project_dir=tmp_path)
-    controls.session.project.milkdrop_audio_gain = 3.5
+    controls.session.project.full_mix_audio_gain = 1.5
+    controls.session.project.stem_audio_gain = 3.5
     assert controls.config_dirty
     controls._config_save._commit_save()
     assert not controls.config_dirty
     manifest = load_manifest(tmp_path)
-    assert manifest.milkdrop is not None
-    assert manifest.milkdrop.audio_gain == pytest.approx(3.5)
+    assert manifest.audio_gain is not None
+    assert manifest.audio_gain.full_mix == pytest.approx(1.5)
+    assert manifest.audio_gain.stems == pytest.approx(3.5)
 
 
 def test_commit_save_flushes_compositor_to_project_yaml(tmp_path: Path) -> None:
@@ -747,8 +755,12 @@ def _set_song_markers(session) -> None:
     session.song_markers.times = [12.5]
 
 
-def _set_milkdrop_audio_gain(session) -> None:
-    session.project.milkdrop_audio_gain += 0.5
+def _set_full_mix_audio_gain(session) -> None:
+    session.project.full_mix_audio_gain += 0.5
+
+
+def _set_stem_audio_gain(session) -> None:
+    session.project.stem_audio_gain += 0.5
 
 
 def _set_compositor_hdr(session) -> None:
@@ -771,7 +783,8 @@ def _set_render_fps(session) -> None:
 # field is added without one.
 _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
     "song_markers": _set_song_markers,
-    "milkdrop_audio_gain": _set_milkdrop_audio_gain,
+    "full_mix_audio_gain": _set_full_mix_audio_gain,
+    "stem_audio_gain": _set_stem_audio_gain,
     "compositor_hdr": _set_compositor_hdr,
     "resolution_width": _set_resolution_width,
     "resolution_height": _set_resolution_height,

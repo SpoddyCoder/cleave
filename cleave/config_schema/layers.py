@@ -424,7 +424,7 @@ def persist_preset_list_entry(
 def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
     preset_root = ctx.cfg.paths.preset_root
     layers_out: dict[str, dict[str, Any]] = {}
-    global_gain = ctx.session.project.milkdrop_audio_gain
+    project = ctx.session.project
 
     for slot in ctx.session.layer_z_order:
         runtime = ctx.session.layers[slot]
@@ -460,7 +460,7 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             "locked": locked,
         }
         gain = clamp_audio_gain(gain)
-        if gain != global_gain:
+        if gain != project.default_audio_gain(stem):
             layer_out["audio_gain"] = gain
         sparse = sparse_effects(effects)
         if sparse is not None:

@@ -16,12 +16,12 @@ def test_open_page_shows_a_project_page_without_a_navigator_row() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
     expanded = set(focus.nav_expanded)
-    controls.navigator.open_page("project.projectm")
-    assert focus.selected_id == "project.projectm"
+    controls.navigator.open_page("project.settings")
+    assert focus.selected_id == "project.settings"
     assert focus.region is ShellRegion.INSPECTOR
     assert focus.nav_expanded == expanded
     assert focus.inspector_cursor == RowDescriptor(
-        RowKind.PROJECT_MILKDROP_AUDIO_GAIN
+        RowKind.PROJECT_RESOLUTION_WIDTH
     )
 
 
@@ -184,7 +184,7 @@ def test_delete_from_a_layer_page_lands_on_a_sibling_layer() -> None:
 def test_reconcile_opens_the_branch_it_lands_on() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
-    controls.navigator.open_page("project.resolution")
+    controls.navigator.open_page("project.settings")
     controls.session.settings.editor_mode = "preset_curation"
     controls.navigator.reconcile()
     assert focus.selected_id == "layers"
@@ -234,8 +234,8 @@ def test_back_in_the_inspector_keeps_focus_and_moves_the_cursor() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
     _visit(controls, "overlay")
-    controls.navigator.open_page("project.projectm")
-    _visit(controls, "project.projectm")
+    controls.navigator.open_page("project.settings")
+    _visit(controls, "project.settings")
     assert focus.region is ShellRegion.INSPECTOR
     controls.navigator.go_back()
     assert focus.selected_id == "overlay"

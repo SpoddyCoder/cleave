@@ -13,7 +13,12 @@ from cleave.project import load_manifest
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import ButtonRole, ModalHost, ModalOption
-from cleave.viz.session import EditorMode, TuningSession, session_from_cfg
+from cleave.viz.session import (
+    EditorMode,
+    TuningSession,
+    session_from_cfg,
+    set_layer_stem,
+)
 
 if TYPE_CHECKING:
     from cleave.viz.wiring import LayerManager
@@ -61,7 +66,8 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.timeline = fresh.timeline
     target.config_path = fresh.config_path
     target.user_config_path = fresh.user_config_path
-    target.milkdrop_audio_gain = fresh.milkdrop_audio_gain
+    target.full_mix_audio_gain = fresh.full_mix_audio_gain
+    target.stem_audio_gain = fresh.stem_audio_gain
     target.compositor_hdr = fresh.compositor_hdr
     target.resolution_width = fresh.resolution_width
     target.resolution_height = fresh.resolution_height
@@ -92,9 +98,8 @@ def _merge_session_state(
     target.post_fx = fresh.post_fx
     target.post_fx_solo = fresh.post_fx_solo
     target.timeline = fresh.timeline
-    target.project.milkdrop_audio_gain = (
-        fresh.project.milkdrop_audio_gain
-    )
+    target.project.full_mix_audio_gain = fresh.project.full_mix_audio_gain
+    target.project.stem_audio_gain = fresh.project.stem_audio_gain
     target.project.compositor_hdr = fresh.project.compositor_hdr
     target.project.resolution.width = fresh.project.resolution.width
     target.project.resolution.height = fresh.project.resolution.height
@@ -223,15 +228,21 @@ class EditorModeController:
         self.session.solo_slot = None
         self.session.timeline.panel_open = False
         focus = curation_focus_slot(self.session)
+        gain_changed = False
         if focus is not None:
-            self.session.layers[focus].stem = "full_mix"
+            gain_changed = set_layer_stem(
+                self.session.project, self.session.layers[focus], "full_mix"
+            )
         bindings = self._layer_bindings
         if bindings is None:
             return
         for slot in self.session.layer_z_order:
             bindings.on_preset_switching_change(slot)
         if focus is not None:
-            bindings.on_stem_change(focus, self.session.layers[focus].stem)
+            layer = self.session.layers[focus]
+            bindings.on_stem_change(focus, layer.stem)
+            if gain_changed:
+                bindings.on_audio_gain_change(focus, layer.audio_gain)
         bindings.on_solo_change()
 
     def _reload_active_config(

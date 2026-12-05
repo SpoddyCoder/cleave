@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cleave.config import CleaveConfig
 from cleave.config_schema.layers import (
+    DEFAULT_NEW_LAYER_STEM,
     MAX_LAYER_COUNT,
     MIN_LAYER_COUNT,
     next_layer_slot,
@@ -99,7 +100,7 @@ class LayerManager:
             slot,
             playlist,
             self.preset_root,
-            self.session.project.milkdrop_audio_gain,
+            self.session.project.default_audio_gain(DEFAULT_NEW_LAYER_STEM),
         )
         z_index = len(self.session.layer_z_order)
         width, height = preview_layer_size(

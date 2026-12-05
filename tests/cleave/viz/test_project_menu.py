@@ -10,7 +10,10 @@ import pytest
 
 # Load the submodule so patch() targets it, not the package's lazy render().
 import cleave.viz.render  # noqa: F401
-from cleave.config_schema.editor import DEFAULT_AUDIO_GAIN
+from cleave.config_schema.editor import (
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
+)
 from cleave.config_schema.project_render import DEFAULT_RENDER_FPS
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -138,25 +141,48 @@ def test_project_menu_has_no_compositor_page() -> None:
     assert "project.compositor" not in {page.id for page in CONFIG_PAGES}
 
 
-def test_milkdrop_audio_gain_keyboard_steps() -> None:
+@pytest.mark.parametrize(
+    ("kind", "attr", "default"),
+    [
+        (RowKind.PROJECT_AUDIO_GAIN_FULL_MIX, "full_mix_audio_gain", DEFAULT_FULL_MIX_AUDIO_GAIN),
+        (RowKind.PROJECT_AUDIO_GAIN_STEMS, "stem_audio_gain", DEFAULT_STEM_AUDIO_GAIN),
+    ],
+)
+def test_default_audio_gain_keyboard_steps(kind, attr, default) -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_AUDIO_GAIN)
+    project = controls.session.project
+    controls.focus_descriptor = RowDescriptor(kind)
     press_main_row(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
-        DEFAULT_AUDIO_GAIN + 0.1
-    )
+    assert getattr(project, attr) == pytest.approx(default + 0.1)
     press_main_row(controls, keydown(pygame.K_PAGEUP))
-    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
-        DEFAULT_AUDIO_GAIN + 0.6
-    )
+    assert getattr(project, attr) == pytest.approx(default + 0.6)
     press_main_row(controls, keydown(pygame.K_LEFT))
-    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
-        DEFAULT_AUDIO_GAIN + 0.5
-    )
+    assert getattr(project, attr) == pytest.approx(default + 0.5)
     press_main_row(controls, keydown(pygame.K_PAGEDOWN))
-    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
-        DEFAULT_AUDIO_GAIN
-    )
+    assert getattr(project, attr) == pytest.approx(default)
+
+
+def test_default_audio_gains_for_mix_and_stems() -> None:
+    assert DEFAULT_FULL_MIX_AUDIO_GAIN == 1.0
+    assert DEFAULT_STEM_AUDIO_GAIN == 1.5
+
+
+def test_layer_on_old_default_follows_a_new_default() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    project = controls.session.project
+    mix, stem = controls.session.layers["layer_1"], controls.session.layers["layer_2"]
+    mix.stem, mix.audio_gain = "full_mix", project.full_mix_audio_gain
+    stem.stem, stem.audio_gain = "drums", 3.0
+    controls.project.set_full_mix_audio_gain(1.5)
+    controls.project.set_stem_audio_gain(2.5)
+    assert mix.audio_gain == 1.5
+    assert stem.audio_gain == 3.0
+
+
+def test_project_menu_lists_only_settings() -> None:
+    from cleave.viz.config_pages import CONFIG_PAGES
+
+    assert [p.id for p in CONFIG_PAGES if p.menu == "Project"] == ["project.settings"]
 
 
 def test_resolution_rows_show_defaults() -> None:
@@ -457,3 +483,17 @@ def test_render_confirm_failure_shows_error_modal(
         ModalLabeledLine("error", "ffmpeg exited with status 1"),
     )
 
+
+
+def test_layer_stem_change_moves_a_default_gain_and_keeps_a_set_one() -> None:
+    from cleave.viz.session import ProjectRuntime, set_layer_stem
+
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    project = ProjectRuntime()
+    layer.stem, layer.audio_gain = "full_mix", project.full_mix_audio_gain
+    assert set_layer_stem(project, layer, "drums")
+    assert layer.audio_gain == project.stem_audio_gain
+    layer.audio_gain = 3.0
+    assert not set_layer_stem(project, layer, "full_mix")
+    assert (layer.stem, layer.audio_gain) == ("full_mix", 3.0)

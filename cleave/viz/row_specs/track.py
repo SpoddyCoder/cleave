@@ -1099,7 +1099,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_AUDIO_GAIN_ENTRY,
         help_title="Audio Gain",
         help_description=(
-            "How loud this layer's stem is when it reaches the preset. Higher values draw bigger waveforms and spectrum shapes; lower values draw smaller ones. 1.0 leaves the audio as it is.",
+            "How loud this layer's stem is when it reaches the preset. Higher values draw bigger waveforms and spectrum shapes; lower values draw smaller ones. 1.0 leaves the audio as it is. A layer starts at the default for the full mix or for stems, set on Project > Settings.",
             "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
         ),
         repeatable=True,

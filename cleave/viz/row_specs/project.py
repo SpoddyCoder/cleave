@@ -1,4 +1,4 @@
-"""Project header, projectM, compositor, and resolution row specs."""
+"""Project > Settings row specs: resolution and default audio gain."""
 
 from __future__ import annotations
 
@@ -42,10 +42,16 @@ def _format_project_resolution_height(
 
 
 
-def _format_project_milkdrop_audio_gain(
+def _format_project_full_mix_audio_gain(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return f"{state.project.milkdrop_audio_gain:.2f}"
+    return f"{state.project.full_mix_audio_gain:.2f}"
+
+
+def _format_project_stem_audio_gain(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.project.stem_audio_gain:.2f}"
 
 
 def _apply_project_resolution_width(
@@ -74,18 +80,34 @@ def _apply_project_resolution_height(
 
 
 
-def _apply_project_milkdrop_audio_gain(
+def _apply_project_full_mix_audio_gain(
     controls: TuningControls,
     _desc: RowDescriptor,
     forward: bool,
     large: bool,
 ) -> None:
-    controls.project.adjust_milkdrop_audio_gain(forward=forward, large=large)
+    controls.project.adjust_full_mix_audio_gain(forward=forward, large=large)
 
 
-_MILKDROP_AUDIO_GAIN_ENTRY = NumericEntry(
-    read=lambda c, _d: c.session.project.milkdrop_audio_gain,
-    write=lambda c, _d, v: c.project.set_milkdrop_audio_gain(v),
+def _apply_project_stem_audio_gain(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    controls.project.adjust_stem_audio_gain(forward=forward, large=large)
+
+
+_FULL_MIX_AUDIO_GAIN_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.full_mix_audio_gain,
+    write=lambda c, _d, v: c.project.set_full_mix_audio_gain(v),
+    minimum=AUDIO_GAIN_MIN,
+    maximum=AUDIO_GAIN_MAX,
+    decimals=2,
+)
+_STEM_AUDIO_GAIN_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.stem_audio_gain,
+    write=lambda c, _d, v: c.project.set_stem_audio_gain(v),
     minimum=AUDIO_GAIN_MIN,
     maximum=AUDIO_GAIN_MAX,
     decimals=2,
@@ -105,36 +127,17 @@ _RESOLUTION_HEIGHT_ENTRY = NumericEntry(
 
 
 SPECS: dict[RowKind, RowSpec] = {
-    RowKind.PROJECT_MILKDROP_HEADER: RowSpec(
+    RowKind.PROJECT_SETTINGS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="projectM",
+        panel_label="Settings",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="projectM",
+        help_title="Settings",
         help_description=(
-            "Project-wide projectM defaults.",
+            "Settings saved with this project: the output resolution, and the audio gain each layer starts with.",
         ),
         is_pinned=True,
         parent_group="project",
-    ),
-    RowKind.PROJECT_MILKDROP_AUDIO_GAIN: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="default audio gain",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_project_milkdrop_audio_gain,
-        apply_horizontal=_apply_project_milkdrop_audio_gain,
-        numeric=_MILKDROP_AUDIO_GAIN_ENTRY,
-        help_title="Default Audio Gain",
-        help_entries=(
-            ("Left/Right", "adjust (0.1)"),
-            ("PgUp/PgDn", "large step (0.5)"),
-        ),
-        help_description=(
-            "The audio gain for any layer that does not set its own, and the starting value for new layers. Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations.",
-        ),
-        is_pinned=True,
-        repeatable=True,
-        parent_group="project_milkdrop",
     ),
     RowKind.PROJECT_RESOLUTION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -146,7 +149,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "The output video's frame size. Renders use it exactly; the live preview matches its aspect ratio.",
         ),
         is_pinned=True,
-        parent_group="project",
+        parent_group="project_settings",
     ),
     RowKind.PROJECT_RESOLUTION_WIDTH: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -185,5 +188,58 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         repeatable=True,
         parent_group="project_resolution",
+    ),
+    RowKind.PROJECT_AUDIO_GAIN_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Default audio gain",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Default Audio Gain",
+        help_description=(
+            "The audio gain a layer starts with, by what drives it: the full mix, or a separated stem. A layer can set its own on its Milkdrop Preset page.",
+            "Changing a default here also changes every layer still on the old default. Moving a layer between the full mix and a stem moves it to the other default, unless you set its gain yourself.",
+        ),
+        is_pinned=True,
+        parent_group="project_settings",
+    ),
+    RowKind.PROJECT_AUDIO_GAIN_FULL_MIX: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="full mix",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_full_mix_audio_gain,
+        apply_horizontal=_apply_project_full_mix_audio_gain,
+        numeric=_FULL_MIX_AUDIO_GAIN_ENTRY,
+        help_title="Full Mix Audio Gain",
+        help_entries=(
+            ("Left/Right", "adjust (0.1)"),
+            ("PgUp/PgDn", "large step (0.5)"),
+        ),
+        help_description=(
+            "The default audio gain for layers driven by the full mix. 1.0 leaves the audio as it is.",
+            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_audio_gain",
+    ),
+    RowKind.PROJECT_AUDIO_GAIN_STEMS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="stems",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_stem_audio_gain,
+        apply_horizontal=_apply_project_stem_audio_gain,
+        numeric=_STEM_AUDIO_GAIN_ENTRY,
+        help_title="Stems Audio Gain",
+        help_entries=(
+            ("Left/Right", "adjust (0.1)"),
+            ("PgUp/PgDn", "large step (0.5)"),
+        ),
+        help_description=(
+            "The default audio gain for layers driven by a separated stem, such as drums or vocals. A stem is quieter than the full mix, so this starts at 1.5.",
+            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_audio_gain",
     ),
 }

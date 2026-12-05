@@ -52,7 +52,8 @@ from cleave.config_schema.descriptors import (
     parse_hex_colour,
 )
 from cleave.config_schema.editor import (
-    DEFAULT_AUDIO_GAIN,
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
     DEFAULT_HELP_WIDTH,
     DEFAULT_INSPECTOR_WIDTH,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
@@ -329,7 +330,7 @@ def test_layers_in_z_order_matches_reversed_layer_z_order() -> None:
 def test_load_config_clamps_audio_gain(tmp_path: Path) -> None:
     from datetime import datetime, timezone
 
-    from cleave.project import save_milkdrop_settings, write_manifest
+    from cleave.project import save_audio_gain_settings, write_manifest
 
     preset_root = tmp_path / "presets"
     project_dir = tmp_path / "project"
@@ -347,10 +348,11 @@ def test_load_config_clamps_audio_gain(tmp_path: Path) -> None:
         demucs_model="htdemucs",
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
-    save_milkdrop_settings(project_dir, 6.0)
+    save_audio_gain_settings(project_dir, full_mix=6.0, stems=-1.0)
 
     cfg = load_config(project_root=project_dir)
-    assert cfg.milkdrop_audio_gain == 5.0
+    assert cfg.full_mix_audio_gain == 5.0
+    assert cfg.stem_audio_gain == 0.0
     assert cfg.layers["layer_1"].audio_gain == 0.0
 
 
@@ -537,7 +539,8 @@ def test_load_config_ignores_editor_fields_in_project_yaml(tmp_path: Path) -> No
 
     cfg = load_config(project_root=project_dir, user_config_path=user_cfg_path)
     assert cfg.editor.preview_quality == "performance"
-    assert cfg.milkdrop_audio_gain == DEFAULT_AUDIO_GAIN
+    assert cfg.full_mix_audio_gain == DEFAULT_FULL_MIX_AUDIO_GAIN
+    assert cfg.stem_audio_gain == DEFAULT_STEM_AUDIO_GAIN
 
 
 def test_load_config_round_trip(minimal_project: Path) -> None:

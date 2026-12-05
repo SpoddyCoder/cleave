@@ -277,20 +277,30 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     commands_in_place=True,
 )
 
-PROJECT_MILKDROP_SECTION = SectionDef(
-    header_kind=RowKind.PROJECT_MILKDROP_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.PROJECT_MILKDROP_AUDIO_GAIN),
-    ),
-)
-
 PROJECT_RESOLUTION_SECTION = SectionDef(
     header_kind=RowKind.PROJECT_RESOLUTION_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.PROJECT_RESOLUTION_WIDTH),
         SectionNode(leaf_kind=RowKind.PROJECT_RESOLUTION_HEIGHT),
+    ),
+)
+
+PROJECT_AUDIO_GAIN_SECTION = SectionDef(
+    header_kind=RowKind.PROJECT_AUDIO_GAIN_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PROJECT_AUDIO_GAIN_FULL_MIX),
+        SectionNode(leaf_kind=RowKind.PROJECT_AUDIO_GAIN_STEMS),
+    ),
+)
+
+PROJECT_SETTINGS_SECTION = SectionDef(
+    header_kind=RowKind.PROJECT_SETTINGS_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=PROJECT_RESOLUTION_SECTION),
+        SectionNode(subsection=PROJECT_AUDIO_GAIN_SECTION),
     ),
 )
 

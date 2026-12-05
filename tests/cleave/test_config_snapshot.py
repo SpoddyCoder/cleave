@@ -31,7 +31,10 @@ from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.descriptors import (
     ParseCtx,
 )
-from cleave.config_schema.editor import DEFAULT_AUDIO_GAIN
+from cleave.config_schema.editor import (
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
+)
 from cleave.config_schema.layers import (
     DEFAULT_LAYER_SLOTS,
     template_layer_entry,
@@ -39,7 +42,7 @@ from cleave.config_schema.layers import (
 from cleave.config_schema.render import parse_render_section
 from cleave.config_schema.timeline import parse_timeline_section
 from cleave.paths import resource_dir
-from cleave.project import CompositorSettings, MilkdropSettings, write_manifest
+from cleave.project import AudioGainSettings, CompositorSettings, write_manifest
 from cleave.preset_list_entry import PresetListEntry
 from tests.support.config import (
     TEST_LAYER_STEMS,
@@ -64,6 +67,7 @@ from cleave.viz.session import (
     OverlayAnimationRuntime,
     OverlayClosingAnimationRuntime,
     OverlaysRuntime,
+    ProjectRuntime,
     TuningSession,
     default_overlay_card_runtime,
     session_from_cfg,
@@ -582,7 +586,11 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
                     ),
                     browse_floor=preset_root / TEST_LAYER_STEMS[slot],
                     audio_gain=(
-                        1.5 if slot == "layer_2" else DEFAULT_AUDIO_GAIN
+                        1.75
+                        if slot == "layer_2"
+                        else ProjectRuntime().default_audio_gain(
+                            TEST_LAYER_STEMS[slot]
+                        )
                     ),
                 )
                 for slot in DEFAULT_LAYER_SLOTS
@@ -595,7 +603,7 @@ def test_write_session_snapshot_sparse_audio_gain() -> None:
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
         assert "editor" not in data
         assert "audio_gain" not in data["layers"]["layer_1"]
-        assert data["layers"]["layer_2"]["audio_gain"] == 1.5
+        assert data["layers"]["layer_2"]["audio_gain"] == 1.75
 
 
 def test_write_session_snapshot_omits_all_zero_effects() -> None:
@@ -1595,7 +1603,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     "separated_at": "2026-01-01T00:00:00+00:00",
                     "demucs_model": "htdemucs",
                 },
-                "milkdrop": {"audio_gain": 2.2},
+                "audio_gain": {"full_mix": 1.2, "stems": 2.2},
             },
             sort_keys=False,
         ),
@@ -1640,7 +1648,8 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
 
     expected = persisted_session_payload(cfg, session)
     assert "editor" not in expected
-    assert cfg.milkdrop_audio_gain == 2.2
+    assert cfg.full_mix_audio_gain == 1.2
+    assert cfg.stem_audio_gain == 2.2
 
     sig_before = persisted_session_signature(cfg, session)
     cfg_editor_changed = CleaveConfig(
@@ -1652,7 +1661,8 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
         layer_z_order=cfg.layer_z_order,
         render=cfg.render,
         timeline=cfg.timeline,
-        milkdrop_audio_gain=cfg.milkdrop_audio_gain,
+        full_mix_audio_gain=cfg.full_mix_audio_gain,
+        stem_audio_gain=cfg.stem_audio_gain,
         project_slug=cfg.project_slug,
     )
     assert persisted_session_signature(cfg_editor_changed, session) == sig_before
@@ -1674,9 +1684,9 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     tmp_path: Path,
 ) -> None:
     """Child-process parse: snapshot must live in the project, loaded with project_root."""
-    manifest_beat = 3.5
+    manifest_gain = AudioGainSettings(full_mix=1.5, stems=3.5)
     manifest_hdr = False
-    assert manifest_beat != DEFAULT_AUDIO_GAIN
+    assert manifest_gain != AudioGainSettings()
     assert manifest_hdr is not DEFAULT_COMPOSITOR_HDR
     project_dir = tmp_path / "song"
     pack_root = tmp_path / "pack-presets"
@@ -1691,7 +1701,7 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
         original_path=tmp_path / "source.wav",
         demucs_model="htdemucs",
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        milkdrop=MilkdropSettings(audio_gain=manifest_beat),
+        audio_gain=manifest_gain,
         compositor=CompositorSettings(hdr=manifest_hdr),
     )
 
@@ -1709,7 +1719,8 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     assert loaded.layers["layer_1"].preset_switching_list == [
         PresetListEntry(foo.resolve().as_posix(), source="/packs/foo.milk")
     ]
-    assert loaded.milkdrop_audio_gain == manifest_beat
+    assert loaded.full_mix_audio_gain == manifest_gain.full_mix
+    assert loaded.stem_audio_gain == manifest_gain.stems
     assert loaded.compositor_hdr is manifest_hdr
 
     tmp_copy = tmp_path / "outside" / "cleave-render-snapshot.yaml"
@@ -1722,5 +1733,6 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
             source="/packs/foo.milk",
         )
     ]
-    assert loaded_tmp.milkdrop_audio_gain == DEFAULT_AUDIO_GAIN
+    assert loaded_tmp.full_mix_audio_gain == DEFAULT_FULL_MIX_AUDIO_GAIN
+    assert loaded_tmp.stem_audio_gain == DEFAULT_STEM_AUDIO_GAIN
     assert loaded_tmp.compositor_hdr is DEFAULT_COMPOSITOR_HDR

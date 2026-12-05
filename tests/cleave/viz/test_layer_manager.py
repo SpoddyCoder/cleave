@@ -121,7 +121,7 @@ def test_add_layer_updates_session_and_collections_not_cfg(
     assert stem_layer in manager.layers
     build_single.assert_called_once()
     runtime = build_single.call_args.args[1]
-    assert runtime.audio_gain == manager.session.project.milkdrop_audio_gain
+    assert runtime.audio_gain == manager.session.project.full_mix_audio_gain
     compositor.resize_layer_fbo.assert_called()
 
 

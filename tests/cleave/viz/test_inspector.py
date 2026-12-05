@@ -304,14 +304,21 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
 
 def test_project_pages() -> None:
     state = _view_state()
-    assert _kinds(build_inspector_rows(state, "project.projectm")) == [
-        RowKind.PROJECT_MILKDROP_AUDIO_GAIN
-    ]
     assert build_inspector_rows(state, "project.compositor") == ()
-    assert _kinds(build_inspector_rows(state, "project.resolution")) == [
+    assert build_inspector_rows(state, "project.resolution") == ()
+    assert build_inspector_rows(state, "project.projectm") == ()
+    rows = build_inspector_rows(state, "project.settings")
+    assert _kinds(rows) == [
         RowKind.PROJECT_RESOLUTION_WIDTH,
         RowKind.PROJECT_RESOLUTION_HEIGHT,
+        RowKind.PROJECT_AUDIO_GAIN_FULL_MIX,
+        RowKind.PROJECT_AUDIO_GAIN_STEMS,
     ]
+    assert [
+        row.descriptor.kind
+        for row in rows
+        if row.descriptor is not None and row.is_heading
+    ] == [RowKind.PROJECT_RESOLUTION_HEADER, RowKind.PROJECT_AUDIO_GAIN_HEADER]
 
 
 def test_layout_stack_page_holds_the_stack_guards() -> None:

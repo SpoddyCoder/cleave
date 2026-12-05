@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cleave.config import DEFAULT_AUDIO_GAIN, clamp_audio_gain
+from cleave.config_schema.editor import DEFAULT_FULL_MIX_AUDIO_GAIN, clamp_audio_gain
 from cleave.paths import (
     install_sidecar_lib_paths,
     native_lib_sidecar_first,
@@ -415,7 +415,7 @@ class ProjectM:
             )
         self._handle = handle
         self._texture_path_storage: list[bytes] = []
-        self._audio_gain = DEFAULT_AUDIO_GAIN
+        self._audio_gain = DEFAULT_FULL_MIX_AUDIO_GAIN
         self._pcm_channels = 1
         self._failure_queue: deque[PresetLoadFailure] = deque()
         # Presets whose last load failed, by preset_failure_key, with the reason.

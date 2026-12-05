@@ -41,7 +41,8 @@ from cleave.config_schema.descriptors import (
 from cleave.config_schema.editor import (
     AUDIO_GAIN_MAX,
     AUDIO_GAIN_MIN,
-    DEFAULT_AUDIO_GAIN,
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_AUDIO_LATENCY_MS,
     DEFAULT_TAP_LATENCY_MS,
@@ -432,7 +433,8 @@ class CleaveConfig:
     layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
-    milkdrop_audio_gain: float = DEFAULT_AUDIO_GAIN
+    full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
+    stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
     compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     resolution_width: int = DEFAULT_RESOLUTION_WIDTH
     resolution_height: int = DEFAULT_RESOLUTION_HEIGHT
@@ -690,10 +692,12 @@ def load_config(
     _validate_presets(layers)
 
     manifest = _manifest_for_config(path, project_root)
-    if manifest is not None and manifest.milkdrop is not None:
-        milkdrop_audio_gain = manifest.milkdrop.audio_gain
+    if manifest is not None and manifest.audio_gain is not None:
+        full_mix_audio_gain = manifest.audio_gain.full_mix
+        stem_audio_gain = manifest.audio_gain.stems
     else:
-        milkdrop_audio_gain = DEFAULT_AUDIO_GAIN
+        full_mix_audio_gain = DEFAULT_FULL_MIX_AUDIO_GAIN
+        stem_audio_gain = DEFAULT_STEM_AUDIO_GAIN
     if manifest is not None and manifest.compositor is not None:
         compositor_hdr = manifest.compositor.hdr
     else:
@@ -726,7 +730,8 @@ def load_config(
         layer_z_order=layer_z_order,
         render=render,
         timeline=timeline,
-        milkdrop_audio_gain=milkdrop_audio_gain,
+        full_mix_audio_gain=full_mix_audio_gain,
+        stem_audio_gain=stem_audio_gain,
         compositor_hdr=compositor_hdr,
         resolution_width=resolution_width,
         resolution_height=resolution_height,

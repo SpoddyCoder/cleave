@@ -14,7 +14,10 @@ from cleave.config import (
     TimelineFadeGroupConfig,
 )
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
-from cleave.config_schema.editor import DEFAULT_AUDIO_GAIN
+from cleave.config_schema.editor import (
+    DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_STEM_AUDIO_GAIN,
+)
 from cleave.config_schema.project_render import (
     DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_PROJECT_RENDER_START_SEC,
@@ -472,12 +475,19 @@ class ProjectResolutionRuntime:
 
 @dataclass
 class ProjectRuntime:
-    milkdrop_audio_gain: float = DEFAULT_AUDIO_GAIN
+    full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
+    stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
     compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     resolution: ProjectResolutionRuntime = field(
         default_factory=ProjectResolutionRuntime
     )
     render: ProjectRenderRuntime = field(default_factory=ProjectRenderRuntime)
+
+    def default_audio_gain(self, stem: StemSource) -> float:
+        """The default audio gain for a layer driven by *stem*."""
+        if stem == "full_mix":
+            return self.full_mix_audio_gain
+        return self.stem_audio_gain
 
 
 @dataclass
@@ -504,7 +514,7 @@ class LayerRuntime:
     opacity_pct: int = int(round(DEFAULT_LAYER_OPACITY * 100))
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
-    audio_gain: float = DEFAULT_AUDIO_GAIN
+    audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     enabled: bool = DEFAULT_LAYER_ENABLED
     locked: bool = DEFAULT_LAYER_LOCKED
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
@@ -804,7 +814,28 @@ def _audio_gain(cfg: CleaveConfig, slot: str) -> float:
     layer = cfg.layers[slot]
     if layer.audio_gain is not None:
         return layer.audio_gain
-    return cfg.milkdrop_audio_gain
+    if layer.stem == "full_mix":
+        return cfg.full_mix_audio_gain
+    return cfg.stem_audio_gain
+
+
+def set_layer_stem(
+    project: ProjectRuntime, layer: LayerRuntime, stem: StemSource
+) -> bool:
+    """Drive *layer* from *stem*; True when its audio gain changed too.
+
+    A layer whose gain is its old source's default moves to the new source's
+    default. A gain the user set stays.
+    """
+    following = layer.audio_gain == project.default_audio_gain(layer.stem)
+    layer.stem = stem
+    if not following:
+        return False
+    gain = project.default_audio_gain(stem)
+    if gain == layer.audio_gain:
+        return False
+    layer.audio_gain = gain
+    return True
 
 
 _active_stem_sources: tuple[StemSource, ...] = stem_sources(DEFAULT_STEM_COUNT)
@@ -830,7 +861,8 @@ def session_from_cfg(
         layout=layout_runtime_from_cfg(cfg),
         timeline=timeline_runtime_from_cfg(cfg),
         project=ProjectRuntime(
-            milkdrop_audio_gain=cfg.milkdrop_audio_gain,
+            full_mix_audio_gain=cfg.full_mix_audio_gain,
+            stem_audio_gain=cfg.stem_audio_gain,
             compositor_hdr=cfg.compositor_hdr,
             resolution=ProjectResolutionRuntime(
                 width=cfg.resolution_width,

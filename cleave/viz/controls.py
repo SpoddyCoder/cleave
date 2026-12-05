@@ -393,6 +393,7 @@ class TuningControls:
         self.project = ProjectControls(
             session,
             on_compositor_format_changed=self._sync_live_compositor_format,
+            get_layer_bindings=lambda: self._layer_bindings,
         )
         self.visualiser_resolution = VisualiserResolutionSync(
             session,

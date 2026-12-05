@@ -25,8 +25,7 @@ CONFIG_PAGES: tuple[ConfigPage, ...] = (
     ConfigPage("settings.dev_tools", "Settings", "Dev Tools"),
     ConfigPage("presets.library", "Presets", "Library"),
     ConfigPage("presets.screening", "Presets", "Screening"),
-    ConfigPage("project.resolution", "Project", "Resolution"),
-    ConfigPage("project.projectm", "Project", "projectM"),
+    ConfigPage("project.settings", "Project", "Settings"),
 )
 
 _BY_ID: dict[str, ConfigPage] = {page.id: page for page in CONFIG_PAGES}
