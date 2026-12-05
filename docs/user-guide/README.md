@@ -185,7 +185,7 @@ The two arrow buttons at the right end of the inspector title step through your 
 
 ### Going back to the top-level page
 
-On any page under Layout, Layers, Timeline, Post-FX, or Overlay, the first part of the inspector title (such as **Layout** in Layout > Mixer) is a link: it lights up when you point at it, and clicking it opens that top-level page. The rest of the title is just a label.
+On any page under Layout, Layers, Timeline, Post-FX, or Overlay, the first part of the inspector title (such as **Layout** in Layout > Mixer) is a link: it lights up when you point at it, and clicking it opens that top-level page. On a layer's Milkdrop Preset, Preset List, or Effects page, the second part (such as **1  Drums** in Layers > 1  Drums > Effects) is a link too, back to the layer's own page. The rest of the title is just a label.
 
 ### Page tabs
 

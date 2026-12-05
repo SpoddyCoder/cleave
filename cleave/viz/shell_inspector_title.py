@@ -31,6 +31,9 @@ from cleave.viz.navigator import (
     ancestor_ids,
     build_navigator,
     preset_preview_tooltip,
+    layer_node_id,
+    layer_page_of,
+    layer_slot_of,
     root_id,
     NavNode,
     PageStatus,
@@ -68,8 +71,6 @@ if TYPE_CHECKING:
 
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
-# The title's first breadcrumb, pressed to open the page's root.
-TITLE_ROOT = "root"
 BREADCRUMB_SEPARATOR = " > "
 
 
@@ -89,14 +90,25 @@ def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
     return BREADCRUMB_SEPARATOR.join(labels)
 
 
-def title_root_id(page_id: str) -> str | None:
-    """The root page the title's first breadcrumb opens, or None when it opens
-    nothing: on a root page itself, and on a Settings, Project, or Presets
-    page, whose first breadcrumb is a menu, not a page."""
+def title_crumb_targets(page_id: str) -> tuple[str | None, ...]:
+    """The page each of the title's breadcrumbs opens, by position; None
+    where a breadcrumb opens nothing.
+
+    The first opens the page's root, and on a layer's page the second opens
+    the layer. The open page's own breadcrumb, the rest of the title, and a
+    Settings, Project, or Presets page (whose first breadcrumb is a menu,
+    not a page) open nothing.
+    """
     if is_config_page(page_id):
-        return None
+        return ()
     root = root_id(page_id)
-    return None if root == page_id else root
+    slot = layer_slot_of(page_id)
+    layer = (
+        layer_node_id(slot)
+        if slot is not None and layer_page_of(page_id) is not None
+        else None
+    )
+    return (None if root == page_id else root, layer)
 
 
 def title_crumb_box(
@@ -286,7 +298,7 @@ def draw_inspector_title(
     button_rects: dict[str, FRect] | None = None,
     headings: Sequence[tuple[float, str]] = (),
     subtitle: str | None = None,
-    root_link: bool = False,
+    crumb_targets: Sequence[str | None] = (),
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line.
@@ -296,10 +308,11 @@ def draw_inspector_title(
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
     line; *tabs* sit at its left, in order, an icon gap apart. *headings* are column
     labels on the icon line, each at an x offset from the rows' left edge.
-    *subtitle*, if any, starts the icon line in the value colour. With
-    *root_link*, the title's first breadcrumb takes the hand pointer and,
-    under it, the lit row's solid fill with its text in ``on_hover``, and a press on it returns ``TITLE_ROOT``; the rest of
-    the title is inert. *line_gap*
+    *subtitle*, if any, starts the icon line in the value colour. Each
+    breadcrumb with a page in *crumb_targets* (``title_crumb_targets``) is
+    a link: it takes the hand pointer and, under it, the lit row's solid
+    fill with its text in ``on_hover``, and a press returns its page id. The
+    rest of the title is inert. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
@@ -380,16 +393,13 @@ def draw_inspector_title(
             swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC,
             end_pause_sec=TITLE_SCROLL_END_PAUSE_SEC,
         )
-        root_pressed, root_hover = (
-            _draw_root_crumb(
-                title,
-                start.x - offset,
-                space_w,
-                (bar_x0, start.x + title_room),
-                (bar_y0, bar_y1),
-            )
-            if root_link
-            else (False, None)
+        crumb_pressed, crumb_hover = _draw_crumb_links(
+            title,
+            crumb_targets,
+            start.x - offset,
+            space_w,
+            (bar_x0, start.x + title_room),
+            (bar_y0, bar_y1),
         )
         draw.push_clip_rect(
             imgui.ImVec2(start.x, bar_y0),
@@ -411,9 +421,9 @@ def draw_inspector_title(
                     draw.add_text(title_xy, packed_color(palette().on_accent), title)
                 finally:
                     draw.pop_clip_rect()
-            if root_hover is not None:
+            if crumb_hover is not None:
                 # The hovered crumb sits on the lit fill, so it takes on_hover.
-                x, y, w, h = root_hover
+                x, y, w, h = crumb_hover
                 draw.push_clip_rect(imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), True)
                 try:
                     draw.add_text(title_xy, packed_color(palette().on_hover), title)
@@ -435,8 +445,8 @@ def draw_inspector_title(
         )
         if history_pressed is not None:
             pressed = history_pressed
-        if root_pressed:
-            pressed = TITLE_ROOT
+        if crumb_pressed is not None:
+            pressed = crumb_pressed
         tab_pressed = _draw_title_tabs(tabs, bar_x0, icon_band, space_w)
         if tab_pressed is not None:
             pressed = tab_pressed
@@ -445,22 +455,36 @@ def draw_inspector_title(
         imgui.pop_clip_rect()
 
 
-def _draw_root_crumb(
-    title: str, text_x: float, space_w: float, clip: tuple[float, float], band: Band
-) -> tuple[bool, FRect | None]:
-    """The title's first breadcrumb as a link to its root page: the hand
-    pointer over its visible part, and under the pointer the lit row's solid
-    button-hover fill (``RowState.LIT``, no bar). Returns whether it was
-    pressed, and the hovered box, for its text in ``on_hover``."""
-    crumb = title.split(BREADCRUMB_SEPARATOR, 1)[0]
-    box = title_crumb_box(text_x, imgui.calc_text_size(crumb).x, space_w, clip, band)
-    if box is None:
-        return False, None
-    state = box_button("##inspector-title-root", box)
-    if not state.hovered:
-        return state.pressed, None
-    paint_look(imgui.get_window_draw_list(), box, row_look(RowState.LIT, bar=False))
-    return state.pressed, box
+def _draw_crumb_links(
+    title: str,
+    targets: Sequence[str | None],
+    text_x: float,
+    space_w: float,
+    clip: tuple[float, float],
+    band: Band,
+) -> tuple[str | None, FRect | None]:
+    """The title's breadcrumbs that open a page, as links: the hand pointer
+    over each one's visible part, and under the pointer the lit row's solid
+    button-hover fill (``RowState.LIT``, no bar). Returns the page id of a
+    pressed one, and the hovered box, for its text in ``on_hover``."""
+    crumbs = title.split(BREADCRUMB_SEPARATOR)
+    pressed: str | None = None
+    hovered: FRect | None = None
+    for index, (crumb, target) in enumerate(zip(crumbs, targets)):
+        if target is None:
+            continue
+        lead = "".join(part + BREADCRUMB_SEPARATOR for part in crumbs[:index])
+        crumb_x = text_x + imgui.calc_text_size(lead).x
+        box = title_crumb_box(crumb_x, imgui.calc_text_size(crumb).x, space_w, clip, band)
+        if box is None:
+            continue
+        state = box_button(f"##inspector-title-crumb-{index}", box)
+        if state.pressed:
+            pressed = target
+        if state.hovered:
+            paint_look(imgui.get_window_draw_list(), box, row_look(RowState.LIT, bar=False))
+            hovered = box
+    return pressed, hovered
 
 
 def _draw_title_buttons(

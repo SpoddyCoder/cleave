@@ -52,7 +52,7 @@ from cleave.viz.shell_inspector_title import (
     page_history_tooltip,
     page_title,
     title_crumb_box,
-    title_root_id,
+    title_crumb_targets,
     page_toggle_buttons,
 )
 from cleave.viz.shell_menu_bar import menu_bar_project_label
@@ -711,17 +711,27 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
     assert inspector_title_bar_progress(math.inf) == 1.0
 
 
-def test_title_root_crumb_opens_the_root_from_pages_under_it() -> None:
-    assert title_root_id("layout.mixer") == "layout"
-    assert title_root_id("layer:layer_1") == "layers"
-    assert title_root_id("layer:layer_1:preset_list") == "layers"
-    assert title_root_id("timeline.row:layer_1") == "timeline"
+def test_title_first_crumb_opens_the_root_from_pages_under_it() -> None:
+    assert title_crumb_targets("layout.mixer") == ("layout", None)
+    assert title_crumb_targets("layer:layer_1") == ("layers", None)
+    assert title_crumb_targets("timeline.row:layer_1") == ("timeline", None)
 
 
-def test_title_root_crumb_is_inert_on_a_root_or_config_page() -> None:
-    assert title_root_id("layout") is None
-    assert title_root_id("settings.preview") is None
-    assert title_root_id("presets.library") is None
+def test_title_second_crumb_opens_the_layer_from_its_pages() -> None:
+    assert title_crumb_targets("layer:layer_1:milkdrop_preset") == (
+        "layers",
+        "layer:layer_1",
+    )
+    assert title_crumb_targets("layer:layer_1:preset_list") == (
+        "layers",
+        "layer:layer_1",
+    )
+
+
+def test_title_crumbs_are_inert_on_a_root_or_config_page() -> None:
+    assert title_crumb_targets("layout") == (None, None)
+    assert title_crumb_targets("settings.preview") == ()
+    assert title_crumb_targets("presets.library") == ()
 
 
 def test_title_crumb_box_pads_the_crumb_and_cuts_it_to_the_title() -> None:

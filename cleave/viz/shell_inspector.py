@@ -87,8 +87,7 @@ from cleave.viz.shell_inspector_title import (
     page_toggle_buttons,
     TITLE_BACK,
     TITLE_FORWARD,
-    TITLE_ROOT,
-    title_root_id,
+    title_crumb_targets,
     TitleButton,
 )
 from cleave.viz.row_paint import RowState, row_band
@@ -587,7 +586,7 @@ class InspectorPanel:
         line_gap = inspector_title_line_gap(rule_y)
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
-        root_page = title_root_id(focus.selected_id)
+        crumb_targets = title_crumb_targets(focus.selected_id)
         pressed = draw_inspector_title(
             title,
             elapsed,
@@ -601,7 +600,7 @@ class InspectorPanel:
             if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION
             else (),
             None if row_slot is None else selected_clip_span(state, row_slot),
-            root_link=root_page is not None,
+            crumb_targets,
         )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
@@ -615,11 +614,9 @@ class InspectorPanel:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:
             self._ctx.controls.navigator.go_forward()
-        elif pressed == TITLE_ROOT and root_page is not None:
-            navigator = self._ctx.controls.navigator
-            navigator.select(root_page)
-            navigator.activate()
-        elif any(tab.page_id == pressed for tab in tabs):
+        elif pressed is not None and (
+            pressed in crumb_targets or any(tab.page_id == pressed for tab in tabs)
+        ):
             navigator = self._ctx.controls.navigator
             navigator.select(pressed)
             navigator.activate()
