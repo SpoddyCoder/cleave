@@ -450,17 +450,17 @@ def test_focus_navigation_does_not_walk_a_main_list() -> None:
     assert _press_focused(controls, keydown(pygame.K_LEFT)) is True
     assert controls.focus_cursor == before
 
-def test_beat_sensitivity_clamps() -> None:
+def test_audio_gain_clamps() -> None:
     controls = make_controls(("layer_1",))
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BEAT, slot="layer_1")
+    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_AUDIO_GAIN, slot="layer_1")
     for _ in range(400):
-        press_layer_row(controls, RowDescriptor(RowKind.TRACK_BEAT, slot="layer_1"), keydown(pygame.K_RIGHT))
-    assert controls.session.layers["layer_1"].beat_sensitivity == pytest.approx(5.0)
+        press_layer_row(controls, RowDescriptor(RowKind.TRACK_AUDIO_GAIN, slot="layer_1"), keydown(pygame.K_RIGHT))
+    assert controls.session.layers["layer_1"].audio_gain == pytest.approx(5.0)
 
     for _ in range(500):
-        press_layer_row(controls, RowDescriptor(RowKind.TRACK_BEAT, slot="layer_1"), keydown(pygame.K_LEFT))
-    assert controls.session.layers["layer_1"].beat_sensitivity == pytest.approx(0.0)
+        press_layer_row(controls, RowDescriptor(RowKind.TRACK_AUDIO_GAIN, slot="layer_1"), keydown(pygame.K_LEFT))
+    assert controls.session.layers["layer_1"].audio_gain == pytest.approx(0.0)
 
 
 def test_opacity_ctrl_step_is_ten_percent() -> None:
@@ -3756,7 +3756,7 @@ def test_row_value_color_dim_for_focused_empty_preset() -> None:
                 preset_label="NO PRESETS FOUND",
                 blend_mode="screen",
                 opacity_pct=50,
-                beat_sensitivity=1.0,
+                audio_gain=1.0,
                 effects={},
                 preset_empty=True,
             )
@@ -4826,7 +4826,7 @@ def test_preset_start_clean_cycles_yes_no() -> None:
     assert controls.session.layers["layer_1"].preset_start_clean is False
 
 
-def test_hard_cut_sensitivity_steps_like_beat_sensitivity() -> None:
+def test_hard_cut_sensitivity_steps_like_audio_gain() -> None:
     controls = make_controls(("layer_1",))
     controls.session.layers["layer_1"].preset_switching = "on"
     controls.session.layers["layer_1"].preset_switching_trigger = "projectm"

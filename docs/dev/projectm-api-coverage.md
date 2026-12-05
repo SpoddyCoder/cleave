@@ -24,8 +24,8 @@ Living API audit, not a todo list. Related: [todos.md](todos.md).
 | `projectm_opengl_render_frame` | ignored | Cleave renders to layer FBOs |
 | `projectm_opengl_render_frame_fbo` | bound, used | Per-layer render |
 | `projectm_opengl_burn_texture` | ignored | No burn pass in Cleave |
-| `projectm_set_beat_sensitivity` | bound, used | Per-layer and global |
-| `projectm_get_beat_sensitivity` | bound, ignored | Cleave caches sensitivity locally |
+| `projectm_set_beat_sensitivity` | ignored | Store-only since upstream `69d2134` (2023 audio rewrite): nothing reads it. Cleave's audio gain scales PCM in `feed_pcm` instead |
+| `projectm_get_beat_sensitivity` | ignored | See above |
 | `projectm_set_fps` | bound, used | Live/offline frame rate |
 | `projectm_get_fps` | future | Diagnostics |
 | `projectm_set_frame_time` | bound, used | Monotonic render clock (`ProjectMFrameClock`); not song playhead |

@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from cleave.blend_modes import BlendMode
 from cleave.config_schema.descriptors import ParseCtx, PersistCtx, as_mapping
-from cleave.config_schema.editor import clamp_beat_sensitivity
+from cleave.config_schema.editor import clamp_audio_gain
 from cleave.config_schema.validators import parse_blend_mode
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
@@ -356,7 +356,7 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             raise ValueError(f"layers.{slot}.preset is required")
 
         stem = _parse_stem(slot, layer_raw)
-        beat_raw = layer_raw.get("beat_sensitivity")
+        gain_raw = layer_raw.get("audio_gain")
         preset_switching, preset_switching_trigger = resolve_layer_preset_switching(
             layer_raw, slot
         )
@@ -387,8 +387,8 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             stem=stem,
             enabled=bool(layer_raw.get("enabled", DEFAULT_LAYER_ENABLED)),
             opacity=float(layer_raw.get("opacity", DEFAULT_LAYER_OPACITY)),
-            beat_sensitivity=clamp_beat_sensitivity(beat_raw)
-            if beat_raw is not None
+            audio_gain=clamp_audio_gain(gain_raw)
+            if gain_raw is not None
             else None,
             effects=_parse_effects(slot, stem, layer_raw),
             blend_mode=parse_blend_mode(slot, stem, layer_raw),
@@ -424,7 +424,7 @@ def persist_preset_list_entry(
 def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
     preset_root = ctx.cfg.paths.preset_root
     layers_out: dict[str, dict[str, Any]] = {}
-    global_beat = ctx.session.project.milkdrop_beat_sensitivity
+    global_gain = ctx.session.project.milkdrop_audio_gain
 
     for slot in ctx.session.layer_z_order:
         runtime = ctx.session.layers[slot]
@@ -437,7 +437,7 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         opacity = runtime.opacity_pct / 100.0
         enabled = runtime.enabled
         blend_mode = runtime.blend_mode
-        beat = runtime.beat_sensitivity
+        gain = runtime.audio_gain
         effects = runtime.effects
         locked = runtime.locked
         preset_switching = runtime.preset_switching
@@ -459,9 +459,9 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             "blend_mode": blend_mode,
             "locked": locked,
         }
-        beat = clamp_beat_sensitivity(beat)
-        if beat != global_beat:
-            layer_out["beat_sensitivity"] = beat
+        gain = clamp_audio_gain(gain)
+        if gain != global_gain:
+            layer_out["audio_gain"] = gain
         sparse = sparse_effects(effects)
         if sparse is not None:
             layer_out["effects"] = sparse

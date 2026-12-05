@@ -7,7 +7,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from cleave.blend_modes import BLEND_MODES
-from cleave.config import clamp_beat_sensitivity, clamp_effect_pct
+from cleave.config import clamp_audio_gain, clamp_effect_pct
 from cleave.config_schema.layers import (
     HARD_CUT_DURATION_MAX,
     HARD_CUT_DURATION_MIN,
@@ -452,9 +452,9 @@ class LayerMutations:
         if bindings is not None:
             bindings.on_opacity_change(slot, layer.opacity_pct)
 
-    def set_beat(self, slot: str, value: float) -> None:
+    def set_audio_gain(self, slot: str, value: float) -> None:
         layer = self.session.layers[slot]
-        layer.beat_sensitivity = clamp_beat_sensitivity(value)
+        layer.audio_gain = clamp_audio_gain(value)
         bindings = self._bindings()
         if bindings is not None:
-            bindings.on_beat_change(slot, layer.beat_sensitivity)
+            bindings.on_audio_gain_change(slot, layer.audio_gain)

@@ -194,7 +194,7 @@ Each layer has these pages in the navigator:
 | Page | What it holds |
 | --- | --- |
 | (the layer itself) | On/off, solo, lock, and the stem that drives the layer. |
-| Milkdrop Preset | The preset the layer renders and its beat sensitivity, then whether and how the layer changes presets automatically. |
+| Milkdrop Preset | The preset the layer renders and its audio gain, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
 
@@ -235,7 +235,7 @@ On a layer's **Milkdrop Preset** page:
 
 - **preset directory** is the folder the layer browses. Left/Right steps to the neighbouring folder, Enter (or the down arrow) opens the first subfolder, and Backspace (or the up arrow) goes up a level. Click any folder in the path to go straight back to it. In a folder with no subfolders, Enter or a double-click opens the [preset browser](#browsing-presets) instead.
 - **preset** is the preset currently rendering. Left/Right steps through the folder, and PgUp/PgDn jumps further. Enter or a double-click opens the [preset browser](#browsing-presets).
-- **beat sensitivity** sets how hard the preset responds to the beat.
+- **audio gain** sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
 
 Below a divider line, the same page holds the layer's [preset switching](#preset-switching) settings.
 
@@ -1017,7 +1017,7 @@ The **File** menu also holds **Download packages**, which fetches the AI models 
 The **Project** menu holds settings saved with the current song:
 
 - **Resolution:** the output frame size.
-- **projectM:** the default beat sensitivity for layers.
+- **projectM:** the default audio gain for layers.
 
 ---
 

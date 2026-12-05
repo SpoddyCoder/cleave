@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from cleave.config import DEFAULT_BEAT_SENSITIVITY, clamp_beat_sensitivity
+from cleave.config import DEFAULT_AUDIO_GAIN, clamp_audio_gain
 from cleave.paths import (
     install_sidecar_lib_paths,
     native_lib_sidecar_first,
@@ -183,8 +183,6 @@ _REQUIRED_SYMBOLS = (
     "projectm_pcm_add_float",
     "projectm_pcm_get_max_samples",
     "projectm_opengl_render_frame_fbo",
-    "projectm_set_beat_sensitivity",
-    "projectm_get_beat_sensitivity",
     "projectm_set_fps",
     "projectm_set_frame_time",
     "projectm_set_hard_cut_enabled",
@@ -242,12 +240,6 @@ def _bind_functions(lib: ctypes.CDLL, path: str) -> None:
 
     lib.projectm_opengl_render_frame_fbo.argtypes = [c_void_p, c_uint32]
     lib.projectm_opengl_render_frame_fbo.restype = None
-
-    lib.projectm_set_beat_sensitivity.argtypes = [c_void_p, c_float]
-    lib.projectm_set_beat_sensitivity.restype = None
-
-    lib.projectm_get_beat_sensitivity.argtypes = [c_void_p]
-    lib.projectm_get_beat_sensitivity.restype = c_float
 
     lib.projectm_set_fps.argtypes = [c_void_p, c_int32]
     lib.projectm_set_fps.restype = None
@@ -423,7 +415,7 @@ class ProjectM:
             )
         self._handle = handle
         self._texture_path_storage: list[bytes] = []
-        self._beat_sensitivity = DEFAULT_BEAT_SENSITIVITY
+        self._audio_gain = DEFAULT_AUDIO_GAIN
         self._pcm_channels = 1
         self._failure_queue: deque[PresetLoadFailure] = deque()
         # Presets whose last load failed, by preset_failure_key, with the reason.
@@ -533,7 +525,7 @@ class ProjectM:
             return
         self._pcm_channels = channels
         arr = np.ascontiguousarray(samples, dtype=np.float32).ravel()
-        scale = self._beat_sensitivity
+        scale = self._audio_gain
         if scale != 1.0:
             arr = arr * scale
             arr = np.ascontiguousarray(arr, dtype=np.float32)
@@ -576,13 +568,12 @@ class ProjectM:
                 self._handle, c_uint32(fbo_id)
             )
 
-    def set_beat_sensitivity(self, val: float) -> None:
-        sensitivity = clamp_beat_sensitivity(val)
-        self._beat_sensitivity = sensitivity
-        _get_lib().projectm_set_beat_sensitivity(self._handle, c_float(sensitivity))
+    def set_audio_gain(self, val: float) -> None:
+        """Set the gain applied to PCM before projectM sees it (clamped)."""
+        self._audio_gain = clamp_audio_gain(val)
 
-    def get_beat_sensitivity(self) -> float:
-        return self._beat_sensitivity
+    def get_audio_gain(self) -> float:
+        return self._audio_gain
 
     def set_frame_time(self, t_sec: float) -> None:
         """Set projectM user time as seconds since first frame (monotonic)."""

@@ -11,8 +11,8 @@ import yaml
 
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
-    DEFAULT_BEAT_SENSITIVITY,
-    clamp_beat_sensitivity,
+    DEFAULT_AUDIO_GAIN,
+    clamp_audio_gain,
 )
 from cleave.config_schema.project_render import (
     DEFAULT_RENDER_FPS,
@@ -80,12 +80,12 @@ def _parse_milkdrop(raw: object) -> MilkdropSettings | None:
         return None
     if not isinstance(raw, dict):
         raise ValueError("invalid project manifest: milkdrop")
-    beat_raw = raw.get("beat_sensitivity", DEFAULT_BEAT_SENSITIVITY)
+    gain_raw = raw.get("audio_gain", DEFAULT_AUDIO_GAIN)
     try:
-        beat = float(beat_raw)
+        gain = float(gain_raw)
     except (TypeError, ValueError) as exc:
-        raise ValueError("invalid project manifest: milkdrop.beat_sensitivity") from exc
-    return MilkdropSettings(beat_sensitivity=clamp_beat_sensitivity(beat))
+        raise ValueError("invalid project manifest: milkdrop.audio_gain") from exc
+    return MilkdropSettings(audio_gain=clamp_audio_gain(gain))
 
 
 def _parse_compositor(raw: object) -> CompositorSettings | None:
@@ -137,7 +137,7 @@ def _parse_render(raw: object) -> ProjectRenderSettings | None:
 
 @dataclass(frozen=True)
 class MilkdropSettings:
-    beat_sensitivity: float = DEFAULT_BEAT_SENSITIVITY
+    audio_gain: float = DEFAULT_AUDIO_GAIN
 
 
 @dataclass(frozen=True)
@@ -214,7 +214,7 @@ class ProjectManifest:
             data["song-markers"] = _song_markers_to_yaml(self.song_markers)
         if self.milkdrop is not None:
             data["milkdrop"] = {
-                "beat_sensitivity": self.milkdrop.beat_sensitivity,
+                "audio_gain": self.milkdrop.audio_gain,
             }
         if self.compositor is not None:
             data["compositor"] = {
@@ -346,8 +346,8 @@ def write_manifest(
             if song_markers is not None:
                 _set_song_markers(data, coerce_song_markers(song_markers))
             if milkdrop is not None:
-                _ensure_mapping(data, "milkdrop")["beat_sensitivity"] = (
-                    milkdrop.beat_sensitivity
+                _ensure_mapping(data, "milkdrop")["audio_gain"] = (
+                    milkdrop.audio_gain
                 )
             if compositor is not None:
                 _ensure_mapping(data, "compositor")["hdr"] = compositor.hdr
@@ -396,12 +396,12 @@ def save_song_markers(
     return _patch_manifest(project_dir, patch)
 
 
-def save_milkdrop_settings(project_dir: Path, beat_sensitivity: float) -> Path:
+def save_milkdrop_settings(project_dir: Path, audio_gain: float) -> Path:
     """Replace ``milkdrop`` in ``project.yaml``, preserving ingest and provenance."""
 
     def patch(data: dict) -> None:
-        _ensure_mapping(data, "milkdrop")["beat_sensitivity"] = (
-            clamp_beat_sensitivity(beat_sensitivity)
+        _ensure_mapping(data, "milkdrop")["audio_gain"] = (
+            clamp_audio_gain(audio_gain)
         )
 
     return _patch_manifest(project_dir, patch)

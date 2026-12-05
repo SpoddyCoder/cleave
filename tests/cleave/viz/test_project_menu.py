@@ -10,7 +10,7 @@ import pytest
 
 # Load the submodule so patch() targets it, not the package's lazy render().
 import cleave.viz.render  # noqa: F401
-from cleave.config_schema.editor import DEFAULT_BEAT_SENSITIVITY
+from cleave.config_schema.editor import DEFAULT_AUDIO_GAIN
 from cleave.config_schema.project_render import DEFAULT_RENDER_FPS
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -138,24 +138,24 @@ def test_project_menu_has_no_compositor_page() -> None:
     assert "project.compositor" not in {page.id for page in CONFIG_PAGES}
 
 
-def test_milkdrop_beat_sensitivity_keyboard_steps() -> None:
+def test_milkdrop_audio_gain_keyboard_steps() -> None:
     controls = make_controls(("layer_1",))
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY)
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_AUDIO_GAIN)
     press_main_row(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.project.milkdrop_beat_sensitivity == pytest.approx(
-        DEFAULT_BEAT_SENSITIVITY + 0.1
+    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
+        DEFAULT_AUDIO_GAIN + 0.1
     )
     press_main_row(controls, keydown(pygame.K_PAGEUP))
-    assert controls.session.project.milkdrop_beat_sensitivity == pytest.approx(
-        DEFAULT_BEAT_SENSITIVITY + 0.6
+    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
+        DEFAULT_AUDIO_GAIN + 0.6
     )
     press_main_row(controls, keydown(pygame.K_LEFT))
-    assert controls.session.project.milkdrop_beat_sensitivity == pytest.approx(
-        DEFAULT_BEAT_SENSITIVITY + 0.5
+    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
+        DEFAULT_AUDIO_GAIN + 0.5
     )
     press_main_row(controls, keydown(pygame.K_PAGEDOWN))
-    assert controls.session.project.milkdrop_beat_sensitivity == pytest.approx(
-        DEFAULT_BEAT_SENSITIVITY
+    assert controls.session.project.milkdrop_audio_gain == pytest.approx(
+        DEFAULT_AUDIO_GAIN
     )
 
 

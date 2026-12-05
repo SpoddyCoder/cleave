@@ -93,13 +93,13 @@ Run `separate`, glance at suggested markers, Apply. Manual drop remains for stub
 
 Emit MIDI notes or CC from drum onsets (and other signals in `signals.json`) to drive hardware lighting, drum pads, or synths during playback or export.
 
-## projectM beat sensitivity
+## projectM audio gain
 
-Cleave multiplies PCM by beat sensitivity in [cleave/projectm.py](../../cleave/projectm.py) `feed_pcm` (default 1.0). That is intentional: after projectM's 2023 audio rewrite ([69d2134](https://github.com/projectM-visualizer/projectm/commit/69d2134fa2c39901eb354eac546c09e1be5c794b)), `projectm_set_beat_sensitivity` became a store-only stub. Older projectM applied sensitivity as a PCM scale via `BeatDetect::GetPCMScale()` (see [issue #161](https://github.com/projectM-visualizer/projectm/issues/161)); Cleave recreates that outside the library so presets stay reactive.
+Cleave multiplies PCM by the layer's audio gain in [cleave/projectm.py](../../cleave/projectm.py) `feed_pcm` (default 1.0). That is intentional: after projectM's 2023 audio rewrite ([69d2134](https://github.com/projectM-visualizer/projectm/commit/69d2134fa2c39901eb354eac546c09e1be5c794b)), `projectm_set_beat_sensitivity` became a store-only stub, so Cleave does not call it. Older projectM applied sensitivity as a PCM scale via `BeatDetect::GetPCMScale()` (see [issue #161](https://github.com/projectM-visualizer/projectm/issues/161)); Cleave recreates that outside the library so presets stay reactive.
 
-Side effect: louder PCM also affects hard-cut detection, so the beat-sensitivity knob is not fully independent of hard-cut sensitivity.
+Side effect: louder PCM also affects hard-cut detection, so audio gain is not fully independent of hard-cut sensitivity.
 
-Watch upstream: if libprojectM wires beat sensitivity back into the audio path, drop the PCM pre-scale and rely on the native API again. Until then, keep the workaround.
+Because `bass` / `mid` / `treb` are relative to each band's long-term average, a constant gain mostly cancels out of them; it scales waveforms and spectrum arrays, and above 1.0 it clips. A real reactivity control is in [todos.md](todos.md) (Stem audio into projectM).
 
 ## Named hardcut profiles
 

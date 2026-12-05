@@ -18,7 +18,7 @@ from cleave.viz.clip_presets import (
 )
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
-    DEFAULT_BEAT_SENSITIVITY,
+    DEFAULT_AUDIO_GAIN,
     DEFAULT_EDITOR_PREVIEW_QUALITY,
     DEFAULT_AUDIO_LATENCY_MS,
     DEFAULT_TAP_LATENCY_MS,
@@ -580,7 +580,7 @@ class SettingsBlock:
 
 @dataclass
 class ProjectBlock:
-    milkdrop_beat_sensitivity: float = DEFAULT_BEAT_SENSITIVITY
+    milkdrop_audio_gain: float = DEFAULT_AUDIO_GAIN
     compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     width: int = DEFAULT_RESOLUTION_WIDTH
     height: int = DEFAULT_RESOLUTION_HEIGHT
@@ -589,7 +589,7 @@ class ProjectBlock:
     def from_session(cls, session: TuningSession) -> ProjectBlock:
         project = session.project
         return cls(
-            milkdrop_beat_sensitivity=project.milkdrop_beat_sensitivity,
+            milkdrop_audio_gain=project.milkdrop_audio_gain,
             compositor_hdr=project.compositor_hdr,
             width=project.resolution.width,
             height=project.resolution.height,

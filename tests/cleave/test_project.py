@@ -379,7 +379,7 @@ def test_manifest_round_trip_with_milkdrop(tmp_path: Path) -> None:
         original_path=str((tmp_path / "source.flac").resolve()),
         separated_at="2026-06-08T20:15:00+00:00",
         demucs_model="htdemucs",
-        milkdrop=MilkdropSettings(beat_sensitivity=1.5),
+        milkdrop=MilkdropSettings(audio_gain=1.5),
     )
     with (project / PROJECT_FILENAME).open("w", encoding="utf-8") as handle:
         yaml.safe_dump(manifest.to_dict(), handle, sort_keys=False)
@@ -388,7 +388,7 @@ def test_manifest_round_trip_with_milkdrop(tmp_path: Path) -> None:
     assert loaded == manifest
     with (project / PROJECT_FILENAME).open(encoding="utf-8") as handle:
         data = yaml.safe_load(handle)
-    assert data["milkdrop"] == {"beat_sensitivity": 1.5}
+    assert data["milkdrop"] == {"audio_gain": 1.5}
 
 
 def test_manifest_omits_milkdrop_when_none(tmp_path: Path) -> None:
@@ -418,7 +418,7 @@ def test_write_manifest_update_preserves_milkdrop(tmp_path: Path) -> None:
         mix_filename="song.flac",
         original_path=original,
         demucs_model="htdemucs",
-        milkdrop=MilkdropSettings(beat_sensitivity=3.25),
+        milkdrop=MilkdropSettings(audio_gain=3.25),
     )
     write_manifest(
         project,
@@ -429,7 +429,7 @@ def test_write_manifest_update_preserves_milkdrop(tmp_path: Path) -> None:
     )
     manifest = load_manifest(project)
     assert manifest.mix_filename == "song.wav"
-    assert manifest.milkdrop == MilkdropSettings(beat_sensitivity=3.25)
+    assert manifest.milkdrop == MilkdropSettings(audio_gain=3.25)
 
 
 def test_save_milkdrop_settings_preserves_ingest_and_markers(tmp_path: Path) -> None:
@@ -449,7 +449,7 @@ def test_save_milkdrop_settings_preserves_ingest_and_markers(tmp_path: Path) -> 
     save_milkdrop_settings(project, 6.0)
 
     manifest = load_manifest(project)
-    assert manifest.milkdrop == MilkdropSettings(beat_sensitivity=5.0)
+    assert manifest.milkdrop == MilkdropSettings(audio_gain=5.0)
     assert [m.time for m in manifest.song_markers] == [10.0, 42.5]
     assert manifest.restored_from == "archived-slug"
     assert manifest.mix_filename == "song.flac"
@@ -683,7 +683,7 @@ def _write_unknown_key(project: Path) -> None:
     path = project / PROJECT_FILENAME
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["custom_metadata"] = True
-    data["milkdrop"] = {"beat_sensitivity": 4.0, "extra_pm": "keep"}
+    data["milkdrop"] = {"audio_gain": 4.0, "extra_pm": "keep"}
     data["compositor"] = {"hdr": True, "extra_comp": 1}
     data["resolution"] = {"width": 1920, "height": 1080, "extra_res": "keep"}
     data["render"] = {"fps": 60, "extra_render": "keep"}

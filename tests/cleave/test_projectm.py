@@ -19,7 +19,7 @@ def test_feed_pcm_chunks_above_max_samples() -> None:
     lib = _mock_lib(max_samples=480)
     pm = ProjectM.__new__(ProjectM)
     pm._handle = MagicMock()
-    pm._beat_sensitivity = 1.0
+    pm._audio_gain = 1.0
     pm._pcm_channels = 1
     samples = np.ones(1470, dtype=np.float32)
 
@@ -37,7 +37,7 @@ def test_feed_pcm_stereo_chunks_on_even_boundaries() -> None:
     lib = _mock_lib(max_samples=480)
     pm = ProjectM.__new__(ProjectM)
     pm._handle = MagicMock()
-    pm._beat_sensitivity = 1.0
+    pm._audio_gain = 1.0
     pm._pcm_channels = 1
     samples = np.ones(1470, dtype=np.float32)
 
@@ -55,7 +55,7 @@ def test_feed_pcm_skips_empty() -> None:
     lib = _mock_lib()
     pm = ProjectM.__new__(ProjectM)
     pm._handle = MagicMock()
-    pm._beat_sensitivity = 1.0
+    pm._audio_gain = 1.0
     pm._pcm_channels = 1
 
     with patch("cleave.projectm._get_lib", return_value=lib):
@@ -64,11 +64,11 @@ def test_feed_pcm_skips_empty() -> None:
     lib.projectm_pcm_add_float.assert_not_called()
 
 
-def test_feed_pcm_scales_by_beat_sensitivity() -> None:
+def test_feed_pcm_scales_by_audio_gain() -> None:
     lib = _mock_lib(max_samples=480)
     pm = ProjectM.__new__(ProjectM)
     pm._handle = MagicMock()
-    pm._beat_sensitivity = 2.0
+    pm._audio_gain = 2.0
     pm._pcm_channels = 1
     samples = np.full(4, 0.5, dtype=np.float32)
 
@@ -87,7 +87,7 @@ def test_flush_pcm_uses_last_channel_layout() -> None:
     lib = _mock_lib(max_samples=480)
     pm = ProjectM.__new__(ProjectM)
     pm._handle = MagicMock()
-    pm._beat_sensitivity = 1.0
+    pm._audio_gain = 1.0
     pm._pcm_channels = 2
 
     with patch("cleave.projectm._get_lib", return_value=lib):
@@ -98,19 +98,11 @@ def test_flush_pcm_uses_last_channel_layout() -> None:
     assert call.args[3].value == PROJECTM_STEREO
 
 
-def test_set_beat_sensitivity_clamps_and_stores() -> None:
-    lib = _mock_lib()
+def test_set_audio_gain_clamps_and_stores() -> None:
     pm = ProjectM.__new__(ProjectM)
-    pm._handle = MagicMock()
-    pm._beat_sensitivity = 1.0
+    pm._audio_gain = 1.0
 
-    with patch("cleave.projectm._get_lib", return_value=lib):
-        pm.set_beat_sensitivity(3.0)
-        assert pm.get_beat_sensitivity() == 3.0
-        lib.projectm_set_beat_sensitivity.assert_called_once()
-        assert lib.projectm_set_beat_sensitivity.call_args.args[1].value == 3.0
-
-        lib.projectm_set_beat_sensitivity.reset_mock()
-        pm.set_beat_sensitivity(6.0)
-        assert pm.get_beat_sensitivity() == 5.0
-        assert lib.projectm_set_beat_sensitivity.call_args.args[1].value == 5.0
+    pm.set_audio_gain(3.0)
+    assert pm.get_audio_gain() == 3.0
+    pm.set_audio_gain(6.0)
+    assert pm.get_audio_gain() == 5.0

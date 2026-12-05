@@ -39,9 +39,9 @@ from cleave.config_schema.descriptors import (
     require_non_negative_number,
 )
 from cleave.config_schema.editor import (
-    BEAT_SENSITIVITY_MAX,
-    BEAT_SENSITIVITY_MIN,
-    DEFAULT_BEAT_SENSITIVITY,
+    AUDIO_GAIN_MAX,
+    AUDIO_GAIN_MIN,
+    DEFAULT_AUDIO_GAIN,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_AUDIO_LATENCY_MS,
     DEFAULT_TAP_LATENCY_MS,
@@ -63,7 +63,7 @@ from cleave.config_schema.editor import (
     EDITOR_PREVIEW_QUALITIES,
     ColumnSide,
     EditorPreviewQuality,
-    clamp_beat_sensitivity,
+    clamp_audio_gain,
     editor_config_from_settings,
 )
 from cleave.config_schema.layers import (
@@ -196,7 +196,7 @@ class LayerConfig:
     stem: StemSource
     enabled: bool = DEFAULT_LAYER_ENABLED
     opacity: float = DEFAULT_LAYER_OPACITY
-    beat_sensitivity: float | None = None
+    audio_gain: float | None = None
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     locked: bool = DEFAULT_LAYER_LOCKED
@@ -432,7 +432,7 @@ class CleaveConfig:
     layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
-    milkdrop_beat_sensitivity: float = DEFAULT_BEAT_SENSITIVITY
+    milkdrop_audio_gain: float = DEFAULT_AUDIO_GAIN
     compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     resolution_width: int = DEFAULT_RESOLUTION_WIDTH
     resolution_height: int = DEFAULT_RESOLUTION_HEIGHT
@@ -691,9 +691,9 @@ def load_config(
 
     manifest = _manifest_for_config(path, project_root)
     if manifest is not None and manifest.milkdrop is not None:
-        milkdrop_beat_sensitivity = manifest.milkdrop.beat_sensitivity
+        milkdrop_audio_gain = manifest.milkdrop.audio_gain
     else:
-        milkdrop_beat_sensitivity = DEFAULT_BEAT_SENSITIVITY
+        milkdrop_audio_gain = DEFAULT_AUDIO_GAIN
     if manifest is not None and manifest.compositor is not None:
         compositor_hdr = manifest.compositor.hdr
     else:
@@ -726,7 +726,7 @@ def load_config(
         layer_z_order=layer_z_order,
         render=render,
         timeline=timeline,
-        milkdrop_beat_sensitivity=milkdrop_beat_sensitivity,
+        milkdrop_audio_gain=milkdrop_audio_gain,
         compositor_hdr=compositor_hdr,
         resolution_width=resolution_width,
         resolution_height=resolution_height,

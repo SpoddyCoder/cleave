@@ -281,7 +281,7 @@ PROJECT_MILKDROP_SECTION = SectionDef(
     header_kind=RowKind.PROJECT_MILKDROP_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY),
+        SectionNode(leaf_kind=RowKind.PROJECT_MILKDROP_AUDIO_GAIN),
     ),
 )
 
@@ -323,7 +323,7 @@ CURATION_LAYER_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_BEAT),
+        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
     ),
 )
 
@@ -743,7 +743,7 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_BEAT),
+        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_TRIGGER),
         SectionNode(conditional=PRESET_SWITCHING_ACTIVE),

@@ -99,7 +99,7 @@ class LayerManager:
             slot,
             playlist,
             self.preset_root,
-            self.session.project.milkdrop_beat_sensitivity,
+            self.session.project.milkdrop_audio_gain,
         )
         z_index = len(self.session.layer_z_order)
         width, height = preview_layer_size(

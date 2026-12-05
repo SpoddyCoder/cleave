@@ -85,11 +85,11 @@ def _mutate_stem_locked(controls: TuningControls) -> None:
     press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(pygame.K_l))
 
 
-def _mutate_stem_beat_sensitivity(controls: TuningControls) -> None:
+def _mutate_stem_audio_gain(controls: TuningControls) -> None:
     _expand_layer_1(controls)
     view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_BEAT, slot="layer_1")
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_BEAT, slot="layer_1"), keydown(pygame.K_RIGHT))
+    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_AUDIO_GAIN, slot="layer_1")
+    press_layer_row(controls, RowDescriptor(RowKind.TRACK_AUDIO_GAIN, slot="layer_1"), keydown(pygame.K_RIGHT))
 
 
 def _mutate_stem_effects(controls: TuningControls) -> None:
@@ -357,8 +357,8 @@ def _mutate_timeline_enabled(controls: TuningControls) -> None:
     controls.navigator.handle_hotkey(keydown(pygame.K_e))
 
 
-def _mutate_milkdrop_beat_sensitivity(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY)
+def _mutate_milkdrop_audio_gain(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_MILKDROP_AUDIO_GAIN)
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
@@ -413,7 +413,7 @@ _PERSISTED_MUTATIONS: list[
     ("stem.opacity", _mutate_stem_opacity, ("layer_1",), {}),
     ("stem.blend_mode", _mutate_stem_blend_mode, ("layer_1",), {}),
     ("stem.locked", _mutate_stem_locked, ("layer_1",), {}),
-    ("stem.beat_sensitivity", _mutate_stem_beat_sensitivity, ("layer_1",), {}),
+    ("stem.audio_gain", _mutate_stem_audio_gain, ("layer_1",), {}),
     ("stem.effects", _mutate_stem_effects, ("layer_1",), {}),
     ("stem.preset", _mutate_preset_path, ("layer_1",), {}),
     ("stem.preset_switching", _mutate_preset_switching, ("layer_1",), {}),
@@ -446,7 +446,7 @@ _PERSISTED_MUTATIONS: list[
     ("layout.chroma_boost.amount_pct", _mutate_stack_chroma_boost_amount, ("layer_1",), {}),
     ("timeline.enabled", _mutate_timeline_enabled, ("layer_1",), {"timeline_enabled": True}),
     ("timeline.locked", _mutate_timeline_locked, ("layer_1",), {}),
-    ("project.milkdrop_beat_sensitivity", _mutate_milkdrop_beat_sensitivity, ("layer_1",), {}),
+    ("project.milkdrop_audio_gain", _mutate_milkdrop_audio_gain, ("layer_1",), {}),
     ("project.compositor.hdr", _mutate_compositor_hdr, ("layer_1",), {}),
     ("project.resolution.width", _mutate_resolution_width, ("layer_1",), {}),
     ("project.resolution.height", _mutate_resolution_height, ("layer_1",), {}),
@@ -638,13 +638,13 @@ def test_commit_save_flushes_milkdrop_to_project_yaml(tmp_path: Path) -> None:
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     controls = make_controls(("layer_1",), project_dir=tmp_path)
-    controls.session.project.milkdrop_beat_sensitivity = 3.5
+    controls.session.project.milkdrop_audio_gain = 3.5
     assert controls.config_dirty
     controls._config_save._commit_save()
     assert not controls.config_dirty
     manifest = load_manifest(tmp_path)
     assert manifest.milkdrop is not None
-    assert manifest.milkdrop.beat_sensitivity == pytest.approx(3.5)
+    assert manifest.milkdrop.audio_gain == pytest.approx(3.5)
 
 
 def test_commit_save_flushes_compositor_to_project_yaml(tmp_path: Path) -> None:
@@ -747,8 +747,8 @@ def _set_song_markers(session) -> None:
     session.song_markers.times = [12.5]
 
 
-def _set_milkdrop_beat(session) -> None:
-    session.project.milkdrop_beat_sensitivity += 0.5
+def _set_milkdrop_audio_gain(session) -> None:
+    session.project.milkdrop_audio_gain += 0.5
 
 
 def _set_compositor_hdr(session) -> None:
@@ -771,7 +771,7 @@ def _set_render_fps(session) -> None:
 # field is added without one.
 _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
     "song_markers": _set_song_markers,
-    "milkdrop_beat_sensitivity": _set_milkdrop_beat,
+    "milkdrop_audio_gain": _set_milkdrop_audio_gain,
     "compositor_hdr": _set_compositor_hdr,
     "resolution_width": _set_resolution_width,
     "resolution_height": _set_resolution_height,

@@ -31,7 +31,7 @@ from cleave.config import (
     TimelineCutsConfig,
     VisualLimiterConfig,
     EditorConfig,
-    clamp_beat_sensitivity,
+    clamp_audio_gain,
     clamp_effect_pct,
     dump_yaml,
     bundled_viz_template_path,
@@ -52,7 +52,7 @@ from cleave.config_schema.descriptors import (
     parse_hex_colour,
 )
 from cleave.config_schema.editor import (
-    DEFAULT_BEAT_SENSITIVITY,
+    DEFAULT_AUDIO_GAIN,
     DEFAULT_HELP_WIDTH,
     DEFAULT_INSPECTOR_WIDTH,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
@@ -197,11 +197,11 @@ def test_clamp_effect_pct() -> None:
     assert clamp_effect_pct(42.4) == 42
 
 
-def test_clamp_beat_sensitivity() -> None:
-    assert clamp_beat_sensitivity(-1) == 0
-    assert clamp_beat_sensitivity(3.0) == 3.0
-    assert clamp_beat_sensitivity(6.0) == 5.0
-    assert clamp_beat_sensitivity(1.25) == 1.25
+def test_clamp_audio_gain() -> None:
+    assert clamp_audio_gain(-1) == 0
+    assert clamp_audio_gain(3.0) == 3.0
+    assert clamp_audio_gain(6.0) == 5.0
+    assert clamp_audio_gain(1.25) == 1.25
 
 
 def test_clamp_notification_display_sec() -> None:
@@ -326,7 +326,7 @@ def test_layers_in_z_order_matches_reversed_layer_z_order() -> None:
     assert names == list(reversed(layer_z_order))
 
 
-def test_load_config_clamps_beat_sensitivity(tmp_path: Path) -> None:
+def test_load_config_clamps_audio_gain(tmp_path: Path) -> None:
     from datetime import datetime, timezone
 
     from cleave.project import save_milkdrop_settings, write_manifest
@@ -336,7 +336,7 @@ def test_load_config_clamps_beat_sensitivity(tmp_path: Path) -> None:
     write_minimal_config(project_dir, preset_root)
     cfg_path = project_dir / VIZ_CONFIG_FILENAME
     data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    data["layers"]["layer_1"]["beat_sensitivity"] = -1
+    data["layers"]["layer_1"]["audio_gain"] = -1
     with cfg_path.open("w", encoding="utf-8") as handle:
         dump_yaml(data, handle)
     write_manifest(
@@ -350,8 +350,8 @@ def test_load_config_clamps_beat_sensitivity(tmp_path: Path) -> None:
     save_milkdrop_settings(project_dir, 6.0)
 
     cfg = load_config(project_root=project_dir)
-    assert cfg.milkdrop_beat_sensitivity == 5.0
-    assert cfg.layers["layer_1"].beat_sensitivity == 0.0
+    assert cfg.milkdrop_audio_gain == 5.0
+    assert cfg.layers["layer_1"].audio_gain == 0.0
 
 
 def test_parse_layers_reads_effects() -> None:
@@ -527,7 +527,7 @@ def test_load_config_ignores_editor_fields_in_project_yaml(tmp_path: Path) -> No
         preset_root,
         editor={
             "name": "cleave-test",
-            "beat_sensitivity": 4.0,
+            "audio_gain": 4.0,
             "preview_quality": "ultra-performance",
             "width": 640,
             "height": 360,
@@ -537,7 +537,7 @@ def test_load_config_ignores_editor_fields_in_project_yaml(tmp_path: Path) -> No
 
     cfg = load_config(project_root=project_dir, user_config_path=user_cfg_path)
     assert cfg.editor.preview_quality == "performance"
-    assert cfg.milkdrop_beat_sensitivity == DEFAULT_BEAT_SENSITIVITY
+    assert cfg.milkdrop_audio_gain == DEFAULT_AUDIO_GAIN
 
 
 def test_load_config_round_trip(minimal_project: Path) -> None:

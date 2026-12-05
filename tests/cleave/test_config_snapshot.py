@@ -31,7 +31,7 @@ from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.descriptors import (
     ParseCtx,
 )
-from cleave.config_schema.editor import DEFAULT_BEAT_SENSITIVITY
+from cleave.config_schema.editor import DEFAULT_AUDIO_GAIN
 from cleave.config_schema.layers import (
     DEFAULT_LAYER_SLOTS,
     template_layer_entry,
@@ -549,7 +549,7 @@ def test_write_session_snapshot_omits_window_size() -> None:
         assert "editor" not in data
 
 
-def test_write_session_snapshot_sparse_beat_sensitivity() -> None:
+def test_write_session_snapshot_sparse_audio_gain() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         preset_root = root / "presets"
@@ -581,8 +581,8 @@ def test_write_session_snapshot_sparse_beat_sensitivity() -> None:
                         preset_root / TEST_LAYER_STEMS[slot], index=0
                     ),
                     browse_floor=preset_root / TEST_LAYER_STEMS[slot],
-                    beat_sensitivity=(
-                        1.5 if slot == "layer_2" else DEFAULT_BEAT_SENSITIVITY
+                    audio_gain=(
+                        1.5 if slot == "layer_2" else DEFAULT_AUDIO_GAIN
                     ),
                 )
                 for slot in DEFAULT_LAYER_SLOTS
@@ -594,8 +594,8 @@ def test_write_session_snapshot_sparse_beat_sensitivity() -> None:
 
         data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
         assert "editor" not in data
-        assert "beat_sensitivity" not in data["layers"]["layer_1"]
-        assert data["layers"]["layer_2"]["beat_sensitivity"] == 1.5
+        assert "audio_gain" not in data["layers"]["layer_1"]
+        assert data["layers"]["layer_2"]["audio_gain"] == 1.5
 
 
 def test_write_session_snapshot_omits_all_zero_effects() -> None:
@@ -1474,7 +1474,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                         "enabled": True,
                         "opacity": 1.0,
                         "blend_mode": "screen",
-                        "beat_sensitivity": 1.8,
+                        "audio_gain": 1.8,
                     },
                     "layer_3": {
                         "stem": "vocals",
@@ -1595,7 +1595,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     "separated_at": "2026-01-01T00:00:00+00:00",
                     "demucs_model": "htdemucs",
                 },
-                "milkdrop": {"beat_sensitivity": 2.2},
+                "milkdrop": {"audio_gain": 2.2},
             },
             sort_keys=False,
         ),
@@ -1610,7 +1610,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
     session.layers["layer_1"].opacity_pct = 65
     session.layers["layer_1"].blend_mode = "screen"
     session.layers["layer_1"].locked = False
-    session.layers["layer_2"].beat_sensitivity = 2.5
+    session.layers["layer_2"].audio_gain = 2.5
     session.layers["layer_3"].enabled = True
     session.layers["layer_3"].effects = {"flash": {"rms": 15}}
     session.overlays.opening_card.animation.display_time = 55.0
@@ -1640,7 +1640,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
 
     expected = persisted_session_payload(cfg, session)
     assert "editor" not in expected
-    assert cfg.milkdrop_beat_sensitivity == 2.2
+    assert cfg.milkdrop_audio_gain == 2.2
 
     sig_before = persisted_session_signature(cfg, session)
     cfg_editor_changed = CleaveConfig(
@@ -1652,7 +1652,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
         layer_z_order=cfg.layer_z_order,
         render=cfg.render,
         timeline=cfg.timeline,
-        milkdrop_beat_sensitivity=cfg.milkdrop_beat_sensitivity,
+        milkdrop_audio_gain=cfg.milkdrop_audio_gain,
         project_slug=cfg.project_slug,
     )
     assert persisted_session_signature(cfg_editor_changed, session) == sig_before
@@ -1676,7 +1676,7 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     """Child-process parse: snapshot must live in the project, loaded with project_root."""
     manifest_beat = 3.5
     manifest_hdr = False
-    assert manifest_beat != DEFAULT_BEAT_SENSITIVITY
+    assert manifest_beat != DEFAULT_AUDIO_GAIN
     assert manifest_hdr is not DEFAULT_COMPOSITOR_HDR
     project_dir = tmp_path / "song"
     pack_root = tmp_path / "pack-presets"
@@ -1691,7 +1691,7 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
         original_path=tmp_path / "source.wav",
         demucs_model="htdemucs",
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        milkdrop=MilkdropSettings(beat_sensitivity=manifest_beat),
+        milkdrop=MilkdropSettings(audio_gain=manifest_beat),
         compositor=CompositorSettings(hdr=manifest_hdr),
     )
 
@@ -1709,7 +1709,7 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     assert loaded.layers["layer_1"].preset_switching_list == [
         PresetListEntry(foo.resolve().as_posix(), source="/packs/foo.milk")
     ]
-    assert loaded.milkdrop_beat_sensitivity == manifest_beat
+    assert loaded.milkdrop_audio_gain == manifest_beat
     assert loaded.compositor_hdr is manifest_hdr
 
     tmp_copy = tmp_path / "outside" / "cleave-render-snapshot.yaml"
@@ -1722,5 +1722,5 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
             source="/packs/foo.milk",
         )
     ]
-    assert loaded_tmp.milkdrop_beat_sensitivity == DEFAULT_BEAT_SENSITIVITY
+    assert loaded_tmp.milkdrop_audio_gain == DEFAULT_AUDIO_GAIN
     assert loaded_tmp.compositor_hdr is DEFAULT_COMPOSITOR_HDR

@@ -9,7 +9,7 @@ from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP_LARGE,
 )
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.config_schema.editor import BEAT_SENSITIVITY_MAX, BEAT_SENSITIVITY_MIN
+from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN
 from cleave.config_schema.project_resolution import (
     RESOLUTION_HEIGHT_MIN,
     RESOLUTION_WIDTH_MIN,
@@ -42,10 +42,10 @@ def _format_project_resolution_height(
 
 
 
-def _format_project_milkdrop_beat(
+def _format_project_milkdrop_audio_gain(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return f"{state.project.milkdrop_beat_sensitivity:.2f}"
+    return f"{state.project.milkdrop_audio_gain:.2f}"
 
 
 def _apply_project_resolution_width(
@@ -74,20 +74,20 @@ def _apply_project_resolution_height(
 
 
 
-def _apply_project_milkdrop_beat(
+def _apply_project_milkdrop_audio_gain(
     controls: TuningControls,
     _desc: RowDescriptor,
     forward: bool,
     large: bool,
 ) -> None:
-    controls.project.adjust_milkdrop_beat_sensitivity(forward=forward, large=large)
+    controls.project.adjust_milkdrop_audio_gain(forward=forward, large=large)
 
 
-_MILKDROP_BEAT_ENTRY = NumericEntry(
-    read=lambda c, _d: c.session.project.milkdrop_beat_sensitivity,
-    write=lambda c, _d, v: c.project.set_milkdrop_beat_sensitivity(v),
-    minimum=BEAT_SENSITIVITY_MIN,
-    maximum=BEAT_SENSITIVITY_MAX,
+_MILKDROP_AUDIO_GAIN_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.milkdrop_audio_gain,
+    write=lambda c, _d, v: c.project.set_milkdrop_audio_gain(v),
+    minimum=AUDIO_GAIN_MIN,
+    maximum=AUDIO_GAIN_MAX,
     decimals=2,
 )
 _RESOLUTION_WIDTH_ENTRY = NumericEntry(
@@ -117,20 +117,20 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="project",
     ),
-    RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY: RowSpec(
+    RowKind.PROJECT_MILKDROP_AUDIO_GAIN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="default beat sensitivity",
+        panel_label="default audio gain",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_project_milkdrop_beat,
-        apply_horizontal=_apply_project_milkdrop_beat,
-        numeric=_MILKDROP_BEAT_ENTRY,
-        help_title="Default Beat Sensitivity",
+        format_value=_format_project_milkdrop_audio_gain,
+        apply_horizontal=_apply_project_milkdrop_audio_gain,
+        numeric=_MILKDROP_AUDIO_GAIN_ENTRY,
+        help_title="Default Audio Gain",
         help_entries=(
             ("Left/Right", "adjust (0.1)"),
             ("PgUp/PgDn", "large step (0.5)"),
         ),
         help_description=(
-            "The beat sensitivity for any layer that does not set its own, and the starting value for new layers.",
+            "The audio gain for any layer that does not set its own, and the starting value for new layers. Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations.",
         ),
         is_pinned=True,
         repeatable=True,

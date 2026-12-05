@@ -64,7 +64,7 @@ def _layer(session: TuningSession) -> StemLayer:
     pm.set_preset_start_clean = MagicMock()
     pm.set_hard_cut_enabled = MagicMock()
     pm.flush_pcm = MagicMock()
-    pm.set_beat_sensitivity = MagicMock()
+    pm.set_audio_gain = MagicMock()
     pm._pcm_channels = 2
     return StemLayer(
         slot="layer_1",

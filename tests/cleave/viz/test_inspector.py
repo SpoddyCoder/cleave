@@ -305,7 +305,7 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
 def test_project_pages() -> None:
     state = _view_state()
     assert _kinds(build_inspector_rows(state, "project.projectm")) == [
-        RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY
+        RowKind.PROJECT_MILKDROP_AUDIO_GAIN
     ]
     assert build_inspector_rows(state, "project.compositor") == ()
     assert _kinds(build_inspector_rows(state, "project.resolution")) == [
@@ -649,7 +649,7 @@ def test_layers_root_count_and_curation_omits_add() -> None:
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
         "divider",
-        RowKind.TRACK_BEAT,
+        RowKind.TRACK_AUDIO_GAIN,
     ]
 
 

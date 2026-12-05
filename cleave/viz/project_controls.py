@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from cleave.config_schema.editor import clamp_beat_sensitivity
+from cleave.config_schema.editor import clamp_audio_gain
 from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP,
     RESOLUTION_STEP_LARGE,
@@ -13,8 +13,8 @@ from cleave.config_schema.project_resolution import (
 )
 from cleave.viz.session import TuningSession
 
-_BEAT_SENSITIVITY_STEP = 0.1
-_BEAT_SENSITIVITY_LARGE_STEP = 0.5
+_AUDIO_GAIN_STEP = 0.1
+_AUDIO_GAIN_LARGE_STEP = 0.5
 
 
 class ProjectControls:
@@ -29,15 +29,15 @@ class ProjectControls:
         self.session = session
         self._on_compositor_format_changed = on_compositor_format_changed
 
-    def adjust_milkdrop_beat_sensitivity(self, *, forward: bool, large: bool) -> None:
-        step = _BEAT_SENSITIVITY_LARGE_STEP if large else _BEAT_SENSITIVITY_STEP
+    def adjust_milkdrop_audio_gain(self, *, forward: bool, large: bool) -> None:
+        step = _AUDIO_GAIN_LARGE_STEP if large else _AUDIO_GAIN_STEP
         delta = step if forward else -step
-        self.set_milkdrop_beat_sensitivity(
-            self.session.project.milkdrop_beat_sensitivity + delta
+        self.set_milkdrop_audio_gain(
+            self.session.project.milkdrop_audio_gain + delta
         )
 
-    def set_milkdrop_beat_sensitivity(self, value: float) -> None:
-        self.session.project.milkdrop_beat_sensitivity = clamp_beat_sensitivity(value)
+    def set_milkdrop_audio_gain(self, value: float) -> None:
+        self.session.project.milkdrop_audio_gain = clamp_audio_gain(value)
 
     def set_compositor_hdr(self, enabled: bool) -> None:
         project = self.session.project

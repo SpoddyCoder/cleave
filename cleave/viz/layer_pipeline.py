@@ -327,7 +327,7 @@ class LayerFramePipeline:
         if texture_paths:
             pm.set_texture_paths(texture_paths)
         pm.set_fps(fps)
-        pm.set_beat_sensitivity(runtime.beat_sensitivity)
+        pm.set_audio_gain(runtime.audio_gain)
 
         fbo = compositor.create_layer_fbo(
             slot,

@@ -24,7 +24,7 @@ def _track_block(**overrides: object) -> TrackBlock:
         preset_label="preset.milk",
         blend_mode="screen",
         opacity_pct=50,
-        beat_sensitivity=1.0,
+        audio_gain=1.0,
         effects={},
         preset_switching="on",
         preset_switching_trigger="timer",
@@ -69,18 +69,18 @@ def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
     assert kinds == [
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
-        RowKind.TRACK_BEAT,
+        RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
     ]
     page_id = layer_page_node_id("layer_1", "milkdrop_preset")
     state = minimal_view_state(tracks={"layer_1": _track_block()})
     rows = build_inspector_rows(state, page_id)
-    beat = next(
+    gain = next(
         i for i, row in enumerate(rows)
-        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_BEAT
+        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_AUDIO_GAIN
     )
-    assert rows[beat + 1].divider
-    assert rows[beat + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
+    assert rows[gain + 1].divider
+    assert rows[gain + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
     assert all(not row.command_ids for row in build_inspector_rows(state, page_id))
     assert page_title_command(state, page_id) == "layers.go_to_preset_list"
 

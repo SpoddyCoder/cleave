@@ -21,7 +21,7 @@ def test_open_page_shows_a_project_page_without_a_navigator_row() -> None:
     assert focus.region is ShellRegion.INSPECTOR
     assert focus.nav_expanded == expanded
     assert focus.inspector_cursor == RowDescriptor(
-        RowKind.PROJECT_MILKDROP_BEAT_SENSITIVITY
+        RowKind.PROJECT_MILKDROP_AUDIO_GAIN
     )
 
 

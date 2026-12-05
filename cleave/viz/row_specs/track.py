@@ -19,7 +19,7 @@ from cleave.viz.material_icons import ADD_GLYPH, ARROW_DOWNWARD_GLYPH, ARROW_UPW
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.song_markers import format_marker_time
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.config_schema.editor import BEAT_SENSITIVITY_MAX, BEAT_SENSITIVITY_MIN
+from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN
 from cleave.config_schema.layers import (
     EASTER_EGG_MAX,
     EASTER_EGG_MIN,
@@ -51,8 +51,8 @@ def _track_block(state: TuningViewState, desc: RowDescriptor) -> TrackBlock:
 def _format_track_stem(state: TuningViewState, desc: RowDescriptor) -> str:
     return stem_control_label(_track_block(state, desc).runtime.stem)
 
-def _format_track_beat(state: TuningViewState, desc: RowDescriptor) -> str:
-    return f"{_track_block(state, desc).runtime.beat_sensitivity:.2f}"
+def _format_track_audio_gain(state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"{_track_block(state, desc).runtime.audio_gain:.2f}"
 
 def _format_track_preset_switching_trigger(
     state: TuningViewState, desc: RowDescriptor
@@ -148,15 +148,15 @@ def _apply_track_stem(
         return
     controls.layer_mutations.step_stem(desc.slot, delta=1 if forward else -1)
 
-def _apply_track_beat(
+def _apply_track_audio_gain(
     controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool,
 ) -> None:
     if desc.slot is None:
         return
     step = 0.1 if large else 0.01
     delta = step if forward else -step
-    controls.layer_mutations.set_beat(
-        desc.slot, controls.session.layers[desc.slot].beat_sensitivity + delta
+    controls.layer_mutations.set_audio_gain(
+        desc.slot, controls.session.layers[desc.slot].audio_gain + delta
     )
 
 def _apply_track_preset_switching_trigger(
@@ -719,11 +719,11 @@ _HARD_CUT_SENSITIVITY_ENTRY = _layer_entry(
     maximum=HARD_CUT_SENSITIVITY_MAX,
     decimals=2,
 )
-_BEAT_ENTRY = _layer_entry(
-    "beat_sensitivity",
-    "set_beat",
-    minimum=BEAT_SENSITIVITY_MIN,
-    maximum=BEAT_SENSITIVITY_MAX,
+_AUDIO_GAIN_ENTRY = _layer_entry(
+    "audio_gain",
+    "set_audio_gain",
+    minimum=AUDIO_GAIN_MIN,
+    maximum=AUDIO_GAIN_MAX,
     decimals=2,
 )
 _EFFECT_ENTRY = NumericEntry(
@@ -1090,16 +1090,17 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="track",
     ),
-    RowKind.TRACK_BEAT: RowSpec(
+    RowKind.TRACK_AUDIO_GAIN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="beat sensitivity",
+        panel_label="audio gain",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_track_beat,
-        apply_horizontal=_apply_track_beat,
-        numeric=_BEAT_ENTRY,
-        help_title="Beat Sensitivity",
+        format_value=_format_track_audio_gain,
+        apply_horizontal=_apply_track_audio_gain,
+        numeric=_AUDIO_GAIN_ENTRY,
+        help_title="Audio Gain",
         help_description=(
-            "How hard the preset responds to the beat. Higher values give more movement; lower values suit calmer, ambient layers.",
+            "How loud this layer's stem is when it reaches the preset. Higher values draw bigger waveforms and spectrum shapes; lower values draw smaller ones. 1.0 leaves the audio as it is.",
+            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
         ),
         repeatable=True,
         parent_group="track",

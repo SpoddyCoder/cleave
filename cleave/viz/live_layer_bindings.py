@@ -22,5 +22,5 @@ class LiveLayerBindings:
     on_layer_enabled_change: Callable[[str, bool], None]
     on_timeline_enabled_change: Callable[[], None]
     on_solo_change: Callable[[], None]
-    on_beat_change: Callable[[str, float], None]
+    on_audio_gain_change: Callable[[str, float], None]
     on_seek: Callable[[float], None]

@@ -61,7 +61,7 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.timeline = fresh.timeline
     target.config_path = fresh.config_path
     target.user_config_path = fresh.user_config_path
-    target.milkdrop_beat_sensitivity = fresh.milkdrop_beat_sensitivity
+    target.milkdrop_audio_gain = fresh.milkdrop_audio_gain
     target.compositor_hdr = fresh.compositor_hdr
     target.resolution_width = fresh.resolution_width
     target.resolution_height = fresh.resolution_height
@@ -92,8 +92,8 @@ def _merge_session_state(
     target.post_fx = fresh.post_fx
     target.post_fx_solo = fresh.post_fx_solo
     target.timeline = fresh.timeline
-    target.project.milkdrop_beat_sensitivity = (
-        fresh.project.milkdrop_beat_sensitivity
+    target.project.milkdrop_audio_gain = (
+        fresh.project.milkdrop_audio_gain
     )
     target.project.compositor_hdr = fresh.project.compositor_hdr
     target.project.resolution.width = fresh.project.resolution.width
@@ -284,7 +284,7 @@ class EditorModeController:
             bindings.on_stem_change(slot, layer.stem)
             bindings.on_opacity_change(slot, layer.opacity_pct)
             bindings.on_layer_enabled_change(slot, layer.enabled)
-            bindings.on_beat_change(slot, layer.beat_sensitivity)
+            bindings.on_audio_gain_change(slot, layer.audio_gain)
         bindings.on_solo_change()
         bindings.on_timeline_enabled_change()
         if self._layer_manager is not None:

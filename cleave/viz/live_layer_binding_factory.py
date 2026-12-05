@@ -83,7 +83,7 @@ class LiveLayerBindingsFactory:
             on_layer_enabled_change=self.on_layer_enabled_change,
             on_timeline_enabled_change=self.on_timeline_enabled_change,
             on_solo_change=self.on_solo_change,
-            on_beat_change=self.on_beat_change,
+            on_audio_gain_change=self.on_audio_gain_change,
             on_seek=self.on_seek,
         )
 
@@ -209,8 +209,8 @@ class LiveLayerBindingsFactory:
         LayerFramePipeline.flush_pcm(ctx.layers)
         self._apply_effect_modifiers()
 
-    def on_beat_change(self, slot: str, beat: float) -> None:
-        self.ctx.layers_by_slot[slot].pm.set_beat_sensitivity(beat)
+    def on_audio_gain_change(self, slot: str, gain: float) -> None:
+        self.ctx.layers_by_slot[slot].pm.set_audio_gain(gain)
 
     def on_seek(self, delta_sec: float) -> None:
         ctx = self.ctx

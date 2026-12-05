@@ -55,7 +55,7 @@ def _track(**kwargs: object):
         "preset_label": "preset.milk",
         "blend_mode": "screen",
         "opacity_pct": 50,
-        "beat_sensitivity": 1.0,
+        "audio_gain": 1.0,
         "effects": {},
     }
     defaults.update(kwargs)

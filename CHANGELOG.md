@@ -58,6 +58,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Beat sensitivity** is now **audio gain**, on a layer's Milkdrop Preset page and as **default audio gain** under **Project > projectM**, named for what it does: it sets how loud the stem is when it reaches the preset. Its help says when raising it above 1.0 can help. Projects save it as `audio_gain`; a project saved with the old name opens at 1.0.
 - **Settings > UI > Theme** lists Mint second, after Ultraviolet and before Chocolate.
 - Preset packs download from the new **Presets > Download preset packs**, next to Check for new presets, which runs straight after. **File > Download packages** now offers only the AI models and the CUDA Toolkit. The Welcome to Cleave step still offers both.
 - The preset browser's Back button now leaves without changes, as Esc does: the layer goes back to the preset and folder it had when the browser opened. Double-click a preset to keep it. Its tooltip says so.
@@ -91,7 +92,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The separate Cleave Effects page is gone: a layer's Cleave Effects are on its Effects page, below a divider line.
 - A click on a Preset List entry now previews it: switching pauses and the layer plays that preset, as Enter does. Click the highlighted (scheduled) entry, or resume switching, to go back to the pattern. Double-click still replaces the entry from the preset browser.
 - View > Preset curation mode switches straight away in both directions, without asking you to confirm. Entering it with unsaved changes still asks whether to save them.
-- In preset curation mode, a layer's page puts beat sensitivity last, and divider lines set off the driving stem, the preset rows, and beat sensitivity, as on the editor's Milkdrop Preset page.
+- In preset curation mode, a layer's page puts audio gain last, and divider lines set off the driving stem, the preset rows, and audio gain, as on the editor's Milkdrop Preset page.
 - The opening and closing card pages list position straight under the on/off row, then group the rest under Animation, Title, Body, Background, and Border headings. Background opacity joins the other background rows, and rows under a heading drop its name from their labels (Border > width, Title > colour).
 - Every inspector page with groups under subheadings (Presets and Dev Tools, the opening and closing card pages, and Post-FX > Fade) now draws a divider line above each subheading that follows other rows.
 - The help column no longer indents the keys and descriptions under its Mouse and Keyboard headings, leaving more room for text in a narrow column.

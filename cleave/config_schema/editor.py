@@ -15,9 +15,9 @@ from cleave.config_schema.descriptors import (
     require_non_negative_number,
 )
 
-DEFAULT_BEAT_SENSITIVITY = 1.0
-BEAT_SENSITIVITY_MIN = 0.0
-BEAT_SENSITIVITY_MAX = 5.0
+DEFAULT_AUDIO_GAIN = 1.0
+AUDIO_GAIN_MIN = 0.0
+AUDIO_GAIN_MAX = 5.0
 
 EditorPreviewQuality = Literal[
     "output", "full-quality", "balanced", "performance", "ultra-performance"
@@ -121,8 +121,8 @@ NAVIGATOR_EXPAND_CLICK_LABELS: dict[NavigatorExpandClick, str] = {
 DEFAULT_NAVIGATOR_EXPAND_CLICK: NavigatorExpandClick = "dbl-click"
 
 
-def clamp_beat_sensitivity(value: float) -> float:
-    return max(BEAT_SENSITIVITY_MIN, min(BEAT_SENSITIVITY_MAX, float(value)))
+def clamp_audio_gain(value: float) -> float:
+    return max(AUDIO_GAIN_MIN, min(AUDIO_GAIN_MAX, float(value)))
 
 
 def scaled_floor(px: int, ui_scale: int) -> int:

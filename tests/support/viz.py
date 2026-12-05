@@ -200,7 +200,7 @@ def noop_layer_bindings(**overrides: Callable) -> LiveLayerBindings:
         on_layer_enabled_change=lambda _slot, _enabled: None,
         on_timeline_enabled_change=lambda: None,
         on_solo_change=lambda: None,
-        on_beat_change=lambda _slot, _beat: None,
+        on_audio_gain_change=lambda _slot, _beat: None,
         on_seek=lambda _delta: None,
     )
     if overrides:
@@ -299,7 +299,7 @@ _MILKDROP_PRESET_PAGE_KINDS = frozenset(
     {
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
-        RowKind.TRACK_BEAT,
+        RowKind.TRACK_AUDIO_GAIN,
     }
 )
 _EFFECTS_PAGE_KINDS = frozenset({RowKind.TRACK_MIXER_NOTE, RowKind.TRACK_EFFECT})
@@ -454,7 +454,7 @@ def minimal_view_state(**kwargs: object) -> TuningViewState:
                 preset_label="preset.milk",
                 blend_mode="screen",
                 opacity_pct=50,
-                beat_sensitivity=1.0,
+                audio_gain=1.0,
                 effects={},
             )
         },

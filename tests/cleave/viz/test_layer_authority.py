@@ -30,7 +30,7 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
     runtime.opacity_pct = 37
     runtime.blend_mode = "add"
     runtime.stem = "vocals"
-    runtime.beat_sensitivity = 0.25
+    runtime.audio_gain = 0.25
     extra = new_layer_runtime(
         "layer_2",
         make_playlist("layer_2"),
@@ -47,7 +47,7 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
         opacity=0.01,
         blend_mode="screen",
         enabled=False,
-        beat_sensitivity=5.0,
+        audio_gain=5.0,
     )
     cfg.layer_z_order[:] = ["layer_1"]
 
@@ -57,10 +57,10 @@ def test_persisted_layers_ignore_poisoned_cfg() -> None:
     assert layer_1["opacity"] == 0.37
     assert layer_1["blend_mode"] == "add"
     assert layer_1["stem"] == "vocals"
-    assert layer_1["beat_sensitivity"] == 0.25
+    assert layer_1["audio_gain"] == 0.25
     layer_2 = payload["layers"]["layer_2"]
     assert layer_2["stem"] == "full_mix"
-    assert layer_2["beat_sensitivity"] == 1.5
+    assert layer_2["audio_gain"] == 1.5
 
 
 @patch("cleave.viz.layer_pipeline.apply_preset_switching")
@@ -75,7 +75,7 @@ def test_build_seeds_fbo_from_session_not_cfg(
     runtime.opacity_pct = 40
     runtime.blend_mode = "add"
     runtime.enabled = False
-    runtime.beat_sensitivity = 0.5
+    runtime.audio_gain = 0.5
 
     cfg.layers["layer_1"] = LayerConfig(
         preset=cfg.layers["layer_1"].preset,
@@ -83,7 +83,7 @@ def test_build_seeds_fbo_from_session_not_cfg(
         opacity=1.0,
         blend_mode="screen",
         enabled=True,
-        beat_sensitivity=5.0,
+        audio_gain=5.0,
     )
 
     compositor = MagicMock()
@@ -106,7 +106,7 @@ def test_build_seeds_fbo_from_session_not_cfg(
     assert kwargs["opacity"] == 0.4
     assert kwargs["blend_mode"] == "add"
     assert fbo.enabled is False
-    pm.set_beat_sensitivity.assert_called_once_with(0.5)
+    pm.set_audio_gain.assert_called_once_with(0.5)
 
 
 @patch("cleave.viz.wiring.LayerFramePipeline.build_single")
