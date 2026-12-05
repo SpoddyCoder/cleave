@@ -374,7 +374,7 @@ class TuningControls:
             layers_by_slot=layers_by_slot,
             get_screening_settings=self.screening_settings,
         )
-        self.overlays = OverlaysControls(session)
+        self.overlays = OverlaysControls(session, duration_sec)
         self.post_fx = PostFxControls(session)
         self.layout = LayoutControls(session, bindings=stack_bindings)
         self.settings = SettingsControls(

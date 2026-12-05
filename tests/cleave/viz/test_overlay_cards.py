@@ -26,6 +26,8 @@ from cleave.viz.overlay_cards import (
     _background_pixel_alpha,
     build_live_overlay_config,
     build_panel_surface,
+    closing_card_end_time,
+    closing_card_last_second,
     closing_card_start_time,
     closing_overlay_visible_alpha,
     composite_overlay,
@@ -42,6 +44,7 @@ from cleave.viz.session import (
     _card_runtime_from_cfg,
     default_overlay_card_runtime,
 )
+from cleave.viz.overlay_controls import OverlayCardControls
 from cleave.viz.theme import FADE_DURATION_SEC
 from tests.support.overlay_cards import (
     closing_card_cfg,
@@ -628,17 +631,26 @@ def test_non_fade_visible_alpha_is_binary_window() -> None:
     assert overlay_visible_alpha(41.0, cfg) == 0.0
 
 
-def test_closing_card_start_time_relative_to_song_end() -> None:
+def test_closing_card_start_time_counts_from_song_start() -> None:
     assert closing_card_start_time(
-        disappear_at=0.0, display_time=30.0, song_duration=180.0
+        ends_at=None, display_time=30.0, song_duration=180.0
     ) == 150.0
     assert closing_card_start_time(
-        disappear_at=5.0, display_time=20.0, song_duration=100.0
+        ends_at=95.0, display_time=20.0, song_duration=100.0
     ) == 75.0
 
 
+def test_closing_card_end_floors_to_last_whole_second() -> None:
+    assert closing_card_last_second(225.7) == 225.0
+    assert closing_card_end_time(None, 225.7) == 225.0
+    assert closing_card_end_time(226.0, 225.7) == 225.0
+    assert closing_card_end_time(200.0, 225.7) == 200.0
+    cfg = closing_card_cfg(ends_at=None, display_time=30.0)
+    assert closing_overlay_visible_alpha(225.1, cfg, 225.7) == 0.0
+
+
 def test_closing_overlay_visible_alpha_window() -> None:
-    cfg = closing_card_cfg(disappear_at=0.0, display_time=30.0)
+    cfg = closing_card_cfg(display_time=30.0)
     song_duration = 100.0
     # Visible from 70..100
     assert closing_overlay_visible_alpha(69.9, cfg, song_duration) == 0.0
@@ -650,7 +662,7 @@ def test_closing_overlay_visible_alpha_window() -> None:
 
 
 def test_live_overlay_alpha_closing_requires_song_duration() -> None:
-    cfg = closing_card_cfg(disappear_at=0.0, display_time=30.0)
+    cfg = closing_card_cfg(display_time=30.0)
     assert live_overlay_alpha(85.0, cfg, enabled=True, preview=False) == 0.0
     assert (
         live_overlay_alpha(
@@ -660,3 +672,40 @@ def test_live_overlay_alpha_closing_requires_song_duration() -> None:
     )
     assert live_overlay_alpha(85.0, cfg, enabled=True, preview=True) == 1.0
 
+
+
+def test_closing_card_persist_values_ends_at() -> None:
+    runtime = _card_runtime_from_cfg(closing_card_cfg(ends_at=None))
+    assert _overlay_card_persist_values(runtime)["animation"]["ends_at"] is None
+    runtime.animation.ends_at = 120.0
+    assert _overlay_card_persist_values(runtime)["animation"]["ends_at"] == 120.0
+
+
+def _closing_controls(song_duration: float) -> OverlayCardControls:
+    session = MagicMock()
+    session.overlays.closing_card = _card_runtime_from_cfg(closing_card_cfg())
+    return OverlayCardControls(session, "closing_card", song_duration)
+
+
+def test_closing_card_controls_step_back_from_end() -> None:
+    controls = _closing_controls(225.7)
+    assert controls.ends_at_seconds() == 225.0
+    controls.step_ends_at(delta=-1.0)
+    assert controls._card().animation.ends_at == 224.0
+
+
+def test_closing_card_controls_step_past_last_second_returns_to_end() -> None:
+    controls = _closing_controls(225.7)
+    controls.set_ends_at(224.0)
+    controls.step_ends_at(delta=30.0)
+    assert controls._card().animation.ends_at is None
+    controls.step_ends_at(delta=1.0)
+    assert controls._card().animation.ends_at is None
+
+
+def test_closing_card_controls_floor_typed_seconds() -> None:
+    controls = _closing_controls(225.7)
+    controls.set_ends_at(100.9)
+    assert controls._card().animation.ends_at == 100.0
+    controls.set_ends_at(-5.0)
+    assert controls._card().animation.ends_at == 0.0

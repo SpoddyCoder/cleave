@@ -250,15 +250,19 @@ class OverlaysBlock:
     )
     preview: bool = False
     locked: bool = _RO_OVERLAYS_DEFAULTS["locked"]
+    song_duration: float = math.inf
 
     @classmethod
-    def from_session(cls, session: TuningSession) -> OverlaysBlock:
+    def from_session(
+        cls, session: TuningSession, song_duration: float
+    ) -> OverlaysBlock:
         ro = session.overlays
         return cls(
             opening_card=OverlayCardBlock(runtime=ro.opening_card),
             closing_card=OverlayCardBlock(runtime=ro.closing_card),
             preview=session.overlay_preview,
             locked=ro.locked,
+            song_duration=song_duration,
         )
 
 
@@ -1220,7 +1224,7 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
-            overlays=OverlaysBlock.from_session(session),
+            overlays=OverlaysBlock.from_session(session, self.duration_sec),
             post_fx=PostFxBlock.from_session(session),
             layout=LayoutBlock.from_runtime(
                 session.layout, has_bars=session.has_bar_grid

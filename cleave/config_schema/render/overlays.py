@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any, Literal
 
 from cleave.config_schema.descriptors import (
@@ -37,7 +38,10 @@ DEFAULT_RENDER_OVERLAY_BODY = (
     "Like musician names, year of release etc."
 )
 DEFAULT_RENDER_OVERLAY_APPEAR_AT = 10.0
-DEFAULT_RENDER_OVERLAY_DISAPPEAR_AT = 0.0
+# A closing card's ends-at: whole seconds from the song start, or "end" (None)
+# for the song's last whole second.
+RENDER_OVERLAY_ENDS_AT_END = "end"
+DEFAULT_RENDER_OVERLAY_ENDS_AT: float | None = None
 DEFAULT_RENDER_OVERLAY_DISPLAY_TIME = 30.0
 
 RenderOverlayAnimationType = Literal[
@@ -219,7 +223,7 @@ def _build_render_overlay_closing_animation_config(parsed: dict[str, Any]) -> An
     return RenderOverlayClosingAnimationConfig(
         type=parsed["type"],
         slide_direction=parsed["slide_direction"],
-        disappear_at=parsed["disappear_at"],
+        ends_at=parsed["ends_at"],
         display_time=parsed["display_time"],
     )
 
@@ -413,6 +417,18 @@ def _render_overlay_animation_shared_fields() -> tuple[FieldDescriptor, ...]:
     )
 
 
+def _parse_render_overlay_ends_at(
+    raw: Any, ctx: ParseCtx, label: str
+) -> float | None:
+    if isinstance(raw, str) and raw.strip() == RENDER_OVERLAY_ENDS_AT_END:
+        return None
+    return float(math.floor(parse_non_negative_float(raw, ctx, label)))
+
+
+def _dump_render_overlay_ends_at(value: float | None, ctx: PersistCtx) -> Any:
+    return RENDER_OVERLAY_ENDS_AT_END if value is None else value
+
+
 def _render_overlay_display_time_field() -> FieldDescriptor:
     return FieldDescriptor(
         "display-time",
@@ -448,11 +464,11 @@ RENDER_OVERLAY_CLOSING_ANIMATION_SECTION = SectionDescriptor(
     fields=(
         *_render_overlay_animation_shared_fields(),
         FieldDescriptor(
-            "disappear-at",
-            DEFAULT_RENDER_OVERLAY_DISAPPEAR_AT,
-            parse_non_negative_float,
-            dump_scalar,
-            attr_key="disappear_at",
+            "ends-at",
+            DEFAULT_RENDER_OVERLAY_ENDS_AT,
+            _parse_render_overlay_ends_at,
+            _dump_render_overlay_ends_at,
+            attr_key="ends_at",
         ),
         _render_overlay_display_time_field(),
     ),
@@ -563,7 +579,7 @@ def _overlay_card_persist_values(runtime: Any) -> dict[str, Any]:
     if hasattr(anim, "appear_at"):
         animation_values["appear_at"] = anim.appear_at
     else:
-        animation_values["disappear_at"] = anim.disappear_at
+        animation_values["ends_at"] = anim.ends_at
     return {
         "enabled": runtime.enabled,
         "title": {
@@ -619,7 +635,7 @@ def default_render_overlay_closing_animation_runtime_values() -> dict[str, Any]:
     return {
         "type": DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
         "slide_direction": DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
-        "disappear_at": DEFAULT_RENDER_OVERLAY_DISAPPEAR_AT,
+        "ends_at": DEFAULT_RENDER_OVERLAY_ENDS_AT,
         "display_time": DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     }
 

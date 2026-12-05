@@ -667,7 +667,7 @@ def _overlay_card_cfg(
         ) = RenderOverlayClosingAnimationConfig(
             type="fade",
             slide_direction="left",
-            disappear_at=0.0,
+            ends_at=None,
             display_time=30.0,
         )
     else:
@@ -798,7 +798,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                             "animation": {
                                 "type": "fade",
                                 "slide-direction": "left",
-                                "disappear-at": 0,
+                                "ends-at": "end",
                                 "display-time": 30,
                             },
                             "position": "bottom-left",
@@ -1561,7 +1561,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                             "animation": {
                                 "type": "fade",
                                 "slide-direction": "left",
-                                "disappear-at": 0,
+                                "ends-at": "end",
                                 "display-time": 30,
                             },
                             "position": "bottom-left",

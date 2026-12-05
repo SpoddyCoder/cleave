@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Literal
 
 from cleave.config import (
@@ -11,6 +12,10 @@ from cleave.config import (
 )
 from cleave.choice import step_choice
 from cleave.viz.fonts import step_overlay_font
+from cleave.viz.overlay_cards import (
+    closing_card_end_time,
+    closing_card_last_second,
+)
 from cleave.viz.session import (
     OverlayCardRuntime,
     OverlayClosingAnimationRuntime,
@@ -23,9 +28,12 @@ CardName = Literal["opening_card", "closing_card"]
 class OverlayCardControls:
     """Mutations for one overlay card's rows."""
 
-    def __init__(self, session: TuningSession, card: CardName) -> None:
+    def __init__(
+        self, session: TuningSession, card: CardName, duration_sec: float
+    ) -> None:
         self.session = session
         self._card_name = card
+        self._duration_sec = duration_sec
 
     def _card(self) -> OverlayCardRuntime:
         return getattr(self.session.overlays, self._card_name)
@@ -124,11 +132,28 @@ class OverlayCardControls:
             return
         anim.appear_at = max(0.0, appear_at)
 
-    def set_disappear_at(self, disappear_at: float) -> None:
+    def ends_at_seconds(self) -> float:
+        """The closing card's end time in seconds, with end of song resolved."""
+        anim = self._card().animation
+        if not isinstance(anim, OverlayClosingAnimationRuntime):
+            return 0.0
+        return closing_card_end_time(anim.ends_at, self._duration_sec)
+
+    def last_second(self) -> float:
+        """The latest a closing card can end: the song's last whole second."""
+        return closing_card_last_second(self._duration_sec)
+
+    def set_ends_at(self, ends_at: float) -> None:
+        """End the closing card at *ends_at* whole seconds; the last second or
+        later means end of song, which follows the song's length."""
         anim = self._card().animation
         if not isinstance(anim, OverlayClosingAnimationRuntime):
             return
-        anim.disappear_at = max(0.0, disappear_at)
+        seconds = float(math.floor(max(0.0, ends_at)))
+        anim.ends_at = None if seconds >= self.last_second() else seconds
+
+    def step_ends_at(self, *, delta: float) -> None:
+        self.set_ends_at(self.ends_at_seconds() + delta)
 
     def set_display_time(self, display_time: float) -> None:
         self._card().animation.display_time = max(0.0, display_time)
@@ -137,10 +162,14 @@ class OverlayCardControls:
 class OverlaysControls:
     """Parent overlays section mutations plus per-card controllers."""
 
-    def __init__(self, session: TuningSession) -> None:
+    def __init__(self, session: TuningSession, duration_sec: float) -> None:
         self.session = session
-        self.opening_card = OverlayCardControls(session, "opening_card")
-        self.closing_card = OverlayCardControls(session, "closing_card")
+        self.opening_card = OverlayCardControls(
+            session, "opening_card", duration_sec
+        )
+        self.closing_card = OverlayCardControls(
+            session, "closing_card", duration_sec
+        )
 
     def card(self, name: str) -> OverlayCardControls:
         if name == "opening_card":

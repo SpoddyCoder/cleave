@@ -65,7 +65,7 @@ render:
       animation:
         type: fade
         slide-direction: left
-        disappear-at: 0
+        ends-at: end
         display-time: 30
       position: bottom-right
       title:

@@ -76,7 +76,7 @@ def opening_card_cfg(
 def closing_card_cfg(
     *,
     enabled: bool = True,
-    disappear_at: float = 0.0,
+    ends_at: float | None = None,
     display_time: float = 30.0,
     animation_type: str = "fade",
     slide_direction: str = "left",
@@ -89,7 +89,7 @@ def closing_card_cfg(
         animation=RenderOverlayClosingAnimationConfig(
             type=animation_type,  # type: ignore[arg-type]
             slide_direction=slide_direction,  # type: ignore[arg-type]
-            disappear_at=disappear_at,
+            ends_at=ends_at,
             display_time=display_time,
         ),
         position=position,  # type: ignore[arg-type]

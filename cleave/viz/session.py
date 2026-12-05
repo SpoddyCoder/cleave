@@ -156,7 +156,7 @@ class OverlayAnimationRuntime:
 class OverlayClosingAnimationRuntime:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
-    disappear_at: float
+    ends_at: float | None
     display_time: float
 
 
@@ -650,7 +650,7 @@ def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
             default_overlay_closing_animation_runtime(),
             type=anim.type,
             slide_direction=anim.slide_direction,
-            disappear_at=anim.disappear_at,
+            ends_at=anim.ends_at,
             display_time=anim.display_time,
         )
         closing = True

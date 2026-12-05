@@ -910,7 +910,7 @@ The **Overlay** adds a credits card at the start of the song and another near th
 Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card has its own on/off switch and settings for:
 
 - **position:** any of the four corners or the centre
-- **timing:** when it appears and how long it stays
+- **timing:** when it appears (opening card) or disappears (closing card), in seconds from the start of the song, and how long it stays. The closing card's **disappear at** starts at **end**, the last whole second of the song, so its animation is over before the music stops; step back from end to finish it earlier, or past the last second to return to end.
 - **animation:** fade, slide, wipe, and more
 - **title and body:** each has its own text, colour, background, font, and size
 - **background:** the panel's colour, opacity, margin, and padding

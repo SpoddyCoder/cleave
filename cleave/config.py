@@ -114,7 +114,7 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
     DEFAULT_RENDER_OVERLAY_BORDER_WIDTH,
-    DEFAULT_RENDER_OVERLAY_DISAPPEAR_AT,
+    DEFAULT_RENDER_OVERLAY_ENDS_AT,
     DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     DEFAULT_RENDER_OVERLAY_FONT,
     DEFAULT_RENDER_OVERLAY_POSITION,
@@ -278,7 +278,7 @@ class RenderOverlayAnimationConfig:
 class RenderOverlayClosingAnimationConfig:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
-    disappear_at: float
+    ends_at: float | None
     display_time: float
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import pygame
@@ -131,7 +132,7 @@ def build_live_overlay_config(
         ) = RenderOverlayClosingAnimationConfig(
             type=anim.type,
             slide_direction=anim.slide_direction,
-            disappear_at=anim.disappear_at,
+            ends_at=anim.ends_at,
             display_time=anim.display_time,
         )
     else:
@@ -173,11 +174,34 @@ def build_live_overlay_config(
     )
 
 
+def closing_card_last_second(song_duration: float) -> float:
+    """The song's last whole second: where a closing card set to end finishes.
+
+    Rounding down keeps the card's animation inside the audio, so it is gone
+    before the song stops rather than cut off a fraction of a second early.
+    """
+    if not math.isfinite(song_duration):
+        return song_duration
+    return float(math.floor(song_duration))
+
+
+def closing_card_end_time(ends_at: float | None, song_duration: float) -> float:
+    """When a closing card is gone: *ends_at*, never past the last whole second."""
+    last = closing_card_last_second(song_duration)
+    if ends_at is None:
+        return last
+    return min(float(ends_at), last)
+
+
 def closing_card_start_time(
-    disappear_at: float, display_time: float, song_duration: float
+    ends_at: float | None, display_time: float, song_duration: float
 ) -> float:
     """Absolute start time for a closing card window."""
-    return song_duration - disappear_at - display_time
+    return closing_card_end_time(ends_at, song_duration) - display_time
+
+
+def _is_closing_animation(anim: object) -> bool:
+    return hasattr(anim, "ends_at")
 
 
 def overlay_card_start_time(
@@ -187,12 +211,11 @@ def overlay_card_start_time(
 ) -> float:
     """Absolute window start for an opening or closing card config."""
     anim = cfg.animation
-    disappear_at = getattr(anim, "disappear_at", None)
-    if disappear_at is not None:
+    if _is_closing_animation(anim):
         if song_duration is None:
             raise ValueError("song_duration is required for closing overlay cards")
         return closing_card_start_time(
-            float(disappear_at), anim.display_time, song_duration
+            anim.ends_at, anim.display_time, song_duration
         )
     return float(getattr(anim, "appear_at", 0.0))
 
@@ -233,7 +256,7 @@ def live_overlay_alpha(
         return 0.0
     if preview:
         return 1.0
-    if getattr(cfg.animation, "disappear_at", None) is not None:
+    if _is_closing_animation(cfg.animation):
         if song_duration is None:
             return 0.0
         return closing_overlay_visible_alpha(t_sec, cfg, song_duration)
@@ -259,9 +282,8 @@ def closing_overlay_visible_alpha(
 ) -> float:
     """Visibility multiplier for a closing card at *t_sec*."""
     anim = cfg.animation
-    disappear_at = float(getattr(anim, "disappear_at", 0.0))
     start = closing_card_start_time(
-        disappear_at, anim.display_time, song_duration
+        anim.ends_at, anim.display_time, song_duration
     )
     return _overlay_window_alpha(
         t_sec,

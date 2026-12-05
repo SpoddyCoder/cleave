@@ -732,7 +732,7 @@ render:
       animation:
         type: fade
         slide-direction: left
-        disappear-at: 0
+        ends-at: end
         display-time: 30
       position: bottom-left
       background:
@@ -795,7 +795,7 @@ def test_parse_overlay_full_template() -> None:
     assert overlays.closing_card.animation == RenderOverlayClosingAnimationConfig(
         type="fade",
         slide_direction="left",
-        disappear_at=0.0,
+        ends_at=None,
         display_time=30.0,
     )
 
@@ -836,6 +836,22 @@ def test_parse_overlay_rejects_invalid_position() -> None:
     data["render"]["overlays"]["opening-card"]["position"] = "middle"
     with pytest.raises(ValueError, match="render.overlays.opening-card.position must be one of"):
         parse_render_section(data)
+
+
+def test_parse_overlay_closing_ends_at_seconds_floor() -> None:
+    data = yaml.safe_load(_OVERLAY_YAML)
+    data["render"]["overlays"]["closing-card"]["animation"]["ends-at"] = 200.7
+    render = parse_render_section(data)
+    assert render is not None and render.overlays is not None
+    assert render.overlays.closing_card.animation.ends_at == 200.0
+
+
+def test_parse_overlay_closing_ends_at_defaults_to_end() -> None:
+    data = yaml.safe_load(_OVERLAY_YAML)
+    del data["render"]["overlays"]["closing-card"]["animation"]["ends-at"]
+    render = parse_render_section(data)
+    assert render is not None and render.overlays is not None
+    assert render.overlays.closing_card.animation.ends_at is None
 
 
 def test_parse_overlay_locked_defaults_false() -> None:
