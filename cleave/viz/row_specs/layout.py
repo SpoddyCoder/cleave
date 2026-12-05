@@ -13,6 +13,7 @@ from cleave.config_schema.render import (
     LAYOUT_TRANSITION_UNITS,
     LAYERS_SHOW_CHOICES,
     STEM_HOLD_BARS_CHOICES,
+    STEM_HOLD_SEC_CHOICES,
     STEM_SENSITIVITY_STEP,
     STEM_SENSITIVITY_STEP_LARGE,
     LayoutTransitionUnit,
@@ -100,7 +101,7 @@ def _format_layout_transition_unit(
     return transition_unit_display(state.layout.transition_unit)
 
 _LAYERS_SHOW_LABELS = {"always": "always", "stems": "when their stem plays"}
-_STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker"}
+_STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker", "any": "any time"}
 
 
 def layers_show_display(value: str) -> str:
@@ -113,6 +114,10 @@ def stem_snap_display(value: str) -> str:
 
 def stem_hold_display(bars: int) -> str:
     return f"{bars} bar" if bars == 1 else f"{bars} bars"
+
+
+def stem_hold_sec_display(seconds: float) -> str:
+    return f"{seconds:g}s"
 
 
 def _layers_show_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
@@ -162,6 +167,21 @@ def _jump_stem_hold(
     index = STEM_HOLD_BARS_CHOICES.index(layout.stem_hold_bars) + delta
     index = max(0, min(len(STEM_HOLD_BARS_CHOICES) - 1, index))
     controls.layout.set_stem_hold_bars(STEM_HOLD_BARS_CHOICES[index])
+
+
+def _apply_stem_hold_sec(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    controls.layout.step_stem_hold_sec(forward=forward)
+
+
+def _jump_stem_hold_sec(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    layout = controls.session.layout
+    index = STEM_HOLD_SEC_CHOICES.index(layout.stem_hold_sec) + delta
+    index = max(0, min(len(STEM_HOLD_SEC_CHOICES) - 1, index))
+    controls.layout.set_stem_hold_sec(STEM_HOLD_SEC_CHOICES[index])
 
 
 def _apply_stem_snap(
@@ -500,7 +520,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "How long a layer takes to come in or go out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
-            "In split the regions wipe over this length. In stack a layer that follows its stem fades in over it, landing on the bar, and fades out over it from the bar. Timeline clips in stack use the fades on Timeline > Clip Cuts instead, so this row is dimmed while the timeline is on in stack.",
+            "In split the regions wipe over this length. In stack a layer that follows its stem fades in over it, arriving fully at the change, and fades out over it from the change. Timeline clips in stack use the fades on Timeline > Clip Cuts instead, so this row is dimmed while the timeline is on in stack.",
         ),
         repeatable=True,
         parent_group="layout",
@@ -522,7 +542,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "always / when their stem plays"),),
         help_mode_entries=(
             ("always", "every layer that is on plays the whole song."),
-            ("when their stem plays", "each layer comes in while its stem is playing and goes out while it is quiet, on the bar. A full-mix layer always plays."),
+            ("when their stem plays", "each layer comes in while its stem is playing and goes out while it is quiet, at the moments change on allows. A full-mix layer always plays."),
         ),
         help_description=(
             "Which layers show while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
@@ -552,7 +572,7 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="layout",
         available=_layers_show_available,
     ),
-    RowKind.LAYOUT_STEM_HOLD: RowSpec(
+    RowKind.LAYOUT_STEM_HOLD_BARS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="hold",
         present_style=RowPresentStyle.LABELED_VALUE,
@@ -573,6 +593,28 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="layout",
         available=_layers_show_available,
     ),
+    RowKind.LAYOUT_STEM_HOLD_SEC: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_hold_sec_display(state.layout.stem_hold_sec),
+        apply_horizontal=_apply_stem_hold_sec,
+        choice=options_choice(
+            STEM_HOLD_SEC_CHOICES,
+            lambda s, _d: s.layout.stem_hold_sec,
+            stem_hold_sec_display,
+            jump=_jump_stem_hold_sec,
+        ),
+        help_title="Hold",
+        help_entries=(("Left/Right", "shorter / longer"),),
+        help_description=(
+            "How many seconds a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+            "The hold counts in seconds while layers change at any time, or when the song has no bars to count.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+        available=_layers_show_available,
+    ),
     RowKind.LAYOUT_STEM_SNAP: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="change on",
@@ -586,10 +628,11 @@ SPECS: dict[RowKind, RowSpec] = {
             jump=_jump_stem_snap,
         ),
         help_title="Change On",
-        help_entries=(("Left/Right", "bar / song marker"),),
+        help_entries=(("Left/Right", "bar / song marker / any time"),),
         help_mode_entries=(
-            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length."),
+            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length in bars."),
             ("song marker", "layers change only at song markers: each layer shows for a whole section when its stem plays for most of it. With no song markers, layers change on the bar."),
+            ("any time", "a layer comes in or goes out as soon as its stem has held for the hold length in seconds, without waiting for a bar. Use it when the song has no steady beat, or its bars were not found."),
         ),
         help_description=(
             "Where layers may come in or go out.",

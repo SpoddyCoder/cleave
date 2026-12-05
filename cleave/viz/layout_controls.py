@@ -12,8 +12,10 @@ from cleave.config_schema.render import (
     LAYERS_SHOW_CHOICES,
     LAYOUT_MODES,
     STEM_HOLD_BARS_CHOICES,
+    STEM_HOLD_SEC_CHOICES,
     LayoutMode,
     clamp_stem_hold_bars,
+    clamp_stem_hold_sec,
     clamp_stem_sensitivity,
     LAYOUT_TRANSITION_STEP,
     LAYOUT_TRANSITION_STEP_LARGE,
@@ -164,6 +166,15 @@ class LayoutControls:
 
     def set_stem_hold_bars(self, bars: int) -> None:
         self.session.layout.stem_hold_bars = clamp_stem_hold_bars(bars)
+
+    def step_stem_hold_sec(self, *, forward: bool) -> None:
+        layout = self.session.layout
+        layout.stem_hold_sec = step_choice(
+            STEM_HOLD_SEC_CHOICES, layout.stem_hold_sec, 1 if forward else -1
+        )
+
+    def set_stem_hold_sec(self, seconds: float) -> None:
+        self.session.layout.stem_hold_sec = clamp_stem_hold_sec(seconds)
 
     def step_stem_snap(self, *, delta: int) -> None:
         layout = self.session.layout

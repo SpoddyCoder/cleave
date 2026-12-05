@@ -28,38 +28,58 @@ STEM_PRESENCE_KEY: dict[StemSource, str] = {
     "full_mix": "rms",
 }
 
-StemSnap = Literal["bar", "marker"]
+# Where a layer may change: on a bar, at a song marker, or at any time.
+StemSnap = Literal["bar", "marker", "any"]
 
-STEM_SNAPS: tuple[StemSnap, ...] = ("bar", "marker")
+STEM_SNAPS: tuple[StemSnap, ...] = ("bar", "marker", "any")
 
-# Sensitivity maps onto the per-bar mean of the stem's percentile-normalised
+# What the hold is counted in: bars on the bar grid, seconds otherwise.
+StemHoldUnit = Literal["bars", "seconds"]
+
+# Sensitivity maps onto the per-window mean of the stem's percentile-normalised
 # envelope: 0% asks for a loud bar, 100% counts almost any sound.
 STEM_SENSITIVITY_MIN = 0
 STEM_SENSITIVITY_MAX = 100
 _THRESHOLD_AT_MIN = 0.4
 _THRESHOLD_AT_MAX = 0.01
 
-# Window length used when the song has no detected bars.
-_FALLBACK_WINDOW_SEC = 2.0
+# Window length off the bar grid: changing at any time, or with no bars.
+ANY_TIME_WINDOW_SEC = 0.25
+
+
+def stem_hold_unit(snap: StemSnap, has_bars: bool) -> StemHoldUnit | None:
+    """What the hold counts in for *snap*; None at song markers, which need none."""
+    if snap == "marker":
+        return None
+    if snap == "any" or not has_bars:
+        return "seconds"
+    return "bars"
 
 
 def stem_threshold(sensitivity: int) -> float:
-    """Per-bar envelope mean at or above which a stem counts as playing."""
+    """Per-window envelope mean at or above which a stem counts as playing."""
     s = max(STEM_SENSITIVITY_MIN, min(STEM_SENSITIVITY_MAX, int(sensitivity)))
     frac = s / STEM_SENSITIVITY_MAX
     return float(_THRESHOLD_AT_MIN * (_THRESHOLD_AT_MAX / _THRESHOLD_AT_MIN) ** frac)
 
 
-def _window_bounds(
-    bar_times: Sequence[float], duration_sec: float
-) -> list[tuple[float, float]]:
-    """``[t0, t1)`` per bar, with a lead-in window before the first bar."""
+def _song_bars(bar_times: Sequence[float], duration_sec: float) -> list[float]:
     duration = float(duration_sec)
-    bars = sorted({float(t) for t in bar_times if 0.0 <= float(t) < duration})
+    return sorted({float(t) for t in bar_times if 0.0 <= float(t) < duration})
+
+
+def _window_bounds(
+    bars: Sequence[float], duration_sec: float
+) -> list[tuple[float, float]]:
+    """``[t0, t1)`` per bar, with a lead-in window before the first bar.
+
+    With no bars, short windows of ``ANY_TIME_WINDOW_SEC``.
+    """
+    duration = float(duration_sec)
     if not bars:
-        edges = list(np.arange(0.0, duration, _FALLBACK_WINDOW_SEC))
+        edges = list(np.arange(0.0, duration, ANY_TIME_WINDOW_SEC))
     else:
-        edges = bars if bars[0] <= 0.0 else [0.0, *bars]
+        edges = list(bars) if bars[0] <= 0.0 else [0.0, *bars]
     edges = [float(t) for t in edges]
     if not edges:
         return [(0.0, duration)] if duration > 0.0 else []
@@ -124,18 +144,26 @@ def stem_presence_lanes(
     silent_stems: frozenset[StemSource] | set[StemSource],
     sensitivity: int,
     hold_bars: int,
+    hold_sec: float,
     snap: StemSnap,
 ) -> dict[str, TimelineLane]:
     """One on/off lane per slot: on where its stem plays.
 
-    A full-mix slot is always on and a stem with no sound is always off. A
-    slot changes state only once the change lasts *hold_bars* bars (bar snap)
-    or at a song marker by the majority of its span (marker snap, falling back
-    to bars when there are no markers). When no slot plays, the slots on just
-    before stay on, or at the start the slot nearest its threshold, so the
-    frame never goes dark.
+    A full-mix slot is always on and a stem with no sound is always off.
+    Bar snap changes a slot on a bar once the change lasts *hold_bars* bars.
+    Any-time snap, or bar snap with no bars, changes it on the next
+    ``ANY_TIME_WINDOW_SEC`` once the change lasts *hold_sec* seconds. Marker
+    snap changes it only at song markers, by the majority of each span, and
+    falls back to bar snap when there are no markers. When no slot plays, the
+    slots on just before stay on, or at the start the slot nearest its
+    threshold, so the frame never goes dark.
     """
-    windows = _window_bounds(bar_times, signals.duration_sec)
+    bars = [] if snap == "any" else _song_bars(bar_times, signals.duration_sec)
+    windows = _window_bounds(bars, signals.duration_sec)
+    if bars:
+        hold_windows = int(hold_bars)
+    else:
+        hold_windows = int(np.ceil(float(hold_sec) / ANY_TIME_WINDOW_SEC - 1e-9))
     if not windows or not slot_stems:
         return {slot: TimelineLane(baseline=1.0, cues=[]) for slot in slot_stems}
     threshold = stem_threshold(sensitivity)
@@ -168,7 +196,7 @@ def stem_presence_lanes(
                 raw, windows, marker_times, signals.duration_sec
             )
         else:
-            states[slot] = _hold(raw, hold_bars)
+            states[slot] = _hold(raw, hold_windows)
 
     previous: set[str] = set()
     for i in range(len(windows)):
@@ -214,6 +242,7 @@ class StemPresenceCache:
         silent_stems: frozenset[StemSource],
         sensitivity: int,
         hold_bars: int,
+        hold_sec: float,
         snap: StemSnap,
     ) -> dict[str, TimelineLane]:
         key = (
@@ -224,6 +253,7 @@ class StemPresenceCache:
             silent_stems,
             int(sensitivity),
             int(hold_bars),
+            float(hold_sec),
             snap,
         )
         if key != self._key:
@@ -235,6 +265,7 @@ class StemPresenceCache:
                 silent_stems=silent_stems,
                 sensitivity=sensitivity,
                 hold_bars=hold_bars,
+                hold_sec=hold_sec,
                 snap=snap,
             )
             self._key = key

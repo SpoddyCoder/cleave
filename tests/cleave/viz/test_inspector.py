@@ -170,11 +170,38 @@ def test_layout_page_lists_stem_rows_while_layers_follow_stems() -> None:
         RowKind.LAYOUT_LOCKED,
         RowKind.LAYOUT_LAYERS_SHOW,
         RowKind.LAYOUT_STEM_SENSITIVITY,
-        RowKind.LAYOUT_STEM_HOLD,
         RowKind.LAYOUT_STEM_SNAP,
+        RowKind.LAYOUT_STEM_HOLD_BARS,
         RowKind.LAYOUT_TRANSITION_UNIT,
         RowKind.LAYOUT_TRANSITION,
     ]
+
+
+@pytest.mark.parametrize(
+    ("snap", "has_bars", "hold"),
+    (
+        ("bar", True, RowKind.LAYOUT_STEM_HOLD_BARS),
+        ("any", True, RowKind.LAYOUT_STEM_HOLD_SEC),
+        ("bar", False, RowKind.LAYOUT_STEM_HOLD_SEC),
+        ("marker", True, None),
+    ),
+)
+def test_change_on_picks_the_hold_row(
+    snap: str, has_bars: bool, hold: RowKind | None
+) -> None:
+    state = _view_state()
+    state.layout.layers_show = "stems"
+    state.layout.stem_snap = snap
+    state.layout.has_bars = has_bars
+    kinds = _kinds(build_inspector_rows(state, "layout"))
+    holds = [
+        kind
+        for kind in kinds
+        if kind in (RowKind.LAYOUT_STEM_HOLD_BARS, RowKind.LAYOUT_STEM_HOLD_SEC)
+    ]
+    assert holds == ([] if hold is None else [hold])
+    if hold is not None:
+        assert kinds.index(hold) == kinds.index(RowKind.LAYOUT_STEM_SNAP) + 1
 
 
 def test_layout_regions_page_holds_every_split_setting() -> None:

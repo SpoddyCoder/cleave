@@ -805,13 +805,16 @@ The Layout page itself holds the mode, **layers show** (see [Layers that follow 
 
 With the timeline off, every layer that is on normally plays the whole song. Set **layers show** on the Layout page to **when their stem plays**, and each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
 
-Changes land on the bar and use the Layout's **transition**. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully on the bar, and fades out from the bar, so the stack thins and fills with the music.
+Changes use the Layout's **transition**. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully at the change, and fades out from it, so the stack thins and fills with the music.
 
-Three settings, shown once it is on, tune it:
+These settings, shown once it is on, tune it:
 
 - **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a layer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
-- **hold:** how many bars (1, 2, 4, or 8) a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.
-- **change on:** **bar** lets a layer change on any bar; **song marker** changes layers only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
+- **change on:** where a layer may come in or go out.
+  - **bar** (the default): on any bar, so changes keep time with the music.
+  - **song marker:** only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
+  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with **transition in** set to time.
+- **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
 A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering it says the stem is quiet.
 

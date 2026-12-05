@@ -56,6 +56,7 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
     DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
     DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+    DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
     DEFAULT_RENDER_LAYOUT_STEM_SNAP,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
@@ -323,6 +324,7 @@ class LayoutRuntime:
     layers_show: LayersShow = DEFAULT_RENDER_LAYOUT_LAYERS_SHOW
     stem_sensitivity: int = DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY
     stem_hold_bars: int = DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS
+    stem_hold_sec: float = DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC
     stem_snap: StemSnap = DEFAULT_RENDER_LAYOUT_STEM_SNAP
     # Stack only: all three stand down while the layout is split or the
     # Washout Guards are off.
@@ -624,6 +626,11 @@ class TuningSession:
     signals: Signals | None = None
     stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
 
+    @property
+    def has_bar_grid(self) -> bool:
+        """Whether the song's analysis found bars."""
+        return self.signals is not None and bool(self.signals.downbeat_times)
+
 
 def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
     anim = card.animation
@@ -734,6 +741,7 @@ def layout_runtime_from_cfg(
             layers_show=layout.layers_show,
             stem_sensitivity=layout.stem_sensitivity,
             stem_hold_bars=layout.stem_hold_bars,
+            stem_hold_sec=layout.stem_hold_sec,
             stem_snap=layout.stem_snap,
             seed=layout.seed,
             highlight_rolloff=replace(

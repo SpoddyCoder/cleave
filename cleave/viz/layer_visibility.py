@@ -190,6 +190,7 @@ def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
         silent_stems=session.silent_stems,
         sensitivity=layout.stem_sensitivity,
         hold_bars=layout.stem_hold_bars,
+        hold_sec=layout.stem_hold_sec,
         snap=layout.stem_snap,
     )
     return lanes.get(slot) or empty_lane()

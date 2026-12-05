@@ -112,6 +112,7 @@ from cleave.preset_playlist import (
     scan_preset_playlist,
 )
 from cleave.viz.panel_notification import PanelNotificationActive
+from cleave.stem_presence import StemHoldUnit, stem_hold_unit
 from cleave.timeline import TimelineClip
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -385,7 +386,10 @@ class LayoutBlock:
     layers_show: str = _RO_LAYOUT_DEFAULTS["layers_show"]
     stem_sensitivity: int = _RO_LAYOUT_DEFAULTS["stem_sensitivity"]
     stem_hold_bars: int = _RO_LAYOUT_DEFAULTS["stem_hold_bars"]
+    stem_hold_sec: float = _RO_LAYOUT_DEFAULTS["stem_hold_sec"]
     stem_snap: str = _RO_LAYOUT_DEFAULTS["stem_snap"]
+    # The song has a bar grid; without one the hold counts in seconds.
+    has_bars: bool = True
     highlight_rolloff: HighlightRolloffBlock = field(
         default_factory=HighlightRolloffBlock
     )
@@ -396,9 +400,17 @@ class LayoutBlock:
     def split(self) -> bool:
         return self.mode == "split"
 
+    @property
+    def stem_hold_unit(self) -> StemHoldUnit | None:
+        """What the hold row counts in; None while layers change at song markers."""
+        return stem_hold_unit(self.stem_snap, self.has_bars)  # type: ignore[arg-type]
+
     @classmethod
-    def from_runtime(cls, layout: LayoutRuntime) -> LayoutBlock:
+    def from_runtime(
+        cls, layout: LayoutRuntime, *, has_bars: bool = True
+    ) -> LayoutBlock:
         return cls(
+            has_bars=has_bars,
             mode=layout.mode,
             pattern=layout.pattern,
             density=layout.density,
@@ -412,6 +424,7 @@ class LayoutBlock:
             layers_show=layout.layers_show,
             stem_sensitivity=layout.stem_sensitivity,
             stem_hold_bars=layout.stem_hold_bars,
+            stem_hold_sec=layout.stem_hold_sec,
             stem_snap=layout.stem_snap,
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
                 layout.highlight_rolloff
@@ -765,6 +778,10 @@ def view_state_structure_signature(
             "mode": layout.mode,
             "pattern": layout.pattern,
             "layers_show": layout.layers_show,
+            # The hold row's unit: bars, seconds, or none at song markers.
+            "stem_hold_unit": stem_hold_unit(
+                layout.stem_snap, session.has_bar_grid
+            ),
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
             "chroma_boost_enabled": layout.chroma_boost.enabled,
             "limiter_enabled": layout.limiter.enabled,
@@ -1205,7 +1222,9 @@ class TuningViewStateBuilder:
             solo_active=session.solo_slot is not None,
             overlays=OverlaysBlock.from_session(session),
             post_fx=PostFxBlock.from_session(session),
-            layout=LayoutBlock.from_runtime(session.layout),
+            layout=LayoutBlock.from_runtime(
+                session.layout, has_bars=session.has_bar_grid
+            ),
             timeline=self._timeline_block(),
             settings=SettingsBlock.from_session(
                 session,

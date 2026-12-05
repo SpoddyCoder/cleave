@@ -26,6 +26,7 @@ def _lanes(signals, slot_stems, **overrides):
         silent_stems=frozenset(),
         sensitivity=50,
         hold_bars=1,
+        hold_sec=0.5,
         snap="bar",
     )
     kwargs.update(overrides)
@@ -106,9 +107,36 @@ def test_cache_rebuilds_only_when_inputs_change() -> None:
         silent_stems=frozenset(),
         sensitivity=50,
         hold_bars=1,
+        hold_sec=0.5,
         snap="bar",
     )
     first = cache.lanes(signals, {"v": "vocals"}, **args)
     assert cache.lanes(signals, {"v": "vocals"}, **args) is first
     args["sensitivity"] = 60
     assert cache.lanes(signals, {"v": "vocals"}, **args) is not first
+
+
+def test_any_time_changes_off_the_bar_after_the_hold() -> None:
+    signals = bar_signals({"vocals": [OFF, ON, ON, OFF], "drums": [ON] * 4})
+    lanes = _lanes(signals, {"v": "vocals", "d": "drums"}, snap="any", hold_sec=1.0)
+    assert [cue.t for cue in lanes["v"].cues] == [BAR_SEC, 3 * BAR_SEC]
+
+
+def test_any_time_hold_rides_over_a_short_gap() -> None:
+    signals = bar_signals(
+        {"vocals": [ON, ON, ON, ON], "drums": [ON] * 4}
+    )
+    gap = signals.stems["vocals"]["rms"]
+    gap[30:35] = 0.0  # half a second of silence at 3.0 s
+    lanes = _lanes(signals, {"v": "vocals", "d": "drums"}, snap="any", hold_sec=1.0)
+    assert lanes["v"].cues == []
+    lanes = _lanes(signals, {"v": "vocals", "d": "drums"}, snap="any", hold_sec=0.5)
+    assert [cue.t for cue in lanes["v"].cues] == [3.0, 3.5]
+
+
+def test_bar_snap_without_bars_counts_the_hold_in_seconds() -> None:
+    signals = bar_signals({"vocals": [OFF, ON, ON, OFF], "drums": [ON] * 4})
+    lanes = _lanes(
+        signals, {"v": "vocals", "d": "drums"}, bar_times=(), hold_bars=8, hold_sec=0.5
+    )
+    assert [cue.t for cue in lanes["v"].cues] == [BAR_SEC, 3 * BAR_SEC]

@@ -615,15 +615,33 @@ LAYOUT_MIXER_SECTION = SectionDef(
     divide_dynamic_children=True,
 )
 
-# The stem rows, shown while layers follow their stems.
+# The stem rows, shown while layers follow their stems. Change on picks
+# the hold row: in bars on the bar grid, in seconds off it, none at markers.
 LAYOUT_STEM_ROWS = ConditionalRowsDef(
     name="layout_stem_rows",
     predicate=lambda state, _desc: state.layout.layers_show == "stems",
     children=(
         SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SENSITIVITY),
-        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD),
         SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SNAP),
     ),
+)
+
+LAYOUT_STEM_HOLD_BARS_ROW = ConditionalRowsDef(
+    name="layout_stem_hold_bars",
+    predicate=lambda state, _desc: (
+        state.layout.layers_show == "stems"
+        and state.layout.stem_hold_unit == "bars"
+    ),
+    children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_BARS),),
+)
+
+LAYOUT_STEM_HOLD_SEC_ROW = ConditionalRowsDef(
+    name="layout_stem_hold_sec",
+    predicate=lambda state, _desc: (
+        state.layout.layers_show == "stems"
+        and state.layout.stem_hold_unit == "seconds"
+    ),
+    children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_SEC),),
 )
 
 # The Layout page: the mode, which layers show while the timeline is off,
@@ -637,6 +655,8 @@ LAYOUT_PAGE_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.LAYOUT_LAYERS_SHOW),
         SectionNode(conditional=LAYOUT_STEM_ROWS),
+        SectionNode(conditional=LAYOUT_STEM_HOLD_BARS_ROW),
+        SectionNode(conditional=LAYOUT_STEM_HOLD_SEC_ROW),
         SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
         SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
     ),

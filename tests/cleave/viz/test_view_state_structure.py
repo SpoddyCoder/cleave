@@ -836,3 +836,14 @@ def test_structure_signature_invalidates_on_layers_show() -> None:
     session.layout.layers_show = "stems"
     sig_after = view_state_structure_signature(session, config_save)
     assert sig_before != sig_after
+
+
+def test_structure_signature_invalidates_on_stem_hold_unit() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    session.layout.stem_snap = "marker"
+    sig_before = view_state_structure_signature(session, config_save)
+    session.layout.stem_snap = "any"
+    sig_after = view_state_structure_signature(session, config_save)
+    assert sig_before != sig_after

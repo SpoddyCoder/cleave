@@ -144,3 +144,13 @@ def test_no_signals_leaves_layers_as_they_are() -> None:
     session.signals = None
     assert not stem_presence_applies(session, "layer_3")
     assert effective_layer_enabled(session, "layer_3", 0.5) is True
+
+
+def test_any_time_changes_without_waiting_for_the_bar() -> None:
+    session = _session(mode="split")
+    session.signals.stems["vocals"]["rms"][:] = 0.0
+    session.signals.stems["vocals"]["rms"][25:] = 1.0  # vocals from 2.5 s
+    session.layout.stem_snap = "any"
+    session.layout.stem_hold_sec = 0.5
+    assert effective_layer_enabled(session, "layer_3", 2.4) is False
+    assert effective_layer_enabled(session, "layer_3", 2.6) is True

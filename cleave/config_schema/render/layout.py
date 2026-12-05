@@ -77,9 +77,12 @@ DEFAULT_RENDER_LAYOUT_LOCKED = False
 DEFAULT_RENDER_LAYOUT_LAYERS_SHOW: LayersShow = "always"
 DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY = 50
 DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS = 2
+DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC = 2.0
 DEFAULT_RENDER_LAYOUT_STEM_SNAP: StemSnap = "bar"
 # How many bars a stem must play, or stay quiet, before its layer changes.
 STEM_HOLD_BARS_CHOICES: tuple[int, ...] = (1, 2, 4, 8)
+# The same, in seconds, while layers change at any time or the song has no bars.
+STEM_HOLD_SEC_CHOICES: tuple[float, ...] = (0.5, 1.0, 2.0, 4.0, 8.0)
 STEM_SENSITIVITY_STEP = 1
 STEM_SENSITIVITY_STEP_LARGE = 10
 # One switch for every Washout Guard: HDR compositing, highlight rolloff,
@@ -150,6 +153,11 @@ def clamp_stem_sensitivity(value: int) -> int:
 def clamp_stem_hold_bars(value: int) -> int:
     """The nearest hold length on offer."""
     return min(STEM_HOLD_BARS_CHOICES, key=lambda bars: abs(bars - int(value)))
+
+
+def clamp_stem_hold_sec(value: float) -> float:
+    """The nearest hold length in seconds on offer."""
+    return min(STEM_HOLD_SEC_CHOICES, key=lambda sec: abs(sec - float(value)))
 
 
 def _parse_choice(choices: tuple[str, ...]):
@@ -282,6 +290,14 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "stem_hold_sec",
+        DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
+        lambda raw, _ctx, label: clamp_stem_hold_sec(
+            float(require_non_negative_number(raw, label))
+        ),
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "stem_snap",
         DEFAULT_RENDER_LAYOUT_STEM_SNAP,
         _parse_choice(STEM_SNAPS),
@@ -339,6 +355,7 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "layers_show": runtime.layers_show,
         "stem_sensitivity": runtime.stem_sensitivity,
         "stem_hold_bars": runtime.stem_hold_bars,
+        "stem_hold_sec": runtime.stem_hold_sec,
         "stem_snap": runtime.stem_snap,
         "seed": runtime.seed,
         "washout_guards": runtime.washout_guards,
@@ -378,6 +395,7 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "layers_show": DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
         "stem_sensitivity": DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
         "stem_hold_bars": DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+        "stem_hold_sec": DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
         "stem_snap": DEFAULT_RENDER_LAYOUT_STEM_SNAP,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,

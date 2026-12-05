@@ -700,6 +700,7 @@ def test_persist_layout_round_trip() -> None:
         "layers_show": "always",
         "stem_sensitivity": 50,
         "stem_hold_bars": 2,
+        "stem_hold_sec": 2.0,
         "stem_snap": "bar",
         "seed": 99,
         "washout_guards": True,
