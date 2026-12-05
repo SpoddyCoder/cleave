@@ -96,6 +96,7 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
 )
+from cleave.stem_presence import StemSnap
 from cleave.config_schema.render import (
     default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
@@ -127,6 +128,10 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
+    DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
+    DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+    DEFAULT_RENDER_LAYOUT_STEM_SNAP,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -142,7 +147,8 @@ from cleave.config_schema.render import (
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    SplitTransitionUnit,
+    LayoutTransitionUnit,
+    LayersShow,
     LayoutMode,
     SplitPattern,
     RenderOverlayAnimationType,
@@ -350,11 +356,15 @@ class RenderLayoutConfig:
     invert: bool
     seed: int
     transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
-    transition_unit: SplitTransitionUnit = (
+    transition_unit: LayoutTransitionUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
+    layers_show: LayersShow = DEFAULT_RENDER_LAYOUT_LAYERS_SHOW
+    stem_sensitivity: int = DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY
+    stem_hold_bars: int = DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS
+    stem_snap: StemSnap = DEFAULT_RENDER_LAYOUT_STEM_SNAP
     # Stack only: all three stand down while the layout is split or the
     # Washout Guards are off.
     highlight_rolloff: HighlightRolloffConfig = field(

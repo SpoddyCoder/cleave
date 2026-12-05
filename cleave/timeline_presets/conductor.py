@@ -9,18 +9,10 @@ import numpy as np
 
 from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CUE_ROLE_BLEND, CueRole
+from cleave.stem_presence import STEM_PRESENCE_KEY
 from cleave.stems import StemSource
 from cleave.signals import Signals
 
-_STEM_PRESENCE: dict[StemSource, str] = {
-    "drums": "onset_strength",
-    "bass": "rms",
-    "vocals": "rms",
-    "guitar": "rms",
-    "piano": "rms",
-    "other": "rms",
-    "full_mix": "rms",
-}
 # Budget multipliers span a range centred on 1.0: the conductor moves weight
 # between phrases rather than lowering it across the whole song.
 CONDUCTOR_GAIN_MIN, CONDUCTOR_GAIN_MAX = 0.65, 1.35
@@ -95,7 +87,7 @@ class StemConductor:
             signals.array("full_mix", "rms")
             signals.array("full_mix", "onset_strength")
             for stem in slot_stems.values():
-                signals.array(stem, _STEM_PRESENCE[stem])
+                signals.array(stem, STEM_PRESENCE_KEY[stem])
         except KeyError:
             return None
 
@@ -125,7 +117,7 @@ class StemConductor:
         slot_activity_series: dict[str, np.ndarray] = {}
         slot_silent_series: dict[str, np.ndarray] = {}
         for slot, stem in slot_stems.items():
-            key = _STEM_PRESENCE[stem]
+            key = STEM_PRESENCE_KEY[stem]
             raw = np.asarray(
                 [signals.window_mean(stem, key, t0, t1) for t0, t1 in phrases],
                 dtype=np.float64,

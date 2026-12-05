@@ -88,6 +88,7 @@ GAIN_HANDLE_STEP = 0.05
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
 SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity with screen blend"
+STEM_OUT_TOOLTIP = "Stem quiet here: the layer comes back when it plays"
 OUTPUT_LABEL = "Output"
 OUTPUT_LIGHT_TOOLTIP = (
     "How bright the finished frame is, after the Washout Guards"
@@ -403,6 +404,8 @@ class MixerCards:
             playhead = "" if split else mixer_playhead_text(block)
             if playhead:
                 parts.append(playhead)
+            if block.stem_out:
+                parts.append(STEM_OUT_TOOLTIP)
             if reading is not None and reading.limiter_cut >= _LIMITER_CUT_SHOWN:
                 parts.append(f"limiter {cut_text(reading.limiter_cut)} opacity")
             if parts:

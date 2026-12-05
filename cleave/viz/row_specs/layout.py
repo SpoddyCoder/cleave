@@ -1,4 +1,4 @@
-"""Layout row specs: stack or split, and the Regions page for split."""
+"""Layout row specs: the Layout page (mode, which layers show, transition) and the Regions page for split."""
 
 from __future__ import annotations
 
@@ -10,8 +10,17 @@ from cleave.config_schema.render import (
     SPLIT_DENSITY_STEP_LARGE,
     SPLIT_FEATHER_PCT_STEP,
     SPLIT_FEATHER_PCT_STEP_LARGE,
-    SPLIT_TRANSITION_UNITS,
-    SplitTransitionUnit,
+    LAYOUT_TRANSITION_UNITS,
+    LAYERS_SHOW_CHOICES,
+    STEM_HOLD_BARS_CHOICES,
+    STEM_SENSITIVITY_STEP,
+    STEM_SENSITIVITY_STEP_LARGE,
+    LayoutTransitionUnit,
+)
+from cleave.stem_presence import (
+    STEM_SENSITIVITY_MAX,
+    STEM_SENSITIVITY_MIN,
+    STEM_SNAPS,
 )
 from cleave.split_mask import split_invert_display
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
@@ -21,9 +30,9 @@ from cleave.config_schema.render.layout import (
     SPLIT_FEATHER_PCT_MAX,
     SPLIT_FEATHER_PCT_MIN,
     SPLIT_SEED_MAX,
-    SPLIT_TRANSITION_MAX,
-    SPLIT_TRANSITION_MIN,
-    split_transition_steps,
+    LAYOUT_TRANSITION_MAX,
+    LAYOUT_TRANSITION_MIN,
+    layout_transition_steps,
 )
 from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
@@ -55,7 +64,7 @@ def _format_layout_invert(
 ) -> str:
     return split_invert_display(state.layout.invert)
 
-_TRANSITION_UNIT_LABELS: dict[SplitTransitionUnit, str] = {
+_TRANSITION_UNIT_LABELS: dict[LayoutTransitionUnit, str] = {
     "beats": "beats",
     "bars": "bars",
     "seconds": "time",
@@ -63,11 +72,11 @@ _TRANSITION_UNIT_LABELS: dict[SplitTransitionUnit, str] = {
 _FRACTIONS = {0.25: "1/4", 0.5: "1/2"}
 
 
-def transition_unit_display(unit: SplitTransitionUnit) -> str:
+def transition_unit_display(unit: LayoutTransitionUnit) -> str:
     return _TRANSITION_UNIT_LABELS[unit]
 
 
-def transition_display(amount: float, unit: SplitTransitionUnit) -> str:
+def transition_display(amount: float, unit: LayoutTransitionUnit) -> str:
     """*amount* of *unit* as the inspector shows it: 1/2 beat, 2 bars, 0.5s."""
     if unit == "seconds":
         return f"{amount:.1f}s"
@@ -89,6 +98,83 @@ def _format_layout_transition_unit(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return transition_unit_display(state.layout.transition_unit)
+
+_LAYERS_SHOW_LABELS = {"always": "always", "stems": "when their stem plays"}
+_STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker"}
+
+
+def layers_show_display(value: str) -> str:
+    return _LAYERS_SHOW_LABELS[value]
+
+
+def stem_snap_display(value: str) -> str:
+    return _STEM_SNAP_LABELS[value]
+
+
+def stem_hold_display(bars: int) -> str:
+    return f"{bars} bar" if bars == 1 else f"{bars} bars"
+
+
+def _layers_show_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    """The timeline decides which layers show while it is on."""
+    return not state.timeline.enabled
+
+
+def _transition_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    """Split wipes always use it; stack fades only while layers follow their stems."""
+    layout = state.layout
+    return layout.split or (
+        layout.layers_show == "stems" and not state.timeline.enabled
+    )
+
+
+def _apply_layers_show(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    controls.layout.step_layers_show(delta=1 if forward else -1)
+
+
+def _jump_layers_show(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    controls.layout.step_layers_show(delta=delta)
+
+
+def _apply_stem_sensitivity(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool
+) -> None:
+    step = STEM_SENSITIVITY_STEP_LARGE if large else STEM_SENSITIVITY_STEP
+    controls.layout.set_stem_sensitivity(
+        controls.session.layout.stem_sensitivity + (step if forward else -step)
+    )
+
+
+def _apply_stem_hold(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    controls.layout.step_stem_hold_bars(forward=forward)
+
+
+def _jump_stem_hold(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    layout = controls.session.layout
+    index = STEM_HOLD_BARS_CHOICES.index(layout.stem_hold_bars) + delta
+    index = max(0, min(len(STEM_HOLD_BARS_CHOICES) - 1, index))
+    controls.layout.set_stem_hold_bars(STEM_HOLD_BARS_CHOICES[index])
+
+
+def _apply_stem_snap(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    controls.layout.step_stem_snap(delta=1 if forward else -1)
+
+
+def _jump_stem_snap(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    controls.layout.step_stem_snap(delta=delta)
+
 
 def _format_layout_seed(
     state: TuningViewState, _desc: RowDescriptor
@@ -211,13 +297,13 @@ def _jump_layout_pattern(
     controls.layout.step_pattern(delta=delta)
 
 def _transition_limits(controls: TuningControls, _desc: RowDescriptor) -> Limits:
-    return SPLIT_TRANSITION_MIN, SPLIT_TRANSITION_MAX
+    return LAYOUT_TRANSITION_MIN, LAYOUT_TRANSITION_MAX
 
 
 def _transition_steps(
     controls: TuningControls, _desc: RowDescriptor
 ) -> tuple[float, ...] | None:
-    return split_transition_steps(controls.session.layout.transition_unit)
+    return layout_transition_steps(controls.session.layout.transition_unit)
 
 
 def _transition_unit(controls: TuningControls, _desc: RowDescriptor) -> str:
@@ -249,6 +335,13 @@ _TRANSITION_ENTRY = NumericEntry(
     allowed=_transition_steps,
     unit_for=_transition_unit,
 )
+_STEM_SENSITIVITY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.layout.stem_sensitivity,
+    write=lambda c, _d, v: c.layout.set_stem_sensitivity(int(v)),
+    minimum=STEM_SENSITIVITY_MIN,
+    maximum=STEM_SENSITIVITY_MAX,
+    unit="%",
+)
 _SEED_ENTRY = NumericEntry(
     read=lambda c, _d: c.session.layout.seed,
     write=lambda c, _d, v: c.layout.set_seed(int(v)),
@@ -275,7 +368,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Regions",
         help_description=(
-            "The regions split divides the frame into: their pattern, how often it repeats, how soft their edges are, and how quickly they reshape when a layer comes or goes.",
+            "The regions split divides the frame into: their pattern, how often it repeats, and how soft their edges are. How quickly they reshape when a layer comes or goes is the transition on the Layout page.",
         ),
         parent_group="layout",
     ),
@@ -379,7 +472,7 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_layout_transition_unit,
         apply_horizontal=_apply_layout_transition_unit,
         choice=options_choice(
-            SPLIT_TRANSITION_UNITS,
+            LAYOUT_TRANSITION_UNITS,
             lambda s, _d: s.layout.transition_unit,
             transition_unit_display,
             jump=_jump_layout_transition_unit,
@@ -387,10 +480,11 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Transition In",
         help_entries=(("Left/Right", "beats / bars / time"),),
         help_description=(
-            "What the transition is counted in. beats and bars follow the song's tempo, so a wipe keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
+            "What the transition is counted in. beats and bars follow the song's tempo, so a wipe or fade keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
         ),
         repeatable=True,
         parent_group="layout",
+        available=_transition_available,
     ),
     RowKind.LAYOUT_TRANSITION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -405,10 +499,104 @@ SPECS: dict[RowKind, RowSpec] = {
             ("PgUp/PgDn", "+/- 1s, in time"),
         ),
         help_description=(
-            "How long regions take to reshape when a layer turns on or off: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, or 2 bars; or up to 5.0s in time. 0 snaps instantly.",
+            "How long a layer takes to come in or go out: 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 5.0s in time. 0 is instant.",
+            "In split the regions wipe over this length. In stack a layer that follows its stem fades in over it, landing on the bar, and fades out over it from the bar. Timeline clips in stack use the fades on Timeline > Clip Cuts instead, so this row is dimmed while the timeline is on in stack.",
         ),
         repeatable=True,
         parent_group="layout",
+        available=_transition_available,
+    ),
+    RowKind.LAYOUT_LAYERS_SHOW: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="layers show",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: layers_show_display(state.layout.layers_show),
+        apply_horizontal=_apply_layers_show,
+        choice=options_choice(
+            LAYERS_SHOW_CHOICES,
+            lambda s, _d: s.layout.layers_show,
+            layers_show_display,
+            jump=_jump_layers_show,
+        ),
+        help_title="Layers Show",
+        help_entries=(("Left/Right", "always / when their stem plays"),),
+        help_mode_entries=(
+            ("always", "every layer that is on plays the whole song."),
+            ("when their stem plays", "each layer comes in while its stem is playing and goes out while it is quiet, on the bar. A full-mix layer always plays."),
+        ),
+        help_description=(
+            "Which layers show while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
+            "The changes use the transition below: a wipe in split, a fade in stack. Mute still hides a layer, and solo still shows only one.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+        available=_layers_show_available,
+    ),
+    RowKind.LAYOUT_STEM_SENSITIVITY: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="sensitivity",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: f"{state.layout.stem_sensitivity}%",
+        apply_horizontal=_apply_stem_sensitivity,
+        numeric=_STEM_SENSITIVITY_ENTRY,
+        help_title="Sensitivity",
+        help_entries=(
+            ("Left/Right", "+/- 1%"),
+            ("PgUp/PgDn", "+/- 10%"),
+        ),
+        help_description=(
+            "How little sound counts as a stem playing. Raise it to bring layers in for quiet parts, such as a soft vocal or a bass that drops back; lower it so only the louder parts count.",
+            "Each stem is judged against its own loudest moments, so a quiet stem is not left out because it is quieter than the drums.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+        available=_layers_show_available,
+    ),
+    RowKind.LAYOUT_STEM_HOLD: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_hold_display(state.layout.stem_hold_bars),
+        apply_horizontal=_apply_stem_hold,
+        choice=options_choice(
+            STEM_HOLD_BARS_CHOICES,
+            lambda s, _d: s.layout.stem_hold_bars,
+            stem_hold_display,
+            jump=_jump_stem_hold,
+        ),
+        help_title="Hold",
+        help_entries=(("Left/Right", "shorter / longer"),),
+        help_description=(
+            "How many bars a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+        available=_layers_show_available,
+    ),
+    RowKind.LAYOUT_STEM_SNAP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="change on",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_snap_display(state.layout.stem_snap),
+        apply_horizontal=_apply_stem_snap,
+        choice=options_choice(
+            STEM_SNAPS,
+            lambda s, _d: s.layout.stem_snap,
+            stem_snap_display,
+            jump=_jump_stem_snap,
+        ),
+        help_title="Change On",
+        help_entries=(("Left/Right", "bar / song marker"),),
+        help_mode_entries=(
+            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length."),
+            ("song marker", "layers change only at song markers: each layer shows for a whole section when its stem plays for most of it. With no song markers, layers change on the bar."),
+        ),
+        help_description=(
+            "Where layers may come in or go out.",
+        ),
+        repeatable=True,
+        parent_group="layout",
+        available=_layers_show_available,
     ),
     RowKind.LAYOUT_SEED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

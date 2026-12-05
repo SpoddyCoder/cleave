@@ -1075,6 +1075,10 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
         "invert": True,
         "transition_unit": "beats",
         "transition": 1.0,
+        "layers_show": "always",
+        "stem_sensitivity": 50,
+        "stem_hold_bars": 2,
+        "stem_snap": "bar",
         "seed": 77,
         "washout_guards": False,
     }
@@ -1142,6 +1146,10 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
         "invert": False,
         "transition_unit": "beats",
         "transition": 0.0,
+        "layers_show": "always",
+        "stem_sensitivity": 50,
+        "stem_hold_bars": 2,
+        "stem_snap": "bar",
         "seed": 0,
         "washout_guards": True,
     }

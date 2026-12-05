@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_visibility import (
     timeline_blend_at,
+    stem_presence_applies,
+    stem_presence_playing,
     timeline_drives_level,
     timeline_level_multiplier,
 )
@@ -27,6 +29,8 @@ class MixerChannelState:
     muted: bool
     # M holds a timeline override.
     mute_override: bool
+    # The layer follows its stem, which is quiet at the playhead, so it is out.
+    stem_out: bool = False
 
 
 def mixer_channel_state(
@@ -45,7 +49,12 @@ def mixer_channel_state(
         overridden = slot in tl.override_slots
         muted = overridden and not tl.override_visible.get(slot, True)
         return MixerChannelState(level_pct, clip_blend, muted, overridden)
-    return MixerChannelState(level_pct, clip_blend, not layer.enabled, False)
+    stem_out = stem_presence_applies(session, slot) and not stem_presence_playing(
+        session, slot, t_sec
+    )
+    return MixerChannelState(
+        level_pct, clip_blend, not layer.enabled, False, stem_out=stem_out
+    )
 
 
 class MixerControls:

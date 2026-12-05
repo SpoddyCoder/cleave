@@ -346,7 +346,7 @@ def test_layout_forces_screen_and_full_base_opacity() -> None:
 
     apply_layer_visibility(session, layers_by_slot, 1.0)
     assert layer.fbo.blend_mode == "screen"
-    assert layer.timeline_level == pytest.approx(0.5)
+    assert layer.visibility_level == pytest.approx(0.5)
 
     apply_effect_modifiers(
         session,
@@ -386,12 +386,12 @@ def test_apply_layer_visibility_fades_enable_before_on_cue() -> None:
 
     apply_layer_visibility(session, layers_by_slot, 9.0)
     assert layers_by_slot["layer_1"].fbo.enabled is True
-    assert 0.0 < layers_by_slot["layer_1"].timeline_level < 1.0
+    assert 0.0 < layers_by_slot["layer_1"].visibility_level < 1.0
     assert effective_layer_enabled(session, "layer_1", 9.0) is False
 
     apply_layer_visibility(session, layers_by_slot, 7.0)
     assert layers_by_slot["layer_1"].fbo.enabled is False
-    assert layers_by_slot["layer_1"].timeline_level == pytest.approx(0.0)
+    assert layers_by_slot["layer_1"].visibility_level == pytest.approx(0.0)
 
 
 def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
@@ -406,10 +406,10 @@ def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
 
     apply_layer_visibility(session, layers_by_slot, 9.0)
     assert layers_by_slot["layer_1"].fbo.enabled is False
-    assert layers_by_slot["layer_1"].timeline_level == pytest.approx(0.0)
+    assert layers_by_slot["layer_1"].visibility_level == pytest.approx(0.0)
     apply_layer_visibility(session, layers_by_slot, 10.0)
     assert layers_by_slot["layer_1"].fbo.enabled is True
-    assert layers_by_slot["layer_1"].timeline_level == pytest.approx(1.0)
+    assert layers_by_slot["layer_1"].visibility_level == pytest.approx(1.0)
 
 
 def test_apply_layer_visibility_override_stays_abrupt_with_fades() -> None:
@@ -426,7 +426,7 @@ def test_apply_layer_visibility_override_stays_abrupt_with_fades() -> None:
 
     apply_layer_visibility(session, layers_by_slot, 9.0)
     assert layers_by_slot["layer_1"].fbo.enabled is False
-    assert layers_by_slot["layer_1"].timeline_level == pytest.approx(1.0)
+    assert layers_by_slot["layer_1"].visibility_level == pytest.approx(1.0)
 
 
 def test_apply_effect_modifiers_scales_opacity_by_timeline_level() -> None:
@@ -436,7 +436,7 @@ def test_apply_effect_modifiers_scales_opacity_by_timeline_level() -> None:
     )
     layer = _stem_layer("layer_1")
     layer.fbo.enabled = True
-    layer.timeline_level = 0.5
+    layer.visibility_level = 0.5
     layer.fbo.opacity = 1.0
     effect_runtime = MagicMock()
     mod = MagicMock(

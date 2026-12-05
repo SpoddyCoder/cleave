@@ -1,4 +1,4 @@
-"""Timeline level algebra and per-frame layer enablement."""
+"""Timeline level algebra, layers that follow their stems, and per-frame layer enablement."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from cleave.timeline import (
     phased_bar_times,
     strip_lane_range,
 )
+from cleave.split_transition import transition_seconds
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
@@ -154,6 +155,78 @@ def build_record_punch_cues(
         tl.lanes[slot] = punch_lane(lane, slot_start, record_stop, new_cues)
 
 
+def stem_presence_applies(session: TuningSession, slot: str) -> bool:
+    """True when *slot*'s stem decides whether it shows: Layout set to stems, timeline off."""
+    from cleave.viz.editor_mode_controls import curation_focus_slot
+
+    if session.layout.layers_show != "stems" or session.signals is None:
+        return False
+    if session.timeline.enabled or session.solo_slot is not None:
+        return False
+    if curation_focus_slot(session) is not None:
+        return False
+    return session.layers[slot].enabled
+
+
+def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
+    """The on/off lane of *slot*'s stem over the song (enabled layers only)."""
+    signals = session.signals
+    if signals is None:
+        return empty_lane()
+    layout = session.layout
+    lanes = session.stem_presence.lanes(
+        signals,
+        {
+            name: session.layers[name].stem
+            for name in session.layer_z_order
+            if session.layers[name].enabled
+        },
+        bar_times=phased_bar_times(
+            signals.downbeat_times,
+            signals.beat_times,
+            session.timeline.bar_phase_offset,
+        ),
+        marker_times=tuple(session.song_markers.times),
+        silent_stems=session.silent_stems,
+        sensitivity=layout.stem_sensitivity,
+        hold_bars=layout.stem_hold_bars,
+        snap=layout.stem_snap,
+    )
+    return lanes.get(slot) or empty_lane()
+
+
+def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bool:
+    """Whether *slot*'s stem counts as playing at *t_sec*, before any fade."""
+    lane = stem_presence_lane(session, slot)
+    return lane_level_at(lane, t_sec, inherit=1.0) > LEVEL_EPS
+
+
+def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> float:
+    """*slot*'s level in ``[0, 1]`` as its stem comes and goes.
+
+    Stack fades over the Layout's transition: in lands on the bar, out starts
+    on it. Split steps on the bar, and the Regions wipe does the animating.
+    """
+    lane = stem_presence_lane(session, slot)
+    layout = session.layout
+    fade = 0.0
+    if stack_layout_active(session.settings.editor_mode, layout.mode):
+        fade = transition_seconds(
+            layout.transition, layout.transition_unit, session.song_tempo
+        )
+    fades = TimelineFadeGroup(enabled=fade > 0.0, fade_in=fade, fade_out=fade)
+    signals = session.signals
+    duration = signals.duration_sec if signals is not None else t_sec
+    breakpoints = lane_level_breakpoints(
+        lane,
+        inherit=1.0,
+        hard_cut_fades=fades,
+        soft_cut_fades=fades,
+        duration_sec=max(duration, t_sec) + fade + 1.0,
+    )
+    return lane_level_envelope(t_sec, breakpoints)
+
+
 def effective_layer_enabled(
     session: TuningSession,
     slot: str,
@@ -168,6 +241,8 @@ def effective_layer_enabled(
     if session.solo_slot is not None:
         return slot == session.solo_slot
     if not session.timeline.enabled:
+        if stem_presence_applies(session, slot):
+            return stem_presence_playing(session, slot, t_sec)
         return session.layers[slot].enabled
     tl = session.timeline
     if tl.recording:
@@ -267,7 +342,7 @@ def apply_layer_visibility(
     for slot, layer in layers_by_slot.items():
         if timeline_levels_apply(frame, slot):
             level = timeline_level_multiplier(session, slot, t_sec)
-            layer.timeline_level = level
+            layer.visibility_level = level
             layer.fbo.enabled = level > LEVEL_EPS
             if compositing:
                 cue_blend = lane_blend_at(_lane_for_slot(session, slot), t_sec)
@@ -277,8 +352,15 @@ def apply_layer_visibility(
                     layer.fbo.blend_mode = session.layers[slot].blend_mode
             else:
                 layer.fbo.blend_mode = "screen"
+        elif stem_presence_applies(session, slot):
+            level = stem_presence_level(session, slot, t_sec)
+            layer.visibility_level = level
+            layer.fbo.enabled = level > LEVEL_EPS
+            layer.fbo.blend_mode = (
+                session.layers[slot].blend_mode if compositing else "screen"
+            )
         else:
-            layer.timeline_level = 1.0
+            layer.visibility_level = 1.0
             layer.fbo.enabled = effective_layer_enabled(session, slot, t_sec)
             if compositing:
                 layer.fbo.blend_mode = session.layers[slot].blend_mode

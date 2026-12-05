@@ -1,4 +1,4 @@
-"""Render layout row mutations: stack or split, the Regions page, and the Washout Guards page."""
+"""Render layout row mutations: the Layout page, the Regions page, and the Washout Guards page."""
 
 from __future__ import annotations
 
@@ -9,13 +9,17 @@ from cleave.config_schema.render import (
     CHROMA_BOOST_VARIANTS,
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
+    LAYERS_SHOW_CHOICES,
     LAYOUT_MODES,
+    STEM_HOLD_BARS_CHOICES,
     LayoutMode,
-    SPLIT_TRANSITION_STEP,
-    SPLIT_TRANSITION_STEP_LARGE,
-    SPLIT_TRANSITION_UNITS,
+    clamp_stem_hold_bars,
+    clamp_stem_sensitivity,
+    LAYOUT_TRANSITION_STEP,
+    LAYOUT_TRANSITION_STEP_LARGE,
+    LAYOUT_TRANSITION_UNITS,
     SPLIT_PATTERNS,
-    SplitTransitionUnit,
+    LayoutTransitionUnit,
     SplitPattern,
     clamp_chroma_boost_amount_pct,
     clamp_highlight_rolloff_ceiling_pct,
@@ -27,12 +31,13 @@ from cleave.config_schema.render import (
     clamp_visual_limiter_release,
     clamp_visual_limiter_threshold,
     clamp_split_feather_pct,
-    clamp_split_transition,
-    split_transition_steps,
+    clamp_layout_transition,
+    layout_transition_steps,
 )
 from cleave.choice import step_choice
 from cleave.config_schema.render.layout import SPLIT_SEED_MAX
 from cleave.split_transition import transition_seconds
+from cleave.stem_presence import STEM_SNAPS
 from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.session import LayoutRuntime, TuningSession
 
@@ -111,21 +116,21 @@ class LayoutControls:
 
     def set_transition(self, transition: float) -> None:
         layout = self.session.layout
-        layout.transition = clamp_split_transition(transition, layout.transition_unit)
+        layout.transition = clamp_layout_transition(transition, layout.transition_unit)
 
     def step_transition(self, *, forward: bool, large: bool) -> None:
         """The next length: one step of beats or bars, or 0.1s (1s when large)."""
         layout = self.session.layout
-        steps = split_transition_steps(layout.transition_unit)
+        steps = layout_transition_steps(layout.transition_unit)
         if steps is not None:
-            index = steps.index(clamp_split_transition(layout.transition, layout.transition_unit))
+            index = steps.index(clamp_layout_transition(layout.transition, layout.transition_unit))
             index = max(0, min(len(steps) - 1, index + (1 if forward else -1)))
             layout.transition = steps[index]
             return
-        step = SPLIT_TRANSITION_STEP_LARGE if large else SPLIT_TRANSITION_STEP
+        step = LAYOUT_TRANSITION_STEP_LARGE if large else LAYOUT_TRANSITION_STEP
         self.set_transition(layout.transition + (step if forward else -step))
 
-    def set_transition_unit(self, unit: SplitTransitionUnit) -> None:
+    def set_transition_unit(self, unit: LayoutTransitionUnit) -> None:
         """Count the transition in *unit*, keeping its length as near as it goes."""
         layout = self.session.layout
         if unit == layout.transition_unit:
@@ -134,15 +139,35 @@ class LayoutControls:
         seconds = transition_seconds(layout.transition, layout.transition_unit, tempo)
         per_unit = transition_seconds(1.0, unit, tempo)
         layout.transition_unit = unit
-        layout.transition = clamp_split_transition(
+        layout.transition = clamp_layout_transition(
             seconds / per_unit if per_unit > 0.0 else seconds, unit
         )
 
     def step_transition_unit(self, *, delta: int) -> None:
         layout = self.session.layout
         self.set_transition_unit(
-            step_choice(SPLIT_TRANSITION_UNITS, layout.transition_unit, delta)
+            step_choice(LAYOUT_TRANSITION_UNITS, layout.transition_unit, delta)
         )
+
+    def step_layers_show(self, *, delta: int) -> None:
+        layout = self.session.layout
+        layout.layers_show = step_choice(LAYERS_SHOW_CHOICES, layout.layers_show, delta)
+
+    def set_stem_sensitivity(self, sensitivity: int) -> None:
+        self.session.layout.stem_sensitivity = clamp_stem_sensitivity(sensitivity)
+
+    def step_stem_hold_bars(self, *, forward: bool) -> None:
+        layout = self.session.layout
+        layout.stem_hold_bars = step_choice(
+            STEM_HOLD_BARS_CHOICES, layout.stem_hold_bars, 1 if forward else -1
+        )
+
+    def set_stem_hold_bars(self, bars: int) -> None:
+        self.session.layout.stem_hold_bars = clamp_stem_hold_bars(bars)
+
+    def step_stem_snap(self, *, delta: int) -> None:
+        layout = self.session.layout
+        layout.stem_snap = step_choice(STEM_SNAPS, layout.stem_snap, delta)
 
     def step_invert(self, *, forward: bool) -> None:
         self.session.layout.invert = forward

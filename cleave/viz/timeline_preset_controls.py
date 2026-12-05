@@ -152,7 +152,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how busy every section is. Markers always change, and each change waits for the last wipe to finish, so a long Regions transition spaces them out.",
+    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how busy every section is. Markers always change, and each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
     "fewer": "long holds: every eight bars or more when very calm, every bar or two when very intense.",

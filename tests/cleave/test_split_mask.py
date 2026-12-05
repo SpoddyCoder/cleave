@@ -601,7 +601,7 @@ def test_parse_split_clamps_transition() -> None:
         {"render": {"layout": {"transition_unit": "bars", "transition": 9.0}}}
     )
     assert bars is not None and bars.layout is not None
-    assert bars.layout.transition == 2.0
+    assert bars.layout.transition == 4.0
     with pytest.raises(ValueError, match="transition_unit"):
         parse_render_section(
             {"render": {"layout": {"transition_unit": "minutes"}}}
@@ -697,6 +697,10 @@ def test_persist_layout_round_trip() -> None:
         "invert": True,
         "transition_unit": "seconds",
         "transition": 0.8,
+        "layers_show": "always",
+        "stem_sensitivity": 50,
+        "stem_hold_bars": 2,
+        "stem_snap": "bar",
         "seed": 99,
         "washout_guards": True,
     }

@@ -1,7 +1,8 @@
 """Render layout YAML parse, serialize, and defaults.
 
-The mode (stack or split), the split's regions, and the stack-only highlight
-rolloff, chroma boost, and visual limiter.
+The mode (stack or split), which layers show while the timeline is off, the
+transition both modes share, the split's regions, and the stack-only
+highlight rolloff, chroma boost, and visual limiter.
 """
 
 from __future__ import annotations
@@ -16,6 +17,12 @@ from cleave.config_schema.descriptors import (
     dump_scalar,
     parse_section_fields,
     require_non_negative_number,
+)
+from cleave.stem_presence import (
+    STEM_SENSITIVITY_MAX,
+    STEM_SENSITIVITY_MIN,
+    STEM_SNAPS,
+    StemSnap,
 )
 from cleave.config_schema.render.stack import (
     CHROMA_BOOST_SECTION,
@@ -35,13 +42,19 @@ LAYOUT_MODES: tuple[LayoutMode, ...] = ("stack", "split")
 SplitPattern = Literal["strips", "bars", "radial", "checker", "plasma"]
 
 # What the transition is counted in: beats or bars of the song, or seconds.
-SplitTransitionUnit = Literal["beats", "bars", "seconds"]
+LayoutTransitionUnit = Literal["beats", "bars", "seconds"]
 
-SPLIT_TRANSITION_UNITS: tuple[SplitTransitionUnit, ...] = (
+LAYOUT_TRANSITION_UNITS: tuple[LayoutTransitionUnit, ...] = (
     "beats",
     "bars",
     "seconds",
 )
+
+# Who decides which layers show while the timeline is off: each layer's own
+# on/off switch (always), or whether the layer's stem is playing (stems).
+LayersShow = Literal["always", "stems"]
+
+LAYERS_SHOW_CHOICES: tuple[LayersShow, ...] = ("always", "stems")
 
 SPLIT_PATTERNS: tuple[SplitPattern, ...] = (
     "strips",
@@ -59,8 +72,16 @@ DEFAULT_RENDER_LAYOUT_INVERT = False
 DEFAULT_RENDER_LAYOUT_SEED = 0
 SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
-DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SplitTransitionUnit = "beats"
+DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: LayoutTransitionUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
+DEFAULT_RENDER_LAYOUT_LAYERS_SHOW: LayersShow = "always"
+DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY = 50
+DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS = 2
+DEFAULT_RENDER_LAYOUT_STEM_SNAP: StemSnap = "bar"
+# How many bars a stem must play, or stay quiet, before its layer changes.
+STEM_HOLD_BARS_CHOICES: tuple[int, ...] = (1, 2, 4, 8)
+STEM_SENSITIVITY_STEP = 1
+STEM_SENSITIVITY_STEP_LARGE = 10
 # One switch for every Washout Guard: HDR compositing, highlight rolloff,
 # chroma boost, and the visual limiter. Each keeps its own setting.
 DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS = True
@@ -68,13 +89,13 @@ SPLIT_DENSITY_MIN = 1.0
 SPLIT_DENSITY_MAX = 10.0
 SPLIT_DENSITY_STEP = 0.1
 SPLIT_DENSITY_STEP_LARGE = 1.0
-SPLIT_TRANSITION_MIN = 0.0
-SPLIT_TRANSITION_MAX = 5.0
-SPLIT_TRANSITION_STEP = 0.1
-SPLIT_TRANSITION_STEP_LARGE = 1.0
+LAYOUT_TRANSITION_MIN = 0.0
+LAYOUT_TRANSITION_MAX = 5.0
+LAYOUT_TRANSITION_STEP = 0.1
+LAYOUT_TRANSITION_STEP_LARGE = 1.0
 # The lengths a transition counted in beats or bars can take.
-SPLIT_TRANSITION_BEATS: tuple[float, ...] = (0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0)
-SPLIT_TRANSITION_BARS: tuple[float, ...] = (0.0, 0.5, 1.0, 2.0)
+LAYOUT_TRANSITION_BEATS: tuple[float, ...] = (0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0)
+LAYOUT_TRANSITION_BARS: tuple[float, ...] = (0.0, 0.5, 1.0, 2.0, 4.0)
 SPLIT_FEATHER_PCT_MIN = 0
 SPLIT_FEATHER_PCT_MAX = 100
 SPLIT_FEATHER_PCT_STEP = 1
@@ -88,28 +109,28 @@ def clamp_split_density(value: float) -> float:
     )
 
 
-def split_transition_steps(
-    unit: SplitTransitionUnit,
+def layout_transition_steps(
+    unit: LayoutTransitionUnit,
 ) -> tuple[float, ...] | None:
     """The lengths a beats or bars transition can take; None for seconds."""
     if unit == "beats":
-        return SPLIT_TRANSITION_BEATS
+        return LAYOUT_TRANSITION_BEATS
     if unit == "bars":
-        return SPLIT_TRANSITION_BARS
+        return LAYOUT_TRANSITION_BARS
     return None
 
 
-def clamp_split_transition(
-    value: float, unit: SplitTransitionUnit = "seconds"
+def clamp_layout_transition(
+    value: float, unit: LayoutTransitionUnit = "seconds"
 ) -> float:
     """*value* as a length *unit* allows: the nearest step for beats or bars."""
-    steps = split_transition_steps(unit)
+    steps = layout_transition_steps(unit)
     if steps is not None:
         return min(steps, key=lambda step: abs(step - float(value)))
     return round(
         max(
-            SPLIT_TRANSITION_MIN,
-            min(SPLIT_TRANSITION_MAX, float(value)),
+            LAYOUT_TRANSITION_MIN,
+            min(LAYOUT_TRANSITION_MAX, float(value)),
         ),
         1,
     )
@@ -120,6 +141,25 @@ def clamp_split_feather_pct(value: int) -> int:
         SPLIT_FEATHER_PCT_MIN,
         min(SPLIT_FEATHER_PCT_MAX, int(value)),
     )
+
+
+def clamp_stem_sensitivity(value: int) -> int:
+    return max(STEM_SENSITIVITY_MIN, min(STEM_SENSITIVITY_MAX, int(value)))
+
+
+def clamp_stem_hold_bars(value: int) -> int:
+    """The nearest hold length on offer."""
+    return min(STEM_HOLD_BARS_CHOICES, key=lambda bars: abs(bars - int(value)))
+
+
+def _parse_choice(choices: tuple[str, ...]):
+    def parse(value: Any, _ctx: ParseCtx, label: str) -> Any:
+        if value not in choices:
+            allowed = ", ".join(f"'{item}'" for item in choices)
+            raise ValueError(f"{label} must be one of: {allowed}")
+        return value
+
+    return parse
 
 
 def _parse_layout_mode(
@@ -146,13 +186,13 @@ def _parse_split_pattern(
     return value  # type: ignore[return-value]
 
 
-def _parse_split_transition_unit(
+def _parse_layout_transition_unit(
     value: Any,
     _ctx: ParseCtx,
     label: str = "render.layout.transition_unit",
-) -> SplitTransitionUnit:
-    if value not in SPLIT_TRANSITION_UNITS:
-        allowed = ", ".join(f"'{item}'" for item in SPLIT_TRANSITION_UNITS)
+) -> LayoutTransitionUnit:
+    if value not in LAYOUT_TRANSITION_UNITS:
+        allowed = ", ".join(f"'{item}'" for item in LAYOUT_TRANSITION_UNITS)
         raise ValueError(f"{label} must be one of: {allowed}")
     return value  # type: ignore[return-value]
 
@@ -210,13 +250,41 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "transition_unit",
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
-        _parse_split_transition_unit,
+        _parse_layout_transition_unit,
         dump_scalar,
     ),
     FieldDescriptor(
         "transition",
         DEFAULT_RENDER_LAYOUT_TRANSITION,
         lambda raw, _ctx, label: float(require_non_negative_number(raw, label)),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "layers_show",
+        DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
+        _parse_choice(LAYERS_SHOW_CHOICES),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "stem_sensitivity",
+        DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
+        lambda raw, _ctx, label: clamp_stem_sensitivity(
+            int(float(require_non_negative_number(raw, label)))
+        ),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "stem_hold_bars",
+        DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+        lambda raw, _ctx, label: clamp_stem_hold_bars(
+            int(float(require_non_negative_number(raw, label)))
+        ),
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "stem_snap",
+        DEFAULT_RENDER_LAYOUT_STEM_SNAP,
+        _parse_choice(STEM_SNAPS),
         dump_scalar,
     ),
     FieldDescriptor(
@@ -241,7 +309,7 @@ def _build_render_layout_config(parsed: dict[str, Any]) -> Any:
     from cleave.config import RenderLayoutConfig
 
     # The transition's steps depend on its unit, so it is clamped once both are read.
-    parsed["transition"] = clamp_split_transition(
+    parsed["transition"] = clamp_layout_transition(
         parsed["transition"], parsed["transition_unit"]
     )
     return RenderLayoutConfig(**parsed)
@@ -268,6 +336,10 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "invert": runtime.invert,
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
+        "layers_show": runtime.layers_show,
+        "stem_sensitivity": runtime.stem_sensitivity,
+        "stem_hold_bars": runtime.stem_hold_bars,
+        "stem_snap": runtime.stem_snap,
         "seed": runtime.seed,
         "washout_guards": runtime.washout_guards,
         "highlight_rolloff": {
@@ -303,6 +375,10 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "invert": DEFAULT_RENDER_LAYOUT_INVERT,
         "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
+        "layers_show": DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
+        "stem_sensitivity": DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
+        "stem_hold_bars": DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+        "stem_snap": DEFAULT_RENDER_LAYOUT_STEM_SNAP,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
         "washout_guards": DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,

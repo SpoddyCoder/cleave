@@ -103,7 +103,7 @@ class VisualLimiterParams:
 class HotLayerRef:
     slot: str
     role_rank: int
-    timeline_level: float
+    visibility_level: float
     z_index: int
 
 
@@ -249,23 +249,24 @@ def collect_hot_layers(
         if timeline_on:
             if not timeline_levels_apply(frame, slot):
                 continue
-            if layer.timeline_level <= LEVEL_EPS:
+            if layer.visibility_level <= LEVEL_EPS:
                 continue
             lane = frame.timeline.lanes.get(slot) or empty_lane()
             role = lane_role_at(lane, t_sec)
-            level = float(layer.timeline_level)
+            level = float(layer.visibility_level)
         else:
             if not layer.fbo.enabled:
                 continue
             if _pre_limiter_opacity(layer) <= LEVEL_EPS:
                 continue
             role = None
-            level = 1.0
+            # 1.0 unless the layer is fading in or out with its stem.
+            level = float(layer.visibility_level)
         hot.append(
             HotLayerRef(
                 slot=slot,
                 role_rank=role_rank(role),
-                timeline_level=level,
+                visibility_level=level,
                 z_index=z_index,
             )
         )

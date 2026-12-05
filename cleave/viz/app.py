@@ -157,6 +157,7 @@ def build_runtime_base(
     session.song_markers.markers = list(load_manifest(project_dir).song_markers)
     signals = load_stem_signals(project_dir)
     session.song_tempo = song_tempo_from_signals(signals)
+    session.signals = signals
     content_w, content_h = project_resolution(cfg)
     return VisualizerSeed(
         project_dir=project_dir,

@@ -46,12 +46,17 @@ from cleave.config_schema.layers import (
     PresetSwitchingMode,
     PresetSwitchingTrigger,
 )
+from cleave.stem_presence import StemPresenceCache, StemSnap
 from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAYS_LOCKED,
     DEFAULT_RENDER_LAYOUT_LOCKED,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
+    DEFAULT_RENDER_LAYOUT_LAYERS_SHOW,
+    DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
+    DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
+    DEFAULT_RENDER_LAYOUT_STEM_SNAP,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -60,7 +65,8 @@ from cleave.config_schema.render import (
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    SplitTransitionUnit,
+    LayoutTransitionUnit,
+    LayersShow,
     LayoutMode,
     SplitPattern,
     default_chroma_boost_runtime_values,
@@ -98,6 +104,7 @@ from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, empty_la
 from cleave.viz.layer_problems import PresetHealth
 from cleave.viz.timeline_view import StripView
 from cleave.blend_modes import BlendMode
+from cleave.signals import Signals
 from cleave.song_tempo import SongTempo
 from cleave.timeline_presets.conductor import DEFAULT_TIMELINE_PRESET_CONDUCTOR
 from cleave.timeline_presets.mask_options import (
@@ -308,11 +315,15 @@ class LayoutRuntime:
     invert: bool
     seed: int
     transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
-    transition_unit: SplitTransitionUnit = (
+    transition_unit: LayoutTransitionUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
+    layers_show: LayersShow = DEFAULT_RENDER_LAYOUT_LAYERS_SHOW
+    stem_sensitivity: int = DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY
+    stem_hold_bars: int = DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS
+    stem_snap: StemSnap = DEFAULT_RENDER_LAYOUT_STEM_SNAP
     # Stack only: all three stand down while the layout is split or the
     # Washout Guards are off.
     highlight_rolloff: HighlightRolloffRuntime = field(
@@ -608,6 +619,10 @@ class TuningSession:
     preset_health: PresetHealth = field(default_factory=PresetHealth)
     # The song's beat and bar, for the mask's transition in beats or bars; not persisted.
     song_tempo: SongTempo = field(default_factory=SongTempo)
+    # The song's stem envelopes and bars, for layers that follow their stems;
+    # not persisted.
+    signals: Signals | None = None
+    stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
 
 
 def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
@@ -716,6 +731,10 @@ def layout_runtime_from_cfg(
             invert=layout.invert,
             transition=layout.transition,
             transition_unit=layout.transition_unit,
+            layers_show=layout.layers_show,
+            stem_sensitivity=layout.stem_sensitivity,
+            stem_hold_bars=layout.stem_hold_bars,
+            stem_snap=layout.stem_snap,
             seed=layout.seed,
             highlight_rolloff=replace(
                 default_highlight_rolloff_runtime(),

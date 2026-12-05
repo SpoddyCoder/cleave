@@ -74,7 +74,7 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_RATIO,
     DEFAULT_VISUAL_LIMITER_RELEASE,
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
-    SplitTransitionUnit,
+    LayoutTransitionUnit,
     LayoutMode,
     SplitPattern,
     default_render_overlays_runtime_values,
@@ -223,6 +223,8 @@ class TrackBlock:
     # override that hides it). mute_override: M holds a timeline override.
     muted: bool = False
     mute_override: bool = False
+    # The layer follows its stem, which is quiet at the playhead.
+    stem_out: bool = False
     # Index into runtime.preset_list of the currently playing preset, when present.
     # Baked at structure build (signature includes auto_preset_path / playlist).
     active_preset_list_index: int | None = None
@@ -374,12 +376,16 @@ class LayoutBlock:
     feather_pct: int = _RO_LAYOUT_DEFAULTS["feather_pct"]
     invert: bool = _RO_LAYOUT_DEFAULTS["invert"]
     transition: float = _RO_LAYOUT_DEFAULTS["transition"]
-    transition_unit: SplitTransitionUnit = _RO_LAYOUT_DEFAULTS[
+    transition_unit: LayoutTransitionUnit = _RO_LAYOUT_DEFAULTS[
         "transition_unit"
     ]
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
     washout_guards: bool = _RO_LAYOUT_DEFAULTS["washout_guards"]
+    layers_show: str = _RO_LAYOUT_DEFAULTS["layers_show"]
+    stem_sensitivity: int = _RO_LAYOUT_DEFAULTS["stem_sensitivity"]
+    stem_hold_bars: int = _RO_LAYOUT_DEFAULTS["stem_hold_bars"]
+    stem_snap: str = _RO_LAYOUT_DEFAULTS["stem_snap"]
     highlight_rolloff: HighlightRolloffBlock = field(
         default_factory=HighlightRolloffBlock
     )
@@ -403,6 +409,10 @@ class LayoutBlock:
             seed=layout.seed,
             locked=layout.locked,
             washout_guards=layout.washout_guards,
+            layers_show=layout.layers_show,
+            stem_sensitivity=layout.stem_sensitivity,
+            stem_hold_bars=layout.stem_hold_bars,
+            stem_snap=layout.stem_snap,
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
                 layout.highlight_rolloff
             ),
@@ -750,9 +760,11 @@ def view_state_structure_signature(
         },
         "layout": {
             # mode picks the Regions or Washout Guards page and each layer's blend and
-            # opacity rows; pattern gates the plasma-only seed row.
+            # opacity rows; pattern gates the plasma-only seed row; layers_show
+            # gates the stem rows.
             "mode": layout.mode,
             "pattern": layout.pattern,
+            "layers_show": layout.layers_show,
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
             "chroma_boost_enabled": layout.chroma_boost.enabled,
             "limiter_enabled": layout.limiter.enabled,
@@ -1117,6 +1129,7 @@ class TuningViewStateBuilder:
                 mixer_clip_blend=channel.clip_blend,
                 muted=channel.muted,
                 mute_override=channel.mute_override,
+                stem_out=channel.stem_out,
                 preset_label=preset_filename_display(display),
                 preset_position=preset_position_display(display),
                 preset_markers=self._preset_markers(layer, display),

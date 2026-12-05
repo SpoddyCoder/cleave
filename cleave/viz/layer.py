@@ -20,7 +20,7 @@ class StemLayer:
     playlist: PresetPlaylist
     projectm_playlist: ProjectMPlaylist | None = None
     auto_preset_path: Path | None = None
-    timeline_level: float = 1.0
+    visibility_level: float = 1.0
     limiter_gain: float = 1.0
     preset_rotation: PresetRotation | None = None
     list_switch_index: int = 0

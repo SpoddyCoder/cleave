@@ -826,3 +826,13 @@ def test_structure_signature_invalidates_on_preset_folder_change() -> None:
     playlist.paths = playlist.paths[:-1] + (playlist.current_dir / "renamed.milk",)
     sig_after = view_state_structure_signature(session, config_save)
     assert sig_before != sig_after
+
+
+def test_structure_signature_invalidates_on_layers_show() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    sig_before = view_state_structure_signature(session, config_save)
+    session.layout.layers_show = "stems"
+    sig_after = view_state_structure_signature(session, config_save)
+    assert sig_before != sig_after

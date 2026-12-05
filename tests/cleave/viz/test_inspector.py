@@ -153,10 +153,28 @@ def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
 
 def test_layout_page_opens_with_its_switches() -> None:
     rows = build_inspector_rows(_view_state(), "layout")
-    assert tuple(row.descriptor.kind for row in rows) == (
+    assert _kinds(rows) == [
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
-    )
+        RowKind.LAYOUT_LAYERS_SHOW,
+        RowKind.LAYOUT_TRANSITION_UNIT,
+        RowKind.LAYOUT_TRANSITION,
+    ]
+
+
+def test_layout_page_lists_stem_rows_while_layers_follow_stems() -> None:
+    state = _view_state()
+    state.layout.layers_show = "stems"
+    assert _kinds(build_inspector_rows(state, "layout")) == [
+        RowKind.LAYOUT_MODE,
+        RowKind.LAYOUT_LOCKED,
+        RowKind.LAYOUT_LAYERS_SHOW,
+        RowKind.LAYOUT_STEM_SENSITIVITY,
+        RowKind.LAYOUT_STEM_HOLD,
+        RowKind.LAYOUT_STEM_SNAP,
+        RowKind.LAYOUT_TRANSITION_UNIT,
+        RowKind.LAYOUT_TRANSITION,
+    ]
 
 
 def test_layout_regions_page_holds_every_split_setting() -> None:
@@ -168,8 +186,6 @@ def test_layout_regions_page_holds_every_split_setting() -> None:
         RowKind.LAYOUT_INVERT,
         RowKind.LAYOUT_SEED,
         RowKind.LAYOUT_FEATHER,
-        RowKind.LAYOUT_TRANSITION_UNIT,
-        RowKind.LAYOUT_TRANSITION,
     ]
 
 

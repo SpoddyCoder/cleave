@@ -91,7 +91,7 @@ def _hot(
     return HotLayerRef(
         slot=slot,
         role_rank=role_rank(role),
-        timeline_level=level,
+        visibility_level=level,
         z_index=z_index,
     )
 
@@ -99,7 +99,7 @@ def _hot(
 def _stem(
     slot: str,
     *,
-    timeline_level: float = 1.0,
+    visibility_level: float = 1.0,
     enabled: bool = True,
     opacity: float = 1.0,
 ) -> StemLayer:
@@ -108,7 +108,7 @@ def _stem(
         pm=MagicMock(),
         fbo=MagicMock(enabled=enabled, opacity=opacity),
         playlist=_playlist(slot),
-        timeline_level=timeline_level,
+        visibility_level=visibility_level,
     )
 
 
@@ -279,10 +279,10 @@ def test_collect_hot_layers_uses_role_and_level() -> None:
         "layer_4": empty_lane(),
     }
     layers = {
-        "layer_1": _stem("layer_1", timeline_level=1.0),
-        "layer_2": _stem("layer_2", timeline_level=0.5),
-        "layer_3": _stem("layer_3", timeline_level=0.0),
-        "layer_4": _stem("layer_4", timeline_level=0.0),
+        "layer_1": _stem("layer_1", visibility_level=1.0),
+        "layer_2": _stem("layer_2", visibility_level=0.5),
+        "layer_3": _stem("layer_3", visibility_level=0.0),
+        "layer_4": _stem("layer_4", visibility_level=0.0),
     }
     hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
     assert [h.slot for h in hot] == ["layer_1", "layer_2"]
@@ -290,7 +290,7 @@ def test_collect_hot_layers_uses_role_and_level() -> None:
 
 def test_apply_effect_modifiers_includes_limiter_gain() -> None:
     session = _session(timeline_enabled=False)
-    layer = _stem("layer_1", timeline_level=0.5)
+    layer = _stem("layer_1", visibility_level=0.5)
     layer.limiter_gain = _SAMPLE_GAIN
     effect_runtime = MagicMock()
     mod = MagicMock(
@@ -373,10 +373,10 @@ def test_collect_hot_layers_unset_role_is_pulse() -> None:
         ),
     }
     layers = {
-        "layer_1": _stem("layer_1", timeline_level=1.0),
-        "layer_2": _stem("layer_2", timeline_level=1.0),
-        "layer_3": _stem("layer_3", timeline_level=0.0),
-        "layer_4": _stem("layer_4", timeline_level=0.0, enabled=False),
+        "layer_1": _stem("layer_1", visibility_level=1.0),
+        "layer_2": _stem("layer_2", visibility_level=1.0),
+        "layer_3": _stem("layer_3", visibility_level=0.0),
+        "layer_4": _stem("layer_4", visibility_level=0.0, enabled=False),
     }
     hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
     assert [item.slot for item in hot] == ["layer_1", "layer_2"]
@@ -413,7 +413,7 @@ def test_apply_visual_limiter_gains_resets_when_disabled() -> None:
     session.layout.limiter.enabled = False
     state = VisualLimiterState()
     state.gains["layer_1"] = _SAMPLE_GAIN
-    layer = _stem("layer_1", timeline_level=1.0)
+    layer = _stem("layer_1", visibility_level=1.0)
     layer.limiter_gain = _SAMPLE_GAIN
     runtime = MagicMock()
     runtime.visual_limiter = state

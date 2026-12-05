@@ -528,7 +528,7 @@ From a source checkout, run these as `./cleave.py backup --presets` and so on.
 
 ## The timeline
 
-The timeline sequences your layers across the song. Without it, every enabled layer plays throughout. With it, layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse.
+The timeline sequences your layers across the song. Without it, every enabled layer plays throughout, unless you set the Layout to bring each layer in [only while its stem plays](#layers-that-follow-their-stems). With it, layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse.
 
 Enable it with the on/off icon on the **Timeline** row in the navigator, and the **timeline strip** opens along the bottom of the window. While the timeline is on, it owns layer visibility and the layers' own on/off switches are ignored.
 
@@ -567,7 +567,7 @@ Under the split layout each layer gets its own region of the frame, and every ti
 - With four layers, a very calm section shows one or two, calm one to three, normal two or three, and intense or very intense three or four. With six or more, the busier intensities show one or two more.
 - Every song marker changes the layers, and the wipe starts on the marker.
 - Between markers, layers come and go as often as the section's intensity asks: with layer changes at normal, every two or three bars when very calm, every bar or so when normal, and every half bar when intense or very intense. Only an intense or very intense section shows every layer at once; otherwise one is kept out for the next wipe to bring in.
-- Each change waits until the last wipe has finished, so a longer transition on the Regions page means fewer changes in a fast section. Generate uses the transition the Regions page has; set it there before you generate.
+- Each change waits until the last wipe has finished, so a longer transition on the Layout page means fewer changes in a fast section. Generate uses the transition the Layout page has; set it there before you generate.
 
 The marker type sets how the layers move:
 
@@ -790,11 +790,32 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
 - **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline brings layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
 Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
+
+The Layout page itself holds the mode, **layers show** (see [Layers that follow their stems](#layers-that-follow-their-stems)), and the transition both modes use when a layer comes in or goes out:
+
+- **transition in:** what the length is counted in. beats (the default) and bars follow the song's tempo, so a change keeps time with the music; time counts in seconds. Switching keeps the length as close as it can.
+- **transition:** how long a layer takes to come in or go out: 1/4, 1/2, 1 (the default), 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 5.0 seconds. 0 is instant. In split it is how long the regions take to wipe. In stack it is how long a layer that follows its stem takes to fade. Timeline clips in stack fade by their own cuts instead (Timeline > Clip Cuts), so the row dims while the timeline is on in stack.
+
+### Layers that follow their stems
+
+With the timeline off, every layer that is on normally plays the whole song. Set **layers show** on the Layout page to **when their stem plays**, and each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
+
+Changes land on the bar and use the Layout's **transition**. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully on the bar, and fades out from the bar, so the stack thins and fills with the music.
+
+Three settings, shown once it is on, tune it:
+
+- **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a layer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
+- **hold:** how many bars (1, 2, 4, or 8) a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.
+- **change on:** **bar** lets a layer change on any bar; **song marker** changes layers only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
+
+A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering it says the stem is quiet.
+
+**layers show** only applies with the timeline off; once you turn the timeline on, its clips decide, and the row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one with the conductor, which also keeps layers off while their stems are silent.
 
 ### Mixer
 
@@ -820,7 +841,7 @@ The two meters show what the controls are working with. The **audio** meter (gre
 
 To change the layer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a layer row in the navigator. Press Esc while dragging to put the layer back. A locked layer's handle cannot be dragged.
 
-**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
+**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch, and a muted layer stays out even when its stem plays. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
 
 Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for the next and previous blend mode, S for solo, and M (or E) for mute.
 
@@ -865,22 +886,15 @@ None of these run while the Layout is split. Each pixel of a split is a mix of t
 
 ### Regions
 
-While the Layout is split, its **Regions** page holds every split setting:
+While the Layout is split, its **Regions** page holds the shape of the split:
 
 - **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma.
 - **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region.
 - **invert:** reverses the order in which layers are given regions.
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%.
-- **transition** and **transition in:** how long the regions take to reshape when a layer comes or goes, and what that length is counted in:
 
-| transition in | transition |
-| --- | --- |
-| beats (the default) | 1/4, 1/2, 1 (the default), 2, 3, or 4 beats of the song |
-| bars | 1/2, 1, or 2 bars |
-| time | 0.0 to 5.0 seconds |
-
-Beats and bars follow the song's tempo, so a wipe keeps time with the music. Switching between them keeps the length as close as it can. At 0 the regions snap with no wipe.
+How long the regions take to reshape when a layer comes or goes is the **transition** on the [Layout page](#layout-stack-or-split), shared with stack.
 
 ---
 

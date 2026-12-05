@@ -574,8 +574,6 @@ LAYOUT_REGIONS_SECTION = SectionDef(
         SectionNode(conditional=LAYOUT_PLASMA_SEED),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.LAYOUT_FEATHER),
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
-        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
     ),
 )
 
@@ -617,12 +615,30 @@ LAYOUT_MIXER_SECTION = SectionDef(
     divide_dynamic_children=True,
 )
 
+# The stem rows, shown while layers follow their stems.
+LAYOUT_STEM_ROWS = ConditionalRowsDef(
+    name="layout_stem_rows",
+    predicate=lambda state, _desc: state.layout.layers_show == "stems",
+    children=(
+        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SENSITIVITY),
+        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD),
+        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SNAP),
+    ),
+)
+
+# The Layout page: the mode, which layers show while the timeline is off,
+# and the transition both modes use to bring a layer in or out.
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.LAYOUT_MODE),
         SectionNode(leaf_kind=RowKind.LAYOUT_LOCKED),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.LAYOUT_LAYERS_SHOW),
+        SectionNode(conditional=LAYOUT_STEM_ROWS),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION_UNIT),
+        SectionNode(leaf_kind=RowKind.LAYOUT_TRANSITION),
     ),
 )
 

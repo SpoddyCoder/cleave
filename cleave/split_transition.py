@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from cleave.config_schema.render.layout import SplitTransitionUnit
+from cleave.config_schema.render.layout import LayoutTransitionUnit
 from cleave.song_tempo import SongTempo
 
 HARD_LAYOUT_MASK_TYPES = frozenset({"strips", "bars", "radial"})
@@ -23,7 +23,7 @@ MaskTransitionKind = Literal["hard_layout", "weight_field", "clear"]
 
 
 def transition_seconds(
-    amount: float, unit: SplitTransitionUnit, tempo: SongTempo
+    amount: float, unit: LayoutTransitionUnit, tempo: SongTempo
 ) -> float:
     """How long a wipe of *amount* beats, bars, or seconds takes at *tempo*."""
     if unit == "beats":
