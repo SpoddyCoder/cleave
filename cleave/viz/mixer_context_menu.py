@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 SET_ALL_LABEL = "Set all to"
 # Low to high, as every list runs.
-SET_ALL_OPACITIES: tuple[int, ...] = (0, 25, 33, 50, 66, 100)
+SET_ALL_OPACITIES: tuple[int, ...] = (0, 25, 33, 50, 66, 75, 100)
 
 
 class MixerColumn(Enum):

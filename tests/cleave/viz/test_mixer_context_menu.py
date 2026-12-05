@@ -43,7 +43,7 @@ def test_opacity_heading_lists_levels_low_to_high_and_sets_every_layer() -> None
     controls.session.layers["layer_2"].opacity_pct = 80
     submenu = _submenu(controls, MixerColumn.OPACITY)
     assert tuple(item.label for item in submenu.items) == tuple(f"{p}%" for p in SET_ALL_OPACITIES)
-    assert SET_ALL_OPACITIES == (0, 25, 33, 50, 66, 100)
+    assert SET_ALL_OPACITIES == (0, 25, 33, 50, 66, 75, 100)
     assert not any(item.checked for item in submenu.items)
     _pick(submenu, "33%")
     assert {layer.opacity_pct for layer in controls.session.layers.values()} == {33}
