@@ -79,6 +79,7 @@ def _resolve_segment(
     start = 0 if start_sec is None else start_sec
     end_explicit = end_sec is not None
     duration_ceil = math.ceil(duration_sec)
+    song_end_frame = math.ceil(duration_sec * fps)
 
     if start < 0:
         raise ValueError("start must be >= 0")
@@ -90,10 +91,12 @@ def _resolve_segment(
             raise ValueError("start must be less than end")
         if end_sec > duration_ceil:
             raise ValueError(f"end must be <= {duration_ceil}")
-        end_frame_exclusive = end_sec * fps
+        # A whole-second end past the song's last frame stops at the song end,
+        # where ffmpeg ends the file (-shortest) and closes its input.
+        end_frame_exclusive = min(end_sec * fps, song_end_frame)
         end_label_sec = end_sec
     else:
-        end_frame_exclusive = math.ceil(duration_sec * fps)
+        end_frame_exclusive = song_end_frame
         end_label_sec = duration_ceil
 
     start_frame = start * fps
@@ -280,6 +283,9 @@ def render(
 
         cmd = [
             ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
             "-y",
             "-f",
             "rawvideo",

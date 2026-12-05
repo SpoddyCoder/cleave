@@ -165,6 +165,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Project > Render no longer reports Render failed at the end of a render that runs to the end of a song whose length is not a whole number of seconds. The video was complete, but the render tried to send frames past the end of the audio. When a render does fail, the message now shows the error that stopped it, not the video encoder's closing statistics.
 - Hovering a preset's markers in the preset browser (`[F]`, `[B]`, `[L]`, and roles such as `[R:B]`) now shows what each one means, as on the preset rows: `[F]` lists the preset's tags and `[B]` says why screening blacklisted it.
 - Choosing a page from the menu bar (such as a Settings or Project page), or going Back or Forward, while the preset browser is open now closes the browser and shows that page. The browser used to stay open over it, so the page was hidden. The layer goes back to the preset it had when the browser opened, as with Esc.
 - Presets that build on their own last frame now look the same in the editor and in renders as they do in projectM, and as Screen presets judges them. The editor left blending switched on while projectM drew, which changed about one preset in ten: some came out brighter or washed out to white, and some that go black in projectM (such as shifter - swarm) flickered between colours instead.

@@ -95,7 +95,7 @@ class SubprocessRenderJob:
             return RenderJobStatus(done=False, ok=False, fraction=fraction)
         if rc == 0:
             return RenderJobStatus(done=True, ok=True, fraction=1.0)
-        error = "\n".join(stderr_tail).strip() or f"render exited {rc}"
+        error = stderr_tail[-1] if stderr_tail else f"render exited {rc}"
         return RenderJobStatus(done=True, ok=False, fraction=fraction, error=error)
 
     def abort(self) -> None:

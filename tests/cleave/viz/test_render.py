@@ -328,6 +328,13 @@ def test_resolve_segment_start_only_uses_full_end_label() -> None:
     assert segment.frame_count == math.ceil(59.5 * 10) - 100
 
 
+def test_resolve_segment_end_past_song_stops_at_last_frame() -> None:
+    segment = _resolve_segment(0, 278, duration_sec=277.5, fps=60)
+    assert segment.end_label_sec == 278
+    assert segment.end_frame_exclusive == 16650
+    assert segment.frame_count == 16650
+
+
 @pytest.mark.parametrize(
     ("start_sec", "end_sec", "match"),
     [

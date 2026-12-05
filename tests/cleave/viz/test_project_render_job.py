@@ -11,6 +11,7 @@ from cleave.render_progress import (
 )
 from cleave.viz.project_render_job import (
     ProjectRenderSpec,
+    SubprocessRenderJob,
     render_job_argv,
     write_render_snapshot,
 )
@@ -28,6 +29,24 @@ def _spec(tmp_path: Path, *, quality: str = "normal") -> ProjectRenderSpec:
         height=1080,
         fps=60,
     )
+
+
+def test_failed_render_job_reports_last_stderr_line() -> None:
+    proc = MagicMock()
+    proc.stderr = iter(
+        [
+            "[libx264 @ 0x1] ref P L0: 65.1% 12.0%\n",
+            format_render_progress_line(0.5) + "\n",
+            "[aac @ 0x2] Qavg: 12072.769\n",
+            "error: ffmpeg exited with status 1\n",
+        ]
+    )
+    proc.poll.return_value = 1
+    job = SubprocessRenderJob(proc)
+    job._thread.join()
+    status = job.poll()
+    assert status.done and not status.ok
+    assert status.error == "error: ffmpeg exited with status 1"
 
 
 def test_parse_render_progress_line() -> None:
