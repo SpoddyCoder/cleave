@@ -661,7 +661,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Highlight New Page",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Swipes a coloured bar in behind the inspector title when a new page opens and keeps it there, and scrolls titles too long for the column. Off keeps the bar there from the start and shows the end of a long title at once, with no movement.",
+            "Swipes a coloured bar in behind the inspector title when a new page opens and keeps it there, and scrolls a title too long for the column to its end, then back to its start after two seconds. Off keeps the bar there from the start and shows the start of a long title, with no movement.",
         ),
         is_pinned=True,
         parent_group="settings_ui",

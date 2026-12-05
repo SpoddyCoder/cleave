@@ -48,6 +48,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.panel_notification import (
     TITLE_ATTENTION_SWIPE_IN_SEC,
+    TITLE_SCROLL_END_PAUSE_SEC,
     attention_scroll_offset,
     attention_scroll_sec,
     notification_attention,
@@ -303,11 +304,12 @@ def draw_inspector_title(
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
     from the panel edge by the gap above the bar, and the icons end where
-    it does. A title wider than its room waits, then scrolls to its last words
-    and stays there, cut at its left edge, so the page's own name shows.
-    The bar stays once it has swiped in. With the highlight off
-    (*elapsed_sec* infinite) the bar is already in and the title shows its
-    last words at once. Returns the id of a pressed, enabled button,
+    it does. A title wider than its room waits, then scrolls to its last words,
+    cut at its left edge, so the page's own name shows, holds there
+    ``TITLE_SCROLL_END_PAUSE_SEC``, and snaps back to its start, so its first
+    breadcrumb is in reach. The bar stays once it has swiped in. With the
+    highlight off (*elapsed_sec* infinite) the bar is already in and the
+    title shows its start, unmoving. Returns the id of a pressed, enabled button,
     or the page id of a pressed tab. *button_rects*, when given, receives each button's screen
     box by id, for a right-click after the frame.
     """
@@ -376,7 +378,7 @@ def draw_inspector_title(
             overflow,
             scroll_sec,
             swipe_in_sec=TITLE_ATTENTION_SWIPE_IN_SEC,
-            stay_at_end=True,
+            end_pause_sec=TITLE_SCROLL_END_PAUSE_SEC,
         )
         root_pressed, root_hover = (
             _draw_root_crumb(

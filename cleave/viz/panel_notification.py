@@ -14,6 +14,9 @@ NOTIFICATION_ATTENTION_SWIPE_OUT_SEC = 0.25
 
 # The inspector title's bar swipes in slower than a notification's.
 TITLE_ATTENTION_SWIPE_IN_SEC = 0.5
+# A long inspector title holds at its end this long, then snaps back to its
+# start, so its first breadcrumb (a link) is in reach again.
+TITLE_SCROLL_END_PAUSE_SEC = 2.0
 
 NOTIFICATION_ATTENTION_DURATION_SEC = (
     NOTIFICATION_ATTENTION_SWIPE_IN_SEC
@@ -124,20 +127,19 @@ def attention_scroll_offset(
     scroll_sec: float,
     *,
     swipe_in_sec: float = NOTIFICATION_ATTENTION_SWIPE_IN_SEC,
-    stay_at_end: bool = False,
+    end_pause_sec: float = ATTENTION_SCROLL_END_PAUSE_SEC,
 ) -> float:
     """Leftward text offset in pixels, *elapsed_sec* into the attention swipe.
 
     *overflow_px* is how far the text runs past its row, and *scroll_sec*
     comes from :func:`attention_scroll_sec`. The offset is 0 before the scroll
-    starts and, unless *stay_at_end*, from the start of the swipe out on;
-    with *stay_at_end* the text stays scrolled to its end.
+    starts; the text then scrolls to its end, holds there *end_pause_sec*,
+    and snaps back to its start for good (by default, as the swipe out starts).
     """
     if overflow_px <= 0.0 or scroll_sec <= 0.0:
         return 0.0
-    swipe_out_at = swipe_in_sec + attention_scroll_hold_sec(scroll_sec)
     t = elapsed_sec - swipe_in_sec - ATTENTION_SCROLL_LEAD_SEC
-    if t <= 0.0 or (elapsed_sec >= swipe_out_at and not stay_at_end):
+    if t <= 0.0 or t >= scroll_sec + end_pause_sec:
         return 0.0
     return overflow_px * smoothstep(min(1.0, t / scroll_sec))
 

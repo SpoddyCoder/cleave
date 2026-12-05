@@ -61,6 +61,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- A page title too long for the inspector still scrolls to show its end, then after two seconds snaps back to its start, so its first part (the link back to the top-level page) can be clicked. With Highlight new page off, a long title shows its start.
 - **Populate list** sits under the preset switching row on the Preset List page, just above the list, and **Snap clips to markers** sits at the foot of the Song Markers page, since the page tabs now take the left of the line under the inspector title.
 - The closing card's **disappear at** now counts from the start of the song, like the opening card's appear at, and starts at **end**: the song's last whole second, shown with its time (such as end (225s)), so the card's animation finishes before the audio stops. Step back from end to pick an earlier second, or past the last second to return to end. In project files the setting is `ends-at` (`end` or seconds); an old `disappear-at` is ignored and the card ends at the end of the song.
 - **transition** and **transition in** moved from Layout > Regions to the Layout page, since stack now uses them too: in split they set the regions' wipe, in stack the fade of a layer that follows its stem. Bars gain a 4-bar length.
