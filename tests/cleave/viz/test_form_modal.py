@@ -712,3 +712,38 @@ def test_checkbox_help_names_space() -> None:
     )
     keys = dict(modal.help_sections()[-1].keys)
     assert keys["Space"] == "tick or untick"
+
+
+def test_a_hidden_field_still_sets_the_form_width() -> None:
+    from cleave.viz.modal_layout import measure_form
+
+    modal = ModalHost()
+    _form(modal, [])
+    hidden = modal.view_state()
+    modal.handle_keydown(keydown(pygame.K_RIGHT))
+    shown = modal.view_state()
+    assert [row.label for row in hidden.form_rows] == ["snap to"]
+    assert [row.label for row in hidden.form_width_rows] == ["snap to", "extra"]
+
+    class _Measure:
+        def size(self, text: str) -> tuple[int, int]:
+            return (len(text) * 10, 16)
+
+        def get_linesize(self) -> int:
+            return 16
+
+    hidden_w, hidden_h = measure_form(_Measure(), hidden, line_gap=4)
+    shown_w, shown_h = measure_form(_Measure(), shown, line_gap=4)
+    assert hidden_w == shown_w
+    assert hidden_h < shown_h
+
+
+def test_each_dialog_opened_gets_a_new_serial() -> None:
+    modal = ModalHost()
+    _form(modal, [])
+    first = modal.view_state().serial
+    modal.handle_keydown(keydown(pygame.K_RIGHT))
+    assert modal.view_state().serial == first
+    modal.handle_keydown(keydown(pygame.K_ESCAPE))
+    _form(modal, [])
+    assert modal.view_state().serial == first + 1

@@ -313,6 +313,12 @@ def form_value_x(
     return max(offset, content_w - widest)
 
 
+def form_measure_rows(state: ModalViewState) -> tuple[FormRowView, ...]:
+    """The rows a form's width and value column come from: every field,
+    hidden ones too, so neither moves as fields show and hide."""
+    return state.form_width_rows or state.form_rows
+
+
 def form_divider_height(line_h: int) -> int:
     """Space for the rule between a form's fields and its results under
     them, the rule in the middle."""
@@ -349,16 +355,20 @@ def measure_form(
     *,
     line_gap: int,
 ) -> tuple[int, int]:
-    """Width and height of the field rows."""
+    """Width and height of the field rows: the width across every field,
+    shown or hidden, the height of the ones shown."""
     line_h = measure.get_linesize()
-    value_x = form_value_offset(measure, state.form_rows)
+    width_rows = form_measure_rows(state)
+    value_x = form_value_offset(measure, width_rows)
     width = 0
+    for row in width_rows:
+        if row.heading is not None:
+            width = max(width, measure.size(row.heading)[0])
+        width = max(width, value_x + form_control_width(measure, row))
     height = 0
     for index, row in enumerate(state.form_rows):
         if row.heading is not None:
-            width = max(width, measure.size(row.heading)[0])
             height += form_heading_height(line_h, first=index == 0)
-        width = max(width, value_x + form_control_width(measure, row))
         height += form_field_height(line_h, row)
     return width, height
 

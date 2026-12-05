@@ -63,6 +63,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Dialogs hold still while you use them: one opens wide enough for every setting it can show, never narrows while open, and keeps its top edge where it opened, so a setting that appears or disappears (such as Randomize presets' same directory for every layer) only moves the bottom edge.
 - The Layout page groups its settings under two headings: **Automatic layer visibility** (enabled, then the stem settings) and **Layer in / out** (transition in and transition).
 - A page title too long for the inspector still scrolls to show its end, then after two seconds snaps back to its start, so its first part (the link back to the top-level page) can be clicked. With Highlight new page off, a long title shows its start.
 - **Populate list** sits under the preset switching row on the Preset List page, just above the list, and **Snap clips to markers** sits at the foot of the Song Markers page, since the page tabs now take the left of the line under the inspector title.

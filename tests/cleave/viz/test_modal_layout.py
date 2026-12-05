@@ -370,3 +370,21 @@ def test_form_results_below_the_fields_add_a_divider_line() -> None:
     # Above the fields the results follow the title a line gap down; below,
     # they follow the fields after the divider.
     assert below_h == above_h - 4 + form_divider_height(16)
+
+
+def test_placement_keeps_an_open_dialog_wide_and_its_top_still() -> None:
+    from cleave.viz.modal_surface import ModalPlacement
+
+    placement = ModalPlacement()
+    screen = (1000, 800)
+    assert placement.place(1, screen, (400, 300)) == (400, 250)
+    # Narrower and shorter: same width, same top.
+    assert placement.place(1, screen, (300, 200)) == (400, 250)
+    # Wider and taller: grows right away, top stays.
+    assert placement.place(1, screen, (500, 400)) == (500, 250)
+    # Too tall to fit below the top: moves up only as far as it must.
+    assert placement.place(1, screen, (500, 700)) == (500, 100)
+    assert placement.place(1, screen, (500, 400)) == (500, 250)
+    # A new dialog, or a new screen size, centres again.
+    assert placement.place(2, screen, (300, 200)) == (300, 300)
+    assert placement.place(2, (1000, 600), (300, 200)) == (300, 200)

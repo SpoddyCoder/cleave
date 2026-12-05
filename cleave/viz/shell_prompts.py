@@ -9,6 +9,7 @@ from cleave.viz.file_picker_surface import FilePickerSurface
 from cleave.viz.modal import ModalHost, ModalKind
 from cleave.viz.modal_surface import (
     ImGuiTextMeasure,
+    ModalPlacement,
     ModalSurface,
     apply_modal_pointer,
     text_field_wrap,
@@ -28,6 +29,7 @@ class ShellPrompts:
         self._controls = controls
         self._modal_host = modal_host
         self._modal: ModalSurface | None = None
+        self._placement = ModalPlacement()
         self._picker: FilePickerSurface | None = None
 
     def push(self, top_layer: TopLayer, visualiser: Rect | None = None) -> None:
@@ -48,6 +50,7 @@ class ShellPrompts:
                     modal_view,
                     ImGuiTextMeasure(),
                     passthrough=top_layer.lifted_rects,
+                    placement=self._placement,
                 )
                 top_layer.push(self._modal)
         elif self._controls.project_switch.active:

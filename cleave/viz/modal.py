@@ -211,10 +211,12 @@ def _form_field_kind(field: FormField) -> ChoiceKind | None:
     return choice_kind(len(field.options))
 
 
-def _form_row_views(form: FormState) -> tuple[FormRowView, ...]:
+def _form_row_views(
+    form: FormState, fields: tuple[FormField, ...]
+) -> tuple[FormRowView, ...]:
     rows: list[FormRowView] = []
     previous: str | None = None
-    for index, field in enumerate(form.visible_fields()):
+    for index, field in enumerate(fields):
         section = field.section
         rows.append(
             FormRowView(
@@ -433,6 +435,9 @@ class ModalViewState:
     body: str | None = None
     option_roles: tuple[ButtonRole, ...] = ()
     form_rows: tuple[FormRowView, ...] = ()
+    # Every field, shown or hidden: the form is measured across all of them
+    # so it keeps one width, and one value column, as fields show and hide.
+    form_width_rows: tuple[FormRowView, ...] = ()
     form_info: str | None = None
     form_table: InfoTable | None = None
     # Info and table draw under the fields, after a divider.
@@ -455,6 +460,9 @@ class ModalViewState:
     list_top: int = 0
     list_count: int = 0
     list_buttons_focused: bool = False
+    # Counts up with each dialog opened, so a surface can tell a new dialog
+    # from the same one drawn again.
+    serial: int = 0
 
 
 @dataclass
@@ -485,6 +493,7 @@ class ModalHost:
         self._form_hold: _FormStepHold | None = None
         self._list_state: ListState | None = None
         self._focus_index = 0
+        self._serial = 0
         self._on_start_text_input = on_start_text_input
         self._on_stop_text_input = on_stop_text_input
         self._text_input_started = False
@@ -525,6 +534,7 @@ class ModalHost:
         if self._request.kind == ModalKind.TEXT and text is not None:
             return ModalViewState(
                 kind=ModalKind.TEXT,
+                serial=self._serial,
                 message=None,
                 options=(),
                 focus_index=self._focus_index,
@@ -541,8 +551,10 @@ class ModalHost:
             )
         form = self._form_state
         form_rows: tuple[FormRowView, ...] = ()
+        form_width_rows: tuple[FormRowView, ...] = ()
         if form is not None:
-            form_rows = _form_row_views(form)
+            form_rows = _form_row_views(form, form.visible_fields())
+            form_width_rows = _form_row_views(form, form.spec.fields)
         listing = self._list_state
         list_rows: tuple[ListRowView, ...] = ()
         if listing is not None:
@@ -559,6 +571,7 @@ class ModalHost:
             )
         return ModalViewState(
             kind=self._request.kind,
+            serial=self._serial,
             message=self._request.message,
             options=tuple(option.label for option in self._request.options),
             focus_index=self._focus_index,
@@ -567,6 +580,7 @@ class ModalHost:
             body=self._request.body,
             option_roles=tuple(option.role for option in self._request.options),
             form_rows=form_rows,
+            form_width_rows=form_width_rows,
             form_info=None if form is None else form.info,
             form_table=None if form is None else form.table,
             form_results_below=form is not None and form.spec.results_below,
@@ -600,6 +614,7 @@ class ModalHost:
     def prompt(self, request: ModalRequest) -> None:
         self.stop_text_input()
         self._request = request
+        self._serial += 1
         self._text_state = None
         self._form_state = None
         self._form_choice = None

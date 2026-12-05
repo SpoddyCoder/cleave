@@ -55,6 +55,7 @@ from cleave.viz.modal_layout import (
     form_field_height,
     form_divider_height,
     form_info_lines,
+    form_measure_rows,
     has_form_results,
     form_heading_height,
     form_row_height,
@@ -646,7 +647,7 @@ def _draw_form_rows(
     held_row, held_step = view.form_step_held or (None, None)
     left = ox + panel_pad_x()
     right = ox + panel_w - panel_pad_x()
-    value_x = left + form_value_x(measure, view.form_rows, right - left)
+    value_x = left + form_value_x(measure, form_measure_rows(view), right - left)
     for index, row in enumerate(view.form_rows):
         if row.heading is not None:
             heading_h = form_heading_height(line_h, first=index == 0)
@@ -870,6 +871,36 @@ def _draw_text_buttons(
     return tuple(rects)
 
 
+class ModalPlacement:
+    """Where an open dialog sits, kept across frames so it holds still.
+
+    A dialog opens centred. While it stays open (the same ``serial``, on the
+    same screen) its width never shrinks, and its top edge stays put, so
+    showing or hiding a field, or a changing summary, grows or shrinks it
+    only at the bottom. It moves up only to stay on screen.
+    """
+
+    def __init__(self) -> None:
+        self._key: tuple[int, int, int] | None = None
+        self._width = 0
+        self._top = 0
+
+    def place(
+        self, serial: int, screen: tuple[int, int], size: tuple[int, int]
+    ) -> tuple[int, int]:
+        """The panel's width and top for a dialog measured at *size*."""
+        screen_w, screen_h = screen
+        width, height = size
+        key = (serial, screen_w, screen_h)
+        if key != self._key:
+            self._key = key
+            self._width = width
+            self._top = max(0, (screen_h - height) // 2)
+        self._width = min(max(self._width, width), screen_w)
+        top = min(self._top, max(0, screen_h - height))
+        return self._width, top
+
+
 class ModalSurface:
     """Centred modal window. ``modal`` keeps the top-layer scrim up.
 
@@ -888,10 +919,12 @@ class ModalSurface:
         measure: TextMeasure,
         *,
         passthrough: Callable[[], tuple[Rect, ...]] = tuple,
+        placement: ModalPlacement | None = None,
     ) -> None:
         self.view = view
         self.measure = measure
         self._passthrough = passthrough
+        self._placement = placement
         self.intent: ModalPointerIntent | None = None
         self.panel_rect: Rect | None = None
         self.option_rects: tuple[Rect, ...] = ()
@@ -935,11 +968,21 @@ class ModalSurface:
                 self.measure, view, line_gap=line_gap, screen_w=screen_w
             )
 
-        imgui.set_next_window_pos(
-            imgui.ImVec2(display.x * 0.5, display.y * 0.5),
-            imgui.Cond_.always,
-            imgui.ImVec2(0.5, 0.5),
-        )
+        if self._placement is None:
+            imgui.set_next_window_pos(
+                imgui.ImVec2(display.x * 0.5, display.y * 0.5),
+                imgui.Cond_.always,
+                imgui.ImVec2(0.5, 0.5),
+            )
+        else:
+            panel_w, top = self._placement.place(
+                view.serial, (screen_w, screen_h), (panel_w, panel_h)
+            )
+            imgui.set_next_window_pos(
+                imgui.ImVec2(display.x * 0.5, float(top)),
+                imgui.Cond_.always,
+                imgui.ImVec2(0.5, 0.0),
+            )
         imgui.set_next_window_size(
             imgui.ImVec2(float(panel_w), float(panel_h)),
             imgui.Cond_.always,
