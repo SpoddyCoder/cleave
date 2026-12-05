@@ -216,7 +216,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "The default audio gain for layers driven by the full mix. 1.0 leaves the audio as it is.",
-            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
+            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.",
         ),
         is_pinned=True,
         repeatable=True,
@@ -236,7 +236,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_description=(
             "The default audio gain for layers driven by a separated stem, such as drums or vocals. A stem is quieter than the full mix, so this starts at 1.5.",
-            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.",
+            "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.",
         ),
         is_pinned=True,
         repeatable=True,

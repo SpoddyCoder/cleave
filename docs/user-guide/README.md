@@ -205,7 +205,7 @@ To manage layers:
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
 - **Jump** to a layer with its number key, 1 to 8.
 - **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
-- **Set the audio gain** with the **audio gain** setting under it. It sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the loudest moments clip, so try it by ear.
+- **Set the audio gain** with the **audio gain** setting under it. It sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.
 
 ### Effects
 
