@@ -279,6 +279,12 @@ class ValueControls:
         imgui.set_next_window_pos(imgui.ImVec2(x, y), imgui.Cond_.always)
         imgui.begin(_PICKER_WINDOW, None, _PICKER_FLAGS)
         try:
+            # Read before the widgets: a press on the picker makes it the
+            # active item, and ImGui then reports the window as not hovered.
+            hovered = imgui.is_window_hovered(
+                imgui.HoveredFlags_.root_and_child_windows
+                | imgui.HoveredFlags_.allow_when_blocked_by_active_item
+            )
             value = edit.value if edit.value is not None else palette().value
             changed, picked = imgui.color_picker3(
                 "##colour",
@@ -296,9 +302,6 @@ class ValueControls:
                 if cleared:
                     inline.set_colour(None)
                     done = True
-            hovered = imgui.is_window_hovered(
-                imgui.HoveredFlags_.root_and_child_windows
-            )
             if done or (imgui.is_mouse_clicked(0) and not hovered):
                 inline.finish()
             pos = imgui.get_window_pos()
