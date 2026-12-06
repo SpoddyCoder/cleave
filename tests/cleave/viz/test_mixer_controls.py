@@ -311,5 +311,5 @@ def test_light_meter_tooltip_adds_the_max_hold_once_there_is_one() -> None:
 
     assert light_meter_tooltip("Light", 0.0) == "Light"
     assert light_meter_tooltip("Light", 0.874) == (
-        "Light; max 87% (click to reset, right-click for all)"
+        "Light; max 87% (right-click to reset)"
     )

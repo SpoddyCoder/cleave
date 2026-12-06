@@ -285,7 +285,7 @@ def light_meter_tooltip(tooltip: str, max_hold: float) -> str:
     """A light meter's tooltip, with its max hold and how to clear it."""
     if max_hold <= 0.0:
         return tooltip
-    return f"{tooltip}; max {round(max_hold * 100)}% (click to reset, right-click for all)"
+    return f"{tooltip}; max {round(max_hold * 100)}% (right-click to reset)"
 
 
 def output_light_tooltip(figure: float) -> str:
@@ -491,7 +491,6 @@ class MixerCards:
                 SPLIT_LIGHT_METER_TOOLTIP if split else LIGHT_METER_TOOLTIP,
                 peak=reading.light_peak,
                 max_hold=meters.light_max(slot),
-                reset=lambda: meters.reset_light_max(slot),
                 lines=_METER_LINES,
             )
         # The audio line: gain under the audio meter, mix blend under the
@@ -608,7 +607,6 @@ class MixerCards:
             output_light_tooltip(output.light_figure),
             peak=output.light_peak,
             max_hold=meters.output_light_max(),
-            reset=meters.reset_output_light_max,
             lines=_MAIN_METER_LINES,
         )
 
@@ -623,13 +621,12 @@ class MixerCards:
         *,
         peak: float,
         max_hold: float,
-        reset: Callable[[], None],
         lines: float,
     ) -> None:
         """A light meter with its red max hold line, which stays until a
-        click on the meter (icon or bar) clears it. *slot* is the layer's, or
-        None for the Output card; a right-click there opens
-        ``light_meter_menu`` from ``light_meter_hits``.
+        right-click on the meter (icon or bar) opens ``light_meter_menu`` from
+        ``light_meter_hits`` to clear it. *slot* is the layer's, or None for
+        the Output card.
         """
         line = imgui.get_text_line_height()
         self._draw_meter(
@@ -639,16 +636,6 @@ class MixerCards:
         )
         box = (left, text_y - line * 0.25, max(0.0, right - left), line * 1.5)
         self.light_meter_hits.append((box, slot))
-        press = box_button(
-            f"##mixer-light-{slot or 'output'}",
-            box,
-            enabled=not self._ctx.input_blocked(),
-        )
-        if press.pressed:
-            reset()
-        if press.held or press.pressed:
-            # The card's own click must not also act on this press.
-            self._values.press_swallowed = True
 
     def _hover_tooltip(self, left: float, right: float, text_y: float, tooltip: str) -> bool:
         """Show *tooltip* while the pointer is over a span of one text line."""
