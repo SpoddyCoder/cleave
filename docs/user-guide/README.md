@@ -989,7 +989,7 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | Bloom | A soft glow around the bright parts of the picture. |
 | Mirror | Reflects the picture into a symmetric pattern, or turns it into a kaleidoscope. |
 
-Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then:
+Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Its settings sit under two headings: **glow** for what glows and how far (threshold and radius), and **mix** for how the glow is laid back over the picture (strength and blend).
 
 | Setting | What it does |
 | --- | --- |
@@ -1000,7 +1000,7 @@ Bloom makes waveforms, sparks, and bright shapes spill light into the dark aroun
 
 If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
 
-Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode**:
+Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode** under **pattern**:
 
 | Mode | What it does |
 | --- | --- |
@@ -1009,14 +1009,14 @@ Mirror folds the picture onto itself for a symmetric, mandala-like look. It work
 | quad | The top-left quarter mirrored into all four corners. |
 | kaleidoscope | A wedge from the centre of the picture repeated around it, like a kaleidoscope. |
 
-In horizontal, vertical, and quad, **flip** keeps the other side instead: the right half, the bottom half, or the bottom-right quarter. In kaleidoscope these settings appear instead:
+In horizontal, vertical, and quad, **flip** under the mode keeps the other side instead: the right half, the bottom half, or the bottom-right quarter. In kaleidoscope, **segments** and **zoom** take its place under **pattern**, and a **turn** heading adds **rotation** and **spin**:
 
 | Setting | What it does |
 | --- | --- |
 | segments | How many wedges repeat around the centre, from 2 to 16 (6 to start). Few keep more of the preset's shapes; many make a busier pattern. |
+| zoom | How close the kaleidoscope looks into the centre. Above 100% it repeats the busy middle; below, it takes in more of the picture. |
 | rotation | Which slice of the picture the kaleidoscope repeats, like turning its tube: the pattern changes while its shape stays put. |
 | spin | Keeps turning the kaleidoscope, in degrees a second; below zero turns the other way. It follows the song's time, so the render matches the preview. |
-| zoom | How close the kaleidoscope looks into the centre. Above 100% it repeats the busy middle; below, it takes in more of the picture. |
 
 Many Milkdrop presets swirl out from the centre of the screen, which is where the kaleidoscope folds, so they make strong patterns. A spin of a few degrees a second keeps the pattern moving without fighting the preset's own motion; if the middle of a preset is too busy, raise the zoom.
 

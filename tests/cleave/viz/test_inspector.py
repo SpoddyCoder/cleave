@@ -973,3 +973,49 @@ def test_colour_page_groups_its_settings_under_headings() -> None:
         RowKind.POST_FX_COLOUR_MIDTONES,
         RowKind.POST_FX_COLOUR_HIGHLIGHTS,
     ]
+
+
+def _page_kinds(rows: tuple) -> list[RowKind]:
+    return [row.descriptor.kind for row in rows if row.descriptor is not None]
+
+
+def test_bloom_page_groups_its_settings_under_headings() -> None:
+    rows = build_inspector_rows(_view_state(), "post_fx.bloom")
+
+    assert _page_kinds(rows) == [
+        RowKind.POST_FX_BLOOM_ENABLED,
+        RowKind.POST_FX_BLOOM_GLOW_HEADER,
+        RowKind.POST_FX_BLOOM_THRESHOLD,
+        RowKind.POST_FX_BLOOM_RADIUS,
+        RowKind.POST_FX_BLOOM_MIX_HEADER,
+        RowKind.POST_FX_BLOOM_STRENGTH,
+        RowKind.POST_FX_BLOOM_BLEND,
+    ]
+
+
+def test_mirror_page_shows_flip_under_pattern_outside_kaleidoscope() -> None:
+    rows = build_inspector_rows(_view_state(), "post_fx.mirror")
+
+    assert _page_kinds(rows) == [
+        RowKind.POST_FX_MIRROR_ENABLED,
+        RowKind.POST_FX_MIRROR_PATTERN_HEADER,
+        RowKind.POST_FX_MIRROR_MODE,
+        RowKind.POST_FX_MIRROR_FLIP,
+    ]
+
+
+def test_mirror_page_adds_a_turn_heading_in_kaleidoscope() -> None:
+    state = _view_state()
+    state.post_fx.mirror.mode = "kaleidoscope"
+    rows = build_inspector_rows(state, "post_fx.mirror")
+
+    assert _page_kinds(rows) == [
+        RowKind.POST_FX_MIRROR_ENABLED,
+        RowKind.POST_FX_MIRROR_PATTERN_HEADER,
+        RowKind.POST_FX_MIRROR_MODE,
+        RowKind.POST_FX_MIRROR_SEGMENTS,
+        RowKind.POST_FX_MIRROR_ZOOM,
+        RowKind.POST_FX_MIRROR_TURN_HEADER,
+        RowKind.POST_FX_MIRROR_ROTATION,
+        RowKind.POST_FX_MIRROR_SPIN,
+    ]

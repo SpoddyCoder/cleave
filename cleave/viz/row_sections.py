@@ -526,15 +526,33 @@ POST_FX_FADE_SECTION = SectionDef(
     ),
 )
 
+POST_FX_BLOOM_GLOW_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_BLOOM_GLOW_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_RADIUS),
+    ),
+)
+
+POST_FX_BLOOM_MIX_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_BLOOM_MIX_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_STRENGTH),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_BLEND),
+    ),
+)
+
+# The Bloom page: its switch, then what glows and how far, then how the glow
+# is laid back over the picture.
 POST_FX_BLOOM_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_BLOOM_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_ENABLED),
-        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_THRESHOLD),
-        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_RADIUS),
-        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_STRENGTH),
-        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_BLEND),
+        SectionNode(subsection=POST_FX_BLOOM_GLOW_SECTION),
+        SectionNode(subsection=POST_FX_BLOOM_MIX_SECTION),
     ),
 )
 
@@ -544,25 +562,50 @@ POST_FX_MIRROR_FLIP_ROWS = ConditionalRowsDef(
     children=(SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_FLIP),),
 )
 
-POST_FX_MIRROR_KALEIDOSCOPE_ROWS = ConditionalRowsDef(
-    name="post_fx_mirror_kaleidoscope",
+POST_FX_MIRROR_KALEIDOSCOPE_SHAPE_ROWS = ConditionalRowsDef(
+    name="post_fx_mirror_kaleidoscope_shape",
     predicate=lambda state, _desc: state.post_fx.mirror.mode == "kaleidoscope",
     children=(
         SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_SEGMENTS),
-        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ROTATION),
-        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_SPIN),
         SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ZOOM),
     ),
 )
 
+POST_FX_MIRROR_PATTERN_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_MIRROR_PATTERN_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_MODE),
+        SectionNode(conditional=POST_FX_MIRROR_FLIP_ROWS),
+        SectionNode(conditional=POST_FX_MIRROR_KALEIDOSCOPE_SHAPE_ROWS),
+    ),
+)
+
+POST_FX_MIRROR_TURN_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_MIRROR_TURN_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ROTATION),
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_SPIN),
+    ),
+)
+
+POST_FX_MIRROR_TURN_ROWS = ConditionalRowsDef(
+    name="post_fx_mirror_turn",
+    predicate=lambda state, _desc: state.post_fx.mirror.mode == "kaleidoscope",
+    children=(SectionNode(subsection=POST_FX_MIRROR_TURN_SECTION),),
+)
+
+# The Mirror page: its switch, then the pattern (the mode, with flip, or the
+# kaleidoscope's segments and zoom), then, for the kaleidoscope only, how it
+# turns.
 POST_FX_MIRROR_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_MIRROR_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ENABLED),
-        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_MODE),
-        SectionNode(conditional=POST_FX_MIRROR_FLIP_ROWS),
-        SectionNode(conditional=POST_FX_MIRROR_KALEIDOSCOPE_ROWS),
+        SectionNode(subsection=POST_FX_MIRROR_PATTERN_SECTION),
+        SectionNode(conditional=POST_FX_MIRROR_TURN_ROWS),
     ),
 )
 

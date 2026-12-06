@@ -699,6 +699,28 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="post_fx_bloom",
     ),
+    RowKind.POST_FX_BLOOM_GLOW_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="glow",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Glow",
+        help_description=(
+            "Which parts of the picture glow, and how far their glow spreads.",
+        ),
+        parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_BLOOM_MIX_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="mix",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Mix",
+        help_description=(
+            "How bright the glow is, and how it is laid back over the picture.",
+        ),
+        parent_group="post_fx_bloom",
+    ),
     RowKind.POST_FX_BLOOM_THRESHOLD: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="threshold",
@@ -782,6 +804,28 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mirror Enabled",
         help_description=(
             "Switches the mirror on or off.",
+        ),
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_PATTERN_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="pattern",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Pattern",
+        help_description=(
+            "How the picture is reflected. In kaleidoscope, also how many wedges repeat and how close it looks into the centre.",
+        ),
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_TURN_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="turn",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Turn",
+        help_description=(
+            "Which slice of the picture the kaleidoscope repeats, and how fast it keeps turning. Shown in kaleidoscope only.",
         ),
         parent_group="post_fx_mirror",
     ),
