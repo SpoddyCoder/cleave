@@ -363,3 +363,55 @@ def test_mirror_angle_follows_rotation_and_spin_over_song_time() -> None:
     assert mirror_angle_rad(mirror, 4.0) == pytest.approx(math.radians(330))
     mirror.spin_deg_per_sec = 90
     assert mirror_angle_rad(mirror, 3.0) == pytest.approx(0.0)
+
+
+def test_post_fx_colour_gated_by_its_switch_neutral_and_solo() -> None:
+    from cleave.viz.post_fx import post_fx_colour_active
+
+    pp = default_post_fx_runtime()
+    pp.colour.enabled = True
+    # Switched on but neutral: nothing to do.
+    assert post_fx_colour_active(pp.colour, enabled=True, solo=False) is False
+    pp.colour.saturation_pct = 80
+    assert post_fx_colour_active(pp.colour, enabled=True, solo=False) is True
+    assert post_fx_colour_active(pp.colour, enabled=False, solo=False) is False
+    assert post_fx_colour_active(pp.colour, enabled=True, solo=True) is False
+    pp.colour.enabled = False
+    assert post_fx_colour_active(pp.colour, enabled=True, solo=False) is False
+
+
+def test_colour_shader_values_are_identity_when_neutral() -> None:
+    from cleave.viz.post_fx import colour_shader_values
+
+    values = colour_shader_values(default_post_fx_runtime().colour)
+    assert values == {
+        "white_balance": (1.0, 1.0, 1.0),
+        "lift": 0.0,
+        "gamma_exp": 1.0,
+        "gain": 1.0,
+        "exposure": 1.0,
+        "contrast": 1.0,
+        "hue_rad": 0.0,
+        "saturation": 1.0,
+    }
+
+
+def test_colour_shader_values_span_a_stop_each_way() -> None:
+    import math
+
+    from cleave.viz.post_fx import colour_shader_values
+
+    colour = default_post_fx_runtime().colour
+    colour.brightness_pct = 100
+    colour.contrast_pct = -100
+    colour.midtones_pct = 100
+    colour.hue_deg = -90
+    colour.temperature_pct = 50
+    values = colour_shader_values(colour)
+    assert values["exposure"] == pytest.approx(2.0)
+    assert values["contrast"] == pytest.approx(0.5)
+    # Raising midtones lowers the power, brightening them.
+    assert values["gamma_exp"] == pytest.approx(0.5)
+    assert values["hue_rad"] == pytest.approx(-math.pi / 2)
+    r, g, b = values["white_balance"]
+    assert r > 1.0 and g == 1.0 and b < 1.0

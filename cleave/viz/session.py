@@ -309,10 +309,24 @@ class MirrorRuntime:
 
 
 @dataclass
+class ColourRuntime:
+    enabled: bool
+    brightness_pct: int
+    contrast_pct: int
+    saturation_pct: int
+    hue_deg: int
+    temperature_pct: int
+    shadows_pct: int
+    midtones_pct: int
+    highlights_pct: int
+
+
+@dataclass
 class PostFxRuntime:
     fade: FadeRuntime
     bloom: BloomRuntime
     mirror: MirrorRuntime
+    colour: ColourRuntime
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -329,7 +343,8 @@ def default_post_fx_runtime() -> PostFxRuntime:
     fade = _fade_runtime_from_values(values.pop("fade"))
     bloom = BloomRuntime(**values.pop("bloom"))
     mirror = MirrorRuntime(**values.pop("mirror"))
-    return PostFxRuntime(fade=fade, bloom=bloom, mirror=mirror, **values)
+    colour = ColourRuntime(**values.pop("colour"))
+    return PostFxRuntime(fade=fade, bloom=bloom, mirror=mirror, colour=colour, **values)
 
 
 @dataclass
@@ -758,6 +773,17 @@ def post_fx_runtime_from_cfg(
                 rotation_deg=post_fx.mirror.rotation_deg,
                 spin_deg_per_sec=post_fx.mirror.spin_deg_per_sec,
                 zoom_pct=post_fx.mirror.zoom_pct,
+            ),
+            colour=ColourRuntime(
+                enabled=post_fx.colour.enabled,
+                brightness_pct=post_fx.colour.brightness_pct,
+                contrast_pct=post_fx.colour.contrast_pct,
+                saturation_pct=post_fx.colour.saturation_pct,
+                hue_deg=post_fx.colour.hue_deg,
+                temperature_pct=post_fx.colour.temperature_pct,
+                shadows_pct=post_fx.colour.shadows_pct,
+                midtones_pct=post_fx.colour.midtones_pct,
+                highlights_pct=post_fx.colour.highlights_pct,
             ),
         )
     return default_post_fx_runtime()

@@ -2284,6 +2284,71 @@ def test_parse_post_fx_mirror_defaults_off() -> None:
     assert render.post_fx.mirror.segments == 6
 
 
+def test_parse_post_fx_colour_clamps_and_round_trips() -> None:
+    from cleave.config import CleaveConfig, ColourConfig, EditorConfig, PathsConfig
+    from cleave.config_schema.descriptors import PersistCtx
+    from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+
+    data = yaml.safe_load(
+        """\
+render:
+  post_fx:
+    colour:
+      enabled: true
+      brightness_pct: 250
+      contrast_pct: -30
+      saturation_pct: -5
+      hue_deg: 400
+      temperature_pct: 20
+      shadows_pct: -150
+      midtones_pct: 15
+      highlights_pct: -10
+"""
+    )
+    render = parse_render_section(data)
+    assert render is not None and render.post_fx is not None
+    expected = ColourConfig(
+        enabled=True,
+        brightness_pct=100,
+        contrast_pct=-30,
+        saturation_pct=0,
+        hue_deg=180,
+        temperature_pct=20,
+        shadows_pct=-100,
+        midtones_pct=15,
+        highlights_pct=-10,
+    )
+    assert render.post_fx.colour == expected
+
+    cfg = CleaveConfig(
+        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
+        layers={},
+        editor=EditorConfig(),
+        config_path=Path("/tmp/cleave-viz.yaml"),
+        user_config_path=Path("/tmp/user.yaml"),
+        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        render=render,
+    )
+    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session.post_fx = post_fx_runtime_from_cfg(cfg)
+    assert session.post_fx.colour.hue_deg == 180
+    payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
+    assert payload["post_fx"]["colour"]["brightness_pct"] == 100
+    assert payload["post_fx"]["colour"]["enabled"] is True
+    round_trip = parse_render_section({"render": payload})
+    assert round_trip is not None and round_trip.post_fx is not None
+    assert round_trip.post_fx.colour == expected
+
+
+def test_parse_post_fx_colour_defaults_off_and_neutral() -> None:
+    render = parse_render_section({"render": {"post_fx": {"fade": {"enabled": False}}}})
+    assert render is not None and render.post_fx is not None
+    colour = render.post_fx.colour
+    assert colour.enabled is False
+    assert colour.saturation_pct == 100
+    assert (colour.brightness_pct, colour.contrast_pct, colour.hue_deg) == (0, 0, 0)
+
+
 def test_parse_post_fx_mirror_rejects_unknown_mode() -> None:
     with pytest.raises(ValueError, match="mode must be one of"):
         parse_render_section({"render": {"post_fx": {"mirror": {"mode": "spiral"}}}})

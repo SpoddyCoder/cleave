@@ -15,7 +15,13 @@ from cleave.easing import fade_ramp_alpha
 from cleave.gl_color_format import resolve_live_compositor_format
 from cleave.layer_composite import apply_color_format
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import BloomRuntime, FadeRuntime, LayoutRuntime, MirrorRuntime
+from cleave.viz.session import (
+    BloomRuntime,
+    ColourRuntime,
+    FadeRuntime,
+    LayoutRuntime,
+    MirrorRuntime,
+)
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -467,6 +473,61 @@ def apply_post_fx_bloom(
         radius_px=bloom_radius_px(bloom.radius_pct, height),
         strength=bloom.strength_pct / 100.0,
         blend=bloom_blend_index(bloom.blend),
+    )
+
+
+# How far each colour setting reaches at its ends (+/-100%). Brightness and
+# contrast span one stop either way; the tone settings stay gentle, because a
+# Milkdrop frame is mostly black and lifted shadows turn it grey fast.
+COLOUR_TEMPERATURE_REACH = 0.2
+COLOUR_SHADOWS_REACH = 0.2
+COLOUR_HIGHLIGHTS_REACH = 0.5
+
+
+def colour_is_neutral(colour: ColourRuntime) -> bool:
+    return (
+        colour.brightness_pct == 0
+        and colour.contrast_pct == 0
+        and colour.saturation_pct == 100
+        and colour.hue_deg == 0
+        and colour.temperature_pct == 0
+        and colour.shadows_pct == 0
+        and colour.midtones_pct == 0
+        and colour.highlights_pct == 0
+    )
+
+
+def post_fx_colour_active(colour: ColourRuntime, *, enabled: bool, solo: bool) -> bool:
+    """Colour runs when switched on with a setting off neutral, outside
+    curation and solo."""
+    return enabled and not solo and colour.enabled and not colour_is_neutral(colour)
+
+
+def colour_shader_values(colour: ColourRuntime) -> dict[str, object]:
+    """The colour pass's uniforms for *colour*'s settings."""
+    warm = colour.temperature_pct / 100.0 * COLOUR_TEMPERATURE_REACH
+    return {
+        "white_balance": (1.0 + warm, 1.0, 1.0 - warm),
+        "lift": colour.shadows_pct / 100.0 * COLOUR_SHADOWS_REACH,
+        # Raising midtones lowers the power, which brightens them.
+        "gamma_exp": 2.0 ** (-colour.midtones_pct / 100.0),
+        "gain": 1.0 + colour.highlights_pct / 100.0 * COLOUR_HIGHLIGHTS_REACH,
+        "exposure": 2.0 ** (colour.brightness_pct / 100.0),
+        "contrast": 2.0 ** (colour.contrast_pct / 100.0),
+        "hue_rad": math.radians(colour.hue_deg),
+        "saturation": colour.saturation_pct / 100.0,
+    }
+
+
+def apply_post_fx_colour(
+    post_process: GlPostProcess,
+    texture_id: int,
+    width: int,
+    height: int,
+    colour: ColourRuntime,
+) -> None:
+    post_process.apply_post_fx_colour(
+        texture_id, width, height, **colour_shader_values(colour)
     )
 
 

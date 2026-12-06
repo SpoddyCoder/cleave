@@ -5720,6 +5720,60 @@ def test_post_fx_mirror_header_toggle_respects_lock() -> None:
     assert pp.mirror.enabled is True
 
 
+def test_post_fx_colour_rows_step_and_clamp() -> None:
+    controls = make_controls(("layer_1",))
+    colour = controls.session.post_fx.colour
+    assert colour.enabled is False
+    assert colour.saturation_pct == 100
+
+    view = controls.build_view_state(paused=False)
+    controls.focus_descriptor = _desc(view, RowDescriptor(RowKind.POST_FX_COLOUR_BRIGHTNESS))
+    _press_focused(controls, keydown(pygame.K_RIGHT))
+    assert colour.brightness_pct == 1
+    controls.focus_descriptor = _desc(view, RowDescriptor(RowKind.POST_FX_COLOUR_HUE))
+    _press_focused(controls, keydown(pygame.K_LEFT))
+    assert colour.hue_deg == -1
+
+    controls.post_fx.set_colour_signed_pct("contrast_pct", 500)
+    assert colour.contrast_pct == 100
+    controls.post_fx.set_colour_signed_pct("shadows_pct", -500)
+    assert colour.shadows_pct == -100
+    controls.post_fx.set_colour_saturation_pct(-10)
+    assert colour.saturation_pct == 0
+    controls.post_fx.set_colour_saturation_pct(999)
+    assert colour.saturation_pct == 200
+    controls.post_fx.set_colour_hue_deg(400)
+    assert colour.hue_deg == 180
+    with pytest.raises(ValueError):
+        controls.post_fx.set_colour_signed_pct("saturation_pct", 10)
+
+
+def test_post_fx_colour_temperature_reads_warm_or_cool() -> None:
+    controls = make_controls(("layer_1",))
+    spec = ROW_SPECS[RowKind.POST_FX_COLOUR_TEMPERATURE]
+    desc = RowDescriptor(RowKind.POST_FX_COLOUR_TEMPERATURE)
+    view = controls.build_view_state(paused=False)
+    assert spec.format_value(view, desc) == "neutral"
+    controls.post_fx.set_colour_signed_pct("temperature_pct", 25)
+    view = controls.build_view_state(paused=False)
+    assert spec.format_value(view, desc) == "warm 25%"
+    controls.post_fx.set_colour_signed_pct("temperature_pct", -40)
+    view = controls.build_view_state(paused=False)
+    assert spec.format_value(view, desc) == "cool 40%"
+
+
+def test_post_fx_colour_header_toggle_respects_lock() -> None:
+    controls = make_controls(("layer_1",))
+    pp = controls.session.post_fx
+    spec = ROW_SPECS[RowKind.POST_FX_COLOUR_HEADER]
+    desc = RowDescriptor(RowKind.POST_FX_COLOUR_HEADER)
+    spec.toggle_enabled(controls, desc)
+    assert pp.colour.enabled is True
+    pp.locked = True
+    spec.toggle_enabled(controls, desc)
+    assert pp.colour.enabled is True
+
+
 def test_post_fx_bloom_header_toggle_respects_lock() -> None:
     controls = make_controls(("layer_1",))
     pp = controls.session.post_fx

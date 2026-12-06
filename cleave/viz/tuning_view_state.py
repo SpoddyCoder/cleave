@@ -62,6 +62,15 @@ from cleave.config_schema.render import (
     DEFAULT_BLOOM_STRENGTH_PCT,
     DEFAULT_BLOOM_THRESHOLD_PCT,
     DEFAULT_FADE_CURVE,
+    DEFAULT_COLOUR_ENABLED,
+    DEFAULT_COLOUR_BRIGHTNESS_PCT,
+    DEFAULT_COLOUR_CONTRAST_PCT,
+    DEFAULT_COLOUR_SATURATION_PCT,
+    DEFAULT_COLOUR_HUE_DEG,
+    DEFAULT_COLOUR_TEMPERATURE_PCT,
+    DEFAULT_COLOUR_SHADOWS_PCT,
+    DEFAULT_COLOUR_MIDTONES_PCT,
+    DEFAULT_COLOUR_HIGHLIGHTS_PCT,
     DEFAULT_MIRROR_ENABLED,
     DEFAULT_MIRROR_FLIP,
     DEFAULT_MIRROR_MODE,
@@ -135,6 +144,7 @@ from cleave.viz.session import (
     FadeRuntime,
     FadeSideRuntime,
     MirrorRuntime,
+    ColourRuntime,
     HighlightRolloffRuntime,
     LayerRuntime,
     OverlayCardRuntime,
@@ -356,6 +366,33 @@ class MirrorBlock:
 
 
 @dataclass
+class ColourBlock:
+    enabled: bool = DEFAULT_COLOUR_ENABLED
+    brightness_pct: int = DEFAULT_COLOUR_BRIGHTNESS_PCT
+    contrast_pct: int = DEFAULT_COLOUR_CONTRAST_PCT
+    saturation_pct: int = DEFAULT_COLOUR_SATURATION_PCT
+    hue_deg: int = DEFAULT_COLOUR_HUE_DEG
+    temperature_pct: int = DEFAULT_COLOUR_TEMPERATURE_PCT
+    shadows_pct: int = DEFAULT_COLOUR_SHADOWS_PCT
+    midtones_pct: int = DEFAULT_COLOUR_MIDTONES_PCT
+    highlights_pct: int = DEFAULT_COLOUR_HIGHLIGHTS_PCT
+
+    @classmethod
+    def from_runtime(cls, colour: ColourRuntime) -> ColourBlock:
+        return cls(
+            enabled=colour.enabled,
+            brightness_pct=colour.brightness_pct,
+            contrast_pct=colour.contrast_pct,
+            saturation_pct=colour.saturation_pct,
+            hue_deg=colour.hue_deg,
+            temperature_pct=colour.temperature_pct,
+            shadows_pct=colour.shadows_pct,
+            midtones_pct=colour.midtones_pct,
+            highlights_pct=colour.highlights_pct,
+        )
+
+
+@dataclass
 class HighlightRolloffBlock:
     enabled: bool = DEFAULT_HIGHLIGHT_ROLLOFF_ENABLED
     mode: str = DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE
@@ -417,6 +454,7 @@ class PostFxBlock:
     fade: FadeBlock = field(default_factory=FadeBlock)
     bloom: BloomBlock = field(default_factory=BloomBlock)
     mirror: MirrorBlock = field(default_factory=MirrorBlock)
+    colour: ColourBlock = field(default_factory=ColourBlock)
     solo: bool = False
     locked: bool = _RO_POST_FX_DEFAULTS["locked"]
 
@@ -427,6 +465,7 @@ class PostFxBlock:
             fade=FadeBlock.from_runtime(pp.fade),
             bloom=BloomBlock.from_runtime(pp.bloom),
             mirror=MirrorBlock.from_runtime(pp.mirror),
+            colour=ColourBlock.from_runtime(pp.colour),
             solo=session.post_fx_solo,
             locked=pp.locked,
         )

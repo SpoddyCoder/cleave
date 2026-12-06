@@ -127,6 +127,42 @@ def clamp_mirror_zoom_pct(value: int) -> int:
     return max(MIRROR_ZOOM_PCT_MIN, min(MIRROR_ZOOM_PCT_MAX, int(value)))
 
 
+# Colour is off in a new project, and every setting starts neutral, so
+# switching it on changes nothing until a setting moves. Milkdrop frames are
+# mostly black with saturated neon, so brightness scales the picture (black
+# stays black) rather than lifting it, and each setting spans a range that
+# stays usable on a preset rather than one that blows it out.
+DEFAULT_COLOUR_ENABLED = False
+DEFAULT_COLOUR_BRIGHTNESS_PCT = 0
+DEFAULT_COLOUR_CONTRAST_PCT = 0
+DEFAULT_COLOUR_SATURATION_PCT = 100
+DEFAULT_COLOUR_HUE_DEG = 0
+DEFAULT_COLOUR_TEMPERATURE_PCT = 0
+DEFAULT_COLOUR_SHADOWS_PCT = 0
+DEFAULT_COLOUR_MIDTONES_PCT = 0
+DEFAULT_COLOUR_HIGHLIGHTS_PCT = 0
+
+# Brightness, contrast, temperature, shadows, midtones, and highlights run
+# from -100% to +100% around 0.
+COLOUR_SIGNED_PCT_MAX = 100
+COLOUR_SATURATION_PCT_MAX = 200
+COLOUR_HUE_DEG_MAX = 180
+
+
+def clamp_colour_signed_pct(value: int) -> int:
+    limit = COLOUR_SIGNED_PCT_MAX
+    return max(-limit, min(limit, int(value)))
+
+
+def clamp_colour_saturation_pct(value: int) -> int:
+    return max(0, min(COLOUR_SATURATION_PCT_MAX, int(value)))
+
+
+def clamp_colour_hue_deg(value: int) -> int:
+    limit = COLOUR_HUE_DEG_MAX
+    return max(-limit, min(limit, int(value)))
+
+
 def clamp_fade_seconds(value: float) -> float:
     return max(0.0, float(value))
 
@@ -377,6 +413,41 @@ MIRROR_SECTION = SectionDescriptor(
     default_factory=lambda: _build_mirror_config(default_mirror_runtime_values()),
 )
 
+
+def _build_colour_config(parsed: dict[str, Any]) -> Any:
+    from cleave.config import ColourConfig
+
+    return ColourConfig(
+        enabled=parsed["enabled"],
+        brightness_pct=clamp_colour_signed_pct(parsed["brightness_pct"]),
+        contrast_pct=clamp_colour_signed_pct(parsed["contrast_pct"]),
+        saturation_pct=clamp_colour_saturation_pct(parsed["saturation_pct"]),
+        hue_deg=clamp_colour_hue_deg(parsed["hue_deg"]),
+        temperature_pct=clamp_colour_signed_pct(parsed["temperature_pct"]),
+        shadows_pct=clamp_colour_signed_pct(parsed["shadows_pct"]),
+        midtones_pct=clamp_colour_signed_pct(parsed["midtones_pct"]),
+        highlights_pct=clamp_colour_signed_pct(parsed["highlights_pct"]),
+    )
+
+
+COLOUR_SECTION = SectionDescriptor(
+    yaml_key="colour",
+    fields=(
+        FieldDescriptor("enabled", DEFAULT_COLOUR_ENABLED, parse_enabled, dump_scalar),
+        FieldDescriptor("brightness_pct", DEFAULT_COLOUR_BRIGHTNESS_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("contrast_pct", DEFAULT_COLOUR_CONTRAST_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("saturation_pct", DEFAULT_COLOUR_SATURATION_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("hue_deg", DEFAULT_COLOUR_HUE_DEG, _parse_whole_number, dump_scalar),
+        FieldDescriptor("temperature_pct", DEFAULT_COLOUR_TEMPERATURE_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("shadows_pct", DEFAULT_COLOUR_SHADOWS_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("midtones_pct", DEFAULT_COLOUR_MIDTONES_PCT, _parse_whole_number, dump_scalar),
+        FieldDescriptor("highlights_pct", DEFAULT_COLOUR_HIGHLIGHTS_PCT, _parse_whole_number, dump_scalar),
+    ),
+    build=_build_colour_config,
+    optional=True,
+    default_factory=lambda: _build_colour_config(default_colour_runtime_values()),
+)
+
 RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "locked",
@@ -387,6 +458,7 @@ RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
     FADE_SECTION,
     BLOOM_SECTION,
     MIRROR_SECTION,
+    COLOUR_SECTION,
 )
 
 
@@ -439,6 +511,17 @@ def post_fx_persist_values(ctx: PersistCtx) -> dict[str, Any]:
             "spin_deg_per_sec": runtime.mirror.spin_deg_per_sec,
             "zoom_pct": runtime.mirror.zoom_pct,
         },
+        "colour": {
+            "enabled": runtime.colour.enabled,
+            "brightness_pct": runtime.colour.brightness_pct,
+            "contrast_pct": runtime.colour.contrast_pct,
+            "saturation_pct": runtime.colour.saturation_pct,
+            "hue_deg": runtime.colour.hue_deg,
+            "temperature_pct": runtime.colour.temperature_pct,
+            "shadows_pct": runtime.colour.shadows_pct,
+            "midtones_pct": runtime.colour.midtones_pct,
+            "highlights_pct": runtime.colour.highlights_pct,
+        },
     }
 
 
@@ -484,10 +567,25 @@ def default_mirror_runtime_values() -> dict[str, Any]:
     }
 
 
+def default_colour_runtime_values() -> dict[str, Any]:
+    return {
+        "enabled": DEFAULT_COLOUR_ENABLED,
+        "brightness_pct": DEFAULT_COLOUR_BRIGHTNESS_PCT,
+        "contrast_pct": DEFAULT_COLOUR_CONTRAST_PCT,
+        "saturation_pct": DEFAULT_COLOUR_SATURATION_PCT,
+        "hue_deg": DEFAULT_COLOUR_HUE_DEG,
+        "temperature_pct": DEFAULT_COLOUR_TEMPERATURE_PCT,
+        "shadows_pct": DEFAULT_COLOUR_SHADOWS_PCT,
+        "midtones_pct": DEFAULT_COLOUR_MIDTONES_PCT,
+        "highlights_pct": DEFAULT_COLOUR_HIGHLIGHTS_PCT,
+    }
+
+
 def default_render_post_fx_runtime_values() -> dict[str, Any]:
     return {
         "fade": default_fade_runtime_values(),
         "bloom": default_bloom_runtime_values(),
         "mirror": default_mirror_runtime_values(),
+        "colour": default_colour_runtime_values(),
         "locked": DEFAULT_RENDER_POST_FX_LOCKED,
     }

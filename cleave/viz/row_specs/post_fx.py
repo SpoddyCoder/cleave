@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
@@ -11,6 +12,9 @@ from cleave.config_schema.render import (
     BLOOM_RADIUS_PCT_MIN,
     BLOOM_STRENGTH_PCT_MAX,
     BLOOM_THRESHOLD_PCT_MAX,
+    COLOUR_HUE_DEG_MAX,
+    COLOUR_SATURATION_PCT_MAX,
+    COLOUR_SIGNED_PCT_MAX,
     FADE_CURVE_HELP_ENTRIES,
     FADE_CURVES,
     MIRROR_MODE_HELP_ENTRIES,
@@ -398,6 +402,116 @@ _MIRROR_ZOOM_ENTRY = NumericEntry(
 )
 
 
+def _format_post_fx_colour_enabled(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return on_off_text(state.post_fx.colour.enabled)
+
+
+def _apply_post_fx_colour_enabled(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.set_colour_enabled(forward)
+
+
+def _toggle_post_fx_colour_enabled(controls: TuningControls, _desc: RowDescriptor) -> None:
+    if controls.session.post_fx.locked:
+        return
+    controls.post_fx.set_colour_enabled(not controls.session.post_fx.colour.enabled)
+
+
+def _format_signed_pct(value: int) -> str:
+    return f"{value:+d}%" if value else "0%"
+
+
+def _colour_signed_row(
+    field: str,
+    *,
+    label: str,
+    help_title: str,
+    help_description: tuple[str, ...],
+    format_value: Callable[[int], str] = _format_signed_pct,
+) -> RowSpec:
+    """A Colour row that steps one -100..100 setting around 0."""
+
+    def _format(state: TuningViewState, _desc: RowDescriptor) -> str:
+        return format_value(getattr(state.post_fx.colour, field))
+
+    def _apply(
+        controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+    ) -> None:
+        value = getattr(controls.session.post_fx.colour, field)
+        controls.post_fx.set_colour_signed_pct(field, value + _whole_step(forward, large))
+
+    entry = NumericEntry(
+        read=lambda c, _d: getattr(c.session.post_fx.colour, field),
+        write=lambda c, _d, v: c.post_fx.set_colour_signed_pct(field, int(v)),
+        minimum=-COLOUR_SIGNED_PCT_MAX,
+        maximum=COLOUR_SIGNED_PCT_MAX,
+        unit="%",
+    )
+    return RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label=label,
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format,
+        apply_horizontal=_apply,
+        numeric=entry,
+        help_title=help_title,
+        help_description=help_description,
+        repeatable=True,
+        parent_group="post_fx_colour",
+    )
+
+
+def _format_colour_temperature(value: int) -> str:
+    if value > 0:
+        return f"warm {value}%"
+    if value < 0:
+        return f"cool {-value}%"
+    return "neutral"
+
+
+def _format_post_fx_colour_saturation(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.colour.saturation_pct}%"
+
+
+def _apply_post_fx_colour_saturation(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    colour = controls.session.post_fx.colour
+    controls.post_fx.set_colour_saturation_pct(
+        colour.saturation_pct + _whole_step(forward, large)
+    )
+
+
+def _format_post_fx_colour_hue(state: TuningViewState, _desc: RowDescriptor) -> str:
+    value = state.post_fx.colour.hue_deg
+    return f"{value:+d}°" if value else "0°"
+
+
+def _apply_post_fx_colour_hue(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    step = 15 if large else 1
+    colour = controls.session.post_fx.colour
+    controls.post_fx.set_colour_hue_deg(colour.hue_deg + (step if forward else -step))
+
+
+_COLOUR_SATURATION_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.colour.saturation_pct,
+    write=lambda c, _d, v: c.post_fx.set_colour_saturation_pct(int(v)),
+    minimum=0,
+    maximum=COLOUR_SATURATION_PCT_MAX,
+    unit="%",
+)
+_COLOUR_HUE_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.colour.hue_deg,
+    write=lambda c, _d, v: c.post_fx.set_colour_hue_deg(int(v)),
+    minimum=-COLOUR_HUE_DEG_MAX,
+    maximum=COLOUR_HUE_DEG_MAX,
+    unit="°",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.POST_FX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -406,7 +520,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Post FX",
         help_description=(
-            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, bloom, a soft glow around bright areas, and mirror, which reflects the picture or turns it into a kaleidoscope.",
+            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, bloom, a soft glow around bright areas, mirror, which reflects the picture or turns it into a kaleidoscope, and colour, a grade of brightness, contrast, and colour.",
         ),
     ),
     RowKind.POST_FX_LOCKED: RowSpec(
@@ -756,5 +870,112 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_COLOUR_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="colour",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Colour",
+        help_description=(
+            "Grades the colour of the finished picture: brightness, contrast, saturation, hue, and warmth, plus separate shadows, midtones, and highlights. Every setting starts neutral, so switching it on changes nothing until you move one.",
+            "It runs after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours.",
+        ),
+        help_entries=(("E", "enable/disable"),),
+        toggle_enabled=_toggle_post_fx_colour_enabled,
+        parent_group="post_fx",
+    ),
+    RowKind.POST_FX_COLOUR_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_colour_enabled,
+        apply_horizontal=_apply_post_fx_colour_enabled,
+        choice=bool_choice(lambda s, _d: s.post_fx.colour.enabled),
+        help_title="Colour Enabled",
+        help_description=(
+            "Switches the colour grade on or off. Switch it off to compare the picture before and after.",
+        ),
+        parent_group="post_fx_colour",
+    ),
+    RowKind.POST_FX_COLOUR_BRIGHTNESS: _colour_signed_row(
+        "brightness_pct",
+        label="brightness",
+        help_title="Brightness",
+        help_description=(
+            "Makes the whole picture brighter or darker, up to twice as bright at +100% or half as bright at -100%. Black stays black, so a dark preset brightens without turning grey.",
+        ),
+    ),
+    RowKind.POST_FX_COLOUR_CONTRAST: _colour_signed_row(
+        "contrast_pct",
+        label="contrast",
+        help_title="Contrast",
+        help_description=(
+            "Pushes darks darker and lights lighter, or below zero draws them together for a softer, flatter look.",
+            "Many presets are mostly dark: a little contrast makes their shapes pop, but a lot crushes the dim parts to black.",
+        ),
+    ),
+    RowKind.POST_FX_COLOUR_SATURATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="saturation",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_colour_saturation,
+        apply_horizontal=_apply_post_fx_colour_saturation,
+        numeric=_COLOUR_SATURATION_ENTRY,
+        help_title="Saturation",
+        help_description=(
+            "How strong the colours are. 100% leaves them as they are, 0% turns the picture black and white, and up to 200% makes them more vivid.",
+            "Presets are often vivid already: below 100% calms a garish preset, and above it can make bright colours band or clip.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_colour",
+    ),
+    RowKind.POST_FX_COLOUR_HUE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hue",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_colour_hue,
+        apply_horizontal=_apply_post_fx_colour_hue,
+        numeric=_COLOUR_HUE_ENTRY,
+        help_title="Hue",
+        help_description=(
+            "Shifts every colour round the colour wheel, so reds can become greens or blues while greys stay grey. Use it to bring presets with different colours into one palette for the song.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_colour",
+    ),
+    RowKind.POST_FX_COLOUR_TEMPERATURE: _colour_signed_row(
+        "temperature_pct",
+        label="temperature",
+        help_title="Temperature",
+        help_description=(
+            "Tints the picture warmer (toward orange) or cooler (toward blue).",
+        ),
+        format_value=_format_colour_temperature,
+    ),
+    RowKind.POST_FX_COLOUR_SHADOWS: _colour_signed_row(
+        "shadows_pct",
+        label="shadows",
+        help_title="Shadows",
+        help_description=(
+            "Raises or lowers the darkest parts of the picture (lift). Above zero the blacks turn grey, for a faded, filmic look; below zero it deepens dim areas toward black.",
+            "Most presets are mostly black, so a little goes a long way.",
+        ),
+    ),
+    RowKind.POST_FX_COLOUR_MIDTONES: _colour_signed_row(
+        "midtones_pct",
+        label="midtones",
+        help_title="Midtones",
+        help_description=(
+            "Brightens or darkens the middle tones while leaving black and the brightest parts nearly where they are (gamma). Above zero it brings out detail in a dim preset; below zero it gives a moodier look.",
+        ),
+    ),
+    RowKind.POST_FX_COLOUR_HIGHLIGHTS: _colour_signed_row(
+        "highlights_pct",
+        label="highlights",
+        help_title="Highlights",
+        help_description=(
+            "Brightens or dims the bright parts of the picture (gain), with black left as it is. Lower it to tame a preset that burns to white.",
+        ),
     ),
 }

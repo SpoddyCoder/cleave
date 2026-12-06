@@ -3,8 +3,9 @@
 After layer compositing, both paths run the same sequence: HDR display
 shoulder (when ``compositor.hdr`` is enabled and not in preset
 curation), optional user highlight rolloff, chroma boost, the visual
-limiter's washout sample, post-FX mirror, post-FX bloom, post-FX fade,
-overlay card composite, then present to the display framebuffer.
+limiter's washout sample, post-FX mirror, post-FX bloom, post-FX colour,
+post-FX fade, overlay card composite, then present to the display
+framebuffer.
 
 Overlay cards are built from ``session.overlays``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
@@ -25,8 +26,10 @@ if TYPE_CHECKING:
 from cleave.viz.post_fx import (
     apply_hdr_display_shoulder,
     apply_post_fx_bloom,
+    apply_post_fx_colour,
     apply_post_fx_mirror,
     post_fx_bloom_active,
+    post_fx_colour_active,
     post_fx_mirror_active,
     chroma_boost_active,
     chroma_boost_variant_index,
@@ -191,7 +194,8 @@ def finish_content_frame(
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
 ) -> None:
-    """Apply post-FX mirror, bloom and fade, overlay cards, and present content.
+    """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
+    content.
 
     *output_probe* (the live Mixer's Output card) reads the frame after the
     Washout Guards and before Post-FX and the overlay cards.
@@ -203,9 +207,9 @@ def finish_content_frame(
     editor_mode = session.settings.editor_mode
     pp = session.post_fx
     sections_on = render_sections_active(editor_mode)
-    # The shoulder, rolloff, chroma boost, the limiter sample, mirror and
-    # bloom are all GlPostProcess passes in a row: one GL state save covers
-    # them.
+    # The shoulder, rolloff, chroma boost, the limiter sample, mirror, bloom
+    # and colour are all GlPostProcess passes in a row: one GL state save
+    # covers them.
     with core.post_process.batch():
         if hdr_display_shoulder_active(
             session.project.compositor_hdr, editor_mode, session.layout
@@ -272,6 +276,15 @@ def finish_content_frame(
                 compositor.content_width,
                 compositor.content_height,
                 pp.bloom,
+            )
+        # Colour after bloom, so the grade takes in the glow too.
+        if post_fx_colour_active(pp.colour, enabled=sections_on, solo=post_fx_solo):
+            apply_post_fx_colour(
+                core.post_process,
+                compositor.content_texture_id,
+                compositor.content_width,
+                compositor.content_height,
+                pp.colour,
             )
     frame_fade_alpha = live_frame_fade_alpha(
         t_sec,

@@ -100,7 +100,7 @@ GAIN_REDUCTION_TOOLTIP = (
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
-POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade, Bloom, Mirror)"
+POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade, Bloom, Mirror, Colour)"
 # The Output card's FX opens Post-FX on its first effect.
 POST_FX_FADE_PAGE = "post_fx.fade"
 MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"

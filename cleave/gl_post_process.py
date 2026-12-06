@@ -1,4 +1,4 @@
-"""GPU post-processing (bloom, Post-FX bloom and mirror, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
+"""GPU post-processing (bloom, Post-FX bloom, mirror and colour, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
 
 from __future__ import annotations
 
@@ -211,6 +211,49 @@ void main() {
         }
     }
     fragColor = texture(image, p);
+}
+"""
+
+# Post-FX colour: a grade on the finished frame, in display values. White
+# balance, then lift / gamma / gain (shadows, midtones, highlights), then
+# exposure and contrast about mid grey, then hue and saturation about Rec.
+# 709 luma. Black stays black unless shadows lift it. Without an HDR target
+# the result clamps to 1, as the other passes do.
+_COLOUR_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform vec3 white_balance;
+uniform float lift;
+uniform float gamma_exp;
+uniform float gain;
+uniform float exposure;
+uniform float contrast;
+uniform float hue;
+uniform float saturation;
+uniform bool hdr;
+in vec2 uv;
+out vec4 fragColor;
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const vec3 GREY_AXIS = vec3(0.57735027);
+
+void main() {
+    vec4 base = texture(image, uv);
+    vec3 c = max(base.rgb, 0.0) * white_balance;
+    c = c + lift * max(1.0 - c, 0.0);
+    c = pow(max(c, 0.0), vec3(gamma_exp)) * gain;
+    c *= exposure;
+    c = (c - 0.5) * contrast + 0.5;
+    // Rotate about the grey axis, so greys keep their colour.
+    float ch = cos(hue);
+    c = c * ch + cross(GREY_AXIS, c) * sin(hue)
+        + GREY_AXIS * dot(GREY_AXIS, c) * (1.0 - ch);
+    float y = dot(c, LUMA);
+    c = max(mix(vec3(y), c, saturation), 0.0);
+    if (!hdr) {
+        c = min(c, vec3(1.0));
+    }
+    fragColor = vec4(c, base.a);
 }
 """
 
@@ -608,6 +651,7 @@ class GlPostProcess:
         self._bloom_bright_prog: moderngl.Program | None = None
         self._bloom_composite_prog: moderngl.Program | None = None
         self._mirror_prog: moderngl.Program | None = None
+        self._colour_prog: moderngl.Program | None = None
         self._bloom_buffers: dict[tuple[int, int], _BloomBuffers] = {}
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
@@ -693,6 +737,10 @@ class GlPostProcess:
         self._mirror_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_MIRROR_FRAG,
+        )
+        self._colour_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_COLOUR_FRAG,
         )
         self._highlight_rolloff_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -1214,6 +1262,58 @@ class GlPostProcess:
                 },
             )
 
+    def apply_post_fx_colour(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        *,
+        white_balance: tuple[float, float, float],
+        lift: float,
+        gamma_exp: float,
+        gain: float,
+        exposure: float,
+        contrast: float,
+        hue_rad: float,
+        saturation: float,
+    ) -> None:
+        """Post-FX colour grade on the finished frame, in place.
+
+        *white_balance* scales each channel, *lift* raises the blacks toward
+        white, *gamma_exp* is the midtone power, *gain* and *exposure* scale
+        the picture, *contrast* scales it about mid grey, *hue_rad* turns it
+        about the grey axis, and *saturation* scales it away from its luma.
+        """
+        if texture_id == 0 or width <= 0 or height <= 0:
+            return
+
+        self._ensure_init()
+        assert self._copy_prog is not None
+        assert self._colour_prog is not None
+
+        with self._gl_pass():
+            src = self._external_layer_texture(texture_id, width, height)
+            full = self._ensure_buffers(width, height)
+            # Keep the frame: the grade samples it and writes back into it.
+            self._draw_quad(self._copy_prog, full.copy_fbo, texture=src)
+            dest_fbo = self._dest_fbo_for(texture_id, width, height)
+            self._draw_quad(
+                self._colour_prog,
+                dest_fbo,
+                texture=full.copy_tex,
+                extra_uniforms={
+                    "white_balance": white_balance,
+                    "lift": lift,
+                    "gamma_exp": gamma_exp,
+                    "gain": gain,
+                    "exposure": exposure,
+                    "contrast": contrast,
+                    "hue": hue_rad,
+                    "saturation": saturation,
+                    "hdr": self._color_format is RGBA16F,
+                },
+            )
+
     def apply_grit(
         self,
         texture_id: int,
@@ -1432,6 +1532,7 @@ class GlPostProcess:
         self._bloom_bright_prog = None
         self._bloom_composite_prog = None
         self._mirror_prog = None
+        self._colour_prog = None
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None

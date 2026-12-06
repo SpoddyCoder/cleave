@@ -9,6 +9,9 @@ from cleave.config_schema.render import (
     clamp_bloom_radius_pct,
     clamp_bloom_strength_pct,
     clamp_bloom_threshold_pct,
+    clamp_colour_hue_deg,
+    clamp_colour_saturation_pct,
+    clamp_colour_signed_pct,
     clamp_fade_in_end,
     clamp_fade_out_start,
     clamp_fade_seconds,
@@ -17,8 +20,21 @@ from cleave.config_schema.render import (
     clamp_mirror_spin_deg_per_sec,
     clamp_mirror_zoom_pct,
 )
+
 from cleave.choice import step_choice
 from cleave.viz.session import FadeSideRuntime, TuningSession
+
+# Colour's settings that run from -100% to +100% around 0.
+COLOUR_SIGNED_FIELDS = frozenset(
+    {
+        "brightness_pct",
+        "contrast_pct",
+        "temperature_pct",
+        "shadows_pct",
+        "midtones_pct",
+        "highlights_pct",
+    }
+)
 
 
 class PostFxControls:
@@ -97,6 +113,23 @@ class PostFxControls:
 
     def set_mirror_zoom_pct(self, value: int) -> None:
         self.session.post_fx.mirror.zoom_pct = clamp_mirror_zoom_pct(value)
+
+    def set_colour_enabled(self, enabled: bool) -> None:
+        self.session.post_fx.colour.enabled = enabled
+
+    def set_colour_signed_pct(self, field: str, value: int) -> None:
+        """Set one of Colour's -100..100 settings: brightness_pct,
+        contrast_pct, temperature_pct, shadows_pct, midtones_pct, or
+        highlights_pct."""
+        if field not in COLOUR_SIGNED_FIELDS:
+            raise ValueError(f"not a signed colour setting: {field}")
+        setattr(self.session.post_fx.colour, field, clamp_colour_signed_pct(value))
+
+    def set_colour_saturation_pct(self, value: int) -> None:
+        self.session.post_fx.colour.saturation_pct = clamp_colour_saturation_pct(value)
+
+    def set_colour_hue_deg(self, value: int) -> None:
+        self.session.post_fx.colour.hue_deg = clamp_colour_hue_deg(value)
 
     def _fade_side(self, side: str) -> FadeSideRuntime:
         fade = self.session.post_fx.fade

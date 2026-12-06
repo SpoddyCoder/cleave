@@ -169,6 +169,7 @@ def test_full_tree_order_and_labels() -> None:
         "Fade",
         "Bloom",
         "Mirror",
+        "Colour",
         "Overlay",
         "Opening Card",
         "Closing Card",
@@ -473,6 +474,7 @@ def test_other_pages_have_no_toggles() -> None:
         "post_fx.fade",
         "post_fx.bloom",
         "post_fx.mirror",
+        "post_fx.colour",
         *(layer_node_id(slot) for slot in session.layer_z_order),
     }
 
@@ -735,6 +737,10 @@ def test_post_fx_child_toggles_follow_their_switches() -> None:
     session.post_fx.mirror.enabled = True
     nodes = {node.id: node for node in build_navigator(session, {"post_fx"})}
     assert nodes["post_fx.mirror"].toggles == (NavToggle(TOGGLE_ENABLED, True, True),)
+    assert nodes["post_fx.colour"].toggles == (NavToggle(TOGGLE_ENABLED, False, True),)
+    session.post_fx.colour.enabled = True
+    nodes = {node.id: node for node in build_navigator(session, {"post_fx"})}
+    assert nodes["post_fx.colour"].toggles == (NavToggle(TOGGLE_ENABLED, True, True),)
 
 
 def test_initial_tree_opens_post_fx_when_bloom_is_on() -> None:
@@ -816,6 +822,7 @@ def test_page_tabs_name_each_roots_pages() -> None:
         ("post_fx.fade", "Fade", False),
         ("post_fx.bloom", "Bloom", False),
         ("post_fx.mirror", "Mirror", False),
+        ("post_fx.colour", "Colour", False),
     ]
     assert _tabs(session, "overlay") == [
         ("overlay.opening_card", "Opening", False),

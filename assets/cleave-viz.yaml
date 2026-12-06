@@ -24,6 +24,16 @@ render:
       rotation_deg: 0
       spin_deg_per_sec: 0
       zoom_pct: 100
+    colour:
+      enabled: false
+      brightness_pct: 0
+      contrast_pct: 0
+      saturation_pct: 100
+      hue_deg: 0
+      temperature_pct: 0
+      shadows_pct: 0
+      midtones_pct: 0
+      highlights_pct: 0
   layout:
     washout_guards: true
     highlight_rolloff:

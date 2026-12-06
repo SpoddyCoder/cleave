@@ -97,9 +97,9 @@ User-visible steps need the changelog, guide, and help updates.
 
 ## Post-FX effects
 
-Post-FX has Fade, Bloom, and Mirror. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
+Post-FX has Fade, Bloom, Mirror, and Colour. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
 
-- **Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).
+- ~~**Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).~~ Done: Post-FX > Colour, with brightness, contrast, saturation, hue, temperature, and shadows / midtones / highlights (lift / gamma / gain; midtones is the gamma control).
 - **Vignette.** Amount, size, and softness.
 - ~~**Bloom.** Threshold, radius, and strength: bright areas blurred and added back.~~ Done: Post-FX > Bloom, with threshold, radius, strength, and a screen / add blend.
 - **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.

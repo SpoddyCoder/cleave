@@ -548,3 +548,52 @@ def test_finish_content_frame_skips_mirror_in_post_fx_solo() -> None:
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_mirror.assert_not_called()
+
+
+def test_finish_content_frame_skips_colour_while_off() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+    core.seed.session.post_fx.colour.saturation_pct = 50
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0)
+
+    core.post_process.apply_post_fx_colour.assert_not_called()
+
+
+def test_finish_content_frame_grades_colour_after_bloom() -> None:
+    core = _make_core(hdr=False)
+    pp = default_post_fx_runtime()
+    pp.bloom.enabled = True
+    pp.colour.enabled = True
+    pp.colour.saturation_pct = 50
+    pp.colour.brightness_pct = 100
+    core.seed.session.post_fx = pp
+    call_order: list[str] = []
+    core.post_process.apply_post_fx_bloom.side_effect = (
+        lambda *_a, **_k: call_order.append("bloom")
+    )
+    core.post_process.apply_post_fx_colour.side_effect = (
+        lambda *_a, **_k: call_order.append("colour")
+    )
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0)
+
+    assert call_order == ["bloom", "colour"]
+    call = core.post_process.apply_post_fx_colour.call_args
+    assert call.args == (42, 1280, 720)
+    assert call.kwargs["saturation"] == pytest.approx(0.5)
+    assert call.kwargs["exposure"] == pytest.approx(2.0)
+
+
+def test_finish_content_frame_skips_colour_in_post_fx_solo() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+    core.seed.session.post_fx.colour.enabled = True
+    core.seed.session.post_fx.colour.hue_deg = 90
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0, post_fx_solo=True)
+
+    core.post_process.apply_post_fx_colour.assert_not_called()

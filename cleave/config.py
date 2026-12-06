@@ -364,10 +364,24 @@ class MirrorConfig:
 
 
 @dataclass(frozen=True)
+class ColourConfig:
+    enabled: bool
+    brightness_pct: int
+    contrast_pct: int
+    saturation_pct: int
+    hue_deg: int
+    temperature_pct: int
+    shadows_pct: int
+    midtones_pct: int
+    highlights_pct: int
+
+
+@dataclass(frozen=True)
 class RenderPostFxConfig:
     fade: FadeConfig
     bloom: BloomConfig
     mirror: MirrorConfig
+    colour: ColourConfig
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
