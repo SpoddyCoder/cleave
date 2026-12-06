@@ -24,7 +24,7 @@ limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
 then the limiter's drive against its threshold, both to the card's right
 edge as the layer cards' meters run, with the light's percentage in its
-tooltip; a washout lamp a space after the name, lit while the frame is bright and
+tooltip; a washout lamp before the name, lit while the frame is bright and
 colourless. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
@@ -110,7 +110,9 @@ LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
 SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity with screen blend"
 STEM_OUT_TOOLTIP = "Stem quiet here: the layer comes back when it plays"
-OUTPUT_LABEL = "Output"
+# In capitals, so it reads as a heading over the frame's meters rather than
+# another layer.
+OUTPUT_LABEL = "OUTPUT"
 OUTPUT_LIGHT_TOOLTIP = (
     "How bright the finished frame is, after the Washout Guards"
 )
@@ -510,19 +512,15 @@ class MixerCards:
         right = rect_max.x - imgui.get_style().frame_padding.x
         draw = imgui.get_window_draw_list()
         split = state.layout.split
-        # Line 1: the name where a layer card's number sits, then the lamp a
-        # space after it.
-        name_x = origin_x + imgui.calc_text_size(drag_glyph_lead()).x
+        # Line 1: the lamp at the card's left edge, where a layer card's drag
+        # handle sits, then the name where a layer card's name sits, or a
+        # space after the lamp if the lamp is wider than the handle.
+        lamp_right = origin_x + imgui.calc_text_size(LAMP_WIDTH_TEXT).x
+        name_x = max(origin_x + imgui.calc_text_size(drag_glyph_lead()).x, lamp_right + space)
         draw.add_text(
             imgui.ImVec2(name_x, line1_y),
             imgui.get_color_u32(rgba(pal.value)),
             OUTPUT_LABEL,
-        )
-        lamp_right = (
-            name_x
-            + imgui.calc_text_size(OUTPUT_LABEL).x
-            + space
-            + imgui.calc_text_size(LAMP_WIDTH_TEXT).x
         )
 
         # Line 2: WG where a layer card has solo, M (muting the guards) where
@@ -710,7 +708,7 @@ class MixerCards:
         *,
         split: bool,
     ) -> None:
-        """A lamp ending at *right*, beside the card's name on line 1, as wide
+        """A lamp ending at *right*, before the card's name on line 1, as wide
         as ``LAMP_WIDTH_TEXT``: under split, lit while the frame runs hot;
         under stack, where the guards keep it off white, lit while it washes
         out."""
