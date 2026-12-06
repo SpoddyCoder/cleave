@@ -99,7 +99,9 @@ Cleave multiplies PCM by the layer's audio gain in [cleave/projectm.py](../../cl
 
 Side effect: louder PCM also affects hard-cut detection, so audio gain is not fully independent of hard-cut sensitivity.
 
-Because `bass` / `mid` / `treb` are relative to each band's long-term average, a constant gain mostly cancels out of them; it scales waveforms and spectrum arrays, and above 1.0 it clips. A real reactivity control is in [todos.md](todos.md) (Stem audio into projectM).
+Because `bass` / `mid` / `treb` are relative to each band's long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`), a constant gain mostly cancels out of them. Gain still matters: it scales waveforms, custom waves, and spectrum arrays directly, and lifts a quiet stem's long average above the 0.001 floor where the value snaps to 1.0 and the preset idles. The multiply is linear with no clamp; libprojectM's float input (`PCM::AddToBuffer`) only scales by 128, so samples above +/-1 pass through and waveforms just grow. Keep it linear: no clamp, soft knee, or compression.
+
+Stems lose the full-mix behaviour presets expect (empty bands, and spikes on re-entry after silence). Per-layer gain and mix blend on the Mixer cover this in practice, so there is no separate reactivity control, per-stem loudness normalisation, or silence gate.
 
 ## Named hardcut profiles
 

@@ -76,32 +76,6 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ---
 
-## Stem audio into projectM
-
-Presets are written for a full mix. projectM's `bass`, `mid`, and `treb` are each band's level divided by its own long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`, about a 4 s decay), so steady gain largely cancels out of those three values. Gain still matters a lot in practice (watching presets, more triggers and more of the screen covered with it up):
-
-- **Raw amplitude.** Waveforms, custom waves, and the spectrum arrays draw from sample values, so they scale directly with gain.
-- **Silence floor.** A quiet stem whose long average sits near 0.001 snaps to 1.0 and idles; gain lifts it above the floor so it reacts for real.
-
-Gain is a plain linear multiply in `ProjectMInstance.feed_pcm` ([cleave/projectm.py](../../cleave/projectm.py)), and libprojectM's float input (`PCM::AddToBuffer` in `Audio/PCM.cpp`) only scales by 128, with no clamp. Samples above +/-1 pass through unclipped: no added harmonics, waveforms just grow and can run off the frame. Keep it linear; no clamp, soft knee, or compression. libprojectM's `projectm_set_beat_sensitivity` is store-only and no longer called.
-
-What stems do lose:
-
-- **Empty bands.** A vocal stem has almost no bass, so its `bass` is near-silence over a near-silence average: noise, not "low".
-- **Silence gaps.** When a stem drops out, the long average collapses, so on re-entry the relative values spike for a few seconds. In long silence the average falls below 0.001 and the value snaps to 1.0, so the preset idles at a fake "average" instead of going quiet.
-- **Cross-band behaviour.** A bass stem drives only bass-linked motion. Mostly the point of Cleave, not a loss.
-
-Work, in order:
-
-1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix, at a few gains and mix blends (`mix_blend`, through `StemPcmBank.layer_feed`). Confirm the empty-band noise and re-entry spikes, and separate how much of gain's effect comes from the silence floor versus raw amplitude, before building anything.
-2. **Reactivity control, alongside gain.** Gain stays (the handle on the Mixer's audio meter and the layer's audio gain row). If measuring shows the relative response needs a wider swing on stems already above the floor, add a second control that expands dynamics around the running average. Decide from step 1 whether it is worth building.
-3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Linear like audio gain, with no clamp.
-4. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against mix blend, which may make this unnecessary.
-
-User-visible steps need the changelog, guide, and help updates.
-
----
-
 ## Post-FX effects
 
 Post-FX has Fade, Bloom, Mirror, and Colour. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
