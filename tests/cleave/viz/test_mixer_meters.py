@@ -19,8 +19,10 @@ from cleave.viz.mixer_meters import (
     FIGURE_WINDOW_SEC,
     BlockMean,
     LimiterReading,
+    AUDIO_OVER_HOLD_SEC,
     MixerMeters,
     audio_level,
+    audio_rms,
     opacity_cut,
     hot_fraction,
     light_level,
@@ -31,15 +33,21 @@ from cleave.viz.mixer_meters import (
 
 
 def test_audio_level_full_scale_fills_and_silence_empties() -> None:
-    assert audio_level(np.ones(100, dtype=np.float32)) == pytest.approx(1.0)
-    assert audio_level(np.zeros(100, dtype=np.float32)) == 0.0
-    assert audio_level(np.array([], dtype=np.float32)) == 0.0
+    assert audio_level(audio_rms(np.ones(100, dtype=np.float32))) == pytest.approx(1.0)
+    assert audio_level(audio_rms(np.zeros(100, dtype=np.float32))) == 0.0
+    assert audio_level(audio_rms(np.array([], dtype=np.float32))) == 0.0
+
+
+def test_audio_rms_applies_gain_and_past_full_scale_pins() -> None:
+    pcm = np.full(100, 0.5, dtype=np.float32)
+    assert audio_rms(pcm, 4.0) == pytest.approx(2.0)
+    assert audio_level(audio_rms(pcm, 4.0)) == 1.0
 
 
 def test_audio_level_is_on_a_db_scale() -> None:
     # Half the floor in dB fills half the meter.
     rms = 10.0 ** (AUDIO_FLOOR_DB / 2.0 / 20.0)
-    assert audio_level(np.full(100, rms, dtype=np.float32)) == pytest.approx(0.5)
+    assert audio_level(audio_rms(np.full(100, rms, dtype=np.float32))) == pytest.approx(0.5)
 
 
 def test_light_level_scales_by_opacity_and_clamps() -> None:
@@ -91,10 +99,12 @@ def _world(
     opacity: float = 0.5,
     split: bool = False,
     limiter_gain: float = 1.0,
+    audio_gain: float = 1.0,
+    pcm_level: float = 1.0,
 ):
     session = SimpleNamespace(
         layer_z_order=("layer_1",),
-        layers={"layer_1": SimpleNamespace(stem="drums", mix_blend_pct=0)},
+        layers={"layer_1": SimpleNamespace(stem="drums", mix_blend_pct=0, audio_gain=audio_gain)},
         layout=SimpleNamespace(split=split, limiter=SimpleNamespace(threshold=0.45)),
     )
     fbo = SimpleNamespace(
@@ -104,7 +114,7 @@ def _world(
     pcm = SimpleNamespace(
         sample_rate_hz=1000.0,
         slice_pcm=lambda _stem, _t, n: np.ones(n, dtype=np.float32),
-        layer_feed=lambda _stem, _blend, _t, n: np.ones(n, dtype=np.float32),
+        layer_feed=lambda _stem, _blend, _t, n: np.full(n, pcm_level, dtype=np.float32),
     )
     return session, layers, pcm
 
@@ -122,6 +132,24 @@ def test_update_reads_audio_now_and_light_a_frame_later() -> None:
 
     meters.update(session, layers, pcm, post, 10.016, paused=False, now=0.016)
     assert meters.reading("layer_1").light == pytest.approx(0.4)
+
+
+def test_audio_meter_reads_after_gain_and_lights_over_full_scale() -> None:
+    post = _FakePost(mean=0.8)
+    session, layers, pcm = _world(audio_gain=0.5)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 10.0, paused=False, now=0.0)
+    reading = meters.reading("layer_1")
+    assert reading.audio == pytest.approx(audio_level(0.5))
+    assert not reading.audio_over_lit(0.0)
+
+    session, layers, pcm = _world(audio_gain=4.0, pcm_level=0.5)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 10.0, paused=False, now=0.0)
+    reading = meters.reading("layer_1")
+    assert reading.audio == 1.0
+    assert reading.audio_over_lit(AUDIO_OVER_HOLD_SEC / 2)
+    assert not reading.audio_over_lit(AUDIO_OVER_HOLD_SEC + 0.01)
 
 
 def test_paused_audio_falls_and_hidden_layer_drops_its_grid() -> None:

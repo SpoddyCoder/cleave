@@ -313,3 +313,10 @@ def test_light_meter_tooltip_adds_the_max_hold_once_there_is_one() -> None:
     assert light_meter_tooltip("Light", 0.874) == (
         "Light; max 87% (right-click to reset)"
     )
+
+
+def test_audio_meter_tooltip_says_when_it_is_over_full_scale() -> None:
+    from cleave.viz.shell_inspector_mixer import audio_meter_tooltip
+
+    assert audio_meter_tooltip(False) == "How loud this layer's stem is"
+    assert audio_meter_tooltip(True) == "How loud this layer's stem is (over full scale)"

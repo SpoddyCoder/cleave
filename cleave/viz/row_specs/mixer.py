@@ -107,7 +107,7 @@ _BUTTONS_TOPIC = ("S, M, FX", (
     "S plays this layer on its own and M hides it; with the timeline on, M overrides the timeline, as the strip's eye does. FX opens the layer's Effects page.",
 ))
 _AUDIO_TOPIC = ("Audio", (
-    "The level of what the preset hears at the playhead: the stem, plus any mix blend.",
+    "The level of what the preset hears at the playhead: the stem, plus any mix blend, times its gain. Past full scale the meter pins and its right end lights yellow; projectM does not clip, but waveforms can run off the frame.",
     "Press A, or click audio at the end of the headings, to show the audio controls: a line under each card with gain and mix blend side by side, so you can tune what each preset hears while you watch. Gain is how loud the stem reaches the preset, not what you hear; the layer's audio gain row and mix blend row explain both in full.",
 ))
 

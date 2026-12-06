@@ -2,7 +2,9 @@
 and the Output card's readings of the finished frame.
 
 All are measured only while the Mixer page is showing. The audio meter is
-the RMS of the stem's PCM just before the playhead, in decibels. The light
+the RMS of what the layer's preset hears just before the playhead (the stem
+with its mix blend, times its audio gain), in decibels; past 0 dBFS it pins
+full and its over lamp lights. The light
 meter is the layer's mean luma, read back a frame late from a small grid of
 its finished texture (``GlPostProcess.queue_luma_grid``, so the CPU never
 waits on the GPU), times the opacity it composites at. Under split, where every
@@ -62,6 +64,9 @@ HOT_LUMA = 0.95
 # and stays lit this long after.
 HOT_FRACTION = 0.02
 HOT_LAMP_HOLD_SEC = 1.0
+# The audio meter's over lamp stays lit this long after the level drops back
+# under full scale.
+AUDIO_OVER_HOLD_SEC = 1.0
 # The Mixer's figures (the Output card's light, washout share, and limiter
 # cut, and each layer's limiter cut) change once per this many seconds, to the
 # mean of the frames sampled since they last changed, so they can be read and
@@ -98,6 +103,8 @@ class MeterReading:
     """One card's meters, each 0 (empty) to 1 (full)."""
 
     audio: float = 0.0
+    # The audio meter's over lamp stays lit until this wall clock time.
+    audio_over_until: float = 0.0
     light: float = 0.0
     # The light meter's peak tick, and when it last rose.
     light_peak: float = 0.0
@@ -108,6 +115,11 @@ class MeterReading:
     limiter_block: BlockMean = field(
         default_factory=lambda: BlockMean(FIGURE_WINDOW_SEC), repr=False
     )
+
+
+    def audio_over_lit(self, now: float) -> bool:
+        """True while the audio has been past full scale within the hold."""
+        return now < self.audio_over_until
 
 
 @dataclass
@@ -165,11 +177,15 @@ def light_luma_source(slot: str) -> str:
     return f"mixer:{slot}"
 
 
-def audio_level(pcm: np.ndarray) -> float:
-    """Meter fill for *pcm* (float samples, any channel layout): RMS on a dB scale."""
+def audio_rms(pcm: np.ndarray, gain: float = 1.0) -> float:
+    """RMS of *pcm* (float samples, any channel layout) times *gain*."""
     if pcm.size == 0:
         return 0.0
-    rms = float(np.sqrt(np.mean(np.square(pcm, dtype=np.float64))))
+    return float(np.sqrt(np.mean(np.square(pcm, dtype=np.float64)))) * gain
+
+
+def audio_level(rms: float) -> float:
+    """Meter fill for an RMS of *rms* on a dB scale; 0 dBFS and past fill it."""
     if rms <= 0.0:
         return 0.0
     db = 20.0 * math.log10(rms)
@@ -388,9 +404,13 @@ class MixerMeters:
                 else:
                     runtime = session.layers[slot]
                     start = max(0.0, t_sec - AUDIO_WINDOW_SEC)
-                    audio = audio_level(
-                        pcm_bank.layer_feed(runtime.stem, runtime.mix_blend_pct, start, n_audio)
+                    rms = audio_rms(
+                        pcm_bank.layer_feed(runtime.stem, runtime.mix_blend_pct, start, n_audio),
+                        runtime.audio_gain,
                     )
+                    audio = audio_level(rms)
+                    if rms > 1.0:
+                        reading.audio_over_until = now + AUDIO_OVER_HOLD_SEC
                 reading.audio = meter_fall(reading.audio, audio, dt)
                 cut = reading.limiter_block.add(now, opacity_cut(float(layer.limiter_gain)))
                 if cut is not None:

@@ -102,8 +102,11 @@ MUTE_TOOLTIP = "Mute: hide this layer"
 MUTE_TIMELINE_TOOLTIP = "Mute: hide this layer over the timeline"
 UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
 EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
-AUDIO_METER_TOOLTIP = "Audio level for this stem"
-# The audio meter's handle snaps the gain to this step.
+AUDIO_METER_TOOLTIP = "How loud this layer's stem is"
+AUDIO_OVER_TOOLTIP = "over full scale"
+# The audio meter's over lamp: this much of the bar's right end, in text lines.
+_OVER_LAMP_LINES = 0.5
+# The gain fader snaps to this step.
 GAIN_HANDLE_STEP = 0.05
 MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
@@ -253,7 +256,7 @@ def opacity_at(left: float, width: float, mouse_x: float) -> int:
 
 
 def gain_at(left: float, width: float, mouse_x: float) -> float:
-    """Audio gain for a press at *mouse_x* on a meter *width* wide from *left*,
+    """Audio gain for a press at *mouse_x* on a fader *width* wide from *left*,
     snapped to ``GAIN_HANDLE_STEP``."""
     if width <= 0:
         return AUDIO_GAIN_MIN
@@ -269,7 +272,7 @@ def gain_fraction(gain: float) -> float:
 
 
 def gain_tooltip(gain: float) -> str:
-    """The audio meter's tooltip: the gain its handle sets."""
+    """The gain fader's tooltip: the gain it sets."""
     return f"Audio gain: {gain:.2f}"
 
 
@@ -279,6 +282,13 @@ def opacity_tooltip(block: TrackBlock, pct: int) -> str:
     if level is not None and level != pct:
         return f"Opacity: {pct}% ({level}% at the playhead)"
     return f"Opacity: {pct}%"
+
+
+def audio_meter_tooltip(over: bool) -> str:
+    """The audio meter's tooltip, saying so while its over lamp is lit."""
+    if over:
+        return f"{AUDIO_METER_TOOLTIP} ({AUDIO_OVER_TOOLTIP})"
+    return AUDIO_METER_TOOLTIP
 
 
 def light_meter_tooltip(tooltip: str, max_hold: float) -> str:
@@ -480,10 +490,12 @@ class MixerCards:
         meter_y = line1_y if split else line2_y
         reading = self._ctx.controls.mixer_meters.reading(slot)
         if reading is not None:
+            over = reading.audio_over_lit(time.perf_counter())
             self._draw_meter(
                 blend_x, blend_x + blend_w, meter_y, reading.audio,
-                pal.meter_audio, "",
+                pal.meter_audio, audio_meter_tooltip(over),
                 icon=AUDIO_METER_GLYPH,
+                over=over,
             )
             meters = self._ctx.controls.mixer_meters
             self._draw_light_meter(
@@ -823,8 +835,12 @@ class MixerCards:
         from_right: bool = False,
         lines: float = _METER_LINES,
         icon: str | None = None,
+        over: bool = False,
     ) -> None:
         """A bar from *left* to *right*, filled to *level* (0 to 1).
+
+        *over* lights the bar's right end in ``highlight``, as the audio
+        meter does while what the preset hears is past full scale.
 
         *max_hold* draws a red line, as tall as the yellow ticks, at the
         highest level the meter has read.
@@ -862,6 +878,13 @@ class MixerCards:
                 imgui.ImVec2(start, top),
                 imgui.ImVec2(end, bottom),
                 imgui.get_color_u32(rgba(colour)),
+            )
+        if over:
+            lamp = min(width, round(line * _OVER_LAMP_LINES))
+            draw.add_rect_filled(
+                imgui.ImVec2(left + width - lamp, top),
+                imgui.ImVec2(left + width, bottom),
+                imgui.get_color_u32(rgba(pal.highlight)),
             )
         overhang = round(line * _TICK_OVERHANG_LINES)
         if threshold is not None:
