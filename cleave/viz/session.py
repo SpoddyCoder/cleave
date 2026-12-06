@@ -16,8 +16,10 @@ from cleave.config import (
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_MIX_BLEND_PCT,
     DEFAULT_STEM_AUDIO_GAIN,
 )
+from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE
 from cleave.config_schema.project_render import (
     DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_PROJECT_RENDER_START_SEC,
@@ -568,6 +570,7 @@ class LayerRuntime:
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
+    mix_blend_pct: int = DEFAULT_MIX_BLEND_PCT
     enabled: bool = DEFAULT_LAYER_ENABLED
     locked: bool = DEFAULT_LAYER_LOCKED
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
@@ -647,6 +650,8 @@ class TuningSession:
     song_markers: SongMarkerRuntime = field(default_factory=default_song_marker_runtime)
     settings: SettingsRuntime = field(default_factory=SettingsRuntime)
     project: ProjectRuntime = field(default_factory=ProjectRuntime)
+    # Layout > Mixer shows each card's audio line (gain and mix blend).
+    mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     help_visible: bool = False
     preset_failure_notify_tracker: PresetFailureNotifyTracker = field(
         default_factory=PresetFailureNotifyTracker
@@ -954,6 +959,7 @@ def session_from_cfg(
         post_fx=post_fx_runtime_from_cfg(cfg),
         layout=layout_runtime_from_cfg(cfg),
         timeline=timeline_runtime_from_cfg(cfg),
+        mixer_audio_line=cfg.mixer_audio_line,
         project=ProjectRuntime(
             full_mix_audio_gain=cfg.full_mix_audio_gain,
             stem_audio_gain=cfg.stem_audio_gain,
@@ -979,6 +985,7 @@ def session_from_cfg(
                 },
                 blend_mode=layer_cfg.blend_mode,
                 audio_gain=_audio_gain(cfg, slot),
+                mix_blend_pct=layer_cfg.mix_blend_pct,
                 enabled=layer_cfg.enabled,
                 locked=layer_cfg.locked,
                 preset_switching=layer_cfg.preset_switching,

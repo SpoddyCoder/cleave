@@ -1217,10 +1217,10 @@ def test_mixer_card_help_follows_the_layout_mode() -> None:
     assert list(split_topics) == ["Layer", "S, M, FX", "Audio", "Light"]
     assert _description_section(split).entries == ()
     split_keys = dict(_keyboard_section(split).entries)
-    assert set(split_keys) == {"S", "M"}
+    assert set(split_keys) == {"S", "M", "A"}
     assert "Left/Right" in dict(_keyboard_section(stack).entries)
     text = help_column_text(split).lower()
-    assert "blend" not in text and "opacity" not in text and "split" not in text
+    assert "blend mode" not in text and "opacity" not in text and "split" not in text
 
 
 def test_output_help_follows_the_layout_mode() -> None:

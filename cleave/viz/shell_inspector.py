@@ -22,6 +22,7 @@ from cleave.viz.imgui_theme import (
     rgba,
     row_band_side,
     second_line_drop,
+    three_line_row_height,
     two_line_row_height,
 )
 from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section
@@ -77,7 +78,7 @@ from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_inspector_values import ValueControls, stepper_value_box
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
-from cleave.viz.shell_inspector_mixer import MixerCards
+from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
     inspector_title_height,
@@ -469,6 +470,8 @@ class _RowLook:
     selected: bool
     band_left: float
     two_line: bool
+    # A Mixer card showing its audio line under stack: one more line.
+    three_line: bool
     stepped: bool
 
 
@@ -488,8 +491,15 @@ class _RowItem:
     hovered: bool = False
 
 
+AUDIO_HEADING_TOOLTIP_OFF = "Show audio controls: gain and mix blend under each card (A)"
+AUDIO_HEADING_TOOLTIP_ON = "Hide audio controls (A)"
+
+
 def _draw_column_headings(
-    headings: Sequence[tuple[float, str, MixerColumn]], rule_y: float
+    headings: Sequence[tuple[float | None, str, MixerColumn]],
+    rule_y: float,
+    *,
+    audio_on: bool,
 ) -> tuple[tuple[tuple[FRect, MixerColumn], ...], tuple[FRect, MixerColumn] | None]:
     """Column labels on their own narrow row under the title's divider, each
     at an x offset from the rows' left edge, ruled off from the rows by a
@@ -504,6 +514,9 @@ def _draw_column_headings(
     pointer, and under it the lit row's fill (``RowState.LIT``, no bar) with
     its text in ``on_hover``. Returns each heading's box and column, for a
     right-click after the frame, and the pressed one, if any.
+
+    A heading with no x offset sits flush right: the audio switch, whose
+    text is ``value`` while *audio_on* and ``label`` while off.
     """
     if not headings:
         return (), None
@@ -516,7 +529,15 @@ def _draw_column_headings(
     hits: list[tuple[FRect, MixerColumn]] = []
     pressed: tuple[FRect, MixerColumn] | None = None
     for heading_x, heading, column in headings:
-        text_x = origin.x + heading_x
+        if heading_x is None:
+            text_x = (
+                origin.x
+                + imgui.get_content_region_avail().x
+                - imgui.calc_text_size(heading).x
+                - 0.5 * space
+            )
+        else:
+            text_x = origin.x + heading_x
         box = (
             text_x - 0.5 * space,
             rule_y + 1.0,
@@ -527,7 +548,13 @@ def _draw_column_headings(
         state = box_button(f"##mixer-heading-{column.value}", box)
         if state.hovered:
             paint_look(draw, box, row_look(RowState.LIT, bar=False))
-        colour = palette().on_hover if state.hovered else palette().label
+        lit = column is MixerColumn.AUDIO and audio_on
+        if state.hovered:
+            colour = palette().on_hover
+            if column is MixerColumn.AUDIO:
+                show_tooltip(AUDIO_HEADING_TOOLTIP_ON if audio_on else AUDIO_HEADING_TOOLTIP_OFF)
+        else:
+            colour = palette().value if lit else palette().label
         draw.add_text(imgui.ImVec2(text_x, text_y), packed_color(colour), heading)
         if state.pressed:
             pressed = (box, column)
@@ -691,9 +718,13 @@ class InspectorPanel:
         )
         if page_section(state, focus.selected_id) is LAYOUT_MIXER_SECTION:
             self.heading_hits, pressed_heading = _draw_column_headings(
-                self._mixer.column_headings(state), title_rule_y
+                self._mixer.column_headings(state),
+                title_rule_y,
+                audio_on=state.mixer_audio_line,
             )
-            if pressed_heading is not None:
+            if pressed_heading is not None and pressed_heading[1] is MixerColumn.AUDIO:
+                self._ctx.controls.mixer.toggle_audio_line()
+            elif pressed_heading is not None:
                 (x, y, _w, h), column = pressed_heading
                 # A left click opens the same menu as a right-click.
                 self._ctx.menu_state.blur()
@@ -795,6 +826,7 @@ class InspectorPanel:
                 band_left=band_left,
                 two_line=row_is_two_line(desc.kind)
                 or spec.present_style is RowPresentStyle.MIXER_CHANNEL,
+                three_line=mixer_card_three_line(state, desc),
                 stepped=inspector_row_stepped(state, desc),
             )
             item = self._draw_row_selectable(look)
@@ -820,7 +852,12 @@ class InspectorPanel:
     def _draw_row_selectable(self, look: _RowLook) -> _RowItem:
         """The row's label as a selectable, with its wash and focus ring."""
         desc = look.desc
-        row_height = two_line_row_height() if look.two_line else 0.0
+        if look.three_line:
+            row_height = three_line_row_height()
+        elif look.two_line:
+            row_height = two_line_row_height()
+        else:
+            row_height = 0.0
         imgui.push_style_color(imgui.Col_.text, rgba(look.label_color))
         try:
             with row_band(RowState.FOCUSED if look.selected else None) as mark_band:

@@ -1,10 +1,11 @@
-"""Layout > Mixer column headings: the Set all to menu."""
+"""Layout > Mixer column headings: the Set all to menu and the audio switch."""
 
 from __future__ import annotations
 
 from cleave.blend_modes import BLEND_MODES
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.mixer_context_menu import (
+    AUDIO_LINE_LABEL,
     SET_ALL_LABEL,
     SET_ALL_OPACITIES,
     MixerColumn,
@@ -73,3 +74,15 @@ def test_set_all_is_off_with_a_hint_when_locked_or_split() -> None:
         layer.opacity_pct != 0 and layer.blend_mode != "add"
         for layer in controls.session.layers.values()
     )
+
+
+def test_audio_heading_menu_checks_and_toggles_the_audio_line() -> None:
+    controls = make_controls(_SLOTS)
+    (item,) = mixer_heading_menu(controls.mixer, MixerColumn.AUDIO)()
+    assert isinstance(item, ContextMenuItem)
+    assert item.label == AUDIO_LINE_LABEL
+    assert item.checked is False
+    item.run()
+    assert controls.session.mixer_audio_line is True
+    (item,) = mixer_heading_menu(controls.mixer, MixerColumn.AUDIO)()
+    assert item.checked is True

@@ -93,6 +93,15 @@ class MixerControls:
         if not self._locked(slot):
             self._layer_mutations.set_audio_gain(slot, value)
 
+    def toggle_audio_line(self) -> None:
+        """Show or hide the audio line (gain and mix blend) on every card."""
+        self.session.mixer_audio_line = not self.session.mixer_audio_line
+
+    def set_mix_blend(self, slot: str, pct: float) -> None:
+        """The audio line's mix fader; it feeds the preset under split too."""
+        if not self._locked(slot):
+            self._layer_mutations.set_mix_blend(slot, pct)
+
     def step_blend(self, slot: str, delta: int) -> None:
         if not self._locked(slot) and not self._split():
             self._layer_mutations.step_blend(slot, delta=delta)

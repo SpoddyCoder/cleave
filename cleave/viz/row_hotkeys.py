@@ -254,6 +254,9 @@ def _hotkey_for_descriptor(
             delta = -1 if event.mod & pygame.KMOD_SHIFT else 1
             controls.mixer.step_blend(desc.slot, delta)
             return True
+        if event.key == pygame.K_a and not mod_ctrl(event.mod):
+            controls.mixer.toggle_audio_line()
+            return True
 
     if event.key == pygame.K_m:
         if kind == RowKind.TRACK_HEADER:

@@ -362,7 +362,7 @@ def test_render_frame_applies_per_layer_highlight_rolloff_when_playing() -> None
     compositor.rolloff_source_texture_id.return_value = 22
     post_process = MagicMock()
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     effect_runtime = MagicMock()
     effect_runtime.modifiers.return_value = {"layer_1": MagicMock(
@@ -572,7 +572,7 @@ def test_render_frame_paused_warms_up_only_a_layer_whose_preset_changed() -> Non
     times = [call.args[0] for call in changed.pm.set_frame_time.call_args_list]
     assert times == sorted(times)
     assert times[-1] == 5.0
-    assert pcm_bank.slice_pcm.call_args_list[-1].args[1] == 30.0
+    assert pcm_bank.layer_feed.call_args_list[-1].args[2] == 30.0
     held.pm.set_frame_time.assert_not_called()
     held.pm.feed_pcm.assert_not_called()
 
@@ -724,7 +724,7 @@ def test_render_frame_draws_every_layer_then_runs_post_passes_in_one_batch() -> 
         f"bloom {tex}"
     )
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     effect_runtime = MagicMock()
     effect_runtime.modifiers.return_value = {
@@ -786,7 +786,7 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
         hue_mix=0.0, grit_strength=0.0, aberration_px=0.0,
     )}
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     toasts: list[str] = []
     with (

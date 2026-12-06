@@ -112,7 +112,7 @@ def test_render_frame_feeds_pm_time_not_song_time() -> None:
     session.post_fx = post_fx_runtime_all_off()
     session.layout.highlight_rolloff.enabled = False
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     effect_runtime = MagicMock()
     effect_runtime.modifiers.return_value = {
@@ -149,5 +149,5 @@ def test_render_frame_feeds_pm_time_not_song_time() -> None:
         )
 
     layer.pm.set_frame_time.assert_called_once_with(3.5)
-    pcm_bank.slice_pcm.assert_called_once()
-    assert pcm_bank.slice_pcm.call_args.args[1] == 90.0
+    pcm_bank.layer_feed.assert_called_once()
+    assert pcm_bank.layer_feed.call_args.args[2] == 90.0

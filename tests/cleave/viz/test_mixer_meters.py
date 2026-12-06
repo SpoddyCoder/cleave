@@ -94,7 +94,7 @@ def _world(
 ):
     session = SimpleNamespace(
         layer_z_order=("layer_1",),
-        layers={"layer_1": SimpleNamespace(stem="drums")},
+        layers={"layer_1": SimpleNamespace(stem="drums", mix_blend_pct=0)},
         layout=SimpleNamespace(split=split, limiter=SimpleNamespace(threshold=0.45)),
     )
     fbo = SimpleNamespace(
@@ -104,6 +104,7 @@ def _world(
     pcm = SimpleNamespace(
         sample_rate_hz=1000.0,
         slice_pcm=lambda _stem, _t, n: np.ones(n, dtype=np.float32),
+        layer_feed=lambda _stem, _blend, _t, n: np.ones(n, dtype=np.float32),
     )
     return session, layers, pcm
 

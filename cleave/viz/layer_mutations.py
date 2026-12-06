@@ -8,6 +8,7 @@ from pathlib import Path
 
 from cleave.blend_modes import BLEND_MODES, BlendMode
 from cleave.config import clamp_audio_gain, clamp_effect_pct
+from cleave.config_schema.editor import clamp_mix_blend_pct
 from cleave.config_schema.layers import (
     HARD_CUT_DURATION_MAX,
     HARD_CUT_DURATION_MIN,
@@ -492,3 +493,7 @@ class LayerMutations:
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_audio_gain_change(slot, layer.audio_gain)
+
+    def set_mix_blend(self, slot: str, pct: float) -> None:
+        """Feed the layer's preset *pct* percent of the full mix on top of its stem."""
+        self.session.layers[slot].mix_blend_pct = clamp_mix_blend_pct(pct)

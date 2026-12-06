@@ -21,7 +21,9 @@ from cleave.viz.shell_inspector_mixer import (
     gain_tooltip,
     limiter_text,
     mixer_layer_label,
+    mixer_card_three_line,
     mixer_layer_number,
+    mix_tooltip,
     opacity_at,
     regions_tooltip,
 )
@@ -248,3 +250,47 @@ def test_audio_gain_holds_under_locks_but_not_under_split() -> None:
     layer.locked = True
     controls.mixer.set_audio_gain("layer_1", 3.0)
     assert layer.audio_gain == 2.25
+
+
+def test_mix_blend_clamps_and_holds_under_locks_but_not_under_split() -> None:
+    controls = make_controls(("layer_1",))
+    layer = controls.session.layers["layer_1"]
+    assert layer.mix_blend_pct == 0
+    controls.session.layout.mode = "split"
+    controls.mixer.set_mix_blend("layer_1", 25)
+    assert layer.mix_blend_pct == 25
+    controls.mixer.set_mix_blend("layer_1", 250)
+    assert layer.mix_blend_pct == 100
+    controls.mixer.set_mix_blend("layer_1", -5)
+    assert layer.mix_blend_pct == 0
+    controls.session.layout.locked = True
+    controls.mixer.set_mix_blend("layer_1", 40)
+    assert layer.mix_blend_pct == 0
+    controls.session.layout.locked = False
+    layer.locked = True
+    controls.mixer.set_mix_blend("layer_1", 40)
+    assert layer.mix_blend_pct == 0
+
+
+def test_a_on_a_card_shows_and_hides_the_audio_line() -> None:
+    controls = make_controls(("layer_1",))
+    assert controls.session.mixer_audio_line is False
+    press_layer_row(controls, _CARD, keydown(pygame.K_a))
+    assert controls.session.mixer_audio_line is True
+    press_layer_row(controls, _CARD, keydown(pygame.K_a))
+    assert controls.session.mixer_audio_line is False
+
+
+def test_audio_line_adds_a_third_line_only_under_stack() -> None:
+    state = SimpleNamespace(mixer_audio_line=False, layout=SimpleNamespace(split=False))
+    output = RowDescriptor(RowKind.MIXER_OUTPUT)
+    assert not mixer_card_three_line(state, _CARD)
+    state.mixer_audio_line = True
+    assert mixer_card_three_line(state, _CARD)
+    assert not mixer_card_three_line(state, output)
+    state.layout.split = True
+    assert not mixer_card_three_line(state, _CARD)
+
+
+def test_mix_tooltip_names_the_share() -> None:
+    assert mix_tooltip(15) == "Mix blend: 15% of the full mix on top of the stem"

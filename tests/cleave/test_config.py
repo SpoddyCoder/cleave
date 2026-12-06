@@ -356,6 +356,24 @@ def test_load_config_clamps_audio_gain(tmp_path: Path) -> None:
     assert cfg.layers["layer_1"].audio_gain == 0.0
 
 
+def test_load_config_reads_mix_blend_and_the_mixer_audio_line(tmp_path: Path) -> None:
+    preset_root = tmp_path / "presets"
+    project_dir = tmp_path / "project"
+    write_minimal_config(project_dir, preset_root)
+    cfg_path = project_dir / VIZ_CONFIG_FILENAME
+    cfg = load_config(project_root=project_dir)
+    assert cfg.layers["layer_1"].mix_blend_pct == 0
+    assert cfg.mixer_audio_line is False
+    data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    data["layers"]["layer_1"]["mix_blend"] = 150
+    data["mixer"] = {"audio_line": True}
+    with cfg_path.open("w", encoding="utf-8") as handle:
+        dump_yaml(data, handle)
+    cfg = load_config(project_root=project_dir)
+    assert cfg.layers["layer_1"].mix_blend_pct == 100
+    assert cfg.mixer_audio_line is True
+
+
 def test_parse_layers_reads_effects() -> None:
     preset_root = Path("/tmp/presets")
     layers_raw = _minimal_layers_raw()

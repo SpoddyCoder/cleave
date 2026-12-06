@@ -606,6 +606,7 @@ def test_layer_page_keeps_direct_rows_and_delete() -> None:
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
+        RowKind.TRACK_MIX_BLEND,
     ]
     assert rows[-1].command_ids == ("layers.delete",)
     assert rows[-1].navigable is True
@@ -693,6 +694,7 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
         RowKind.TRACK_PRESET,
         "divider",
         RowKind.TRACK_AUDIO_GAIN,
+        RowKind.TRACK_MIX_BLEND,
     ]
 
 

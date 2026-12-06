@@ -270,7 +270,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
     live = _stem_layer("layer_1")
     departing = _stem_layer("layer_2", enabled=False)
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     masked = MagicMock()
     masked.live_slots.return_value = (True, True)
@@ -306,7 +306,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
     masked.live_slots.assert_called_once_with(
         (True, False), 2.5, masked.transitions.peek.return_value
     )
-    assert pcm_bank.slice_pcm.call_count == 2
+    assert pcm_bank.layer_feed.call_count == 2
     assert render_fbo.call_count == 2
     render_fbo.assert_any_call(departing, departing.pm)
 
@@ -321,7 +321,7 @@ def test_render_frame_skips_disabled_slot_that_is_not_live() -> None:
     live = _stem_layer("layer_1")
     idle = _stem_layer("layer_2", enabled=False)
     pcm_bank = MagicMock()
-    pcm_bank.slice_pcm.return_value = b""
+    pcm_bank.layer_feed.return_value = b""
     pcm_bank.channels.return_value = 2
     masked = MagicMock()
     masked.live_slots.return_value = (True, False)
@@ -348,5 +348,5 @@ def test_render_frame_skips_disabled_slot_that_is_not_live() -> None:
             masked_compositor=masked,
         )
 
-    assert pcm_bank.slice_pcm.call_count == 1
+    assert pcm_bank.layer_feed.call_count == 1
     render_fbo.assert_called_once_with(live, live.pm)

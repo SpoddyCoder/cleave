@@ -19,6 +19,9 @@ DEFAULT_FULL_MIX_AUDIO_GAIN = 1.0
 DEFAULT_STEM_AUDIO_GAIN = 1.5
 AUDIO_GAIN_MIN = 0.0
 AUDIO_GAIN_MAX = 5.0
+# Share of the full mix a layer feeds projectM on top of its stem, in percent.
+DEFAULT_MIX_BLEND_PCT = 0
+MIX_BLEND_MAX_PCT = 100
 
 EditorPreviewQuality = Literal[
     "output", "full-quality", "balanced", "performance", "ultra-performance"
@@ -122,6 +125,10 @@ DEFAULT_NAVIGATOR_EXPAND_CLICK: NavigatorExpandClick = "dbl-click"
 
 def clamp_audio_gain(value: float) -> float:
     return max(AUDIO_GAIN_MIN, min(AUDIO_GAIN_MAX, float(value)))
+
+
+def clamp_mix_blend_pct(value: float) -> int:
+    return max(0, min(MIX_BLEND_MAX_PCT, int(round(float(value)))))
 
 
 def scaled_floor(px: int, ui_scale: int) -> int:

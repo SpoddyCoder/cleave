@@ -64,6 +64,7 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.layer_z_order = list(fresh.layer_z_order)
     target.render = fresh.render
     target.timeline = fresh.timeline
+    target.mixer_audio_line = fresh.mixer_audio_line
     target.config_path = fresh.config_path
     target.user_config_path = fresh.user_config_path
     target.full_mix_audio_gain = fresh.full_mix_audio_gain
@@ -98,6 +99,7 @@ def _merge_session_state(
     target.post_fx = fresh.post_fx
     target.post_fx_solo = fresh.post_fx_solo
     target.timeline = fresh.timeline
+    target.mixer_audio_line = fresh.mixer_audio_line
     target.project.full_mix_audio_gain = fresh.project.full_mix_audio_gain
     target.project.stem_audio_gain = fresh.project.stem_audio_gain
     target.project.compositor_hdr = fresh.project.compositor_hdr

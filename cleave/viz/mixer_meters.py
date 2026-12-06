@@ -359,9 +359,11 @@ class MixerMeters:
                 if paused:
                     audio = 0.0
                 else:
-                    stem = session.layers[slot].stem
+                    runtime = session.layers[slot]
                     start = max(0.0, t_sec - AUDIO_WINDOW_SEC)
-                    audio = audio_level(pcm_bank.slice_pcm(stem, start, n_audio))
+                    audio = audio_level(
+                        pcm_bank.layer_feed(runtime.stem, runtime.mix_blend_pct, start, n_audio)
+                    )
                 reading.audio = meter_fall(reading.audio, audio, dt)
                 cut = reading.limiter_block.add(now, opacity_cut(float(layer.limiter_gain)))
                 if cut is not None:

@@ -18,7 +18,7 @@ from cleave.viz.material_icons import ADD_GLYPH, ARROW_DOWNWARD_GLYPH, ARROW_UPW
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.song_markers import format_marker_time
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN
+from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN, MIX_BLEND_MAX_PCT
 from cleave.config_schema.layers import (
     EASTER_EGG_MAX,
     EASTER_EGG_MIN,
@@ -43,6 +43,9 @@ from cleave.viz.session import active_stem_sources
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
+MIX_BLEND_STEP = 1
+MIX_BLEND_STEP_LARGE = 10
+
 def _track_block(state: TuningViewState, desc: RowDescriptor) -> TrackBlock:
     assert desc.slot is not None
     return state.tracks[desc.slot]
@@ -52,6 +55,13 @@ def _format_track_stem(state: TuningViewState, desc: RowDescriptor) -> str:
 
 def _format_track_audio_gain(state: TuningViewState, desc: RowDescriptor) -> str:
     return f"{_track_block(state, desc).runtime.audio_gain:.2f}"
+
+def _format_track_mix_blend(state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"{_track_block(state, desc).runtime.mix_blend_pct}%"
+
+def _mix_blend_available(state: TuningViewState, desc: RowDescriptor) -> bool:
+    """A full mix layer already hears the whole mix, so it has nothing to blend."""
+    return _track_block(state, desc).runtime.stem != "full_mix"
 
 def _format_track_preset_switching_trigger(
     state: TuningViewState, desc: RowDescriptor
@@ -156,6 +166,17 @@ def _apply_track_audio_gain(
     delta = step if forward else -step
     controls.layer_mutations.set_audio_gain(
         desc.slot, controls.session.layers[desc.slot].audio_gain + delta
+    )
+
+def _apply_track_mix_blend(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    if desc.slot is None:
+        return
+    step = MIX_BLEND_STEP_LARGE if large else MIX_BLEND_STEP
+    controls.layer_mutations.set_mix_blend(
+        desc.slot,
+        controls.session.layers[desc.slot].mix_blend_pct + (step if forward else -step),
     )
 
 def _apply_track_preset_switching_trigger(
@@ -727,6 +748,13 @@ _AUDIO_GAIN_ENTRY = _layer_entry(
     maximum=AUDIO_GAIN_MAX,
     decimals=2,
 )
+_MIX_BLEND_ENTRY = _layer_entry(
+    "mix_blend_pct",
+    "set_mix_blend",
+    minimum=0,
+    maximum=MIX_BLEND_MAX_PCT,
+    unit="%",
+)
 _EFFECT_ENTRY = NumericEntry(
     read=_read_effect_pct,
     write=_write_effect_pct,
@@ -1102,6 +1130,22 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "How loud this layer's stem is when it reaches the preset. Higher values draw bigger waveforms and spectrum shapes; lower values draw smaller ones. 1.0 leaves the audio as it is. A layer starts at the default for the full mix or for stems, set on Project > Settings.",
             "Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_MIX_BLEND: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="mix blend",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_mix_blend,
+        apply_horizontal=_apply_track_mix_blend,
+        numeric=_MIX_BLEND_ENTRY,
+        available=_mix_blend_available,
+        help_title="Mix Blend",
+        help_description=(
+            "How much of the full mix this layer's preset hears on top of its stem. Presets are written for a whole song, so a stem on its own can leave them short of material: a vocal stem has almost no bass, and when a stem drops out the preset idles. A little of the mix, 10 to 30%, fills those gaps while the stem still leads. 0% feeds the stem alone.",
+            "Like audio gain, it changes only what the preset hears, never the sound you hear. A layer driven by the full mix has nothing to blend.",
         ),
         repeatable=True,
         parent_group="track",

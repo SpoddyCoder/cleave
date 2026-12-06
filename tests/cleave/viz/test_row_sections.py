@@ -58,6 +58,7 @@ def test_layer_page_holds_only_its_own_rows() -> None:
         RowKind.TRACK_LOCKED,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
+        RowKind.TRACK_MIX_BLEND,
     ]
     rows = build_inspector_rows(minimal_view_state(tracks={"layer_1": _track_block()}), layer_node_id("layer_1"))
     stem = next(

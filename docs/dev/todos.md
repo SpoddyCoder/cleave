@@ -96,7 +96,7 @@ Work, in order:
 1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix, at a few gains. Confirm the empty-band noise and re-entry spikes, and separate how much of gain's effect comes from the silence floor versus raw amplitude, before building anything.
 2. **Reactivity control, alongside gain.** Gain stays (the handle on the Mixer's audio meter and the layer's audio gain row). If measuring shows the relative response needs a wider swing on stems already above the floor, add a second control that expands dynamics around the running average. Decide from step 1 whether it is worth building.
 3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Linear like audio gain, with no clamp.
-4. **Mix blend per layer.** A layer setting that feeds the stem plus a share of the full mix (about 0-30%, default 0). Fills empty bands and silence gaps so presets behave more as written, under the user's control.
+4. **Mix blend per layer.** Done: `mix_blend` (0-100%, additive, default 0) through `StemPcmBank.layer_feed`, set on the layer page and on the Mixer's audio line. Re-check its value against the measurements from step 1.
 5. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against the blend, which may make this unnecessary.
 
 User-visible steps need the changelog, guide, and help updates.

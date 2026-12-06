@@ -17,6 +17,7 @@ from cleave.viz.clip_presets import (
     row_switching_clips,
 )
 from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
+from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_STEM_AUDIO_GAIN,
@@ -755,6 +756,8 @@ class TuningViewState:
     timeline_recording: bool = False
     timeline_override_active: bool = False
     help_visible: bool = False
+    # Layout > Mixer cards show their audio line (gain and mix blend).
+    mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     fps: float | None = None
 
     @property
@@ -1342,5 +1345,6 @@ class TuningViewStateBuilder:
             timeline_recording=tl.recording,
             timeline_override_active=bool(tl.override_slots),
             help_visible=self.session.help_visible,
+            mixer_audio_line=session.mixer_audio_line,
             fps=fps,
         )

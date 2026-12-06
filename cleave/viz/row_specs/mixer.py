@@ -107,7 +107,8 @@ _BUTTONS_TOPIC = ("S, M, FX", (
     "S plays this layer on its own and M hides it; with the timeline on, M overrides the timeline, as the strip's eye does. FX opens the layer's Effects page.",
 ))
 _AUDIO_TOPIC = ("Audio", (
-    "The stem's level at the playhead. The handle over it sets the layer's audio gain: how loud the stem reaches the preset, not what you hear. The layer's audio gain row explains it in full.",
+    "The level of what the preset hears at the playhead: the stem, plus any mix blend. The handle over it sets the layer's audio gain: how loud the stem reaches the preset, not what you hear. The layer's audio gain row explains it in full.",
+    "Press A, or click audio at the end of the headings, to show the audio controls: a line under each card with gain and mix blend side by side, so you can tune what each preset hears while you watch. Gain moves from the meter's handle onto that line while it shows. The layer's mix blend row explains blend in full.",
 ))
 
 
@@ -156,6 +157,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("B / Shift+B", "next / previous blend mode"),
             ("S", "solo"),
             ("M", "mute"),
+            ("A", "show / hide audio controls"),
         ),
         help_description=(_CARD_INTRO,),
         help_topics=(
@@ -175,7 +177,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=BLEND_MODE_HELP_ENTRIES,
         help_mode_title="Blend modes",
         split_help=SplitHelp(
-            entries=(("S", "solo"), ("M", "mute")),
+            entries=(("S", "solo"), ("M", "mute"), ("A", "show / hide audio controls")),
             description=(_CARD_INTRO,),
             topics=(
                 _LAYER_TOPIC,

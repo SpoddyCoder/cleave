@@ -69,6 +69,29 @@ class StemPcmBank:
         out[:take] = pcm[start : start + take]
         return out
 
+    def layer_feed(
+        self, stem: StemSource, mix_blend_pct: int, t_sec: float, n_samples: int
+    ) -> np.ndarray:
+        """What a layer on *stem* feeds projectM: its stem plus a share of the mix.
+
+        Adds *mix_blend_pct* percent of the full mix to the stem, in the stem's
+        channel count (a stereo mix averages to mono for a mono stem). Linear,
+        like audio gain: nothing clamps the sum. A ``full_mix`` layer, or a
+        blend of 0, gets the stem slice as it is.
+        """
+        pcm = self.slice_pcm(stem, t_sec, n_samples)
+        if mix_blend_pct <= 0 or stem == "full_mix" or "full_mix" not in self._pcm:
+            return pcm
+        mix = self.slice_pcm("full_mix", t_sec, n_samples)
+        stem_ch = self._channels[stem]
+        mix_ch = self._channels["full_mix"]
+        if mix_ch == 2 and stem_ch == 1:
+            mix = mix.reshape(-1, 2).mean(axis=1, dtype=np.float32)
+        elif mix_ch == 1 and stem_ch == 2:
+            mix = np.repeat(mix, 2)
+        out = pcm + np.float32(mix_blend_pct / 100.0) * mix
+        return np.ascontiguousarray(out, dtype=np.float32)
+
 
 # Nominal projectM frame rate for live preview layer init stepping.
 LIVE_PROJECTM_FPS = 60

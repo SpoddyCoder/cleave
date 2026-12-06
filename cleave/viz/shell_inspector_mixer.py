@@ -9,6 +9,11 @@ layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
 level under the blend mode, with a handle over it that sets the layer's audio
 gain, and the light the layer adds under the fader.
+With the Mixer's audio line on (``session.mixer_audio_line``, the audio
+heading or A), a third line holds a gain fader under the name and blend mode
+and a mix blend fader under the opacity fader, and the meter loses its gain
+handle, so gain has one home at a time. Under split the line's faders sit on
+line 2 after the buttons, and the card stays two lines.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
 Under split the card drops the blend mode and fader, and the headings row
@@ -32,12 +37,13 @@ hot lamp, lit while the frame runs near white.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
 
 from cleave.blend_modes import BLEND_MODES
-from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN
+from cleave.config_schema.editor import AUDIO_GAIN_MAX, AUDIO_GAIN_MIN, MIX_BLEND_MAX_PCT
 from cleave.stems import stem_overlay_header
 from cleave.viz.button_paint import ButtonState, ButtonTone, colour_look, paint_button, paint_look
 from cleave.viz.choice_layout import choice_width
@@ -45,7 +51,13 @@ from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.drag_reorder import DRAG_MIXER
 from cleave.viz.icon_button import icon_gap
 from cleave.viz.imgui_icon_button import box_button, glyph_ink, icon_button
-from cleave.viz.imgui_theme import first_line_band, rgba, row_band_side, second_line_drop
+from cleave.viz.imgui_theme import (
+    first_line_band,
+    rgba,
+    row_band_side,
+    second_line_drop,
+    third_line_drop,
+)
 from cleave.viz.inspector import InspectorRow
 from cleave.viz.material_icons import (
     AUDIO_METER_GLYPH,
@@ -79,6 +91,7 @@ if TYPE_CHECKING:
 
 BLEND_HEADING = "blend mode"
 OPACITY_HEADING = "opacity"
+AUDIO_HEADING = "audio"
 SOLO_TOOLTIP = "Solo: show only this layer"
 MUTE_TOOLTIP = "Mute: hide this layer"
 MUTE_TIMELINE_TOOLTIP = "Mute: hide this layer over the timeline"
@@ -87,6 +100,8 @@ EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "Audio level for this stem"
 # The audio meter's handle snaps the gain to this step.
 GAIN_HANDLE_STEP = 0.05
+MIX_NONE_TEXT = "-"
+MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
 SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity with screen blend"
@@ -237,6 +252,23 @@ def gain_tooltip(gain: float) -> str:
     return f"Audio gain: {gain:.2f}"
 
 
+def mix_tooltip(pct: int) -> str:
+    """The mix fader's tooltip: the share of the full mix the preset hears."""
+    return f"Mix blend: {pct}% of the full mix on top of the stem"
+
+
+def mixer_card_three_line(state: TuningViewState, desc: RowDescriptor) -> bool:
+    """True when *desc* is a layer card showing its audio line on a third line.
+
+    Split puts the audio line on line 2, so its cards stay two lines.
+    """
+    return (
+        desc.kind == RowKind.MIXER_CHANNEL
+        and state.mixer_audio_line
+        and not state.layout.split
+    )
+
+
 def layer_colour(state: TuningViewState, slot: str) -> tuple[int, int, int]:
     """The layer's strip row colour, so a card matches its timeline row."""
     colours = palette().timeline_track_colors
@@ -256,6 +288,8 @@ class MixerCards:
         self._fader_drag: RowDescriptor | None = None
         # The card whose audio gain handle the held press is dragging.
         self._gain_drag: RowDescriptor | None = None
+        # The audio line fader ("gain" or "mix") and card the held press drags.
+        self._audio_drag: tuple[str, RowDescriptor] | None = None
 
     def _name_column(self, state: TuningViewState) -> float:
         lead = imgui.calc_text_size(drag_glyph_lead()).x
@@ -281,19 +315,22 @@ class MixerCards:
 
     def column_headings(
         self, state: TuningViewState
-    ) -> tuple[tuple[float, str, MixerColumn], ...]:
-        """The blend mode and opacity headings for the row above the cards.
+    ) -> tuple[tuple[float | None, str, MixerColumn], ...]:
+        """The headings for the row above the cards.
 
         Each is an x offset from the rows' left edge, where a card's name
-        starts, its label, and the column its Set all to menu sets.
-        Split has neither control, so it has no headings.
+        starts, its label, and the column its Set all to menu sets. The
+        audio switch ends the row flush right (no offset). Split has no
+        blend mode or opacity, so it keeps only the audio switch.
         """
+        audio = (None, AUDIO_HEADING, MixerColumn.AUDIO)
         if state.layout.split:
-            return ()
+            return (audio,)
         blend_x, _blend_w, fader_x = self._columns(state, 0.0)
         return (
             (blend_x, BLEND_HEADING, MixerColumn.BLEND),
             (fader_x, OPACITY_HEADING, MixerColumn.OPACITY),
+            audio,
         )
 
     def draw(
@@ -367,7 +404,11 @@ class MixerCards:
         self._draw_drag_handle(row, slot, origin_x, card_span, number, name_colour)
 
         # Line 2: solo, mute, and FX.
-        band = (rect_max.y - row_band_side(), rect_max.y)
+        # A third line adds one padded row under it, so line 2's band ends
+        # that much above the card's bottom.
+        audio_line = state.mixer_audio_line
+        line2_bottom = rect_max.y - (row_band_side() if mixer_card_three_line(state, desc) else 0.0)
+        band = (line2_bottom - row_band_side(), line2_bottom)
         step = row_band_side() + icon_gap()
         self._draw_solo(state, slot, origin_x, band)
         self._draw_mute(state, block, slot, origin_x + step, band, stepped)
@@ -397,9 +438,10 @@ class MixerCards:
                 pal.meter_audio, "",
                 icon=AUDIO_METER_GLYPH,
             )
-            self._draw_gain_handle(
-                state, row, desc, blend_x, blend_x + blend_w, meter_y, dimmed,
-            )
+            if not audio_line:
+                self._draw_gain_handle(
+                    state, row, desc, blend_x, blend_x + blend_w, meter_y, dimmed,
+                )
             self._draw_meter(
                 rail_left, rail_right, meter_y, reading.light,
                 pal.meter_light,
@@ -407,6 +449,21 @@ class MixerCards:
                 peak=reading.light_peak,
                 icon=LIGHT_METER_GLYPH,
             )
+        # The audio line: gain under the name and blend mode, mix blend under
+        # the fader. Split has nothing else on line 2 past the buttons, so it
+        # goes there, under the meters, and the card stays two lines.
+        if audio_line:
+            if split:
+                self._draw_audio_line(
+                    state, row, desc, (blend_x, blend_x + blend_w),
+                    (rail_left, right), line2_y, dimmed,
+                )
+            else:
+                line3_y = row_text_y(card_span[0] + third_line_drop())
+                self._draw_audio_line(
+                    state, row, desc, (origin_x, blend_x + blend_w),
+                    (rail_left, right), line3_y, dimmed,
+                )
         if hovered and not self._values.control_hovered:
             parts = [SPLIT_CHANNEL_TOOLTIP] if split else []
             playhead = "" if split else mixer_playhead_text(block)
@@ -966,6 +1023,168 @@ class MixerCards:
             paint_look(draw, thumb, colour_look(layer_colour(state, slot), thumb_state))
         else:
             paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
+
+    def _draw_audio_line(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        gain_span: tuple[float, float],
+        mix_span: tuple[float, float],
+        text_y: float,
+        dimmed: bool,
+    ) -> None:
+        """The card's gain and mix blend faders, side by side on one line."""
+        assert desc.slot is not None
+        slot = desc.slot
+        controls = self._ctx.controls
+        runtime = controls.session.layers[slot]
+        locked = section_lock_blocks_mutation(controls.session, desc)
+        live = not locked and not self._ctx.input_blocked()
+        mixer = controls.mixer
+        value_w = max(
+            imgui.calc_text_size(f"{AUDIO_GAIN_MAX:.2f}").x,
+            imgui.calc_text_size(f"{MIX_BLEND_MAX_PCT}%").x,
+        )
+
+        def set_gain(left: float, width: float, x: float) -> None:
+            gain = gain_at(left, width, x)
+            if gain != runtime.audio_gain:
+                mixer.set_audio_gain(slot, gain)
+
+        def set_mix(left: float, width: float, x: float) -> None:
+            pct = opacity_at(left, width, x)
+            if pct != runtime.mix_blend_pct:
+                mixer.set_mix_blend(slot, pct)
+
+        self._draw_line_fader(
+            state, row, desc, "gain", gain_span, text_y, value_w,
+            value_text=f"{runtime.audio_gain:.2f}",
+            fraction=gain_fraction(runtime.audio_gain),
+            tooltip=gain_tooltip(runtime.audio_gain),
+            live=live,
+            dimmed=dimmed,
+            set_at=set_gain,
+        )
+        blendable = runtime.stem != "full_mix"
+        self._draw_line_fader(
+            state, row, desc, "mix", mix_span, text_y, value_w,
+            value_text=f"{runtime.mix_blend_pct}%" if blendable else MIX_NONE_TEXT,
+            fraction=runtime.mix_blend_pct / 100.0 if blendable else 0.0,
+            tooltip=mix_tooltip(runtime.mix_blend_pct) if blendable else MIX_FULL_MIX_TOOLTIP,
+            live=live and blendable,
+            dimmed=dimmed or not blendable,
+            set_at=set_mix,
+        )
+
+    def _draw_line_fader(
+        self,
+        state: TuningViewState,
+        row: InspectorRow,
+        desc: RowDescriptor,
+        name: str,
+        span: tuple[float, float],
+        text_y: float,
+        value_w: float,
+        *,
+        value_text: str,
+        fraction: float,
+        tooltip: str,
+        live: bool,
+        dimmed: bool,
+        set_at: Callable[[float, float, float], None],
+    ) -> None:
+        """*name* as a label, a fader filled to *fraction*, then *value_text*
+        right-aligned, across *span*. A press or drag on the rail calls
+        *set_at* with the rail's left edge, its width, and the pointer's x.
+        """
+        pal = palette()
+        draw = imgui.get_window_draw_list()
+        line = imgui.get_text_line_height()
+        space = imgui.calc_text_size(" ").x
+        left, right = span
+        label_colour = pal.disabled if not live else pal.label
+        draw.add_text(imgui.ImVec2(left, text_y), imgui.get_color_u32(rgba(label_colour)), name)
+        rail_left = left + imgui.calc_text_size(name).x + space
+        rail_right = right - value_w - space
+        width = max(0.0, rail_right - rail_left)
+        draw.add_text(
+            imgui.ImVec2(right - imgui.calc_text_size(value_text).x, text_y),
+            imgui.get_color_u32(rgba(pal.value if live else pal.disabled)),
+            value_text,
+        )
+
+        # Its own hit item over the rail, after the card's selectable, so the
+        # press is the fader's and not the card's.
+        assert desc.slot is not None
+        press = box_button(
+            f"##mixer-{name}-{desc.slot}",
+            (rail_left, text_y - line * 0.25, width, line * 1.5),
+            enabled=not self._ctx.input_blocked(),
+            inert=not live,
+            pointer=PointerShape.RESIZE_EW,
+        )
+        if press.activated and live:
+            self._audio_drag = (name, desc)
+            self._ctx.controls.inspector.focus_row(row)
+        dragging = self._audio_drag == (name, desc)
+        if dragging:
+            if not live or not press.held:
+                self._audio_drag = None
+                dragging = False
+            else:
+                request_pointer(PointerShape.RESIZE_EW)
+                set_at(rail_left, width, imgui.get_mouse_pos().x)
+                fraction = self._audio_fraction(name, desc.slot, fraction)
+                # The card's own click must not also act on this press.
+                self._values.press_swallowed = True
+        if press.hovered or dragging:
+            self._values.control_hovered = True
+            show_tooltip(tooltip)
+
+        rail_h = max(2.0, round(line * _FADER_RAIL_LINES))
+        top = round(text_y + (line - rail_h) * 0.5)
+        bottom = top + rail_h
+        fill_colour = pal.disabled if dimmed or not live else layer_colour(state, desc.slot)
+        draw.add_rect_filled(
+            imgui.ImVec2(rail_left, top),
+            imgui.ImVec2(rail_left + width, bottom),
+            imgui.get_color_u32(rgba(pal.fader_track)),
+        )
+        thumb_x = rail_left + width * max(0.0, min(1.0, fraction))
+        if thumb_x > rail_left:
+            draw.add_rect_filled(
+                imgui.ImVec2(rail_left, top),
+                imgui.ImVec2(thumb_x, bottom),
+                imgui.get_color_u32(rgba(fill_colour, _FADER_FILL_ALPHA)),
+            )
+        thumb_w = max(4.0, round(line * _FADER_THUMB_WIDTH_LINES))
+        thumb_h = max(rail_h + 4.0, round(line * _FADER_THUMB_LINES))
+        if dragging:
+            thumb_state = ButtonState.PRESSED
+        elif press.hovered and live:
+            thumb_state = ButtonState.HOVER
+        else:
+            thumb_state = ButtonState.REST
+        thumb = (
+            round(thumb_x - thumb_w * 0.5),
+            round(text_y + (line - thumb_h) * 0.5),
+            thumb_w,
+            thumb_h,
+        )
+        if live and not dimmed:
+            paint_look(draw, thumb, colour_look(fill_colour, thumb_state))
+        else:
+            paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
+
+    def _audio_fraction(self, name: str, slot: str, fallback: float) -> float:
+        """Where *name*'s thumb sits after this frame's drag set a new value."""
+        runtime = self._ctx.controls.session.layers[slot]
+        if name == "gain":
+            return gain_fraction(runtime.audio_gain)
+        if name == "mix":
+            return runtime.mix_blend_pct / 100.0
+        return fallback
 
     def _draw_fader(
         self,

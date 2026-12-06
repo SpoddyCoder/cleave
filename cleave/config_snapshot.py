@@ -91,6 +91,7 @@ def write_session_snapshot(
     data: dict[str, Any] = {
         "layer_z_order": payload["layer_z_order"],
         "layers": payload["layers"],
+        "mixer": payload["mixer"],
         "render": _snapshot_render(payload["render"], original),
         "timeline": payload["timeline"],
     }

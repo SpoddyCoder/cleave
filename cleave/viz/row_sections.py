@@ -321,6 +321,7 @@ CURATION_LAYER_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
+        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
     ),
 )
 
@@ -950,6 +951,7 @@ TRACK_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.TRACK_STEM),
         SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
+        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
         SectionNode(commands=("layers.delete",)),
     ),
 )

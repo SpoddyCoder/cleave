@@ -1,9 +1,10 @@
-"""Menu for the Layout > Mixer column headings: Set all to.
+"""Menu for the Layout > Mixer column headings: Set all to, and the audio line.
 
 A left or right click on the blend mode or opacity heading opens it. Its one
 row, Set all to, lists every blend mode or a few opacities; a pick gives
 every unlocked layer that value through ``MixerControls``. The value every
-layer already shares is checked.
+layer already shares is checked. The audio heading's left click shows or
+hides the audio line itself; its right-click menu holds that one check.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
     from cleave.viz.mixer_controls import MixerControls
 
 SET_ALL_LABEL = "Set all to"
+AUDIO_LINE_LABEL = "Show audio controls"
+AUDIO_LINE_SHORTCUT = "A"
 # Low to high, as every list runs.
 SET_ALL_OPACITIES: tuple[int, ...] = (0, 25, 33, 50, 66, 75, 100)
 
@@ -31,6 +34,7 @@ SET_ALL_OPACITIES: tuple[int, ...] = (0, 25, 33, 50, 66, 75, 100)
 class MixerColumn(Enum):
     BLEND = "blend"
     OPACITY = "opacity"
+    AUDIO = "audio"
 
 
 def _blend_items(mixer: MixerControls) -> tuple[ContextMenuLeaf, ...]:
@@ -63,6 +67,16 @@ def mixer_heading_menu(mixer: MixerControls, column: MixerColumn) -> ContextMenu
     """The menu for *column*'s heading on the Mixer page."""
 
     def items() -> tuple[ContextMenuEntry, ...]:
+        if column is MixerColumn.AUDIO:
+            return (
+                ContextMenuItem(
+                    "mixer.audio_line",
+                    AUDIO_LINE_LABEL,
+                    mixer.toggle_audio_line,
+                    checked=mixer.session.mixer_audio_line,
+                    shortcut=AUDIO_LINE_SHORTCUT,
+                ),
+            )
         refusal = mixer.set_all_refusal()
         leaves = _blend_items(mixer) if column is MixerColumn.BLEND else _opacity_items(mixer)
         return (

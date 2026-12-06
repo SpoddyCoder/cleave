@@ -42,6 +42,7 @@ from cleave.config_schema.editor import (
     AUDIO_GAIN_MAX,
     AUDIO_GAIN_MIN,
     DEFAULT_FULL_MIX_AUDIO_GAIN,
+    DEFAULT_MIX_BLEND_PCT,
     DEFAULT_STEM_AUDIO_GAIN,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_AUDIO_LATENCY_MS,
@@ -158,6 +159,7 @@ from cleave.config_schema.render import (
     RenderOverlaySlideDirection,
     parse_render_section,
 )
+from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_CROSSFADE,
     DEFAULT_TIMELINE_ENABLED,
@@ -206,6 +208,7 @@ class LayerConfig:
     enabled: bool = DEFAULT_LAYER_ENABLED
     opacity: float = DEFAULT_LAYER_OPACITY
     audio_gain: float | None = None
+    mix_blend_pct: int = DEFAULT_MIX_BLEND_PCT
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     locked: bool = DEFAULT_LAYER_LOCKED
@@ -482,6 +485,7 @@ class CleaveConfig:
     layer_z_order: list[str] = field(default_factory=lambda: list(DEFAULT_LAYER_Z_ORDER))
     render: RenderConfig | None = None
     timeline: TimelineConfig | None = None
+    mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
     compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
@@ -738,6 +742,7 @@ def load_config(
     layers, parse_ctx = _parse_layers(data, paths.preset_root, path.parent)
     layer_z_order = parse_layer_z_order_section(data, parse_ctx)
     timeline = parse_timeline_section(data, parse_ctx)
+    mixer_audio_line = parse_mixer_audio_line(data)
     _validate_presets(layers)
 
     manifest = _manifest_for_config(path, project_root)
@@ -779,6 +784,7 @@ def load_config(
         layer_z_order=layer_z_order,
         render=render,
         timeline=timeline,
+        mixer_audio_line=mixer_audio_line,
         full_mix_audio_gain=full_mix_audio_gain,
         stem_audio_gain=stem_audio_gain,
         compositor_hdr=compositor_hdr,

@@ -162,6 +162,16 @@ def two_line_row_height() -> float:
     return imgui.get_text_line_height() + row_band_side()
 
 
+def three_line_row_height() -> float:
+    """Selectable height for a three-line row: one more padded row than two lines."""
+    return two_line_row_height() + row_band_side()
+
+
+def third_line_drop() -> float:
+    """How far a three-line row's third line sits below its first: two padded rows."""
+    return 2.0 * row_band_side()
+
+
 def second_line_drop() -> float:
     """How far a two-line row's second line sits below its first: one padded row."""
     return row_band_side()

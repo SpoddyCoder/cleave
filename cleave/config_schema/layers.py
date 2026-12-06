@@ -10,7 +10,12 @@ from typing import Any, Literal
 
 from cleave.blend_modes import BlendMode
 from cleave.config_schema.descriptors import ParseCtx, PersistCtx, as_mapping
-from cleave.config_schema.editor import clamp_audio_gain
+from cleave.config_schema.descriptors import require_non_negative_number
+from cleave.config_schema.editor import (
+    DEFAULT_MIX_BLEND_PCT,
+    clamp_audio_gain,
+    clamp_mix_blend_pct,
+)
 from cleave.config_schema.validators import parse_blend_mode
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
@@ -390,6 +395,12 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             audio_gain=clamp_audio_gain(gain_raw)
             if gain_raw is not None
             else None,
+            mix_blend_pct=clamp_mix_blend_pct(
+                require_non_negative_number(
+                    layer_raw.get("mix_blend", DEFAULT_MIX_BLEND_PCT),
+                    f"layers.{slot}.mix_blend",
+                )
+            ),
             effects=_parse_effects(slot, stem, layer_raw),
             blend_mode=parse_blend_mode(slot, stem, layer_raw),
             locked=bool(layer_raw.get("locked", DEFAULT_LAYER_LOCKED)),
@@ -462,6 +473,8 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         gain = clamp_audio_gain(gain)
         if gain != project.default_audio_gain(stem):
             layer_out["audio_gain"] = gain
+        if runtime.mix_blend_pct != DEFAULT_MIX_BLEND_PCT:
+            layer_out["mix_blend"] = runtime.mix_blend_pct
         sparse = sparse_effects(effects)
         if sparse is not None:
             layer_out["effects"] = sparse

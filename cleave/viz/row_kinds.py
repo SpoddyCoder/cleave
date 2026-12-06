@@ -33,6 +33,7 @@ class RowKind(Enum):
     TRACK_STEM = auto()
     TRACK_MIXER_NOTE = auto()
     TRACK_AUDIO_GAIN = auto()
+    TRACK_MIX_BLEND = auto()
     TRACK_EFFECTS_HEADER = auto()
     TRACK_EFFECT = auto()
     LAYER_MANAGEMENT_ADD = auto()

@@ -34,6 +34,55 @@ def _make_bank(*, duration_samples: int = 4410) -> StemPcmBank:
     )
 
 
+def _bank_with_mix(*, stem_channels: int, mix_channels: int) -> StemPcmBank:
+    n = 8
+    return StemPcmBank(
+        project_dir=Path("/tmp/test-project"),
+        duration_sec=n / SAMPLE_RATE_HZ,
+        _pcm={
+            "vocals": np.full(n * stem_channels, 0.5, dtype=np.float32),
+            "full_mix": np.tile(np.array([0.2, 0.6], dtype=np.float32), n)[: n * mix_channels]
+            if mix_channels == 2
+            else np.full(n, 0.4, dtype=np.float32),
+        },
+        _channels={"vocals": stem_channels, "full_mix": mix_channels},
+    )
+
+
+def test_layer_feed_at_zero_blend_is_the_stem_slice() -> None:
+    bank = _bank_with_mix(stem_channels=1, mix_channels=2)
+    np.testing.assert_array_equal(
+        bank.layer_feed("vocals", 0, 0.0, 4), bank.slice_pcm("vocals", 0.0, 4)
+    )
+
+
+def test_layer_feed_adds_the_mix_averaged_to_a_mono_stem() -> None:
+    bank = _bank_with_mix(stem_channels=1, mix_channels=2)
+    out = bank.layer_feed("vocals", 50, 0.0, 4)
+    # Stereo mix (0.2, 0.6) averages to 0.4; half of it on top of 0.5.
+    np.testing.assert_allclose(out, np.full(4, 0.7, dtype=np.float32))
+    assert out.dtype == np.float32
+
+
+def test_layer_feed_keeps_a_stereo_stem_stereo_and_does_not_clamp() -> None:
+    bank = _bank_with_mix(stem_channels=2, mix_channels=2)
+    out = bank.layer_feed("vocals", 100, 0.0, 2)
+    np.testing.assert_allclose(out, np.array([0.7, 1.1, 0.7, 1.1], dtype=np.float32))
+
+
+def test_layer_feed_upmixes_a_mono_mix_for_a_stereo_stem() -> None:
+    bank = _bank_with_mix(stem_channels=2, mix_channels=1)
+    out = bank.layer_feed("vocals", 100, 0.0, 2)
+    np.testing.assert_allclose(out, np.full(4, 0.9, dtype=np.float32))
+
+
+def test_layer_feed_ignores_blend_on_a_full_mix_layer() -> None:
+    bank = _bank_with_mix(stem_channels=1, mix_channels=2)
+    np.testing.assert_array_equal(
+        bank.layer_feed("full_mix", 100, 0.0, 4), bank.slice_pcm("full_mix", 0.0, 4)
+    )
+
+
 def test_slice_pcm_mid_buffer() -> None:
     bank = _make_bank(duration_samples=10000)
     t_sec = 0.1

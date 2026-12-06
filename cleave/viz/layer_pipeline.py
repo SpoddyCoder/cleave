@@ -175,8 +175,9 @@ def _feed_layer_pcm(
     t_sec: float,
     n_pcm: int,
 ) -> None:
-    stem = session.layers[layer.slot].stem
-    pcm = pcm_bank.slice_pcm(stem, t_sec, n_pcm)
+    runtime = session.layers[layer.slot]
+    stem = runtime.stem
+    pcm = pcm_bank.layer_feed(stem, runtime.mix_blend_pct, t_sec, n_pcm)
     ch = pcm_bank.channels(stem)
     max_pcm = pcm_max_samples_per_channel()
     if max_pcm > 0:
