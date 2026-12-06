@@ -25,6 +25,7 @@ from cleave.viz.shell_inspector_mixer import (
     mixer_layer_number,
     mix_tooltip,
     opacity_at,
+    opacity_tooltip,
     regions_tooltip,
 )
 from cleave.viz.shell_widgets import RowDrag
@@ -294,3 +295,12 @@ def test_audio_line_adds_a_third_line_only_under_stack() -> None:
 
 def test_mix_tooltip_names_the_share() -> None:
     assert mix_tooltip(15) == "Mix blend: 15% of the full mix on top of the stem"
+
+
+def test_opacity_tooltip_names_the_opacity_and_the_playhead_level() -> None:
+    block = SimpleNamespace(mixer_level_pct=None)
+    assert opacity_tooltip(block, 60) == "Opacity: 60%"
+    block.mixer_level_pct = 30
+    assert opacity_tooltip(block, 60) == "Opacity: 60% (30% at the playhead)"
+    block.mixer_level_pct = 60
+    assert opacity_tooltip(block, 60) == "Opacity: 60%"

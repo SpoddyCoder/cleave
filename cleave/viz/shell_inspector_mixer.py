@@ -10,9 +10,10 @@ layer's Effects page, then two meters (``mixer_meters``): the stem's audio
 level under the blend mode, with a handle over it that sets the layer's audio
 gain, and the light the layer adds under the fader.
 With the Mixer's audio line on (``session.mixer_audio_line``, the audio
-heading or A), a third line holds a gain fader under the name and blend mode
-and a mix blend fader under the opacity fader, and the meter loses its gain
-handle, so gain has one home at a time. Under split the line's faders sit on
+heading or A), a third line holds a gain fader under the audio meter and a mix
+blend fader under the light meter, each as wide as its meter and marked with
+its icon (sliders, merging arrows), mix's percentage under the opacity's; the
+meter loses its gain handle, so gain has one home at a time. Under split the line's faders sit on
 line 2 after the buttons, and the card stays two lines.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
@@ -22,16 +23,18 @@ goes, and the meters move up to line 1 in their place.
 The Output card closes the page on the same grid, metering only: the
 limiter's gain reduction (a figure, then a bar filling from the right) under
 the blend mode, the finished frame's light (with a peak tick) under the fader,
-then the limiter's drive against its threshold, with a washout lamp at the
-end, lit while the frame is bright and colourless. Its meters carry icons too
+then the limiter's drive against its threshold, both to the card's right
+edge as the layer cards' meters run, with the light's percentage in its
+tooltip; a washout lamp a space after the name, lit while the frame is bright and
+colourless. Its meters carry icons too
 (squeezing arrows for the limiter, a gauge for drive, tiles for regions), and
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
 opens Post-FX on its first effect, Fade. Under split the guards and limiter stand down, so the
 card drops WG, M, and the limiter's figure and bar, and line 1 holds the
-regions under the blend mode column, then the light, and line 2 ends in the
-hot lamp, lit while the frame runs near white.
+regions under the blend mode column, then the light, and the lamp beside the
+name is the hot lamp, lit while the frame runs near white.
 """
 
 from __future__ import annotations
@@ -62,8 +65,11 @@ from cleave.viz.inspector import InspectorRow
 from cleave.viz.material_icons import (
     AUDIO_METER_GLYPH,
     DRIVE_METER_GLYPH,
+    GAIN_FADER_GLYPH,
     LIGHT_METER_GLYPH,
     LIMITER_METER_GLYPH,
+    MIX_FADER_GLYPH,
+    OPACITY_FADER_GLYPH,
     REGIONS_METER_GLYPH,
 )
 from cleave.viz.mixer_context_menu import MixerColumn
@@ -100,7 +106,6 @@ EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "Audio level for this stem"
 # The audio meter's handle snaps the gain to this step.
 GAIN_HANDLE_STEP = 0.05
-MIX_NONE_TEXT = "-"
 MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
@@ -146,16 +151,31 @@ LAMP_WIDTH_TEXT = "00%"
 _LIMITER_CUT_SHOWN = 0.005
 
 
-# Every meter icon, for the shared slot they sit in.
+# Every meter and audio line fader icon, for the shared slot they sit in.
 _METER_GLYPHS = (
     AUDIO_METER_GLYPH,
     LIGHT_METER_GLYPH,
     LIMITER_METER_GLYPH,
     DRIVE_METER_GLYPH,
     REGIONS_METER_GLYPH,
+    GAIN_FADER_GLYPH,
+    MIX_FADER_GLYPH,
+    OPACITY_FADER_GLYPH,
 )
+# Taken off the right margin's space, in base pixels.
+_RIGHT_MARGIN_TRIM_PX = 2
 # Gap between a meter icon's ink and its bar, in base pixels.
 _METER_ICON_GAP_PX = 4
+
+
+def right_margin() -> float:
+    """Room left clear at the card's right edge after the last fader or meter:
+    a fader thumb at its maximum overhangs its rail by half its width, so the
+    margin is that half plus a space, less ``_RIGHT_MARGIN_TRIM_PX``, keeping
+    it off the panel's edge."""
+    line = imgui.get_text_line_height()
+    thumb_w = max(4.0, round(line * _FADER_THUMB_WIDTH_LINES))
+    return thumb_w * 0.5 + imgui.calc_text_size(" ").x - ui_px(_RIGHT_MARGIN_TRIM_PX)
 
 
 def meter_icon_slot() -> float:
@@ -250,6 +270,19 @@ def gain_fraction(gain: float) -> float:
 def gain_tooltip(gain: float) -> str:
     """The audio meter's tooltip: the gain its handle sets."""
     return f"Audio gain: {gain:.2f}"
+
+
+def opacity_tooltip(block: TrackBlock, pct: int) -> str:
+    """The opacity fader's tooltip: the opacity, and the clip's at the playhead."""
+    level = block.mixer_level_pct
+    if level is not None and level != pct:
+        return f"Opacity: {pct}% ({level}% at the playhead)"
+    return f"Opacity: {pct}%"
+
+
+def output_light_tooltip(figure: float) -> str:
+    """The Output light meter's tooltip, with the figure held for half a second."""
+    return f"{OUTPUT_LIGHT_TOOLTIP}: {round(figure * 100)}%"
 
 
 def mix_tooltip(pct: int) -> str:
@@ -414,17 +447,18 @@ class MixerCards:
         self._draw_mute(state, block, slot, origin_x + step, band, stepped)
         self._draw_effects(slot, origin_x + 2 * step, band)
 
-        # Line 1: the opacity fader and its value; split has no opacity.
-        value_w = imgui.calc_text_size("100%").x
+        # Line 1: the opacity fader after its icon, as wide as the light meter
+        # under it; its value is in its tooltip. Split has no opacity.
         rail_left = fader_x
-        rail_right = right - value_w - space
+        rail_right = right - right_margin()
         if not split:
-            value = f"{block.runtime.opacity_pct}%"
-            self._draw_fader(state, row, desc, block, rail_left, rail_right, line1_y, dimmed, stepped, activated, active)
-            draw.add_text(
-                imgui.ImVec2(right - imgui.calc_text_size(value).x, line1_y),
-                imgui.get_color_u32(rgba(pal.value if stepped else pal.disabled)),
-                value,
+            fader_left = self._draw_meter_icon(
+                rail_left, line1_y, OPACITY_FADER_GLYPH,
+                pal.label if stepped else pal.disabled, _METER_LINES,
+            )
+            self._draw_fader(
+                state, row, desc, block, fader_left, rail_right, line1_y,
+                dimmed, stepped, activated, active, hover_left=rail_left,
             )
 
         # Line 2: the audio meter under the blend mode, the light meter under
@@ -449,21 +483,16 @@ class MixerCards:
                 peak=reading.light_peak,
                 icon=LIGHT_METER_GLYPH,
             )
-        # The audio line: gain under the name and blend mode, mix blend under
-        # the fader. Split has nothing else on line 2 past the buttons, so it
-        # goes there, under the meters, and the card stays two lines.
+        # The audio line: gain under the audio meter, mix blend under the
+        # light meter, each as wide as the meter above it. Split has nothing
+        # else on line 2 past the buttons, so it goes there, and the card
+        # stays two lines.
         if audio_line:
-            if split:
-                self._draw_audio_line(
-                    state, row, desc, (blend_x, blend_x + blend_w),
-                    (rail_left, right), line2_y, dimmed,
-                )
-            else:
-                line3_y = row_text_y(card_span[0] + third_line_drop())
-                self._draw_audio_line(
-                    state, row, desc, (origin_x, blend_x + blend_w),
-                    (rail_left, right), line3_y, dimmed,
-                )
+            audio_y = line2_y if split else row_text_y(card_span[0] + third_line_drop())
+            self._draw_audio_line(
+                state, row, desc, (blend_x, blend_x + blend_w),
+                (rail_left, rail_right), audio_y, dimmed,
+            )
         if hovered and not self._values.control_hovered:
             parts = [SPLIT_CHANNEL_TOOLTIP] if split else []
             playhead = "" if split else mixer_playhead_text(block)
@@ -486,16 +515,21 @@ class MixerCards:
         space = imgui.calc_text_size(" ").x
         blend_x, blend_w, fader_x = self._columns(state, origin_x)
         right = rect_max.x - imgui.get_style().frame_padding.x
-        value_w = imgui.calc_text_size("100%").x
-        rail_right = right - value_w - space
         draw = imgui.get_window_draw_list()
         split = state.layout.split
-
-        # Line 1: the name where a layer card's number sits.
+        # Line 1: the name where a layer card's number sits, then the lamp a
+        # space after it.
+        name_x = origin_x + imgui.calc_text_size(drag_glyph_lead()).x
         draw.add_text(
-            imgui.ImVec2(origin_x + imgui.calc_text_size(drag_glyph_lead()).x, line1_y),
+            imgui.ImVec2(name_x, line1_y),
             imgui.get_color_u32(rgba(pal.value)),
             OUTPUT_LABEL,
+        )
+        lamp_right = (
+            name_x
+            + imgui.calc_text_size(OUTPUT_LABEL).x
+            + space
+            + imgui.calc_text_size(LAMP_WIDTH_TEXT).x
         )
 
         # Line 2: WG where a layer card has solo, M (muting the guards) where
@@ -515,8 +549,8 @@ class MixerCards:
             # Line 1: the regions under the blend mode column, then the light;
             # the limiter stands down, so it has no figure or bar.
             self._draw_regions(state, output, blend_x, blend_x + blend_w, line1_y)
-            self._draw_output_light(output, fader_x, rail_right, right, line1_y)
-            self._draw_lamp(output, right, line2_y, split=True)
+            self._draw_output_light(output, fader_x, right - right_margin(), line1_y)
+            self._draw_lamp(output, lamp_right, line1_y, split=True)
             return
 
         # Line 1: the limiter's figure under the blend mode, lined up with its
@@ -533,46 +567,40 @@ class MixerCards:
             figure_x, figure_x + imgui.calc_text_size(figure).x, line1_y,
             GAIN_REDUCTION_TOOLTIP,
         )
-        self._draw_output_light(output, fader_x, rail_right, right, line1_y)
+        self._draw_output_light(output, fader_x, right - right_margin(), line1_y)
+        self._draw_lamp(output, lamp_right, line1_y, split=False)
 
         # Line 2: gain reduction filling from the right under the figure, then
-        # the drive, then the washout lamp.
+        # the drive.
         self._draw_meter(
             blend_x, blend_x + blend_w, line2_y, output.cut or 0.0,
             pal.meter_reduction, GAIN_REDUCTION_TOOLTIP, from_right=True,
             icon=LIMITER_METER_GLYPH,
         )
         self._draw_meter(
-            fader_x, rail_right, line2_y, output.drive or 0.0,
+            fader_x, right - right_margin(), line2_y, output.drive or 0.0,
             pal.meter_reduction,
             drive_tooltip(output.threshold if output.drive is not None else None),
             threshold=output.threshold if output.drive is not None else None,
             icon=DRIVE_METER_GLYPH,
         )
-        self._draw_lamp(output, right, line2_y, split=False)
 
     def _draw_output_light(
         self,
         output: OutputReading,
         left: float,
-        rail_right: float,
         right: float,
         text_y: float,
     ) -> None:
         """The finished frame's light meter, fader thick so it reads as the
-        card's main reading, and its percentage at the card's right edge."""
+        card's main reading, to the card's right edge; its percentage is in
+        its tooltip."""
         pal = palette()
         self._draw_meter(
-            left, rail_right, text_y, output.light,
-            pal.meter_light, OUTPUT_LIGHT_TOOLTIP,
+            left, right, text_y, output.light,
+            pal.meter_light, output_light_tooltip(output.light_figure),
             peak=output.light_peak, lines=_MAIN_METER_LINES,
             icon=LIGHT_METER_GLYPH,
-        )
-        value = f"{round(output.light_figure * 100)}%"
-        imgui.get_window_draw_list().add_text(
-            imgui.ImVec2(right - imgui.calc_text_size(value).x, text_y),
-            imgui.get_color_u32(rgba(pal.value)),
-            value,
         )
 
     def _hover_tooltip(self, left: float, right: float, text_y: float, tooltip: str) -> bool:
@@ -689,8 +717,8 @@ class MixerCards:
         *,
         split: bool,
     ) -> None:
-        """A lamp ending at *right* on line 2, as wide as the percentage above
-        it (``LAMP_WIDTH_TEXT``): under split, lit while the frame runs hot;
+        """A lamp ending at *right*, beside the card's name on line 1, as wide
+        as ``LAMP_WIDTH_TEXT``: under split, lit while the frame runs hot;
         under stack, where the guards keep it off white, lit while it washes
         out."""
         pal = palette()
@@ -1034,7 +1062,9 @@ class MixerCards:
         text_y: float,
         dimmed: bool,
     ) -> None:
-        """The card's gain and mix blend faders, side by side on one line."""
+        """The card's gain and mix blend faders, under the audio and light
+        meters and as wide as them; their values are in their tooltips.
+        """
         assert desc.slot is not None
         slot = desc.slot
         controls = self._ctx.controls
@@ -1042,10 +1072,6 @@ class MixerCards:
         locked = section_lock_blocks_mutation(controls.session, desc)
         live = not locked and not self._ctx.input_blocked()
         mixer = controls.mixer
-        value_w = max(
-            imgui.calc_text_size(f"{AUDIO_GAIN_MAX:.2f}").x,
-            imgui.calc_text_size(f"{MIX_BLEND_MAX_PCT}%").x,
-        )
 
         def set_gain(left: float, width: float, x: float) -> None:
             gain = gain_at(left, width, x)
@@ -1058,20 +1084,18 @@ class MixerCards:
                 mixer.set_mix_blend(slot, pct)
 
         self._draw_line_fader(
-            state, row, desc, "gain", gain_span, text_y, value_w,
-            value_text=f"{runtime.audio_gain:.2f}",
-            fraction=gain_fraction(runtime.audio_gain),
-            tooltip=gain_tooltip(runtime.audio_gain),
+            state, row, desc, "gain", GAIN_FADER_GLYPH, gain_span, text_y,
+            fraction=lambda: gain_fraction(runtime.audio_gain),
+            tooltip=lambda: gain_tooltip(runtime.audio_gain),
             live=live,
             dimmed=dimmed,
             set_at=set_gain,
         )
         blendable = runtime.stem != "full_mix"
         self._draw_line_fader(
-            state, row, desc, "mix", mix_span, text_y, value_w,
-            value_text=f"{runtime.mix_blend_pct}%" if blendable else MIX_NONE_TEXT,
-            fraction=runtime.mix_blend_pct / 100.0 if blendable else 0.0,
-            tooltip=mix_tooltip(runtime.mix_blend_pct) if blendable else MIX_FULL_MIX_TOOLTIP,
+            state, row, desc, "mix", MIX_FADER_GLYPH, mix_span, text_y,
+            fraction=lambda: runtime.mix_blend_pct / 100.0 if blendable else 0.0,
+            tooltip=lambda: mix_tooltip(runtime.mix_blend_pct) if blendable else MIX_FULL_MIX_TOOLTIP,
             live=live and blendable,
             dimmed=dimmed or not blendable,
             set_at=set_mix,
@@ -1083,43 +1107,35 @@ class MixerCards:
         row: InspectorRow,
         desc: RowDescriptor,
         name: str,
+        glyph: str,
         span: tuple[float, float],
         text_y: float,
-        value_w: float,
         *,
-        value_text: str,
-        fraction: float,
-        tooltip: str,
+        fraction: Callable[[], float],
+        tooltip: Callable[[], str],
         live: bool,
         dimmed: bool,
         set_at: Callable[[float, float, float], None],
     ) -> None:
-        """*name* as a label, a fader filled to *fraction*, then *value_text*
-        right-aligned, across *span*. A press or drag on the rail calls
-        *set_at* with the rail's left edge, its width, and the pointer's x.
+        """*glyph* in the meter icon slot, then a fader filled to *fraction*,
+        across *span*, as a meter would sit there. A press or drag on it calls
+        *set_at* with the rail's left edge, its width, and the pointer's x;
+        *fraction* and *tooltip* are read after that, so they show the new value.
         """
+        assert desc.slot is not None
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
-        space = imgui.calc_text_size(" ").x
         left, right = span
-        label_colour = pal.disabled if not live else pal.label
-        draw.add_text(imgui.ImVec2(left, text_y), imgui.get_color_u32(rgba(label_colour)), name)
-        rail_left = left + imgui.calc_text_size(name).x + space
-        rail_right = right - value_w - space
-        width = max(0.0, rail_right - rail_left)
-        draw.add_text(
-            imgui.ImVec2(right - imgui.calc_text_size(value_text).x, text_y),
-            imgui.get_color_u32(rgba(pal.value if live else pal.disabled)),
-            value_text,
-        )
+        icon_colour = pal.label if live else pal.disabled
+        rail_left = self._draw_meter_icon(left, text_y, glyph, icon_colour, _METER_LINES)
+        width = max(0.0, right - rail_left)
 
-        # Its own hit item over the rail, after the card's selectable, so the
-        # press is the fader's and not the card's.
-        assert desc.slot is not None
+        # Its own hit item over the icon and rail, after the card's
+        # selectable, so the press is the fader's and not the card's.
         press = box_button(
             f"##mixer-{name}-{desc.slot}",
-            (rail_left, text_y - line * 0.25, width, line * 1.5),
+            (left, text_y - line * 0.25, max(0.0, right - left), line * 1.5),
             enabled=not self._ctx.input_blocked(),
             inert=not live,
             pointer=PointerShape.RESIZE_EW,
@@ -1135,12 +1151,11 @@ class MixerCards:
             else:
                 request_pointer(PointerShape.RESIZE_EW)
                 set_at(rail_left, width, imgui.get_mouse_pos().x)
-                fraction = self._audio_fraction(name, desc.slot, fraction)
                 # The card's own click must not also act on this press.
                 self._values.press_swallowed = True
         if press.hovered or dragging:
             self._values.control_hovered = True
-            show_tooltip(tooltip)
+            show_tooltip(tooltip())
 
         rail_h = max(2.0, round(line * _FADER_RAIL_LINES))
         top = round(text_y + (line - rail_h) * 0.5)
@@ -1151,7 +1166,7 @@ class MixerCards:
             imgui.ImVec2(rail_left + width, bottom),
             imgui.get_color_u32(rgba(pal.fader_track)),
         )
-        thumb_x = rail_left + width * max(0.0, min(1.0, fraction))
+        thumb_x = rail_left + width * max(0.0, min(1.0, fraction()))
         if thumb_x > rail_left:
             draw.add_rect_filled(
                 imgui.ImVec2(rail_left, top),
@@ -1177,15 +1192,6 @@ class MixerCards:
         else:
             paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
 
-    def _audio_fraction(self, name: str, slot: str, fallback: float) -> float:
-        """Where *name*'s thumb sits after this frame's drag set a new value."""
-        runtime = self._ctx.controls.session.layers[slot]
-        if name == "gain":
-            return gain_fraction(runtime.audio_gain)
-        if name == "mix":
-            return runtime.mix_blend_pct / 100.0
-        return fallback
-
     def _draw_fader(
         self,
         state: TuningViewState,
@@ -1199,7 +1205,11 @@ class MixerCards:
         stepped: bool,
         activated: bool,
         active: bool,
+        *,
+        hover_left: float,
     ) -> None:
+        """The opacity rail from *left* to *right*; its icon starts at
+        *hover_left*, and a press there sets the opacity too."""
         pal = palette()
         draw = imgui.get_window_draw_list()
         line = imgui.get_text_line_height()
@@ -1213,10 +1223,12 @@ class MixerCards:
         mouse = imgui.get_mouse_pos()
         band_top = text_y - line * 0.5
         band_bottom = text_y + line * 1.5
-        over = live and left <= mouse.x <= right and band_top <= mouse.y <= band_bottom
+        over = live and hover_left <= mouse.x <= right and band_top <= mouse.y <= band_bottom
         if over or self._fader_drag == desc:
             request_pointer(PointerShape.RESIZE_EW)
             self._values.control_hovered = True
+            assert desc.slot is not None
+            show_tooltip(opacity_tooltip(block, controls.session.layers[desc.slot].opacity_pct))
         if over and activated:
             self._fader_drag = desc
             controls.inspector.focus_row(row)

@@ -56,6 +56,11 @@ LIGHT_METER_GLYPH = "\ue0f0"
 LIMITER_METER_GLYPH = "\ue259"
 DRIVE_METER_GLYPH = "\ue9e4"
 REGIONS_METER_GLYPH = "\ue8f1"
+# The Mixer's audio line faders: gain (tune) and mix blend (call_merge).
+GAIN_FADER_GLYPH = "\ue429"
+MIX_FADER_GLYPH = "\ue0b3"
+# The Mixer's opacity fader (opacity).
+OPACITY_FADER_GLYPH = "\ue91c"
 # Classic ↵ return corner (subdirectory_arrow_left). Material Icons is single-weight;
 # bold is faked in render_action_enter_icon via offset blits.
 RETURN_ARROW_GLYPH = "\ue5d9"

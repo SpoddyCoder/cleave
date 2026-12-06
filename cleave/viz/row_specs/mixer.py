@@ -205,14 +205,14 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "open Washout Guards"),),
         help_description=(
             "What the finished frame looks like after the Washout Guards, before Post-FX and the overlay cards. The guards' settings are on Layout > Washout Guards.",
-            "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more of the frame than the limiter threshold is bright and colourless.",
+            "Light: how bright the frame is, with a tick that holds the recent peak; hover it for the percentage. The lamp beside Output lights when more of the frame than the limiter threshold is bright and colourless.",
             "Limiter: the figure and the bar under it show how far the limiter is pulling the layers down. Drive shows how much of the frame is washed out (bright and grey) before the limiter dims it, against the limiter threshold in yellow; when it stays over the line, lower the layers' opacity rather than leaning on the limiter.",
             "WG opens the Washout Guards; M mutes them all (lit while they are off), to compare the layers raw against guarded. FX opens Post-FX, the effects on the finished frame.",
         ),
         split_help=SplitHelp(
             description=(
                 "What the finished frame looks like, before Post-FX and the overlay cards.",
-                "Light: how bright the frame is, with a tick that holds the recent peak. The lamp at the end lights when more than a sliver of the frame is near white.",
+                "Light: how bright the frame is, with a tick that holds the recent peak; hover it for the percentage. The lamp beside Output lights when more than a sliver of the frame is near white.",
                 "Regions: how much of the frame each layer holds, in its strip colour.",
                 "FX opens Post-FX, the effects on the finished frame.",
             ),
