@@ -7,7 +7,8 @@ layer. A sub-row (a card, an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
 adds dropping a marker at the playhead. The right-click has already selected
-the row, so its page shows in the inspector. Each item calls the same path
+the row, so its page shows in the inspector. While the timeline or the
+layer's stem decides when a layer shows, its row adds a jump to that switch. Each item calls the same path
 as its icon, button, or key, and a disabled item says why in its hint.
 """
 
@@ -30,6 +31,7 @@ from cleave.viz.context_menu import (
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import page_command_ids
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
+from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     TOGGLE_ADD,
@@ -226,7 +228,25 @@ def _tree_items(
                 items=tuple(_go_to_item(controls, page) for page in pages),
             )
         )
+        owner = next(
+            (t.owner for t in node.toggles if t.id == TOGGLE_ENABLED), None
+        )
+        if owner is not None:
+            items.append(
+                ContextMenuItem(
+                    id="navigator.go_to_owner",
+                    label=VISIBILITY_OWNER_MENU_LABEL[owner],
+                    run=lambda: controls.show_visibility_owner(owner),
+                )
+            )
     return tuple(items)
+
+
+# The layer row's item that opens the switch deciding when the layer shows.
+VISIBILITY_OWNER_MENU_LABEL = {
+    VisibilityOwner.TIMELINE: "Go to Timeline",
+    VisibilityOwner.STEMS: "Go to Automatic layer visibility",
+}
 
 
 def _go_to_item(controls: TuningControls, page: NavNode) -> ContextMenuItem:

@@ -180,3 +180,37 @@ def test_card_row_preview_and_lock_act_on_overlay() -> None:
     assert _entries(controls, page)["navigator.toggle.preview"].checked is not was
     items["navigator.toggle.lock"].run()
     assert controls.session.overlays.locked is True
+
+
+def test_layer_row_jumps_to_the_switch_that_owns_its_visibility() -> None:
+    from cleave.viz.row_kinds import RowDescriptor, RowKind
+
+    controls, _manager = make_controls_with_manager(("layer_1", "layer_2"))
+    controls.session.timeline.enabled = False
+    assert "navigator.go_to_owner" not in _entries(controls, "layer:layer_1")
+
+    controls.session.timeline.enabled = True
+    go_to_owner = _entries(controls, "layer:layer_1")["navigator.go_to_owner"]
+    assert go_to_owner.label == "Go to Timeline"
+    go_to_owner.run()
+    assert controls.shell_focus.selected_id == "timeline"
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(
+        RowKind.TIMELINE_ENABLED
+    )
+
+
+def test_stem_owner_opens_automatic_layer_visibility() -> None:
+    from cleave.viz.layer_visibility import VisibilityOwner
+    from cleave.viz.navigator_context_menu import VISIBILITY_OWNER_MENU_LABEL
+    from cleave.viz.row_kinds import RowDescriptor, RowKind
+
+    assert (
+        VISIBILITY_OWNER_MENU_LABEL[VisibilityOwner.STEMS]
+        == "Go to Automatic layer visibility"
+    )
+    controls, _manager = make_controls_with_manager(("layer_1",))
+    controls.show_visibility_owner(VisibilityOwner.STEMS)
+    assert controls.shell_focus.selected_id == "layout"
+    assert controls.shell_focus.inspector_cursor == RowDescriptor(
+        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED
+    )
