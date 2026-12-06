@@ -63,6 +63,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The highlight on a menu bar title (File, Edit, View, and the rest) is taller, so it no longer hugs the words.
 - Preview quality moved to **View > Preview quality**, a submenu with Output, Full quality, Balanced, Performance, and Ultra performance; the preview's right-click menu lists the same choices. On first launch, a computer without a graphics card (one that draws OpenGL on the CPU) asks whether to set the preview quality to Performance, starting on Use Performance; Keep Full quality or Esc leaves it as it is. It asks only once, and never on a computer with a graphics card or once you have chosen a quality yourself. Ctrl+, now opens Settings > UI.
 - Dialogs list their settings first, then, under a divider, the summary of what those settings will do (such as how many clips Generate replaces or how long Screen presets will take), so you read your choices before their result.
 - Dialogs hold still while you use them: one opens wide enough for every setting it can show, never narrows while open, and keeps its top edge where it opened, so a setting that appears or disappears (such as Randomize presets' same directory for every layer) only moves the bottom edge.

@@ -133,17 +133,18 @@ def paint_row(
 @contextmanager
 def row_band(
     state: RowState | None, *, bar: bool = True
-) -> Iterator[Callable[[float], None]]:
+) -> Iterator[Callable[..., None]]:
     """Paint *state*'s look under the selectable drawn inside, then restore.
 
     ImGui draws a selectable's text with its fill, so the band goes on a lower
     draw channel. Call the yielded function right after the selectable with
     the band's left x; the band runs from there to the item's right edge over
-    the item's height. With *state* None the selectable keeps the theme's own
-    fill (the hover wash) and the function does nothing.
+    the item's height, or over *span_y* (top, bottom) when given. With *state*
+    None the selectable keeps the theme's own fill (the hover wash) and the
+    function does nothing.
     """
     if state is None:
-        yield lambda _left: None
+        yield lambda _left, span_y=None: None
         return
     from imgui_bundle import imgui
 
@@ -155,10 +156,11 @@ def row_band(
         imgui.push_style_color(slot, imgui.ImVec4(0.0, 0.0, 0.0, 0.0))
     marked: list[Rect] = []
 
-    def mark(left: float) -> None:
+    def mark(left: float, span_y: tuple[float, float] | None = None) -> None:
         rect_min = imgui.get_item_rect_min()
         rect_max = imgui.get_item_rect_max()
-        marked.append((left, rect_min.y, rect_max.x - left, rect_max.y - rect_min.y))
+        top, bottom = span_y if span_y is not None else (rect_min.y, rect_max.y)
+        marked.append((left, top, rect_max.x - left, bottom - top))
 
     try:
         yield mark

@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 # Vertical padding for the menu bar and the transport bar, which shares its height.
 # Dear ImGui's default FramePadding.y is 3, which leaves both rows cramped.
 _MENU_BAR_FRAME_PADDING_Y = 8.0
+# How far a lit menu title's band reaches above its selectable. The gap
+# left above it is repeated between the band and the rule below.
+_TITLE_BAND_GROW_Y = 4.0
 # The C mark before the first menu title: its height over the font size.
 _MARK_FONT_HEIGHTS = 1.5
 
@@ -56,6 +59,16 @@ def menu_bar_project_label(project_slug: str, dirty: bool) -> tuple[str, str]:
 def _menu_bar_pad_y() -> float:
     """Menu bar frame padding in whole pixels, so its labels and underlines stay on the pixel grid."""
     return float(round(ui_chrome_px(_MENU_BAR_FRAME_PADDING_Y)))
+
+
+def _title_band_span(bar_top: float, rule_y: float) -> tuple[float, float]:
+    """Top and bottom of a lit title's band, with equal gaps to the bar top and the rule.
+
+    Call right after the title's selectable.
+    """
+    top = imgui.get_item_rect_min().y - float(round(ui_chrome_px(_TITLE_BAND_GROW_Y)))
+    gap = max(0.0, top - bar_top)
+    return bar_top + gap, rule_y - gap
 
 
 @contextmanager
@@ -209,7 +222,10 @@ class MenuBarPanel:
                             0,
                             imgui.ImVec2(width, 0.0),
                         )
-                        mark_band(imgui.get_item_rect_min().x)
+                        mark_band(
+                            imgui.get_item_rect_min().x,
+                            _title_band_span(bar_top, rule_y),
+                        )
                         if lit:
                             imgui.pop_style_color()
                     label_y = selectable_label_origin()[1]
