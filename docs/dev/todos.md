@@ -93,11 +93,10 @@ What stems do lose:
 
 Work, in order:
 
-1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix, at a few gains. Confirm the empty-band noise and re-entry spikes, and separate how much of gain's effect comes from the silence floor versus raw amplitude, before building anything.
+1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix, at a few gains and mix blends (`mix_blend`, through `StemPcmBank.layer_feed`). Confirm the empty-band noise and re-entry spikes, and separate how much of gain's effect comes from the silence floor versus raw amplitude, before building anything.
 2. **Reactivity control, alongside gain.** Gain stays (the handle on the Mixer's audio meter and the layer's audio gain row). If measuring shows the relative response needs a wider swing on stems already above the floor, add a second control that expands dynamics around the running average. Decide from step 1 whether it is worth building.
 3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Linear like audio gain, with no clamp.
-4. **Mix blend per layer.** Done: `mix_blend` (0-100%, additive, default 0) through `StemPcmBank.layer_feed`, set on the layer page and on the Mixer's audio line. Re-check its value against the measurements from step 1.
-5. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against the blend, which may make this unnecessary.
+4. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against mix blend, which may make this unnecessary.
 
 User-visible steps need the changelog, guide, and help updates.
 
@@ -107,13 +106,10 @@ User-visible steps need the changelog, guide, and help updates.
 
 Post-FX has Fade, Bloom, Mirror, and Colour. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
 
-- ~~**Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).~~ Done: Post-FX > Colour, with brightness, contrast, saturation, hue, temperature, and shadows / midtones / highlights (lift / gamma / gain; midtones is the gamma control).
 - **Vignette.** Amount, size, and softness.
-- ~~**Bloom.** Threshold, radius, and strength: bright areas blurred and added back.~~ Done: Post-FX > Bloom, with threshold, radius, strength, and a screen / add blend.
 - **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.
 - **Scanlines.** Line density and strength, with optional CRT curvature.
 - **Film Grain.** Amount, grain size, and colour or mono, changing every frame. Unlike the per-layer Grit effect, which drives grain from the audio, this is a steady grain over the whole frame; share Grit's noise code where it fits.
-- ~~**Mirror / Kaleidoscope.** Horizontal, vertical, or both mirrors, and N-fold kaleidoscope symmetry with a rotation.~~ Done: Post-FX > Mirror, with horizontal / vertical / quad (and flip) and a kaleidoscope with segments, rotation, spin, and zoom.
 
 Each needs tests, the changelog, the guide's Finishing touches (Post-FX) section and Post-FX tab list, and help.
 
