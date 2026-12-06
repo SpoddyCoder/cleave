@@ -8,8 +8,8 @@ Shipped binaries
 - projectM-4-playlist.dll (playlist helper; depends on projectM-4.dll)
 
 Version: 4.2.0 (embedded in projectM-4.dll; Cleave requires libprojectM 4.2+).
-Source commit: eae22de40144ee8ded92f3c04b93a4c2f82adcc0 (projectM master,
-2026-10-13; 4.2.0 has no upstream release yet).
+Source commit: 9e26f5b5bf89b015f197a16a61bcb21f4946d985 (projectM master,
+2026-11-20; 4.2.0 has no upstream release yet).
 
 Upstream
 --------
@@ -29,7 +29,9 @@ Build recipe (maintainer)
 - Overlay port: packaging/windows/vcpkg-overlay/projectm/ in this repo. It is
   vcpkg's `projectm` port with REF pinned to the commit above, SHA512 set to
   that commit's GitHub archive, the macOS-only `macos-pkgconfig.patch` removed
-  (it no longer applies to master), and "version" set to "4.2.0".
+  (it no longer applies to master), and "version" set to "4.2.0". Run
+  `vcpkg remove projectm:x64-windows` first when rebuilding: vcpkg does not
+  rebuild an installed package whose version is unchanged.
 - Install command used (vcpkg in C:\src\vcpkg, repo checked out in WSL):
   `vcpkg install projectm:x64-windows --overlay-ports=\\wsl.localhost\<distro>\home\fernpa\cleave\packaging\windows\vcpkg-overlay`
 - Copy `projectM-4.dll` and `projectM-4-playlist.dll` from

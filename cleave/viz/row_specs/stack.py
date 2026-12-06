@@ -447,7 +447,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="HDR Compositing",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Composites layers at 16 bits per channel instead of 8, in both the live view and the render, which avoids banding and clipping when many bright layers stack. The output video is 8-bit either way. Also enables a gentle highlight rolloff. Preset curation always uses 8-bit.",
+            "Composites layers at 16 bits per channel instead of 8, in both the live view and the render, which avoids banding and clipping when many bright layers stack. Each preset also draws at 10 bits per channel, for smoother gradients and cleaner fades to black. The output video is 8-bit either way. Also enables a gentle highlight rolloff. Preset curation always uses 8-bit.",
         ),
         repeatable=True,
         parent_group="layout",

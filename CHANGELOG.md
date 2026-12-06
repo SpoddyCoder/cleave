@@ -178,6 +178,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Clicking a song marker in a gap on a timeline row now moves the playhead to the marker, as clicking it on the time ruler does, and a double-click there lands on the marker instead of beside it.
 - Locks cover presets on clips. A locked timeline refuses list edits that would change its clips, and switching a layer to each timeline clip. A locked layer refuses timeline edits that would free or take its presets (deleting a clip, recording, Generate timeline, Reset timeline). A message says which lock to open.
 - The help for a preset list entry is shorter, with the detail in the user guide, and help descriptions leave a small gap between paragraphs.
+- Updated libprojectM to the latest 4.2.0 development build (commit 9e26f5b). With HDR compositing on, presets render at 10 bits per colour channel for smoother gradients and cleaner fades. Presets whose code partly fails to compile now play without the broken part instead of failing to load, and blur effects no longer shift by half a pixel.
 
 ### Removed
 

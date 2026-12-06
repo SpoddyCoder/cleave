@@ -40,7 +40,7 @@ are `FFMPEG_URL` and `FFMPEG_SHA256` in that script.
 | Item | Value |
 | --- | --- |
 | Version | 4.2.0 (embedded in committed DLLs; Cleave requires 4.2+) |
-| Source | projectM master at `eae22de` (2026-10-13); 4.2.0 has no upstream release yet |
+| Source | projectM master at `9e26f5b` (2026-11-20); 4.2.0 has no upstream release yet |
 | Build | vcpkg + Visual Studio 2022, `x64-windows` shared triplet, with the pinned overlay port in [vcpkg-overlay/projectm/](vcpkg-overlay/projectm/); recipe in [licenses/libprojectM/NOTICE.txt](licenses/libprojectM/NOTICE.txt) |
 | Upstream | [projectM-visualizer/projectm](https://github.com/projectM-visualizer/projectm) (LGPL-2.1) |
 

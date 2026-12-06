@@ -76,6 +76,23 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ---
 
+## High bit depth everywhere
+
+libprojectM master (from `9e26f5b`) draws its internal feedback images at 10 bits per channel (`GL_RGB10_A2`) when the framebuffer it renders into has more than 8 bits per channel. Cleave gives projectM `GL_RGBA16F` layer framebuffers only while HDR compositing is in effect (stack, Washout Guards on, `compositor.hdr` on; `effective_hdr_compositing`). Split, Washout Guards off, preset curation, and preset screening stay 8-bit, so they miss the smoother feedback gradients and cleaner fades to black. Today `compositor.hdr` switches two things at once: precision (`RGBA16F` buffers, no output clamp) and a look (the HDR display shoulder in `finish_content_frame`).
+
+- **Measure first,** on the Windows build with a GPU, after the libprojectM update:
+  - **Visible gain.** Feedback-heavy presets and smooth gradients with HDR on and off, at the project resolution. Does 10-bit projectM show?
+  - **Cost.** fps and GPU memory at 1080p and 4K with 4 and 8 layers. `RGBA16F` doubles each layer buffer (about 530 MB against 265 MB for 8 layers at 4K, before compositor buffers); projectM's 10-bit images cost the same as 8-bit.
+  - **Screening drift.** Screen a sample of the 720p calibration set at 8-bit and at 16-bit float and count verdicts that flip. Feedback decays differently at 10 bits, so mean luma and whiteout over time can move.
+- **If the gain is worth it:**
+  - Render every layer and the compositor at `RGBA16F` in both layouts, live, offline, curation, and screening. Keep `probe_rgba16f_framebuffer` as the only fallback to 8-bit, with a notice, not a setting.
+  - Split the HDR display shoulder out of HDR compositing: make it a Washout Guard of its own or fold it into highlight rolloff, so split gains precision without a look change.
+  - Remove `compositor.hdr`, its Washout Guards row, and the 8-bit special cases in `.claude/rules/gl-post-process.md`.
+  - Move the screening render to `RGBA16F`, recalibrate the render checks, and bump each `CHECK_VERSION`.
+  - Tests for the frame path in both layouts, the changelog, the guide (Washout Guards, preset screening), and help.
+
+---
+
 ## Post-FX effects
 
 Post-FX has Fade, Bloom, Mirror, and Colour. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
