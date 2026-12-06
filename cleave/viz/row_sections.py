@@ -566,19 +566,45 @@ POST_FX_MIRROR_SECTION = SectionDef(
     ),
 )
 
+POST_FX_COLOUR_LIGHT_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_COLOUR_LIGHT_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_BRIGHTNESS),
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_CONTRAST),
+    ),
+)
+
+POST_FX_COLOUR_COLOUR_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_COLOUR_COLOUR_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_SATURATION),
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_HUE),
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_TEMPERATURE),
+    ),
+)
+
+POST_FX_COLOUR_TONES_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_COLOUR_TONES_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_SHADOWS),
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_MIDTONES),
+        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_HIGHLIGHTS),
+    ),
+)
+
+# The Colour page: its switch, then the whole-picture light, the colour, and
+# the separate dark, middle, and bright tones, each under its own heading.
 POST_FX_COLOUR_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_COLOUR_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_ENABLED),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_BRIGHTNESS),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_CONTRAST),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_SATURATION),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_HUE),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_TEMPERATURE),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_SHADOWS),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_MIDTONES),
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_HIGHLIGHTS),
+        SectionNode(subsection=POST_FX_COLOUR_LIGHT_SECTION),
+        SectionNode(subsection=POST_FX_COLOUR_COLOUR_SECTION),
+        SectionNode(subsection=POST_FX_COLOUR_TONES_SECTION),
     ),
 )
 
@@ -595,9 +621,9 @@ POST_FX_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=POST_FX_FADE_SECTION),
+        SectionNode(subsection=POST_FX_COLOUR_SECTION),
         SectionNode(subsection=POST_FX_BLOOM_SECTION),
         SectionNode(subsection=POST_FX_MIRROR_SECTION),
-        SectionNode(subsection=POST_FX_COLOUR_SECTION),
     ),
 )
 

@@ -898,6 +898,40 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="post_fx_colour",
     ),
+    RowKind.POST_FX_COLOUR_LIGHT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="light",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Light",
+        help_description=(
+            "How bright the whole picture is, and how far apart its darks and lights sit.",
+        ),
+        parent_group="post_fx_colour",
+    ),
+    RowKind.POST_FX_COLOUR_COLOUR_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="colour",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Colour",
+        help_description=(
+            "How strong the colours are, where they sit on the colour wheel, and how warm or cool the picture looks.",
+        ),
+        parent_group="post_fx_colour",
+    ),
+    RowKind.POST_FX_COLOUR_TONES_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="tones",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Tones",
+        help_description=(
+            "The dark, middle, and bright parts of the picture, each adjusted on its own (lift, gamma, and gain).",
+            "Most presets are bright shapes on black, so a little goes a long way here.",
+        ),
+        parent_group="post_fx_colour",
+    ),
     RowKind.POST_FX_COLOUR_BRIGHTNESS: _colour_signed_row(
         "brightness_pct",
         label="brightness",
@@ -959,7 +993,6 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Shadows",
         help_description=(
             "Raises or lowers the darkest parts of the picture (lift). Above zero the blacks turn grey, for a faded, filmic look; below zero it deepens dim areas toward black.",
-            "Most presets are mostly black, so a little goes a long way.",
         ),
     ),
     RowKind.POST_FX_COLOUR_MIDTONES: _colour_signed_row(

@@ -946,3 +946,30 @@ def test_layout_page_headings() -> None:
     assert kinds.index(RowKind.LAYOUT_LAYER_IN_OUT_HEADER) + 1 == kinds.index(
         RowKind.LAYOUT_TRANSITION_UNIT
     )
+
+
+def test_colour_page_groups_its_settings_under_headings() -> None:
+    state = _view_state()
+    rows = build_inspector_rows(state, "post_fx.colour")
+
+    assert _headings(rows) == [
+        RowKind.POST_FX_COLOUR_LIGHT_HEADER,
+        RowKind.POST_FX_COLOUR_COLOUR_HEADER,
+        RowKind.POST_FX_COLOUR_TONES_HEADER,
+    ]
+    assert rows[0].descriptor.kind == RowKind.POST_FX_COLOUR_ENABLED
+    kinds = [row.descriptor.kind for row in rows if not row.divider]
+    assert kinds == [
+        RowKind.POST_FX_COLOUR_ENABLED,
+        RowKind.POST_FX_COLOUR_LIGHT_HEADER,
+        RowKind.POST_FX_COLOUR_BRIGHTNESS,
+        RowKind.POST_FX_COLOUR_CONTRAST,
+        RowKind.POST_FX_COLOUR_COLOUR_HEADER,
+        RowKind.POST_FX_COLOUR_SATURATION,
+        RowKind.POST_FX_COLOUR_HUE,
+        RowKind.POST_FX_COLOUR_TEMPERATURE,
+        RowKind.POST_FX_COLOUR_TONES_HEADER,
+        RowKind.POST_FX_COLOUR_SHADOWS,
+        RowKind.POST_FX_COLOUR_MIDTONES,
+        RowKind.POST_FX_COLOUR_HIGHLIGHTS,
+    ]

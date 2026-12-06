@@ -126,9 +126,9 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     ),
     "post_fx": (
         ("post_fx.fade", "Fade"),
+        ("post_fx.colour", "Colour"),
         ("post_fx.bloom", "Bloom"),
         ("post_fx.mirror", "Mirror"),
-        ("post_fx.colour", "Colour"),
     ),
     # Stack lists the Mixer and Washout Guards against layers piling up; split
     # lists its Regions. _static_children lists only the current mode's.

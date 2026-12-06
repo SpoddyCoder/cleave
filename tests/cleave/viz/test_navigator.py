@@ -167,9 +167,9 @@ def test_full_tree_order_and_labels() -> None:
         "Song Markers",
         "Post-FX",
         "Fade",
+        "Colour",
         "Bloom",
         "Mirror",
-        "Colour",
         "Overlay",
         "Opening Card",
         "Closing Card",
@@ -820,9 +820,9 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
     assert _tabs(session, "post_fx") == [
         ("post_fx.fade", "Fade", False),
+        ("post_fx.colour", "Colour", False),
         ("post_fx.bloom", "Bloom", False),
         ("post_fx.mirror", "Mirror", False),
-        ("post_fx.colour", "Colour", False),
     ]
     assert _tabs(session, "overlay") == [
         ("overlay.opening_card", "Opening", False),

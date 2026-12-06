@@ -196,7 +196,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only; a layer's own page shows its page tabs.
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
-- **Post-FX**: **Fade**, **Bloom**, **Mirror**, and **Colour**.
+- **Post-FX**: **Fade**, **Colour**, **Bloom**, and **Mirror**.
 - **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
 
 ### On, solo, and lock icons
@@ -910,7 +910,7 @@ While the Layout is split, each layer fills its own region at full strength, so 
 
 #### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade, bloom, mirror, and colour) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade, colour, bloom, and mirror) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -985,9 +985,9 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | Effect | What it does |
 | --- | --- |
 | Fade | Fades up from black at the start of the song and down to black at the end. |
+| Colour | Grades the picture's brightness, contrast, and colour. |
 | Bloom | A soft glow around the bright parts of the picture. |
 | Mirror | Reflects the picture into a symmetric pattern, or turns it into a kaleidoscope. |
-| Colour | Grades the picture's brightness, contrast, and colour. |
 
 Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then:
 
@@ -1020,7 +1020,7 @@ In horizontal, vertical, and quad, **flip** keeps the other side instead: the ri
 
 Many Milkdrop presets swirl out from the centre of the screen, which is where the kaleidoscope folds, so they make strong patterns. A spin of a few degrees a second keeps the pattern moving without fighting the preset's own motion; if the middle of a preset is too busy, raise the zoom.
 
-Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then:
+Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Its settings sit under three headings: **light** for the whole picture's brightness and contrast, **colour** for saturation, hue, and temperature, and **tones** for the shadows, midtones, and highlights on their own.
 
 | Setting | What it does |
 | --- | --- |
