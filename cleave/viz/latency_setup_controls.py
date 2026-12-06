@@ -5,7 +5,8 @@ calibrations start switched on. OK runs the chosen ones one after the other
 (Measure audio latency, then Calibrate tap timing); Cancel runs neither.
 Either answer marks the step done in the user config. Playback holds paused
 from the moment the prompt is requested (before the editor starts the audio)
-until the last chosen calibration closes.
+until the last chosen calibration closes, then the editor shows its opening
+page (``on_finish``), so the calibrations do not leave Settings > Latency open.
 """
 
 from __future__ import annotations
@@ -61,12 +62,14 @@ class LatencySetupFlow:
         calibrate_tap_timing: Calibration,
         busy: Callable[[], bool],
         hold_playback: Callable[[], Callable[[], None]],
+        on_finish: Callable[[], None],
     ) -> None:
         self._modal_host = modal_host
         self._measure_audio_latency = measure_audio_latency
         self._calibrate_tap_timing = calibrate_tap_timing
         self._busy = busy
         self._hold_playback = hold_playback
+        self._on_finish = on_finish
         self._resume: Callable[[], None] | None = None
         self._pending = False
 
@@ -152,3 +155,4 @@ class LatencySetupFlow:
         self._resume = None
         if resume is not None:
             resume()
+        self._on_finish()

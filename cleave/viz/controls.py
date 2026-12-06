@@ -580,6 +580,9 @@ class TuningControls:
             hold_playback=lambda: hold_paused(
                 self.playback, self.transport.toggle_pause
             ),
+            on_finish=lambda: self.navigator.select(
+                initial_selected_id(self.session)
+            ),
         )
         self._apply_latency()
         self.editor_mode = EditorModeController(

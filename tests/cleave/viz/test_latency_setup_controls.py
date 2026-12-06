@@ -68,6 +68,7 @@ def _make(
         calibrate_tap_timing=calibrations.starter("tap"),
         busy=lambda: busy_flag[0],
         hold_playback=calibrations.hold_playback,
+        on_finish=lambda: calibrations.log.append("finish"),
     )
     return flow, host, calibrations, busy_flag
 
@@ -127,7 +128,7 @@ def test_cancel_marks_done_and_runs_nothing(persist: MagicMock) -> None:
 
     host.handle_keydown(keydown(pygame.K_ESCAPE))
 
-    assert cal.log == ["resume"]
+    assert cal.log == ["resume", "finish"]
     assert not flow.active
     assert host.view_state() is None
     state = persist.call_args.args[0]
@@ -146,7 +147,7 @@ def test_ok_runs_audio_then_tap_one_after_the_other(persist: MagicMock) -> None:
     assert cal.log == ["audio", "tap"]
     assert flow.active
     cal.close_current()
-    assert cal.log == ["audio", "tap", "resume"]
+    assert cal.log == ["audio", "tap", "resume", "finish"]
     assert cal.pending == []
     assert not flow.active
 
@@ -154,9 +155,9 @@ def test_ok_runs_audio_then_tap_one_after_the_other(persist: MagicMock) -> None:
 @pytest.mark.parametrize(
     ("audio", "tap", "expected"),
     [
-        (1, 0, ["audio", "resume"]),
-        (0, 1, ["tap", "resume"]),
-        (0, 0, ["resume"]),
+        (1, 0, ["audio", "resume", "finish"]),
+        (0, 1, ["tap", "resume", "finish"]),
+        (0, 0, ["resume", "finish"]),
     ],
 )
 def test_ok_runs_only_the_chosen_calibrations(
