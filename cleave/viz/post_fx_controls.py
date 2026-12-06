@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from cleave.config_schema.render import (
+    BLOOM_BLENDS,
     FADE_CURVES,
+    clamp_bloom_radius_pct,
+    clamp_bloom_strength_pct,
+    clamp_bloom_threshold_pct,
     clamp_fade_in_end,
     clamp_fade_out_start,
     clamp_fade_seconds,
@@ -50,6 +54,22 @@ class PostFxControls:
     def step_fade_type(self, side: str, *, delta: int) -> None:
         window = self._fade_side(side)
         window.type = step_choice(FADE_CURVES, window.type, delta)
+
+    def set_bloom_enabled(self, enabled: bool) -> None:
+        self.session.post_fx.bloom.enabled = enabled
+
+    def set_bloom_threshold_pct(self, value: int) -> None:
+        self.session.post_fx.bloom.threshold_pct = clamp_bloom_threshold_pct(value)
+
+    def set_bloom_radius_pct(self, value: float) -> None:
+        self.session.post_fx.bloom.radius_pct = clamp_bloom_radius_pct(value)
+
+    def set_bloom_strength_pct(self, value: int) -> None:
+        self.session.post_fx.bloom.strength_pct = clamp_bloom_strength_pct(value)
+
+    def step_bloom_blend(self, *, delta: int) -> None:
+        bloom = self.session.post_fx.bloom
+        bloom.blend = step_choice(BLOOM_BLENDS, bloom.blend, delta)
 
     def _fade_side(self, side: str) -> FadeSideRuntime:
         fade = self.session.post_fx.fade

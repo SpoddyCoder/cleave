@@ -143,6 +143,7 @@ from cleave.config_schema.render import (
     RENDER_OVERLAY_ANIMATION_TYPES,
     RENDER_OVERLAY_POSITIONS,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
+    BloomBlend,
     ChromaBoostApplyMode,
     ChromaBoostVariant,
     FadeCurve,
@@ -342,8 +343,18 @@ class VisualLimiterConfig:
 
 
 @dataclass(frozen=True)
+class BloomConfig:
+    enabled: bool
+    threshold_pct: int
+    radius_pct: float
+    strength_pct: int
+    blend: BloomBlend
+
+
+@dataclass(frozen=True)
 class RenderPostFxConfig:
     fade: FadeConfig
+    bloom: BloomConfig
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 

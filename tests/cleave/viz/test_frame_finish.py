@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from cleave.viz.frame_finish import _composite_one_overlay_card, finish_content_frame
 from cleave.viz.session import default_layout_runtime
 from tests.support.config import default_post_fx_runtime
@@ -442,3 +444,53 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
         )
     assert alpha.call_count == 2
     assert all(call.kwargs["enabled"] is False for call in alpha.call_args_list)
+
+
+def test_finish_content_frame_skips_bloom_while_off() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0)
+
+    core.post_process.apply_post_fx_bloom.assert_not_called()
+
+
+def test_finish_content_frame_blooms_before_fade() -> None:
+    core = _make_core(hdr=False)
+    pp = default_post_fx_runtime()
+    pp.bloom.enabled = True
+    pp.bloom.threshold_pct = 70
+    pp.bloom.radius_pct = 2.0
+    pp.bloom.strength_pct = 80
+    pp.bloom.blend = "add"
+    core.seed.session.post_fx = pp
+    call_order: list[str] = []
+    core.post_process.apply_post_fx_bloom.side_effect = (
+        lambda *_a, **_k: call_order.append("bloom")
+    )
+    core.compositor.apply_frame_fade.side_effect = (
+        lambda *_a, **_k: call_order.append("frame_fade")
+    )
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0)
+
+    assert call_order == ["bloom", "frame_fade"]
+    call = core.post_process.apply_post_fx_bloom.call_args
+    assert call.args == (42, 1280, 720)
+    assert call.kwargs["threshold"] == pytest.approx(0.7)
+    assert call.kwargs["radius_px"] == pytest.approx(14.4)
+    assert call.kwargs["strength"] == pytest.approx(0.8)
+    assert call.kwargs["blend"] == 1
+
+
+def test_finish_content_frame_skips_bloom_in_post_fx_solo() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+    core.seed.session.post_fx.bloom.enabled = True
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0, post_fx_solo=True)
+
+    core.post_process.apply_post_fx_bloom.assert_not_called()

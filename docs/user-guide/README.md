@@ -196,7 +196,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only; a layer's own page shows its page tabs.
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
-- **Post-FX**: **Fade**.
+- **Post-FX**: **Fade** and **Bloom**.
 - **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
 
 ### On, solo, and lock icons
@@ -910,7 +910,7 @@ While the Layout is split, each layer fills its own region at full strength, so 
 
 #### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before the [fade](#finishing-touches-post-fx) and the overlay cards. Its one switch, **M**, mutes the guards; the frame's fade is on Post-FX, and the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade and bloom) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -924,7 +924,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 | Washout lamp (stack) | end of the second line | Lights red while more of the frame than the visual limiter's threshold is bright but has lost its colour, even after the limiter, the pale wash stacked layers pile up to, and stays lit for a second so you catch it. Hover it for the share of the frame washed out, averaged over each half second and updated once per half second so you can read it |
 | Hot lamp (split) | end of the second line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
 
-Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the layers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest layers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX > Fade, the effect on the finished frame.
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the layers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest layers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX on its first page, Fade, where the tabs lead on to the other effects on the finished frame.
 
 While the Layout is split the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the regions bar, then the light; the second line keeps FX and the hot lamp.
 
@@ -985,6 +985,18 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | Effect | What it does |
 | --- | --- |
 | Fade | Fades up from black at the start of the song and down to black at the end. |
+| Bloom | A soft glow around the bright parts of the picture. |
+
+Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then:
+
+| Setting | What it does |
+| --- | --- |
+| threshold | How bright a part of the picture must be to glow. Many presets are bright already, so the default of 60% keeps the glow on the highlights; lower it for a softer, all-over haze. |
+| radius | How far the glow spreads, as a share of the picture height, so a small preview and a full-size render glow alike. |
+| strength | How bright the glow is; over 100% it outshines the light it comes from. |
+| blend | **screen** (the default) lightens without burning bright areas to white; **add** is hotter and can clip. |
+
+If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
 
 Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked layers piling up, are on the Layout's [Washout Guards](#washout-guards) page.
 

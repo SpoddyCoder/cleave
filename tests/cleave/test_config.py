@@ -2161,3 +2161,63 @@ def test_remap_layers_to_four_stems_moves_guitar_and_piano_to_other(
     assert "effects" not in layers["layer_4"]
     assert layers["layer_1"]["effects"]
     assert load_config(project_root=project).stem_count == 4
+
+
+def test_parse_post_fx_bloom_clamps_and_round_trips() -> None:
+    from cleave.config import BloomConfig, CleaveConfig, EditorConfig, PathsConfig
+    from cleave.config_schema.descriptors import PersistCtx
+    from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+
+    data = yaml.safe_load(
+        """\
+render:
+  post_fx:
+    bloom:
+      enabled: true
+      threshold_pct: 130
+      radius_pct: 40
+      strength_pct: 90
+      blend: add
+"""
+    )
+    render = parse_render_section(data)
+    assert render is not None and render.post_fx is not None
+    assert render.post_fx.bloom == BloomConfig(
+        enabled=True, threshold_pct=100, radius_pct=10.0, strength_pct=90, blend="add"
+    )
+
+    cfg = CleaveConfig(
+        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
+        layers={},
+        editor=EditorConfig(),
+        config_path=Path("/tmp/cleave-viz.yaml"),
+        user_config_path=Path("/tmp/user.yaml"),
+        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        render=render,
+    )
+    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session.post_fx = post_fx_runtime_from_cfg(cfg)
+    assert session.post_fx.bloom.blend == "add"
+    payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
+    assert payload["post_fx"]["bloom"] == {
+        "enabled": True,
+        "threshold_pct": 100,
+        "radius_pct": 10.0,
+        "strength_pct": 90,
+        "blend": "add",
+    }
+    round_trip = parse_render_section({"render": payload})
+    assert round_trip is not None and round_trip.post_fx is not None
+    assert round_trip.post_fx.bloom == render.post_fx.bloom
+
+
+def test_parse_post_fx_bloom_defaults_off() -> None:
+    render = parse_render_section({"render": {"post_fx": {"fade": {"enabled": False}}}})
+    assert render is not None and render.post_fx is not None
+    assert render.post_fx.bloom.enabled is False
+    assert render.post_fx.bloom.blend == "screen"
+
+
+def test_parse_post_fx_bloom_rejects_unknown_blend() -> None:
+    with pytest.raises(ValueError, match="blend must be one of"):
+        parse_render_section({"render": {"post_fx": {"bloom": {"blend": "glow"}}}})

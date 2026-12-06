@@ -1,4 +1,4 @@
-"""GPU post-processing (bloom, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
+"""GPU post-processing (bloom, Post-FX bloom, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
 
 from __future__ import annotations
 
@@ -97,6 +97,69 @@ void main() {
     vec4 bloom = texture(blurred, uv);
     vec4 result = base + bloom * strength;
     fragColor = hdr ? result : min(result, vec4(1.0));
+}
+"""
+
+# Post-FX bloom: bright parts of the finished frame, blurred and laid back on.
+# The bright pass also shrinks the frame; each output texel averages four
+# bilinear taps, so every source pixel counts and thin Milkdrop waveform
+# lines glow steadily instead of flickering in and out of the samples.
+_BLOOM_BRIGHT_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform vec2 src_texel;
+uniform float tap_offset;
+uniform float threshold;
+uniform float knee;
+in vec2 uv;
+out vec4 fragColor;
+
+vec3 bright(vec2 at) {
+    vec3 rgb = clamp(texture(image, at).rgb, 0.0, 1.0);
+    float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
+    // Soft knee: colours just under the threshold glow a little, so the
+    // glow fades in rather than switching on at one brightness.
+    float soft = clamp(luma - threshold + knee, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 1e-5);
+    float contribution = max(soft, luma - threshold) / max(luma, 1e-5);
+    return rgb * contribution;
+}
+
+void main() {
+    vec2 o = src_texel * tap_offset;
+    vec3 sum = bright(uv + vec2(-o.x, -o.y))
+        + bright(uv + vec2(o.x, -o.y))
+        + bright(uv + vec2(-o.x, o.y))
+        + bright(uv + vec2(o.x, o.y));
+    fragColor = vec4(sum * 0.25, 1.0);
+}
+"""
+
+_BLOOM_COMPOSITE_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform sampler2D glow;
+uniform float strength;
+uniform int blend;
+uniform bool hdr;
+in vec2 uv;
+out vec4 fragColor;
+
+void main() {
+    vec4 base = texture(image, uv);
+    vec3 g = texture(glow, uv).rgb * strength;
+    vec3 rgb;
+    if (blend == 0) {
+        // Screen: lightens toward white but never past it.
+        vec3 b = clamp(base.rgb, 0.0, 1.0);
+        rgb = 1.0 - (1.0 - b) * (1.0 - clamp(g, 0.0, 1.0));
+    } else {
+        rgb = base.rgb + g;
+        if (!hdr) {
+            rgb = min(rgb, vec3(1.0));
+        }
+    }
+    fragColor = vec4(rgb, base.a);
 }
 """
 
@@ -430,6 +493,38 @@ class _LumaGridBuffers:
 
 
 @dataclass
+class _BloomBuffers:
+    """Two textures at the bloom's shrunken size, for the bright pass and blur."""
+
+    a_tex: moderngl.Texture
+    a_fbo: moderngl.Framebuffer
+    b_tex: moderngl.Texture
+    b_fbo: moderngl.Framebuffer
+
+    def release(self) -> None:
+        self.a_fbo.release()
+        self.a_tex.release()
+        self.b_fbo.release()
+        self.b_tex.release()
+
+
+# Post-FX bloom blurs at a fraction of the frame size: cheap at any radius,
+# and the blur hides the lower resolution. Small glows use the finer step.
+BLOOM_DOWNSAMPLE_FINE = 2
+BLOOM_DOWNSAMPLE_COARSE = 4
+_BLOOM_FINE_BELOW_PX = 8.0
+# Width of the threshold's soft knee, in luma.
+BLOOM_KNEE = 0.1
+
+
+def bloom_downsample(radius_px: float) -> int:
+    """The shrink factor for a glow *radius_px* full-frame pixels wide."""
+    if radius_px < _BLOOM_FINE_BELOW_PX:
+        return BLOOM_DOWNSAMPLE_FINE
+    return BLOOM_DOWNSAMPLE_COARSE
+
+
+@dataclass
 class _PingPongBuffers:
     copy_tex: moderngl.Texture
     copy_fbo: moderngl.Framebuffer
@@ -459,6 +554,9 @@ class GlPostProcess:
         self._copy_prog: moderngl.Program | None = None
         self._composite_prog: moderngl.Program | None = None
         self._grit_prog: moderngl.Program | None = None
+        self._bloom_bright_prog: moderngl.Program | None = None
+        self._bloom_composite_prog: moderngl.Program | None = None
+        self._bloom_buffers: dict[tuple[int, int], _BloomBuffers] = {}
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
         self._colour_blend_prog: moderngl.Program | None = None
@@ -500,6 +598,9 @@ class GlPostProcess:
         self._luma_grid_buffers.clear()
 
     def _release_format_dependent_buffers(self) -> None:
+        for bloom in self._bloom_buffers.values():
+            bloom.release()
+        self._bloom_buffers.clear()
         for fbo in self._dest_fbos.values():
             fbo.release()
         self._dest_fbos.clear()
@@ -528,6 +629,14 @@ class GlPostProcess:
         self._grit_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_GRIT_FRAG,
+        )
+        self._bloom_bright_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_BLOOM_BRIGHT_FRAG,
+        )
+        self._bloom_composite_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_BLOOM_COMPOSITE_FRAG,
         )
         self._highlight_rolloff_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -669,6 +778,29 @@ class GlPostProcess:
             pong_fbo=pong_fbo,
         )
         self._buffers[key] = buffers
+        return buffers
+
+    def _ensure_bloom_buffers(self, width: int, height: int) -> _BloomBuffers:
+        self._ensure_init()
+        assert self._ctx is not None
+        key = (width, height)
+        cached = self._bloom_buffers.get(key)
+        if cached is not None:
+            return cached
+
+        def _make() -> tuple[moderngl.Texture, moderngl.Framebuffer]:
+            tex = self._ctx.texture(
+                key, 4, dtype=self._color_format.moderngl_internal_dtype
+            )
+            tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
+            tex.repeat_x = False
+            tex.repeat_y = False
+            return tex, self._ctx.framebuffer(color_attachments=[tex])
+
+        a_tex, a_fbo = _make()
+        b_tex, b_fbo = _make()
+        buffers = _BloomBuffers(a_tex=a_tex, a_fbo=a_fbo, b_tex=b_tex, b_fbo=b_fbo)
+        self._bloom_buffers[key] = buffers
         return buffers
 
     def _external_layer_texture(
@@ -898,6 +1030,89 @@ class GlPostProcess:
 
         return texture_id
 
+    def apply_post_fx_bloom(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        *,
+        threshold: float,
+        radius_px: float,
+        strength: float,
+        blend: int,
+    ) -> None:
+        """Post-FX bloom on the finished frame, in place.
+
+        *threshold* (0-1 luma) picks what glows, *radius_px* is the glow's
+        reach in full-frame pixels, *strength* scales the glow, and *blend*
+        is 0 for screen, 1 for add.
+        """
+        if strength <= 0.0 or texture_id == 0 or width <= 0 or height <= 0:
+            return
+
+        self._ensure_init()
+        assert self._copy_prog is not None
+        assert self._blur_prog is not None
+        assert self._bloom_bright_prog is not None
+        assert self._bloom_composite_prog is not None
+
+        factor = bloom_downsample(radius_px)
+        small_w = max(1, width // factor)
+        small_h = max(1, height // factor)
+        small_texel = (1.0 / small_w, 1.0 / small_h)
+        sigma = radius_px / factor
+
+        with self._gl_pass():
+            src = self._external_layer_texture(texture_id, width, height)
+            full = self._ensure_buffers(width, height)
+            bloom = self._ensure_bloom_buffers(small_w, small_h)
+
+            # Keep the frame: the last pass samples it and writes back into it.
+            self._draw_quad(self._copy_prog, full.copy_fbo, texture=src)
+            self._draw_quad(
+                self._bloom_bright_prog,
+                bloom.a_fbo,
+                texture=full.copy_tex,
+                extra_uniforms={
+                    "src_texel": (1.0 / width, 1.0 / height),
+                    "tap_offset": factor / 4.0,
+                    "threshold": threshold,
+                    "knee": BLOOM_KNEE,
+                },
+            )
+            self._draw_quad(
+                self._blur_prog,
+                bloom.b_fbo,
+                texture=bloom.a_tex,
+                extra_uniforms={
+                    "direction": (1.0, 0.0),
+                    "texel_size": small_texel,
+                    "radius": sigma,
+                },
+            )
+            self._draw_quad(
+                self._blur_prog,
+                bloom.a_fbo,
+                texture=bloom.b_tex,
+                extra_uniforms={
+                    "direction": (0.0, 1.0),
+                    "texel_size": small_texel,
+                    "radius": sigma,
+                },
+            )
+            dest_fbo = self._dest_fbo_for(texture_id, width, height)
+            self._draw_quad(
+                self._bloom_composite_prog,
+                dest_fbo,
+                texture=full.copy_tex,
+                extra_uniforms={
+                    "strength": strength,
+                    "blend": blend,
+                    "hdr": self._color_format is RGBA16F,
+                },
+                extra_textures={"glow": bloom.a_tex},
+            )
+
     def apply_grit(
         self,
         texture_id: int,
@@ -1113,6 +1328,8 @@ class GlPostProcess:
         self._copy_prog = None
         self._composite_prog = None
         self._grit_prog = None
+        self._bloom_bright_prog = None
+        self._bloom_composite_prog = None
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None

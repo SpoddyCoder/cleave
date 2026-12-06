@@ -40,6 +40,44 @@ DEFAULT_FADE_OUT_START = 4.0
 DEFAULT_FADE_OUT_END = 0.0
 DEFAULT_FADE_CURVE: FadeCurve = "smoothstep"
 
+BloomBlend = Literal["screen", "add"]
+
+BLOOM_BLENDS: tuple[BloomBlend, ...] = ("screen", "add")
+
+BLOOM_BLEND_HELP_ENTRIES: tuple[tuple[BloomBlend, str], ...] = (
+    ("screen", "the glow lightens without burning bright areas to white."),
+    ("add", "the glow adds straight on: hotter, and bright areas can clip."),
+)
+
+# Bloom is off in a new project. Milkdrop frames are often bright already, so
+# the threshold starts high enough that only highlights glow, and screen keeps
+# the glow from burning them out.
+DEFAULT_BLOOM_ENABLED = False
+DEFAULT_BLOOM_THRESHOLD_PCT = 60
+DEFAULT_BLOOM_RADIUS_PCT = 3.0
+DEFAULT_BLOOM_STRENGTH_PCT = 50
+DEFAULT_BLOOM_BLEND: BloomBlend = "screen"
+
+BLOOM_THRESHOLD_PCT_MAX = 100
+# Radius is a share of the frame height, so the glow looks the same in a
+# small preview and a 4K render.
+BLOOM_RADIUS_PCT_MIN = 0.5
+BLOOM_RADIUS_PCT_MAX = 10.0
+BLOOM_STRENGTH_PCT_MAX = 200
+
+
+def clamp_bloom_threshold_pct(value: int) -> int:
+    return max(0, min(BLOOM_THRESHOLD_PCT_MAX, int(value)))
+
+
+def clamp_bloom_radius_pct(value: float) -> float:
+    clamped = max(BLOOM_RADIUS_PCT_MIN, min(BLOOM_RADIUS_PCT_MAX, float(value)))
+    return round(clamped, 1)
+
+
+def clamp_bloom_strength_pct(value: int) -> int:
+    return max(0, min(BLOOM_STRENGTH_PCT_MAX, int(value)))
+
 
 def clamp_fade_seconds(value: float) -> float:
     return max(0.0, float(value))
@@ -189,6 +227,52 @@ FADE_SECTION = SectionDescriptor(
     default_factory=_default_fade_config,
 )
 
+def _parse_bloom_blend(value: Any, _ctx: ParseCtx, label: str) -> BloomBlend:
+    if not isinstance(value, str) or value not in BLOOM_BLENDS:
+        allowed = ", ".join(f"'{blend}'" for blend in BLOOM_BLENDS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_whole_pct(raw: Any, _ctx: ParseCtx, label: str) -> int:
+    return int(float(require_non_negative_number(raw, label)))
+
+
+def _build_bloom_config(parsed: dict[str, Any]) -> Any:
+    from cleave.config import BloomConfig
+
+    return BloomConfig(
+        enabled=parsed["enabled"],
+        threshold_pct=clamp_bloom_threshold_pct(parsed["threshold_pct"]),
+        radius_pct=clamp_bloom_radius_pct(parsed["radius_pct"]),
+        strength_pct=clamp_bloom_strength_pct(parsed["strength_pct"]),
+        blend=parsed["blend"],
+    )
+
+
+BLOOM_SECTION = SectionDescriptor(
+    yaml_key="bloom",
+    fields=(
+        FieldDescriptor("enabled", DEFAULT_BLOOM_ENABLED, parse_enabled, dump_scalar),
+        FieldDescriptor(
+            "threshold_pct", DEFAULT_BLOOM_THRESHOLD_PCT, _parse_whole_pct, dump_scalar
+        ),
+        FieldDescriptor(
+            "radius_pct",
+            DEFAULT_BLOOM_RADIUS_PCT,
+            lambda raw, _ctx, label: float(require_non_negative_number(raw, label)),
+            dump_scalar,
+        ),
+        FieldDescriptor(
+            "strength_pct", DEFAULT_BLOOM_STRENGTH_PCT, _parse_whole_pct, dump_scalar
+        ),
+        FieldDescriptor("blend", DEFAULT_BLOOM_BLEND, _parse_bloom_blend, dump_scalar),
+    ),
+    build=_build_bloom_config,
+    optional=True,
+    default_factory=lambda: _build_bloom_config(default_bloom_runtime_values()),
+)
+
 RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "locked",
@@ -197,6 +281,7 @@ RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FADE_SECTION,
+    BLOOM_SECTION,
 )
 
 
@@ -233,6 +318,13 @@ def post_fx_persist_values(ctx: PersistCtx) -> dict[str, Any]:
                 "type": runtime.fade.fade_out.type,
             },
         },
+        "bloom": {
+            "enabled": runtime.bloom.enabled,
+            "threshold_pct": runtime.bloom.threshold_pct,
+            "radius_pct": runtime.bloom.radius_pct,
+            "strength_pct": runtime.bloom.strength_pct,
+            "blend": runtime.bloom.blend,
+        },
     }
 
 
@@ -256,8 +348,19 @@ def default_fade_runtime_values() -> dict[str, Any]:
     }
 
 
+def default_bloom_runtime_values() -> dict[str, Any]:
+    return {
+        "enabled": DEFAULT_BLOOM_ENABLED,
+        "threshold_pct": DEFAULT_BLOOM_THRESHOLD_PCT,
+        "radius_pct": DEFAULT_BLOOM_RADIUS_PCT,
+        "strength_pct": DEFAULT_BLOOM_STRENGTH_PCT,
+        "blend": DEFAULT_BLOOM_BLEND,
+    }
+
+
 def default_render_post_fx_runtime_values() -> dict[str, Any]:
     return {
         "fade": default_fade_runtime_values(),
+        "bloom": default_bloom_runtime_values(),
         "locked": DEFAULT_RENDER_POST_FX_LOCKED,
     }

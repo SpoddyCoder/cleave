@@ -14,7 +14,7 @@ from cleave.easing import fade_ramp_alpha
 from cleave.gl_color_format import resolve_live_compositor_format
 from cleave.layer_composite import apply_color_format
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import FadeRuntime, LayoutRuntime
+from cleave.viz.session import BloomRuntime, FadeRuntime, LayoutRuntime
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -395,6 +395,39 @@ def chroma_boost_active(layout: LayoutRuntime) -> bool:
     """Stack only, with the Washout Guards on: a split shows each layer as it is."""
     cb = layout.chroma_boost
     return cb.enabled and cb.amount_pct > 0 and layout.guards_live
+
+
+def post_fx_bloom_active(bloom: BloomRuntime, *, enabled: bool, solo: bool) -> bool:
+    """Bloom runs when switched on with some strength, outside curation and solo."""
+    return enabled and not solo and bloom.enabled and bloom.strength_pct > 0
+
+
+def bloom_blend_index(blend: str) -> int:
+    return 0 if blend == "screen" else 1
+
+
+def bloom_radius_px(radius_pct: float, frame_height: int) -> float:
+    """The glow's reach in pixels: a share of the frame height, so a small
+    preview and a full-size render glow alike."""
+    return radius_pct / 100.0 * frame_height
+
+
+def apply_post_fx_bloom(
+    post_process: GlPostProcess,
+    texture_id: int,
+    width: int,
+    height: int,
+    bloom: BloomRuntime,
+) -> None:
+    post_process.apply_post_fx_bloom(
+        texture_id,
+        width,
+        height,
+        threshold=bloom.threshold_pct / 100.0,
+        radius_px=bloom_radius_px(bloom.radius_pct, height),
+        strength=bloom.strength_pct / 100.0,
+        blend=bloom_blend_index(bloom.blend),
+    )
 
 
 def live_frame_fade_alpha(

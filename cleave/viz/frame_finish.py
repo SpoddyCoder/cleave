@@ -3,8 +3,8 @@
 After layer compositing, both paths run the same sequence: HDR display
 shoulder (when ``compositor.hdr`` is enabled and not in preset
 curation), optional user highlight rolloff, chroma boost, the visual
-limiter's washout sample, post-FX fade, overlay card composite, then present to the
-display framebuffer.
+limiter's washout sample, post-FX bloom, post-FX fade, overlay card
+composite, then present to the display framebuffer.
 
 Overlay cards are built from ``session.overlays``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
 from cleave.viz.post_fx import (
     apply_hdr_display_shoulder,
+    apply_post_fx_bloom,
+    post_fx_bloom_active,
     chroma_boost_active,
     chroma_boost_variant_index,
     hdr_display_shoulder_active,
@@ -171,7 +173,7 @@ def _composite_overlay(
 
 
 class ContentProbe(Protocol):
-    """Reads the content frame after the Washout Guards, before the fade."""
+    """Reads the content frame after the Washout Guards, before Post-FX."""
 
     def __call__(self, texture_id: int, width: int, height: int) -> None: ...
 
@@ -187,10 +189,10 @@ def finish_content_frame(
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
 ) -> None:
-    """Apply post-FX fade, overlay cards, and present content.
+    """Apply post-FX bloom and fade, overlay cards, and present content.
 
     *output_probe* (the live Mixer's Output card) reads the frame after the
-    Washout Guards and before the fade and overlay cards.
+    Washout Guards and before Post-FX and the overlay cards.
     """
     session = core.seed.session if session is None else session
     duration_sec = core.seed.duration_sec if duration_sec is None else duration_sec
@@ -199,8 +201,8 @@ def finish_content_frame(
     editor_mode = session.settings.editor_mode
     pp = session.post_fx
     sections_on = render_sections_active(editor_mode)
-    # The shoulder, rolloff, chroma boost and the limiter sample are all
-    # GlPostProcess passes in a row: one GL state save covers them.
+    # The shoulder, rolloff, chroma boost, the limiter sample and bloom are
+    # all GlPostProcess passes in a row: one GL state save covers them.
     with core.post_process.batch():
         if hdr_display_shoulder_active(
             session.project.compositor_hdr, editor_mode, session.layout
@@ -249,6 +251,14 @@ def finish_content_frame(
                 compositor.content_texture_id,
                 compositor.content_width,
                 compositor.content_height,
+            )
+        if post_fx_bloom_active(pp.bloom, enabled=sections_on, solo=post_fx_solo):
+            apply_post_fx_bloom(
+                core.post_process,
+                compositor.content_texture_id,
+                compositor.content_width,
+                compositor.content_height,
+                pp.bloom,
             )
     frame_fade_alpha = live_frame_fade_alpha(
         t_sec,

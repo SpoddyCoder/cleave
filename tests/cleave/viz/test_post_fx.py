@@ -307,3 +307,34 @@ def test_child_switches_gate_their_passes() -> None:
     assert live_frame_fade_alpha(0.0, 100.0, pp.fade, enabled=True, solo=False) < 1.0
     pp.fade.enabled = False
     assert live_frame_fade_alpha(0.0, 100.0, pp.fade, enabled=True, solo=False) == 1.0
+
+
+def test_post_fx_bloom_gated_by_its_switch_strength_and_solo() -> None:
+    from cleave.viz.post_fx import post_fx_bloom_active
+
+    pp = default_post_fx_runtime()
+    assert post_fx_bloom_active(pp.bloom, enabled=True, solo=False) is False
+    pp.bloom.enabled = True
+    assert post_fx_bloom_active(pp.bloom, enabled=True, solo=False) is True
+    assert post_fx_bloom_active(pp.bloom, enabled=False, solo=False) is False
+    assert post_fx_bloom_active(pp.bloom, enabled=True, solo=True) is False
+    pp.bloom.strength_pct = 0
+    assert post_fx_bloom_active(pp.bloom, enabled=True, solo=False) is False
+
+
+def test_bloom_radius_follows_frame_height() -> None:
+    from cleave.viz.post_fx import bloom_radius_px
+
+    assert bloom_radius_px(3.0, 1080) == pytest.approx(32.4)
+    assert bloom_radius_px(3.0, 2160) == pytest.approx(2 * bloom_radius_px(3.0, 1080))
+
+
+def test_bloom_downsample_keeps_small_glows_finer() -> None:
+    from cleave.gl_post_process import (
+        BLOOM_DOWNSAMPLE_COARSE,
+        BLOOM_DOWNSAMPLE_FINE,
+        bloom_downsample,
+    )
+
+    assert bloom_downsample(4.0) == BLOOM_DOWNSAMPLE_FINE
+    assert bloom_downsample(32.0) == BLOOM_DOWNSAMPLE_COARSE

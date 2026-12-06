@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from cleave.config import (
+    BloomConfig,
     ChromaBoostConfig,
     FadeConfig,
     FadeSideConfig,
@@ -29,6 +30,7 @@ from cleave.config_schema.render import (
     DEFAULT_FADE_IN_START,
     DEFAULT_FADE_OUT_END,
     DEFAULT_FADE_OUT_START,
+    default_bloom_runtime_values,
     default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
 )
@@ -75,6 +77,7 @@ def default_fade_config() -> FadeConfig:
 def default_post_fx_config(**overrides: object) -> RenderPostFxConfig:
     values: dict[str, object] = {
         "fade": default_fade_config(),
+        "bloom": BloomConfig(**default_bloom_runtime_values()),
     }
     values.update(overrides)
     return RenderPostFxConfig(**values)  # type: ignore[arg-type]
@@ -88,9 +91,10 @@ def default_post_fx_runtime(**overrides: object) -> PostFxRuntime:
 
 
 def post_fx_runtime_all_off() -> PostFxRuntime:
-    """Post-FX with fade switched off."""
+    """Post-FX with every effect switched off."""
     runtime = _session_default_post_fx_runtime()
     runtime.fade.enabled = False
+    runtime.bloom.enabled = False
     return runtime
 
 

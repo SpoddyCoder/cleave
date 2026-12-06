@@ -56,6 +56,11 @@ from cleave.config_schema.render import (
     DEFAULT_CHROMA_BOOST_APPLY_MODE,
     DEFAULT_CHROMA_BOOST_ENABLED,
     DEFAULT_CHROMA_BOOST_VARIANT,
+    DEFAULT_BLOOM_BLEND,
+    DEFAULT_BLOOM_ENABLED,
+    DEFAULT_BLOOM_RADIUS_PCT,
+    DEFAULT_BLOOM_STRENGTH_PCT,
+    DEFAULT_BLOOM_THRESHOLD_PCT,
     DEFAULT_FADE_CURVE,
     DEFAULT_FADE_ENABLED,
     DEFAULT_FADE_IN_END,
@@ -118,6 +123,7 @@ from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import (
+    BloomRuntime,
     ChromaBoostRuntime,
     FadeRuntime,
     FadeSideRuntime,
@@ -300,6 +306,25 @@ class FadeBlock:
 
 
 @dataclass
+class BloomBlock:
+    enabled: bool = DEFAULT_BLOOM_ENABLED
+    threshold_pct: int = DEFAULT_BLOOM_THRESHOLD_PCT
+    radius_pct: float = DEFAULT_BLOOM_RADIUS_PCT
+    strength_pct: int = DEFAULT_BLOOM_STRENGTH_PCT
+    blend: str = DEFAULT_BLOOM_BLEND
+
+    @classmethod
+    def from_runtime(cls, bloom: BloomRuntime) -> BloomBlock:
+        return cls(
+            enabled=bloom.enabled,
+            threshold_pct=bloom.threshold_pct,
+            radius_pct=bloom.radius_pct,
+            strength_pct=bloom.strength_pct,
+            blend=bloom.blend,
+        )
+
+
+@dataclass
 class HighlightRolloffBlock:
     enabled: bool = DEFAULT_HIGHLIGHT_ROLLOFF_ENABLED
     mode: str = DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE
@@ -359,6 +384,7 @@ class VisualLimiterBlock:
 @dataclass
 class PostFxBlock:
     fade: FadeBlock = field(default_factory=FadeBlock)
+    bloom: BloomBlock = field(default_factory=BloomBlock)
     solo: bool = False
     locked: bool = _RO_POST_FX_DEFAULTS["locked"]
 
@@ -367,6 +393,7 @@ class PostFxBlock:
         pp = session.post_fx
         return cls(
             fade=FadeBlock.from_runtime(pp.fade),
+            bloom=BloomBlock.from_runtime(pp.bloom),
             solo=session.post_fx_solo,
             locked=pp.locked,
         )

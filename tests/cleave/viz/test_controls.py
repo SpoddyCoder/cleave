@@ -90,6 +90,7 @@ from cleave.viz.session import (
 from cleave.viz.row_hotkeys import handle_row_hotkey
 from cleave.viz.row_spec import (
     REPEAT_ROW_KINDS,
+    ROW_SPECS,
     apply_field_action,
     apply_field_choice,
     apply_field_horizontal,
@@ -5636,3 +5637,49 @@ def test_cancelled_curation_entry_drops_the_follow_up() -> None:
     choose_modal_option(controls, "Cancel")
     assert controls.session.settings.editor_mode != "preset_curation"
     assert ran == []
+
+
+def test_post_fx_bloom_rows_step_and_clamp() -> None:
+    controls = make_controls(("layer_1",))
+    bloom = controls.session.post_fx.bloom
+    assert bloom.enabled is False
+    view = controls.build_view_state(paused=False)
+
+    controls.focus_descriptor = _desc(view, RowDescriptor(RowKind.POST_FX_BLOOM_THRESHOLD))
+    threshold = bloom.threshold_pct
+    _press_focused(controls, keydown(pygame.K_RIGHT))
+    assert bloom.threshold_pct == threshold + 1
+    view = controls.build_view_state(paused=False)
+    assert view.post_fx.bloom.threshold_pct == bloom.threshold_pct
+
+    controls.focus_descriptor = _desc(view, RowDescriptor(RowKind.POST_FX_BLOOM_RADIUS))
+    radius = bloom.radius_pct
+    _press_focused(controls, keydown(pygame.K_RIGHT))
+    assert bloom.radius_pct == pytest.approx(radius + 0.1)
+
+    controls.post_fx.set_bloom_threshold_pct(140)
+    assert bloom.threshold_pct == 100
+    controls.post_fx.set_bloom_radius_pct(0.0)
+    assert bloom.radius_pct == 0.5
+    controls.post_fx.set_bloom_radius_pct(25.0)
+    assert bloom.radius_pct == 10.0
+    controls.post_fx.set_bloom_strength_pct(-5)
+    assert bloom.strength_pct == 0
+    controls.post_fx.set_bloom_strength_pct(500)
+    assert bloom.strength_pct == 200
+
+    assert bloom.blend == "screen"
+    controls.post_fx.step_bloom_blend(delta=1)
+    assert bloom.blend == "add"
+
+
+def test_post_fx_bloom_header_toggle_respects_lock() -> None:
+    controls = make_controls(("layer_1",))
+    pp = controls.session.post_fx
+    spec = ROW_SPECS[RowKind.POST_FX_BLOOM_HEADER]
+    desc = RowDescriptor(RowKind.POST_FX_BLOOM_HEADER)
+    spec.toggle_enabled(controls, desc)
+    assert pp.bloom.enabled is True
+    pp.locked = True
+    spec.toggle_enabled(controls, desc)
+    assert pp.bloom.enabled is True

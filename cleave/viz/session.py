@@ -63,6 +63,7 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_RATIO,
     DEFAULT_VISUAL_LIMITER_RELEASE,
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
+    BloomBlend,
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
@@ -287,8 +288,18 @@ def default_visual_limiter_runtime() -> VisualLimiterRuntime:
 
 
 @dataclass
+class BloomRuntime:
+    enabled: bool
+    threshold_pct: int
+    radius_pct: float
+    strength_pct: int
+    blend: BloomBlend
+
+
+@dataclass
 class PostFxRuntime:
     fade: FadeRuntime
+    bloom: BloomRuntime
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -303,7 +314,8 @@ def _fade_runtime_from_values(values: dict[str, Any]) -> FadeRuntime:
 def default_post_fx_runtime() -> PostFxRuntime:
     values = default_render_post_fx_runtime_values()
     fade = _fade_runtime_from_values(values.pop("fade"))
-    return PostFxRuntime(fade=fade, **values)
+    bloom = BloomRuntime(**values.pop("bloom"))
+    return PostFxRuntime(fade=fade, bloom=bloom, **values)
 
 
 @dataclass
@@ -716,6 +728,13 @@ def post_fx_runtime_from_cfg(
                     end=fout.end,
                     type=fout.type,
                 ),
+            ),
+            bloom=BloomRuntime(
+                enabled=post_fx.bloom.enabled,
+                threshold_pct=post_fx.bloom.threshold_pct,
+                radius_pct=post_fx.bloom.radius_pct,
+                strength_pct=post_fx.bloom.strength_pct,
+                blend=post_fx.bloom.blend,
             ),
         )
     return default_post_fx_runtime()

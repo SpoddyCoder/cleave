@@ -97,11 +97,11 @@ User-visible steps need the changelog, guide, and help updates.
 
 ## Post-FX effects
 
-Post-FX has only Fade. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
+Post-FX has Fade and Bloom. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
 
 - **Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).
 - **Vignette.** Amount, size, and softness.
-- **Bloom.** Threshold, radius, and strength: bright areas blurred and added back.
+- ~~**Bloom.** Threshold, radius, and strength: bright areas blurred and added back.~~ Done: Post-FX > Bloom, with threshold, radius, strength, and a screen / add blend.
 - **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.
 - **Scanlines.** Line density and strength, with optional CRT curvature.
 - **Film Grain.** Amount, grain size, and colour or mono, changing every frame. Unlike the per-layer Grit effect, which drives grain from the audio, this is a steady grain over the whole frame; share Grit's noise code where it fits.

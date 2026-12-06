@@ -53,6 +53,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "overlay": RowKind.OVERLAYS_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
+    "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
     "layout": RowKind.LAYOUT_HEADER,
     "layout.regions": RowKind.LAYOUT_REGIONS_HEADER,
     "layout.mixer": RowKind.MIXER_HEADER,
@@ -73,6 +74,7 @@ _NODES_WITH_OWN_SWITCH = frozenset(
     {
         *_NODE_CARDS,
         "post_fx.fade",
+        "post_fx.bloom",
         "layout.washout_guards",
     }
 )
@@ -80,6 +82,7 @@ _NODES_WITH_OWN_SWITCH = frozenset(
 _POST_FX_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.POST_FX_FADE_HEADER,
+        RowKind.POST_FX_BLOOM_HEADER,
     }
 )
 

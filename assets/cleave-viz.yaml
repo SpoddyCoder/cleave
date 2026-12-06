@@ -10,6 +10,12 @@ render:
         start: 4
         end: 0
         type: smoothstep
+    bloom:
+      enabled: false
+      threshold_pct: 60
+      radius_pct: 3.0
+      strength_pct: 50
+      blend: screen
   layout:
     washout_guards: true
     highlight_rolloff:

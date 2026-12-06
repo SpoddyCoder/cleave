@@ -23,7 +23,7 @@ end, lit while the frame is bright and colourless. Its meters carry icons too
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
-opens Post-FX > Fade. Under split the guards and limiter stand down, so the
+opens Post-FX on its first effect, Fade. Under split the guards and limiter stand down, so the
 card drops WG, M, and the limiter's figure and bar, and line 1 holds the
 regions under the blend mode column, then the light, and line 2 ends in the
 hot lamp, lit while the frame runs near white.
@@ -100,8 +100,8 @@ GAIN_REDUCTION_TOOLTIP = (
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
-POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade)"
-# Post-FX holds one effect, so the Output card's FX opens it directly.
+POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade, Bloom)"
+# The Output card's FX opens Post-FX on its first effect.
 POST_FX_FADE_PAGE = "post_fx.fade"
 MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"
 UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
@@ -831,7 +831,7 @@ class MixerCards:
             self._values.press_swallowed = True
 
     def _draw_post_fx(self, x: float, band: tuple[float, float]) -> None:
-        """The Output card's FX: opens Post-FX on its one effect, Fade."""
+        """The Output card's FX: opens Post-FX on its first effect, Fade."""
         press = icon_button(
             "##mixer-output-fx",
             "FX",

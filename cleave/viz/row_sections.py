@@ -526,6 +526,18 @@ POST_FX_FADE_SECTION = SectionDef(
     ),
 )
 
+POST_FX_BLOOM_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_BLOOM_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_ENABLED),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_THRESHOLD),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_RADIUS),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_STRENGTH),
+        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_BLEND),
+    ),
+)
+
 POST_FX_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -539,6 +551,7 @@ POST_FX_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=POST_FX_FADE_SECTION),
+        SectionNode(subsection=POST_FX_BLOOM_SECTION),
     ),
 )
 
@@ -1006,6 +1019,7 @@ POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION
 )
 POST_FX_FADE_KINDS = kinds_in_section(POST_FX_FADE_SECTION)
+POST_FX_BLOOM_KINDS = kinds_in_section(POST_FX_BLOOM_SECTION)
 WASHOUT_GUARDS_KINDS = kinds_in_section(LAYOUT_WASHOUT_GUARDS_SECTION)
 LAYOUT_SECTION_KINDS = kinds_in_section(
     LAYOUT_SECTION

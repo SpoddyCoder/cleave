@@ -26,6 +26,7 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.row_sections import (
     OVERLAY_SECTION_KINDS,
+    POST_FX_BLOOM_KINDS,
     POST_FX_FADE_KINDS,
     POST_FX_SECTION_KINDS,
     SECTION_SWITCH_KINDS,
@@ -116,6 +117,9 @@ def row_value_color_for(
             return palette().disabled
 
     if kind in POST_FX_FADE_KINDS and not state.post_fx.fade.enabled:
+        return palette().disabled
+
+    if kind in POST_FX_BLOOM_KINDS and not state.post_fx.bloom.enabled:
         return palette().disabled
 
     if kind in WASHOUT_GUARDS_KINDS and not state.layout.washout_guards:

@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render import (
+    BLOOM_BLEND_HELP_ENTRIES,
+    BLOOM_BLENDS,
+    BLOOM_RADIUS_PCT_MAX,
+    BLOOM_RADIUS_PCT_MIN,
+    BLOOM_STRENGTH_PCT_MAX,
+    BLOOM_THRESHOLD_PCT_MAX,
     FADE_CURVE_HELP_ENTRIES,
     FADE_CURVES,
 )
@@ -164,6 +170,106 @@ _FADE_OUT_START_ENTRY = _fade_entry("fade_out", "start")
 _FADE_OUT_END_ENTRY = _fade_entry("fade_out", "end")
 
 
+
+def _format_post_fx_bloom_enabled(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return on_off_text(state.post_fx.bloom.enabled)
+
+
+def _apply_post_fx_bloom_enabled(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.set_bloom_enabled(forward)
+
+
+def _toggle_post_fx_bloom_enabled(controls: TuningControls, _desc: RowDescriptor) -> None:
+    if controls.session.post_fx.locked:
+        return
+    controls.post_fx.set_bloom_enabled(not controls.session.post_fx.bloom.enabled)
+
+
+def _format_post_fx_bloom_threshold(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.bloom.threshold_pct}%"
+
+
+def _format_post_fx_bloom_radius(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.bloom.radius_pct:.1f}%"
+
+
+def _format_post_fx_bloom_strength(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.bloom.strength_pct}%"
+
+
+def _format_post_fx_bloom_blend(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return state.post_fx.bloom.blend
+
+
+def _whole_step(forward: bool, large: bool) -> int:
+    step = 10 if large else 1
+    return step if forward else -step
+
+
+def _apply_post_fx_bloom_threshold(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    bloom = controls.session.post_fx.bloom
+    controls.post_fx.set_bloom_threshold_pct(
+        bloom.threshold_pct + _whole_step(forward, large)
+    )
+
+
+def _apply_post_fx_bloom_radius(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    step = 1.0 if large else 0.1
+    bloom = controls.session.post_fx.bloom
+    controls.post_fx.set_bloom_radius_pct(bloom.radius_pct + (step if forward else -step))
+
+
+def _apply_post_fx_bloom_strength(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    bloom = controls.session.post_fx.bloom
+    controls.post_fx.set_bloom_strength_pct(
+        bloom.strength_pct + _whole_step(forward, large)
+    )
+
+
+def _apply_post_fx_bloom_blend(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.step_bloom_blend(delta=1 if forward else -1)
+
+
+def _jump_post_fx_bloom_blend(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    controls.post_fx.step_bloom_blend(delta=delta)
+
+
+_BLOOM_THRESHOLD_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.bloom.threshold_pct,
+    write=lambda c, _d, v: c.post_fx.set_bloom_threshold_pct(int(v)),
+    minimum=0,
+    maximum=BLOOM_THRESHOLD_PCT_MAX,
+    unit="%",
+)
+_BLOOM_RADIUS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.bloom.radius_pct,
+    write=lambda c, _d, v: c.post_fx.set_bloom_radius_pct(v),
+    minimum=BLOOM_RADIUS_PCT_MIN,
+    maximum=BLOOM_RADIUS_PCT_MAX,
+    decimals=1,
+    unit="%",
+)
+_BLOOM_STRENGTH_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.bloom.strength_pct,
+    write=lambda c, _d, v: c.post_fx.set_bloom_strength_pct(int(v)),
+    minimum=0,
+    maximum=BLOOM_STRENGTH_PCT_MAX,
+    unit="%",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.POST_FX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -172,7 +278,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Post FX",
         help_description=(
-            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black.",
+            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, and bloom, a soft glow around bright areas.",
         ),
     ),
     RowKind.POST_FX_LOCKED: RowSpec(
@@ -323,5 +429,91 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=FADE_CURVE_HELP_ENTRIES,
         repeatable=True,
         parent_group="post_fx_fade_out",
+    ),
+    RowKind.POST_FX_BLOOM_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="bloom",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Bloom",
+        help_description=(
+            "A soft glow around the bright parts of the picture: waveforms, sparks and highlights spill light into the dark around them.",
+            "It runs on the finished picture, after the Washout Guards and before the fade and the overlay cards.",
+        ),
+        help_entries=(("E", "enable/disable"),),
+        toggle_enabled=_toggle_post_fx_bloom_enabled,
+        parent_group="post_fx",
+    ),
+    RowKind.POST_FX_BLOOM_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_bloom_enabled,
+        apply_horizontal=_apply_post_fx_bloom_enabled,
+        choice=bool_choice(lambda s, _d: s.post_fx.bloom.enabled),
+        help_title="Bloom Enabled",
+        help_description=(
+            "Switches the bloom on or off.",
+        ),
+        parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_BLOOM_THRESHOLD: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="threshold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_bloom_threshold,
+        apply_horizontal=_apply_post_fx_bloom_threshold,
+        numeric=_BLOOM_THRESHOLD_ENTRY,
+        help_title="Threshold",
+        help_description=(
+            "How bright a part of the picture must be to glow. Lower it to make more of the picture glow; raise it so only the brightest lines and sparks do.",
+            "Many presets are bright already: around 60% keeps the glow on the highlights.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_BLOOM_RADIUS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="radius",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_bloom_radius,
+        apply_horizontal=_apply_post_fx_bloom_radius,
+        numeric=_BLOOM_RADIUS_ENTRY,
+        help_title="Radius",
+        help_description=(
+            "How far the glow spreads, as a share of the picture height, so the preview and the render glow alike. Small values give a tight halo; large values a hazy wash.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_BLOOM_STRENGTH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="strength",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_bloom_strength,
+        apply_horizontal=_apply_post_fx_bloom_strength,
+        numeric=_BLOOM_STRENGTH_ENTRY,
+        help_title="Strength",
+        help_description=(
+            "How bright the glow is. 0% shows no glow; above 100% the glow is brighter than the light it comes from.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_BLOOM_BLEND: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="blend",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_bloom_blend,
+        apply_horizontal=_apply_post_fx_bloom_blend,
+        choice=options_choice(BLOOM_BLENDS, lambda s, _d: s.post_fx.bloom.blend, jump=_jump_post_fx_bloom_blend),
+        help_title="Blend",
+        help_entries=(("Left/Right", "choose blend"),),
+        help_description=(
+            "How the glow lays over the picture.",
+        ),
+        help_mode_entries=BLOOM_BLEND_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="post_fx_bloom",
     ),
 }
