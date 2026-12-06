@@ -304,3 +304,12 @@ def test_opacity_tooltip_names_the_opacity_and_the_playhead_level() -> None:
     assert opacity_tooltip(block, 60) == "Opacity: 60% (30% at the playhead)"
     block.mixer_level_pct = 60
     assert opacity_tooltip(block, 60) == "Opacity: 60%"
+
+
+def test_light_meter_tooltip_adds_the_max_hold_once_there_is_one() -> None:
+    from cleave.viz.shell_inspector_mixer import light_meter_tooltip
+
+    assert light_meter_tooltip("Light", 0.0) == "Light"
+    assert light_meter_tooltip("Light", 0.874) == (
+        "Light; max 87% (click to reset, right-click for all)"
+    )

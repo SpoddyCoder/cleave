@@ -735,6 +735,7 @@ class InspectorPanel:
             self.heading_hits = ()
         self.values.choice_rects = {}
         self.row_rects = {}
+        self._mixer.begin_frame()
         # Only the rows scroll, so the title line stays in view and the
         # scrollbar spans the rows alone.
         _begin_inspector_rows()
@@ -783,6 +784,11 @@ class InspectorPanel:
                 tooltip(forward_id, forward=True),
             ),
         )
+
+    @property
+    def light_meter_hits(self) -> tuple[tuple[FRect, str | None], ...]:
+        """Each Mixer light meter's box last frame and its layer (None for Output)."""
+        return tuple(self._mixer.light_meter_hits)
 
     def draw_row(self, state: TuningViewState, row: InspectorRow) -> None:
         """One inspector row: a button row, a heading, or a label with its value."""

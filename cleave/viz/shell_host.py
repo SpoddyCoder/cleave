@@ -27,7 +27,7 @@ from cleave.viz.imgui_host import ImGuiHost, mouse_button
 from cleave.viz.imgui_theme import rgba
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.menu_rows import ContextMenuSurface, ContextSubmenuSurface
-from cleave.viz.mixer_context_menu import mixer_heading_menu
+from cleave.viz.mixer_context_menu import light_meter_menu, mixer_heading_menu
 from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     layer_node_id,
@@ -433,7 +433,7 @@ class ShellHost:
 
         The layer warning or notice mark on the title line opens the layer
         row's menu, which lists every problem. A Mixer column heading opens
-        its Set all to menu.
+        its Set all to menu, and a light meter its peak reset menu.
         """
         hit = self.inspector.title_issue_hit
         if hit is not None and rect_has_point(hit[0], x, y):
@@ -441,6 +441,9 @@ class ShellHost:
         for rect, column in self.inspector.heading_hits:
             if rect_has_point(rect, x, y):
                 return mixer_heading_menu(self.context.controls.mixer, column)
+        for rect, slot in self.inspector.light_meter_hits:
+            if rect_has_point(rect, x, y):
+                return light_meter_menu(self.context.controls.mixer_meters, slot)
         for desc, (rect, row) in self.inspector.row_rects.items():
             if not rect_has_point(rect, x, y):
                 continue

@@ -5,6 +5,9 @@ row, Set all to, lists every blend mode or a few opacities; a pick gives
 every unlocked layer that value through ``MixerControls``. The value every
 layer already shares is checked. The audio heading's left click shows or
 hides the audio line itself; its right-click menu holds that one check.
+
+A right-click on a light meter opens ``light_meter_menu``: reset that
+meter's max hold, or every light meter's.
 """
 
 from __future__ import annotations
@@ -23,10 +26,13 @@ from cleave.viz.context_menu import (
 
 if TYPE_CHECKING:
     from cleave.viz.mixer_controls import MixerControls
+    from cleave.viz.mixer_meters import MixerMeters
 
 SET_ALL_LABEL = "Set all to"
 AUDIO_LINE_LABEL = "Show audio controls"
 AUDIO_LINE_SHORTCUT = "A"
+RESET_PEAK_LABEL = "Reset this peak"
+RESET_ALL_PEAKS_LABEL = "Reset all peaks"
 # Low to high, as every list runs.
 SET_ALL_OPACITIES: tuple[int, ...] = (0, 25, 33, 50, 66, 75, 100)
 
@@ -87,6 +93,24 @@ def mixer_heading_menu(mixer: MixerControls, column: MixerColumn) -> ContextMenu
                 enabled=refusal is None,
                 hint=refusal,
             ),
+        )
+
+    return items
+
+
+def light_meter_menu(meters: MixerMeters, slot: str | None) -> ContextMenuProvider:
+    """The menu for a light meter: *slot*'s, or the Output card's for None."""
+
+    def reset_one() -> None:
+        if slot is None:
+            meters.reset_output_light_max()
+        else:
+            meters.reset_light_max(slot)
+
+    def items() -> tuple[ContextMenuEntry, ...]:
+        return (
+            ContextMenuItem("mixer.light_max.reset", RESET_PEAK_LABEL, reset_one),
+            ContextMenuItem("mixer.light_max.reset_all", RESET_ALL_PEAKS_LABEL, meters.reset_all_light_max),
         )
 
     return items

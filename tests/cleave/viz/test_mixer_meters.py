@@ -372,3 +372,44 @@ def test_stop_drops_the_output_grid() -> None:
 
     assert meters.output() is None
     assert OUTPUT_LUMA_SOURCE not in post.queued
+
+
+def test_light_max_holds_the_highest_reading_until_reset_and_outlives_stop() -> None:
+    session, layers, pcm = _world()
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016)
+    assert meters.light_max("layer_1") == pytest.approx(0.4)
+
+    post.mean = 0.2
+    meters.update(session, layers, pcm, post, 1.032, paused=False, now=0.032)
+    assert meters.light_max("layer_1") == pytest.approx(0.4)
+
+    meters.stop(post)
+    assert meters.light_max("layer_1") == pytest.approx(0.4)
+
+    meters.reset_light_max("layer_1")
+    assert meters.light_max("layer_1") == 0.0
+
+
+def test_output_light_max_holds_and_reset_all_clears_every_meter() -> None:
+    session, layers, pcm = _world()
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016)
+    meters.measure_output(post, 9, 64, 36, now=0.016)
+    meters.measure_output(post, 9, 64, 36, now=0.032)
+    assert meters.output_light_max() == pytest.approx(0.8)
+
+    post.mean = 0.1
+    meters.measure_output(post, 9, 64, 36, now=0.048)
+    assert meters.output_light_max() == pytest.approx(0.8)
+
+    meters.reset_output_light_max()
+    assert meters.output_light_max() == pytest.approx(0.0)
+    meters.measure_output(post, 9, 64, 36, now=0.064)
+    meters.reset_all_light_max()
+    assert meters.output_light_max() == 0.0
+    assert meters.light_max("layer_1") == 0.0

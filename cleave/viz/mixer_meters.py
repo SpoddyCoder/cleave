@@ -223,6 +223,10 @@ class MixerMeters:
         self._last_now: float | None = None
         self._output: OutputReading | None = None
         self._output_last_now: float | None = None
+        # The highest light each meter has read, held until the user resets
+        # it. Kept apart from the readings, so leaving the Mixer keeps them.
+        self._light_max: dict[str, float] = {}
+        self._output_light_max = 0.0
 
     @property
     def measuring(self) -> bool:
@@ -236,6 +240,27 @@ class MixerMeters:
     def output(self) -> OutputReading | None:
         """The Output card's readings, or None while they are not being measured."""
         return self._output
+
+    def light_max(self, slot: str) -> float:
+        """The highest light *slot*'s meter has read since its last reset."""
+        return self._light_max.get(slot, 0.0)
+
+    def output_light_max(self) -> float:
+        """The highest light the Output meter has read since its last reset."""
+        return self._output_light_max
+
+    def reset_light_max(self, slot: str) -> None:
+        """Clear *slot*'s max hold."""
+        self._light_max.pop(slot, None)
+
+    def reset_output_light_max(self) -> None:
+        """Clear the Output meter's max hold."""
+        self._output_light_max = 0.0
+
+    def reset_all_light_max(self) -> None:
+        """Clear every light meter's max hold, the Output's too."""
+        self._light_max.clear()
+        self._output_light_max = 0.0
 
     def stop(self, post_process: GlPostProcess) -> None:
         """Stop measuring: forget the readings and any grid still in flight."""
@@ -277,6 +302,7 @@ class MixerMeters:
             return
         grid = tone[..., 0]
         light = max(0.0, min(1.0, float(np.mean(grid))))
+        self._output_light_max = max(self._output_light_max, light)
         output.light = meter_fall(output.light, light, dt)
         output.light_peak, output.light_peak_at = peak_hold(
             output.light_peak, output.light_peak_at, light, now, dt
@@ -347,6 +373,7 @@ class MixerMeters:
             if slot not in layers_by_slot:
                 post_process.drop_queued_luma_grid(light_luma_source(slot))
                 del self._readings[slot]
+                self._light_max.pop(slot, None)
         n_audio = max(1, int(round(AUDIO_WINDOW_SEC * pcm_bank.sample_rate_hz)))
         self._update_output_state(session, limiter, shares, now)
         split = session.layout.split
@@ -373,7 +400,7 @@ class MixerMeters:
                     # Hidden: nothing to sample, and a grid already in flight
                     # shows an image the frame no longer has.
                     post_process.drop_queued_luma_grid(light_luma_source(slot))
-                    self._show_light(reading, 0.0, now, dt)
+                    self._show_light(slot, reading, 0.0, now, dt)
                     continue
                 grid = post_process.queue_luma_grid(
                     fbo.texture_id,
@@ -394,10 +421,13 @@ class MixerMeters:
                     else:
                         weight = fbo.opacity
                     light = light_level(float(np.mean(grid)), weight)
-                    self._show_light(reading, light, now, dt)
+                    self._show_light(slot, reading, light, now, dt)
 
-    @staticmethod
-    def _show_light(reading: MeterReading, light: float, now: float, dt: float) -> None:
+    def _show_light(
+        self, slot: str, reading: MeterReading, light: float, now: float, dt: float
+    ) -> None:
+        if light > self._light_max.get(slot, 0.0):
+            self._light_max[slot] = light
         reading.light = meter_fall(reading.light, light, dt)
         reading.light_peak, reading.light_peak_at = peak_hold(
             reading.light_peak, reading.light_peak_at, light, now, dt

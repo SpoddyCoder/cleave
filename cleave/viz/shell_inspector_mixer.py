@@ -51,7 +51,7 @@ from cleave.viz.button_paint import ButtonState, ButtonTone, colour_look, paint_
 from cleave.viz.choice_layout import choice_width
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.drag_reorder import DRAG_MIXER
-from cleave.viz.icon_button import icon_gap
+from cleave.viz.icon_button import FRect, icon_gap
 from cleave.viz.imgui_icon_button import box_button, glyph_ink, icon_button
 from cleave.viz.imgui_theme import (
     first_line_band,
@@ -281,6 +281,13 @@ def opacity_tooltip(block: TrackBlock, pct: int) -> str:
     return f"Opacity: {pct}%"
 
 
+def light_meter_tooltip(tooltip: str, max_hold: float) -> str:
+    """A light meter's tooltip, with its max hold and how to clear it."""
+    if max_hold <= 0.0:
+        return tooltip
+    return f"{tooltip}; max {round(max_hold * 100)}% (click to reset, right-click for all)"
+
+
 def output_light_tooltip(figure: float) -> str:
     """The Output light meter's tooltip, with the figure held for half a second."""
     return f"{OUTPUT_LIGHT_TOOLTIP}: {round(figure * 100)}%"
@@ -322,6 +329,13 @@ class MixerCards:
         self._fader_drag: RowDescriptor | None = None
         # The audio line fader ("gain" or "mix") and card the held press drags.
         self._audio_drag: tuple[str, RowDescriptor] | None = None
+        # Each light meter's box this frame and its layer (None for Output),
+        # for a right-click after the frame.
+        self.light_meter_hits: list[tuple[FRect, str | None]] = []
+
+    def begin_frame(self) -> None:
+        """Forget last frame's meter boxes before the cards draw again."""
+        self.light_meter_hits = []
 
     def _name_column(self, state: TuningViewState) -> float:
         lead = imgui.calc_text_size(drag_glyph_lead()).x
@@ -471,12 +485,14 @@ class MixerCards:
                 pal.meter_audio, "",
                 icon=AUDIO_METER_GLYPH,
             )
-            self._draw_meter(
-                rail_left, rail_right, meter_y, reading.light,
-                pal.meter_light,
+            meters = self._ctx.controls.mixer_meters
+            self._draw_light_meter(
+                slot, rail_left, rail_right, meter_y, reading.light,
                 SPLIT_LIGHT_METER_TOOLTIP if split else LIGHT_METER_TOOLTIP,
                 peak=reading.light_peak,
-                icon=LIGHT_METER_GLYPH,
+                max_hold=meters.light_max(slot),
+                reset=lambda: meters.reset_light_max(slot),
+                lines=_METER_LINES,
             )
         # The audio line: gain under the audio meter, mix blend under the
         # light meter, each as wide as the meter above it. Split has nothing
@@ -586,13 +602,53 @@ class MixerCards:
         """The finished frame's light meter, fader thick so it reads as the
         card's main reading, to the card's right edge; its percentage is in
         its tooltip."""
-        pal = palette()
-        self._draw_meter(
-            left, right, text_y, output.light,
-            pal.meter_light, output_light_tooltip(output.light_figure),
-            peak=output.light_peak, lines=_MAIN_METER_LINES,
-            icon=LIGHT_METER_GLYPH,
+        meters = self._ctx.controls.mixer_meters
+        self._draw_light_meter(
+            None, left, right, text_y, output.light,
+            output_light_tooltip(output.light_figure),
+            peak=output.light_peak,
+            max_hold=meters.output_light_max(),
+            reset=meters.reset_output_light_max,
+            lines=_MAIN_METER_LINES,
         )
+
+    def _draw_light_meter(
+        self,
+        slot: str | None,
+        left: float,
+        right: float,
+        text_y: float,
+        level: float,
+        tooltip: str,
+        *,
+        peak: float,
+        max_hold: float,
+        reset: Callable[[], None],
+        lines: float,
+    ) -> None:
+        """A light meter with its red max hold line, which stays until a
+        click on the meter (icon or bar) clears it. *slot* is the layer's, or
+        None for the Output card; a right-click there opens
+        ``light_meter_menu`` from ``light_meter_hits``.
+        """
+        line = imgui.get_text_line_height()
+        self._draw_meter(
+            left, right, text_y, level, palette().meter_light,
+            light_meter_tooltip(tooltip, max_hold),
+            peak=peak, max_hold=max_hold, lines=lines, icon=LIGHT_METER_GLYPH,
+        )
+        box = (left, text_y - line * 0.25, max(0.0, right - left), line * 1.5)
+        self.light_meter_hits.append((box, slot))
+        press = box_button(
+            f"##mixer-light-{slot or 'output'}",
+            box,
+            enabled=not self._ctx.input_blocked(),
+        )
+        if press.pressed:
+            reset()
+        if press.held or press.pressed:
+            # The card's own click must not also act on this press.
+            self._values.press_swallowed = True
 
     def _hover_tooltip(self, left: float, right: float, text_y: float, tooltip: str) -> bool:
         """Show *tooltip* while the pointer is over a span of one text line."""
@@ -775,12 +831,16 @@ class MixerCards:
         tooltip: str,
         *,
         peak: float | None = None,
+        max_hold: float | None = None,
         threshold: float | None = None,
         from_right: bool = False,
         lines: float = _METER_LINES,
         icon: str | None = None,
     ) -> None:
         """A bar from *left* to *right*, filled to *level* (0 to 1).
+
+        *max_hold* draws a red line, as tall as the yellow ticks, at the
+        highest level the meter has read.
 
         *icon* draws that glyph at *left*, in *colour*, and starts the bar
         after it; its tooltip covers both.
@@ -837,6 +897,13 @@ class MixerCards:
                 imgui.ImVec2(peak_x - 1, top),
                 imgui.ImVec2(peak_x + 1, bottom),
                 imgui.get_color_u32(rgba(colour)),
+            )
+        if max_hold is not None and max_hold > 0.0:
+            max_x = round(left + width * max(0.0, min(1.0, max_hold)))
+            draw.add_rect_filled(
+                imgui.ImVec2(max_x - 1, top - overhang),
+                imgui.ImVec2(max_x + 1, bottom + overhang),
+                imgui.get_color_u32(rgba(pal.meter_clip)),
             )
         self._hover_tooltip(hover_left, right, text_y, tooltip)
 

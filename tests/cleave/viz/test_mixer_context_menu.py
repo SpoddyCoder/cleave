@@ -86,3 +86,29 @@ def test_audio_heading_menu_checks_and_toggles_the_audio_line() -> None:
     assert controls.session.mixer_audio_line is True
     (item,) = mixer_heading_menu(controls.mixer, MixerColumn.AUDIO)()
     assert item.checked is True
+
+
+def test_light_meter_menu_resets_one_meter_or_all() -> None:
+    from cleave.viz.mixer_context_menu import (
+        RESET_ALL_PEAKS_LABEL,
+        RESET_PEAK_LABEL,
+        light_meter_menu,
+    )
+
+    calls: list[str] = []
+    meters = type(
+        "Meters",
+        (),
+        {
+            "reset_light_max": lambda self, slot: calls.append(slot),
+            "reset_output_light_max": lambda self: calls.append("output"),
+            "reset_all_light_max": lambda self: calls.append("all"),
+        },
+    )()
+    one, every = light_meter_menu(meters, "layer_2")()
+    assert (one.label, every.label) == (RESET_PEAK_LABEL, RESET_ALL_PEAKS_LABEL)
+    one.run()
+    every.run()
+    output_one, _ = light_meter_menu(meters, None)()
+    output_one.run()
+    assert calls == ["layer_2", "all", "output"]
