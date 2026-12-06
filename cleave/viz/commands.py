@@ -16,6 +16,11 @@ from typing import TYPE_CHECKING, Literal
 
 import pygame
 
+from cleave.config_schema.editor import (
+    EDITOR_PREVIEW_QUALITIES,
+    EDITOR_PREVIEW_QUALITY_LABELS,
+    EditorPreviewQuality,
+)
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
@@ -44,7 +49,7 @@ _RESOLVED_SHORTCUT_IDS = frozenset(
         HELP_OVERLAY_ID,
         "view.fullscreen_editor",
         "view.play_fullscreen",
-        "page.settings.preview",
+        "page.settings.ui",
         "layers.add",
         "edit.undo",
         "edit.redo",
@@ -95,6 +100,7 @@ class CommandContext:
     page_forward_id: str | None = None
     # An open project and stem split (PyTorch, Demucs) installed.
     can_reseparate: bool = False
+    preview_quality: EditorPreviewQuality = "full-quality"
 
 
 def _disabled(_ctx: CommandContext) -> bool:
@@ -127,7 +133,18 @@ class MenuSeparator:
 
 
 SEPARATOR = MenuSeparator()
-MenuItem = Command | MenuSeparator
+
+
+@dataclass(frozen=True)
+class MenuSubmenu:
+    """A menu row that opens its commands in a list beside it."""
+
+    id: str
+    label: str
+    items: tuple[Command, ...]
+
+
+MenuItem = Command | MenuSeparator | MenuSubmenu
 
 
 @dataclass(frozen=True)
@@ -182,6 +199,7 @@ def command_context(controls: TuningControls) -> CommandContext:
             getattr(controls, "project_dir", None) is not None
             and stem_split_installed()
         ),
+        preview_quality=controls.cfg.editor.preview_quality,
     )
 
 
@@ -645,7 +663,7 @@ def _project_page_enabled(ctx: CommandContext) -> bool:
     return not is_preset_curation_mode(ctx.editor_mode)
 
 
-_PAGE_SHORTCUTS: dict[str, str] = {"settings.preview": "Ctrl+,"}
+_PAGE_SHORTCUTS: dict[str, str] = {"settings.ui": "Ctrl+,"}
 
 
 def page_command_id(page_id: str) -> str:
@@ -1065,6 +1083,48 @@ def _reset_panel_layout(controls: TuningControls) -> None:
     controls.settings.reset_panel_layout()
 
 
+def _preview_quality_checked(
+    mode: EditorPreviewQuality,
+) -> Callable[[CommandContext], bool]:
+    def checked(ctx: CommandContext) -> bool:
+        return ctx.preview_quality == mode
+
+    return checked
+
+
+def _set_preview_quality(
+    mode: EditorPreviewQuality,
+) -> Callable[[TuningControls], None]:
+    def run(controls: TuningControls) -> None:
+        controls.settings.set_preview_quality(mode)
+        controls.layer_lifecycle.apply_preview_resolutions()
+
+    return run
+
+
+def preview_quality_command_id(mode: EditorPreviewQuality) -> str:
+    return f"view.preview_quality.{mode}"
+
+
+# Highest quality first, as a menu reads down from the usual choice.
+PREVIEW_QUALITY_COMMANDS: tuple[Command, ...] = tuple(
+    Command(
+        id=preview_quality_command_id(mode),
+        label=EDITOR_PREVIEW_QUALITY_LABELS[mode],
+        kind="check",
+        enabled=_enabled,
+        run=_set_preview_quality(mode),
+        checked=_preview_quality_checked(mode),
+    )
+    for mode in reversed(EDITOR_PREVIEW_QUALITIES)
+)
+
+_PREVIEW_QUALITY = MenuSubmenu(
+    id="view.preview_quality",
+    label="Preview quality",
+    items=PREVIEW_QUALITY_COMMANDS,
+)
+
 _RESET_PANEL_LAYOUT = Command(
     id="view.reset_panel_layout",
     label="Reset panel layout",
@@ -1245,6 +1305,7 @@ def build_menus(
                     SEPARATOR,
                     _PLAY_FULLSCREEN,
                     _FULLSCREEN_EDITOR,
+                    _PREVIEW_QUALITY,
                     SEPARATOR,
                     _RESET_PANEL_LAYOUT,
                 ),
@@ -1320,10 +1381,13 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
 
 
 def iter_commands(menus: Sequence[Menu]) -> Iterator[Command]:
+    """Every command in *menus*, those in submenus included."""
     for menu in menus:
         for item in menu.items:
             if isinstance(item, Command):
                 yield item
+            elif isinstance(item, MenuSubmenu):
+                yield from item.items
 
 
 def command_by_id(
@@ -1366,7 +1430,7 @@ def command_for_shortcut(
     screen, Full screen editor,
     undo, redo, and the preset clipboard (cut, copy, paste, paste after,
     duplicate; not while *timeline_scope* is set),
-    show-timeline-strip, and Settings > Preview (Ctrl+,) resolve from menu
+    show-timeline-strip, and Settings > UI (Ctrl+,) resolve from menu
     rows. Add-layer resolves from its inspector button. Layer jumps
     (``1``–``8``) resolve from commands that are not menu rows, and stay
     unresolved while *timeline_scope* is set. Other shortcut text stays

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cleave.config_schema.editor import EDITOR_PREVIEW_QUALITIES
+from cleave.viz.commands import PREVIEW_QUALITY_COMMANDS
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.preview_context_menu import (
     play_fullscreen_menu,
@@ -94,13 +94,15 @@ def test_layout_submenu_picks_the_mode_and_greys_out_when_locked() -> None:
 def test_quality_submenu_checks_the_setting_and_sets_it() -> None:
     controls = make_controls(("layer_1",))
     quality = _entries(controls)["preview.quality"]
-    assert [item.label for item in quality.items] == list(EDITOR_PREVIEW_QUALITIES)
+    assert [item.id for item in quality.items] == [
+        command.id for command in PREVIEW_QUALITY_COMMANDS
+    ]
     current = controls.cfg.editor.preview_quality
     assert [item.checked for item in quality.items] == [
-        mode == current for mode in EDITOR_PREVIEW_QUALITIES
+        command.id.endswith(current) for command in PREVIEW_QUALITY_COMMANDS
     ]
-    quality.items[0].run()
-    assert controls.cfg.editor.preview_quality == EDITOR_PREVIEW_QUALITIES[0]
+    quality.items[-1].run()
+    assert controls.cfg.editor.preview_quality == "ultra-performance"
 
 
 def test_curation_leaves_out_solo_and_block_items(tmp_path: Path) -> None:

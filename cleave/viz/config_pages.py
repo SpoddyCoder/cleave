@@ -21,7 +21,6 @@ class ConfigPage:
 CONFIG_PAGES: tuple[ConfigPage, ...] = (
     ConfigPage("settings.ui", "Settings", "UI"),
     ConfigPage("settings.latency", "Settings", "Latency"),
-    ConfigPage("settings.preview", "Settings", "Preview"),
     ConfigPage("settings.dev_tools", "Settings", "Dev Tools"),
     ConfigPage("presets.library", "Presets", "Library"),
     ConfigPage("presets.screening", "Presets", "Screening"),

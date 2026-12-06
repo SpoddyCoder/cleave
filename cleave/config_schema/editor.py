@@ -33,20 +33,18 @@ EDITOR_PREVIEW_QUALITIES: tuple[EditorPreviewQuality, ...] = (
     "output",
 )
 
-EDITOR_PREVIEW_QUALITY_HELP_ENTRIES: tuple[
-    tuple[EditorPreviewQuality, str], ...
-] = (
-    ("ultra-performance", "smallest layers, lowest load."),
-    ("performance", "smaller layers than balanced."),
-    ("balanced", "top layer at full size; lower layers smaller."),
-    (
-        "full-quality",
-        "each layer at the size shown, up to the project resolution.",
-    ),
-    ("output", "each layer at the project resolution, to check the real output."),
-)
+# Menu labels, in sentence case.
+EDITOR_PREVIEW_QUALITY_LABELS: dict[EditorPreviewQuality, str] = {
+    "ultra-performance": "Ultra performance",
+    "performance": "Performance",
+    "balanced": "Balanced",
+    "full-quality": "Full quality",
+    "output": "Output",
+}
 
 DEFAULT_EDITOR_PREVIEW_QUALITY: EditorPreviewQuality = "full-quality"
+# The first-run choice when the GL renderer is software (no graphics card).
+SOFTWARE_RENDERER_PREVIEW_QUALITY: EditorPreviewQuality = "performance"
 DEFAULT_AUDIO_LATENCY_MS = 0
 MAX_AUDIO_LATENCY_MS = 2000
 DEFAULT_TAP_LATENCY_MS = 0

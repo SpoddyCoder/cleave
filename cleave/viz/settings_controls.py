@@ -27,7 +27,6 @@ from cleave.config_schema.editor import (
     DEFAULT_HELP_WIDTH,
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
-    EDITOR_PREVIEW_QUALITIES,
     NAVIGATOR_EXPAND_CLICKS,
     clamp_audio_latency_ms,
     clamp_tap_latency_ms,
@@ -98,14 +97,6 @@ class SettingsControls:
             self.cfg.editor,
             tap_latency_ms=clamp_tap_latency_ms(ms),
         )
-        persist_editor_settings(self.cfg)
-
-    def step_preview_quality(self, *, delta: int) -> None:
-        current = self.cfg.editor.preview_quality
-        new_mode = step_choice(EDITOR_PREVIEW_QUALITIES, current, delta)
-        if new_mode == current:
-            return
-        self.cfg.editor = replace(self.cfg.editor, preview_quality=new_mode)
         persist_editor_settings(self.cfg)
 
     def set_preview_quality(self, mode: EditorPreviewQuality) -> None:

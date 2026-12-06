@@ -231,8 +231,6 @@ def test_child_pages_omit_the_root_switches(node_id: str) -> None:
 
 def test_settings_pages() -> None:
     state = _view_state()
-    preview = build_inspector_rows(state, "settings.preview")
-    assert _kinds(preview) == [RowKind.SETTINGS_PREVIEW_QUALITY]
     latency = build_inspector_rows(state, "settings.latency")
     assert _kinds(latency) == [
         RowKind.SETTINGS_AUDIO_LATENCY_MS,

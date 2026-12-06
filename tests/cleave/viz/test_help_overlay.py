@@ -11,7 +11,6 @@ from cleave.viz.context_menu import ContextMenuState
 from cleave.choice import ChoiceKind
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES
 from cleave.cue_roles import CUE_ROLE_MARKER_HELP_ENTRIES
-from cleave.config_schema.editor import EDITOR_PREVIEW_QUALITY_HELP_ENTRIES
 from cleave.config_schema.layers import (
     PRESET_SWITCHING_TRIGGER_HELP_ENTRIES,
 )
@@ -493,15 +492,6 @@ def test_timeline_reset_help_lists_choices() -> None:
 
 
 
-def test_preview_quality_help_lists_modes() -> None:
-    description = _description_section(sections_for(RowKind.SETTINGS_PREVIEW_QUALITY))
-    assert description is not None
-    assert description.title == "Preview Quality"
-    assert _says(description.lines, "renders are unaffected")
-    assert description.entries == EDITOR_PREVIEW_QUALITY_HELP_ENTRIES
-
-
-
 def test_preset_switching_trigger_help_lists_options() -> None:
     sections = sections_for(RowKind.TRACK_PRESET_SWITCHING_TRIGGER)
     description = next(s for s in sections if isinstance(s, DescriptionSection))
@@ -785,18 +775,6 @@ def test_description_sections_use_control_name_not_about() -> None:
         assert description.title == behavior.help_title, row_kind
 
 
-def test_settings_preview_quality_description_separated_from_keyboard() -> None:
-    sections = sections_for(RowKind.SETTINGS_PREVIEW_QUALITY)
-    keyboard = _keyboard_section(sections)
-    description = _description_section(sections)
-    assert dict(keyboard.entries) == {
-        "Left/Right": "choose mode",
-        "Enter": "open the list",
-    }
-    assert description is not None
-    assert _says(description.lines, "renders are unaffected")
-
-
 def test_song_marker_help_lists_every_marker_type() -> None:
     for row_kind in (RowKind.SONG_MARKERS_HEADER, RowKind.SONG_MARKER_ITEM):
         description = _description_section(sections_for(row_kind))
@@ -907,7 +885,7 @@ def test_curation_navigation_omits_disabled_global_hotkeys() -> None:
     assert "Ctrl + S" in vis_keys
     assert vis_keys["Ctrl + Enter"] == "add song marker"
     assert vis_keys["Ctrl + R"] == "render"
-    assert vis_keys["Ctrl + ,"] == "open Settings > Preview"
+    assert vis_keys["Ctrl + ,"] == "open Settings > UI"
     assert "Ctrl + ," not in keys
     assert vis_keys["Shift + Left/Right"] == "skip 2s"
     assert vis_keys["Ctrl + Left/Right"] == "skip 30s"

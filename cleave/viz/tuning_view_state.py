@@ -20,7 +20,6 @@ from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_STEM_AUDIO_GAIN,
-    DEFAULT_EDITOR_PREVIEW_QUALITY,
     DEFAULT_AUDIO_LATENCY_MS,
     DEFAULT_TAP_LATENCY_MS,
     DEFAULT_HELP_SIDE,
@@ -544,7 +543,6 @@ def selected_timeline_clips(
 @dataclass
 class SettingsBlock:
     editor_mode: str = "visualizer"
-    preview_quality: str = DEFAULT_EDITOR_PREVIEW_QUALITY
     navigator_side: str = DEFAULT_NAVIGATOR_SIDE
     help_side: str = DEFAULT_HELP_SIDE
     navigator_expand_click: str = DEFAULT_NAVIGATOR_EXPAND_CLICK
@@ -579,7 +577,6 @@ class SettingsBlock:
         checks = screening or ScreeningSettings()
         return cls(
             editor_mode=session.settings.editor_mode,
-            preview_quality=editor.preview_quality,
             navigator_side=editor.navigator_side,
             help_side=editor.help_side,
             navigator_expand_click=editor.navigator_expand_click,

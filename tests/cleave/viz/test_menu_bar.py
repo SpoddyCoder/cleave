@@ -18,6 +18,7 @@ from cleave.viz.commands import (
     CommandContext,
     Menu,
     MenuSeparator,
+    MenuSubmenu,
 )
 from cleave.viz.menu_bar import MenuBarState, menu_index_for_mnemonic, menu_mnemonic
 from cleave.viz.shell_focus import ShellRegion
@@ -215,12 +216,12 @@ def test_hover_top_only_switches_an_open_menu() -> None:
 def test_hover_item_moves_the_highlight_and_none_clears_it() -> None:
     menus = _menus([])
     state = MenuBarState()
-    state.hover_item(2)
+    state.hover_item(2, menus)
     assert state.item_index == 0
     state.click_top(0, menus)
-    state.hover_item(2)
+    state.hover_item(2, menus)
     assert state.highlighted_command(menus) is menus[0].items[2]
-    state.hover_item(None)
+    state.hover_item(None, menus)
     assert state.item_index == -1
     assert state.highlighted_command(menus) is None
 
@@ -961,7 +962,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
         ctx = CommandContext(fullscreen=True)
         _paint_shell(host, menu, ctx, frames=1)
         menu.open_menu(view_index, MENUS)
-        menu.item_index = 8
+        menu.item_index = 9
         lists = _paint_shell(host, menu, ctx)
         content = _content_lists(lists)
         names = [draw_list._owner_name for draw_list in content]
@@ -1471,3 +1472,118 @@ def test_switching_menus_never_shows_the_last_menus_size() -> None:
     assert first_view_pos[0] < 0 and first_view_pos[1] < 0
     assert back_pos[0] >= 0 and back_pos[1] >= 0
     assert back_size == file_size
+
+
+def _checked_command(
+    command_id: str, runs: list[tuple[str, bool]], *, checked: bool
+) -> Command:
+    def run(_controls: object) -> None:
+        runs.append((command_id, False))
+
+    return Command(
+        id=command_id,
+        label=command_id,
+        kind="check",
+        run=run,
+        checked=lambda _ctx, on=checked: on,
+    )
+
+
+def _submenu_menus(runs: list[tuple[str, bool]]) -> tuple[Menu, ...]:
+    submenu = MenuSubmenu(
+        id="view.sub",
+        label="Sub",
+        items=(
+            _checked_command("sub.a", runs, checked=False),
+            _checked_command("sub.b", runs, checked=True),
+            _checked_command("sub.c", runs, checked=False),
+        ),
+    )
+    return (
+        Menu("View", (_command("first", runs), submenu, _command("last", runs))),
+        Menu("Help", (_command("help", runs),)),
+    )
+
+
+def test_right_opens_a_submenu_on_its_checked_command() -> None:
+    runs: list[tuple[str, bool]] = []
+    menus = _submenu_menus(runs)
+    state = MenuBarState()
+    state.open_menu(0, menus)
+    _press(state, pygame.K_DOWN, menus, runs)
+    assert state.highlighted_command(menus) is None
+    _press(state, pygame.K_RIGHT, menus, runs)
+    assert state.submenu_open
+    assert state.menu_index == 0
+    assert state.highlighted_command(menus).id == "sub.b"
+    _press(state, pygame.K_DOWN, menus, runs)
+    assert state.highlighted_command(menus).id == "sub.c"
+    _press(state, pygame.K_DOWN, menus, runs)
+    assert state.highlighted_command(menus).id == "sub.a"
+    _press(state, pygame.K_RETURN, menus, runs)
+    assert runs == [("sub.a", False)]
+    assert not state.dropdown_open
+    assert not state.submenu_open
+
+
+def test_left_and_esc_close_a_submenu_and_keep_the_dropdown() -> None:
+    runs: list[tuple[str, bool]] = []
+    menus = _submenu_menus(runs)
+    state = MenuBarState()
+    state.open_menu(0, menus)
+    _press(state, pygame.K_DOWN, menus, runs)
+    _press(state, pygame.K_RETURN, menus, runs)
+    assert state.submenu_open
+    _press(state, pygame.K_LEFT, menus, runs)
+    assert not state.submenu_open
+    assert state.dropdown_open
+    assert state.menu_index == 0
+    _press(state, pygame.K_RIGHT, menus, runs)
+    _press(state, pygame.K_ESCAPE, menus, runs)
+    assert not state.submenu_open
+    assert state.dropdown_open
+    assert runs == []
+
+
+def test_right_in_a_submenu_moves_to_the_next_menu() -> None:
+    menus = _submenu_menus([])
+    state = MenuBarState()
+    state.open_menu(0, menus)
+    _press(state, pygame.K_DOWN, menus, [])
+    _press(state, pygame.K_RIGHT, menus, [])
+    _press(state, pygame.K_RIGHT, menus, [])
+    assert state.menu_index == 1
+    assert not state.submenu_open
+
+
+def test_hovering_a_submenu_row_opens_it_and_another_row_closes_it() -> None:
+    runs: list[tuple[str, bool]] = []
+    menus = _submenu_menus(runs)
+    state = MenuBarState()
+    state.click_top(0, menus)
+    state.hover_item(1, menus)
+    assert state.submenu_open
+    assert state.sub_index == -1
+    # Off the dropdown rows on the way into the submenu: it stays open.
+    state.hover_item(None, menus)
+    assert state.submenu_open
+    assert state.item_index == 1
+    state.hover_sub_item(2)
+    state.click_sub_item(2, menus, CommandContext(), None)
+    assert runs == [("sub.c", False)]
+    assert not state.dropdown_open
+    state.click_top(0, menus)
+    state.hover_item(1, menus)
+    state.hover_item(2, menus)
+    assert not state.submenu_open
+
+
+def test_clicking_a_submenu_row_opens_it_without_running() -> None:
+    runs: list[tuple[str, bool]] = []
+    menus = _submenu_menus(runs)
+    state = MenuBarState()
+    state.click_top(0, menus)
+    state.click_item(0, 1, menus, CommandContext(), None)
+    assert state.submenu_open
+    assert state.dropdown_open
+    assert runs == []

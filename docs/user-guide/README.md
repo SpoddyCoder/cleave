@@ -1022,21 +1022,23 @@ You can also click the transport bar's rewind and forward buttons (click for 10 
 - **View > Play full screen** (Ctrl+F) shows only the output, across the whole screen, with no editor chrome. Space still plays and pauses, and Esc returns to the editor.
 - **View > Full screen editor** (F11) fills the screen with the editor.
 
-### If the preview is slow
+### Preview quality
 
-Running several Milkdrop layers at once is demanding. If the preview stutters, lower **Settings > Preview > preview quality**:
+Running several Milkdrop layers at once is demanding. With a graphics card, the default **Full quality** runs smoothly and you can leave it alone. Without one (Cleave then draws on the CPU), the preview can stutter, so choose a lighter quality from **View > Preview quality**, or from the preview's right-click menu:
 
 | Quality | What it does |
 | --- | --- |
-| ultra-performance | Smallest layers, lightest load. |
-| performance | Smaller layers. |
-| balanced | Top layer at full size, lower layers smaller. |
-| full-quality | Every layer at its displayed size. The default. |
-| output | Every layer at the final video size, for judging exactly how the render will look. |
+| Output | Every layer at the final video size, for judging exactly how the render will look. |
+| Full quality | Every layer at its displayed size. The default. |
+| Balanced | Top layer at full size, lower layers smaller. |
+| Performance | Smaller layers. |
+| Ultra performance | Smallest layers, lightest load. |
+
+On first launch, Cleave checks for a graphics card. If it finds none, it asks whether to set the preview quality to **Performance**. Choose **Use Performance** for a smoother preview, or **Keep Full quality** to leave it. It asks only once; you can change your mind in the View menu at any time.
 
 Preview quality never affects the render, which always runs at full quality and full frame rate.
 
-Milkdrop presets can look different at different sizes. Many draw dots, sprites, and blur at a fixed size in pixels, so in a small preview they fill more of the frame and can look much brighter, even washed out to white, while at 1080p or 4K the same preset can look darker and sparser. Before you render, switch preview quality to **output** to see presets as they will look in the video.
+Milkdrop presets can look different at different sizes. Many draw dots, sprites, and blur at a fixed size in pixels, so in a small preview they fill more of the frame and can look much brighter, even washed out to white, while at 1080p or 4K the same preset can look darker and sparser. Before you render, switch to **View > Preview quality > Output** to see presets as they will look in the video.
 
 ---
 
@@ -1080,7 +1082,6 @@ The **Settings** menu holds preferences that apply to every project:
 
 - **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
-- **Preview:** preview quality.
 - **Dev Tools:** tools for tracking down problems, kept out of the way: the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
 The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
@@ -1112,7 +1113,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+L | Add a layer. |
 | 1 to 8 | Jump to a layer. |
 | Ctrl+R | Render. |
-| Ctrl+, | Open Settings > Preview. |
+| Ctrl+, | Open Settings > UI. |
 | Ctrl+F | Play full screen. Esc returns. |
 | F11 | Full screen editor. |
 | Alt+Left / Alt+Right | Back / forward through pages. |

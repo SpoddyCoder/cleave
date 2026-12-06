@@ -28,9 +28,9 @@ def test_open_page_shows_a_project_page_without_a_navigator_row() -> None:
 def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
-    controls.navigator.open_page("settings.preview")
+    controls.navigator.open_page("settings.ui")
     controls.navigator.reconcile()
-    assert focus.selected_id == "settings.preview"
+    assert focus.selected_id == "settings.ui"
     assert focus.region is ShellRegion.INSPECTOR
 
     controls.navigator.quick_step(1)
@@ -283,7 +283,7 @@ class _OpenBrowser:
 def test_moving_to_another_page_closes_the_preset_browser() -> None:
     controls = make_controls(("layer_1",))
     for move in (
-        lambda: controls.navigator.open_page("settings.preview"),
+        lambda: controls.navigator.open_page("settings.ui"),
         lambda: controls.navigator.select(layer_node_id("layer_1")),
         lambda: controls.navigator.quick_step(1),
     ):

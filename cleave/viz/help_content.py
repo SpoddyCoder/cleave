@@ -135,7 +135,7 @@ NAVIGATION_SECTION = HelpSection(
         ("Ctrl + O", "open project"),
         ("Ctrl + S", "save"),
         ("Ctrl + R", "render"),
-        ("Ctrl + ,", "open Settings > Preview"),
+        ("Ctrl + ,", "open Settings > UI"),
         *_VIEW_ENTRIES,
         ("F3", "show / hide the frame timer"),
         _QUIT_ENTRY,

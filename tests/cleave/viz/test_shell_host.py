@@ -732,7 +732,7 @@ def test_title_second_crumb_opens_the_layer_from_its_pages() -> None:
 
 def test_title_crumbs_are_inert_on_a_root_or_config_page() -> None:
     assert title_crumb_targets("layout") == (None, None)
-    assert title_crumb_targets("settings.preview") == ()
+    assert title_crumb_targets("settings.ui") == ()
     assert title_crumb_targets("presets.library") == ()
 
 

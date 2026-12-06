@@ -15,7 +15,9 @@ from cleave.viz.commands import (
     Command,
     CommandContext,
     Menu,
+    MenuItem,
     MenuSeparator,
+    MenuSubmenu,
     build_menus,
 )
 
@@ -78,13 +80,19 @@ def _command_indices(menu: Menu) -> list[int]:
 
 
 class MenuBarState:
-    """Which top menu is current, whether its dropdown is open, and the highlight."""
+    """Which top menu is current, whether its dropdown is open, and the highlight.
+
+    A dropdown row that is a ``MenuSubmenu`` opens its commands beside it:
+    ``submenu_open`` with ``sub_index`` the highlighted one (-1 for none).
+    """
 
     def __init__(self) -> None:
         self.focused = False
         self.menu_index = 0
         self.dropdown_open = False
         self.item_index = 0
+        self.submenu_open = False
+        self.sub_index = -1
         self._alt_tap_pending = False
 
     def focus(self) -> bool:
@@ -101,6 +109,7 @@ class MenuBarState:
         """Drop bar focus and close the dropdown. Clears a pending Alt tap."""
         self.focused = False
         self.dropdown_open = False
+        self.close_submenu()
         self._alt_tap_pending = False
 
     def toggle_focus(self) -> bool:
@@ -124,16 +133,64 @@ class MenuBarState:
         self._alt_tap_pending = False
         return self.focus()
 
-    def highlighted_command(self, menus: tuple[Menu, ...] | list[Menu]) -> Command | None:
+    def highlighted_item(self, menus: tuple[Menu, ...] | list[Menu]) -> MenuItem | None:
+        """The dropdown row the highlight is on, or None."""
         if not self.dropdown_open or not menus:
             return None
         menu = menus[self._clamped_menu_index(menus)]
         if self.item_index < 0 or self.item_index >= len(menu.items):
             return None
-        item = menu.items[self.item_index]
+        return menu.items[self.item_index]
+
+    def open_submenu_items(
+        self, menus: tuple[Menu, ...] | list[Menu]
+    ) -> tuple[Command, ...]:
+        """Commands of the open submenu, or none."""
+        item = self.highlighted_item(menus)
+        if not self.submenu_open or not isinstance(item, MenuSubmenu):
+            return ()
+        return item.items
+
+    def highlighted_command(self, menus: tuple[Menu, ...] | list[Menu]) -> Command | None:
+        item = self.highlighted_item(menus)
+        if isinstance(item, MenuSubmenu):
+            sub = self.open_submenu_items(menus)
+            if 0 <= self.sub_index < len(sub):
+                return sub[self.sub_index]
+            return None
         if isinstance(item, MenuSeparator):
             return None
         return item
+
+    def open_submenu(
+        self,
+        menus: tuple[Menu, ...] | list[Menu],
+        ctx: CommandContext | None = None,
+    ) -> bool:
+        """Open the highlighted row's submenu. True when it is a submenu.
+
+        With *ctx* (the keyboard) the highlight starts on the checked command,
+        or the first; without it (the pointer) on none.
+        """
+        item = self.highlighted_item(menus)
+        if not isinstance(item, MenuSubmenu):
+            return False
+        self.submenu_open = True
+        self.sub_index = -1
+        if ctx is not None and item.items:
+            self.sub_index = next(
+                (
+                    index
+                    for index, command in enumerate(item.items)
+                    if command.checked is not None and command.checked(ctx)
+                ),
+                0,
+            )
+        return True
+
+    def close_submenu(self) -> None:
+        self.submenu_open = False
+        self.sub_index = -1
 
     def handle_keydown(
         self,
@@ -158,9 +215,13 @@ class MenuBarState:
             return True
         self.menu_index = self._clamped_menu_index(menus)
         if key == pygame.K_LEFT:
-            self._move_menu(-1, menus)
+            if self.submenu_open:
+                self.close_submenu()
+            else:
+                self._move_menu(-1, menus)
         elif key == pygame.K_RIGHT:
-            self._move_menu(1, menus)
+            if self.submenu_open or not self.open_submenu(menus, ctx):
+                self._move_menu(1, menus)
         elif key == pygame.K_UP:
             self._move_item(-1, menus)
         elif key == pygame.K_DOWN:
@@ -168,10 +229,12 @@ class MenuBarState:
         elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             if not self.dropdown_open:
                 self._open_dropdown(menus, last=False)
-            else:
+            elif self.submenu_open or not self.open_submenu(menus, ctx):
                 self._activate(menus, ctx, controls)
         elif key == pygame.K_ESCAPE:
-            if self.dropdown_open:
+            if self.submenu_open:
+                self.close_submenu()
+            elif self.dropdown_open:
                 self.dropdown_open = False
             else:
                 self.blur()
@@ -201,6 +264,7 @@ class MenuBarState:
             return
         index = index % len(menus)
         self.focused = True
+        self.close_submenu()
         if self.dropdown_open and self.menu_index == index:
             self.dropdown_open = False
             return
@@ -220,16 +284,32 @@ class MenuBarState:
             return
         self.menu_index = index
         self.item_index = -1
+        self.close_submenu()
 
-    def hover_item(self, item_index: int | None) -> None:
+    def hover_item(
+        self, item_index: int | None, menus: tuple[Menu, ...] | list[Menu]
+    ) -> None:
         """Highlight the dropdown row the pointer just moved onto.
 
         None (a disabled row, a separator, or off the rows) clears the
-        highlight, like a context menu.
+        highlight, like a context menu, unless a submenu is open: the pointer
+        is on its way there. A submenu row opens its submenu; any other row
+        closes it.
         """
         if not self.dropdown_open:
             return
-        self.item_index = -1 if item_index is None else item_index
+        if item_index is None:
+            if not self.submenu_open:
+                self.item_index = -1
+            return
+        self.item_index = item_index
+        self.close_submenu()
+        self.open_submenu(menus)
+
+    def hover_sub_item(self, sub_index: int | None) -> None:
+        """Highlight the submenu row the pointer just moved onto."""
+        if self.submenu_open:
+            self.sub_index = -1 if sub_index is None else sub_index
 
     def click_item(
         self,
@@ -246,6 +326,21 @@ class MenuBarState:
         self.menu_index = menu_index % len(menus)
         self.dropdown_open = True
         self.item_index = item_index
+        if self.open_submenu(menus):
+            return
+        self._activate(menus, ctx, controls)
+
+    def click_sub_item(
+        self,
+        sub_index: int,
+        menus: tuple[Menu, ...] | list[Menu],
+        ctx: CommandContext,
+        controls: TuningControls,
+    ) -> None:
+        """Run the submenu row like Enter on it."""
+        if not self.submenu_open:
+            return
+        self.sub_index = sub_index
         self._activate(menus, ctx, controls)
 
     def _clamped_menu_index(self, menus: tuple[Menu, ...] | list[Menu]) -> int:
@@ -260,6 +355,14 @@ class MenuBarState:
             self._open_dropdown(menus, last=False)
 
     def _move_item(self, delta: int, menus: tuple[Menu, ...] | list[Menu]) -> None:
+        if self.submenu_open:
+            count = len(self.open_submenu_items(menus))
+            if count:
+                if self.sub_index < 0:
+                    self.sub_index = count - 1 if delta < 0 else 0
+                else:
+                    self.sub_index = (self.sub_index + delta) % count
+            return
         menu = menus[self.menu_index]
         indices = _command_indices(menu)
         if not indices:
@@ -276,6 +379,7 @@ class MenuBarState:
 
     def _open_dropdown(self, menus: tuple[Menu, ...] | list[Menu], *, last: bool) -> None:
         self.dropdown_open = True
+        self.close_submenu()
         indices = _command_indices(menus[self.menu_index])
         if not indices:
             self.item_index = 0
@@ -292,6 +396,7 @@ class MenuBarState:
         if command is None or not command.enabled(ctx):
             return
         self.dropdown_open = False
+        self.close_submenu()
         self.focused = False
         self._alt_tap_pending = False
         command.run(controls)

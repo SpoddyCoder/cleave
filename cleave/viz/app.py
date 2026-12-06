@@ -18,6 +18,10 @@ from cleave.config import (
     render_fps,
     project_resolution,
 )
+from cleave.preview_quality_default import (
+    current_gl_renderer,
+    offer_software_preview_quality,
+)
 from cleave.user_config import persist_editor_settings, saved_first_run_state
 from cleave.effects.runtime import EffectRuntime
 from cleave.gl_color_format import GlColorFormat, resolve_live_compositor_format
@@ -37,6 +41,7 @@ from cleave.project import load_manifest
 from cleave.viz import LOADING_MESSAGE, OPENING_TITLE
 from cleave.viz.bootstrap import load_stem_signals
 from cleave.viz.controls import TuningControls
+from cleave.viz.preview_quality_setup_controls import mark_preview_quality_detected
 from cleave.viz.session import TuningSession, session_from_cfg
 from cleave.viz.mix_player import MixPlayer
 from cleave.viz.layer import StemLayer
@@ -254,6 +259,23 @@ def init_gl_resources_cheap(
     return compositor, post_process, masked_compositor, overlay_surface
 
 
+def _should_offer_preview_quality(cfg: CleaveConfig) -> bool:
+    """On the first run, whether to offer a lighter preview quality.
+
+    True on a software renderer while the preview quality is still the
+    default; the offer marks the step done when answered. Otherwise the step
+    is marked done here. Needs the GL context current.
+    """
+    if saved_first_run_state().preview_quality_detected:
+        return False
+    if offer_software_preview_quality(
+        cfg.editor.preview_quality, current_gl_renderer()
+    ):
+        return True
+    mark_preview_quality_detected()
+    return False
+
+
 def init_gl_resources_heavy(
     seed: VisualizerSeed,
     compositor: GlCompositor,
@@ -268,6 +290,7 @@ def init_gl_resources_heavy(
         if on_progress is not None:
             on_progress("Building layers…", done / total if total else None)
 
+    offer_preview_quality = _should_offer_preview_quality(seed.cfg)
     report_layers(0, len(seed.session.layer_z_order))
     layers, layers_by_slot = LayerFramePipeline.build(
         seed.cfg,
@@ -343,6 +366,8 @@ def init_gl_resources_heavy(
     )
     if missing_anchor is not None:
         controls.show_notification(missing_anchor)
+    if offer_preview_quality:
+        controls.preview_quality_setup.request()
     if not saved_first_run_state().latency_setup_done:
         controls.latency_setup.request()
 

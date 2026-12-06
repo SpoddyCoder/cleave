@@ -538,7 +538,9 @@ def test_first_run_state_round_trip_keeps_other_sections(tmp_path: Path) -> None
     config_path = tmp_path / "config.yaml"
     write_user_config(replace(default_editor_settings(), ui_scale=150), config_path)
     persist_window_geometry(WindowGeometry(width=1600, height=900), config_path)
-    state = FirstRunState(welcome_done=True, latency_setup_done=True)
+    state = FirstRunState(
+        welcome_done=True, latency_setup_done=True, preview_quality_detected=True
+    )
     persist_first_run_state(state, config_path)
 
     assert saved_first_run_state(config_path) == state

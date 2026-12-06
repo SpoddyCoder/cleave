@@ -45,7 +45,6 @@ _PROJECT_PAGE_IDS = (
     "page.project.settings",
 )
 _SETTINGS_PAGE_IDS = (
-    "page.settings.preview",
     "page.settings.ui",
     "page.settings.latency",
     "page.settings.dev_tools",
@@ -77,6 +76,11 @@ _STATIC_IDS = (
     "view.page_forward",
     "view.play_fullscreen",
     "view.fullscreen_editor",
+    "view.preview_quality.output",
+    "view.preview_quality.full-quality",
+    "view.preview_quality.balanced",
+    "view.preview_quality.performance",
+    "view.preview_quality.ultra-performance",
     "view.reset_panel_layout",
     "view.preset_curation",
     *_PROJECT_PAGE_IDS,
@@ -200,7 +204,7 @@ def _fake_controls(
             go_forward=MagicMock(),
         ),
         cfg=SimpleNamespace(
-            editor=SimpleNamespace(),
+            editor=SimpleNamespace(preview_quality="full-quality"),
         ),
     )
 
@@ -243,6 +247,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         None,
         "view.play_fullscreen",
         "view.fullscreen_editor",
+        "view.preview_quality",
         None,
         "view.reset_panel_layout",
     ]
@@ -270,7 +275,6 @@ def test_menus_list_taxonomy_ids_once() -> None:
     assert _row_ids(menus[5]) == [
         "page.settings.ui",
         "page.settings.latency",
-        "page.settings.preview",
         None,
         "page.settings.dev_tools",
     ]
@@ -329,7 +333,7 @@ def test_later_shortcuts_stay_on_rows_but_do_not_resolve() -> None:
     assert command_by_id("layers.add", menus).shortcut == "Ctrl+L"
     editor = command_for_shortcut(pygame.K_COMMA, pygame.KMOD_CTRL)
     assert editor is not None
-    assert editor.id == "page.settings.preview"
+    assert editor.id == "page.settings.ui"
     assert editor.shortcut == "Ctrl+,"
     assert command_for_shortcut(pygame.K_l, pygame.KMOD_CTRL).id == "layers.add"
     layer = command_for_shortcut(pygame.K_1, 0, menus)
@@ -340,7 +344,7 @@ def test_later_shortcuts_stay_on_rows_but_do_not_resolve() -> None:
     assert command_for_shortcut(pygame.K_n, pygame.KMOD_CTRL).id == "file.new"
     assert command_for_shortcut(pygame.K_o, pygame.KMOD_CTRL).id == "file.open"
     assert command_for_shortcut(pygame.K_t, 0) is None
-    assert command_for_shortcut(pygame.K_COMMA, pygame.KMOD_CTRL).id == "page.settings.preview"
+    assert command_for_shortcut(pygame.K_COMMA, pygame.KMOD_CTRL).id == "page.settings.ui"
     assert command_for_shortcut(pygame.K_1, 0) is None
     assert command_for_shortcut(pygame.K_s, pygame.KMOD_CTRL).id == "file.save"
     assert command_for_shortcut(pygame.K_q, pygame.KMOD_CTRL).id == "file.quit"
@@ -364,18 +368,18 @@ def test_disabled_items_stay_disabled() -> None:
         assert command.kind == "jump"
 
 
-def test_editor_shortcut_opens_the_settings_preview_page() -> None:
+def test_editor_shortcut_opens_the_settings_ui_page() -> None:
     menus = _menus()
     controls = make_controls(("layer_1",))
     editor = command_for_shortcut(pygame.K_COMMA, pygame.KMOD_CTRL, menus)
     assert editor is not None
-    assert editor.id == "page.settings.preview"
+    assert editor.id == "page.settings.ui"
     assert editor.kind == "jump"
     assert editor.enabled(CommandContext()) is True
     assert editor in tuple(iter_commands(menus))
 
     editor.run(controls)
-    assert controls.shell_focus.selected_id == "settings.preview"
+    assert controls.shell_focus.selected_id == "settings.ui"
     assert controls.shell_focus.region is ShellRegion.INSPECTOR
 
     assert command_for_shortcut(pygame.K_COMMA, pygame.KMOD_CTRL) is editor
@@ -1068,7 +1072,7 @@ def test_latency_buttons_have_their_own_help_and_run_their_tests() -> None:
         controls.shell_focus.region = ShellRegion.INSPECTOR
         controls.shell_focus.inspector_command_id = command_id
         followed = help_focus_descriptor(
-            RowDescriptor(RowKind.SETTINGS_PREVIEW_HEADER), controls.shell_focus
+            RowDescriptor(RowKind.SETTINGS_LATENCY_HEADER), controls.shell_focus
         )
         assert followed == RowDescriptor(kind)
         assert row_spec(kind).help_description
@@ -1165,3 +1169,32 @@ def test_clipboard_commands_follow_the_focused_preset_row() -> None:
     assert not cut.enabled(
         CommandContext(preset_target=entry, editor_mode="preset_curation")
     )
+
+
+def test_preview_quality_submenu_checks_the_setting_and_sets_it() -> None:
+    from cleave.viz.commands import PREVIEW_QUALITY_COMMANDS, MenuSubmenu
+
+    view = next(menu for menu in _menus() if menu.label == "View")
+    submenu = next(item for item in view.items if isinstance(item, MenuSubmenu))
+    assert submenu.label == "Preview quality"
+    assert submenu.items == PREVIEW_QUALITY_COMMANDS
+    assert [command.label for command in submenu.items] == [
+        "Output",
+        "Full quality",
+        "Balanced",
+        "Performance",
+        "Ultra performance",
+    ]
+    ctx = CommandContext(preview_quality="balanced")
+    assert [command.checked(ctx) for command in submenu.items] == [
+        False, False, True, False, False,
+    ]
+    controls = make_controls(("layer_1",))
+    from unittest.mock import patch
+
+    with patch.object(
+        controls.layer_lifecycle, "apply_preview_resolutions"
+    ) as apply:
+        command_by_id("view.preview_quality.performance").run(controls)
+    assert controls.cfg.editor.preview_quality == "performance"
+    apply.assert_called_once_with()

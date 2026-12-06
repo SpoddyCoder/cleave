@@ -12,8 +12,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
-from cleave.config_schema.editor import EDITOR_PREVIEW_QUALITIES
-from cleave.viz.commands import command_by_id, command_menu_item
+from cleave.viz.commands import (
+    PREVIEW_QUALITY_COMMANDS,
+    command_by_id,
+    command_menu_item,
+)
 from cleave.viz.context_menu import (
     ContextMenuEntry,
     ContextMenuItem,
@@ -155,18 +158,12 @@ def _solo_submenu(
 
 
 def _quality_submenu(controls: TuningControls) -> ContextSubmenu:
-    current = controls.cfg.editor.preview_quality
+    """View > Preview quality, as a submenu."""
     return ContextSubmenu(
         id="preview.quality",
         label="Preview quality",
         items=tuple(
-            ContextMenuItem(
-                id=f"preview.quality.{mode}",
-                label=mode,
-                run=lambda mode=mode: controls.settings.set_preview_quality(mode),
-                checked=mode == current,
-            )
-            for mode in EDITOR_PREVIEW_QUALITIES
+            command_menu_item(command, controls) for command in PREVIEW_QUALITY_COMMANDS
         ),
     )
 

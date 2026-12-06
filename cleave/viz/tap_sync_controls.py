@@ -30,7 +30,7 @@ _TAP_SYNC_CONFIRM_BODY = (
 )
 
 _APPLY_TITLE = "Detected tap latency"
-# Matches the Settings > Preview tap latency row: 10 ms, 50 ms large.
+# Matches the Settings > Latency tap latency row: 10 ms, 50 ms large.
 _LATENCY_STEP_MS = 10
 _LATENCY_LARGE_STEPS = 5
 _LATENCY_HELP = (

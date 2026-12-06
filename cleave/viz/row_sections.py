@@ -134,14 +134,6 @@ def _append_song_marker_rows(
         )
 
 
-SETTINGS_PREVIEW_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_PREVIEW_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_PREVIEW_QUALITY),
-    ),
-)
-
 SETTINGS_LATENCY_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_LATENCY_HEADER,
     context="global",

@@ -10,7 +10,6 @@ import pygame
 import pytest
 
 from cleave.config_schema.editor import (
-    DEFAULT_EDITOR_PREVIEW_QUALITY,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_HELP_SIDE,
     DEFAULT_NAVIGATOR_SIDE,
@@ -66,7 +65,6 @@ from tests.support.config import TEST_LAYER_STEMS
 from tests.support.viz import (
     keydown,
     make_controls,
-    make_controls_with_manager,
     make_overlay_card_block,
     make_track_block,
     minimal_view_state,
@@ -140,7 +138,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.LAYOUT_STEM_HOLD_BARS,
         RowKind.LAYOUT_STEM_HOLD_SEC,
         RowKind.LAYOUT_STEM_SNAP,
-        RowKind.SETTINGS_PREVIEW_QUALITY,
         RowKind.SETTINGS_NAVIGATOR_SIDE,
         RowKind.SETTINGS_HELP_SIDE,
         RowKind.SETTINGS_UI_SCALE,
@@ -191,8 +188,6 @@ def test_header_row_kinds() -> None:
 def test_row_is_pinned() -> None:
     assert row_is_pinned(RowKind.PROJECT_RESOLUTION_HEADER) is True
     assert row_is_pinned(RowKind.PROJECT_RESOLUTION_WIDTH) is True
-    assert row_is_pinned(RowKind.SETTINGS_PREVIEW_QUALITY) is True
-    assert row_is_pinned(RowKind.SETTINGS_PREVIEW_HEADER) is True
     assert row_is_pinned(RowKind.SETTINGS_NAVIGATOR_SIDE) is True
     assert row_is_pinned(RowKind.SETTINGS_HELP_SIDE) is True
     assert row_is_pinned(RowKind.SETTINGS_UI_HEADER) is True
@@ -344,14 +339,10 @@ def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.POST_FX_FADE_OUT_END).parent_group == (
         "post_fx_fade_out"
     )
-    assert row_spec(RowKind.SETTINGS_PREVIEW_QUALITY).parent_group == (
-        "settings_preview"
-    )
     assert row_spec(RowKind.SETTINGS_AUDIO_LATENCY_MS).parent_group == (
         "settings_latency"
     )
     assert row_spec(RowKind.SETTINGS_LATENCY_HEADER).parent_group == "settings"
-    assert row_spec(RowKind.SETTINGS_PREVIEW_HEADER).parent_group == "settings"
     assert row_spec(RowKind.SETTINGS_NAVIGATOR_SIDE).parent_group == "settings_ui"
     assert row_spec(RowKind.SETTINGS_HELP_SIDE).parent_group == "settings_ui"
     assert row_spec(RowKind.TRACK_MIXER_NOTE).affordance == RowAffordance.DISPLAY
@@ -573,15 +564,10 @@ def test_row_panel_label_settings_header() -> None:
 def test_format_row_value_settings() -> None:
     state = minimal_view_state(
         settings=SettingsBlock(
-            preview_quality="performance",
             navigator_side="right",
             help_side="left",
             notification_display_sec=0,
         ),
-    )
-    assert (
-        format_row_value(state, RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY))
-        == "performance"
     )
     assert (
         format_row_value(state, RowDescriptor(RowKind.SETTINGS_NAVIGATOR_SIDE))
@@ -752,27 +738,6 @@ def test_apply_field_horizontal_cycles_column_sides() -> None:
     assert apply_field_horizontal(controls, help_side, False, False) is True
     assert controls.cfg.editor.help_side == "left"
     assert controls.cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE
-
-
-def test_apply_field_horizontal_steps_preview_quality() -> None:
-    controls = make_controls()
-    desc = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-    assert controls.cfg.editor.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
-
-    assert apply_field_horizontal(controls, desc, True, False) is True
-    assert controls.cfg.editor.preview_quality == "output"
-
-    apply_field_horizontal(controls, desc, False, False)
-    assert controls.cfg.editor.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
-
-
-def test_apply_field_horizontal_preview_quality_calls_preview_resolutions() -> None:
-    controls, layer_manager = make_controls_with_manager()
-    desc = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-
-    apply_field_horizontal(controls, desc, True, False)
-
-    layer_manager.apply_preview_resolutions.assert_called_once()
 
 
 def test_apply_field_horizontal_mixer_channel_steps_opacity() -> None:

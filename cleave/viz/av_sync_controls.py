@@ -20,7 +20,7 @@ _TITLE = "Measure audio latency"
 _BODY = (
     "Adjust until the flash and the beep land together."
 )
-# Matches the Settings > Preview audio latency row: 10 ms, 50 ms large.
+# Matches the Settings > Latency audio latency row: 10 ms, 50 ms large.
 _LATENCY_STEP_MS = 10
 _LATENCY_LARGE_STEPS = 5
 _LATENCY_HELP = (

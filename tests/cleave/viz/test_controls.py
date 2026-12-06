@@ -32,7 +32,6 @@ from tests.support.viz import (
 _MOVE_MODE_KEY = pygame.K_m
 
 from cleave.config_schema.editor import (
-    DEFAULT_EDITOR_PREVIEW_QUALITY,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_HELP_SIDE,
     DEFAULT_HELP_WIDTH,
@@ -4392,41 +4391,6 @@ def test_project_resolution_set_directly_applies_live() -> None:
     apply.assert_called_once_with((1080, 1920))
 
 
-def test_settings_step_preview_quality() -> None:
-    controls = make_controls(("layer_1",))
-    assert controls.cfg.editor.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
-    _expand_settings_preview(controls)
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-
-    # Right raises quality and stops at output.
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.cfg.editor.preview_quality == "output"
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.cfg.editor.preview_quality == "output"
-
-    # Left lowers quality and stops at ultra-performance.
-    for expected in (
-        "full-quality",
-        "balanced",
-        "performance",
-        "ultra-performance",
-        "ultra-performance",
-    ):
-        _press_focused(controls, keydown(pygame.K_LEFT))
-        assert controls.cfg.editor.preview_quality == expected
-
-
-def test_settings_preview_quality_change_does_not_mark_project_config_dirty() -> None:
-    controls = make_controls(("layer_1",))
-    assert not controls.config_dirty
-    _expand_settings_preview(controls)
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert not controls.config_dirty
-
-
 def test_settings_preview_quality_writes_user_config_without_dirty(
     tmp_path: Path,
 ) -> None:
@@ -4434,23 +4398,11 @@ def test_settings_preview_quality_writes_user_config_without_dirty(
     controls = make_controls(("layer_1",))
     controls.cfg.user_config_path = user_path
     assert not controls.config_dirty
-    _expand_settings_preview(controls)
-    controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-    _press_focused(controls, keydown(pygame.K_RIGHT))
+    command_by_id("view.preview_quality.balanced").run(controls)
+    assert controls.cfg.editor.preview_quality == "balanced"
     assert not controls.config_dirty
     assert user_path.is_file()
-    loaded = load_user_config(user_path)
-    assert loaded.editor.preview_quality == controls.cfg.editor.preview_quality
-
-
-def test_cycle_preview_quality_calls_apply_preview_resolutions() -> None:
-    controls, layer_manager = make_controls_with_manager(("layer_1",))
-    _expand_settings_preview(controls)
-    controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-
-    layer_manager.apply_preview_resolutions.assert_called_once()
+    assert load_user_config(user_path).editor.preview_quality == "balanced"
 
 
 def test_settings_adjust_notification_display() -> None:
@@ -5580,7 +5532,7 @@ def test_applying_a_measured_latency_opens_the_latency_page_on_it(
         ),
     )
     for apply, kind, field_name, value in pairs:
-        controls.navigator.open_page("settings.preview")
+        controls.navigator.open_page("settings.ui")
         apply(value)
         assert getattr(controls.cfg.editor, field_name) == value
         assert controls.shell_focus.selected_id == "settings.latency"

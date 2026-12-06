@@ -20,7 +20,7 @@ from tests.support.shell import (
 )
 
 
-_QUALITY = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
+_EXPAND = RowDescriptor(RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK)
 _NAV_SIDE = RowDescriptor(RowKind.SETTINGS_NAVIGATOR_SIDE)
 
 
@@ -50,32 +50,32 @@ def _frame(host: object, pos: tuple[int, int], *, click: bool = False) -> None:
 
 
 def test_a_long_list_draws_as_a_combo_and_a_click_opens_it() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        combo = host.inspector.values.choice_rects[_QUALITY]
+        combo = host.inspector.values.choice_rects[_EXPAND]
         _frame(host, rect_center(combo), click=True)
         view = controls.inline_edit.choice_view
-        assert view is not None and view.target == _QUALITY
-        assert view.options[view.chosen] == "full-quality"
-        assert len(host.inspector.values.choice_list_rows) == 5
+        assert view is not None and view.target == _EXPAND
+        assert view.options[view.chosen] == "dbl-click"
+        assert len(host.inspector.values.choice_list_rows) == 4
 
 
 def test_a_row_click_in_the_open_list_picks_that_option() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        _frame(host, rect_center(host.inspector.values.choice_rects[_QUALITY]), click=True)
+        _frame(host, rect_center(host.inspector.values.choice_rects[_EXPAND]), click=True)
         _frame(host, rect_center(host.inspector.values.choice_list_rows[1]), click=True)
         assert controls.inline_edit.choice_view is None
-        assert controls.cfg.editor.preview_quality == "performance"
+        assert controls.cfg.editor.navigator_expand_click == "click-expand"
 
 
 def test_a_click_outside_the_list_closes_it_and_keeps_the_value() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        _frame(host, rect_center(host.inspector.values.choice_rects[_QUALITY]), click=True)
+        _frame(host, rect_center(host.inspector.values.choice_rects[_EXPAND]), click=True)
         _frame(host, (1200, 700), click=True)
         assert controls.inline_edit.choice_view is None
-        assert controls.cfg.editor.preview_quality == "full-quality"
+        assert controls.cfg.editor.navigator_expand_click == "dbl-click"
 
 
 def test_a_short_list_draws_as_segments_and_a_click_chooses() -> None:
@@ -90,26 +90,26 @@ def test_a_short_list_draws_as_segments_and_a_click_chooses() -> None:
 
 def test_enter_opens_a_combo_row_and_enter_again_picks() -> None:
     controls = make_controls(("layer_1",))
-    controls.navigator.open_page("settings.preview")
-    controls.shell_focus.inspector_cursor = _QUALITY
+    controls.navigator.open_page("settings.ui")
+    controls.shell_focus.inspector_cursor = _EXPAND
     controls.inspector.handle_keydown(keydown(pygame.K_RETURN))
     view = controls.inline_edit.choice_view
     assert view is not None and view.highlighted == view.chosen
-    controls.inline_edit.handle_keydown(keydown(pygame.K_UP))
+    controls.inline_edit.handle_keydown(keydown(pygame.K_DOWN))
     controls.inline_edit.handle_keydown(keydown(pygame.K_RETURN))
     assert controls.inline_edit.choice_view is None
-    assert controls.cfg.editor.preview_quality == "balanced"
+    assert controls.cfg.editor.navigator_expand_click == "click-expand"
 
 
 def test_escape_closes_the_list_without_a_change() -> None:
     controls = make_controls(("layer_1",))
-    controls.navigator.open_page("settings.preview")
-    controls.shell_focus.inspector_cursor = _QUALITY
+    controls.navigator.open_page("settings.ui")
+    controls.shell_focus.inspector_cursor = _EXPAND
     controls.inspector.handle_keydown(keydown(pygame.K_RETURN))
     controls.inline_edit.handle_keydown(keydown(pygame.K_DOWN))
     controls.inline_edit.handle_keydown(keydown(pygame.K_ESCAPE))
     assert controls.inline_edit.choice_view is None
-    assert controls.cfg.editor.preview_quality == "full-quality"
+    assert controls.cfg.editor.navigator_expand_click == "dbl-click"
 
 
 def test_enter_on_a_segment_row_opens_nothing() -> None:
@@ -146,29 +146,29 @@ def test_centre_pad_fixes_the_width() -> None:
 
 
 def test_a_stepper_keeps_the_widest_width_it_has_shown() -> None:
-    with _inspector("settings.preview") as (host, _controls):
+    with _inspector("settings.latency") as (host, _controls):
         kind = RowKind.SETTINGS_AUDIO_LATENCY_MS
         assert host.inspector.values.fixed_width_value(kind, "100 ms") == "100 ms"
         assert host.inspector.values.fixed_width_value(kind, "5 ms") == " 5 ms "
 
 
 def test_a_second_click_on_the_open_combo_closes_it() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        combo = rect_center(host.inspector.values.choice_rects[_QUALITY])
+        combo = rect_center(host.inspector.values.choice_rects[_EXPAND])
         _frame(host, combo, click=True)
         assert controls.inline_edit.choice_view is not None
         _frame(host, combo, click=True)
         _frame(host, combo)
         assert controls.inline_edit.choice_view is None
-        assert controls.cfg.editor.preview_quality == "full-quality"
+        assert controls.cfg.editor.navigator_expand_click == "dbl-click"
 
 
 def test_a_click_on_the_open_row_label_closes_the_list() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        x, y, _w, h = host.inspector.values.choice_rects[_QUALITY]
-        _frame(host, rect_center(host.inspector.values.choice_rects[_QUALITY]), click=True)
+        x, y, _w, h = host.inspector.values.choice_rects[_EXPAND]
+        _frame(host, rect_center(host.inspector.values.choice_rects[_EXPAND]), click=True)
         _frame(host, (x - 40, y + h // 2), click=True)
         _frame(host, (x - 40, y + h // 2))
         assert controls.inline_edit.choice_view is None
@@ -233,9 +233,9 @@ def test_the_open_list_draws_over_the_panel_focus_outline() -> None:
 
     from cleave.viz.shell_focus import ShellRegion
 
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        combo = host.inspector.values.choice_rects[_QUALITY]
+        combo = host.inspector.values.choice_rects[_EXPAND]
         _frame(host, rect_center(combo), click=True)
         assert controls.inline_edit.choice_view is not None
         assert controls.shell_focus.region is ShellRegion.INSPECTOR
@@ -245,14 +245,14 @@ def test_the_open_list_draws_over_the_panel_focus_outline() -> None:
 
 
 def test_a_press_on_the_open_list_does_not_reach_the_strip_under_it() -> None:
-    with _inspector("settings.preview") as (host, controls):
+    with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
-        _frame(host, rect_center(host.inspector.values.choice_rects[_QUALITY]), click=True)
+        _frame(host, rect_center(host.inspector.values.choice_rects[_EXPAND]), click=True)
         row = rect_center(host.inspector.values.choice_list_rows[1])
         assert host.top_layer.captures_pointer(*row)
         presses: list[tuple[float, float]] = []
         host.strip.press = lambda x, y, button=0: presses.append((x, y))
         _frame(host, row, click=True)
         assert presses == []
-        assert controls.cfg.editor.preview_quality == "performance"
+        assert controls.cfg.editor.navigator_expand_click == "click-expand"
         assert not host.top_layer.captures_pointer(*row)

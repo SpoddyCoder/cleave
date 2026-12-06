@@ -47,6 +47,7 @@ from cleave.viz.preset_randomize_controls import PresetRandomizeController
 from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
 from cleave.viz.curation_backup_controls import CurationBackupController
+from cleave.config_schema.editor import SOFTWARE_RENDERER_PREVIEW_QUALITY
 from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.user_config import (
     persist_screening_settings,
@@ -82,6 +83,7 @@ from cleave.viz.song_marker_controls import SongMarkerController
 from cleave.viz.av_sync_controls import AvSyncControls
 from cleave.viz.calibration_clicks import CalibrationClicks, CalibrationUiSnapshot
 from cleave.viz.latency_setup_controls import LatencySetupFlow
+from cleave.viz.preview_quality_setup_controls import PreviewQualitySetupFlow
 from cleave.viz.tap_sync_controls import TapSyncControls
 from cleave.viz.transport_controls import TransportControls, hold_paused
 from cleave.viz.welcome_host import (
@@ -535,6 +537,11 @@ class TuningControls:
             on_preview_audio_latency=self._preview_audio_latency,
             on_apply_audio_latency=self._apply_measured_audio_latency,
         )
+        self.preview_quality_setup = PreviewQualitySetupFlow(
+            self._modal_host,
+            set_quality=self._use_software_preview_quality,
+            busy=lambda: self.calibrating or self.welcome.active,
+        )
         self.latency_setup = LatencySetupFlow(
             self._modal_host,
             measure_audio_latency=lambda done: self._av_sync.prompt_start(
@@ -901,6 +908,7 @@ class TuningControls:
         self.new_presets.tick()
         self.preset_screening.tick()
         self.pick_vet.tick()
+        self.preview_quality_setup.tick()
         self.latency_setup.tick()
         # The layout mode can change from its row, Generate, or Undo; HDR and
         # per-layer rolloff follow it here (both no-ops when nothing changed).
@@ -1328,6 +1336,10 @@ class TuningControls:
             self._layer_bindings.on_seek(target - current)
         else:
             seek_to(self.playback, target, self.duration_sec)
+
+    def _use_software_preview_quality(self) -> None:
+        self.settings.set_preview_quality(SOFTWARE_RENDERER_PREVIEW_QUALITY)
+        self.layer_lifecycle.apply_preview_resolutions()
 
     def show_notification(self, message: str) -> None:
         self._notification_host.show(

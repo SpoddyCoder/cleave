@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.editor import (
-    EDITOR_PREVIEW_QUALITY_HELP_ENTRIES,
     NAVIGATOR_EXPAND_CLICKS,
     navigator_expand_click_label,
     ui_scale_label,
@@ -49,7 +48,7 @@ from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.theme import theme_ids, theme_label
 from cleave.viz.tuning_view_state import TuningViewState
 
-from cleave.config_schema.editor import COLUMN_SIDES, EDITOR_PREVIEW_QUALITIES
+from cleave.config_schema.editor import COLUMN_SIDES
 from cleave.viz.row_specs.common import bool_choice, on_off_text, options_choice
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -117,11 +116,6 @@ def _library_count_spec(
         parent_group="presets",
     )
 
-def _format_settings_preview_quality(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return state.settings.preview_quality
-
 def _format_settings_navigator_side(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -161,15 +155,6 @@ def _format_settings_tap_latency_ms(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return f"{state.settings.tap_latency_ms:+d} ms"
-
-def _apply_settings_preview_quality(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    controls.settings.step_preview_quality(delta=1 if forward else -1)
-    controls.layer_lifecycle.apply_preview_resolutions()
 
 def _apply_settings_navigator_side(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
@@ -402,12 +387,6 @@ def _apply_settings_tap_latency_ms(
     controls.settings.adjust_tap_latency_ms(forward=forward, large=large)
     controls.on_tap_latency_changed()
 
-def _jump_settings_preview_quality(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    controls.settings.step_preview_quality(delta=delta)
-    controls.layer_lifecycle.apply_preview_resolutions()
-
 def _write_audio_latency_ms(
     controls: TuningControls, _desc: RowDescriptor, value: float
 ) -> None:
@@ -533,35 +512,6 @@ _TAP_LATENCY_ENTRY = NumericEntry(
 
 
 SPECS: dict[RowKind, RowSpec] = {
-    RowKind.SETTINGS_PREVIEW_QUALITY: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="preview quality",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_preview_quality,
-        apply_horizontal=_apply_settings_preview_quality,
-        choice=options_choice(EDITOR_PREVIEW_QUALITIES, lambda s, _d: s.settings.preview_quality, jump=_jump_settings_preview_quality),
-        help_title="Preview Quality",
-        help_entries=(("Left/Right", "choose mode"),),
-        help_description=(
-            "Trades live preview fidelity for frame rate; renders are unaffected. Below Output, presets and grain can look slightly different, so switch to Output when you need to judge the final image.",
-        ),
-        help_mode_entries=EDITOR_PREVIEW_QUALITY_HELP_ENTRIES,
-        is_pinned=True,
-        repeatable=True,
-        parent_group="settings_preview",
-    ),
-    RowKind.SETTINGS_PREVIEW_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Preview",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Preview",
-        help_description=(
-            "Preview quality. The preview takes its aspect ratio from Project > Resolution and its size from the window: resize the window, or press F11 for Full screen editor. Ctrl+F plays the show full screen; Esc returns.",
-        ),
-        is_pinned=True,
-        parent_group="settings",
-    ),
     RowKind.SETTINGS_NAVIGATOR_SIDE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="navigator side",

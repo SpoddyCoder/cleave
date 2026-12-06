@@ -554,8 +554,7 @@ def _mutate_help_visible(controls: TuningControls) -> None:
 
 
 def _mutate_settings_preview_quality(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_PREVIEW_QUALITY)
-    press_main_row(controls, keydown(pygame.K_RIGHT))
+    command_by_id("view.preview_quality.performance").run(controls)
 
 
 def _mutate_settings_notification_display(controls: TuningControls) -> None:

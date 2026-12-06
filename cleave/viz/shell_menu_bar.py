@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.brand import Logo, draw_logo, logo_size
-from cleave.viz.commands import Command, CommandContext, MenuSeparator
+from cleave.viz.commands import Command, CommandContext, MenuSeparator, MenuSubmenu
 from cleave.viz.imgui_theme import rgba
 from cleave.viz.menu_bar import MenuBarState, menus_for_session
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
@@ -18,6 +18,9 @@ from cleave.viz.menu_rows import (
     draw_menu_rows,
     FittedWindow,
     MenuRowView,
+    Rect,
+    menu_popup_edge_gap,
+    submenu_origin,
 )
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_widgets import selectable_label_origin
@@ -114,6 +117,11 @@ def command_row_view(command: Command, ctx: CommandContext) -> MenuRowView:
     )
 
 
+def submenu_row_view(submenu: MenuSubmenu) -> MenuRowView:
+    """A menu-bar submenu as a drawn menu row, with its arrow."""
+    return MenuRowView(id=submenu.id, label=submenu.label, submenu=True)
+
+
 class MenuBarPanel:
     """The menu titles, the project label, and the open dropdown."""
 
@@ -125,6 +133,10 @@ class MenuBarPanel:
         # One fitted window per top menu, so a hover onto the next title
         # shows its dropdown at its own size, not the last menu's for a frame.
         self._dropdown_window = FittedWindow("##cleave-menu", remember_keys=True)
+        self._submenu_window = FittedWindow("##cleave-menu-submenu", remember_keys=True)
+        # Screen rect of each dropdown row drawn last, None for a separator.
+        self._row_rects: tuple[Rect | None, ...] = ()
+        self._submenu_hover_index: int | None = None
         # Top label under the pointer this frame, or None.
         self._bar_hover_index: int | None = None
         # Dropdown row under the pointer last frame. Only a move onto a new
@@ -316,7 +328,51 @@ class MenuBarPanel:
                 return False
             x, _y, width, _height = rect
             self.dropdown_span = (float(x), float(x + width))
-            return hit or _mouse_in_current_window()
+            on_dropdown = hit or _mouse_in_current_window()
+        return self._draw_submenu(menu_state, command_ctx, menus, index) or on_dropdown
+
+    def _draw_submenu(
+        self,
+        menu_state: MenuBarState,
+        command_ctx: CommandContext,
+        menus: tuple[Menu, ...],
+        menu_index: int,
+    ) -> bool:
+        """Draw the open submenu beside its row. True when the pointer is on it."""
+        sub = menu_state.open_submenu_items(menus)
+        row = menu_state.item_index
+        if not sub or not 0 <= row < len(self._row_rects):
+            self._submenu_hover_index = None
+            return False
+        parent_rect = self._row_rects[row]
+        if parent_rect is None:
+            return False
+        top_pad = menu_popup_edge_gap()
+        with self._submenu_window.begin(
+            (menu_index, row),
+            lambda size, display: submenu_origin(
+                parent_rect, size, display, top_pad=top_pad
+            ),
+        ) as (visible, measuring, _rect):
+            if not visible:
+                return False
+            rows = tuple(command_row_view(command, command_ctx) for command in sub)
+            result = draw_menu_rows(rows, menu_state.sub_index)
+            if measuring:
+                self._submenu_hover_index = None
+                return False
+            if result.hovered != self._submenu_hover_index:
+                self._submenu_hover_index = result.hovered
+                if result.hovered is not None:
+                    menu_state.hover_sub_item(
+                        result.hovered if rows[result.hovered].enabled else None
+                    )
+            if result.clicked is not None:
+                menu_state.click_sub_item(
+                    result.clicked, menus, command_ctx, self._ctx.controls
+                )
+                return True
+            return _mouse_in_current_window()
 
     def _draw_rows(
         self,
@@ -331,10 +387,13 @@ class MenuBarPanel:
         rows = tuple(
             None
             if isinstance(item, MenuSeparator)
+            else submenu_row_view(item)
+            if isinstance(item, MenuSubmenu)
             else command_row_view(item, command_ctx)
             for item in menu.items
         )
         result = draw_menu_rows(rows, menu_state.item_index)
+        self._row_rects = result.rects
         if measuring:
             self._dropdown_hover_index = None
         elif result.hovered != self._dropdown_hover_index:
@@ -342,7 +401,8 @@ class MenuBarPanel:
             if result.hovered is not None:
                 row = rows[result.hovered]
                 menu_state.hover_item(
-                    result.hovered if row is not None and row.enabled else None
+                    result.hovered if row is not None and row.enabled else None,
+                    menus,
                 )
         if result.clicked is None:
             return False

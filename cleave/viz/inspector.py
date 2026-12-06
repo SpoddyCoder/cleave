@@ -33,7 +33,6 @@ from cleave.viz.row_sections import (
     POST_FX_FADE_SECTION,
     POST_FX_PAGE_SECTION,
     SETTINGS_LATENCY_SECTION,
-    SETTINGS_PREVIEW_SECTION,
     SETTINGS_UI_SECTION,
     SETTINGS_DEV_TOOLS_SECTION,
     PRESETS_SCREENING_SECTION,
@@ -92,7 +91,6 @@ DOUBLE_DIVIDER_ROW = InspectorRow(
 
 
 _PAGE_SECTIONS: dict[str, SectionDef] = {
-    "settings.preview": SETTINGS_PREVIEW_SECTION,
     "settings.ui": SETTINGS_UI_SECTION,
     "settings.latency": SETTINGS_LATENCY_SECTION,
     "presets.library": PRESETS_LIBRARY_SECTION,

@@ -3,7 +3,8 @@
 The welcome step owns ``welcome_done``. Missing presets bring the step back on
 every launch; missing model weights bring it back only until it is completed.
 The latency setup prompt owns ``latency_setup_done``; it shows in the editor
-until the user answers it once.
+until the user answers it once. ``preview_quality_detected`` is set once the
+editor has chosen the preview quality from the graphics renderer.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ FIRST_RUN_SECTION_KEY = "first_run"
 
 DEFAULT_WELCOME_DONE = False
 DEFAULT_LATENCY_SETUP_DONE = False
+DEFAULT_PREVIEW_QUALITY_DETECTED = False
 
 
 @dataclass(frozen=True)
@@ -32,11 +34,13 @@ class FirstRunState:
     """``welcome_done`` is True once the user downloaded or skipped in the step.
 
     ``latency_setup_done`` is True once the user answered the latency setup
-    prompt (OK or Cancel).
+    prompt (OK or Cancel). ``preview_quality_detected`` is True once the
+    editor checked the graphics renderer and chose a preview quality for it.
     """
 
     welcome_done: bool = DEFAULT_WELCOME_DONE
     latency_setup_done: bool = DEFAULT_LATENCY_SETUP_DONE
+    preview_quality_detected: bool = DEFAULT_PREVIEW_QUALITY_DETECTED
 
 
 def _parse_bool(raw: Any, _ctx: ParseCtx, label: str) -> bool:
@@ -58,6 +62,12 @@ FIRST_RUN_FIELDS: tuple[FieldDescriptor, ...] = (
         _parse_bool,
         dump_scalar,
     ),
+    FieldDescriptor(
+        "preview_quality_detected",
+        DEFAULT_PREVIEW_QUALITY_DETECTED,
+        _parse_bool,
+        dump_scalar,
+    ),
 )
 
 
@@ -71,6 +81,7 @@ def parse_first_run_section(data: dict[str, Any]) -> FirstRunState:
     return FirstRunState(
         welcome_done=parsed["welcome_done"],
         latency_setup_done=parsed["latency_setup_done"],
+        preview_quality_detected=parsed["preview_quality_detected"],
     )
 
 
@@ -78,5 +89,6 @@ def dump_first_run_section(state: FirstRunState) -> dict[str, Any]:
     values = {
         "welcome_done": state.welcome_done,
         "latency_setup_done": state.latency_setup_done,
+        "preview_quality_detected": state.preview_quality_detected,
     }
     return dump_fields(FIRST_RUN_FIELDS, values, PersistCtx(cfg=None, session=None))
