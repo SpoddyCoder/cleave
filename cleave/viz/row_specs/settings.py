@@ -438,7 +438,7 @@ _WHITEOUT_THRESHOLD_ENTRY = NumericEntry(
 )
 # Typical settings for each screening test setting, shown as a table in the
 # help column. Counts are from the 720p calibration (500 Cream of the Crop
-# presets; see docs/dev/plans/preset-screening-plan.md).
+# presets; see docs/dev/plans-completed/preset-screening-plan.md).
 _DARK_LEVEL_GUIDE: tuple[tuple[str, str], ...] = (
     ("lenient", "near black: only presets that stay black (about 3 in 500)."),
     ("normal", "very dim: adds presets too faint to make out (about 7 in 500)."),
