@@ -18,6 +18,7 @@ from cleave.open_target import (
     OpenTarget,
     OpenTargetKind,
     classify_open_target,
+    is_project_archive_candidate,
     is_project_target,
     open_target_rejection,
 )
@@ -58,6 +59,7 @@ class PickerMode(Enum):
     OPEN_PROJECT = "open-project"
     NEW_PROJECT = "new-project"
     RESTORE_CURATION = "restore-curation"
+    RESTORE_PROJECT = "restore-project"
 
 
 class PickerStart(Enum):
@@ -98,6 +100,11 @@ PICKER_MODE_SPECS: dict[PickerMode, PickerModeSpec] = {
         start=PickerStart.BACKUPS,
         kinds=frozenset({OpenTargetKind.CURATION_BACKUP}),
     ),
+    PickerMode.RESTORE_PROJECT: PickerModeSpec(
+        title="Select a project backup to restore",
+        start=PickerStart.BACKUPS,
+        kinds=frozenset({OpenTargetKind.PROJECT_ARCHIVE}),
+    ),
 }
 
 
@@ -110,6 +117,8 @@ def picker_mode_rejection(mode: PickerMode, path: Path) -> str:
         return f"select an audio file, not {path.name}"
     if kinds == frozenset({OpenTargetKind.CURATION_BACKUP}):
         return f"select a preset curation backup (.json), not {path.name}"
+    if kinds == frozenset({OpenTargetKind.PROJECT_ARCHIVE}):
+        return f"select a project backup (.cleave-tar.gz), not {path.name}"
     return f"cannot open {path.name}"
 
 
@@ -135,6 +144,7 @@ class PickerRowKind(Enum):
     PROJECT = "project"
     AUDIO = "audio"
     BACKUP = "backup"
+    PROJECT_ARCHIVE = "project-archive"
     DRIVE = "drive"
     NOTE = "note"
 
@@ -245,6 +255,11 @@ def _list_directory(
                 entry
             ):
                 files.append((entry, PickerRowKind.BACKUP))
+            elif (
+                OpenTargetKind.PROJECT_ARCHIVE in accepted
+                and is_project_archive_candidate(entry)
+            ):
+                files.append((entry, PickerRowKind.PROJECT_ARCHIVE))
         except OSError:
             continue
 
@@ -523,6 +538,7 @@ class FilePicker:
         if row.target is not None and row.kind not in (
             PickerRowKind.AUDIO,
             PickerRowKind.BACKUP,
+            PickerRowKind.PROJECT_ARCHIVE,
         ):
             self.navigate_to(row.target)
 
@@ -540,6 +556,8 @@ class FilePicker:
             return None
         if row.kind is PickerRowKind.BACKUP:
             return OpenTarget(path=row.target, kind=OpenTargetKind.CURATION_BACKUP)
+        if row.kind is PickerRowKind.PROJECT_ARCHIVE:
+            return OpenTarget(path=row.target, kind=OpenTargetKind.PROJECT_ARCHIVE)
         target = classify_open_target(row.target)
         if target is None:
             if row.kind is PickerRowKind.DIRECTORY:

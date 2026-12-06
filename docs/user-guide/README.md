@@ -11,6 +11,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [Help is always one key away](#help-is-always-one-key-away)
 - [First launch](#first-launch)
 - [Opening a song](#opening-a-song)
+  - [Backing up a project](#backing-up-a-project)
 - [Finding your way around](#finding-your-way-around)
 - [Layers](#layers)
 - [Choosing presets](#choosing-presets)
@@ -119,6 +120,21 @@ A new 6-stem project starts with six layers, one per stem. To change an existing
 ### Saving
 
 **File > Save** (Ctrl+S) saves the project. A `*` after the project name, in the menu bar and the window title, marks unsaved changes, and Cleave asks before discarding them when you open another project or quit.
+
+### Backing up a project
+
+A backup is one file holding the whole project folder: the song, its stems, the song analysis, your layers and timeline, renders, and stills. Use it to keep a copy, or to move a project to another computer, on Windows or Linux.
+
+1. Choose **Project > Back up**. A dialog names the project, its size, and the folder the backup goes to; choose **Back up**. If the project has unsaved changes, choose **Save and back up** to include them, or **Back up saved version** to leave them out. A progress bar shows while Cleave compresses the files; **Cancel** stops it and leaves nothing behind.
+2. The backup is saved in the `backups` folder (see [Where your files live](#where-your-files-live)) with the project name and the date and time, such as `my-song-2026-12-06-140512.cleave-tar.gz`, so a new backup never replaces an old one. **Show in folder** opens the folder so you can copy the file.
+3. To bring a project back, choose **Project > Restore** and pick the backup. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere. Choose **Restore and open**.
+4. If you already have a project with that name, Cleave asks first. **Keep both** restores the backup beside it under a new name (such as `my-song-2`); **Replace** deletes your project and puts the backup in its place.
+
+Restoring closes the open project, asking to save unsaved changes first, then unpacks the backup with a progress bar and opens it. If you close Cleave while it unpacks, your projects folder is left as it was.
+
+A backup does not hold your preset packs, so install the same packs on the other computer (**Presets > Download preset packs**), and back up your preset curation separately (see [Backing up your curation](#backing-up-your-curation)). Presets in a layer's preset list are copied into the project, so those come with it.
+
+From the command line, `cleave backup <project> <folder>` saves a backup and `cleave restore <file>.cleave-tar.gz` restores one (add `--as <name>` to restore it under another name).
 
 ---
 
@@ -1214,7 +1230,7 @@ Separation is far faster on an NVIDIA GPU. On Windows, tick the CUDA Toolkit in 
 
 | | Windows | Linux |
 | --- | --- | --- |
-| Projects, presets, textures, themes, curation backups (`backups`) | `Documents\Cleave\` | `~/.local/share/cleave/` |
+| Projects, presets, textures, themes, project and curation backups (`backups`) | `Documents\Cleave\` | `~/.local/share/cleave/` |
 | Settings | `%APPDATA%\Cleave\config.yaml` | `~/.config/cleave/config.yaml` |
 
 Each song has its own folder under `projects`, containing:

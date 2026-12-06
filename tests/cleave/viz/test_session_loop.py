@@ -322,3 +322,49 @@ def test_reseparate_failure_returns_to_open_project_picker() -> None:
         run_editor_sessions(window, target, config=None)
 
     picker.assert_called_once_with(window, mode=PickerMode.OPEN_PROJECT)
+
+
+def test_project_archive_restores_then_opens_the_project() -> None:
+    from cleave.viz.session_loop import RESTORE_PROGRESS_TITLE
+
+    window = _window()
+    archive = Path("/backups/song.cleave-tar.gz")
+    restored = Path("/projects/song-2")
+    target = OpenTarget(archive, OpenTargetKind.PROJECT_ARCHIVE, restore_slug="song-2")
+
+    def restore(path: Path, **kwargs: object) -> Path:
+        assert path == archive
+        assert kwargs["as_slug"] == "song-2"
+        assert kwargs["force"] is True
+        kwargs["on_progress"]("Unpacking project files…", 0.5)
+        _wait_for_progress(
+            window, RESTORE_PROGRESS_TITLE, "Unpacking project files…", 0.5
+        )
+        return restored
+
+    with (
+        patch("cleave.archive.restore_project", side_effect=restore),
+        patch("cleave.viz.continue_launch", return_value=None) as launch,
+    ):
+        run_editor_sessions(window, target, config=None)
+
+    launch.assert_called_once_with(window, restored, config=None)
+
+
+def test_project_archive_failure_returns_to_open_project_picker() -> None:
+    import tarfile
+
+    window = _window()
+    target = OpenTarget(
+        Path("/backups/song.cleave-tar.gz"), OpenTargetKind.PROJECT_ARCHIVE
+    )
+
+    with (
+        patch("cleave.archive.restore_project", side_effect=tarfile.ReadError("bad")),
+        patch("cleave.viz.file_picker_host.show_picker_error", return_value=True) as error,
+        patch("cleave.viz.file_picker_host.run_file_picker", return_value=None) as picker,
+    ):
+        run_editor_sessions(window, target, config=None)
+
+    assert "could not restore song.cleave-tar.gz" in error.call_args.args[1]
+    picker.assert_called_once_with(window, mode=PickerMode.OPEN_PROJECT)

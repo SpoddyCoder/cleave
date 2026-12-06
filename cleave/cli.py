@@ -687,6 +687,7 @@ def cmd_backup(args: argparse.Namespace) -> None:
     except (FileNotFoundError, ValueError) as e:
         _exit_error(f"error: {e}")
 
+    print("Backing up project, please wait…", file=sys.stderr)
     try:
         archive_path = backup_project(
             project_dir, Path(args.destination), force=args.force
@@ -706,6 +707,7 @@ def cmd_restore(args: argparse.Namespace) -> None:
         return
     if args.replace:
         _exit_error("error: --replace applies to preset backups, not project archives")
+    print("Restoring project, please wait…", file=sys.stderr)
     try:
         project_path = restore_project(
             Path(args.archive), as_slug=args.as_slug, force=args.force

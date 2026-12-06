@@ -399,3 +399,118 @@ def test_restore_rejects_path_traversal(tmp_path: Path) -> None:
         restore_project(archive)
 
     assert not (tmp_path / "outside.txt").exists()
+
+
+def test_backup_reports_rising_progress_to_one(tmp_path: Path) -> None:
+    from cleave.archive import BACKUP_STEP
+
+    project = _complete_project(tmp_path)
+    seen: list[tuple[str | None, float | None]] = []
+
+    def progress(step: str | None, fraction: float | None) -> bool:
+        seen.append((step, fraction))
+        return True
+
+    backup_project(project, tmp_path / "out", force=False, on_progress=progress)
+
+    fractions = [fraction for _step, fraction in seen]
+    assert all(step == BACKUP_STEP for step, _fraction in seen)
+    assert fractions[0] == 0.0
+    assert fractions[-1] == 1.0
+    assert fractions == sorted(fractions)
+
+
+def test_cancelled_backup_leaves_no_partial_archive(tmp_path: Path) -> None:
+    from cleave.archive import ArchiveCancelled
+
+    project = _complete_project(tmp_path)
+    dest = tmp_path / "out" / "song.cleave-tar.gz"
+    calls = 0
+
+    def progress(_step: str | None, _fraction: float | None) -> bool:
+        nonlocal calls
+        calls += 1
+        return calls < 3
+
+    with pytest.raises(ArchiveCancelled):
+        backup_project(project, dest, force=False, on_progress=progress)
+    assert not dest.exists()
+
+
+def test_backup_round_trips_through_restore_with_progress(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from cleave.archive import READ_STEP, UNPACK_STEP
+
+    project = _complete_project(tmp_path)
+    archive = backup_project(project, tmp_path / "backups", force=False)
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path / "data"))
+    steps: list[tuple[str | None, float | None]] = []
+
+    def progress(step: str | None, fraction: float | None) -> bool:
+        steps.append((step, fraction))
+        return True
+
+    restored = restore_project(archive, on_progress=progress)
+
+    assert _project_tree(restored) == _project_tree(project)
+    assert steps[0] == (READ_STEP, None)
+    assert steps[-1] == (UNPACK_STEP, 1.0)
+
+
+def test_cancelled_restore_leaves_projects_untouched(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from cleave.archive import ArchiveCancelled, UNPACK_STEP
+    from cleave.paths import projects_dir
+
+    project = _complete_project(tmp_path)
+    archive = backup_project(project, tmp_path / "backups", force=False)
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path / "data"))
+
+    def progress(step: str | None, fraction: float | None) -> bool:
+        return not (step == UNPACK_STEP and fraction)
+
+    with pytest.raises(ArchiveCancelled):
+        restore_project(archive, on_progress=progress)
+    assert not (projects_dir() / "my-track").exists()
+
+
+def test_read_archive_slug_reads_the_top_folder(tmp_path: Path) -> None:
+    from cleave.archive import read_archive_slug
+
+    project = _complete_project(tmp_path)
+    archive = backup_project(project, tmp_path / "backups", force=False)
+    assert read_archive_slug(archive) == "my-track"
+
+
+def test_read_archive_slug_rejects_a_file_that_is_not_a_backup(tmp_path: Path) -> None:
+    from cleave.archive import read_archive_slug
+
+    bogus = tmp_path / "bogus.cleave-tar.gz"
+    bogus.write_bytes(b"not gzip")
+    with pytest.raises(ValueError, match="not a Cleave project backup"):
+        read_archive_slug(bogus)
+    with pytest.raises(FileNotFoundError):
+        read_archive_slug(tmp_path / "missing.cleave-tar.gz")
+
+
+def test_free_project_slug_skips_used_names(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from cleave.archive import free_project_slug
+    from cleave.paths import projects_dir
+
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path / "data"))
+    assert free_project_slug("song") == "song-2"
+    (projects_dir() / "song-2").mkdir(parents=True)
+    assert free_project_slug("song") == "song-3"
+
+
+def test_backup_file_name_is_dated() -> None:
+    from datetime import datetime
+
+    from cleave.archive import backup_file_name
+
+    when = datetime(2026, 12, 6, 14, 5, 12)
+    assert backup_file_name("song", when) == "song-2026-12-06-140512.cleave-tar.gz"

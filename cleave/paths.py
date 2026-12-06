@@ -140,7 +140,7 @@ def library_db_path() -> Path:
 
 
 def backups_dir() -> Path:
-    """Return the folder that holds preset curation backups under :func:`data_dir`."""
+    """Return the project and preset curation backups folder under :func:`data_dir`."""
     return (data_dir() / "backups").resolve()
 
 

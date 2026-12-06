@@ -1,8 +1,10 @@
-"""In-session file picker: File > New, File > Open, and Presets > Restore
-preset curation.
+"""In-session file picker: File > New, File > Open, Project > Restore, and
+Presets > Restore preset curation.
 
-Holds the picker and the accepted target. A curation backup goes to the
-callback given with the prompt instead of switching projects. Leaving the session is a pending
+Holds the picker and the accepted target. A picked backup goes to the
+callback given with the prompt instead of switching projects; Project > Restore
+switches later, through :meth:`ProjectSwitchController.request_restore`, once
+the user has chosen how. Leaving the session is a pending
 switch on :class:`ConfigSaveController`; this controller does not tear the
 live session down.
 """
@@ -44,7 +46,7 @@ class ProjectSwitchController:
         self._modal = modal_host
         self._picker: FilePicker | None = None
         self._accepted: OpenTarget | None = None
-        self._on_backup: Callable[[Path], None] | None = None
+        self._on_pick: Callable[[Path], None] | None = None
         self._repeat = KeyRepeatController()
 
     @property
@@ -71,9 +73,28 @@ class ProjectSwitchController:
 
     def prompt_restore_curation(self, on_accept: Callable[[Path], None]) -> None:
         """Browse for a preset curation backup; *on_accept* gets the file."""
-        self._prompt(PickerMode.RESTORE_CURATION)
-        if self._picker is not None:
-            self._on_backup = on_accept
+        self._prompt_pick(PickerMode.RESTORE_CURATION, on_accept)
+
+    def prompt_restore_project(self, on_accept: Callable[[Path], None]) -> None:
+        """Browse for a project backup; *on_accept* gets the file."""
+        self._prompt_pick(PickerMode.RESTORE_PROJECT, on_accept)
+
+    def request_restore(self, archive: Path, restore_slug: str | None) -> None:
+        """Leave the session to unpack *archive* as *restore_slug*, then open it.
+
+        Asks to save unsaved changes first, like an accepted Open.
+        """
+        if self._modal.active:
+            return
+        self.cancel()
+        self._config_save.clear_pending_switch()
+        self._finish_accept(
+            OpenTarget(
+                path=archive,
+                kind=OpenTargetKind.PROJECT_ARCHIVE,
+                restore_slug=restore_slug,
+            )
+        )
 
     def request_reseparate(self, project_dir: Path, choice: SplitChoice) -> None:
         """Leave the session to split *project_dir* as *choice* says, then reopen it."""
@@ -96,7 +117,7 @@ class ProjectSwitchController:
             return
         self._picker.cancelled = True
         self._picker = None
-        self._on_backup = None
+        self._on_pick = None
         self._repeat.disarm()
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
@@ -147,23 +168,27 @@ class ProjectSwitchController:
         self._accepted = None
         return target
 
+    def _prompt_pick(self, mode: PickerMode, on_accept: Callable[[Path], None]) -> None:
+        self._prompt(mode)
+        if self._picker is not None:
+            self._on_pick = on_accept
+
     def _prompt(self, mode: PickerMode) -> None:
         if self._modal.active:
             return
         self._config_save.clear_pending_switch()
         self._accepted = None
-        self._on_backup = None
+        self._on_pick = None
         self._repeat.disarm()
         self._picker = FilePicker(mode=mode, cancel_label=CANCEL_LABEL)
 
     def _finish_accept(self, target: OpenTarget) -> None:
         self._picker = None
         self._repeat.disarm()
-        on_backup = self._on_backup
-        self._on_backup = None
-        if target.kind is OpenTargetKind.CURATION_BACKUP:
-            if on_backup is not None:
-                on_backup(target.path)
+        on_pick = self._on_pick
+        self._on_pick = None
+        if on_pick is not None:
+            on_pick(target.path)
             return
         self._accepted = target
         if not self._config_save.commit_switch(on_cancel=self._drop_accepted):

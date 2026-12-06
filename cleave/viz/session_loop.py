@@ -21,6 +21,8 @@ NEW_PROJECT_TITLE = "Creating project"
 """Progress dialog title while a new project's stems are split."""
 RESEPARATE_PROGRESS_TITLE = "Re-separating stems"
 """Progress dialog title while an open project's stems are split again."""
+RESTORE_PROGRESS_TITLE = "Restoring project"
+"""Progress dialog title while a project backup unpacks."""
 
 
 def run_editor_sessions(
@@ -118,6 +120,8 @@ def _project_dir_for(
     window.ensure_imgui()
     if target.kind is OpenTargetKind.PROJECT:
         return target.path
+    if target.kind is OpenTargetKind.PROJECT_ARCHIVE:
+        return _restore_archive(window, target)
     from cleave.separate_job import run_separate_in_child
 
     reseparate = target.kind is OpenTargetKind.RESEPARATE
@@ -146,6 +150,39 @@ def _project_dir_for(
     return project_dir
 
 
+def _restore_archive(window: LoadingWindow, target: OpenTarget) -> Path | None:
+    """Unpack a project backup, or None when the user closed the window.
+
+    Nothing lands in the projects folder until every file has unpacked, so
+    closing the window part way leaves it as it was.
+    """
+    import tarfile
+
+    from cleave.archive import ArchiveCancelled, restore_project
+
+    archive = target.path
+    try:
+        project_dir = run_loading_job(
+            window,
+            RESTORE_PROGRESS_TITLE,
+            lambda progress: restore_project(
+                archive,
+                as_slug=target.restore_slug,
+                force=True,
+                on_progress=progress,
+            ),
+        )
+    except ArchiveCancelled:
+        return None
+    except (tarfile.TarError, EOFError, OSError) as exc:
+        if isinstance(exc, FileNotFoundError):
+            raise
+        raise ValueError(f"could not restore {archive.name}: {exc}") from exc
+    if window.quit_requested:
+        return None
+    return project_dir
+
+
 def _ask_split(window: LoadingWindow, *, high_quality: bool) -> SplitChoice | None:
     """How to split a new project, or None when the user cancelled.
 
@@ -167,13 +204,19 @@ def _ask_split(window: LoadingWindow, *, high_quality: bool) -> SplitChoice | No
 def _picker_mode_after_failure(target: OpenTarget | None) -> PickerMode:
     """Picker mode to offer after a failed open.
 
-    Audio returns to new-project, a project directory to open-project.
+    Audio returns to new-project; a project directory or a failed restore to
+    open-project (the session picker never unpacks a backup, since only the
+    editor asks whether to replace a project of the same name).
     A cold start that never accepted a target stays on cold start.
     """
     if target is None:
         return PickerMode.COLD_START
     if target.kind is OpenTargetKind.AUDIO:
         return PickerMode.NEW_PROJECT
-    if target.kind in (OpenTargetKind.PROJECT, OpenTargetKind.RESEPARATE):
+    if target.kind in (
+        OpenTargetKind.PROJECT,
+        OpenTargetKind.RESEPARATE,
+        OpenTargetKind.PROJECT_ARCHIVE,
+    ):
         return PickerMode.OPEN_PROJECT
     return PickerMode.COLD_START

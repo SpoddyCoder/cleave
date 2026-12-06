@@ -31,6 +31,10 @@ AUDIO_SUFFIXES = frozenset(
 )
 UNSUPPORTED_AUDIO_FORMAT = "unsupported audio format"
 
+PROJECT_ARCHIVE_SUFFIX = ".cleave-tar.gz"
+"""The name ending Cleave gives a project backup."""
+PROJECT_ARCHIVE_SUFFIXES = (PROJECT_ARCHIVE_SUFFIX, ".tar.gz")
+
 _WINDOWS_ABSOLUTE = re.compile(r"^[A-Za-z]:[\\/]")
 
 
@@ -43,6 +47,8 @@ class OpenTargetKind(Enum):
     RESEPARATE = "reseparate"
     # A preset curation backup (Presets > Restore preset curation).
     CURATION_BACKUP = "curation-backup"
+    # A project backup to unpack, then open (Project > Restore).
+    PROJECT_ARCHIVE = "project-archive"
 
 
 @dataclass(frozen=True)
@@ -53,12 +59,15 @@ class OpenTarget:
     ``stem_count`` is the split to make: set for ``RESEPARATE``, and for
     ``AUDIO`` once chosen (None asks in the window). ``high_quality`` is the
     choice made in the window; None uses the command line's ``-hq``.
+    ``restore_slug`` names the project a ``PROJECT_ARCHIVE`` unpacks to; None
+    keeps the backup's own name, replacing a project already there.
     """
 
     path: Path
     kind: OpenTargetKind
     stem_count: StemCount | None = None
     high_quality: bool | None = None
+    restore_slug: str | None = None
 
 
 def is_audio_target(path: Path) -> bool:
@@ -77,6 +86,20 @@ def is_project_target(path: Path) -> bool:
     """
     try:
         return path.is_dir() and (path / PROJECT_FILENAME).is_file()
+    except OSError:
+        return False
+
+
+def is_project_archive_name(path: Path) -> bool:
+    """True when *path* is named like a project backup."""
+    name = path.name.lower()
+    return any(name.endswith(suffix) for suffix in PROJECT_ARCHIVE_SUFFIXES)
+
+
+def is_project_archive_candidate(path: Path) -> bool:
+    """True when *path* is a file named like a project backup."""
+    try:
+        return is_project_archive_name(path) and path.is_file()
     except OSError:
         return False
 

@@ -114,8 +114,6 @@ _OFF_MENU_IDS = (
 
 _DISABLED_IDS = (
     "project.separate",
-    "project.backup",
-    "project.restore",
     "edit.undo",
     "edit.redo",
     "view.page_back",
@@ -141,6 +139,7 @@ def _fake_controls(
     solo_slot: str | None = None,
     config_dirty: bool = False,
     render_busy: bool = False,
+    backup_busy: bool = False,
     help_visible: bool = False,
     selected_id: str = "settings",
     can_add: bool = False,
@@ -174,6 +173,9 @@ def _fake_controls(
         ),
         config_dirty=config_dirty,
         project_render=SimpleNamespace(busy=render_busy, prompt=MagicMock()),
+        project_backup=SimpleNamespace(
+            busy=backup_busy, prompt_back_up=MagicMock(), prompt_restore=MagicMock()
+        ),
         prompt_save_config=MagicMock(),
         request_quit=MagicMock(),
         prompt_download_packages=MagicMock(),
@@ -469,6 +471,32 @@ def test_save_and_render_honor_curation_solo_and_busy() -> None:
     busy = _fake_controls(render_busy=True)
     render.run(busy)
     busy.project_render.prompt.assert_not_called()
+
+
+def test_project_backup_and_restore_gate_like_project_switch() -> None:
+    menus = _menus()
+    backup = command_by_id("project.backup", menus)
+    restore = command_by_id("project.restore", menus)
+    assert backup.label == "Back up…"
+    assert restore.label == "Restore…"
+    for command in (backup, restore):
+        assert command.enabled(CommandContext()) is True
+        assert command.enabled(CommandContext(editor_mode="preset_curation")) is False
+        assert command.enabled(CommandContext(render_busy=True)) is False
+        assert command.enabled(CommandContext(timeline_recording=True)) is False
+        assert command.enabled(CommandContext(project_backup_busy=True)) is False
+
+    controls = _fake_controls()
+    backup.run(controls)
+    restore.run(controls)
+    controls.project_backup.prompt_back_up.assert_called_once_with()
+    controls.project_backup.prompt_restore.assert_called_once_with()
+
+    busy = _fake_controls(backup_busy=True)
+    backup.run(busy)
+    restore.run(busy)
+    busy.project_backup.prompt_back_up.assert_not_called()
+    busy.project_backup.prompt_restore.assert_not_called()
 
 
 def test_wired_run_calls_controllers() -> None:

@@ -73,6 +73,8 @@ class CommandContext:
     solo_slot: str | None = None
     config_dirty: bool = False
     render_busy: bool = False
+    # A project backup is being written.
+    project_backup_busy: bool = False
     # A check for new presets or a screening is running.
     preset_jobs_busy: bool = False
     selected_slot: str | None = None
@@ -171,6 +173,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         solo_slot=session.solo_slot,
         config_dirty=bool(controls.config_dirty),
         render_busy=bool(controls.project_render.busy),
+        project_backup_busy=bool(controls.project_backup.busy),
         preset_jobs_busy=bool(getattr(controls, "preset_jobs_busy", False)),
         selected_slot=selected_slot,
         can_add_layer=lifecycle.can_add(),
@@ -235,27 +238,6 @@ def command_menu_item(
         checked=None if command.checked is None else bool(command.checked(ctx)),
         shortcut=command.shortcut,
         hint=None if live else disabled_hint,
-    )
-
-
-def _unchecked(_ctx: CommandContext) -> bool:
-    return False
-
-
-def _later(
-    command_id: str,
-    label: str,
-    kind: CommandKind,
-    shortcut: str | None = None,
-) -> Command:
-    return Command(
-        id=command_id,
-        label=label,
-        kind=kind,
-        shortcut=shortcut,
-        enabled=_disabled,
-        run=_noop,
-        checked=_unchecked if kind == "check" else None,
     )
 
 
@@ -335,6 +317,18 @@ def _run_quit(controls: TuningControls) -> None:
 
 def _run_render(controls: TuningControls) -> None:
     controls.project_render.prompt()
+
+
+def _project_backup_enabled(ctx: CommandContext) -> bool:
+    return _project_switch_enabled(ctx) and not ctx.project_backup_busy
+
+
+def _run_project_backup(controls: TuningControls) -> None:
+    controls.project_backup.prompt_back_up()
+
+
+def _run_project_restore(controls: TuningControls) -> None:
+    controls.project_backup.prompt_restore()
 
 
 def _curation_checked(ctx: CommandContext) -> bool:
@@ -766,8 +760,20 @@ _RENDER = Command(
     enabled=_render_enabled,
     run=_when_enabled(_render_enabled, _run_render),
 )
-_BACKUP = _later("project.backup", "Backup…", "command")
-_RESTORE = _later("project.restore", "Restore…", "command")
+_BACKUP = Command(
+    id="project.backup",
+    label="Back up…",
+    kind="command",
+    enabled=_project_backup_enabled,
+    run=_when_enabled(_project_backup_enabled, _run_project_backup),
+)
+_RESTORE = Command(
+    id="project.restore",
+    label="Restore…",
+    kind="command",
+    enabled=_project_backup_enabled,
+    run=_when_enabled(_project_backup_enabled, _run_project_restore),
+)
 
 _ADD = Command(
     id="layers.add",

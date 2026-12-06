@@ -77,6 +77,7 @@ from cleave.viz.post_fx_controls import PostFxControls
 from cleave.viz.settings_controls import SettingsControls
 from cleave.viz.theme_file_controls import ThemeFileControls
 from cleave.viz.project_controls import ProjectControls
+from cleave.viz.project_backup_controls import ProjectBackupController
 from cleave.viz.project_render_controls import ProjectRenderController
 from cleave.viz.project_switch import ProjectSwitchController
 from cleave.viz.song_marker_controls import SongMarkerController
@@ -458,6 +459,22 @@ class TuningControls:
             backups_dir=backups_dir,
             prompt_pick_backup=lambda on_accept: (
                 self.project_switch.prompt_restore_curation(on_accept)
+            ),
+            open_folder=open_folder,
+            on_notification=self.show_notification,
+        )
+        self.project_backup = ProjectBackupController(
+            self._modal_host,
+            project_dir=project_dir,
+            backups_dir=backups_dir,
+            config_dirty=lambda: bool(self.config_dirty),
+            can_save=lambda: self.session.solo_slot is None,
+            save=self.prompt_save_config,
+            prompt_pick_backup=lambda on_accept: (
+                self.project_switch.prompt_restore_project(on_accept)
+            ),
+            request_restore=lambda archive, slug: (
+                self.project_switch.request_restore(archive, slug)
             ),
             open_folder=open_folder,
             on_notification=self.show_notification,
@@ -924,6 +941,7 @@ class TuningControls:
         self.visualiser_resolution.tick(dt_sec)
         self._notification_host.clear_expired()
         self.project_render.tick()
+        self.project_backup.tick()
         self.welcome.tick()
         self.new_presets.tick()
         self.preset_screening.tick()

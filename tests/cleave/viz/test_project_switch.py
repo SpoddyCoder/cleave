@@ -391,3 +391,49 @@ def test_open_after_restore_curation_does_not_call_back(
     assert picked == []
     assert switch.take_accepted() is not None
     assert OpenTargetKind.CURATION_BACKUP not in PICKER_MODE_SPECS[PickerMode.OPEN_PROJECT].kinds
+
+
+def test_restore_project_picker_lists_backups_and_hands_one_back(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from cleave.paths import backups_dir
+
+    _use_data(monkeypatch, tmp_path)
+    controls = make_controls()
+    switch = controls.project_switch
+    backups = backups_dir()
+    backups.mkdir(parents=True)
+    (backups / "song-2026-12-06-140512.cleave-tar.gz").write_bytes(b"x")
+    (backups / "cleave-curation-2026-11-28-140512.json").write_text("{}")
+    picked: list[Path] = []
+
+    switch.prompt_restore_project(picked.append)
+    view = switch.view_state()
+    assert view is not None
+    assert view.title == PICKER_MODE_SPECS[PickerMode.RESTORE_PROJECT].title
+    assert [row.label for row in view.rows] == [
+        "..",
+        "song-2026-12-06-140512.cleave-tar.gz",
+    ]
+
+    _accept_label(switch, "song-2026-12-06-140512.cleave-tar.gz")
+
+    assert picked == [backups / "song-2026-12-06-140512.cleave-tar.gz"]
+    assert switch.take_accepted() is None
+    assert controls.consume_pending_switch() is False
+
+
+def test_request_restore_switches_to_the_archive(tmp_path: Path, monkeypatch) -> None:
+    _use_data(monkeypatch, tmp_path)
+    controls = make_controls()
+    switch = controls.project_switch
+    archive = tmp_path / "song.cleave-tar.gz"
+
+    switch.request_restore(archive, "song-2")
+
+    target = switch.take_accepted()
+    assert target is not None
+    assert target.kind is OpenTargetKind.PROJECT_ARCHIVE
+    assert target.path == archive
+    assert target.restore_slug == "song-2"
+    assert controls.consume_pending_switch() is True
