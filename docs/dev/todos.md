@@ -95,6 +95,22 @@ User-visible steps need the changelog, guide, and help updates.
 
 ---
 
+## Post-FX effects
+
+Post-FX has only Fade. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
+
+- **Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).
+- **Vignette.** Amount, size, and softness.
+- **Bloom.** Threshold, radius, and strength: bright areas blurred and added back.
+- **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.
+- **Scanlines.** Line density and strength, with optional CRT curvature.
+- **Film Grain.** Amount, grain size, and colour or mono, changing every frame. Unlike the per-layer Grit effect, which drives grain from the audio, this is a steady grain over the whole frame; share Grit's noise code where it fits.
+- **Mirror / Kaleidoscope.** Horizontal, vertical, or both mirrors, and N-fold kaleidoscope symmetry with a rotation.
+
+Each needs tests, the changelog, the guide's Finishing touches (Post-FX) section and Post-FX tab list, and help.
+
+---
+
 ## Theme follow-ups
 
 Settings > UI > Theme picks the live `Palette` in [cleave/viz/theme.py](../../cleave/viz/theme.py). The built-ins are Ultraviolet (the default), Chocolate, Mint, and Daylight (light); user theme files in the data folder's `themes/` add more ([cleave/viz/user_themes.py](../../cleave/viz/user_themes.py)). Draw code reads `palette()` at draw time, and `palette_generation()` rebuilds caches that hold drawn pixels.
