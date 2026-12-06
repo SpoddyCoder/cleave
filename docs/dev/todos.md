@@ -78,7 +78,14 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ## Stem audio into projectM
 
-Presets are written for a full mix. Volume is not the gap: projectM's `bass`, `mid`, and `treb` are each band's level divided by its own long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`, about a 4 s decay), so a constant gain on a quiet stem cancels out and an RMS-based sensitivity boost would change nothing. Gain only changes raw-amplitude parts: waveform size and the spectrum arrays. What stems do lose:
+Presets are written for a full mix. projectM's `bass`, `mid`, and `treb` are each band's level divided by its own long-term average (`m_current / m_longAverage` in libprojectM `Audio/Loudness.cpp`, about a 4 s decay), so steady gain largely cancels out of those three values. Gain still matters a lot in practice (watching presets, more triggers and more of the screen covered with it up):
+
+- **Raw amplitude.** Waveforms, custom waves, and the spectrum arrays draw from sample values, so they scale directly with gain.
+- **Silence floor.** A quiet stem whose long average sits near 0.001 snaps to 1.0 and idles; gain lifts it above the floor so it reacts for real.
+
+Gain is a plain linear multiply in `ProjectMInstance.feed_pcm` ([cleave/projectm.py](../../cleave/projectm.py)), and libprojectM's float input (`PCM::AddToBuffer` in `Audio/PCM.cpp`) only scales by 128, with no clamp. Samples above +/-1 pass through unclipped: no added harmonics, waveforms just grow and can run off the frame. Keep it linear; no clamp, soft knee, or compression. libprojectM's `projectm_set_beat_sensitivity` is store-only and no longer called.
+
+What stems do lose:
 
 - **Empty bands.** A vocal stem has almost no bass, so its `bass` is near-silence over a near-silence average: noise, not "low".
 - **Silence gaps.** When a stem drops out, the long average collapses, so on re-entry the relative values spike for a few seconds. In long silence the average falls below 0.001 and the value snaps to 1.0, so the preset idles at a fake "average" instead of going quiet.
@@ -86,9 +93,9 @@ Presets are written for a full mix. Volume is not the gap: projectM's `bass`, `m
 
 Work, in order:
 
-1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix. Confirm the empty-band noise and re-entry spikes before building anything.
-2. **Real reactivity control.** Audio gain (the old beat sensitivity) is a PCM pre-gain in `ProjectMInstance.feed_pcm` ([cleave/projectm.py](../../cleave/projectm.py)); by the normalisation above it barely changes `bass` / `mid` / `treb`, and above 1.0 it pushes samples past +/-1. libprojectM's `projectm_set_beat_sensitivity` is store-only and no longer called. Add a control that changes reactivity for real, such as expanding or compressing dynamics around the running average.
-3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Clamp to +/-1.
+1. **Measure.** Replay projectM's band maths in numpy (6-band split of the spectrum, the attack/decay rates in `Loudness::UpdateBandAverage`) on one project's mix and stems, and plot `bass` / `mid` / `treb` per stem against the mix, at a few gains. Confirm the empty-band noise and re-entry spikes, and separate how much of gain's effect comes from the silence floor versus raw amplitude, before building anything.
+2. **Reactivity control, alongside gain.** Gain stays (the handle on the Mixer's audio meter and the layer's audio gain row). If measuring shows the relative response needs a wider swing on stems already above the floor, add a second control that expands dynamics around the running average. Decide from step 1 whether it is worth building.
+3. **Per-stem level normalisation.** Measure each stem's loudness once at separation time, store a gain, and apply it when feeding projectM, so stem waveforms draw at a size close to the mix's. Linear like audio gain, with no clamp.
 4. **Mix blend per layer.** A layer setting that feeds the stem plus a share of the full mix (about 0-30%, default 0). Fills empty bands and silence gaps so presets behave more as written, under the user's control.
 5. **Silence gate.** When a stem is truly silent, keep the long average from collapsing (hold it, or feed clean silence and hold the layer), so re-entry does not spike. Compare against the blend, which may make this unnecessary.
 
