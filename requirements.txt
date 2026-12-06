@@ -6,6 +6,7 @@ librosa==1.0.1
 matplotlib==3.11.2
 moderngl==5.13.0
 numpy==2.5.5
+Pillow==13.0.0
 pygame-ce==2.5.8
 PyOpenGL==3.1.10
 PyYAML==6.0.3

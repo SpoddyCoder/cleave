@@ -71,7 +71,7 @@ The analyse pins (demucs, beat-this, librosa, einops, rotary-embedding-torch, tq
 
 Demucs weights are pinned separately: `_DEMUCS_HF_REPOS` in [cleave/model_weights.py](../../cleave/model_weights.py) holds each bag's Hugging Face repo commit and the SHA-256 of every safetensors file (from `https://huggingface.co/api/models/adefossez/<repo>/tree/main`, the LFS `oid`). When demucs moves, check that the bags in its `remote/*.yaml` still match.
 
-Packages shared between files (pygame-ce, imgui-bundle, numpy, soxr, moderngl, PyOpenGL, soundfile, PyYAML) must carry the same version in `requirements.txt` and `requirements-freeze.txt`.
+Packages shared between files (pygame-ce, imgui-bundle, numpy, Pillow, soxr, moderngl, PyOpenGL, soundfile, PyYAML) must carry the same version in `requirements.txt` and `requirements-freeze.txt`.
 
 If PyTorch has moved to a newer CUDA build than cu132, rename `requirements-torch-cu132.txt` and change the index URL, every reference to the file, and the CUDA wording in [windows-freeze.md](windows-freeze.md) and [structured-releases.md](structured-releases.md) (driver minimum, "CUDA 13.2"). A new CUDA minor version raises the driver minimum: change `MIN_CUDA_DRIVER_VERSION` in [cleave/cuda_extra.py](../../cleave/cuda_extra.py) (`cuDriverGetVersion` value, such as 13020 for 13.2) and the driver wording in [README.md](../../README.md), [docs/user-guide/README.md](../user-guide/README.md) if it names one, and CHANGELOG.md. NVIDIA no longer publishes a Windows build number per CUDA release, only a driver branch (R595 for 13.2), so name the branch.
 
