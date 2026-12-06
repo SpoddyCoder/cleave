@@ -538,6 +538,34 @@ POST_FX_BLOOM_SECTION = SectionDef(
     ),
 )
 
+POST_FX_MIRROR_FLIP_ROWS = ConditionalRowsDef(
+    name="post_fx_mirror_flip",
+    predicate=lambda state, _desc: state.post_fx.mirror.mode != "kaleidoscope",
+    children=(SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_FLIP),),
+)
+
+POST_FX_MIRROR_KALEIDOSCOPE_ROWS = ConditionalRowsDef(
+    name="post_fx_mirror_kaleidoscope",
+    predicate=lambda state, _desc: state.post_fx.mirror.mode == "kaleidoscope",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_SEGMENTS),
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ROTATION),
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_SPIN),
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ZOOM),
+    ),
+)
+
+POST_FX_MIRROR_SECTION = SectionDef(
+    header_kind=RowKind.POST_FX_MIRROR_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ENABLED),
+        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_MODE),
+        SectionNode(conditional=POST_FX_MIRROR_FLIP_ROWS),
+        SectionNode(conditional=POST_FX_MIRROR_KALEIDOSCOPE_ROWS),
+    ),
+)
+
 POST_FX_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -552,6 +580,7 @@ POST_FX_SECTION = SectionDef(
     children=(
         SectionNode(subsection=POST_FX_FADE_SECTION),
         SectionNode(subsection=POST_FX_BLOOM_SECTION),
+        SectionNode(subsection=POST_FX_MIRROR_SECTION),
     ),
 )
 
@@ -1020,6 +1049,7 @@ POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
 )
 POST_FX_FADE_KINDS = kinds_in_section(POST_FX_FADE_SECTION)
 POST_FX_BLOOM_KINDS = kinds_in_section(POST_FX_BLOOM_SECTION)
+POST_FX_MIRROR_KINDS = kinds_in_section(POST_FX_MIRROR_SECTION)
 WASHOUT_GUARDS_KINDS = kinds_in_section(LAYOUT_WASHOUT_GUARDS_SECTION)
 LAYOUT_SECTION_KINDS = kinds_in_section(
     LAYOUT_SECTION

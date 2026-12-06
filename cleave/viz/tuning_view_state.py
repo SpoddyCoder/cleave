@@ -62,6 +62,13 @@ from cleave.config_schema.render import (
     DEFAULT_BLOOM_STRENGTH_PCT,
     DEFAULT_BLOOM_THRESHOLD_PCT,
     DEFAULT_FADE_CURVE,
+    DEFAULT_MIRROR_ENABLED,
+    DEFAULT_MIRROR_FLIP,
+    DEFAULT_MIRROR_MODE,
+    DEFAULT_MIRROR_ROTATION_DEG,
+    DEFAULT_MIRROR_SEGMENTS,
+    DEFAULT_MIRROR_SPIN_DEG_PER_SEC,
+    DEFAULT_MIRROR_ZOOM_PCT,
     DEFAULT_FADE_ENABLED,
     DEFAULT_FADE_IN_END,
     DEFAULT_FADE_IN_START,
@@ -127,6 +134,7 @@ from cleave.viz.session import (
     ChromaBoostRuntime,
     FadeRuntime,
     FadeSideRuntime,
+    MirrorRuntime,
     HighlightRolloffRuntime,
     LayerRuntime,
     OverlayCardRuntime,
@@ -325,6 +333,29 @@ class BloomBlock:
 
 
 @dataclass
+class MirrorBlock:
+    enabled: bool = DEFAULT_MIRROR_ENABLED
+    mode: str = DEFAULT_MIRROR_MODE
+    flip: bool = DEFAULT_MIRROR_FLIP
+    segments: int = DEFAULT_MIRROR_SEGMENTS
+    rotation_deg: int = DEFAULT_MIRROR_ROTATION_DEG
+    spin_deg_per_sec: int = DEFAULT_MIRROR_SPIN_DEG_PER_SEC
+    zoom_pct: int = DEFAULT_MIRROR_ZOOM_PCT
+
+    @classmethod
+    def from_runtime(cls, mirror: MirrorRuntime) -> MirrorBlock:
+        return cls(
+            enabled=mirror.enabled,
+            mode=mirror.mode,
+            flip=mirror.flip,
+            segments=mirror.segments,
+            rotation_deg=mirror.rotation_deg,
+            spin_deg_per_sec=mirror.spin_deg_per_sec,
+            zoom_pct=mirror.zoom_pct,
+        )
+
+
+@dataclass
 class HighlightRolloffBlock:
     enabled: bool = DEFAULT_HIGHLIGHT_ROLLOFF_ENABLED
     mode: str = DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE
@@ -385,6 +416,7 @@ class VisualLimiterBlock:
 class PostFxBlock:
     fade: FadeBlock = field(default_factory=FadeBlock)
     bloom: BloomBlock = field(default_factory=BloomBlock)
+    mirror: MirrorBlock = field(default_factory=MirrorBlock)
     solo: bool = False
     locked: bool = _RO_POST_FX_DEFAULTS["locked"]
 
@@ -394,6 +426,7 @@ class PostFxBlock:
         return cls(
             fade=FadeBlock.from_runtime(pp.fade),
             bloom=BloomBlock.from_runtime(pp.bloom),
+            mirror=MirrorBlock.from_runtime(pp.mirror),
             solo=session.post_fx_solo,
             locked=pp.locked,
         )
@@ -813,6 +846,10 @@ def view_state_structure_signature(
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
             "chroma_boost_enabled": layout.chroma_boost.enabled,
             "limiter_enabled": layout.limiter.enabled,
+        },
+        "post_fx": {
+            # mode picks the Mirror page's flip row or its kaleidoscope rows.
+            "mirror_mode": session.post_fx.mirror.mode,
         },
         "timeline": {
             "enabled": tl.enabled,

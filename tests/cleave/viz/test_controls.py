@@ -5673,6 +5673,53 @@ def test_post_fx_bloom_rows_step_and_clamp() -> None:
     assert bloom.blend == "add"
 
 
+def test_post_fx_mirror_rows_step_and_clamp() -> None:
+    controls = make_controls(("layer_1",))
+    mirror = controls.session.post_fx.mirror
+    assert mirror.enabled is False
+    assert mirror.mode == "horizontal"
+    view = controls.build_view_state(paused=False)
+    assert view.post_fx.mirror.mode == "horizontal"
+
+    controls.post_fx.step_mirror_mode(delta=1)
+    assert mirror.mode == "vertical"
+    controls.post_fx.step_mirror_mode(delta=2)
+    assert mirror.mode == "kaleidoscope"
+    view = controls.build_view_state(paused=False)
+    controls.focus_descriptor = _desc(view, RowDescriptor(RowKind.POST_FX_MIRROR_SEGMENTS))
+    _press_focused(controls, keydown(pygame.K_RIGHT))
+    assert mirror.segments == 7
+
+    controls.post_fx.set_mirror_segments(1)
+    assert mirror.segments == 2
+    controls.post_fx.set_mirror_segments(99)
+    assert mirror.segments == 16
+    controls.post_fx.set_mirror_rotation_deg(-1)
+    assert mirror.rotation_deg == 359
+    controls.post_fx.set_mirror_rotation_deg(360)
+    assert mirror.rotation_deg == 0
+    controls.post_fx.set_mirror_spin_deg_per_sec(-500)
+    assert mirror.spin_deg_per_sec == -90
+    controls.post_fx.set_mirror_zoom_pct(10)
+    assert mirror.zoom_pct == 50
+    controls.post_fx.set_mirror_zoom_pct(900)
+    assert mirror.zoom_pct == 200
+    controls.post_fx.set_mirror_flip(True)
+    assert mirror.flip is True
+
+
+def test_post_fx_mirror_header_toggle_respects_lock() -> None:
+    controls = make_controls(("layer_1",))
+    pp = controls.session.post_fx
+    spec = ROW_SPECS[RowKind.POST_FX_MIRROR_HEADER]
+    desc = RowDescriptor(RowKind.POST_FX_MIRROR_HEADER)
+    spec.toggle_enabled(controls, desc)
+    assert pp.mirror.enabled is True
+    pp.locked = True
+    spec.toggle_enabled(controls, desc)
+    assert pp.mirror.enabled is True
+
+
 def test_post_fx_bloom_header_toggle_respects_lock() -> None:
     controls = make_controls(("layer_1",))
     pp = controls.session.post_fx

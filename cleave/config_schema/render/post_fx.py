@@ -79,6 +79,54 @@ def clamp_bloom_strength_pct(value: int) -> int:
     return max(0, min(BLOOM_STRENGTH_PCT_MAX, int(value)))
 
 
+MirrorMode = Literal["horizontal", "vertical", "quad", "kaleidoscope"]
+
+MIRROR_MODES: tuple[MirrorMode, ...] = ("horizontal", "vertical", "quad", "kaleidoscope")
+
+MIRROR_MODE_HELP_ENTRIES: tuple[tuple[MirrorMode, str], ...] = (
+    ("horizontal", "the left half mirrored onto the right."),
+    ("vertical", "the top half mirrored onto the bottom."),
+    ("quad", "the top-left quarter mirrored into all four corners."),
+    ("kaleidoscope", "a wedge from the centre repeated around it, like a kaleidoscope."),
+)
+
+# Mirror is off in a new project. Many Milkdrop presets radiate from the
+# centre, so the kaleidoscope folds around the frame centre, and six
+# segments read as a kaleidoscope without shrinking each wedge to a sliver.
+DEFAULT_MIRROR_ENABLED = False
+DEFAULT_MIRROR_MODE: MirrorMode = "horizontal"
+DEFAULT_MIRROR_FLIP = False
+DEFAULT_MIRROR_SEGMENTS = 6
+DEFAULT_MIRROR_ROTATION_DEG = 0
+DEFAULT_MIRROR_SPIN_DEG_PER_SEC = 0
+DEFAULT_MIRROR_ZOOM_PCT = 100
+
+MIRROR_SEGMENTS_MIN = 2
+MIRROR_SEGMENTS_MAX = 16
+MIRROR_ROTATION_DEG_MAX = 359
+MIRROR_SPIN_DEG_PER_SEC_MAX = 90
+MIRROR_ZOOM_PCT_MIN = 50
+MIRROR_ZOOM_PCT_MAX = 200
+
+
+def clamp_mirror_segments(value: int) -> int:
+    return max(MIRROR_SEGMENTS_MIN, min(MIRROR_SEGMENTS_MAX, int(value)))
+
+
+def clamp_mirror_rotation_deg(value: int) -> int:
+    """Rotation wraps round the circle: 360 is 0, -1 is 359."""
+    return int(value) % 360
+
+
+def clamp_mirror_spin_deg_per_sec(value: int) -> int:
+    limit = MIRROR_SPIN_DEG_PER_SEC_MAX
+    return max(-limit, min(limit, int(value)))
+
+
+def clamp_mirror_zoom_pct(value: int) -> int:
+    return max(MIRROR_ZOOM_PCT_MIN, min(MIRROR_ZOOM_PCT_MAX, int(value)))
+
+
 def clamp_fade_seconds(value: float) -> float:
     return max(0.0, float(value))
 
@@ -273,6 +321,62 @@ BLOOM_SECTION = SectionDescriptor(
     default_factory=lambda: _build_bloom_config(default_bloom_runtime_values()),
 )
 
+
+def _parse_mirror_mode(value: Any, _ctx: ParseCtx, label: str) -> MirrorMode:
+    if not isinstance(value, str) or value not in MIRROR_MODES:
+        allowed = ", ".join(f"'{mode}'" for mode in MIRROR_MODES)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value  # type: ignore[return-value]
+
+
+def _parse_whole_number(raw: Any, _ctx: ParseCtx, label: str) -> int:
+    try:
+        return int(float(raw))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label} must be a number") from exc
+
+
+def _build_mirror_config(parsed: dict[str, Any]) -> Any:
+    from cleave.config import MirrorConfig
+
+    return MirrorConfig(
+        enabled=parsed["enabled"],
+        mode=parsed["mode"],
+        flip=parsed["flip"],
+        segments=clamp_mirror_segments(parsed["segments"]),
+        rotation_deg=clamp_mirror_rotation_deg(parsed["rotation_deg"]),
+        spin_deg_per_sec=clamp_mirror_spin_deg_per_sec(parsed["spin_deg_per_sec"]),
+        zoom_pct=clamp_mirror_zoom_pct(parsed["zoom_pct"]),
+    )
+
+
+MIRROR_SECTION = SectionDescriptor(
+    yaml_key="mirror",
+    fields=(
+        FieldDescriptor("enabled", DEFAULT_MIRROR_ENABLED, parse_enabled, dump_scalar),
+        FieldDescriptor("mode", DEFAULT_MIRROR_MODE, _parse_mirror_mode, dump_scalar),
+        FieldDescriptor("flip", DEFAULT_MIRROR_FLIP, parse_enabled, dump_scalar),
+        FieldDescriptor(
+            "segments", DEFAULT_MIRROR_SEGMENTS, _parse_whole_number, dump_scalar
+        ),
+        FieldDescriptor(
+            "rotation_deg", DEFAULT_MIRROR_ROTATION_DEG, _parse_whole_number, dump_scalar
+        ),
+        FieldDescriptor(
+            "spin_deg_per_sec",
+            DEFAULT_MIRROR_SPIN_DEG_PER_SEC,
+            _parse_whole_number,
+            dump_scalar,
+        ),
+        FieldDescriptor(
+            "zoom_pct", DEFAULT_MIRROR_ZOOM_PCT, _parse_whole_number, dump_scalar
+        ),
+    ),
+    build=_build_mirror_config,
+    optional=True,
+    default_factory=lambda: _build_mirror_config(default_mirror_runtime_values()),
+)
+
 RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "locked",
@@ -282,6 +386,7 @@ RENDER_POST_FX_FIELDS: tuple[SchemaField, ...] = (
     ),
     FADE_SECTION,
     BLOOM_SECTION,
+    MIRROR_SECTION,
 )
 
 
@@ -325,6 +430,15 @@ def post_fx_persist_values(ctx: PersistCtx) -> dict[str, Any]:
             "strength_pct": runtime.bloom.strength_pct,
             "blend": runtime.bloom.blend,
         },
+        "mirror": {
+            "enabled": runtime.mirror.enabled,
+            "mode": runtime.mirror.mode,
+            "flip": runtime.mirror.flip,
+            "segments": runtime.mirror.segments,
+            "rotation_deg": runtime.mirror.rotation_deg,
+            "spin_deg_per_sec": runtime.mirror.spin_deg_per_sec,
+            "zoom_pct": runtime.mirror.zoom_pct,
+        },
     }
 
 
@@ -358,9 +472,22 @@ def default_bloom_runtime_values() -> dict[str, Any]:
     }
 
 
+def default_mirror_runtime_values() -> dict[str, Any]:
+    return {
+        "enabled": DEFAULT_MIRROR_ENABLED,
+        "mode": DEFAULT_MIRROR_MODE,
+        "flip": DEFAULT_MIRROR_FLIP,
+        "segments": DEFAULT_MIRROR_SEGMENTS,
+        "rotation_deg": DEFAULT_MIRROR_ROTATION_DEG,
+        "spin_deg_per_sec": DEFAULT_MIRROR_SPIN_DEG_PER_SEC,
+        "zoom_pct": DEFAULT_MIRROR_ZOOM_PCT,
+    }
+
+
 def default_render_post_fx_runtime_values() -> dict[str, Any]:
     return {
         "fade": default_fade_runtime_values(),
         "bloom": default_bloom_runtime_values(),
+        "mirror": default_mirror_runtime_values(),
         "locked": DEFAULT_RENDER_POST_FX_LOCKED,
     }

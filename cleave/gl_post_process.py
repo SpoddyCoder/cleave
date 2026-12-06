@@ -1,4 +1,4 @@
-"""GPU post-processing (bloom, Post-FX bloom, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
+"""GPU post-processing (bloom, Post-FX bloom and mirror, grit, highlight rolloff, chroma boost) via moderngl sharing the active pygame GL context."""
 
 from __future__ import annotations
 
@@ -160,6 +160,57 @@ void main() {
         }
     }
     fragColor = vec4(rgb, base.a);
+}
+"""
+
+# Post-FX mirror: each output pixel samples a reflected spot on the frame.
+# mode 0 mirrors left/right, 1 top/bottom, 2 both, 3 is the kaleidoscope.
+# The kaleidoscope works in aspect-corrected space around the centre, so its
+# wedges are true angles on a wide frame; it folds every wedge onto one
+# half-wedge, turned by *angle*, and reflects samples that land past the
+# frame edge back in, so the corners of a wide frame never streak.
+_MIRROR_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform int mode;
+uniform bool flip;
+uniform int segments;
+uniform float angle;
+uniform float zoom;
+uniform float aspect;
+in vec2 uv;
+out vec4 fragColor;
+
+const float TAU = 6.28318530718;
+
+vec2 mirror_wrap(vec2 p) {
+    vec2 t = mod(p, 2.0);
+    return 1.0 - abs(1.0 - t);
+}
+
+float keep_low(float v) { return 0.5 - abs(v - 0.5); }
+float keep_high(float v) { return 0.5 + abs(v - 0.5); }
+
+void main() {
+    vec2 p = uv;
+    if (mode == 3) {
+        vec2 d = (uv - 0.5) * vec2(aspect, 1.0);
+        float r = length(d) / zoom;
+        float wedge = TAU / float(segments);
+        float a = mod(atan(d.y, d.x), wedge);
+        // Reflect within the wedge, so neighbouring wedges meet seamlessly.
+        a = min(a, wedge - a) + angle;
+        p = mirror_wrap(vec2(0.5) + vec2(cos(a), sin(a)) * r / vec2(aspect, 1.0));
+    } else {
+        if (mode == 0 || mode == 2) {
+            p.x = flip ? keep_high(p.x) : keep_low(p.x);
+        }
+        // Textures are bottom-origin: the top half is v above 0.5.
+        if (mode == 1 || mode == 2) {
+            p.y = flip ? keep_low(p.y) : keep_high(p.y);
+        }
+    }
+    fragColor = texture(image, p);
 }
 """
 
@@ -556,6 +607,7 @@ class GlPostProcess:
         self._grit_prog: moderngl.Program | None = None
         self._bloom_bright_prog: moderngl.Program | None = None
         self._bloom_composite_prog: moderngl.Program | None = None
+        self._mirror_prog: moderngl.Program | None = None
         self._bloom_buffers: dict[tuple[int, int], _BloomBuffers] = {}
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
@@ -637,6 +689,10 @@ class GlPostProcess:
         self._bloom_composite_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_BLOOM_COMPOSITE_FRAG,
+        )
+        self._mirror_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_MIRROR_FRAG,
         )
         self._highlight_rolloff_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -1113,6 +1169,51 @@ class GlPostProcess:
                 extra_textures={"glow": bloom.a_tex},
             )
 
+    def apply_post_fx_mirror(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        *,
+        mode: int,
+        flip: bool,
+        segments: int,
+        angle_rad: float,
+        zoom: float,
+    ) -> None:
+        """Post-FX mirror on the finished frame, in place.
+
+        *mode* is 0 left/right, 1 top/bottom, 2 both, 3 kaleidoscope.
+        *flip* keeps the right / bottom side instead. The kaleidoscope uses
+        *segments* wedges, turned by *angle_rad*, looking *zoom* times closer.
+        """
+        if texture_id == 0 or width <= 0 or height <= 0:
+            return
+
+        self._ensure_init()
+        assert self._copy_prog is not None
+        assert self._mirror_prog is not None
+
+        with self._gl_pass():
+            src = self._external_layer_texture(texture_id, width, height)
+            full = self._ensure_buffers(width, height)
+            # Keep the frame: the mirror samples it and writes back into it.
+            self._draw_quad(self._copy_prog, full.copy_fbo, texture=src)
+            dest_fbo = self._dest_fbo_for(texture_id, width, height)
+            self._draw_quad(
+                self._mirror_prog,
+                dest_fbo,
+                texture=full.copy_tex,
+                extra_uniforms={
+                    "mode": mode,
+                    "flip": flip,
+                    "segments": max(1, segments),
+                    "angle": angle_rad,
+                    "zoom": max(zoom, 1e-3),
+                    "aspect": width / height,
+                },
+            )
+
     def apply_grit(
         self,
         texture_id: int,
@@ -1330,6 +1431,7 @@ class GlPostProcess:
         self._grit_prog = None
         self._bloom_bright_prog = None
         self._bloom_composite_prog = None
+        self._mirror_prog = None
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None

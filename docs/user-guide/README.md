@@ -196,7 +196,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only; a layer's own page shows its page tabs.
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
-- **Post-FX**: **Fade** and **Bloom**.
+- **Post-FX**: **Fade**, **Bloom**, and **Mirror**.
 - **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
 
 ### On, solo, and lock icons
@@ -910,7 +910,7 @@ While the Layout is split, each layer fills its own region at full strength, so 
 
 #### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade and bloom) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade, bloom, and mirror) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -986,6 +986,7 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | --- | --- |
 | Fade | Fades up from black at the start of the song and down to black at the end. |
 | Bloom | A soft glow around the bright parts of the picture. |
+| Mirror | Reflects the picture into a symmetric pattern, or turns it into a kaleidoscope. |
 
 Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then:
 
@@ -997,6 +998,26 @@ Bloom makes waveforms, sparks, and bright shapes spill light into the dark aroun
 | blend | **screen** (the default) lightens without burning bright areas to white; **add** is hotter and can clip. |
 
 If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
+
+Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode**:
+
+| Mode | What it does |
+| --- | --- |
+| horizontal | The left half mirrored onto the right (the default). |
+| vertical | The top half mirrored onto the bottom. |
+| quad | The top-left quarter mirrored into all four corners. |
+| kaleidoscope | A wedge from the centre of the picture repeated around it, like a kaleidoscope. |
+
+In horizontal, vertical, and quad, **flip** keeps the other side instead: the right half, the bottom half, or the bottom-right quarter. In kaleidoscope these settings appear instead:
+
+| Setting | What it does |
+| --- | --- |
+| segments | How many wedges repeat around the centre, from 2 to 16 (6 to start). Few keep more of the preset's shapes; many make a busier pattern. |
+| rotation | Which slice of the picture the kaleidoscope repeats, like turning its tube: the pattern changes while its shape stays put. |
+| spin | Keeps turning the kaleidoscope, in degrees a second; below zero turns the other way. It follows the song's time, so the render matches the preview. |
+| zoom | How close the kaleidoscope looks into the centre. Above 100% it repeats the busy middle; below, it takes in more of the picture. |
+
+Many Milkdrop presets swirl out from the centre of the screen, which is where the kaleidoscope folds, so they make strong patterns. A spin of a few degrees a second keeps the pattern moving without fighting the preset's own motion; if the middle of a preset is too busy, raise the zoom.
 
 Highlight rolloff, chroma boost, and the visual limiter, which deal with stacked layers piling up, are on the Layout's [Washout Guards](#washout-guards) page.
 

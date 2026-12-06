@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -14,7 +15,7 @@ from cleave.easing import fade_ramp_alpha
 from cleave.gl_color_format import resolve_live_compositor_format
 from cleave.layer_composite import apply_color_format
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.session import BloomRuntime, FadeRuntime, LayoutRuntime
+from cleave.viz.session import BloomRuntime, FadeRuntime, LayoutRuntime, MirrorRuntime
 
 if TYPE_CHECKING:
     from cleave.gl_compositor import GlCompositor
@@ -395,6 +396,45 @@ def chroma_boost_active(layout: LayoutRuntime) -> bool:
     """Stack only, with the Washout Guards on: a split shows each layer as it is."""
     cb = layout.chroma_boost
     return cb.enabled and cb.amount_pct > 0 and layout.guards_live
+
+
+_MIRROR_MODE_INDEX = {"horizontal": 0, "vertical": 1, "quad": 2, "kaleidoscope": 3}
+
+
+def post_fx_mirror_active(mirror: MirrorRuntime, *, enabled: bool, solo: bool) -> bool:
+    """Mirror runs when switched on, outside curation and solo."""
+    return enabled and not solo and mirror.enabled
+
+
+def mirror_mode_index(mode: str) -> int:
+    return _MIRROR_MODE_INDEX[mode]
+
+
+def mirror_angle_rad(mirror: MirrorRuntime, t_sec: float) -> float:
+    """The kaleidoscope's turn at *t_sec*: rotation plus spin over song time,
+    so scrubbing and the offline render land on the same pattern."""
+    degrees = (mirror.rotation_deg + mirror.spin_deg_per_sec * t_sec) % 360.0
+    return math.radians(degrees)
+
+
+def apply_post_fx_mirror(
+    post_process: GlPostProcess,
+    texture_id: int,
+    width: int,
+    height: int,
+    mirror: MirrorRuntime,
+    t_sec: float,
+) -> None:
+    post_process.apply_post_fx_mirror(
+        texture_id,
+        width,
+        height,
+        mode=mirror_mode_index(mirror.mode),
+        flip=mirror.flip,
+        segments=mirror.segments,
+        angle_rad=mirror_angle_rad(mirror, t_sec),
+        zoom=mirror.zoom_pct / 100.0,
+    )
 
 
 def post_fx_bloom_active(bloom: BloomRuntime, *, enabled: bool, solo: bool) -> bool:

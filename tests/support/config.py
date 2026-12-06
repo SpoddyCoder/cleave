@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cleave.config import (
     BloomConfig,
+    MirrorConfig,
     ChromaBoostConfig,
     FadeConfig,
     FadeSideConfig,
@@ -31,6 +32,7 @@ from cleave.config_schema.render import (
     DEFAULT_FADE_OUT_END,
     DEFAULT_FADE_OUT_START,
     default_bloom_runtime_values,
+    default_mirror_runtime_values,
     default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
 )
@@ -78,6 +80,7 @@ def default_post_fx_config(**overrides: object) -> RenderPostFxConfig:
     values: dict[str, object] = {
         "fade": default_fade_config(),
         "bloom": BloomConfig(**default_bloom_runtime_values()),
+        "mirror": MirrorConfig(**default_mirror_runtime_values()),
     }
     values.update(overrides)
     return RenderPostFxConfig(**values)  # type: ignore[arg-type]
@@ -95,6 +98,7 @@ def post_fx_runtime_all_off() -> PostFxRuntime:
     runtime = _session_default_post_fx_runtime()
     runtime.fade.enabled = False
     runtime.bloom.enabled = False
+    runtime.mirror.enabled = False
     return runtime
 
 

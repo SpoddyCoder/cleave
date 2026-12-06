@@ -5,12 +5,17 @@ from __future__ import annotations
 from cleave.config_schema.render import (
     BLOOM_BLENDS,
     FADE_CURVES,
+    MIRROR_MODES,
     clamp_bloom_radius_pct,
     clamp_bloom_strength_pct,
     clamp_bloom_threshold_pct,
     clamp_fade_in_end,
     clamp_fade_out_start,
     clamp_fade_seconds,
+    clamp_mirror_rotation_deg,
+    clamp_mirror_segments,
+    clamp_mirror_spin_deg_per_sec,
+    clamp_mirror_zoom_pct,
 )
 from cleave.choice import step_choice
 from cleave.viz.session import FadeSideRuntime, TuningSession
@@ -70,6 +75,28 @@ class PostFxControls:
     def step_bloom_blend(self, *, delta: int) -> None:
         bloom = self.session.post_fx.bloom
         bloom.blend = step_choice(BLOOM_BLENDS, bloom.blend, delta)
+
+    def set_mirror_enabled(self, enabled: bool) -> None:
+        self.session.post_fx.mirror.enabled = enabled
+
+    def step_mirror_mode(self, *, delta: int) -> None:
+        mirror = self.session.post_fx.mirror
+        mirror.mode = step_choice(MIRROR_MODES, mirror.mode, delta)
+
+    def set_mirror_flip(self, flip: bool) -> None:
+        self.session.post_fx.mirror.flip = flip
+
+    def set_mirror_segments(self, value: int) -> None:
+        self.session.post_fx.mirror.segments = clamp_mirror_segments(value)
+
+    def set_mirror_rotation_deg(self, value: int) -> None:
+        self.session.post_fx.mirror.rotation_deg = clamp_mirror_rotation_deg(value)
+
+    def set_mirror_spin_deg_per_sec(self, value: int) -> None:
+        self.session.post_fx.mirror.spin_deg_per_sec = clamp_mirror_spin_deg_per_sec(value)
+
+    def set_mirror_zoom_pct(self, value: int) -> None:
+        self.session.post_fx.mirror.zoom_pct = clamp_mirror_zoom_pct(value)
 
     def _fade_side(self, side: str) -> FadeSideRuntime:
         fade = self.session.post_fx.fade

@@ -13,6 +13,14 @@ from cleave.config_schema.render import (
     BLOOM_THRESHOLD_PCT_MAX,
     FADE_CURVE_HELP_ENTRIES,
     FADE_CURVES,
+    MIRROR_MODE_HELP_ENTRIES,
+    MIRROR_MODES,
+    MIRROR_ROTATION_DEG_MAX,
+    MIRROR_SEGMENTS_MAX,
+    MIRROR_SEGMENTS_MIN,
+    MIRROR_SPIN_DEG_PER_SEC_MAX,
+    MIRROR_ZOOM_PCT_MAX,
+    MIRROR_ZOOM_PCT_MIN,
 )
 from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
@@ -270,6 +278,126 @@ _BLOOM_STRENGTH_ENTRY = NumericEntry(
 )
 
 
+def _format_post_fx_mirror_enabled(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return on_off_text(state.post_fx.mirror.enabled)
+
+
+def _apply_post_fx_mirror_enabled(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.set_mirror_enabled(forward)
+
+
+def _toggle_post_fx_mirror_enabled(controls: TuningControls, _desc: RowDescriptor) -> None:
+    if controls.session.post_fx.locked:
+        return
+    controls.post_fx.set_mirror_enabled(not controls.session.post_fx.mirror.enabled)
+
+
+def _format_post_fx_mirror_mode(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return state.post_fx.mirror.mode
+
+
+def _apply_post_fx_mirror_mode(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.step_mirror_mode(delta=1 if forward else -1)
+
+
+def _jump_post_fx_mirror_mode(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    controls.post_fx.step_mirror_mode(delta=delta)
+
+
+def _format_post_fx_mirror_flip(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return on_off_text(state.post_fx.mirror.flip)
+
+
+def _apply_post_fx_mirror_flip(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.post_fx.set_mirror_flip(forward)
+
+
+def _format_post_fx_mirror_segments(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return str(state.post_fx.mirror.segments)
+
+
+def _format_post_fx_mirror_rotation(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.mirror.rotation_deg}°"
+
+
+def _format_post_fx_mirror_spin(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.mirror.spin_deg_per_sec:+d}°/s"
+
+
+def _format_post_fx_mirror_zoom(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.post_fx.mirror.zoom_pct}%"
+
+
+def _apply_post_fx_mirror_segments(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    mirror = controls.session.post_fx.mirror
+    controls.post_fx.set_mirror_segments(mirror.segments + (1 if forward else -1))
+
+
+def _apply_post_fx_mirror_rotation(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    step = 15 if large else 1
+    mirror = controls.session.post_fx.mirror
+    controls.post_fx.set_mirror_rotation_deg(
+        mirror.rotation_deg + (step if forward else -step)
+    )
+
+
+def _apply_post_fx_mirror_spin(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    mirror = controls.session.post_fx.mirror
+    controls.post_fx.set_mirror_spin_deg_per_sec(
+        mirror.spin_deg_per_sec + _whole_step(forward, large)
+    )
+
+
+def _apply_post_fx_mirror_zoom(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    mirror = controls.session.post_fx.mirror
+    controls.post_fx.set_mirror_zoom_pct(mirror.zoom_pct + _whole_step(forward, large))
+
+
+_MIRROR_SEGMENTS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.mirror.segments,
+    write=lambda c, _d, v: c.post_fx.set_mirror_segments(int(v)),
+    minimum=MIRROR_SEGMENTS_MIN,
+    maximum=MIRROR_SEGMENTS_MAX,
+)
+_MIRROR_ROTATION_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.mirror.rotation_deg,
+    write=lambda c, _d, v: c.post_fx.set_mirror_rotation_deg(int(v)),
+    minimum=0,
+    maximum=MIRROR_ROTATION_DEG_MAX,
+    unit="°",
+)
+_MIRROR_SPIN_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.mirror.spin_deg_per_sec,
+    write=lambda c, _d, v: c.post_fx.set_mirror_spin_deg_per_sec(int(v)),
+    minimum=-MIRROR_SPIN_DEG_PER_SEC_MAX,
+    maximum=MIRROR_SPIN_DEG_PER_SEC_MAX,
+    unit="°/s",
+)
+_MIRROR_ZOOM_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.post_fx.mirror.zoom_pct,
+    write=lambda c, _d, v: c.post_fx.set_mirror_zoom_pct(int(v)),
+    minimum=MIRROR_ZOOM_PCT_MIN,
+    maximum=MIRROR_ZOOM_PCT_MAX,
+    unit="%",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.POST_FX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -278,7 +406,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Post FX",
         help_description=(
-            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, and bloom, a soft glow around bright areas.",
+            "Finishing effects applied to the combined picture, each with its own switch: the fade in from black and out to black, bloom, a soft glow around bright areas, and mirror, which reflects the picture or turns it into a kaleidoscope.",
         ),
     ),
     RowKind.POST_FX_LOCKED: RowSpec(
@@ -515,5 +643,118 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=BLOOM_BLEND_HELP_ENTRIES,
         repeatable=True,
         parent_group="post_fx_bloom",
+    ),
+    RowKind.POST_FX_MIRROR_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="mirror",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Mirror",
+        help_description=(
+            "Reflects the picture into a symmetric pattern: one half mirrored onto the other, all four corners, or a kaleidoscope of wedges around the centre.",
+            "It runs on the finished picture, after the Washout Guards and before bloom, the fade and the overlay cards.",
+        ),
+        help_entries=(("E", "enable/disable"),),
+        toggle_enabled=_toggle_post_fx_mirror_enabled,
+        parent_group="post_fx",
+    ),
+    RowKind.POST_FX_MIRROR_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_enabled,
+        apply_horizontal=_apply_post_fx_mirror_enabled,
+        choice=bool_choice(lambda s, _d: s.post_fx.mirror.enabled),
+        help_title="Mirror Enabled",
+        help_description=(
+            "Switches the mirror on or off.",
+        ),
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_MODE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="mode",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_mode,
+        apply_horizontal=_apply_post_fx_mirror_mode,
+        choice=options_choice(MIRROR_MODES, lambda s, _d: s.post_fx.mirror.mode, jump=_jump_post_fx_mirror_mode),
+        help_title="Mode",
+        help_entries=(("Left/Right", "choose mode"),),
+        help_description=(
+            "How the picture is reflected.",
+        ),
+        help_mode_entries=MIRROR_MODE_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_FLIP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="flip",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_flip,
+        apply_horizontal=_apply_post_fx_mirror_flip,
+        choice=bool_choice(lambda s, _d: s.post_fx.mirror.flip),
+        help_title="Flip",
+        help_description=(
+            "Keeps the other side of the picture: the right half instead of the left, the bottom instead of the top, or the bottom-right quarter instead of the top-left.",
+        ),
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_SEGMENTS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="segments",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_segments,
+        apply_horizontal=_apply_post_fx_mirror_segments,
+        numeric=_MIRROR_SEGMENTS_ENTRY,
+        help_title="Segments",
+        help_description=(
+            "How many wedges the kaleidoscope repeats around the centre. Few segments keep more of the preset's shapes; many make a busier, more intricate pattern.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_ROTATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="rotation",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_rotation,
+        apply_horizontal=_apply_post_fx_mirror_rotation,
+        numeric=_MIRROR_ROTATION_ENTRY,
+        help_title="Rotation",
+        help_description=(
+            "Which slice of the picture the kaleidoscope repeats, like turning a kaleidoscope's tube: the pattern changes while its shape stays put.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_SPIN: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="spin",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_spin,
+        apply_horizontal=_apply_post_fx_mirror_spin,
+        numeric=_MIRROR_SPIN_ENTRY,
+        help_title="Spin",
+        help_description=(
+            "Keeps turning the kaleidoscope, in degrees a second; below zero it turns the other way. It follows the song's time, so the render matches the preview.",
+            "A few degrees a second keeps the pattern moving without fighting the preset's own motion.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_mirror",
+    ),
+    RowKind.POST_FX_MIRROR_ZOOM: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="zoom",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_post_fx_mirror_zoom,
+        apply_horizontal=_apply_post_fx_mirror_zoom,
+        numeric=_MIRROR_ZOOM_ENTRY,
+        help_title="Zoom",
+        help_description=(
+            "How close the kaleidoscope looks into the centre of the picture. Above 100% it repeats the busy middle many presets draw; below, it takes in more of the picture.",
+        ),
+        repeatable=True,
+        parent_group="post_fx_mirror",
     ),
 }

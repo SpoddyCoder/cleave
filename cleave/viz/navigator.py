@@ -127,6 +127,7 @@ _STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
     "post_fx": (
         ("post_fx.fade", "Fade"),
         ("post_fx.bloom", "Bloom"),
+        ("post_fx.mirror", "Mirror"),
     ),
     # Stack lists the Mixer and Washout Guards against layers piling up; split
     # lists its Regions. _static_children lists only the current mode's.
@@ -153,6 +154,7 @@ _PAGE_TAB_LABELS: dict[str, str] = {
     "timeline.song_markers": "Markers",
     "post_fx.fade": "Fade",
     "post_fx.bloom": "Bloom",
+    "post_fx.mirror": "Mirror",
     "overlay.opening_card": "Opening",
     "overlay.closing_card": "Closing",
     LAYER_PAGE_MILKDROP_PRESET: "Preset",
@@ -567,6 +569,8 @@ def _static_child_toggles(
         return (NavToggle(TOGGLE_ENABLED, post_fx.fade.enabled, post_fx.locked),)
     if node_id == "post_fx.bloom":
         return (NavToggle(TOGGLE_ENABLED, post_fx.bloom.enabled, post_fx.locked),)
+    if node_id == "post_fx.mirror":
+        return (NavToggle(TOGGLE_ENABLED, post_fx.mirror.enabled, post_fx.locked),)
     layout = session.layout
     if node_id == "layout.washout_guards":
         return (NavToggle(TOGGLE_ENABLED, layout.washout_guards, layout.locked),)

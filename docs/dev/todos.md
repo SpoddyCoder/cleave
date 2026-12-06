@@ -97,7 +97,7 @@ User-visible steps need the changelog, guide, and help updates.
 
 ## Post-FX effects
 
-Post-FX has Fade and Bloom. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
+Post-FX has Fade, Bloom, and Mirror. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
 
 - **Colour.** Brightness, contrast, saturation, and gamma, with optional shadows / midtones / highlights (lift / gamma / gain).
 - **Vignette.** Amount, size, and softness.
@@ -105,7 +105,7 @@ Post-FX has Fade and Bloom. Add more finishing effects on the combined frame, ea
 - **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.
 - **Scanlines.** Line density and strength, with optional CRT curvature.
 - **Film Grain.** Amount, grain size, and colour or mono, changing every frame. Unlike the per-layer Grit effect, which drives grain from the audio, this is a steady grain over the whole frame; share Grit's noise code where it fits.
-- **Mirror / Kaleidoscope.** Horizontal, vertical, or both mirrors, and N-fold kaleidoscope symmetry with a rotation.
+- ~~**Mirror / Kaleidoscope.** Horizontal, vertical, or both mirrors, and N-fold kaleidoscope symmetry with a rotation.~~ Done: Post-FX > Mirror, with horizontal / vertical / quad (and flip) and a kaleidoscope with segments, rotation, spin, and zoom.
 
 Each needs tests, the changelog, the guide's Finishing touches (Post-FX) section and Post-FX tab list, and help.
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -494,3 +496,55 @@ def test_finish_content_frame_skips_bloom_in_post_fx_solo() -> None:
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_bloom.assert_not_called()
+
+
+def test_finish_content_frame_skips_mirror_while_off() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0)
+
+    core.post_process.apply_post_fx_mirror.assert_not_called()
+
+
+def test_finish_content_frame_mirrors_before_bloom() -> None:
+    core = _make_core(hdr=False)
+    pp = default_post_fx_runtime()
+    pp.mirror.enabled = True
+    pp.mirror.mode = "kaleidoscope"
+    pp.mirror.segments = 8
+    pp.mirror.rotation_deg = 30
+    pp.mirror.spin_deg_per_sec = 10
+    pp.mirror.zoom_pct = 150
+    pp.bloom.enabled = True
+    core.seed.session.post_fx = pp
+    call_order: list[str] = []
+    core.post_process.apply_post_fx_mirror.side_effect = (
+        lambda *_a, **_k: call_order.append("mirror")
+    )
+    core.post_process.apply_post_fx_bloom.side_effect = (
+        lambda *_a, **_k: call_order.append("bloom")
+    )
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 2.0)
+
+    assert call_order == ["mirror", "bloom"]
+    call = core.post_process.apply_post_fx_mirror.call_args
+    assert call.args == (42, 1280, 720)
+    assert call.kwargs["mode"] == 3
+    assert call.kwargs["segments"] == 8
+    assert call.kwargs["angle_rad"] == pytest.approx(math.radians(50))
+    assert call.kwargs["zoom"] == pytest.approx(1.5)
+
+
+def test_finish_content_frame_skips_mirror_in_post_fx_solo() -> None:
+    core = _make_core(hdr=False)
+    core.seed.session.post_fx = default_post_fx_runtime()
+    core.seed.session.post_fx.mirror.enabled = True
+
+    with patch("cleave.viz.frame_finish._composite_overlay"):
+        finish_content_frame(core, 1.0, post_fx_solo=True)
+
+    core.post_process.apply_post_fx_mirror.assert_not_called()

@@ -338,3 +338,28 @@ def test_bloom_downsample_keeps_small_glows_finer() -> None:
 
     assert bloom_downsample(4.0) == BLOOM_DOWNSAMPLE_FINE
     assert bloom_downsample(32.0) == BLOOM_DOWNSAMPLE_COARSE
+
+
+def test_post_fx_mirror_gated_by_its_switch_and_solo() -> None:
+    from cleave.viz.post_fx import post_fx_mirror_active
+
+    pp = default_post_fx_runtime()
+    assert post_fx_mirror_active(pp.mirror, enabled=True, solo=False) is False
+    pp.mirror.enabled = True
+    assert post_fx_mirror_active(pp.mirror, enabled=True, solo=False) is True
+    assert post_fx_mirror_active(pp.mirror, enabled=False, solo=False) is False
+    assert post_fx_mirror_active(pp.mirror, enabled=True, solo=True) is False
+
+
+def test_mirror_angle_follows_rotation_and_spin_over_song_time() -> None:
+    import math
+
+    from cleave.viz.post_fx import mirror_angle_rad
+
+    mirror = default_post_fx_runtime().mirror
+    mirror.rotation_deg = 90
+    assert mirror_angle_rad(mirror, 5.0) == pytest.approx(math.pi / 2)
+    mirror.spin_deg_per_sec = -30
+    assert mirror_angle_rad(mirror, 4.0) == pytest.approx(math.radians(330))
+    mirror.spin_deg_per_sec = 90
+    assert mirror_angle_rad(mirror, 3.0) == pytest.approx(0.0)

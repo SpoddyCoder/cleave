@@ -145,6 +145,7 @@ from cleave.config_schema.render import (
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
     BloomBlend,
     ChromaBoostApplyMode,
+    MirrorMode,
     ChromaBoostVariant,
     FadeCurve,
     HighlightRolloffApplyMode,
@@ -352,9 +353,21 @@ class BloomConfig:
 
 
 @dataclass(frozen=True)
+class MirrorConfig:
+    enabled: bool
+    mode: MirrorMode
+    flip: bool
+    segments: int
+    rotation_deg: int
+    spin_deg_per_sec: int
+    zoom_pct: int
+
+
+@dataclass(frozen=True)
 class RenderPostFxConfig:
     fade: FadeConfig
     bloom: BloomConfig
+    mirror: MirrorConfig
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 

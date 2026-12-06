@@ -16,6 +16,14 @@ render:
       radius_pct: 3.0
       strength_pct: 50
       blend: screen
+    mirror:
+      enabled: false
+      mode: horizontal
+      flip: false
+      segments: 6
+      rotation_deg: 0
+      spin_deg_per_sec: 0
+      zoom_pct: 100
   layout:
     washout_guards: true
     highlight_rolloff:

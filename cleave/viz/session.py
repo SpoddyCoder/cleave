@@ -65,6 +65,7 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
     BloomBlend,
     FadeCurve,
+    MirrorMode,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
     LayoutTransitionUnit,
@@ -297,9 +298,21 @@ class BloomRuntime:
 
 
 @dataclass
+class MirrorRuntime:
+    enabled: bool
+    mode: MirrorMode
+    flip: bool
+    segments: int
+    rotation_deg: int
+    spin_deg_per_sec: int
+    zoom_pct: int
+
+
+@dataclass
 class PostFxRuntime:
     fade: FadeRuntime
     bloom: BloomRuntime
+    mirror: MirrorRuntime
     locked: bool = DEFAULT_RENDER_POST_FX_LOCKED
 
 
@@ -315,7 +328,8 @@ def default_post_fx_runtime() -> PostFxRuntime:
     values = default_render_post_fx_runtime_values()
     fade = _fade_runtime_from_values(values.pop("fade"))
     bloom = BloomRuntime(**values.pop("bloom"))
-    return PostFxRuntime(fade=fade, bloom=bloom, **values)
+    mirror = MirrorRuntime(**values.pop("mirror"))
+    return PostFxRuntime(fade=fade, bloom=bloom, mirror=mirror, **values)
 
 
 @dataclass
@@ -735,6 +749,15 @@ def post_fx_runtime_from_cfg(
                 radius_pct=post_fx.bloom.radius_pct,
                 strength_pct=post_fx.bloom.strength_pct,
                 blend=post_fx.bloom.blend,
+            ),
+            mirror=MirrorRuntime(
+                enabled=post_fx.mirror.enabled,
+                mode=post_fx.mirror.mode,
+                flip=post_fx.mirror.flip,
+                segments=post_fx.mirror.segments,
+                rotation_deg=post_fx.mirror.rotation_deg,
+                spin_deg_per_sec=post_fx.mirror.spin_deg_per_sec,
+                zoom_pct=post_fx.mirror.zoom_pct,
             ),
         )
     return default_post_fx_runtime()

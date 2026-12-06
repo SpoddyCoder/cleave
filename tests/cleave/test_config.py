@@ -2218,6 +2218,77 @@ def test_parse_post_fx_bloom_defaults_off() -> None:
     assert render.post_fx.bloom.blend == "screen"
 
 
+def test_parse_post_fx_mirror_clamps_and_round_trips() -> None:
+    from cleave.config import CleaveConfig, EditorConfig, MirrorConfig, PathsConfig
+    from cleave.config_schema.descriptors import PersistCtx
+    from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+
+    data = yaml.safe_load(
+        """\
+render:
+  post_fx:
+    mirror:
+      enabled: true
+      mode: kaleidoscope
+      flip: true
+      segments: 40
+      rotation_deg: 370
+      spin_deg_per_sec: -200
+      zoom_pct: 20
+"""
+    )
+    render = parse_render_section(data)
+    assert render is not None and render.post_fx is not None
+    assert render.post_fx.mirror == MirrorConfig(
+        enabled=True,
+        mode="kaleidoscope",
+        flip=True,
+        segments=16,
+        rotation_deg=10,
+        spin_deg_per_sec=-90,
+        zoom_pct=50,
+    )
+
+    cfg = CleaveConfig(
+        paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
+        layers={},
+        editor=EditorConfig(),
+        config_path=Path("/tmp/cleave-viz.yaml"),
+        user_config_path=Path("/tmp/user.yaml"),
+        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        render=render,
+    )
+    session = TuningSession(layer_z_order=list(DEFAULT_LAYER_SLOTS))
+    session.post_fx = post_fx_runtime_from_cfg(cfg)
+    assert session.post_fx.mirror.mode == "kaleidoscope"
+    payload = persist_render(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
+    assert payload["post_fx"]["mirror"] == {
+        "enabled": True,
+        "mode": "kaleidoscope",
+        "flip": True,
+        "segments": 16,
+        "rotation_deg": 10,
+        "spin_deg_per_sec": -90,
+        "zoom_pct": 50,
+    }
+    round_trip = parse_render_section({"render": payload})
+    assert round_trip is not None and round_trip.post_fx is not None
+    assert round_trip.post_fx.mirror == render.post_fx.mirror
+
+
+def test_parse_post_fx_mirror_defaults_off() -> None:
+    render = parse_render_section({"render": {"post_fx": {"fade": {"enabled": False}}}})
+    assert render is not None and render.post_fx is not None
+    assert render.post_fx.mirror.enabled is False
+    assert render.post_fx.mirror.mode == "horizontal"
+    assert render.post_fx.mirror.segments == 6
+
+
+def test_parse_post_fx_mirror_rejects_unknown_mode() -> None:
+    with pytest.raises(ValueError, match="mode must be one of"):
+        parse_render_section({"render": {"post_fx": {"mirror": {"mode": "spiral"}}}})
+
+
 def test_parse_post_fx_bloom_rejects_unknown_blend() -> None:
     with pytest.raises(ValueError, match="blend must be one of"):
         parse_render_section({"render": {"post_fx": {"bloom": {"blend": "glow"}}}})

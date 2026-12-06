@@ -145,6 +145,16 @@ def test_structure_signature_invalidates_on_highlight_rolloff_enabled() -> None:
     assert sig_before != sig_after
 
 
+def test_structure_signature_invalidates_on_mirror_mode() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    sig_before = view_state_structure_signature(session, config_save)
+    session.post_fx.mirror.mode = "kaleidoscope"
+    sig_after = view_state_structure_signature(session, config_save)
+    assert sig_before != sig_after
+
+
 def test_structure_signature_invalidates_on_animation_type() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
