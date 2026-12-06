@@ -5,7 +5,10 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from cleave.preset_library import UNFILTERED_CATALOG, FavouriteTag
+from cleave.viz import preset_screening_controls
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.preset_browser import BrowserRow, BrowserRowKind
 from cleave.viz.preset_context_menu import (
@@ -513,6 +516,17 @@ def test_browser_tag_menu_offers_rename_delete_and_new() -> None:
         assert controls.modal_host.active
 
 
+@pytest.fixture
+def _fixed_screening_keys(monkeypatch) -> None:
+    """Screening cache keys without libprojectM, which CI does not install."""
+    monkeypatch.setattr(
+        preset_screening_controls,
+        "current_cache_keys",
+        lambda checks, _settings: {check: "k" for check in checks},
+    )
+
+
+@pytest.mark.usefixtures("_fixed_screening_keys")
 def test_screen_items_open_the_dialog_on_their_scope() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_list(tmp, slots=("layer_1", "layer_2"))
@@ -559,6 +573,7 @@ def test_browser_folder_scope_covers_folders_favourites_tags_and_roles() -> None
         assert scope(BrowserRow(BrowserRowKind.PRESET, "a.milk", path=Path(tmp) / "a.milk")) is None
 
 
+@pytest.mark.usefixtures("_fixed_screening_keys")
 def test_browser_folder_menu_screens_the_folder_then_tag_items() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_library(tmp)
