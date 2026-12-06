@@ -7,14 +7,13 @@ takes the layer number with it and reorders the layers, and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
 layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
-level under the blend mode, with a handle over it that sets the layer's audio
-gain, and the light the layer adds under the fader.
+level under the blend mode, and the light the layer adds under the fader.
 With the Mixer's audio line on (``session.mixer_audio_line``, the audio
 heading or A), a third line holds a gain fader under the audio meter and a mix
 blend fader under the light meter, each as wide as its meter and marked with
-its icon (sliders, merging arrows), mix's percentage under the opacity's; the
-meter loses its gain handle, so gain has one home at a time. Under split the line's faders sit on
-line 2 after the buttons, and the card stays two lines.
+its icon (sliders, merging arrows), their values in their tooltips. Gain is
+set only there on the Mixer (and on the layer's page). Under split the line's
+faders sit on line 2 after the buttons, and the card stays two lines.
 Each meter starts with its icon at the column's left edge (a speaker, a light
 bulb), so it reads at a glance; the bar fills the rest of the column.
 Under split the card drops the blend mode and fader, and the headings row
@@ -319,8 +318,6 @@ class MixerCards:
         self._row_drag = row_drag
         # The card whose fader the held press is dragging.
         self._fader_drag: RowDescriptor | None = None
-        # The card whose audio gain handle the held press is dragging.
-        self._gain_drag: RowDescriptor | None = None
         # The audio line fader ("gain" or "mix") and card the held press drags.
         self._audio_drag: tuple[str, RowDescriptor] | None = None
 
@@ -472,10 +469,6 @@ class MixerCards:
                 pal.meter_audio, "",
                 icon=AUDIO_METER_GLYPH,
             )
-            if not audio_line:
-                self._draw_gain_handle(
-                    state, row, desc, blend_x, blend_x + blend_w, meter_y, dimmed,
-                )
             self._draw_meter(
                 rail_left, rail_right, meter_y, reading.light,
                 pal.meter_light,
@@ -967,90 +960,6 @@ class MixerCards:
         if press.pressed and not inert:
             self._ctx.controls.mixer.toggle_mute(slot)
             self._values.press_swallowed = True
-
-    def _draw_gain_handle(
-        self,
-        state: TuningViewState,
-        row: InspectorRow,
-        desc: RowDescriptor,
-        left: float,
-        right: float,
-        text_y: float,
-        dimmed: bool,
-    ) -> None:
-        """A thumb over the audio meter at the layer's audio gain.
-
-        *left* is the meter's column, icon included; the thumb rides the bar
-        past it. A press or drag on the meter sets the gain where the pointer
-        is, as the fader does for opacity; the meter itself keeps measuring
-        the stem as it is.
-        """
-        assert desc.slot is not None
-        slot = desc.slot
-        controls = self._ctx.controls
-        draw = imgui.get_window_draw_list()
-        line = imgui.get_text_line_height()
-        bar_left = left + meter_icon_lead()
-        width = max(0.0, right - bar_left)
-        locked = section_lock_blocks_mutation(controls.session, desc)
-        live = not locked and not self._ctx.input_blocked()
-
-        # Its own hit item over the meter, drawn after the card's selectable,
-        # so the press is the handle's and not the card's. A tighter band
-        # than the fader's keeps it clear of the blend mode combo above.
-        top = text_y - line * 0.25
-        press = box_button(
-            f"##mixer-gain-{slot}",
-            (left, top, max(0.0, right - left), line * 1.5),
-            enabled=not self._ctx.input_blocked(),
-            inert=not live,
-            pointer=PointerShape.RESIZE_EW,
-        )
-        if press.activated and live:
-            self._gain_drag = desc
-            controls.inspector.focus_row(row)
-        dragging = self._gain_drag == desc
-        if dragging:
-            if not live or not press.held:
-                self._gain_drag = None
-                dragging = False
-            else:
-                request_pointer(PointerShape.RESIZE_EW)
-                gain = gain_at(bar_left, width, imgui.get_mouse_pos().x)
-                if gain != controls.session.layers[slot].audio_gain:
-                    controls.mixer.set_audio_gain(slot, gain)
-        if dragging:
-            # The card's own click must not also act on this press.
-            self._values.press_swallowed = True
-        if press.hovered or dragging:
-            self._values.control_hovered = True
-
-        gain = controls.session.layers[slot].audio_gain
-        if press.hovered or dragging:
-            show_tooltip(gain_tooltip(gain))
-        over = press.hovered and live
-
-        # The fader's thumb, in the layer's colour, over the meter bar.
-        thumb_x = bar_left + width * gain_fraction(gain)
-        thumb_w = max(4.0, round(line * _FADER_THUMB_WIDTH_LINES))
-        rail_h = max(2.0, round(line * _METER_LINES))
-        thumb_h = max(rail_h + 4.0, round(line * _FADER_THUMB_LINES))
-        if dragging:
-            thumb_state = ButtonState.PRESSED
-        elif over:
-            thumb_state = ButtonState.HOVER
-        else:
-            thumb_state = ButtonState.REST
-        thumb = (
-            round(thumb_x - thumb_w * 0.5),
-            round(text_y + (line - thumb_h) * 0.5),
-            thumb_w,
-            thumb_h,
-        )
-        if live and not dimmed:
-            paint_look(draw, thumb, colour_look(layer_colour(state, slot), thumb_state))
-        else:
-            paint_button(draw, thumb, ButtonTone.OFF, thumb_state)
 
     def _draw_audio_line(
         self,
