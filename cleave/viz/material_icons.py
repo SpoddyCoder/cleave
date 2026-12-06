@@ -41,6 +41,10 @@ PREVIEW_GLYPH = "\uf1c5"
 SETTINGS_GLYPH = "\ue8b8"
 VISIBILITY_GLYPH = "\ue8f4"
 VISIBILITY_OFF_GLYPH = "\ue8f5"
+# A layer's on/off icon while the timeline (timeline) or its stem (graphic_eq)
+# decides when it shows.
+TIMELINE_OWNED_GLYPH = "\ue922"
+STEM_OWNED_GLYPH = "\ue1b8"
 ARROW_UPWARD_GLYPH = "\ue5d8"
 ARROW_DOWNWARD_GLYPH = "\ue5db"
 ARROW_BACK_GLYPH = "\ue5c4"

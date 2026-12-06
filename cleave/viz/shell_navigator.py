@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
 
@@ -31,10 +32,15 @@ from cleave.viz.material_icons import (
     POWER_GLYPH,
     PREVIEW_GLYPH,
     SOLO_GLYPH,
+    STEM_OWNED_GLYPH,
+    TIMELINE_OWNED_GLYPH,
     VERTICAL_SPLIT_GLYPH,
 )
+from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     build_navigator,
+    live_layer_toggle,
+    owned_toggle_tooltip,
     navigator_row_text_color,
     navigator_tree_rails,
     NavNode,
@@ -81,6 +87,9 @@ _NAV_TOGGLE_COLUMNS = (
     TOGGLE_LOCK,
 )
 
+if TYPE_CHECKING:
+    from cleave.viz.tuning_view_state import TuningViewState
+
 
 def navigator_twisty(node: NavNode, expanded: Collection[str]) -> str | None:
     """Disclosure glyph for an expandable navigator node."""
@@ -112,6 +121,10 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return PREVIEW_GLYPH
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return VERTICAL_SPLIT_GLYPH if toggle.active else LAYERS_GLYPH
+    if toggle.owner is VisibilityOwner.TIMELINE:
+        return TIMELINE_OWNED_GLYPH
+    if toggle.owner is VisibilityOwner.STEMS:
+        return STEM_OWNED_GLYPH
     return POWER_GLYPH
 
 
@@ -160,6 +173,8 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return toggle.detail
     if toggle.blocked:
         return "Locked: unlock to change"
+    if toggle.owner is not None:
+        return owned_toggle_tooltip(toggle)
     if toggle.inert:
         return "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
@@ -455,6 +470,9 @@ class NavigatorPanel:
         # Label-click state for ``navigator_label_click``.
         self._opened_by_click: str | None = None
         self._swallow_release: str | None = None
+        # This frame's view state, for lighting an owned on/off while its
+        # layer shows.
+        self._view_state: TuningViewState | None = None
 
     @property
     def content_height_px(self) -> int:
@@ -494,6 +512,7 @@ class NavigatorPanel:
 
     def draw(self, frame: ShellFrame) -> None:
         nodes = frame.nav_nodes
+        self._view_state = frame.view_state
         imgui.push_style_color(imgui.Col_.text, rgba(palette().label))
         try:
             with padded_rows():
@@ -668,7 +687,12 @@ class NavigatorPanel:
             row_band_side(),
             icon_gap(),
         )
-        for toggle in node.toggles:
+        for owned in node.toggles:
+            toggle = owned
+            if owned.owner is not None and self._view_state is not None:
+                track = self._view_state.tracks.get(node.slot or "")
+                if track is not None:
+                    toggle = live_layer_toggle(owned, track.visible)
             pressed = icon_button(
                 f"##nav-toggle-{node.id}-{toggle.id}",
                 navigator_toggle_glyph(toggle),

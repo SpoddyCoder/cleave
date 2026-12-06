@@ -204,6 +204,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 Many navigator rows carry icons on the right:
 
 - **On/off** (power icon) enables or bypasses that part of the show. Green means on.
+- On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and it goes dark while the layer is hidden. Hover it to see what is in control. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.
 - **Solo** isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
 - **Preview** (Overlay only) holds the credits cards on screen so you can style them without seeking.
@@ -583,7 +584,7 @@ From a source checkout, run these as `./cleave.py backup --presets` and so on.
 
 The timeline sequences your layers across the song. Without it, every enabled layer plays throughout, unless you set the Layout to bring each layer in [only while its stem plays](#layers-that-follow-their-stems). With it, layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse.
 
-Enable it with the on/off icon on the **Timeline** row in the navigator, and the **timeline strip** opens along the bottom of the window. While the timeline is on, it owns layer visibility and the layers' own on/off switches are ignored.
+Enable it with the on/off icon on the **Timeline** row in the navigator, and the **timeline strip** opens along the bottom of the window. While the timeline is on, it owns layer visibility and the layers' own on/off switches are ignored: each layer's on/off icon shows a timeline icon instead, green while the layer is showing at the playhead.
 
 The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its preset switching setting. Ctrl+Z turns it back off.
 
@@ -869,7 +870,7 @@ These settings, shown once it is on, tune it:
   - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with **transition in** set to time.
 - **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
-A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering it says the stem is quiet.
+A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering it says the stem is quiet. Its on/off icon in the navigator shows a waveform while it follows its stem, green while the layer is in and dark while it is out.
 
 Automatic layer visibility only applies with the timeline off; once you turn the timeline on, its clips decide, and the **enabled** row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one with the conductor, which also keeps layers off while their stems are silent.
 

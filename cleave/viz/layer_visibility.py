@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from enum import Enum
 from typing import TYPE_CHECKING
 
 from cleave.timeline import (
@@ -166,6 +167,28 @@ def stem_presence_applies(session: TuningSession, slot: str) -> bool:
     if curation_focus_slot(session) is not None:
         return False
     return session.layers[slot].enabled
+
+
+class VisibilityOwner(Enum):
+    """What, other than the user's own switch, decides when a layer shows."""
+
+    TIMELINE = "timeline"
+    STEMS = "stems"
+
+
+def layer_visibility_owner(
+    session: TuningSession, slot: str
+) -> VisibilityOwner | None:
+    """The timeline, or *slot*'s stem under Layout's automatic layer
+    visibility, while it decides when *slot* shows; None while the layer's
+    switch and solo do."""
+    if session.solo_slot is not None:
+        return None
+    if session.timeline.enabled:
+        return VisibilityOwner.TIMELINE
+    if stem_presence_applies(session, slot):
+        return VisibilityOwner.STEMS
+    return None
 
 
 def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:

@@ -34,6 +34,7 @@ from cleave.viz.navigator import (
     layer_node_id,
     layer_page_of,
     layer_slot_of,
+    owned_toggle_tooltip,
     root_id,
     NavNode,
     PageStatus,
@@ -214,6 +215,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return toggle.detail
     if toggle.blocked:
         return f"Locked: unlock {status.locked_by or name} to change"
+    if toggle.owner is not None:
+        return owned_toggle_tooltip(toggle)
     if toggle.inert:
         return "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:

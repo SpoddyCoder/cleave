@@ -12,10 +12,30 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.song_tempo import SongTempo
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_visibility import (
+    VisibilityOwner,
     apply_layer_visibility,
     effective_layer_enabled,
+    layer_visibility_owner,
     stem_presence_applies,
 )
+from cleave.viz.material_icons import (
+    POWER_GLYPH,
+    STEM_OWNED_GLYPH,
+    TIMELINE_OWNED_GLYPH,
+)
+from cleave.viz.navigator import (
+    TOGGLE_ENABLED,
+    NavToggle,
+    build_navigator,
+    layer_node_id,
+    live_layer_toggle,
+)
+from cleave.viz.shell_navigator import (
+    navigator_toggle_fill,
+    navigator_toggle_glyph,
+    navigator_toggle_tooltip,
+)
+from cleave.viz.theme import palette
 from cleave.viz.mixer_controls import mixer_channel_state
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 from tests.support.config import TEST_LAYER_STEMS
@@ -154,3 +174,56 @@ def test_any_time_changes_without_waiting_for_the_bar() -> None:
     session.layout.stem_hold_sec = 0.5
     assert effective_layer_enabled(session, "layer_3", 2.4) is False
     assert effective_layer_enabled(session, "layer_3", 2.6) is True
+
+
+def _enabled_toggle(session: TuningSession, slot: str) -> NavToggle:
+    nodes = build_navigator(session, {"layers"})
+    node = next(n for n in nodes if n.id == layer_node_id(slot))
+    return next(t for t in node.toggles if t.id == TOGGLE_ENABLED)
+
+
+def test_owner_is_the_stem_the_timeline_or_nothing() -> None:
+    session = _session()
+    assert layer_visibility_owner(session, "layer_3") is VisibilityOwner.STEMS
+    session.layers["layer_1"].enabled = False
+    assert layer_visibility_owner(session, "layer_1") is None
+    session.timeline.enabled = True
+    assert layer_visibility_owner(session, "layer_1") is VisibilityOwner.TIMELINE
+    session.solo_slot = "layer_2"
+    assert layer_visibility_owner(session, "layer_3") is None
+    session.solo_slot = None
+    session.timeline.enabled = False
+    session.layout.auto_visibility = False
+    assert layer_visibility_owner(session, "layer_3") is None
+
+
+def test_stem_owned_switch_shows_whether_the_layer_shows() -> None:
+    session = _session()
+    owned = _enabled_toggle(session, "layer_3")
+    assert owned.owner is VisibilityOwner.STEMS
+    assert navigator_toggle_glyph(owned) == STEM_OWNED_GLYPH
+    hidden = live_layer_toggle(owned, False)
+    showing = live_layer_toggle(owned, True)
+    assert navigator_toggle_fill(hidden) is None
+    assert navigator_toggle_fill(showing) == palette().nav_on_bg
+    assert navigator_toggle_tooltip(hidden).startswith("Hidden while its stem is quiet")
+    assert navigator_toggle_tooltip(showing).startswith("Shows while its stem plays")
+
+
+def test_timeline_owned_switch_names_the_timeline() -> None:
+    session = _session(timeline=True)
+    owned = _enabled_toggle(session, "layer_1")
+    assert owned.owner is VisibilityOwner.TIMELINE
+    assert navigator_toggle_glyph(owned) == TIMELINE_OWNED_GLYPH
+    assert navigator_toggle_tooltip(live_layer_toggle(owned, False)) == (
+        "The timeline decides when this layer shows: hidden at the playhead"
+    )
+
+
+def test_switch_the_user_owns_keeps_its_power_icon() -> None:
+    session = _session()
+    session.layout.auto_visibility = False
+    toggle = _enabled_toggle(session, "layer_3")
+    assert toggle.owner is None
+    assert navigator_toggle_glyph(toggle) == POWER_GLYPH
+    assert live_layer_toggle(toggle, False) is toggle

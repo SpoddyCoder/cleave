@@ -23,6 +23,7 @@ from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
+    from cleave.viz.layer_visibility import VisibilityOwner
     from cleave.viz.session import TuningSession
 
 
@@ -76,7 +77,8 @@ class NavToggle:
     it has notices and no problem; all are always active, and a warn or
     notice toggle's ``detail`` is its tooltip, naming the one issue or
     saying there are several; a hold toggle's
-    names the layer. ``blocked`` is true
+    names the layer. A layer's on/off carries an ``owner`` while the
+    timeline or its stem decides when it shows. ``blocked`` is true
     while the section lock refuses the toggle, or Add has no room. ``inert``
     is true while a press is refused for another reason (the timeline owns
     layer visibility): the icon draws as usual and the pointer stays an arrow.
@@ -87,6 +89,10 @@ class NavToggle:
     blocked: bool = False
     inert: bool = False
     detail: str = ""
+    # A layer's on/off while the timeline or its stem decides when it shows.
+    # Drawn through ``live_layer_toggle``, which lights it while the layer
+    # shows at the playhead.
+    owner: VisibilityOwner | None = None
 
 
 @dataclass(frozen=True)
@@ -452,6 +458,26 @@ def page_toggles(
     return tuple(found[key] for key in _PAGE_TOGGLE_ORDER if key in found)
 
 
+def live_layer_toggle(toggle: NavToggle, showing: bool) -> NavToggle:
+    """*toggle* as drawn: an owned layer on/off is lit while the layer shows
+    at the playhead (*showing*), not while its switch is on. Others as they are."""
+    if toggle.owner is None:
+        return toggle
+    return replace(toggle, active=showing)
+
+
+def owned_toggle_tooltip(toggle: NavToggle) -> str:
+    """Hover text for a layer on/off the timeline or its stem owns, drawn
+    through ``live_layer_toggle``: who decides, and whether it shows now."""
+    from cleave.viz.layer_visibility import VisibilityOwner
+
+    if toggle.owner is VisibilityOwner.TIMELINE:
+        now = "showing" if toggle.active else "hidden at the playhead"
+        return f"The timeline decides when this layer shows: {now}"
+    now = "Shows while its stem plays" if toggle.active else "Hidden while its stem is quiet"
+    return f"{now} (Layout > Automatic layer visibility). Click to turn off"
+
+
 def navigator_row_bright(node: NavNode) -> bool:
     """True for rows drawn in the value colour: roots and the layer rows."""
     return node.depth == 0 or node.parent_id == "layers"
@@ -630,6 +656,8 @@ def preset_preview_tooltip(owner: str) -> str:
 
 
 def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
+    from cleave.viz.layer_visibility import layer_visibility_owner
+
     layer = session.layers[slot]
     lead: list[NavToggle] = []
     issues = layer_issues(session, slot)
@@ -656,6 +684,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
             layer.enabled,
             layer.locked,
             inert=session.timeline.enabled,
+            owner=layer_visibility_owner(session, slot),
         ),
         NavToggle(TOGGLE_SOLO, session.solo_slot == slot),
         NavToggle(TOGGLE_LOCK, layer.locked),
