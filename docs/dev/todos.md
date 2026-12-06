@@ -14,23 +14,21 @@ None open.
 
 ## Backlog
 
-In priority order. The ImGui shell refactor is done; its plans, design page, and stills are in [plans-completed/](plans-completed/) (`menu-overhaul-*`, `action-buttons-and-dialogs-plan.md`, `context-menus-plan.md`).
+In priority order.
 
-1. **Performance review and remediations.** Profile the editor at large and maximised window sizes and fix what grows with window area. The frame timer (F3), the strip's incremental compose and the per-frame fixes from [plans-completed/architecture-performance-review.md](plans-completed/architecture-performance-review.md) are done. What is left: on Windows, record F3 sections at 1920x1080 and maximised 5120x1440 on the same project, then, if `flip()` dominates, add borderless fullscreen and an explicit vsync setting, and if the ImGui build grows with window height, cache fitted row text and skip rows scrolled out of view (phases 3 and 4 of [plans-completed/large-window-performance-plan.md](plans-completed/large-window-performance-plan.md)). Target: the maximised window within about 1-2 fps of 1920x1080. Include the PyInstaller freeze smoke test of the shell (menus, context menus, Menu key, high DPI, UI scale 200%).
+1. **Performance review and remediations.** Profile the editor at large and maximised window sizes and fix what grows with window area. On Windows, record F3 sections at 1920x1080 and maximised 5120x1440 on the same project, then, if `flip()` dominates, add borderless fullscreen and an explicit vsync setting, and if the ImGui build grows with window height, cache fitted row text and skip rows scrolled out of view (phases 3 and 4 of [plans-completed/large-window-performance-plan.md](plans-completed/large-window-performance-plan.md)). Target: the maximised window within about 1-2 fps of 1920x1080. Include the PyInstaller freeze smoke test of the shell (menus, context menus, Menu key, high DPI, UI scale 200%).
 2. **Mixer meter performance.** The Layout > Mixer audio and light meters (`cleave/viz/mixer_meters.py`, called from `app.tick_frame_core`) cost about 5-7 fps on buttercup (about 40 fps without them, so 12-15%), only while the Mixer page shows. Read the F3 Mixer meters row first to see whether the time is CPU or a GPU stall. Then try, measuring each: run the light meter at 10-15 Hz instead of every frame, or one layer per frame in turn; draw every layer's grid in one pass into one small texture and read it back with a single `read_into`, instead of one pass, external texture lookup, and readback per layer; check whether `readback.read()` a frame later still waits on the driver (a ring of two or three pixel buffers would hide that); sample a smaller grid, or a mip level; and take the audio RMS from a strided slice of the PCM. Target: the Mixer page within about 1-2 fps of the other pages.
 
 ---
 
 ## Timeline follow-ups
 
-Rich cue levels, per-cue blend/role, stem conductor, visual limiter, and manual timeline-opacity nudges are shipped (see [plans-completed/improved-timeline-presets.md](plans-completed/improved-timeline-presets.md)).
+Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-clips-plan.md)):
 
-The strip edits clips (move, trim, split, cut in and cut out), and record keeps authored levels: [plans-completed/timeline-clips-plan.md](plans-completed/timeline-clips-plan.md), finished. Still open from that plan:
-
-- **Bulk command names.** Snap cues, Snap cues to markers, and Set cut type on cues act on clip edges now; rename them for consistent wording.
+- **Bulk command names.** Rename Snap cues, Snap cues to markers, and Set cut type on cues to match the clip wording, since they act on clip edges.
 - **Multi-select, ripple delete, and copy/paste of clips.**
 
-Generate timeline was rebuilt around song sections and intensity: [plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md). Still open:
+Generate timeline ([plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md)):
 
 - **Recall repeated sections.** A Generate option, off by default, so a section type that comes back looks like its first time.
   - **Dialog:** field `repeated sections`, after density, with **new each time** (default), **same look**, and **same look, building**. Both modes, session only, hidden when no section type comes back. When no layer will change presets on each clip, the option help says only the layers come back.
@@ -39,6 +37,29 @@ Generate timeline was rebuilt around song sections and intensity: [plans-complet
   - **Where:** a small `cleave/timeline_presets/recall.py` holds the `(source Part, target Part)` pairs and the bar-offset time map, used by both modes. In `plan_timeline`, a recalled part copies its source's `Target`s (phrase offsets by bars, active layers, lead, rank order, roles when the conductor is on); levels come from its own intensity; then `weave` runs as usual so spacing and crossfade rules hold. `weave._place_preset_changes` mirrors the source's recasts at markers and mapped bar offsets. Split mode copies section-level counts and swaps the same way.
   - **Presets:** after `PresetListController.repopulate` and `deal_list_onto_clips`, give the k-th switching clip of each recalled part the k-th preset of its source, by order rather than time (snap moves edges), then rebuild `preset_list` as clip order plus spares so `sync_each_clip_layers` leaves it alone. This stays inside the Generate edit, so undo and rollback cover it; `on_repopulate` needs the pairs. With preset list on use current list, this reorders the list but never changes which presets are in it.
   - **Verify:** equal, shorter, and longer parts; runs of different lengths; off-grid markers; no bars; a source past the last bar. Building stops at the bounds and an explicit intensity beats it. Recalled clips get the source's presets, undo restores, locked layers refuse, and other layers are untouched. Rerun the brightness and pacing rules in `tests/cleave/test_timeline_plan.py` with recall on, and every dialog combination on a real project through the controller with the snap passes. Update the changelog, the guide (Generate and Song Markers), and help.
+
+---
+
+## Drop a file onto the window
+
+From [plans-completed/file-picker-plan.md](plans-completed/file-picker-plan.md): accept dropping an audio file or project folder onto the editor window (pygame / SDL2 `DROPFILE`). Worth doing for the Windows build; best effort on WSL.
+
+- Handle `DROPFILE` in the loading-screen picker loop and in the live event loop. `event.file` is a path string; run it through the same accept helper as the picker. On accept, act as if the user confirmed that row: at cold start, leave the picker and run `run_separate`; mid-session, go through the unsaved-changes prompt, then switch the way File > New project / Open project do.
+- A rejected or unreadable path shows a message in the window and never raises into the frame loop.
+- WSL: when the string looks like `C:\...` and the Linux path does not exist, suggest `/mnt/c/...` or the picker shortcuts. Do not depend on `wslpath`.
+- Drop-on-exe stays argv normalisation; dropping is never the only way to open a file.
+- Tests: accepted and rejected drop paths; a Windows-style path on POSIX does not raise. Then the changelog, the guide, and help.
+
+---
+
+## Preset screening follow-ups
+
+From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening-plan.md):
+
+- **Shader and texture errors.** The load-errors check fails only presets that do not load (switch failed, crash, timeout). A shader that fails to compile or translate is logged at error level and recorded in the verdict detail with a `shader error: ` prefix, but passes, since projectM falls back to a default shader. A missing texture is a warning-level log line and passes the same way, with its text kept (`cleave/preset_screening/runner.py`). Decide whether either should fail:
+  - **Survey.** Run `cleave screen-presets --load-errors --dry-run` over a large library (Cream of the Crop or similar). Count each kind of error and warning line, and look at about 30 presets with shader errors and about 30 with missing textures in curation mode.
+  - **Decide per kind.** If most presets of a kind look broken, fail it under Load errors with its own detail; otherwise keep it recorded only. A texture a preset names may exist in another user's texture folder, so consider whether a missing-texture verdict depends on the configured texture paths (and belongs in the load-error `cache_key`).
+  - **If either fails:** bump the load-error `CHECK_VERSION` so stored verdicts are re-checked, add tests, and update the changelog, the guide's *Checking presets for problems*, and help.
 
 ---
 
