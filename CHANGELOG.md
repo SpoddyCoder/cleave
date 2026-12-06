@@ -66,6 +66,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- On a layer set to projectM decides, double-clicking a selected clip's **preset** row in the inspector (or pressing Enter on it) opens the layer's Milkdrop Preset page, where you can change preset switching or the preset list.
 - The highlight on a menu bar title (File, Edit, View, and the rest) is taller, so it no longer hugs the words.
 - Preview quality moved to **View > Preview quality**, a submenu with Output, Full quality, Balanced, Performance, and Ultra performance; the preview's right-click menu lists the same choices. On first launch, a computer without a graphics card (one that draws OpenGL on the CPU) asks whether to set the preview quality to Performance, starting on Use Performance; Keep Full quality or Esc leaves it as it is. It asks only once, and never on a computer with a graphics card or once you have chosen a quality yourself. Ctrl+, now opens Settings > UI.
 - Dialogs list their settings first, then, under a divider, the summary of what those settings will do (such as how many clips Generate replaces or how long Screen presets will take), so you read your choices before their result.

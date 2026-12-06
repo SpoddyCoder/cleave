@@ -704,7 +704,7 @@ Select a clip and the inspector's **preset** row shows what plays during it, on 
 | --- | --- | --- |
 | never | The layer's own preset, and its place in its folder. Left/Right steps through the folder. | Changes the layer's preset, so every clip plays the new one. |
 | on a timer | The preset playing as the clip starts. | Replaces that preset list entry, wherever the timer plays it. |
-| projectM decides | projectM decides. | Nothing to replace: projectM picks from the preset list as it plays. |
+| projectM decides | projectM decides. | Nothing to replace: projectM picks from the preset list as it plays. Double-click or Enter opens the layer's Milkdrop Preset page instead, to change its preset switching or preset list. |
 | each timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
 
 Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on an each timeline clip layer, **Replace preset** and **Convert to each timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, **Blacklist**, and **Role**. F, T, B, and C on the highlighted row do the same as on the Milkdrop Preset page's preset row.

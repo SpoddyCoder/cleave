@@ -653,10 +653,17 @@ def _clip_preset_blacklist(
     return None if row is None else row.blacklist
 
 
+CLIP_PRESET_PAGE_TOOLTIP = "Double-click to open the layer's Milkdrop Preset page"
+
+
 def _clip_preset_tooltip(state: TuningViewState, desc: RowDescriptor) -> str:
     """The gesture, where a double-click opens the browser; the row names the preset."""
     row = _clip_preset_row(state, desc)
-    if row is None or not row.browsable or not _clip_edits_available(state, desc):
+    if row is None or not _clip_edits_available(state, desc):
+        return ""
+    if row.trigger == "projectm":
+        return CLIP_PRESET_PAGE_TOOLTIP
+    if not row.browsable:
         return ""
     if row.trigger == "timeline":
         view = _clip_preset_view(state, desc)
@@ -1266,7 +1273,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("T", "tag preset (tagging favourites it)"),
         ),
         help_description=(
-            "The preset playing during this clip. Enter or a double-click opens the preset browser at the preset's folder, to replace it with any preset.",
+            "The preset playing during this clip. Enter or a double-click opens the preset browser at the preset's folder, to replace it with any preset. On projectM decides, it opens the layer's Milkdrop Preset page instead.",
             "Each timeline clip: the clip's own preset. Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. A clip that continues the clip before it shows that clip's preset after an arrow.",
             "On a timer: the preset the timer plays as the clip starts, and its place in the preset list. Replacing it replaces that preset list entry.",
             "Never: the layer's own preset, on every clip. Left/Right steps through its folder.",

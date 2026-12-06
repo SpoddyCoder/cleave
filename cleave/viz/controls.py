@@ -113,11 +113,13 @@ from cleave.viz.focus_nav import (
 )
 from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
+    LAYER_PAGE_MILKDROP_PRESET,
     build_navigator,
     issue_target,
     initial_expanded_ids,
     initial_selected_id,
     layer_node_id,
+    layer_page_node_id,
     layer_slot_of,
     timeline_row_node_id,
     timeline_row_slot_of,
@@ -1287,6 +1289,9 @@ class TuningControls:
                 self.preset_browser.open(slot)
             elif row.trigger == "timer" and row.list_index is not None:
                 self.browse_list_preset(slot, row.list_index)
+            elif row.trigger == "projectm":
+                self.navigator.select(layer_page_node_id(slot, LAYER_PAGE_MILKDROP_PRESET))
+                self.navigator.activate()
             return
         reason = clip_preset_lock_reason(self.session, slot)
         if reason is not None:

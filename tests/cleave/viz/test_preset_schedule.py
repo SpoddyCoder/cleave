@@ -323,3 +323,14 @@ def test_browsing_a_clip_preset_follows_the_trigger(monkeypatch) -> None:
             assert opened == []
         else:
             assert opened.pop() == expected
+
+
+def test_browsing_a_projectm_clip_preset_opens_the_milkdrop_preset_page() -> None:
+    from cleave.viz.navigator import LAYER_PAGE_MILKDROP_PRESET, layer_page_node_id
+
+    controls = _clip_layer("projectm")
+    controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+    controls.browse_clip_preset("layer_1")
+    assert controls.shell_focus.selected_id == layer_page_node_id(
+        "layer_1", LAYER_PAGE_MILKDROP_PRESET
+    )
