@@ -543,8 +543,9 @@ void main() {
 }
 """
 
-OUTPUT_DITHER_STEP = 1.0 / 255.0
-"""Peak dither offset: one 8-bit step either way."""
+def output_dither_step(bits: int) -> float:
+    """Peak dither offset for *bits* per channel output: one code step either way."""
+    return 1.0 / float((1 << bits) - 1)
 
 _CHROMA_BOOST_FRAG = """
 #version 330
@@ -1499,10 +1500,13 @@ class GlPostProcess:
 
         return texture_id
 
-    def apply_output_dither(self, texture_id: int, width: int, height: int) -> int:
-        """Dither a 16-bit frame in place ahead of its 8-bit output.
+    def apply_output_dither(
+        self, texture_id: int, width: int, height: int, *, bits: int = 8
+    ) -> int:
+        """Dither a 16-bit frame in place ahead of its *bits* per channel output.
 
-        A no-op on 8-bit buffers, which are already quantised.
+        8 for the window, stills, and SDR (H.264) renders; 10 for the 10-bit
+        render formats. A no-op on 8-bit buffers, which are already quantised.
         """
         if texture_id == 0 or self._color_format is not RGBA16F:
             return texture_id
@@ -1522,7 +1526,7 @@ class GlPostProcess:
                 texture=buffers.copy_tex,
                 extra_uniforms={
                     "resolution": (float(width), float(height)),
-                    "step_size": OUTPUT_DITHER_STEP,
+                    "step_size": output_dither_step(bits),
                 },
             )
 

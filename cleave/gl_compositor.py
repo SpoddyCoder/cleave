@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+import numpy
 import pygame
 
 from cleave.blend_modes import BlendMode, is_shader_blend
@@ -55,6 +56,7 @@ from OpenGL.GL import (
     GL_TEXTURE_WRAP_S,
     GL_TEXTURE_WRAP_T,
     GL_UNSIGNED_BYTE,
+    GL_UNSIGNED_SHORT,
     GL_ZERO,
     GL_BLEND_DST_ALPHA,
     GL_BLEND_SRC_ALPHA,
@@ -1011,6 +1013,30 @@ class GlCompositor:
             raw[row * row_stride : (row + 1) * row_stride] for row in range(height)
         ]
         return b"".join(reversed(rows)), width, height
+
+    def read_content_rgba16(self) -> bytes:
+        """Read the content FBO as 16-bit RGBA, top row first, for ffmpeg.
+
+        Little-endian ``rgba64le`` rawvideo, for the 10-bit render formats.
+        The overlay cards are already composited into the content FBO.
+        GL clamps the 16-bit float buffer to 0..1 as it normalises.
+        """
+        self._ensure_init()
+        width = self.content_width
+        height = self.content_height
+        self._bind_content_fbo()
+        try:
+            raw = glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_SHORT)
+        finally:
+            glBindFramebuffer(GL_FRAMEBUFFER, 0)
+        # PyOpenGL hands back an array for non-byte types; either way the
+        # memory is GL's rows, bottom first.
+        if isinstance(raw, (bytes, bytearray)):
+            pixels = numpy.frombuffer(raw, dtype=numpy.uint16)
+        else:
+            pixels = numpy.ascontiguousarray(raw, dtype=numpy.uint16)
+        rows = pixels.reshape(height, width * 4)[::-1]
+        return rows.astype("<u2", copy=False).tobytes()
 
     def _overlay_slot_state(self, slot: OverlayTextureSlot) -> _OverlaySlotState:
         state = self._overlay_slots.get(slot)

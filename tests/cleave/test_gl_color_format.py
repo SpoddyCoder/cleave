@@ -119,3 +119,33 @@ def pygame_gl() -> None:
 
 def test_probe_rgba16f_framebuffer_complete(pygame_gl: None) -> None:
     assert probe_rgba16f_framebuffer(64, 64) is True
+
+
+def test_eight_bit_reason_names_the_setting_or_the_machine() -> None:
+    from cleave.gl_color_format import (
+        HIGH_PRECISION_OFF_REASON,
+        SOFTWARE_RENDERER_REASON,
+        eight_bit_reason,
+    )
+
+    supported = HighPrecisionSupport(True)
+    software = HighPrecisionSupport(False, SOFTWARE_RENDERER_REASON)
+    assert eight_bit_reason("auto", supported) is None
+    assert eight_bit_reason("auto", None) is None
+    assert eight_bit_reason("off", supported) == HIGH_PRECISION_OFF_REASON
+    assert eight_bit_reason("auto", software) == SOFTWARE_RENDERER_REASON
+
+
+def test_applied_eight_bit_reason_follows_the_resolved_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(gl_color_format, "_applied_setting", None)
+    monkeypatch.setattr(gl_color_format, "_support", HighPrecisionSupport(True))
+    assert gl_color_format.applied_eight_bit_reason() is None
+    gl_color_format.render_color_format("off")
+    assert (
+        gl_color_format.applied_eight_bit_reason()
+        == gl_color_format.HIGH_PRECISION_OFF_REASON
+    )
+    gl_color_format.render_color_format("auto")
+    assert gl_color_format.applied_eight_bit_reason() is None

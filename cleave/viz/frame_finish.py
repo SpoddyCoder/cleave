@@ -3,7 +3,8 @@
 After layer compositing, both paths run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
-colour, post-FX fade, the 8-bit output dither (16-bit buffers only), overlay
+colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
+live, 10-bit steps for a 10-bit render), overlay
 card composite, then present to the display framebuffer.
 
 Overlay cards are built from ``session.overlays``. Config is YAML
@@ -191,12 +192,15 @@ def finish_content_frame(
     overlay_preview: bool = False,
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
+    output_bits: int = 8,
 ) -> None:
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
     *output_probe* (the live Mixer's Output card) reads the frame after the
-    Washout Guards and before Post-FX and the overlay cards.
+    Washout Guards and before Post-FX and the overlay cards. *output_bits*
+    is the bits per channel the frame is quantised to: 8 live and for SDR
+    (H.264) renders, 10 for the 10-bit render formats.
     """
     session = core.seed.session if session is None else session
     duration_sec = core.seed.duration_sec if duration_sec is None else duration_sec
@@ -289,12 +293,13 @@ def finish_content_frame(
         solo=post_fx_solo,
     )
     core.compositor.apply_frame_fade(frame_fade_alpha)
-    # Last pass on the picture before it is quantised to 8 bits for the
-    # window, the render, or a still; the overlay cards draw crisp on top.
+    # Last pass on the picture before it is quantised for the window, the
+    # render, or a still; the overlay cards draw crisp on top.
     core.post_process.apply_output_dither(
         compositor.content_texture_id,
         compositor.content_width,
         compositor.content_height,
+        bits=output_bits,
     )
     _composite_overlay(
         core,

@@ -868,6 +868,107 @@ def test_render_applies_fade_via_compositor(
         assert call.args == (0.5,)
 
 
+_ALL_ENCODERS = frozenset({"libx264", "libx265", "prores_ks"})
+
+
+@patch.object(render_mod, "available_encoders", return_value=_ALL_ENCODERS)
+@patch.object(render_mod, "pygame")
+@patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
+@patch.object(render_mod, "subprocess")
+@patch.object(render_mod, "init_gl_resources_render")
+@patch.object(render_mod, "build_runtime_base")
+@patch.object(render_mod, "scan_all_layers", return_value={})
+@patch.object(render_mod, "VisualizerApp")
+def test_render_10bit_format_reads_16bit_content_and_dithers_at_10bit(
+    mock_app_cls: MagicMock,
+    _mock_scan: MagicMock,
+    mock_build: MagicMock,
+    mock_init_gl: MagicMock,
+    mock_subprocess: MagicMock,
+    _mock_ffmpeg: MagicMock,
+    _mock_pygame: MagicMock,
+    _mock_encoders: MagicMock,
+    tmp_path: Path,
+) -> None:
+    project = _setup_render_project(tmp_path)
+    fps, duration_sec = 10, 1.0
+    frame_count = math.ceil(duration_sec * fps)
+
+    compositor = MagicMock()
+    compositor.read_content_rgba16.return_value = b"\x00" * (
+        DEFAULT_RESOLUTION_WIDTH * DEFAULT_RESOLUTION_HEIGHT * 8
+    )
+    seed, runtime = _mock_render_runtime(
+        width=4, height=4, fps=fps, duration_sec=duration_sec
+    )
+    runtime.compositor = compositor
+    mock_build.return_value = seed
+    mock_init_gl.return_value = runtime
+    mock_app_cls.return_value = MagicMock()
+    proc = MagicMock()
+    proc.stdin = MagicMock()
+    proc.wait.return_value = 0
+    mock_subprocess.Popen.return_value = proc
+    _attach_post_fx_session(runtime)
+
+    output = render_mod.render(project, render_format="prores")
+
+    assert output.output_path.suffix == ".mov"
+    assert compositor.read_content_rgba16.call_count == frame_count
+    compositor.read_rgba_frame.assert_not_called()
+    dither_bits = {
+        call.kwargs["bits"]
+        for call in runtime.post_process.apply_output_dither.call_args_list
+    }
+    assert dither_bits == {10}
+    cmd = mock_subprocess.Popen.call_args[0][0]
+    assert cmd[cmd.index("-pix_fmt") + 1] == "rgba64le"
+    assert "prores_ks" in cmd
+
+
+@patch.object(render_mod, "available_encoders", return_value=_ALL_ENCODERS)
+@patch.object(render_mod, "high_precision_support")
+@patch.object(render_mod, "pygame")
+@patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
+@patch.object(render_mod, "subprocess")
+@patch.object(render_mod, "init_gl_resources_render")
+@patch.object(render_mod, "build_runtime_base")
+@patch.object(render_mod, "scan_all_layers", return_value={})
+@patch.object(render_mod, "VisualizerApp")
+def test_render_refuses_10bit_format_on_8bit_rendering(
+    _mock_app_cls: MagicMock,
+    _mock_scan: MagicMock,
+    mock_build: MagicMock,
+    mock_init_gl: MagicMock,
+    mock_subprocess: MagicMock,
+    _mock_ffmpeg: MagicMock,
+    _mock_pygame: MagicMock,
+    mock_support: MagicMock,
+    _mock_encoders: MagicMock,
+    tmp_path: Path,
+) -> None:
+    from cleave.gl_color_format import (
+        RGBA8,
+        SOFTWARE_RENDERER_REASON,
+        HighPrecisionSupport,
+    )
+
+    mock_support.return_value = HighPrecisionSupport(False, SOFTWARE_RENDERER_REASON)
+    project = _setup_render_project(tmp_path)
+    seed, runtime = _mock_render_runtime(width=4, height=4, fps=10, duration_sec=1.0)
+    runtime.compositor.color_format = RGBA8
+    mock_build.return_value = seed
+    mock_init_gl.return_value = runtime
+
+    with pytest.raises(
+        ValueError,
+        match="SDR 10-bit \\(HEVC\\) needs 16-bit rendering, and the graphics "
+        "renderer is software",
+    ):
+        render_mod.render(project, render_format="sdr10")
+    mock_subprocess.Popen.assert_not_called()
+
+
 def test_render_output_must_be_mp4(tmp_path: Path) -> None:
     project = _setup_render_project(tmp_path)
     with pytest.raises(ValueError, match="\\.mp4"):

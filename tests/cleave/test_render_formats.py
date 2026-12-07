@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from cleave.config_schema.project_render import (
@@ -13,8 +15,10 @@ from cleave.config_schema.project_render import (
 from cleave.ffmpeg import parse_encoder_names
 from cleave.render_formats import (
     PIPELINE_RENDER_FORMATS,
+    ffmpeg_render_args,
     offered_render_formats,
     render_format_unavailable_reason,
+    render_input_pix_fmt,
 )
 
 _LISTING = """Encoders:
@@ -64,7 +68,7 @@ def test_nits_clamp() -> None:
 
 def test_sdr_offered_even_when_encoders_unknown() -> None:
     assert render_format_unavailable_reason("sdr", frozenset()) is None
-    assert offered_render_formats(lambda: frozenset()) == ("sdr",)
+    assert offered_render_formats(lambda: frozenset(), lambda: None) == ("sdr",)
 
 
 def test_missing_encoder_names_the_encoder(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -74,11 +78,15 @@ def test_missing_encoder_names_the_encoder(monkeypatch: pytest.MonkeyPatch) -> N
     )
     reason = render_format_unavailable_reason("hdr10", frozenset({"libx264"}))
     assert reason == "HDR10 (HEVC) needs the HEVC encoder, and this FFmpeg has none."
-    assert offered_render_formats(lambda: frozenset({"libx264", "prores_ks"})) == (
+    assert offered_render_formats(
+        lambda: frozenset({"libx264", "prores_ks"}), lambda: None
+    ) == (
         "sdr",
         "prores",
     )
-    assert offered_render_formats(lambda: parse_encoder_names(_LISTING)) == (
+    assert offered_render_formats(
+        lambda: parse_encoder_names(_LISTING), lambda: None
+    ) == (
         PROJECT_RENDER_FORMATS
     )
 
@@ -88,3 +96,108 @@ def test_formats_the_pipeline_cannot_write_are_refused() -> None:
     for render_format in PROJECT_RENDER_FORMATS:
         reason = render_format_unavailable_reason(render_format, encoders)
         assert (reason is None) == (render_format in PIPELINE_RENDER_FORMATS)
+
+
+def test_pipeline_writes_sdr_10bit_and_prores() -> None:
+    assert PIPELINE_RENDER_FORMATS == frozenset({"sdr", "sdr10", "prores"})
+
+
+def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
+    encoders = parse_encoder_names(_LISTING)
+    reason = "high precision rendering is off in Settings > Dev Tools"
+    assert render_format_unavailable_reason(
+        "sdr", encoders, eight_bit_reason=reason
+    ) is None
+    assert render_format_unavailable_reason(
+        "sdr10", encoders, eight_bit_reason=reason
+    ) == (
+        "SDR 10-bit (HEVC) needs 16-bit rendering, and high precision "
+        "rendering is off in Settings > Dev Tools."
+    )
+    assert offered_render_formats(lambda: encoders, lambda: reason) == ("sdr",)
+    assert offered_render_formats(lambda: encoders, lambda: None) == (
+        "sdr",
+        "sdr10",
+        "prores",
+    )
+
+
+def _args(render_format, *, high_quality: bool = False) -> list[str]:
+    return ffmpeg_render_args(
+        render_format,
+        high_quality=high_quality,
+        width=1920,
+        height=1080,
+        fps=60,
+        audio_path=Path("mix.flac"),
+        audio_start_sec=5,
+        audio_duration_sec=2.0,
+        output_path=Path("out" + (".mov" if render_format == "prores" else ".mp4")),
+    )
+
+
+def _input_args(pix_fmt: str) -> list[str]:
+    return [
+        "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "rawvideo", "-pix_fmt", pix_fmt,
+        "-s", "1920x1080", "-r", "60", "-i", "pipe:0",
+        "-ss", "5", "-t", "2.0", "-i", "mix.flac",
+        "-vf", "scale=out_color_matrix=bt709:out_range=tv",
+    ]  # fmt: skip
+
+
+_BT709 = [
+    "-color_primaries", "bt709", "-color_trc", "bt709",
+    "-colorspace", "bt709", "-color_range", "tv",
+]  # fmt: skip
+
+
+def test_ffmpeg_args_sdr() -> None:
+    assert _args("sdr") == [
+        *_input_args("rgba"),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p",
+        *_BT709,
+        "-c:a", "aac", "-shortest", "out.mp4",
+    ]  # fmt: skip
+    high = _args("sdr", high_quality=True)
+    assert high[high.index("-c:v") : high.index("-pix_fmt", high.index("-c:v"))] == [
+        "-c:v", "libx264", "-preset", "veryslow",
+    ]  # fmt: skip
+
+
+def test_ffmpeg_args_sdr10() -> None:
+    assert _args("sdr10") == [
+        *_input_args("rgba64le"),
+        "-c:v", "libx265", "-profile:v", "main10", "-pix_fmt", "yuv420p10le",
+        "-x265-params", "log-level=error", "-tag:v", "hvc1",
+        *_BT709,
+        "-c:a", "aac", "-shortest", "out.mp4",
+    ]  # fmt: skip
+    high = _args("sdr10", high_quality=True)
+    assert high[high.index("-c:v") : high.index("-profile:v")] == [
+        "-c:v", "libx265", "-preset", "slow",
+    ]  # fmt: skip
+
+
+def test_ffmpeg_args_prores_ignores_quality() -> None:
+    expected = [
+        *_input_args("rgba64le"),
+        "-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le",
+        *_BT709,
+        "-c:a", "pcm_s24le", "-shortest", "out.mov",
+    ]  # fmt: skip
+    assert _args("prores") == expected
+    assert _args("prores", high_quality=True) == expected
+
+
+def test_ffmpeg_args_refuse_formats_the_pipeline_cannot_write() -> None:
+    for render_format in ("hdr10", "hlg"):
+        with pytest.raises(ValueError, match="not available"):
+            _args(render_format)
+
+
+def test_input_pix_fmt_follows_bit_depth() -> None:
+    assert render_input_pix_fmt("sdr") == "rgba"
+    assert {render_input_pix_fmt(f) for f in ("sdr10", "hdr10", "hlg", "prores")} == {
+        "rgba64le"
+    }

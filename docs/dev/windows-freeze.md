@@ -76,7 +76,7 @@ Cleave decodes the mix for Demucs itself with `ffmpeg_executable()` (`_decode_mi
 
 Do not commit a Windows FFmpeg binary. [scripts/windows_stage_freeze.py](../../scripts/windows_stage_freeze.py) downloads a pinned official Windows essentials build, verifies SHA-256, copies `ffmpeg.exe` next to `cleave.exe`, and drops that build's LICENSE/COPYING/NOTICE files into `licenses/ffmpeg/`. URL and checksum are the `FFMPEG_URL` and `FFMPEG_SHA256` constants at the top of that script. The zip is cached at `.cache/ffmpeg-windows.zip` (gitignored).
 
-Pinned build: GyanD/codexffmpeg 9.0.2 essentials (64-bit Windows, static, GPLv3; the gyan.dev release essentials zip, versioned GitHub asset). Essentials includes libx264 and aac for Cleave's MP4 render. Ship the zip's LICENSE (GPLv3) with the freeze.
+Pinned build: GyanD/codexffmpeg 9.0.2 essentials (64-bit Windows, static, GPLv3; the gyan.dev release essentials zip, versioned GitHub asset). Essentials includes the encoders every render format needs: libx264 and libx265 (H.264 and HEVC), aac, and the built-in prores_ks. Ship the zip's LICENSE (GPLv3) with the freeze.
 
 ---
 

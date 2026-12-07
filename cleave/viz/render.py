@@ -26,6 +26,7 @@ from cleave.config_schema.project_render import (
     clamp_render_fps,
     clamp_sdr_white_nits,
     default_project_render_path,
+    render_format_bit_depth,
     render_format_extension,
 )
 from cleave.config_schema.project_resolution import (
@@ -37,7 +38,11 @@ from cleave.paths import default_project_config, resolve_project
 from cleave.preset_library import PresetLibrary
 from cleave.preset_playlist import scan_all_layers
 from cleave.project import load_manifest, manifest_path, mix_path
-from cleave.render_formats import render_format_unavailable_reason
+from cleave.gl_color_format import RGBA8, eight_bit_reason, high_precision_support
+from cleave.render_formats import (
+    ffmpeg_render_args,
+    render_format_unavailable_reason,
+)
 from cleave.separate import project_stems_complete, signals_complete
 from cleave.viz.app import (
     RenderVisualizerRuntime,
@@ -284,6 +289,17 @@ def render(
             output_width=output_width,
             output_height=output_height,
         )
+        if runtime.compositor.color_format is RGBA8:
+            eight_bit = render_format_unavailable_reason(
+                cfg.render_format,
+                available_encoders(),
+                eight_bit_reason=eight_bit_reason(
+                    cfg.editor.high_precision_rendering,
+                    high_precision_support(),
+                ),
+            )
+            if eight_bit is not None:
+                raise ValueError(eight_bit)
         app = VisualizerApp(runtime)
 
         duration_sec = runtime.seed.duration_sec
@@ -305,46 +321,24 @@ def render(
         width = output_width
         height = output_height
         frame_count = segment.frame_count
-        frame_bytes = width * height * 4
+        output_bits = render_format_bit_depth(cfg.render_format)
+        frame_bytes = width * height * (4 if output_bits == 8 else 8)
         audio_duration_sec = frame_count / fps
 
         cmd = [
             ffmpeg,
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-y",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgba",
-            "-s",
-            f"{width}x{height}",
-            "-r",
-            str(fps),
-            "-i",
-            "pipe:0",
-            "-ss",
-            str(segment.start_sec),
-            "-t",
-            str(audio_duration_sec),
-            "-i",
-            str(audio_path),
-            "-c:v",
-            "libx264",
+            *ffmpeg_render_args(
+                cfg.render_format,
+                high_quality=high_quality,
+                width=width,
+                height=height,
+                fps=fps,
+                audio_path=audio_path,
+                audio_start_sec=segment.start_sec,
+                audio_duration_sec=audio_duration_sec,
+                output_path=output_path,
+            ),
         ]
-        if high_quality:
-            cmd.extend(["-preset", "veryslow"])
-        cmd.extend(
-            [
-                "-pix_fmt",
-                "yuv420p",
-                "-c:a",
-                "aac",
-                "-shortest",
-                str(output_path),
-            ]
-        )
 
         panel_cache = OverlaysPanelCache()
 
@@ -372,8 +366,12 @@ def render(
                 runtime,
                 t_sec,
                 panel_cache=panel_cache,
+                output_bits=output_bits,
             )
-            frame = runtime.compositor.read_rgba_frame()
+            if output_bits == 8:
+                frame = runtime.compositor.read_rgba_frame()
+            else:
+                frame = runtime.compositor.read_content_rgba16()
             if len(frame) != frame_bytes:
                 raise RuntimeError(
                     f"expected {frame_bytes} frame bytes, got {len(frame)}"

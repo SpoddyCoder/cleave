@@ -343,7 +343,24 @@ def test_finish_content_frame_dithers_the_content_frame() -> None:
     ):
         finish_content_frame(core, 1.0)
 
-    core.post_process.apply_output_dither.assert_called_once_with(42, 1280, 720)
+    core.post_process.apply_output_dither.assert_called_once_with(
+        42, 1280, 720, bits=8
+    )
+
+
+def test_finish_content_frame_dithers_10bit_renders_at_10bit_steps() -> None:
+    core = _make_core()
+    core.seed.session.post_fx = post_fx_runtime_all_off()
+
+    with (
+        patch("cleave.viz.frame_finish.apply_display_transform"),
+        patch("cleave.viz.frame_finish._composite_overlay"),
+    ):
+        finish_content_frame(core, 1.0, output_bits=10)
+
+    core.post_process.apply_output_dither.assert_called_once_with(
+        42, 1280, 720, bits=10
+    )
 
 
 def test_finish_content_frame_skips_stack_passes_under_split() -> None:

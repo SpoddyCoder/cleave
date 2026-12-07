@@ -1140,9 +1140,17 @@ When the show is ready, render it to a video file:
 | Quality | What it does |
 | --- | --- |
 | normal | Full size, standard quality. |
-| high | Full size, best quality, slower. |
+| high | Full size, best quality, slower. ProRes is the same either way. |
 
-**Format** is the kind of video file the render writes, and lists only the formats this computer can render. **SDR (H.264)** plays everywhere and is the default. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Press H on a format for what each one is for.
+**Format** is the kind of video file the render writes, and lists only the formats this computer can render:
+
+| Format | File | When to choose it |
+| --- | --- | --- |
+| SDR (H.264) | `.mp4`, 8-bit | The default. Plays everywhere. |
+| SDR 10-bit (HEVC) | `.mp4`, 10-bit | Smooth gradients and dark fades without banding. Plays in most modern players and on YouTube. |
+| ProRes 422 HQ | `.mov`, 10-bit | A master to edit further in Premiere, DaVinci Resolve, or Final Cut. Large files. |
+
+The 10-bit formats are not listed while Cleave draws at 8 bits, because they would gain nothing (see [Rendering precision](#rendering-precision)). HDR formats are on the way. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Press H on a format for what each one is for.
 
 A **Render project** dialog tracks progress and tells you when the render is done. The finished video lands in the project's `renders` folder.
 

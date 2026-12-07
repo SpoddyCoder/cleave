@@ -61,7 +61,7 @@ All of this is offline only. Live play and stills are unchanged: the window stay
 
 - Built in step 1 as `cleave/render_formats.py`: choice controls cannot grey out one option, so the format row and the dialog list only `offered_render_formats()` (encoder present and in `PIPELINE_RENDER_FORMATS`, which grows as steps 2 and 3 land). SDR (H.264) is always offered.
 - A project whose saved format the machine cannot render keeps the saved value in `project.yaml`; the Render dialog opens on the first offered format, and `cleave render` refuses the saved one with the reason (`render_format_unavailable_reason`).
-- Check the Windows FFmpeg sidecar (`docs/dev/windows-freeze.md`, the `update-dependencies` skill) ships `libx265` and `prores_ks`. If not, switch the sidecar to a build that does.
+- Checked in step 2: the Windows FFmpeg sidecar (gyan.dev essentials, `docs/dev/windows-freeze.md`) ships `libx265`, and `prores_ks` is built into FFmpeg.
 
 ## Output path
 
@@ -105,7 +105,7 @@ All of this is offline only. Live play and stills are unchanged: the window stay
 ## Order of work
 
 1. Done. Schema, rows, dialog fields, output path, CLI flags, capability check (no picture change; `PIPELINE_RENDER_FORMATS` holds only `sdr`).
-2. Command builder and 16-bit readback, then add `sdr10` and `prores` to `PIPELINE_RENDER_FORMATS` (no transform change needed).
+2. Done. Command builder (`render_formats.ffmpeg_render_args`, BT.709 matrix and tags, `-tag:v hvc1` for HEVC, PCM audio in ProRes), 16-bit readback (`read_content_rgba16`), dither step per bit depth, 10-bit formats refused and unlisted on `RGBA8`; `sdr10` and `prores` are in `PIPELINE_RENDER_FORMATS`. Checked end to end with `ffprobe` at 640x360 on the GPU.
 3. HDR display transform, encode pass, and dither step, then add `hdr10` and `hlg` to `PIPELINE_RENDER_FORMATS`. Check the guards and limiter on real projects.
 4. Docs, help, and the end-to-end `ffprobe` tests.
 

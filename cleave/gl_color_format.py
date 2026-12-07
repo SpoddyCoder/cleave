@@ -74,6 +74,7 @@ SOFTWARE_RENDERER_REASON = "the graphics renderer is software"
 NO_RGBA16F_REASON = "the graphics driver has no 16-bit float buffers"
 
 _support: HighPrecisionSupport | None = None
+_applied_setting: str | None = None
 
 
 def detect_high_precision_support(renderer: str) -> HighPrecisionSupport:
@@ -120,8 +121,40 @@ def resolve_color_format(
 
 
 def render_color_format(setting: str) -> GlColorFormat:
-    """``resolve_color_format`` for this machine. Needs a GL context."""
+    """``resolve_color_format`` for this machine. Needs a GL context.
+
+    Records *setting* as the one this process renders with, for
+    ``applied_eight_bit_reason``.
+    """
+    global _applied_setting
+    _applied_setting = setting
     return resolve_color_format(setting, high_precision_support())
+
+
+HIGH_PRECISION_OFF_REASON = (
+    "high precision rendering is off in Settings > Dev Tools"
+)
+
+
+def eight_bit_reason(
+    setting: str, support: HighPrecisionSupport | None
+) -> str | None:
+    """Why rendering is 8-bit, or None when it is 16-bit or not yet known."""
+    if setting == "off":
+        return HIGH_PRECISION_OFF_REASON
+    if support is not None and not support.supported:
+        return support.reason
+    return None
+
+
+def applied_eight_bit_reason() -> str | None:
+    """``eight_bit_reason`` for the setting and support this process uses.
+
+    None before ``render_color_format`` has run; never touches GL.
+    """
+    if _applied_setting is None:
+        return None
+    return eight_bit_reason(_applied_setting, _support)
 
 
 HIGH_PRECISION_UNSUPPORTED_MESSAGE = (

@@ -845,7 +845,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--high-quality",
         dest="high_quality",
         action="store_true",
-        help="veryslow libx264 preset for best encode quality (slower)",
+        help=(
+            "slower encoder preset for best quality (veryslow for H.264, "
+            "slow for HEVC; ProRes is unchanged)"
+        ),
     )
     render.add_argument(
         "--start",

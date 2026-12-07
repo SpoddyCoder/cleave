@@ -26,7 +26,7 @@ PROJECT_RENDER_QUALITIES: tuple[ProjectRenderQuality, ...] = ("normal", "high")
 
 PROJECT_RENDER_QUALITY_HELP_ENTRIES: tuple[tuple[str, str], ...] = (
     ("normal", "full resolution, standard encode."),
-    ("high", "full resolution, slower encode, best quality."),
+    ("high", "full resolution, slower encode, best quality; ProRes is the same either way."),
 )
 
 DEFAULT_PROJECT_RENDER_QUALITY: ProjectRenderQuality = "normal"
@@ -108,6 +108,11 @@ def render_format_is_hdr(render_format: ProjectRenderFormat) -> bool:
 def render_format_extension(render_format: ProjectRenderFormat) -> str:
     """Container suffix for *render_format*, with its dot."""
     return ".mov" if render_format == "prores" else ".mp4"
+
+
+def render_format_bit_depth(render_format: ProjectRenderFormat) -> int:
+    """Bits per channel the video carries: 8 for SDR (H.264), else 10."""
+    return 8 if render_format == "sdr" else 10
 
 
 def clamp_hdr_peak_nits(value: int | float) -> int:

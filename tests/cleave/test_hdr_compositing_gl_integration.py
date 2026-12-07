@@ -1,5 +1,5 @@
 """OpenGL integration: 16-bit buffers keep chroma where 8-bit clamps to white,
-the display transform, and the 8-bit output dither."""
+the display transform, the output dither, and the 16-bit readback."""
 
 from __future__ import annotations
 
@@ -330,3 +330,62 @@ def test_display_transform_runs_on_8bit_white(gl_context_8bit) -> None:
     assert _read_content_pixel_u8(comp, *CENTER) == pytest.approx(
         (0.5, 0.5, 0.5), abs=1.0 / 255.0
     )
+
+
+def test_output_dither_10bit_grain_stays_within_one_10bit_step(
+    gl_context_float,
+) -> None:
+    comp, pp = gl_context_float
+    _fill_content_grey(comp, 0.5)
+    pp.apply_output_dither(
+        comp.content_texture_id, comp.content_width, comp.content_height, bits=10
+    )
+    reds = _read_content_block_float(comp)
+    step = 1.0 / 1023.0
+    assert max(reds) - min(reds) > step * 0.5
+    # Half-float resolution near 0.5 is about 0.00049, so allow one ULP.
+    assert all(abs(r - 0.5) <= step + 5e-4 for r in reds)
+
+
+def _content_rgba16(comp: GlCompositor) -> list[tuple[int, int, int, int]]:
+    data = comp.read_content_rgba16()
+    assert len(data) == W * H * 8
+    values = struct.unpack(f"<{W * H * 4}H", data)
+    return [tuple(values[i : i + 4]) for i in range(0, len(values), 4)]
+
+
+def test_read_content_rgba16_is_top_row_first_and_clamped(gl_context_float) -> None:
+    from OpenGL.GL import GL_SCISSOR_TEST, glDisable, glEnable, glScissor
+
+    comp, _pp = gl_context_float
+    glBindFramebuffer(GL_FRAMEBUFFER, comp.content_fbo_id)
+    glClearColor(0.5, 0.25, 1.5, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT)
+    # GL's top row (y = H - 1) is the first row ffmpeg expects.
+    glEnable(GL_SCISSOR_TEST)
+    glScissor(0, H - 1, W, 1)
+    glClearColor(0.0, 1.0, 0.0, 1.0)
+    glClear(GL_COLOR_BUFFER_BIT)
+    glDisable(GL_SCISSOR_TEST)
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+
+    pixels = _content_rgba16(comp)
+    assert pixels[0] == (0, 65535, 0, 65535)
+    r, g, b, a = pixels[W * (H - 1)]
+    assert abs(r - 32768) <= 1
+    assert abs(g - 16384) <= 1
+    assert (b, a) == (65535, 65535)
+
+
+def test_read_content_rgba16_includes_overlay_cards(gl_context_float) -> None:
+    comp, _pp = gl_context_float
+    _fill_content_grey(comp, 0.0)
+    card = pygame.Surface((8, 8), pygame.SRCALPHA)
+    card.fill((255, 255, 255, 255))
+    texture_id = comp.upload_overlay_texture(card)
+    comp.draw_content_overlay(texture_id, 0, 0, 8, 8)
+
+    pixels = _content_rgba16(comp)
+    # The card sits at the top left of the frame, so in the first row read.
+    assert pixels[0][:3] == (65535, 65535, 65535)
+    assert pixels[W * (H - 1)][:3] == (0, 0, 0)

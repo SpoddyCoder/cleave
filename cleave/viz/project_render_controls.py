@@ -71,7 +71,7 @@ _SDR_WHITE_NITS_GRID = tuple(
     range(SDR_WHITE_NITS_MIN, SDR_WHITE_NITS_MAX + 1, SDR_WHITE_NITS_STEP)
 )
 _FORMAT_HELP = (
-    "The kind of video file the render writes. Only the formats this machine can render are listed.",
+    "The kind of video file the render writes. Only the formats this machine can render are listed; the 10-bit ones need high precision rendering (Settings > Dev Tools).",
 )
 _PEAK_NITS_HELP = (
     "How bright the brightest highlights get in an HDR render, in nits.",
