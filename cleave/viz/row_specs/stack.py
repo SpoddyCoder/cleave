@@ -1,4 +1,4 @@
-"""Washout Guards page row specs: HDR compositing, highlight rolloff, chroma boost, and the visual limiter.
+"""Washout Guards page row specs: highlight rolloff, chroma boost, and the visual limiter.
 
 Each guards against layers piling up past white, or wins back the colour that
 guarding takes, which only stacking needs, so the page is listed only while
@@ -42,16 +42,6 @@ from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
-
-
-def _format_stack_hdr(state: TuningViewState, _desc: RowDescriptor) -> str:
-    return on_off_text(state.project.compositor_hdr)
-
-
-def _apply_stack_hdr(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.project.set_compositor_hdr(forward)
 
 
 def _format_washout_guards_enabled(
@@ -417,7 +407,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Washout Guards",
         help_description=(
-            "Guards for when layers lie on top of one another and bright ones pile up toward white: HDR compositing keeps headroom as they combine, then highlight rolloff, chroma boost, and the visual limiter tame what is left.",
+            "Guards for when layers lie on top of one another and bright ones pile up toward white: highlight rolloff, chroma boost, and the visual limiter tame what piles up past white.",
         ),
         help_entries=(("E", "enable/disable"),),
         toggle_enabled=_toggle_washout_guards_enabled,
@@ -433,23 +423,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Washout Guards Enabled",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Switches every guard on this page at once: HDR compositing, highlight rolloff, chroma boost, and the visual limiter. Each keeps its own setting, so turning the guards back on restores them as they were.",
+            "Switches every guard on this page at once: highlight rolloff, chroma boost, and the visual limiter. Each keeps its own setting, so turning the guards back on restores them as they were.",
         ),
-        parent_group="layout",
-    ),
-    RowKind.STACK_HDR: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="hdr compositing",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_stack_hdr,
-        apply_horizontal=_apply_stack_hdr,
-        choice=bool_choice(lambda s, _d: s.project.compositor_hdr),
-        help_title="HDR Compositing",
-        help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Composites layers at 16 bits per channel instead of 8, in both the live view and the render, which avoids banding and clipping when many bright layers stack. Each preset also draws at 10 bits per channel, for smoother gradients and cleaner fades to black. The output video is 8-bit either way. Also enables a gentle highlight rolloff. Preset curation always uses 8-bit.",
-        ),
-        repeatable=True,
         parent_group="layout",
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER: RowSpec(
@@ -470,7 +445,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Highlight Rolloff",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Compresses highlights so stacked layers, screen and add layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. With HDR compositing on, a gentle rolloff always runs and these settings add to it.",
+            "Compresses highlights so stacked layers, screen and add layers especially, do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour rather than a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff always runs on the finished picture, and these settings add to it.",
             "Switches the highlight rolloff on or off.",
         ),
         parent_group="layout",

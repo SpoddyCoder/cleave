@@ -13,38 +13,82 @@ from OpenGL.GL import (  # noqa: E402
     GL_UNSIGNED_BYTE,
 )
 
+import cleave.gl_color_format as gl_color_format  # noqa: E402
 from cleave.gl_color_format import (  # noqa: E402
+    NO_RGBA16F_REASON,
     RGBA16F,
     RGBA8,
+    SOFTWARE_RENDERER_REASON,
+    HighPrecisionSupport,
+    detect_high_precision_support,
     probe_rgba16f_framebuffer,
     require_supported_color_format,
-    resolve_compositor_format,
-    resolve_live_compositor_format,
+    resolve_color_format,
 )
 
-
-def test_resolve_compositor_format_8bit_path() -> None:
-    fmt = resolve_compositor_format(False)
-    assert fmt is RGBA8
+SUPPORTED = HighPrecisionSupport(True)
+UNSUPPORTED = HighPrecisionSupport(False, NO_RGBA16F_REASON)
 
 
-def test_resolve_compositor_format_hdr_path() -> None:
-    fmt = resolve_compositor_format(True)
-    assert fmt is RGBA16F
+def test_resolve_color_format_auto_is_16bit_on_capable_hardware() -> None:
+    assert resolve_color_format("auto", SUPPORTED) is RGBA16F
 
 
-def test_resolve_live_compositor_format_forces_8bit_in_curation() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=True, guards_live=True) is RGBA8
-    assert resolve_live_compositor_format(False, preset_curation=True, guards_live=True) is RGBA8
+def test_resolve_color_format_off_is_8bit_on_capable_hardware() -> None:
+    assert resolve_color_format("off", SUPPORTED) is RGBA8
 
 
-def test_resolve_live_compositor_format_forces_8bit_unless_guards_live() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=False, guards_live=False) is RGBA8
+def test_resolve_color_format_falls_back_to_8bit_without_support() -> None:
+    assert resolve_color_format("auto", UNSUPPORTED) is RGBA8
+    assert resolve_color_format("off", UNSUPPORTED) is RGBA8
 
 
-def test_resolve_live_compositor_format_follows_hdr_when_stacked() -> None:
-    assert resolve_live_compositor_format(True, preset_curation=False, guards_live=True) is RGBA16F
-    assert resolve_live_compositor_format(False, preset_curation=False, guards_live=True) is RGBA8
+@pytest.mark.parametrize(
+    "renderer",
+    ["llvmpipe (LLVM 15.0.7, 256 bits)", "Microsoft Basic Render Driver"],
+)
+def test_detect_high_precision_support_rejects_software_renderer(
+    renderer: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    probed: list[bool] = []
+    monkeypatch.setattr(
+        gl_color_format,
+        "probe_rgba16f_framebuffer",
+        lambda *_a: probed.append(True) or True,
+    )
+    support = detect_high_precision_support(renderer)
+    assert support == HighPrecisionSupport(False, SOFTWARE_RENDERER_REASON)
+    assert probed == []
+
+
+def test_detect_high_precision_support_rejects_failed_probe(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(gl_color_format, "probe_rgba16f_framebuffer", lambda *_a: False)
+    support = detect_high_precision_support("NVIDIA GeForce RTX 4070/PCIe/SSE2")
+    assert support == HighPrecisionSupport(False, NO_RGBA16F_REASON)
+
+
+def test_detect_high_precision_support_accepts_hardware_with_rgba16f(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(gl_color_format, "probe_rgba16f_framebuffer", lambda *_a: True)
+    support = detect_high_precision_support("D3D12 (NVIDIA GeForce RTX 4070)")
+    assert support == HighPrecisionSupport(True)
+
+
+def test_high_precision_support_probes_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(gl_color_format, "_support", None)
+    monkeypatch.setattr(
+        "cleave.preview_quality_default.current_gl_renderer",
+        lambda: calls.append("renderer") or "llvmpipe",
+    )
+    assert gl_color_format.probed_high_precision_support() is None
+    first = gl_color_format.high_precision_support()
+    assert gl_color_format.high_precision_support() is first
+    assert gl_color_format.probed_high_precision_support() is first
+    assert calls == ["renderer"]
 
 
 def test_require_supported_color_format_accepts_rgba8_without_gl() -> None:

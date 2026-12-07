@@ -263,6 +263,7 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
     context="global",
     children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION),
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
         SectionNode(commands=("settings.open_crash_log_folder",)),
         SectionNode(divider=True),
@@ -701,15 +702,14 @@ LAYOUT_REGIONS_SECTION = SectionDef(
 
 # The Washout Guards page, listed in the navigator only while the layout is stack:
 # what guards against layers piling up, which only stacking does, and the
-# chroma boost that wins back the colour those guards take. Enabled and HDR
-# compositing share the top block; the visual limiter comes first after them,
-# since the Mixer's Output card meters it.
+# chroma boost that wins back the colour those guards take. Enabled heads the
+# page; the visual limiter comes first after it, since the Mixer's Output card
+# meters it.
 LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.WASHOUT_GUARDS_ENABLED),
-        SectionNode(leaf_kind=RowKind.STACK_HDR),
         SectionNode(subsection=STACK_LIMITER_SECTION),
         SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
         SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),

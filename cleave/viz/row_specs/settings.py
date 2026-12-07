@@ -6,7 +6,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.editor import (
+    HIGH_PRECISION_RENDERINGS,
     NAVIGATOR_EXPAND_CLICKS,
+    high_precision_rendering_label,
     navigator_expand_click_label,
     ui_scale_label,
     notification_display_label,
@@ -28,6 +30,7 @@ from cleave.config_schema.preset_screening import (
     dark_level_label,
 )
 from cleave.crash_log import crash_log_active
+from cleave.gl_color_format import probed_high_precision_support
 from cleave.preset_library import (
     BLACKLIST_REASON_COLLECTION,
     BlacklistReason,
@@ -355,6 +358,21 @@ def _run_command(
         command_by_id(command_id).run(controls)
 
     return apply
+
+def _format_settings_dev_tools_high_precision(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    mode = state.settings.high_precision_rendering
+    text = high_precision_rendering_label(mode)
+    support = probed_high_precision_support()
+    if mode == "auto" and support is not None and not support.supported:
+        return f"{text} (8-bit)"
+    return text
+
+def _apply_settings_dev_tools_high_precision(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_high_precision_rendering(forward=forward)
 
 def _format_settings_dev_tools_crash_log(
     state: TuningViewState, _desc: RowDescriptor
@@ -1270,6 +1288,28 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         parent_group="settings",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="high precision rendering",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_dev_tools_high_precision,
+        apply_horizontal=_apply_settings_dev_tools_high_precision,
+        choice=options_choice(
+            HIGH_PRECISION_RENDERINGS,
+            lambda s, _d: s.settings.high_precision_rendering,
+            high_precision_rendering_label,
+        ),
+        help_title="High Precision Rendering",
+        help_entries=(("Left/Right", "off / auto"),),
+        help_description=(
+            "Auto draws every layer, the mix, and Post-FX at 16 bits per channel, in the preview and the render, on a graphics card that can. Presets then draw their trails at 10 bits, for smooth gradients and clean fades to black, and bright layers keep their detail past white instead of clipping. The output is still 8-bit video, finished with a fine grain so gradients do not band.",
+            "Off draws everything at 8 bits. It is lighter on weak integrated graphics, at the cost of banding and harder clipping.",
+            "Without a graphics card, or on one without 16-bit buffers, auto draws at 8 bits and shows auto (8-bit).",
+            "Applies to this computer, not the project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
     ),
     RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

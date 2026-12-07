@@ -1,4 +1,5 @@
-"""OpenGL integration: HDR compositing retains chroma where 8-bit clamps to white."""
+"""OpenGL integration: 16-bit buffers keep chroma where 8-bit clamps to white,
+the display transform, and the 8-bit output dither."""
 
 from __future__ import annotations
 
@@ -159,16 +160,16 @@ def test_stack_bright_layers_float_retains_chroma(gl_context_float) -> None:
     assert _channel_spread(rgb) > 0.1
 
 
-def test_display_shoulder_maps_hdr_with_hue(gl_context_float) -> None:
+def test_display_transform_maps_hdr_with_hue(gl_context_float) -> None:
     comp, pp = gl_context_float
     _composite(comp, _make_bright_layers(comp))
     before = _read_content_pixel_float(comp, *CENTER)
     assert _channel_spread(before) > 0.1
     assert max(before) > 1.0
 
-    from cleave.viz.post_fx import apply_hdr_display_shoulder
+    from cleave.viz.post_fx import apply_display_transform
 
-    apply_hdr_display_shoulder(
+    apply_display_transform(
         pp, comp.content_texture_id, comp.content_width, comp.content_height
     )
     after = _read_content_pixel_float(comp, *CENTER)
@@ -176,15 +177,15 @@ def test_display_shoulder_maps_hdr_with_hue(gl_context_float) -> None:
     assert max(after) < max(before)
 
 
-def test_display_shoulder_present_not_flat_white(gl_context_float) -> None:
+def test_display_transform_present_not_flat_white(gl_context_float) -> None:
     comp, pp = gl_context_float
     layer = comp.create_layer_fbo("moderate_hdr", W, H, opacity=1.0, blend_mode="screen")
     _fill_layer_fbo(layer, (1.05, 1.0, 0.95, 1.0))
     _composite(comp, [layer])
 
-    from cleave.viz.post_fx import apply_hdr_display_shoulder
+    from cleave.viz.post_fx import apply_display_transform
 
-    apply_hdr_display_shoulder(
+    apply_display_transform(
         pp, comp.content_texture_id, comp.content_width, comp.content_height
     )
     comp.present_content()
@@ -273,3 +274,59 @@ def test_present_then_read_rgba_frame_uses_default_framebuffer(gl_context_8bit) 
     assert frame[offset] == 255
     assert frame[offset + 1] == 255
     assert frame[offset + 2] == 255
+
+
+def _fill_content_grey(comp: GlCompositor, value: float) -> None:
+    layer = comp.create_layer_fbo("grey", W, H, opacity=1.0, blend_mode="screen")
+    _fill_layer_fbo(layer, (value, value, value, 1.0))
+    _composite(comp, [layer])
+
+
+def _read_content_block_float(comp: GlCompositor) -> list[float]:
+    glBindFramebuffer(GL_FRAMEBUFFER, comp.content_fbo_id)
+    raw = glReadPixels(0, 0, W, H, GL_RGBA, GL_FLOAT)
+    glBindFramebuffer(GL_FRAMEBUFFER, 0)
+    values = struct.unpack(f"{W * H * 4}f", bytes(raw))
+    return [values[i] for i in range(0, len(values), 4)]
+
+
+def test_output_dither_adds_one_step_grain_on_16bit(gl_context_float) -> None:
+    comp, pp = gl_context_float
+    _fill_content_grey(comp, 0.5)
+    pp.apply_output_dither(
+        comp.content_texture_id, comp.content_width, comp.content_height
+    )
+    reds = _read_content_block_float(comp)
+    step = 1.0 / 255.0
+    assert max(reds) - min(reds) > step * 0.5
+    assert all(abs(r - 0.5) <= step + 1e-3 for r in reds)
+    assert sum(reds) / len(reds) == pytest.approx(0.5, abs=step * 0.25)
+
+
+def test_output_dither_skips_8bit_buffers(gl_context_8bit) -> None:
+    comp, pp = gl_context_8bit
+    _fill_content_grey(comp, 0.5)
+    before = _read_content_pixel_u8(comp, *CENTER)
+    pp.apply_output_dither(
+        comp.content_texture_id, comp.content_width, comp.content_height
+    )
+    assert _read_content_pixel_u8(comp, *CENTER) == before
+
+
+def test_display_transform_runs_on_8bit_white(gl_context_8bit) -> None:
+    from cleave.viz.post_fx import apply_display_transform
+
+    comp, pp = gl_context_8bit
+    _fill_content_grey(comp, 1.0)
+    apply_display_transform(
+        pp, comp.content_texture_id, comp.content_width, comp.content_height
+    )
+    rgb = _read_content_pixel_u8(comp, *CENTER)
+    assert max(rgb) < 1.0
+    _fill_content_grey(comp, 0.5)
+    apply_display_transform(
+        pp, comp.content_texture_id, comp.content_width, comp.content_height
+    )
+    assert _read_content_pixel_u8(comp, *CENTER) == pytest.approx(
+        (0.5, 0.5, 0.5), abs=1.0 / 255.0
+    )

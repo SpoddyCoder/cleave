@@ -13,7 +13,6 @@ from cleave.config import (
     RenderOverlaySlideDirection,
     TimelineFadeGroupConfig,
 )
-from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_MIX_BLEND_PCT,
@@ -532,7 +531,6 @@ class ProjectResolutionRuntime:
 class ProjectRuntime:
     full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
-    compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     resolution: ProjectResolutionRuntime = field(
         default_factory=ProjectResolutionRuntime
     )
@@ -963,7 +961,6 @@ def session_from_cfg(
         project=ProjectRuntime(
             full_mix_audio_gain=cfg.full_mix_audio_gain,
             stem_audio_gain=cfg.stem_audio_gain,
-            compositor_hdr=cfg.compositor_hdr,
             resolution=ProjectResolutionRuntime(
                 width=cfg.resolution_width,
                 height=cfg.resolution_height,

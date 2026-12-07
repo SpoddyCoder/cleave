@@ -58,7 +58,9 @@ from cleave.config_schema.editor import (
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_CRASH_LOG,
+    DEFAULT_HIGH_PRECISION_RENDERING,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
+    HighPrecisionRendering,
     NavigatorExpandClick,
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_EDITOR_PREVIEW_QUALITY,
@@ -89,7 +91,6 @@ from cleave.config_schema.layers import (
     parse_layer_z_order_section,
     parse_layers_section,
 )
-from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.project_render import (
     DEFAULT_RENDER_FPS,
 )
@@ -243,6 +244,7 @@ class EditorConfig:
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     crash_log: bool = DEFAULT_CRASH_LOG
+    high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
 
 
 @dataclass(frozen=True)
@@ -488,7 +490,6 @@ class CleaveConfig:
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     full_mix_audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
-    compositor_hdr: bool = DEFAULT_COMPOSITOR_HDR
     resolution_width: int = DEFAULT_RESOLUTION_WIDTH
     resolution_height: int = DEFAULT_RESOLUTION_HEIGHT
     render_fps: int = DEFAULT_RENDER_FPS
@@ -752,10 +753,6 @@ def load_config(
     else:
         full_mix_audio_gain = DEFAULT_FULL_MIX_AUDIO_GAIN
         stem_audio_gain = DEFAULT_STEM_AUDIO_GAIN
-    if manifest is not None and manifest.compositor is not None:
-        compositor_hdr = manifest.compositor.hdr
-    else:
-        compositor_hdr = DEFAULT_COMPOSITOR_HDR
     if manifest is not None and manifest.resolution is not None:
         resolution_width = manifest.resolution.width
         resolution_height = manifest.resolution.height
@@ -787,7 +784,6 @@ def load_config(
         mixer_audio_line=mixer_audio_line,
         full_mix_audio_gain=full_mix_audio_gain,
         stem_audio_gain=stem_audio_gain,
-        compositor_hdr=compositor_hdr,
         resolution_width=resolution_width,
         resolution_height=resolution_height,
         render_fps=render_fps,

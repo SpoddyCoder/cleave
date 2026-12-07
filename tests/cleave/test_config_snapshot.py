@@ -27,7 +27,6 @@ from cleave.config import (
     _parse_layers,
     load_config,
 )
-from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.descriptors import (
     ParseCtx,
 )
@@ -42,7 +41,7 @@ from cleave.config_schema.layers import (
 from cleave.config_schema.render import parse_render_section
 from cleave.config_schema.timeline import parse_timeline_section
 from cleave.paths import resource_dir
-from cleave.project import AudioGainSettings, CompositorSettings, write_manifest
+from cleave.project import AudioGainSettings, write_manifest
 from cleave.preset_list_entry import PresetListEntry
 from tests.support.config import (
     TEST_LAYER_STEMS,
@@ -1700,9 +1699,7 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
 ) -> None:
     """Child-process parse: snapshot must live in the project, loaded with project_root."""
     manifest_gain = AudioGainSettings(full_mix=1.5, stems=3.5)
-    manifest_hdr = False
     assert manifest_gain != AudioGainSettings()
-    assert manifest_hdr is not DEFAULT_COMPOSITOR_HDR
     project_dir = tmp_path / "song"
     pack_root = tmp_path / "pack-presets"
     config_path = write_minimal_config(project_dir, pack_root)
@@ -1717,7 +1714,6 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
         demucs_model="htdemucs",
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
         audio_gain=manifest_gain,
-        compositor=CompositorSettings(hdr=manifest_hdr),
     )
 
     cfg = load_config(config_path, project_dir)
@@ -1736,7 +1732,6 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     ]
     assert loaded.full_mix_audio_gain == manifest_gain.full_mix
     assert loaded.stem_audio_gain == manifest_gain.stems
-    assert loaded.compositor_hdr is manifest_hdr
 
     tmp_copy = tmp_path / "outside" / "cleave-render-snapshot.yaml"
     tmp_copy.parent.mkdir()
@@ -1750,4 +1745,3 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     ]
     assert loaded_tmp.full_mix_audio_gain == DEFAULT_FULL_MIX_AUDIO_GAIN
     assert loaded_tmp.stem_audio_gain == DEFAULT_STEM_AUDIO_GAIN
-    assert loaded_tmp.compositor_hdr is DEFAULT_COMPOSITOR_HDR

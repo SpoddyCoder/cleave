@@ -9,7 +9,6 @@ from pathlib import Path
 
 import yaml
 
-from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_STEM_AUDIO_GAIN,
@@ -100,19 +99,6 @@ def _parse_audio_gain(raw: object) -> AudioGainSettings | None:
     )
 
 
-def _parse_compositor(raw: object) -> CompositorSettings | None:
-    if raw is None:
-        return None
-    if not isinstance(raw, dict):
-        raise ValueError("invalid project manifest: compositor")
-    if "hdr" not in raw:
-        return CompositorSettings(hdr=DEFAULT_COMPOSITOR_HDR)
-    hdr_raw = raw["hdr"]
-    if not isinstance(hdr_raw, bool):
-        raise ValueError("invalid project manifest: compositor.hdr")
-    return CompositorSettings(hdr=hdr_raw)
-
-
 def _parse_manifest_int(raw: object, label: str) -> int:
     if isinstance(raw, bool) or not isinstance(raw, int):
         raise ValueError(f"invalid project manifest: {label}")
@@ -156,11 +142,6 @@ class AudioGainSettings:
 
 
 @dataclass(frozen=True)
-class CompositorSettings:
-    hdr: bool = DEFAULT_COMPOSITOR_HDR
-
-
-@dataclass(frozen=True)
 class ProjectResolutionSettings:
     width: int = DEFAULT_RESOLUTION_WIDTH
     height: int = DEFAULT_RESOLUTION_HEIGHT
@@ -182,7 +163,6 @@ class ProjectManifest:
     restored_from: str | None = None
     song_markers: tuple[SongMarker, ...] = ()
     audio_gain: AudioGainSettings | None = None
-    compositor: CompositorSettings | None = None
     resolution: ProjectResolutionSettings | None = None
     render: ProjectRenderSettings | None = None
 
@@ -207,7 +187,6 @@ class ProjectManifest:
             restored_from=restored_from,
             song_markers=_parse_song_markers(data.get("song-markers")),
             audio_gain=_parse_audio_gain(data.get("audio_gain")),
-            compositor=_parse_compositor(data.get("compositor")),
             resolution=_parse_resolution(data.get("resolution")),
             render=_parse_render(data.get("render")),
         )
@@ -231,10 +210,6 @@ class ProjectManifest:
             data["audio_gain"] = {
                 "full_mix": self.audio_gain.full_mix,
                 "stems": self.audio_gain.stems,
-            }
-        if self.compositor is not None:
-            data["compositor"] = {
-                "hdr": self.compositor.hdr,
             }
         if self.resolution is not None:
             data["resolution"] = {
@@ -335,14 +310,13 @@ def write_manifest(
     separated_at: datetime | None = None,
     song_markers: Sequence[SongMarker | float] | None = None,
     audio_gain: AudioGainSettings | None = None,
-    compositor: CompositorSettings | None = None,
     resolution: ProjectResolutionSettings | None = None,
     render: ProjectRenderSettings | None = None,
 ) -> Path:
     """Create or update ``project.yaml`` mix and ingest fields.
 
     When the file already exists, only ``slug``, ``mix.filename``, and
-    ``ingest`` are updated. ``song-markers``, ``audio_gain``, ``compositor``,
+    ``ingest`` are updated. ``song-markers``, ``audio_gain``,
     ``resolution``, ``render``, ``restored-from``, and other fields are preserved unless
     passed explicitly.
     """
@@ -365,8 +339,6 @@ def write_manifest(
                 section = _ensure_mapping(data, "audio_gain")
                 section["full_mix"] = audio_gain.full_mix
                 section["stems"] = audio_gain.stems
-            if compositor is not None:
-                _ensure_mapping(data, "compositor")["hdr"] = compositor.hdr
             if resolution is not None:
                 section = _ensure_mapping(data, "resolution")
                 section["width"] = resolution.width
@@ -385,7 +357,6 @@ def write_manifest(
         demucs_model=demucs_model,
         song_markers=coerce_song_markers(song_markers),
         audio_gain=audio_gain,
-        compositor=compositor,
         resolution=resolution,
         render=render,
     )
@@ -421,15 +392,6 @@ def save_audio_gain_settings(
         section = _ensure_mapping(data, "audio_gain")
         section["full_mix"] = clamp_audio_gain(full_mix)
         section["stems"] = clamp_audio_gain(stems)
-
-    return _patch_manifest(project_dir, patch)
-
-
-def save_compositor_settings(project_dir: Path, hdr: bool) -> Path:
-    """Replace ``compositor`` in ``project.yaml``, preserving ingest and provenance."""
-
-    def patch(data: dict) -> None:
-        _ensure_mapping(data, "compositor")["hdr"] = bool(hdr)
 
     return _patch_manifest(project_dir, patch)
 

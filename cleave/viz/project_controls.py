@@ -22,17 +22,15 @@ _AUDIO_GAIN_LARGE_STEP = 0.5
 
 
 class ProjectControls:
-    """Mutations for the Project > Settings page and the compositor format."""
+    """Mutations for the Project > Settings page."""
 
     def __init__(
         self,
         session: TuningSession,
         *,
-        on_compositor_format_changed: Callable[[], None] | None = None,
         get_layer_bindings: Callable[[], LiveLayerBindings | None] | None = None,
     ) -> None:
         self.session = session
-        self._on_compositor_format_changed = on_compositor_format_changed
         self._get_layer_bindings = get_layer_bindings
 
     def adjust_full_mix_audio_gain(self, *, forward: bool, large: bool) -> None:
@@ -72,14 +70,6 @@ class ProjectControls:
             layer.audio_gain = gain
             if bindings is not None:
                 bindings.on_audio_gain_change(slot, gain)
-
-    def set_compositor_hdr(self, enabled: bool) -> None:
-        project = self.session.project
-        if project.compositor_hdr == enabled:
-            return
-        project.compositor_hdr = enabled
-        if self._on_compositor_format_changed is not None:
-            self._on_compositor_format_changed()
 
     def adjust_width(self, *, forward: bool, large: bool) -> None:
         step = RESOLUTION_STEP_LARGE if large else RESOLUTION_STEP

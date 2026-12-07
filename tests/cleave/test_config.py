@@ -45,7 +45,6 @@ from cleave.config import (
     _parse_layers,
 )
 from tests.support.config import default_highlight_rolloff_config, default_post_fx_config
-from cleave.config_schema.compositor import DEFAULT_COMPOSITOR_HDR
 from cleave.config_schema.descriptors import (
     ParseCtx,
     PersistCtx,
@@ -901,35 +900,6 @@ def test_parse_render_section_ignores_legacy_size_keys() -> None:
     assert not hasattr(render, "width")
     assert not hasattr(render, "height")
     assert not hasattr(render, "fps")
-
-
-def test_load_config_compositor_hdr_defaults_true_without_project_yaml(
-    minimal_project: Path,
-) -> None:
-    cfg = load_config(project_root=minimal_project)
-    assert cfg.compositor_hdr is DEFAULT_COMPOSITOR_HDR
-
-
-def test_load_config_compositor_hdr_from_project_yaml(tmp_path: Path) -> None:
-    from datetime import datetime, timezone
-
-    from cleave.project import save_compositor_settings, write_manifest
-
-    preset_root = tmp_path / "presets"
-    project_dir = tmp_path / "project"
-    write_minimal_config(project_dir, preset_root)
-    write_manifest(
-        project_dir,
-        slug="project",
-        mix_filename="project.wav",
-        original_path=tmp_path / "source.wav",
-        demucs_model="htdemucs",
-        separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
-    )
-    save_compositor_settings(project_dir, False)
-
-    cfg = load_config(project_root=project_dir)
-    assert cfg.compositor_hdr is False
 
 
 def test_load_config_render_size_defaults_without_project_yaml(

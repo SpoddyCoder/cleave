@@ -367,11 +367,6 @@ def _mutate_stem_audio_gain_default(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_compositor_hdr(controls: TuningControls) -> None:
-    controls.focus_descriptor = RowDescriptor(RowKind.STACK_HDR)
-    press_main_row(controls, keydown(pygame.K_LEFT))
-
-
 def _mutate_resolution_width(controls: TuningControls) -> None:
     controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RESOLUTION_WIDTH)
     press_main_row(controls, keydown(pygame.K_RIGHT))
@@ -453,7 +448,6 @@ _PERSISTED_MUTATIONS: list[
     ("timeline.locked", _mutate_timeline_locked, ("layer_1",), {}),
     ("project.full_mix_audio_gain", _mutate_full_mix_audio_gain, ("layer_1",), {}),
     ("project.stem_audio_gain", _mutate_stem_audio_gain_default, ("layer_1",), {}),
-    ("project.compositor.hdr", _mutate_compositor_hdr, ("layer_1",), {}),
     ("project.resolution.width", _mutate_resolution_width, ("layer_1",), {}),
     ("project.resolution.height", _mutate_resolution_height, ("layer_1",), {}),
     ("project.render.fps", _mutate_render_fps, ("layer_1",), {}),
@@ -654,29 +648,6 @@ def test_commit_save_flushes_audio_gain_to_project_yaml(tmp_path: Path) -> None:
     assert manifest.audio_gain.stems == pytest.approx(3.5)
 
 
-def test_commit_save_flushes_compositor_to_project_yaml(tmp_path: Path) -> None:
-    from datetime import datetime, timezone
-
-    from cleave.project import load_manifest, write_manifest
-
-    write_manifest(
-        tmp_path,
-        slug="song",
-        mix_filename="song.wav",
-        original_path=tmp_path / "source.wav",
-        demucs_model="htdemucs",
-        separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
-    )
-    controls = make_controls(("layer_1",), project_dir=tmp_path)
-    controls.session.project.compositor_hdr = False
-    assert controls.config_dirty
-    controls._config_save._commit_save()
-    assert not controls.config_dirty
-    manifest = load_manifest(tmp_path)
-    assert manifest.compositor is not None
-    assert manifest.compositor.hdr is False
-
-
 def test_commit_save_flushes_render_to_project_yaml(tmp_path: Path) -> None:
     from datetime import datetime, timezone
 
@@ -762,10 +733,6 @@ def _set_stem_audio_gain(session) -> None:
     session.project.stem_audio_gain += 0.5
 
 
-def _set_compositor_hdr(session) -> None:
-    session.project.compositor_hdr = not session.project.compositor_hdr
-
-
 def _set_resolution_width(session) -> None:
     session.project.resolution.width += 16
 
@@ -784,7 +751,6 @@ _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
     "song_markers": _set_song_markers,
     "full_mix_audio_gain": _set_full_mix_audio_gain,
     "stem_audio_gain": _set_stem_audio_gain,
-    "compositor_hdr": _set_compositor_hdr,
     "resolution_width": _set_resolution_width,
     "resolution_height": _set_resolution_height,
     "render_fps": _set_render_fps,

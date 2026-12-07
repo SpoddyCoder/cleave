@@ -40,7 +40,8 @@ from cleave.viz.editor_mode_controls import (
     curation_focus_slot,
     is_preset_curation_mode,
 )
-from cleave.viz.post_fx import sync_live_compositor_format
+from cleave.gl_color_format import render_color_format
+from cleave.layer_composite import apply_color_format
 from cleave.viz.preset_curation_controls import PresetCurationController
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_randomize_controls import PresetRandomizeController
@@ -398,6 +399,7 @@ class TuningControls:
             cfg,
             on_notification=self.show_notification,
             on_notification_display_changed=self._notification_host.set_display_sec,
+            on_high_precision_changed=self._apply_render_color_format,
             screening_settings=self.screening_settings,
             save_screening_settings=self.save_screening_settings,
         )
@@ -408,7 +410,6 @@ class TuningControls:
         )
         self.project = ProjectControls(
             session,
-            on_compositor_format_changed=self._sync_live_compositor_format,
             get_layer_bindings=lambda: self._layer_bindings,
         )
         self.visualiser_resolution = VisualiserResolutionSync(
@@ -951,10 +952,9 @@ class TuningControls:
         self.pick_vet.tick()
         self.preview_quality_setup.tick()
         self.latency_setup.tick()
-        # The layout mode can change from its row, Generate, or Undo; HDR and
-        # per-layer rolloff follow it here (both no-ops when nothing changed).
+        # The layout mode can change from its row, Generate, or Undo; per-layer
+        # rolloff follows it here (a no-op when nothing changed).
         self.layout.reconcile()
-        self._sync_live_compositor_format()
 
     def _browser_slot(self) -> str | None:
         """The layer the preset browser opens on from outside a layer page."""
@@ -1042,7 +1042,6 @@ class TuningControls:
             self.shell_focus.selected_id = "timeline"
 
     def _on_editor_mode_changed(self) -> None:
-        self._sync_live_compositor_format()
         self._view_state.invalidate_structure()
         if isinstance(self.focus_cursor, TimelineFocus):
             self.exit_timeline_submenu()
@@ -1063,16 +1062,15 @@ class TuningControls:
         self.shell_focus.inspector_cursor = descriptor
         self.shell_focus.inspector_command_id = None
 
-    def _sync_live_compositor_format(self) -> None:
+    def _apply_render_color_format(self) -> None:
+        """Reallocate every buffer at the format High precision rendering picks."""
         if self._compositor is None or self._post_process is None:
             return
-        sync_live_compositor_format(
-            self.session.project.compositor_hdr,
-            self.session.settings.editor_mode,
-            self.session.layout,
+        apply_color_format(
+            render_color_format(self.cfg.editor.high_precision_rendering),
             self._compositor,
             self._post_process,
-            masked_compositor=self._masked_compositor,
+            self._masked_compositor,
         )
 
     def _normalize_focus_cursor(self) -> None:

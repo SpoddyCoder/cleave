@@ -45,8 +45,8 @@ class GlColorFormat:
 RGBA8 = GlColorFormat(
     internal_format=GL_RGBA8,
     pixel_type=GL_UNSIGNED_BYTE,
-    # PyOpenGL layer FBOs use GL_RGBA8; moderngl ping-pong buffers stay f1 (normalized
-    # uint8), matching ctx.texture() default before HDR. u1 internal buffers break copy.
+    # PyOpenGL layer FBOs use GL_RGBA8; moderngl ping-pong buffers stay f1
+    # (normalized uint8), the ctx.texture() default. u1 internal buffers break copy.
     moderngl_external_dtype="u1",
     moderngl_internal_dtype="f1",
 )
@@ -59,30 +59,74 @@ RGBA16F = GlColorFormat(
 )
 
 
-def resolve_compositor_format(hdr: bool) -> GlColorFormat:
-    return RGBA16F if hdr else RGBA8
+@dataclass(frozen=True)
+class HighPrecisionSupport:
+    """Whether this machine's GL renders 16-bit float buffers well.
 
-
-def resolve_live_compositor_format(
-    hdr: bool,
-    *,
-    preset_curation: bool,
-    guards_live: bool,
-) -> GlColorFormat:
-    """Live play format: 8-bit in curation and unless the Washout Guards run.
-
-    HDR guards against layers piling up past white, which only stacking does:
-    curation shows one layer, and split mixes each pixel from weights that sum
-    to one. *guards_live* is false under split and while the guards are off.
+    *reason* says why not, for the fallback notice; empty when supported.
     """
-    if preset_curation or not guards_live:
+
+    supported: bool
+    reason: str = ""
+
+
+SOFTWARE_RENDERER_REASON = "the graphics renderer is software"
+NO_RGBA16F_REASON = "the graphics driver has no 16-bit float buffers"
+
+_support: HighPrecisionSupport | None = None
+
+
+def detect_high_precision_support(renderer: str) -> HighPrecisionSupport:
+    """Probe the current GL context. *renderer* is its GL_RENDERER string.
+
+    A software rasteriser (llvmpipe, Microsoft Basic Render) can allocate
+    RGBA16F but draws it far too slowly, so it falls back like a driver that
+    cannot.
+    """
+    from cleave.preview_quality_default import is_software_renderer
+
+    if is_software_renderer(renderer):
+        return HighPrecisionSupport(False, SOFTWARE_RENDERER_REASON)
+    if not probe_rgba16f_framebuffer():
+        return HighPrecisionSupport(False, NO_RGBA16F_REASON)
+    return HighPrecisionSupport(True)
+
+
+def probed_high_precision_support() -> HighPrecisionSupport | None:
+    """The support already probed this process, or None; never touches GL."""
+    return _support
+
+
+def high_precision_support() -> HighPrecisionSupport:
+    """The machine's support, probed once per process. Needs a GL context."""
+    global _support
+    if _support is None:
+        from cleave.preview_quality_default import current_gl_renderer
+
+        _support = detect_high_precision_support(current_gl_renderer())
+    return _support
+
+
+def resolve_color_format(
+    setting: str, support: HighPrecisionSupport
+) -> GlColorFormat:
+    """The one buffer format for every layer, compositor, and post pass.
+
+    *setting* is the editor's High precision rendering (``auto`` / ``off``).
+    """
+    if setting == "off" or not support.supported:
         return RGBA8
-    return resolve_compositor_format(hdr)
+    return RGBA16F
 
 
-HDR_UNSUPPORTED_MESSAGE = (
-    "HDR compositing requires RGBA16F framebuffer support; "
-    "set compositor.hdr: false to use 8-bit compositing"
+def render_color_format(setting: str) -> GlColorFormat:
+    """``resolve_color_format`` for this machine. Needs a GL context."""
+    return resolve_color_format(setting, high_precision_support())
+
+
+HIGH_PRECISION_UNSUPPORTED_MESSAGE = (
+    "16-bit rendering needs RGBA16F framebuffer support; "
+    "set Settings > Dev Tools > high precision rendering to off"
 )
 
 
@@ -93,7 +137,7 @@ def require_supported_color_format(
 ) -> None:
     """Raise if *color_format* cannot be allocated at *width* x *height*."""
     if color_format is RGBA16F and not probe_rgba16f_framebuffer(width, height):
-        raise RuntimeError(HDR_UNSUPPORTED_MESSAGE)
+        raise RuntimeError(HIGH_PRECISION_UNSUPPORTED_MESSAGE)
 
 
 def probe_rgba16f_framebuffer(width: int = 1, height: int = 1) -> bool:

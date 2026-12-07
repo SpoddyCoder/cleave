@@ -24,7 +24,11 @@ from cleave.preview_quality_default import (
 )
 from cleave.user_config import persist_editor_settings, saved_first_run_state
 from cleave.effects.runtime import EffectRuntime
-from cleave.gl_color_format import GlColorFormat, resolve_live_compositor_format
+from cleave.gl_color_format import (
+    GlColorFormat,
+    high_precision_support,
+    render_color_format,
+)
 from cleave.gl_compositor import GlCompositor
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.gl_masked_compositor import GlMaskedCompositor
@@ -42,6 +46,10 @@ from cleave.viz import LOADING_MESSAGE, OPENING_TITLE
 from cleave.viz.bootstrap import load_stem_signals
 from cleave.viz.controls import TuningControls
 from cleave.viz.preview_quality_setup_controls import mark_preview_quality_detected
+from cleave.viz.high_precision_notice import (
+    high_precision_fallback_notice,
+    mark_high_precision_fallback_noticed,
+)
 from cleave.viz.session import TuningSession, session_from_cfg
 from cleave.viz.mix_player import MixPlayer
 from cleave.viz.layer import StemLayer
@@ -183,13 +191,8 @@ def build_runtime_base(
 
 
 def _compositor_color_format(seed: VisualizerSeed) -> GlColorFormat:
-    from cleave.viz.editor_mode_controls import is_preset_curation_mode
-
-    return resolve_live_compositor_format(
-        seed.session.project.compositor_hdr,
-        preset_curation=is_preset_curation_mode(seed.session.settings.editor_mode),
-        guards_live=seed.session.layout.guards_live,
-    )
+    """Every buffer's format, from the machine and its High precision setting."""
+    return render_color_format(seed.cfg.editor.high_precision_rendering)
 
 
 def _make_compositor(
@@ -366,6 +369,14 @@ def init_gl_resources_heavy(
     )
     if missing_anchor is not None:
         controls.show_notification(missing_anchor)
+    fallback_notice = high_precision_fallback_notice(
+        seed.cfg.editor.high_precision_rendering,
+        high_precision_support(),
+        noticed=saved_first_run_state().high_precision_fallback_noticed,
+    )
+    if fallback_notice is not None:
+        controls.show_notification(fallback_notice)
+        mark_high_precision_fallback_noticed()
     if offer_preview_quality:
         controls.preview_quality_setup.request()
     if not saved_first_run_state().latency_setup_done:

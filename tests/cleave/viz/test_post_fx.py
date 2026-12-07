@@ -9,7 +9,6 @@ from cleave.viz.post_fx import (
     apply_chroma_boost_rgb,
     chroma_boost_active,
     compress_highlight_luminance,
-    effective_hdr_compositing,
     highlight_rolloff_active,
     live_frame_fade_alpha,
 )
@@ -140,15 +139,15 @@ def test_screen_stack_float_retains_chroma_reference() -> None:
     assert max(rgb) > 1.0
 
 
-def test_apply_highlight_rolloff_rgb_display_shoulder_on_hot_hdr() -> None:
+def test_apply_highlight_rolloff_rgb_display_transform_on_hot_hdr() -> None:
     import numpy as np
 
     from cleave.viz.post_fx import (
-        DISPLAY_SHOULDER_CEILING,
-        DISPLAY_SHOULDER_CURVE,
-        DISPLAY_SHOULDER_SOFTNESS,
-        DISPLAY_SHOULDER_STRENGTH,
-        DISPLAY_SHOULDER_THRESHOLD,
+        DISPLAY_TRANSFORM_CEILING,
+        DISPLAY_TRANSFORM_CURVE,
+        DISPLAY_TRANSFORM_SOFTNESS,
+        DISPLAY_TRANSFORM_STRENGTH,
+        DISPLAY_TRANSFORM_THRESHOLD,
         apply_highlight_rolloff_rgb,
     )
 
@@ -156,11 +155,11 @@ def test_apply_highlight_rolloff_rgb_display_shoulder_on_hot_hdr() -> None:
     rgb = np.array([[hot_hdr]], dtype=np.float32)
     out = apply_highlight_rolloff_rgb(
         rgb,
-        DISPLAY_SHOULDER_THRESHOLD,
-        DISPLAY_SHOULDER_CEILING,
-        DISPLAY_SHOULDER_STRENGTH,
-        DISPLAY_SHOULDER_SOFTNESS,
-        DISPLAY_SHOULDER_CURVE,
+        DISPLAY_TRANSFORM_THRESHOLD,
+        DISPLAY_TRANSFORM_CEILING,
+        DISPLAY_TRANSFORM_STRENGTH,
+        DISPLAY_TRANSFORM_SOFTNESS,
+        DISPLAY_TRANSFORM_CURVE,
     )
     pixel = tuple(out[0, 0])
     assert max(hot_hdr) > 1.0
@@ -270,18 +269,6 @@ def test_apply_chroma_boost_rgb_vibrance_spares_saturated_pixels() -> None:
     saturated_sat_delta = float(np.abs(saturated_sat - saturated).sum())
     saturated_vib_delta = float(np.abs(saturated_vib - saturated).sum())
     assert saturated_vib_delta < saturated_sat_delta
-
-
-def test_effective_hdr_compositing_only_while_guards_live_outside_curation() -> None:
-    layout = default_layout_runtime()
-    assert effective_hdr_compositing(True, "visualizer", layout) is True
-    assert effective_hdr_compositing(True, "preset_curation", layout) is False
-    assert effective_hdr_compositing(False, "visualizer", layout) is False
-    layout.mode = "split"
-    assert effective_hdr_compositing(True, "visualizer", layout) is False
-    layout.mode = "stack"
-    layout.washout_guards = False
-    assert effective_hdr_compositing(True, "visualizer", layout) is False
 
 
 def test_washout_guards_switch_gates_rolloff_and_chroma_boost() -> None:

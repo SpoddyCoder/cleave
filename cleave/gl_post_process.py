@@ -517,6 +517,35 @@ void main() {
 }
 """
 
+# Output dither: triangular noise one 8-bit step wide, so a 16-bit frame
+# quantised to 8 bits (window, render readback, still) breaks gradients into
+# grain instead of bands. The pattern is fixed per pixel, so a still frame
+# stays still and encoders do not chase shimmer.
+_DITHER_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform vec2 resolution;
+uniform float step_size;
+in vec2 uv;
+out vec4 fragColor;
+
+float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+void main() {
+    vec4 base = texture(image, uv);
+    vec2 px = floor(uv * resolution);
+    float tri = hash(px) + hash(px + vec2(17.0, 59.0)) - 1.0;
+    fragColor = vec4(base.rgb + vec3(tri * step_size), base.a);
+}
+"""
+
+OUTPUT_DITHER_STEP = 1.0 / 255.0
+"""Peak dither offset: one 8-bit step either way."""
+
 _CHROMA_BOOST_FRAG = """
 #version 330
 uniform sampler2D image;
@@ -657,6 +686,7 @@ class GlPostProcess:
         self._chroma_boost_prog: moderngl.Program | None = None
         self._colour_blend_prog: moderngl.Program | None = None
         self._luma_downsample_prog: moderngl.Program | None = None
+        self._dither_prog: moderngl.Program | None = None
         # Grid buffers by (source key, grid size): each source has its own, so
         # one source's readback in flight never shares a buffer with another's.
         self._luma_grid_buffers: dict[tuple[str, int, int, int], _LumaGridBuffers] = {}
@@ -757,6 +787,10 @@ class GlPostProcess:
         self._luma_downsample_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_LUMA_DOWNSAMPLE_FRAG,
+        )
+        self._dither_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_DITHER_FRAG,
         )
         # Binary float32 quad: (x, y, u, v) per vertex covering NDC [-1,1] x [-1,1].
         self._quad_buffer = self._ctx.buffer(
@@ -1465,6 +1499,35 @@ class GlPostProcess:
 
         return texture_id
 
+    def apply_output_dither(self, texture_id: int, width: int, height: int) -> int:
+        """Dither a 16-bit frame in place ahead of its 8-bit output.
+
+        A no-op on 8-bit buffers, which are already quantised.
+        """
+        if texture_id == 0 or self._color_format is not RGBA16F:
+            return texture_id
+
+        self._ensure_init()
+        assert self._copy_prog is not None
+        assert self._dither_prog is not None
+
+        with self._gl_pass():
+            src = self._external_layer_texture(texture_id, width, height)
+            buffers = self._ensure_buffers(width, height)
+            self._draw_quad(self._copy_prog, buffers.copy_fbo, texture=src)
+            dest_fbo = self._dest_fbo_for(texture_id, width, height)
+            self._draw_quad(
+                self._dither_prog,
+                dest_fbo,
+                texture=buffers.copy_tex,
+                extra_uniforms={
+                    "resolution": (float(width), float(height)),
+                    "step_size": OUTPUT_DITHER_STEP,
+                },
+            )
+
+        return texture_id
+
     def apply_colour_blend(
         self,
         content_texture_id: int,
@@ -1537,3 +1600,4 @@ class GlPostProcess:
         self._chroma_boost_prog = None
         self._colour_blend_prog = None
         self._luma_downsample_prog = None
+        self._dither_prog = None

@@ -82,8 +82,8 @@ STEM_HOLD_BARS_CHOICES: tuple[int, ...] = (1, 2, 4, 8)
 STEM_HOLD_SEC_CHOICES: tuple[float, ...] = (0.5, 1.0, 2.0, 4.0, 8.0)
 STEM_SENSITIVITY_STEP = 1
 STEM_SENSITIVITY_STEP_LARGE = 10
-# One switch for every Washout Guard: HDR compositing, highlight rolloff,
-# chroma boost, and the visual limiter. Each keeps its own setting.
+# One switch for every Washout Guard: highlight rolloff, chroma boost, and
+# the visual limiter. Each keeps its own setting.
 DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS = True
 SPLIT_DENSITY_MIN = 1.0
 SPLIT_DENSITY_MAX = 10.0

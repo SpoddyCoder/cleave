@@ -69,7 +69,6 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.user_config_path = fresh.user_config_path
     target.full_mix_audio_gain = fresh.full_mix_audio_gain
     target.stem_audio_gain = fresh.stem_audio_gain
-    target.compositor_hdr = fresh.compositor_hdr
     target.resolution_width = fresh.resolution_width
     target.resolution_height = fresh.resolution_height
     target.render_fps = fresh.render_fps
@@ -102,7 +101,6 @@ def _merge_session_state(
     target.mixer_audio_line = fresh.mixer_audio_line
     target.project.full_mix_audio_gain = fresh.project.full_mix_audio_gain
     target.project.stem_audio_gain = fresh.project.stem_audio_gain
-    target.project.compositor_hdr = fresh.project.compositor_hdr
     target.project.resolution.width = fresh.project.resolution.width
     target.project.resolution.height = fresh.project.resolution.height
     target.project.render.fps = fresh.project.render.fps

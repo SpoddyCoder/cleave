@@ -191,10 +191,6 @@ def _seed_soft_crossfade_off(controls) -> None:
     controls.session.timeline.soft_cut_fades.crossfade = False
 
 
-def _seed_compositor_hdr_off(controls) -> None:
-    controls.session.project.compositor_hdr = False
-
-
 def _seed_limiter_off(controls) -> None:
     controls.session.layout.limiter.enabled = False
 
@@ -239,12 +235,6 @@ def _preset_switching_trigger(controls) -> str:
             _seed_soft_crossfade_off,
             lambda controls: controls.session.timeline.soft_cut_fades.crossfade,
             id="soft_cut_crossfade",
-        ),
-        pytest.param(
-            RowDescriptor(RowKind.STACK_HDR),
-            _seed_compositor_hdr_off,
-            lambda controls: controls.session.project.compositor_hdr,
-            id="compositor_hdr",
         ),
         pytest.param(
             RowDescriptor(RowKind.STACK_LIMITER_ENABLED),

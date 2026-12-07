@@ -5,6 +5,8 @@ every launch; missing model weights bring it back only until it is completed.
 The latency setup prompt owns ``latency_setup_done``; it shows in the editor
 until the user answers it once. ``preview_quality_detected`` is set once the
 editor has chosen the preview quality from the graphics renderer.
+``high_precision_fallback_noticed`` is set once the editor has said that this
+computer renders at 8 bits.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ FIRST_RUN_SECTION_KEY = "first_run"
 DEFAULT_WELCOME_DONE = False
 DEFAULT_LATENCY_SETUP_DONE = False
 DEFAULT_PREVIEW_QUALITY_DETECTED = False
+DEFAULT_HIGH_PRECISION_FALLBACK_NOTICED = False
 
 
 @dataclass(frozen=True)
@@ -36,11 +39,14 @@ class FirstRunState:
     ``latency_setup_done`` is True once the user answered the latency setup
     prompt (OK or Cancel). ``preview_quality_detected`` is True once the
     editor checked the graphics renderer and chose a preview quality for it.
+    ``high_precision_fallback_noticed`` is True once the editor showed that
+    High precision rendering fell back to 8 bits on this computer.
     """
 
     welcome_done: bool = DEFAULT_WELCOME_DONE
     latency_setup_done: bool = DEFAULT_LATENCY_SETUP_DONE
     preview_quality_detected: bool = DEFAULT_PREVIEW_QUALITY_DETECTED
+    high_precision_fallback_noticed: bool = DEFAULT_HIGH_PRECISION_FALLBACK_NOTICED
 
 
 def _parse_bool(raw: Any, _ctx: ParseCtx, label: str) -> bool:
@@ -68,6 +74,12 @@ FIRST_RUN_FIELDS: tuple[FieldDescriptor, ...] = (
         _parse_bool,
         dump_scalar,
     ),
+    FieldDescriptor(
+        "high_precision_fallback_noticed",
+        DEFAULT_HIGH_PRECISION_FALLBACK_NOTICED,
+        _parse_bool,
+        dump_scalar,
+    ),
 )
 
 
@@ -82,6 +94,7 @@ def parse_first_run_section(data: dict[str, Any]) -> FirstRunState:
         welcome_done=parsed["welcome_done"],
         latency_setup_done=parsed["latency_setup_done"],
         preview_quality_detected=parsed["preview_quality_detected"],
+        high_precision_fallback_noticed=parsed["high_precision_fallback_noticed"],
     )
 
 
@@ -90,5 +103,6 @@ def dump_first_run_section(state: FirstRunState) -> dict[str, Any]:
         "welcome_done": state.welcome_done,
         "latency_setup_done": state.latency_setup_done,
         "preview_quality_detected": state.preview_quality_detected,
+        "high_precision_fallback_noticed": state.high_precision_fallback_noticed,
     }
     return dump_fields(FIRST_RUN_FIELDS, values, PersistCtx(cfg=None, session=None))

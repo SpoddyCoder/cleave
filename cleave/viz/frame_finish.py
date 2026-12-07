@@ -1,11 +1,10 @@
 """Shared content-frame finish for live play and offline render.
 
-After layer compositing, both paths run the same sequence: HDR display
-shoulder (when ``compositor.hdr`` is enabled and not in preset
-curation), optional user highlight rolloff, chroma boost, the visual
-limiter's washout sample, post-FX mirror, post-FX bloom, post-FX colour,
-post-FX fade, overlay card composite, then present to the display
-framebuffer.
+After layer compositing, both paths run the same sequence: the output
+display transform (always), optional user highlight rolloff, chroma boost,
+the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
+colour, post-FX fade, the 8-bit output dither (16-bit buffers only), overlay
+card composite, then present to the display framebuffer.
 
 Overlay cards are built from ``session.overlays``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
@@ -24,7 +23,7 @@ from cleave.config import RenderOverlayCardConfig
 if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
 from cleave.viz.post_fx import (
-    apply_hdr_display_shoulder,
+    apply_display_transform,
     apply_post_fx_bloom,
     apply_post_fx_colour,
     apply_post_fx_mirror,
@@ -33,7 +32,6 @@ from cleave.viz.post_fx import (
     post_fx_mirror_active,
     chroma_boost_active,
     chroma_boost_variant_index,
-    hdr_display_shoulder_active,
     highlight_rolloff_active,
     highlight_rolloff_curve_index,
     live_frame_fade_alpha,
@@ -207,19 +205,16 @@ def finish_content_frame(
     editor_mode = session.settings.editor_mode
     pp = session.post_fx
     sections_on = render_sections_active(editor_mode)
-    # The shoulder, rolloff, chroma boost, the limiter sample, mirror, bloom
-    # and colour are all GlPostProcess passes in a row: one GL state save
-    # covers them.
+    # The display transform, rolloff, chroma boost, the limiter sample,
+    # mirror, bloom and colour are all GlPostProcess passes in a row: one GL
+    # state save covers them.
     with core.post_process.batch():
-        if hdr_display_shoulder_active(
-            session.project.compositor_hdr, editor_mode, session.layout
-        ):
-            apply_hdr_display_shoulder(
-                core.post_process,
-                compositor.content_texture_id,
-                compositor.content_width,
-                compositor.content_height,
-            )
+        apply_display_transform(
+            core.post_process,
+            compositor.content_texture_id,
+            compositor.content_width,
+            compositor.content_height,
+        )
 
         hr = session.layout.highlight_rolloff
         if (
@@ -294,6 +289,13 @@ def finish_content_frame(
         solo=post_fx_solo,
     )
     core.compositor.apply_frame_fade(frame_fade_alpha)
+    # Last pass on the picture before it is quantised to 8 bits for the
+    # window, the render, or a still; the overlay cards draw crisp on top.
+    core.post_process.apply_output_dither(
+        compositor.content_texture_id,
+        compositor.content_width,
+        compositor.content_height,
+    )
     _composite_overlay(
         core,
         t_sec,

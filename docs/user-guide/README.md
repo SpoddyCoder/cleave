@@ -962,12 +962,11 @@ While the Layout is split the Washout Guards stand down, so the card leaves out 
 
 While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
 
-- **hdr compositing:** combines layers at higher bit depth to avoid banding and clipping when bright layers stack, and lets each preset draw at higher bit depth too, for smoother gradients and cleaner fades to black. The output video is 8-bit either way. It also adds a gentle highlight rolloff of its own.
 - **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. With the timeline on, clip roles decide which layers give way most. The Mixer's [Output](#output) card shows how hard it is working.
-- **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it.
+- **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
 
-The page opens with an **enabled** row that switches all four at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page), with **hdr compositing** right under it. Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
+The page opens with an **enabled** row that switches all four at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
 None of these run while the Layout is split. Each pixel of a split is a mix of the layers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a layer would only darken its region. Their settings are kept, and come back when you switch to stack.
 
@@ -1119,6 +1118,12 @@ Preview quality never affects the render, which always runs at full quality and 
 
 Milkdrop presets can look different at different sizes. Many draw dots, sprites, and blur at a fixed size in pixels, so in a small preview they fill more of the frame and can look much brighter, even washed out to white, while at 1080p or 4K the same preset can look darker and sparser. Before you render, switch to **View > Preview quality > Output** to see presets as they will look in the video.
 
+### Rendering precision
+
+Cleave draws every layer, the mix, the Washout Guards, and Post-FX at 16 bits per colour channel, in the preview and the render alike. Presets draw their trails at 10 bits, so gradients stay smooth and fades reach black cleanly, and bright stacked layers keep their detail past white instead of clipping. A gentle rolloff then fits the finished picture to the screen, and a fine grain, too faint to see as grain, keeps gradients from banding in the 8-bit video.
+
+This needs a graphics card. Without one, or on one that cannot draw 16-bit buffers, Cleave draws at 8 bits and tells you once. **Settings > Dev Tools > high precision rendering** shows **auto (8-bit)** then. On weak integrated graphics that stutters, set it to **off** to draw at 8 bits, at the cost of some banding and harder clipping. It applies to this computer, takes effect at once, and is not saved with the project.
+
 ---
 
 ## Rendering a video
@@ -1161,7 +1166,7 @@ The **Settings** menu holds preferences that apply to every project:
 
 - **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column back at its width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
-- **Dev Tools:** tools for tracking down problems, kept out of the way: the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Dev Tools:** tools for tracking down problems, kept out of the way: **high precision rendering** (see [Rendering precision](#rendering-precision)), the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
 The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
 

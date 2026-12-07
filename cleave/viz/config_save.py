@@ -12,7 +12,6 @@ from pathlib import Path
 from cleave.config import CleaveConfig
 from cleave.config_schema.persist import persisted_session_payload
 from cleave.project import (
-    save_compositor_settings,
     save_audio_gain_settings,
     save_render_settings,
     save_resolution_settings,
@@ -43,7 +42,6 @@ class ProjectSavedState:
     song_markers: tuple[SongMarker, ...]
     full_mix_audio_gain: float
     stem_audio_gain: float
-    compositor_hdr: bool
     resolution_width: int
     resolution_height: int
     render_fps: int
@@ -55,7 +53,6 @@ def project_saved_state(session: TuningSession) -> ProjectSavedState:
         song_markers=tuple(session.song_markers.markers),
         full_mix_audio_gain=project.full_mix_audio_gain,
         stem_audio_gain=project.stem_audio_gain,
-        compositor_hdr=project.compositor_hdr,
         resolution_width=project.resolution.width,
         resolution_height=project.resolution.height,
         render_fps=project.render.fps,
@@ -70,7 +67,6 @@ def write_project_saved_state(project_dir: Path, state: ProjectSavedState) -> No
         full_mix=state.full_mix_audio_gain,
         stems=state.stem_audio_gain,
     )
-    save_compositor_settings(project_dir, state.compositor_hdr)
     save_resolution_settings(
         project_dir,
         width=state.resolution_width,

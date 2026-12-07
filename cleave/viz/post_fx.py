@@ -12,9 +12,6 @@ from cleave.config_schema.render import (
     HighlightRolloffCurve,
 )
 from cleave.easing import fade_ramp_alpha
-from cleave.gl_color_format import resolve_live_compositor_format
-from cleave.layer_composite import apply_color_format
-from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.session import (
     BloomRuntime,
     ColourRuntime,
@@ -24,17 +21,18 @@ from cleave.viz.session import (
 )
 
 if TYPE_CHECKING:
-    from cleave.gl_compositor import GlCompositor
-    from cleave.gl_masked_compositor import GlMaskedCompositor
     from cleave.gl_post_process import GlPostProcess
 
 ACES_AT_ONE = 2.54 / 3.16
 
-DISPLAY_SHOULDER_THRESHOLD = 0.90
-DISPLAY_SHOULDER_CEILING = 0.84
-DISPLAY_SHOULDER_STRENGTH = 0.35
-DISPLAY_SHOULDER_SOFTNESS = 0.70
-DISPLAY_SHOULDER_CURVE: HighlightRolloffCurve = "rolloff"
+# The output display transform: identity below the knee (threshold), a smooth
+# rolloff above it, so 16-bit values past white land on the display instead
+# of clipping. Always on, outside the Washout Guards.
+DISPLAY_TRANSFORM_THRESHOLD = 0.90
+DISPLAY_TRANSFORM_CEILING = 0.84
+DISPLAY_TRANSFORM_STRENGTH = 0.35
+DISPLAY_TRANSFORM_SOFTNESS = 0.70
+DISPLAY_TRANSFORM_CURVE: HighlightRolloffCurve = "rolloff"
 
 
 def _smoothstep(t: float) -> float:
@@ -292,58 +290,22 @@ def apply_highlight_rolloff_rgba(
     return out.tobytes()
 
 
-def effective_hdr_compositing(hdr: bool, editor_mode: str, layout: LayoutRuntime) -> bool:
-    """True when the live/offline path should use RGBA16F compositing.
-
-    Only while the Washout Guards run (stack, switch on), and never in preset
-    curation: see ``gl_color_format.resolve_live_compositor_format``.
-    """
-    if is_preset_curation_mode(editor_mode) or not layout.guards_live:
-        return False
-    return hdr
-
-
-def hdr_display_shoulder_active(hdr: bool, editor_mode: str, layout: LayoutRuntime) -> bool:
-    return effective_hdr_compositing(hdr, editor_mode, layout)
-
-
-def sync_live_compositor_format(
-    hdr: bool,
-    editor_mode: str,
-    layout: LayoutRuntime,
-    compositor: GlCompositor,
-    post_process: GlPostProcess,
-    *,
-    masked_compositor: GlMaskedCompositor | None = None,
-) -> None:
-    """Match compositor/post-process attachments to editor mode and layout.
-
-    8-bit in curation, under split, and while the Washout Guards are off; a
-    no-op when the format already matches.
-    """
-    fmt = resolve_live_compositor_format(
-        hdr,
-        preset_curation=is_preset_curation_mode(editor_mode),
-        guards_live=layout.guards_live,
-    )
-    apply_color_format(fmt, compositor, post_process, masked_compositor)
-
-
-def apply_hdr_display_shoulder(
+def apply_display_transform(
     post_process: GlPostProcess,
     texture_id: int,
     width: int,
     height: int,
 ) -> None:
+    """Fit the composited frame to the display: see DISPLAY_TRANSFORM_*."""
     post_process.apply_highlight_rolloff(
         texture_id,
         width,
         height,
-        DISPLAY_SHOULDER_THRESHOLD,
-        DISPLAY_SHOULDER_CEILING,
-        DISPLAY_SHOULDER_STRENGTH,
-        DISPLAY_SHOULDER_SOFTNESS,
-        highlight_rolloff_curve_index(DISPLAY_SHOULDER_CURVE),
+        DISPLAY_TRANSFORM_THRESHOLD,
+        DISPLAY_TRANSFORM_CEILING,
+        DISPLAY_TRANSFORM_STRENGTH,
+        DISPLAY_TRANSFORM_SOFTNESS,
+        highlight_rolloff_curve_index(DISPLAY_TRANSFORM_CURVE),
     )
 
 

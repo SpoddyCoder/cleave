@@ -24,6 +24,7 @@ from cleave.config_schema.preset_screening import (
 )
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
+    HIGH_PRECISION_RENDERINGS,
     DEFAULT_HELP_WIDTH,
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
@@ -59,6 +60,7 @@ class SettingsControls:
         *,
         on_notification: Callable[[str], None] | None = None,
         on_notification_display_changed: Callable[[int], None] | None = None,
+        on_high_precision_changed: Callable[[], None] | None = None,
         screening_settings: Callable[[], ScreeningSettings] | None = None,
         save_screening_settings: Callable[[ScreeningSettings], None] | None = None,
     ) -> None:
@@ -68,6 +70,7 @@ class SettingsControls:
         self._save_screening_settings = save_screening_settings
         self._on_notification = on_notification
         self._on_notification_display_changed = on_notification_display_changed
+        self._on_high_precision_changed = on_high_precision_changed
 
     def adjust_audio_latency_ms(self, *, forward: bool, large: bool) -> None:
         step = 50 if large else 10
@@ -268,6 +271,19 @@ class SettingsControls:
         if getattr(current, field) == value:
             return
         self._save_screening_settings(replace(current, **{field: value}))
+
+    def step_high_precision_rendering(self, *, forward: bool) -> None:
+        """Step Auto / Off; the buffers change format at once."""
+        current = self.cfg.editor.high_precision_rendering
+        new_mode = step_choice(
+            HIGH_PRECISION_RENDERINGS, current, 1 if forward else -1
+        )
+        if new_mode == current:
+            return
+        self.cfg.editor = replace(self.cfg.editor, high_precision_rendering=new_mode)
+        persist_editor_settings(self.cfg)
+        if self._on_high_precision_changed is not None:
+            self._on_high_precision_changed()
 
     def set_crash_log(self, on: bool) -> None:
         """Save the crash log choice. It takes effect the next time the editor starts."""

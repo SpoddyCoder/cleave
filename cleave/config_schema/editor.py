@@ -102,6 +102,17 @@ DEFAULT_ANIMATED_SPLASH = True
 # Write Python tracebacks to crash.log on a hard crash. Read at editor start.
 DEFAULT_CRASH_LOG = False
 
+# Render buffers at 16 bits per channel where the graphics card can (auto),
+# or always at 8 (off), for weak integrated graphics. A machine setting.
+HighPrecisionRendering = Literal["off", "auto"]
+
+HIGH_PRECISION_RENDERINGS: tuple[HighPrecisionRendering, ...] = ("off", "auto")
+HIGH_PRECISION_RENDERING_LABELS: dict[HighPrecisionRendering, str] = {
+    "off": "off",
+    "auto": "auto",
+}
+DEFAULT_HIGH_PRECISION_RENDERING: HighPrecisionRendering = "auto"
+
 # What a click on an expandable navigator row's label does. The twisty
 # button always opens or closes the row with one click.
 NavigatorExpandClick = Literal[
@@ -192,6 +203,10 @@ def navigator_expand_click_label(mode: NavigatorExpandClick) -> str:
     return NAVIGATOR_EXPAND_CLICK_LABELS[mode]
 
 
+def high_precision_rendering_label(mode: HighPrecisionRendering) -> str:
+    return HIGH_PRECISION_RENDERING_LABELS[mode]
+
+
 def clamp_notification_display_sec(value: int | float) -> int:
     return max(0, min(NOTIFICATION_DISPLAY_MAX_SEC, int(round(value))))
 
@@ -248,6 +263,17 @@ def _parse_column_side(
         raise ValueError(f"{label} must be a string")
     if value not in COLUMN_SIDES:
         allowed = ", ".join(f"'{side}'" for side in COLUMN_SIDES)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value
+
+
+def _parse_high_precision_rendering(
+    value: Any, _ctx: ParseCtx, label: str
+) -> HighPrecisionRendering:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in HIGH_PRECISION_RENDERINGS:
+        allowed = ", ".join(f"'{mode}'" for mode in HIGH_PRECISION_RENDERINGS)
         raise ValueError(f"{label} must be one of: {allowed}")
     return value
 
@@ -380,6 +406,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         _parse_bool,
         dump_scalar,
     ),
+    FieldDescriptor(
+        "high_precision_rendering",
+        DEFAULT_HIGH_PRECISION_RENDERING,
+        _parse_high_precision_rendering,
+        dump_scalar,
+    ),
 )
 
 
@@ -409,6 +441,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         show_tooltips=parsed["show_tooltips"],
         animated_splash=parsed["animated_splash"],
         crash_log=parsed["crash_log"],
+        high_precision_rendering=parsed["high_precision_rendering"],
     )
 
 
@@ -431,6 +464,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "show_tooltips": editor.show_tooltips,
         "animated_splash": editor.animated_splash,
         "crash_log": editor.crash_log,
+        "high_precision_rendering": editor.high_precision_rendering,
     }
     ctx = PersistCtx(cfg=None, session=None)
     return dump_fields(EDITOR_FIELDS, values, ctx)
@@ -461,4 +495,5 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         show_tooltips=editor.show_tooltips,
         animated_splash=editor.animated_splash,
         crash_log=editor.crash_log,
+        high_precision_rendering=editor.high_precision_rendering,
     )
