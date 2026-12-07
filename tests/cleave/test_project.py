@@ -491,7 +491,7 @@ def test_write_manifest_preserves_resolution_and_render(tmp_path: Path) -> None:
         original_path=original,
         demucs_model="htdemucs",
         resolution=ProjectResolutionSettings(width=3840, height=2160),
-        render=ProjectRenderSettings(fps=48, quality="viz"),
+        render=ProjectRenderSettings(fps=48, quality="high"),
     )
     write_manifest(
         project,
@@ -503,7 +503,7 @@ def test_write_manifest_preserves_resolution_and_render(tmp_path: Path) -> None:
     manifest = load_manifest(project)
     assert manifest.mix_filename == "song.wav"
     assert manifest.resolution == ProjectResolutionSettings(width=3840, height=2160)
-    assert manifest.render == ProjectRenderSettings(fps=48, quality="viz")
+    assert manifest.render == ProjectRenderSettings(fps=48, quality="high")
 
 
 def test_parse_sections_default_when_keys_omitted(tmp_path: Path) -> None:
@@ -632,9 +632,9 @@ def test_save_resolution_settings_preserves_unknown_keys(tmp_path: Path) -> None
 
 def test_save_render_settings_preserves_unknown_keys(tmp_path: Path) -> None:
     project = _seed_manifest(tmp_path)
-    save_render_settings(project, fps=24, quality="viz")
+    save_render_settings(project, fps=24, quality="high")
     _assert_unknown_keys_survive(project)
-    assert load_manifest(project).render == ProjectRenderSettings(24, "viz")
+    assert load_manifest(project).render == ProjectRenderSettings(24, "high")
 
 
 def test_rewrite_manifest_slug_preserves_unknown_keys(tmp_path: Path) -> None:

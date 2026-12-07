@@ -186,6 +186,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Removed
 
+- The **viz** render quality, and `cleave render --viz-quality` (`-vq`). It drew each layer at its preview size to save a little time, which was hard to explain and seldom worth it. Renders are **normal** or **high**; use **View > Preview quality > Output** to see how the render will look.
 - The **hdr compositing** switch on Layout > Washout Guards. Every project now renders at 16 bits; a project that set it opens without it.
 - The Settings > Preview page. Its one setting, preview quality, is in the View menu.
 - The **Go to preset list** button on a layer's Milkdrop Preset page. Use the page's **List** tab.

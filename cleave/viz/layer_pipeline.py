@@ -7,7 +7,7 @@ from pathlib import Path
 
 from collections.abc import Callable
 
-from cleave.config import CleaveConfig
+from cleave.config import CleaveConfig, project_resolution
 from cleave.milk_textures import project_texture_search_paths
 from cleave.effects.runtime import EffectRuntime
 from cleave.gl_compositor import GlCompositor
@@ -34,7 +34,6 @@ from cleave.viz.layer import StemLayer
 from cleave.viz.layer_preview_resolution import (
     preview_layer_size,
     preview_sizes_for_session,
-    render_layer_size,
 )
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
@@ -388,7 +387,6 @@ class LayerFramePipeline:
         *,
         projectm_fps: int,
         preview_resolutions: bool = True,
-        viz_quality: bool = False,
         project_dir: Path | None = None,
         on_layer_built: Callable[[float, int], None] | None = None,
     ) -> tuple[list[StemLayer], dict[str, StemLayer]]:
@@ -411,10 +409,10 @@ class LayerFramePipeline:
                 z_index = z_order.index(slot)
                 return preview_layer_size(preview_quality, z_index, base)
         else:
+            output_size = project_resolution(cfg)
 
             def layer_size(slot: str) -> tuple[int, int]:
-                z_index = z_order.index(slot)
-                return render_layer_size(cfg, z_index, viz_quality=viz_quality)
+                return output_size
 
         preset_root = cfg.paths.preset_root
         for slot in z_order:

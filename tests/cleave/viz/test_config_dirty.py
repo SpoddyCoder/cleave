@@ -751,7 +751,7 @@ def _set_render_fps(session) -> None:
 
 
 def _set_render_quality(session) -> None:
-    session.project.render.quality = "viz"
+    session.project.render.quality = "high"
 
 
 # One mutator per ProjectSavedState field; the coverage test fails when a

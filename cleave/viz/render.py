@@ -198,7 +198,6 @@ def render(
     config: Path | None = None,
     output: Path | None = None,
     high_quality: bool = False,
-    viz_quality: bool = False,
     start_sec: int | None = None,
     end_sec: int | None = None,
     width: int | None = None,
@@ -256,7 +255,6 @@ def render(
             seed,
             output_width=output_width,
             output_height=output_height,
-            viz_quality=viz_quality,
         )
         app = VisualizerApp(runtime)
 

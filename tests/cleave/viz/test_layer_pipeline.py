@@ -15,7 +15,6 @@ from cleave.viz.layer_pipeline import (
     LayerFramePipeline,
     paused_preset_pending,
 )
-from cleave.config import project_resolution
 from cleave.viz.layer_preview_resolution import (
     preview_layer_size,
 )
@@ -280,41 +279,6 @@ def test_build_preview_resolutions_false_uses_output_size_at_mismatched_aspect(
         assert build_call.kwargs["width"] == 1080
         assert build_call.kwargs["height"] == 1920
     compositor.resize_layer_fbo.assert_not_called()
-
-
-@patch.object(LayerFramePipeline, "build_single")
-def test_build_preview_resolutions_false_viz_quality_uses_preview_sizes(
-    build_single: MagicMock,
-) -> None:
-    slot = "layer_1"
-    stem_layer = _stem_layer(slot)
-    build_single.return_value = stem_layer
-    base_cfg = make_test_cfg((slot,))
-    cfg = replace(
-        base_cfg,
-        resolution_width=1920,
-        resolution_height=1080,
-        editor=replace(base_cfg.editor, preview_quality="performance"),
-    )
-    compositor = MagicMock()
-    playlist = stem_layer.playlist
-
-    LayerFramePipeline.build(
-        cfg,
-        compositor,
-        {slot: playlist},
-        _session((slot,)),
-        projectm_fps=30,
-        preview_resolutions=False,
-        viz_quality=True,
-    )
-
-    build_single.assert_called_once()
-    preview_w, preview_h = preview_layer_size(
-        "performance", 0, project_resolution(cfg)
-    )
-    assert build_single.call_args.kwargs["width"] == preview_w
-    assert build_single.call_args.kwargs["height"] == preview_h
 
 
 @patch.object(LayerFramePipeline, "apply_preview_resolutions")

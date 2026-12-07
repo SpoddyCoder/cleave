@@ -114,10 +114,10 @@ def test_resolution_rows_show_defaults() -> None:
 def test_render_rows_show_project_settings() -> None:
     controls = make_controls(("layer_1",))
     controls.session.project.render.fps = 30
-    controls.session.project.render.quality = "viz"
+    controls.session.project.render.quality = "high"
     view = controls.build_view_state(paused=False)
     assert format_row_value(view, RowDescriptor(RowKind.PROJECT_RENDER_FPS)) == "30"
-    assert format_row_value(view, RowDescriptor(RowKind.PROJECT_RENDER_QUALITY)) == "viz"
+    assert format_row_value(view, RowDescriptor(RowKind.PROJECT_RENDER_QUALITY)) == "high"
     assert row_spec(RowKind.PROJECT_RENDER_HEADER).panel_label == "Render"
 
 
@@ -135,8 +135,9 @@ def test_render_fps_and_quality_keyboard_steps() -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
     assert render.quality == "high"
     press_main_row(controls, keydown(pygame.K_RIGHT))
-    press_main_row(controls, keydown(pygame.K_RIGHT))
-    assert render.quality == "viz"
+    assert render.quality == "high"
+    press_main_row(controls, keydown(pygame.K_LEFT))
+    assert render.quality == "normal"
 
 
 def test_width_height_keyboard_steps() -> None:

@@ -64,7 +64,6 @@ def test_render_job_argv_checkout_normal(tmp_path: Path) -> None:
     )
     assert argv[:4] == ["/env/bin/python", "-m", "cleave", "render"]
     assert "--hq" not in argv
-    assert "--viz-quality" not in argv
     assert argv[argv.index("--start") + 1] == "10"
     assert argv[argv.index("--end") + 1] == "40"
     assert argv[argv.index("--width") + 1] == "1920"
@@ -81,17 +80,6 @@ def test_render_job_argv_frozen_high(tmp_path: Path) -> None:
     )
     assert argv[:2] == [r"C:\Cleave\cleave.exe", "render"]
     assert "--hq" in argv
-    assert "--viz-quality" not in argv
-
-
-def test_render_job_argv_viz_quality(tmp_path: Path) -> None:
-    argv = render_job_argv(
-        _spec(tmp_path, quality="viz"),
-        frozen=False,
-        executable="python",
-    )
-    assert "--viz-quality" in argv
-    assert "--hq" not in argv
 
 
 @patch("cleave.viz.project_render_job.write_session_snapshot")

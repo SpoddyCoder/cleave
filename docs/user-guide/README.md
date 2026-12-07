@@ -1141,7 +1141,6 @@ When the show is ready, render it to a video file:
 | --- | --- |
 | normal | Full size, standard quality. |
 | high | Full size, best quality, slower. |
-| viz | Uses the preview's layer sizes: faster, and a close match to what you saw while editing. |
 
 A **Render project** dialog tracks progress and tells you when the render is done. The finished MP4 lands in the project's `renders` folder.
 

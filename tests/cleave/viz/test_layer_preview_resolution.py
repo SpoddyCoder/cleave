@@ -14,10 +14,8 @@ from cleave.viz.layer_preview_resolution import (
     LIVE_CONTENT_WIDTH_STEP,
     PREVIEW_MIN_VIZ_SCALE,
     live_content_size,
-    offline_layer_sizes,
     preview_layer_size,
     preview_sizes_for_session,
-    render_layer_size,
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.user_config import user_config_path
@@ -225,46 +223,3 @@ def test_live_content_size_output_and_unknown_draw_use_project() -> None:
     assert live_content_size((3840, 2160), (1600, 900), "output") == (3840, 2160)
     assert live_content_size((3840, 2160), None, "full-quality") == (3840, 2160)
 
-
-def test_offline_layer_sizes_uses_passed_layer_z_order() -> None:
-    cfg = _cfg(preview_quality="balanced", slots=("layer_1", "layer_2"))
-    sizes = offline_layer_sizes(cfg, ("layer_2", "layer_1"))
-
-    assert set(sizes) == {"layer_2", "layer_1"}
-    assert sizes["layer_2"] == preview_layer_size("balanced", 0, BASE)
-    assert sizes["layer_1"] == preview_layer_size("balanced", 1, BASE)
-
-
-def test_offline_layer_sizes_follow_render_output_size() -> None:
-    cfg = replace(
-        _cfg(preview_quality="performance", slots=("layer_1",)),
-        resolution_width=1080,
-        resolution_height=1920,
-    )
-    assert offline_layer_sizes(cfg, ("layer_1",))["layer_1"] == (810, 1440)
-
-
-def test_render_layer_size_full_quality_uses_render_output() -> None:
-    cfg = replace(
-        _cfg(),
-        resolution_width=1920,
-        resolution_height=1080,
-    )
-    assert render_layer_size(cfg, 0, viz_quality=False) == (1920, 1080)
-    assert render_layer_size(cfg, 3, viz_quality=False) == (1920, 1080)
-
-
-def test_render_layer_size_full_quality_uses_output_at_mismatched_aspect() -> None:
-    cfg = replace(
-        _cfg(),
-        resolution_width=1080,
-        resolution_height=1920,
-    )
-    assert render_layer_size(cfg, 0, viz_quality=False) == (1080, 1920)
-    assert render_layer_size(cfg, 3, viz_quality=False) == (1080, 1920)
-
-
-def test_render_layer_size_viz_quality_uses_preview_scales() -> None:
-    cfg = _cfg(preview_quality="performance")
-    assert render_layer_size(cfg, 0, viz_quality=True) == (960, 540)
-    assert render_layer_size(cfg, 2, viz_quality=True) == (512, 288)

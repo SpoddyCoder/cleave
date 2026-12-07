@@ -157,8 +157,6 @@ def render_job_argv(
     )
     if spec.quality == "high":
         cmd.append("--hq")
-    elif spec.quality == "viz":
-        cmd.append("--viz-quality")
     return cmd
 
 

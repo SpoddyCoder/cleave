@@ -405,7 +405,6 @@ def init_gl_resources_render(
     *,
     output_width: int,
     output_height: int,
-    viz_quality: bool = False,
 ) -> RenderVisualizerRuntime:
     color_format = _compositor_color_format(seed)
     compositor = GlCompositor(
@@ -431,7 +430,6 @@ def init_gl_resources_render(
         seed.session,
         projectm_fps=render_fps(seed.cfg),
         preview_resolutions=False,
-        viz_quality=viz_quality,
         project_dir=seed.project_dir,
     )
 

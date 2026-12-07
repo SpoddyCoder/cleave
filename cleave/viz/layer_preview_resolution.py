@@ -3,13 +3,8 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
 
-from cleave.config import (
-    CleaveConfig,
-    EditorPreviewQuality,
-    project_resolution,
-)
+from cleave.config import CleaveConfig, EditorPreviewQuality
 from cleave.gl_fit import aspect_fit_size
 from cleave.viz.session import TuningSession
 
@@ -95,33 +90,6 @@ def preview_layer_size(
     w = max(1, round(layer_w * effective_scale))
     h = max(1, round(layer_h * effective_scale))
     return w, h
-
-
-def offline_layer_sizes(
-    cfg: CleaveConfig,
-    layer_z_order: Sequence[str],
-) -> dict[str, tuple[int, int]]:
-    preview_quality = cfg.editor.preview_quality
-    base = project_resolution(cfg)
-    return {
-        slot: preview_layer_size(preview_quality, z_index, base)
-        for z_index, slot in enumerate(layer_z_order)
-    }
-
-
-def render_layer_size(
-    cfg: CleaveConfig,
-    z_index: int,
-    *,
-    viz_quality: bool,
-) -> tuple[int, int]:
-    if not viz_quality:
-        return project_resolution(cfg)
-    return preview_layer_size(
-        cfg.editor.preview_quality,
-        z_index,
-        project_resolution(cfg),
-    )
 
 
 def preview_sizes_for_session(

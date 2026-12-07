@@ -19,18 +19,13 @@ RENDER_FPS_MAX = 120
 RENDER_FPS_STEP = 1
 RENDER_FPS_STEP_LARGE = 5
 
-ProjectRenderQuality = Literal["normal", "high", "viz"]
+ProjectRenderQuality = Literal["normal", "high"]
 
-PROJECT_RENDER_QUALITIES: tuple[ProjectRenderQuality, ...] = (
-    "normal",
-    "high",
-    "viz",
-)
+PROJECT_RENDER_QUALITIES: tuple[ProjectRenderQuality, ...] = ("normal", "high")
 
 PROJECT_RENDER_QUALITY_HELP_ENTRIES: tuple[tuple[str, str], ...] = (
     ("normal", "full resolution, standard encode."),
     ("high", "full resolution, slower encode, best quality."),
-    ("viz", "preview layer sizes; faster, and looks like the live preview."),
 )
 
 DEFAULT_PROJECT_RENDER_QUALITY: ProjectRenderQuality = "normal"
