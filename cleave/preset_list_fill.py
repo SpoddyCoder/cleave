@@ -95,7 +95,7 @@ def _vet_picks(
     flat = [pick for layer in picks for pick in layer]
     if not checks or not flat:
         return plain
-    keys = current_cache_keys(checks, settings)
+    keys = current_cache_keys(checks, settings, texture_paths)
     session = VetSession(flat, library, checks, keys)
 
     def run_round(work):

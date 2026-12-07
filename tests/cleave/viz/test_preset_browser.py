@@ -496,6 +496,8 @@ def test_curation_browses_blacklisted_as_a_folder_of_reasons(tree: Path) -> None
         (BrowserRowKind.COLLECTION, "Blacklisted by you", "1 preset"),
         (BrowserRowKind.COLLECTION, "Load errors", "1 preset"),
             (BrowserRowKind.COLLECTION, "Compile errors", "0 presets"),
+            (BrowserRowKind.COLLECTION, "Shader errors", "0 presets"),
+            (BrowserRowKind.COLLECTION, "Missing textures", "0 presets"),
         (BrowserRowKind.COLLECTION, "Too dark", "0 presets"),
         (BrowserRowKind.COLLECTION, "Whiteout", "0 presets"),
         (BrowserRowKind.COLLECTION, "Faded", "0 presets"),

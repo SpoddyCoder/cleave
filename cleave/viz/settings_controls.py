@@ -151,6 +151,14 @@ class SettingsControls:
         """Turn vet on pick for compile errors on or off (user config, app-wide)."""
         self._set_screening("vet_compile_errors", on)
 
+    def set_vet_shader_errors(self, on: bool) -> None:
+        """Turn vet on pick for shader errors on or off (user config, app-wide)."""
+        self._set_screening("vet_shader_errors", on)
+
+    def set_vet_missing_textures(self, on: bool) -> None:
+        """Turn vet on pick for missing textures on or off (user config, app-wide)."""
+        self._set_screening("vet_missing_textures", on)
+
     def set_vet_too_dark(self, on: bool) -> None:
         """Turn vet on pick for too dark on or off (user config, app-wide)."""
         self._set_screening("vet_too_dark", on)

@@ -38,6 +38,8 @@ from cleave.config_schema.preset_screening import (
     DEFAULT_DARK_LEVEL,
     DEFAULT_DARK_THRESHOLD,
     DEFAULT_VET_COMPILE_ERRORS,
+    DEFAULT_VET_MISSING_TEXTURES,
+    DEFAULT_VET_SHADER_ERRORS,
     DEFAULT_VET_LOAD_ERRORS,
     DEFAULT_VET_TOO_DARK,
     DEFAULT_VET_FADED,
@@ -653,6 +655,8 @@ class SettingsBlock:
     crash_log: bool = DEFAULT_CRASH_LOG
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_compile_errors: bool = DEFAULT_VET_COMPILE_ERRORS
+    vet_shader_errors: bool = DEFAULT_VET_SHADER_ERRORS
+    vet_missing_textures: bool = DEFAULT_VET_MISSING_TEXTURES
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
     vet_whiteout: bool = DEFAULT_VET_WHITEOUT
     vet_faded: bool = DEFAULT_VET_FADED
@@ -688,6 +692,8 @@ class SettingsBlock:
             crash_log=editor.crash_log,
             vet_load_errors=checks.vet_load_errors,
             vet_compile_errors=checks.vet_compile_errors,
+            vet_shader_errors=checks.vet_shader_errors,
+            vet_missing_textures=checks.vet_missing_textures,
             vet_too_dark=checks.vet_too_dark,
             vet_whiteout=checks.vet_whiteout,
             vet_faded=checks.vet_faded,

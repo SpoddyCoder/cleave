@@ -2,8 +2,8 @@
 
 Needs a current OpenGL context (the worker's hidden window). Each preset is
 loaded, then stepped at a fixed :data:`CHECK_FPS` with the test clip.
-libprojectM's switch-failed events and log lines decide the load-error and
-compile-error checks;
+libprojectM's switch-failed events and log lines decide the load-error,
+compile-error, shader-error, and missing-texture checks;
 render checks read back sampled frames and stop as soon as they have decided.
 A preset that fails to load gets only the load-error verdict.
 """
@@ -28,32 +28,22 @@ from cleave.preset_screening.checks import (
 from cleave.preset_screening.compile_errors import compile_error_outcome
 from cleave.preset_screening.dark import DarkAnalyser, luma
 from cleave.preset_screening.faded import FadedAnalyser
+from cleave.preset_screening.missing_textures import missing_texture_outcome
+from cleave.preset_screening.shader_errors import shader_error_outcome
 from cleave.preset_screening.whiteout import WhiteoutAnalyser
 from cleave.preset_screening.protocol import CheckOutcome, CheckRequest
-from cleave.projectm import (
-    PROJECTM_LOG_LEVEL_ERROR,
-    ProjectM,
-    ProjectMLogLine,
-)
-
-SHADER_ERROR_PREFIX = "shader error: "
+from cleave.projectm import ProjectM, ProjectMLogLine
 
 
-def load_error_outcome(
-    failure: str | None, lines: Sequence[ProjectMLogLine]
-) -> CheckOutcome:
-    """The load-error verdict from a switch failure and the load's log lines.
+def load_error_outcome(failure: str | None) -> CheckOutcome:
+    """The load-error verdict from a switch failure, or ``None`` when it loaded.
 
-    A switch failure fails. Error lines (shader compile or translate) are
-    recorded in the detail but pass: projectM falls back to a default shader,
-    so the preset still shows. Warnings pass with their text kept.
+    Log lines from a preset that loads (broken code, shaders, or textures)
+    belong to their own checks, so a pass keeps no detail.
     """
     if failure is not None:
         return CheckOutcome("load_error", False, clip_detail(failure or "failed to load"))
-    errors = [line.text for line in lines if line.level >= PROJECTM_LOG_LEVEL_ERROR]
-    warnings = [line.text for line in lines if line.level < PROJECTM_LOG_LEVEL_ERROR]
-    parts = [SHADER_ERROR_PREFIX + text for text in errors] + warnings
-    return CheckOutcome("load_error", True, clip_detail("; ".join(parts)))
+    return CheckOutcome("load_error", True, "")
 
 
 class PresetRunner:
@@ -113,7 +103,7 @@ class PresetRunner:
                 failure = item.message.replace(str(path), path.name)
         lines = list(pm.drain_log_lines())
         if failure is not None:
-            return (load_error_outcome(failure, lines),)
+            return (load_error_outcome(failure),)
         analysers = self._analysers(checks)
         end = max((a.end_frame for a in analysers), default=LOAD_ERROR_FRAMES)
         frame = 0
@@ -125,7 +115,7 @@ class PresetRunner:
                     if not item.exhausted:
                         failure = item.message
                 if failure is not None:
-                    return (load_error_outcome(failure, lines),)
+                    return (load_error_outcome(failure),)
                 if all(a.decided for a in analysers):
                     break
             wanting = [a for a in analysers if not a.decided and a.wants(frame)]
@@ -139,9 +129,13 @@ class PresetRunner:
         outcomes: list[CheckOutcome] = []
         for check_id in checks:
             if check_id == "load_error":
-                outcomes.append(load_error_outcome(None, lines))
+                outcomes.append(load_error_outcome(None))
             elif check_id == "compile_error":
                 outcomes.append(compile_error_outcome(lines))
+            elif check_id == "shader_error":
+                outcomes.append(shader_error_outcome(lines))
+            elif check_id == "missing_texture":
+                outcomes.append(missing_texture_outcome(lines))
         outcomes.extend(a.outcome() for a in analysers)
         return tuple(outcomes)
 

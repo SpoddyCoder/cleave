@@ -515,7 +515,7 @@ def cmd_screen_presets(args: argparse.Namespace) -> None:
 
         raise SystemExit(run_worker())
     from cleave.paths import default_texture_paths
-    from cleave.preset_screening.checks import CHECK_IDS, CHECK_LABEL
+    from cleave.preset_screening.checks import CHECK_IDS, CHECK_LABEL, DEFAULT_CHECKS
     from cleave.preset_screening.estimate import (
         estimate_scan,
         format_duration,
@@ -539,12 +539,13 @@ def cmd_screen_presets(args: argparse.Namespace) -> None:
 
     checks = tuple(check for check in CHECK_IDS if getattr(args, check))
     if not checks:
-        checks = CHECK_IDS
+        checks = DEFAULT_CHECKS
     settings = saved_screening_settings()
+    textures = load_user_config().texture_paths or default_texture_paths()
     library = _open_library()
     try:
         paths = _screen_preset_paths(args, library)
-        keys = current_cache_keys(checks, settings)
+        keys = current_cache_keys(checks, settings, textures)
         work = select_work(library, paths, checks, keys, rescreen=args.rescreen)
         estimate = estimate_scan(work, settings.rates)
         for check in checks:
@@ -563,8 +564,6 @@ def cmd_screen_presets(args: argparse.Namespace) -> None:
         )
         if args.estimate or not work.jobs:
             return
-        user = load_user_config()
-        textures = user.texture_paths or default_texture_paths()
         run = CheckRun(
             work,
             keys,
@@ -964,12 +963,17 @@ def build_parser() -> argparse.ArgumentParser:
             "Screen presets for problems and blacklist the ones that fail "
             "(close the editor first)"
         ),
+        description=(
+            "Screen presets for problems and blacklist the ones that fail. Name "
+            "tests to run only those; with none named, every test runs except "
+            "--shader-errors and --missing-textures."
+        ),
     )
     screen.add_argument(
         "--load-errors",
         dest="load_error",
         action="store_true",
-        help="Screen for presets that fail to load (default: every test)",
+        help="Screen for presets that fail to load",
     )
     screen.add_argument(
         "--compile-errors",
@@ -977,7 +981,25 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Screen for presets that load with broken init, per-frame, or "
-            "per-pixel code (default: every test)"
+            "per-pixel code"
+        ),
+    )
+    screen.add_argument(
+        "--shader-errors",
+        dest="shader_error",
+        action="store_true",
+        help=(
+            "Screen for presets whose warp or composite shader is broken; they "
+            "still play with a plain shader"
+        ),
+    )
+    screen.add_argument(
+        "--missing-textures",
+        dest="missing_texture",
+        action="store_true",
+        help=(
+            "Screen for presets that ask for a texture not in your texture "
+            "folders; they still play without it"
         ),
     )
     screen.add_argument(
@@ -986,7 +1008,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Screen for presets that show nothing, at the editor's too dark "
-            "settings (default: every test)"
+            "settings"
         ),
     )
     screen.add_argument(
@@ -995,7 +1017,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Screen for presets that wash out to white, at the editor's whiteout "
-            "settings (default: every test)"
+            "settings"
         ),
     )
     screen.add_argument(
@@ -1004,7 +1026,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=(
             "Screen for presets that stay pale, dull, or plain, at the editor's "
-            "faded settings (default: every test)"
+            "faded settings"
         ),
     )
     screen.add_argument(
@@ -1060,6 +1082,21 @@ def build_parser() -> argparse.ArgumentParser:
         dest="compile_error",
         action="store_true",
         help="Presets screening found with broken code; also forgets those results",
+    )
+    reset.add_argument(
+        "--shader-errors",
+        dest="shader_error",
+        action="store_true",
+        help="Presets screening found with a broken shader; also forgets those results",
+    )
+    reset.add_argument(
+        "--missing-textures",
+        dest="missing_texture",
+        action="store_true",
+        help=(
+            "Presets screening found asking for a missing texture; also forgets "
+            "those results"
+        ),
     )
     reset.add_argument(
         "--too-dark",

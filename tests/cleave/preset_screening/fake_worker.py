@@ -3,7 +3,8 @@
 Each preset's path names what it does: ``crash`` exits mid-preset, ``hang``
 sleeps forever, ``bad`` fails to load (only the load-error verdict, as the
 real runner answers), ``dark`` fails the too-dark check, ``broken`` fails the
-compile-error check, anything else passes.
+compile-error check, ``shader`` the shader-error check, ``notex`` the
+missing-texture check, anything else passes.
 """
 
 from __future__ import annotations
@@ -37,12 +38,16 @@ def main() -> None:
         else:
             dark = name.startswith("dark")
             broken = name.startswith("broken")
+            shader = name.startswith("shader")
+            notex = name.startswith("notex")
             outcomes = [
                 {
                     "check": check,
                     "passed": not (
                         (dark and check == "too_dark")
                         or (broken and check == "compile_error")
+                        or (shader and check == "shader_error")
+                        or (notex and check == "missing_texture")
                     ),
                     "detail": f"level {request.get('dark_level', 0)}" if dark else "",
                 }

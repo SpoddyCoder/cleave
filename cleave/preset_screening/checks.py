@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import hashlib
+from collections.abc import Iterable, Sequence
+from pathlib import Path
 
 from cleave.config_schema.preset_screening import DarkLevel, ScreeningSettings
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
@@ -15,13 +17,29 @@ CHECK_IDS: tuple[CheckId, ...] = CHECK_REASONS
 RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark", "whiteout", "faded")
 """Checks that judge rendered frames."""
 
-LOAD_DEPENDENT_CHECKS: tuple[CheckId, ...] = ("compile_error", *RENDER_CHECKS)
+LOAD_DEPENDENT_CHECKS: tuple[CheckId, ...] = (
+    "compile_error",
+    "shader_error",
+    "missing_texture",
+    *RENDER_CHECKS,
+)
 """Checks that only judge presets that load, so a run for any of them also
 settles the load-error check, and a crash or hang is filed as a load error."""
+
+OPT_IN_CHECKS: tuple[CheckId, ...] = ("shader_error", "missing_texture")
+"""Checks that find presets which still play, so whether they look broken is the
+user's call: Screen presets and the CLI run them only when asked."""
+
+DEFAULT_CHECKS: tuple[CheckId, ...] = tuple(
+    check for check in CHECK_REASONS if check not in OPT_IN_CHECKS
+)
+"""What Screen presets and ``screen-presets`` run when nothing is chosen."""
 
 CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
     "compile_error": "Compile errors",
+    "shader_error": "Shader errors",
+    "missing_texture": "Missing textures",
     "too_dark": "Too dark",
     "whiteout": "Whiteout",
     "faded": "Faded",
@@ -30,6 +48,8 @@ CHECK_LABEL: dict[CheckId, str] = {
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
     "compile_error": 1,
+    "shader_error": 1,
+    "missing_texture": 1,
     "too_dark": 2,
     "whiteout": 2,
     "faded": 1,
@@ -134,13 +154,25 @@ def timeout_for(checks: Iterable[CheckId]) -> float:
     return LOAD_TIMEOUT_SEC + RENDER_TIMEOUT_MARGIN * window
 
 
+def texture_folders_digest(texture_paths: Sequence[Path | str]) -> str:
+    """A short, order-free fingerprint of the configured texture folders."""
+    folders = sorted({str(Path(path).expanduser().resolve()) for path in texture_paths})
+    return hashlib.sha1("\n".join(folders).encode("utf-8")).hexdigest()[:12]
+
+
 def cache_key(
-    check_id: CheckId, projectm_version: str, settings: ScreeningSettings
+    check_id: CheckId,
+    projectm_version: str,
+    settings: ScreeningSettings,
+    texture_paths: Sequence[Path | str] = (),
 ) -> str:
     """What a stored verdict must match to count: check version, libprojectM,
-    and the check's threshold setting."""
+    the check's threshold setting, and for missing textures the configured
+    texture folders (a texture one user lacks may sit in another's folder)."""
     key = f"{check_id}:v{CHECK_VERSION[check_id]}:pm{projectm_version}"
-    if check_id == "too_dark":
+    if check_id == "missing_texture":
+        key += f":tex{texture_folders_digest(texture_paths)}"
+    elif check_id == "too_dark":
         key += f":vis{visible_level(settings):g}:dark{dark_share(settings):g}"
     elif check_id == "whiteout":
         key += f":white{white_share(settings):g}:run{settings.whiteout_duration}"
@@ -159,6 +191,8 @@ def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdic
 CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
     "load_error": ("load error", "load errors"),
     "compile_error": ("compile error", "compile errors"),
+    "shader_error": ("shader error", "shader errors"),
+    "missing_texture": ("missing texture", "missing textures"),
     "too_dark": ("too dark", "too dark"),
     "whiteout": ("whiteout", "whiteouts"),
     "faded": ("faded", "faded"),

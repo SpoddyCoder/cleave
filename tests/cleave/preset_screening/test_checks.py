@@ -33,7 +33,7 @@ from cleave.preset_screening.protocol import (
     encode_job,
     encode_request,
 )
-from cleave.preset_screening.runner import SHADER_ERROR_PREFIX, load_error_outcome
+from cleave.preset_screening.runner import load_error_outcome
 from cleave.preset_screening.scan import CheckJob, ScanWork
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_ERROR,
@@ -79,16 +79,11 @@ def test_bad_lines_raise(line: str) -> None:
 
 
 def test_load_error_rule() -> None:
-    assert load_error_outcome("Could not parse", ()) == CheckOutcome(
+    assert load_error_outcome("Could not parse") == CheckOutcome(
         "load_error", False, "Could not parse"
     )
-    lines = (
-        ProjectMLogLine(PROJECTM_LOG_LEVEL_ERROR, "shader failed to compile"),
-        ProjectMLogLine(PROJECTM_LOG_LEVEL_WARN, "missing texture"),
-    )
-    outcome = load_error_outcome(None, lines)
-    assert outcome.passed
-    assert outcome.detail == f"{SHADER_ERROR_PREFIX}shader failed to compile; missing texture"
+    assert load_error_outcome("") == CheckOutcome("load_error", False, "failed to load")
+    assert load_error_outcome(None) == CheckOutcome("load_error", True, "")
 
 
 def _warn(text: str) -> ProjectMLogLine:

@@ -26,22 +26,40 @@ from cleave.cue_roles import (
 
 SCHEMA_VERSION = 4
 
-CheckReason = Literal["load_error", "compile_error", "too_dark", "whiteout", "faded"]
+CheckReason = Literal[
+    "load_error",
+    "compile_error",
+    "shader_error",
+    "missing_texture",
+    "too_dark",
+    "whiteout",
+    "faded",
+]
 """A screening test that blacklists what it finds (see ``cleave.preset_screening``)."""
 
 CHECK_REASONS: tuple[CheckReason, ...] = (
     "load_error",
     "compile_error",
+    "shader_error",
+    "missing_texture",
     "too_dark",
     "whiteout",
     "faded",
 )
 """In verdict order: when a preset fails more than one, the first names its mark,
 so a fully white preset is a whiteout rather than faded, and a preset whose
-broken code leaves it black is a compile error rather than too dark."""
+broken code or shader leaves it black is a compile or shader error rather than
+too dark."""
 
 BlacklistReason = Literal[
-    "manual", "load_error", "compile_error", "too_dark", "whiteout", "faded"
+    "manual",
+    "load_error",
+    "compile_error",
+    "shader_error",
+    "missing_texture",
+    "too_dark",
+    "whiteout",
+    "faded",
 ]
 """Why a preset is blacklisted: by the user (``manual``) or by screening."""
 
@@ -49,6 +67,8 @@ BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "manual": "blacklisted by you",
     "load_error": "load error",
     "compile_error": "compile error",
+    "shader_error": "shader error",
+    "missing_texture": "missing texture",
     "too_dark": "too dark",
     "whiteout": "whiteout",
     "faded": "faded",
@@ -66,6 +86,8 @@ BuiltinCollection = Literal[
     "blacklisted_manual",
     "blacklisted_load_error",
     "blacklisted_compile_error",
+    "blacklisted_shader_error",
+    "blacklisted_missing_texture",
     "blacklisted_too_dark",
     "blacklisted_whiteout",
     "blacklisted_faded",
@@ -79,6 +101,8 @@ BLACKLIST_REASON_COLLECTION: dict[BlacklistReason, BuiltinCollection] = {
     "manual": "blacklisted_manual",
     "load_error": "blacklisted_load_error",
     "compile_error": "blacklisted_compile_error",
+    "shader_error": "blacklisted_shader_error",
+    "missing_texture": "blacklisted_missing_texture",
     "too_dark": "blacklisted_too_dark",
     "whiteout": "blacklisted_whiteout",
     "faded": "blacklisted_faded",
@@ -115,6 +139,8 @@ _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "blacklisted_manual": "Blacklisted by you",
     "blacklisted_load_error": "Load errors",
     "blacklisted_compile_error": "Compile errors",
+    "blacklisted_shader_error": "Shader errors",
+    "blacklisted_missing_texture": "Missing textures",
     "blacklisted_too_dark": "Too dark",
     "blacklisted_whiteout": "Whiteout",
     "blacklisted_faded": "Faded",

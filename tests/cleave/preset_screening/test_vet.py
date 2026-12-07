@@ -112,7 +112,7 @@ def test_each_setting_gates_its_check() -> None:
 def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(
     tmp_path: Path, monkeypatch
 ) -> None:
-    monkeypatch.setattr(pick_vet_controls, "current_cache_keys", lambda c, _s: {x: "k" for x in ("load_error", *c)})
+    monkeypatch.setattr(pick_vet_controls, "current_cache_keys", lambda c, _s, _t=(): {x: "k" for x in ("load_error", *c)})
     library, p = _library(tmp_path, "bad.milk", "good.milk", "spare.milk")
     pool = tuple(p.values())
     settings = ScreeningSettings()

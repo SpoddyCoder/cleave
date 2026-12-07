@@ -522,7 +522,7 @@ def _fixed_screening_keys(monkeypatch) -> None:
     monkeypatch.setattr(
         preset_screening_controls,
         "current_cache_keys",
-        lambda checks, _settings: {check: "k" for check in checks},
+        lambda checks, _settings, _textures=(): {check: "k" for check in checks},
     )
 
 

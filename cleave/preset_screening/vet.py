@@ -40,6 +40,8 @@ def vetted_checks(settings: ScreeningSettings) -> tuple[CheckId, ...]:
     wanted = {
         "load_error": settings.vet_load_errors,
         "compile_error": settings.vet_compile_errors,
+        "shader_error": settings.vet_shader_errors,
+        "missing_texture": settings.vet_missing_textures,
         "too_dark": settings.vet_too_dark,
         "whiteout": settings.vet_whiteout,
         "faded": settings.vet_faded,

@@ -54,6 +54,15 @@ _REASON_HELP: dict[BlacklistReason, tuple[str, ...]] = {
         "Presets Screen presets found with broken code. Also forgets the "
         "compile error results, so the next screening looks at every preset again.",
     ),
+    "shader_error": (
+        "Presets Screen presets found with a broken shader. Also forgets the "
+        "shader error results, so the next screening looks at every preset again.",
+    ),
+    "missing_texture": (
+        "Presets Screen presets found asking for a missing texture. Also "
+        "forgets the missing texture results, so the next screening looks at "
+        "every preset again.",
+    ),
     "too_dark": (
         "Presets Screen presets found too dark. Also forgets the too dark "
         "results, so the next screening looks at every preset again.",

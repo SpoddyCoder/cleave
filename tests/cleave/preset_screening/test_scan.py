@@ -19,7 +19,13 @@ from cleave.preset_screening.scan import (
 from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
 
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_worker.py"))]
-KEYS = {"load_error": "k1", "compile_error": "c1", "too_dark": "d1"}
+KEYS = {
+    "load_error": "k1",
+    "compile_error": "c1",
+    "shader_error": "s1",
+    "missing_texture": "t1",
+    "too_dark": "d1",
+}
 
 
 def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, list[Path]]:
@@ -217,4 +223,18 @@ def test_a_compile_run_files_crashes_as_load_errors(tmp_path: Path) -> None:
     assert [v.check_id for v in got["crash.milk"]] == ["load_error"]
     assert library.blacklist_reason(paths[1])[0] == "compile_error"
     assert library.blacklist_reason(paths[2]) == ("load_error", DETAIL_CRASHED)
+    assert not library.is_blacklisted(paths[0])
+
+
+def test_shader_and_texture_runs_blacklist_with_their_own_reasons(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, "a.milk", "shader.milk", "notex.milk", "bad.milk")
+    checks = ("shader_error", "missing_texture")
+    work = select_work(library, paths, checks, KEYS)
+    assert all(job.checks == ("load_error", *checks) for job in work.jobs)
+    run = CheckRun(work, KEYS, command=FAKE, jobs=1)
+    result = run.run(lambda job, verdicts: apply_to_library(library, [(job, verdicts)]))
+    assert result.failed == {"shader_error": 1, "missing_texture": 1, "load_error": 1}
+    assert library.blacklist_reason(paths[1])[0] == "shader_error"
+    assert library.blacklist_reason(paths[2])[0] == "missing_texture"
+    assert library.blacklist_reason(paths[3])[0] == "load_error"
     assert not library.is_blacklisted(paths[0])

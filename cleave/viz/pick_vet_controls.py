@@ -69,7 +69,7 @@ class PickVetController:
         if self.busy or not checks or not picks:
             on_done(VetResult(aligned=[pick.source for pick in picks]))
             return
-        self._keys = current_cache_keys(checks, settings)
+        self._keys = current_cache_keys(checks, settings, self._textures)
         self._run_settings = settings
         self._session = VetSession(picks, self._library, checks, self._keys)
         self._on_done = on_done

@@ -23,6 +23,7 @@ from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.preset_screening.checks import (
     CHECK_IDS,
     CHECK_LABEL,
+    DEFAULT_CHECKS,
     DETAIL_CRASHED,
     DETAIL_TIMED_OUT,
     CheckId,
@@ -233,7 +234,9 @@ class PresetScreeningController:
         self._newly_blacklisted = 0
         # Failures this run found, by :func:`failure_reason`.
         self._reasons: dict[str, int] = {}
-        self._draft: FormValues = {"rescreen": 0} | {c: 1 for c in CHECK_IDS}
+        self._draft: FormValues = {"rescreen": 0} | {
+            c: int(c in DEFAULT_CHECKS) for c in CHECK_IDS
+        }
         self._keys: dict[CheckId, str] = {}
         self._run_settings = ScreeningSettings()
         self._work_cache: dict[tuple[tuple[int, int], int, tuple[CheckId, ...]], ScanWork] = {}
@@ -313,7 +316,7 @@ class PresetScreeningController:
         if self.busy:
             return
         settings = self._load_settings()
-        self._keys = current_cache_keys(CHECK_IDS, settings)
+        self._keys = current_cache_keys(CHECK_IDS, settings, self._textures)
         self._run_settings = settings
         self._work_cache = {}
         self._scope_paths = {}
@@ -569,6 +572,22 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "loses that one shape, so it passes.",
         "Needs no playback, so it is as fast as the load error test. A preset "
         "that fails to load is counted as a load error instead.",
+    ),
+    "shader_error": (
+        "Presets whose warp or composite shader is broken, so projectM draws "
+        "that part with a plain shader instead. They still play, and some "
+        "still look good, so this test is off until you tick it.",
+        "Look through Blacklisted > Shader errors afterwards and unblacklist "
+        "the ones you like; screening leaves them alone after that. As fast "
+        "as the load error test.",
+    ),
+    "missing_texture": (
+        "Presets that ask for a texture image that is not in your texture "
+        "folders. They still play without it, and many still look good, so "
+        "this test is off until you tick it.",
+        "Look through Blacklisted > Missing textures afterwards and "
+        "unblacklist the ones you like. Changing your texture folders screens "
+        "these presets again. As fast as the load error test.",
     ),
     "too_dark": (
         "Presets that show nothing: they stay black, or so dim that nothing "

@@ -11,6 +11,7 @@ import pytest
 
 from cleave.choice import ChoiceKind
 from cleave.config_schema.preset_screening import ScreeningSettings
+from cleave.preset_screening.checks import CHECK_LABEL
 from cleave.preset_screening.scan import CheckRunResult
 from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
 from cleave.preset_list_entry import PresetListEntry
@@ -109,7 +110,7 @@ def _fixed_keys(monkeypatch) -> None:
     monkeypatch.setattr(
         preset_screening_controls,
         "current_cache_keys",
-        lambda checks, _settings: {check: "k" for check in checks},
+        lambda checks, _settings, _textures=(): {check: "k" for check in checks},
     )
 
 
@@ -378,3 +379,15 @@ def test_a_test_with_fewer_presets_left_says_how_many(tmp_path: Path) -> None:
     assert table.row("Load errors") == ("under a minute for 1 preset",)
     assert table.row("Total") is not None
     assert table.emphasis == ("To screen", "Total")
+
+
+def test_dialog_starts_shader_and_texture_tests_off(tmp_path: Path) -> None:
+    harness, _library, _session_ = _harness(tmp_path)
+
+    harness.controller.prompt()
+    rows = harness.modal.view_state().form_rows
+    ticked = {row.label: row.value for row in rows if row.label in CHECK_LABEL.values()}
+    assert ticked["Shader errors"] == 0
+    assert ticked["Missing textures"] == 0
+    assert ticked["Load errors"] == 1
+    assert ticked["Faded"] == 1

@@ -66,15 +66,23 @@ class CheckRunError(RuntimeError):
 
 
 def current_cache_keys(
-    checks: Iterable[CheckId], settings: ScreeningSettings
+    checks: Iterable[CheckId],
+    settings: ScreeningSettings,
+    texture_paths: Sequence[Path | str] = (),
 ) -> dict[CheckId, str]:
-    """Cache keys for *checks*, plus ``load_error``, which render checks settle too."""
+    """Cache keys for *checks*, plus ``load_error``, which the others settle too.
+
+    *texture_paths* are the configured texture folders (not a project's own
+    ``textures/`` copy), which the missing-texture key carries.
+    """
     from cleave.projectm import library_version_string
 
     version = library_version_string()
     wanted = set(checks) | {"load_error"}
     return {
-        check: cache_key(check, version, settings) for check in CHECK_IDS if check in wanted
+        check: cache_key(check, version, settings, texture_paths)
+        for check in CHECK_IDS
+        if check in wanted
     }
 
 
@@ -82,7 +90,7 @@ def current_cache_keys(
 class CheckJob:
     """One preset to run, with the checks it still needs.
 
-    A job with a load-dependent check (compile errors or a render check) also
+    A job with a load-dependent check (any but load errors) also
     carries ``load_error`` while that has no current verdict: those checks
     only judge presets that load, and a preset
     that fails to load, crashes, or hangs is filed as a load error.
