@@ -103,6 +103,7 @@ def test_cached_passes_are_not_run_again(tmp_path: Path) -> None:
 def test_each_setting_gates_its_check() -> None:
     assert vetted_checks(ScreeningSettings()) == ()
     assert vetted_checks(ScreeningSettings(vet_load_errors=True)) == ("load_error",)
+    assert vetted_checks(ScreeningSettings(vet_compile_errors=True)) == ("compile_error",)
     assert vetted_checks(ScreeningSettings(vet_too_dark=True)) == ("too_dark",)
     assert vetted_checks(ScreeningSettings(vet_whiteout=True)) == ("whiteout",)
     assert vetted_checks(ScreeningSettings(vet_faded=True)) == ("faded",)

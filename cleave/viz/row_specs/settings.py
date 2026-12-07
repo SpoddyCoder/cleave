@@ -216,6 +216,16 @@ def _apply_presets_vet_load_errors(
 ) -> None:
     controls.settings.set_vet_load_errors(forward)
 
+def _format_presets_vet_compile_errors(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.vet_compile_errors)
+
+def _apply_presets_vet_compile_errors(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_vet_compile_errors(forward)
+
 def _format_presets_vet_too_dark(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -721,7 +731,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out of the lists it fills and of preset "
             "switching. The number beside the heading is the total; the rows "
             "under it say why. By you counts the ones you blacklisted; load "
-            "errors, too dark, whiteout, and faded count the ones each screening "
+            "errors, compile errors, too dark, whiteout, and faded count the ones each screening "
             "test found.",
         ),
         is_pinned=True,
@@ -740,6 +750,13 @@ SPECS: dict[RowKind, RowSpec] = {
         _format_blacklisted("load_error"),
         _browse_library_in(BLACKLIST_REASON_COLLECTION["load_error"]),
         "on the presets the load error test blacklisted",
+    ),
+    RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR: _library_count_spec(
+        "compile errors",
+        "Blacklisted For Compile Errors",
+        _format_blacklisted("compile_error"),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION["compile_error"]),
+        "on the presets the compile error test blacklisted",
     ),
     RowKind.PRESETS_BLACKLISTED_TOO_DARK: _library_count_spec(
         "too dark",
@@ -847,8 +864,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Screen Presets",
         help_entries=(("Enter", "choose what to screen"),),
         help_description=(
-            "Finds presets that fail to load, show nothing, wash out to "
-            "white, or stay faded, and blacklists them with the reason. The dialog asks what to screen and says about "
+            "Finds presets that fail to load, have broken code, show nothing, "
+            "wash out to white, or stay faded, and blacklists them with the reason. The dialog asks what to screen and says about "
             "how long it will take.",
         ),
         is_pinned=True,
@@ -887,6 +904,27 @@ SPECS: dict[RowKind, RowSpec] = {
             "another from the same folder. Failures are blacklisted.",
             "Costs a few seconds to start screening, then a fraction of a second "
             "for each chosen preset not screened before.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_VET_COMPILE_ERRORS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="compile errors",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_presets_vet_compile_errors,
+        apply_horizontal=_apply_presets_vet_compile_errors,
+        choice=bool_choice(lambda s, _d: s.settings.vet_compile_errors),
+        help_title="Screen As You Go: Compile Errors",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Screens each preset as Cleave chooses it (Populate list, Generate "
+            "timeline, a new project) and swaps any whose start-up, per-frame, "
+            "or per-pixel code is broken for another from the same folder. "
+            "Such presets play without that code and often sit still or look "
+            "plain. Failures are blacklisted.",
+            "Costs the same as screening for load errors, and shares its run "
+            "when both are on.",
         ),
         is_pinned=True,
         parent_group="presets",

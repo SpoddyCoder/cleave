@@ -1,4 +1,4 @@
-"""Tests for the checker protocol, load-error rule, estimates, and settings."""
+"""Tests for the checker protocol, load- and compile-error rules, estimates, and settings."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from cleave.config_schema.preset_screening import (
     dump_screening_section,
     parse_screening_section,
 )
+from cleave.preset_screening.compile_errors import compile_error_outcome
 from cleave.preset_screening.estimate import (
     DEFAULT_SECONDS_PER_PRESET,
     STARTUP_SEC,
@@ -88,6 +89,71 @@ def test_load_error_rule() -> None:
     outcome = load_error_outcome(None, lines)
     assert outcome.passed
     assert outcome.detail == f"{SHADER_ERROR_PREFIX}shader failed to compile; missing texture"
+
+
+def _warn(text: str) -> ProjectMLogLine:
+    return ProjectMLogLine(PROJECTM_LOG_LEVEL_WARN, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "detail"),
+    [
+        (
+            "[PerFrameContext] Could not compile per-frame INIT code: syntax error(L2 C5)",
+            "init: syntax error (L2 C5)",
+        ),
+        ("[PerFrameContext] Could not compile per-frame init code.", "init: could not compile"),
+        (
+            "[PerFrameContext] Could not compile per-frame code: syntax error, unexpected ';'(L3 C12)",
+            "per-frame: syntax error, unexpected ';' (L3 C12)",
+        ),
+        ("[PerFrameContext] Could not compile per-frame code.", "per-frame: could not compile"),
+        (
+            "[PerPixelContext] Could not compile per-pixel code: bad token(L1 C1)",
+            "per-pixel: bad token (L1 C1)",
+        ),
+    ],
+)
+def test_compile_error_fails_a_main_code_block(text: str, detail: str) -> None:
+    assert compile_error_outcome((_warn(text),)) == CheckOutcome("compile_error", False, detail)
+
+
+def test_compile_error_names_every_failed_block_in_order() -> None:
+    outcome = compile_error_outcome(
+        (
+            _warn("[PerPixelContext] Could not compile per-pixel code: b(L1 C1)"),
+            _warn("[ShapePerFrameContext] Could not compile custom shape 2 per-frame code."),
+            _warn("[PerFrameContext] Could not compile per-frame INIT code: a(L1 C1)"),
+        )
+    )
+    assert not outcome.passed
+    assert outcome.detail == (
+        "init: a (L1 C1); per-pixel: b (L1 C1); "
+        "Could not compile custom shape 2 per-frame code."
+    )
+
+
+def test_compile_error_passes_custom_shapes_and_waves_and_other_lines() -> None:
+    assert compile_error_outcome(()) == CheckOutcome("compile_error", True, "")
+    outcome = compile_error_outcome(
+        (
+            _warn("[WaveformPerPointContext] Could not compile custom wave 1 per-point code."),
+            ProjectMLogLine(PROJECTM_LOG_LEVEL_ERROR, "shader failed to compile"),
+            _warn("missing texture"),
+        )
+    )
+    assert outcome == CheckOutcome(
+        "compile_error", True, "Could not compile custom wave 1 per-point code."
+    )
+
+
+def test_compile_errors_need_the_load_check() -> None:
+    from cleave.preset_screening.checks import CHECK_LABEL, cache_key, count_phrase, with_load_check
+
+    assert with_load_check(("compile_error",)) == ("load_error", "compile_error")
+    assert CHECK_LABEL["compile_error"] == "Compile errors"
+    assert count_phrase("compile_error", 2) == "2 compile errors"
+    assert cache_key("compile_error", "4.2", ScreeningSettings()) == "compile_error:v1:pm4.2"
 
 
 def _work(*checks: tuple[str, ...]) -> ScanWork:

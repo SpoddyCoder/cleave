@@ -23,7 +23,7 @@ from cleave.preset_screening.checks import (
     CHECK_IDS,
     DETAIL_CRASHED,
     DETAIL_TIMED_OUT,
-    RENDER_CHECKS,
+    LOAD_DEPENDENT_CHECKS,
     CheckId,
     cache_key,
     dark_share,
@@ -82,8 +82,9 @@ def current_cache_keys(
 class CheckJob:
     """One preset to run, with the checks it still needs.
 
-    A job with a render check also carries ``load_error`` while that has no
-    current verdict: render checks only judge presets that load, and a preset
+    A job with a load-dependent check (compile errors or a render check) also
+    carries ``load_error`` while that has no current verdict: those checks
+    only judge presets that load, and a preset
     that fails to load, crashes, or hangs is filed as a load error.
     """
 
@@ -113,15 +114,16 @@ def select_work(
     """Presets in *paths* that need any of *checks*, one per content hash.
 
     Skips presets the user blacklisted, presets exempt from checks, and,
-    unless *rescreen*, presets with a current verdict for every check. Render
-    checks skip presets whose current load-error verdict failed; their jobs
-    carry ``load_error`` when it is not current (see :class:`CheckJob`).
+    unless *rescreen*, presets with a current verdict for every check.
+    Load-dependent checks skip presets whose current load-error verdict
+    failed; their jobs carry ``load_error`` when it is not current (see
+    :class:`CheckJob`).
     *pending* counts only the requested *checks*.
     """
     manual = library.manual_blacklist_hashes()
     exempt = library.check_exempt_hashes()
     wanted = with_load_check(checks)
-    renders = [check for check in wanted if check in RENDER_CHECKS]
+    dependent = [check for check in wanted if check in LOAD_DEPENDENT_CHECKS]
     stored = {
         check: (
             {}
@@ -143,12 +145,12 @@ def select_work(
         need = tuple(
             check
             for check in checks
-            if digest not in stored[check] and not (check in renders and load_failed)
+            if digest not in stored[check] and not (check in dependent and load_failed)
         )
         if not need:
             continue
         run = need
-        if any(check in renders for check in need) and "load_error" not in need:
+        if any(check in dependent for check in need) and "load_error" not in need:
             if digest not in stored["load_error"]:
                 run = with_load_check(need)
         jobs.append(CheckJob(PresetJob(hash=digest, path=str(path)), run))

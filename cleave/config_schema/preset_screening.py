@@ -1,6 +1,7 @@
 """Preset check settings in the user config (app-wide, not per project).
 
-``vet_load_errors``, ``vet_too_dark``, ``vet_whiteout``, and ``vet_faded`` check presets
+``vet_load_errors``, ``vet_compile_errors``, ``vet_too_dark``, ``vet_whiteout``, and
+``vet_faded`` check presets
 that Populate list, Generate, and a new project's first fill pick, and swap
 out the ones that fail. ``dark_level`` names how dim a preset must be for
 the too-dark check to fail it, and ``dark_threshold`` the percentage of the
@@ -67,6 +68,7 @@ FADED_THRESHOLD_STEP = 5
 """Faded threshold range and step, in percent of the watched time."""
 
 DEFAULT_VET_LOAD_ERRORS = False
+DEFAULT_VET_COMPILE_ERRORS = False
 DEFAULT_VET_TOO_DARK = False
 DEFAULT_VET_WHITEOUT = False
 DEFAULT_VET_FADED = False
@@ -82,6 +84,7 @@ DEFAULT_FADED_THRESHOLD = 70
 @dataclass(frozen=True)
 class ScreeningSettings:
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
+    vet_compile_errors: bool = DEFAULT_VET_COMPILE_ERRORS
     vet_too_dark: bool = DEFAULT_VET_TOO_DARK
     vet_whiteout: bool = DEFAULT_VET_WHITEOUT
     vet_faded: bool = DEFAULT_VET_FADED
@@ -190,6 +193,9 @@ def _dump_rates(value: dict[str, float], _ctx: PersistCtx) -> dict[str, float]:
 
 SCREENING_FIELDS: tuple[FieldDescriptor, ...] = (
     FieldDescriptor("vet_load_errors", DEFAULT_VET_LOAD_ERRORS, _parse_bool, dump_scalar),
+    FieldDescriptor(
+        "vet_compile_errors", DEFAULT_VET_COMPILE_ERRORS, _parse_bool, dump_scalar
+    ),
     FieldDescriptor("vet_too_dark", DEFAULT_VET_TOO_DARK, _parse_bool, dump_scalar),
     FieldDescriptor("vet_whiteout", DEFAULT_VET_WHITEOUT, _parse_bool, dump_scalar),
     FieldDescriptor("vet_faded", DEFAULT_VET_FADED, _parse_bool, dump_scalar),
@@ -243,6 +249,7 @@ def parse_screening_section(data: dict[str, Any]) -> ScreeningSettings:
     }
     return ScreeningSettings(
         vet_load_errors=parsed["vet_load_errors"],
+        vet_compile_errors=parsed["vet_compile_errors"],
         vet_too_dark=parsed["vet_too_dark"],
         vet_whiteout=parsed["vet_whiteout"],
         vet_faded=parsed["vet_faded"],
@@ -260,6 +267,7 @@ def parse_screening_section(data: dict[str, Any]) -> ScreeningSettings:
 def dump_screening_section(settings: ScreeningSettings) -> dict[str, Any]:
     values = {
         "vet_load_errors": settings.vet_load_errors,
+        "vet_compile_errors": settings.vet_compile_errors,
         "vet_too_dark": settings.vet_too_dark,
         "vet_whiteout": settings.vet_whiteout,
         "vet_faded": settings.vet_faded,

@@ -2,7 +2,8 @@
 
 Each preset's path names what it does: ``crash`` exits mid-preset, ``hang``
 sleeps forever, ``bad`` fails to load (only the load-error verdict, as the
-real runner answers), ``dark`` fails the too-dark check, anything else passes.
+real runner answers), ``dark`` fails the too-dark check, ``broken`` fails the
+compile-error check, anything else passes.
 """
 
 from __future__ import annotations
@@ -35,10 +36,14 @@ def main() -> None:
             outcomes = [{"check": "load_error", "passed": False, "detail": "parse error"}]
         else:
             dark = name.startswith("dark")
+            broken = name.startswith("broken")
             outcomes = [
                 {
                     "check": check,
-                    "passed": not (dark and check == "too_dark"),
+                    "passed": not (
+                        (dark and check == "too_dark")
+                        or (broken and check == "compile_error")
+                    ),
                     "detail": f"level {request.get('dark_level', 0)}" if dark else "",
                 }
                 for check in request["checks"]

@@ -562,6 +562,14 @@ _CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
         "Presets that libprojectM cannot load: a parse error, an unreadable file, "
         "or one that crashes or hangs it.",
     ),
+    "compile_error": (
+        "Presets that load, but with some of their code broken, so projectM "
+        "skips it: the start-up (init), per-frame, or per-pixel code. These "
+        "often sit still or look plain. A broken custom wave or shape only "
+        "loses that one shape, so it passes.",
+        "Needs no playback, so it is as fast as the load error test. A preset "
+        "that fails to load is counted as a load error instead.",
+    ),
     "too_dark": (
         "Presets that show nothing: they stay black, or so dim that nothing "
         "reads. A thin bright line on black is kept.",

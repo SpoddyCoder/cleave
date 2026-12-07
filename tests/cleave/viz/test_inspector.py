@@ -292,6 +292,7 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
         (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, ()),
+        (RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
         (RowKind.PRESETS_BLACKLISTED_FADED, ()),
@@ -302,6 +303,7 @@ def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None
     assert _page_layout("presets.screening") == [
         (RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER, ()),
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
+        (RowKind.PRESETS_VET_COMPILE_ERRORS, ()),
         (RowKind.PRESETS_VET_TOO_DARK, ()),
         (RowKind.PRESETS_VET_WHITEOUT, ()),
         (RowKind.PRESETS_VET_FADED, ()),

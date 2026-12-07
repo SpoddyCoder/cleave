@@ -147,6 +147,10 @@ class SettingsControls:
             return
         self._save_screening_settings(replace(current, vet_load_errors=on))
 
+    def set_vet_compile_errors(self, on: bool) -> None:
+        """Turn vet on pick for compile errors on or off (user config, app-wide)."""
+        self._set_screening("vet_compile_errors", on)
+
     def set_vet_too_dark(self, on: bool) -> None:
         """Turn vet on pick for too dark on or off (user config, app-wide)."""
         self._set_screening("vet_too_dark", on)

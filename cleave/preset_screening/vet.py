@@ -39,6 +39,7 @@ def vetted_checks(settings: ScreeningSettings) -> tuple[CheckId, ...]:
     """The checks each vet setting turns on."""
     wanted = {
         "load_error": settings.vet_load_errors,
+        "compile_error": settings.vet_compile_errors,
         "too_dark": settings.vet_too_dark,
         "whiteout": settings.vet_whiteout,
         "faded": settings.vet_faded,

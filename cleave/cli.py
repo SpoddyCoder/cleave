@@ -972,6 +972,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Screen for presets that fail to load (default: every test)",
     )
     screen.add_argument(
+        "--compile-errors",
+        dest="compile_error",
+        action="store_true",
+        help=(
+            "Screen for presets that load with broken init, per-frame, or "
+            "per-pixel code (default: every test)"
+        ),
+    )
+    screen.add_argument(
         "--too-dark",
         dest="too_dark",
         action="store_true",
@@ -1045,6 +1054,12 @@ def build_parser() -> argparse.ArgumentParser:
         dest="load_error",
         action="store_true",
         help="Presets screening found failing to load; also forgets those results",
+    )
+    reset.add_argument(
+        "--compile-errors",
+        dest="compile_error",
+        action="store_true",
+        help="Presets screening found with broken code; also forgets those results",
     )
     reset.add_argument(
         "--too-dark",

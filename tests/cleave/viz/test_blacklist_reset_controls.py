@@ -15,7 +15,7 @@ from cleave.viz.blacklist_reset_controls import (
 )
 from cleave.viz.modal import ModalHost
 
-_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT = 0, 1, 2, 3, 4, 5
+_MANUAL, _LOAD_ERROR, _COMPILE_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT = range(7)
 
 
 def _write(path: Path, content: str) -> Path:
@@ -84,12 +84,13 @@ def test_dialog_lists_each_reason_with_its_count_and_starts_on_cancel(
     assert [row.label for row in view.form_rows] == [
         "Blacklisted by you (1)",
         "Load errors (1)",
+        "Compile errors (0)",
         "Too dark (1)",
         "Whiteout (1)",
         "Faded (0)",
         "Restored from screening (1)",
     ]
-    assert [row.value for row in view.form_rows] == [1, 1, 1, 1, 0, 1]
+    assert [row.value for row in view.form_rows] == [1, 1, 0, 1, 1, 0, 1]
     assert not any(row.focused for row in view.form_rows)
     assert view.form_info == (
         "Takes 4 presets off the blacklist\nLets screening look at 1 preset again"
@@ -108,6 +109,7 @@ def test_empty_list_is_locked_off(tmp_path: Path) -> None:
     assert view is not None
     assert [(row.value, row.locked) for row in view.form_rows] == [
         (1, False),
+        (0, True),
         (0, True),
         (0, True),
         (0, True),
@@ -148,7 +150,7 @@ def test_dialog_reopens_on_last_confirmed_choices(tmp_path: Path) -> None:
     view = harness.modal.view_state()
     assert view is not None
     # Load errors stays off as chosen; emptied lists are locked off.
-    assert [row.value for row in view.form_rows] == [1, 0, 0, 0, 0, 0]
+    assert [row.value for row in view.form_rows] == [1, 0, 0, 0, 0, 0, 0]
 
 
 def test_nothing_turned_on_changes_nothing(tmp_path: Path) -> None:
@@ -156,7 +158,7 @@ def test_nothing_turned_on_changes_nothing(tmp_path: Path) -> None:
     backups = tmp_path / "backups"
     harness = _Harness(library, backups)
     harness.controller.prompt()
-    for row in (_MANUAL, _LOAD_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT):
+    for row in (_MANUAL, _LOAD_ERROR, _COMPILE_ERROR, _TOO_DARK, _WHITEOUT, _FADED, _EXEMPT):
         harness.modal.set_form_value(row, 0)
     view = harness.modal.view_state()
     assert view is not None and view.form_info == NOTHING_CHOSEN

@@ -17,13 +17,15 @@ from cleave.preset_screening.scan import ScanWork
 
 DEFAULT_SECONDS_PER_PRESET: dict[CheckId, float] = {
     "load_error": 0.06,
+    "compile_error": 0.06,
     "too_dark": 0.6,
     "whiteout": 2.0,
     "faded": 2.0,
 }
 """One checker on the dev machine (WSL2, libprojectM 4.2.0); the Windows
 build is still to measure. The too-dark figure includes the load: render
-checks share one run per preset."""
+checks share one run per preset. Compile errors read the load's log, so they
+cost the same as load errors."""
 
 STARTUP_SEC = 2.0
 """Starting the checker process and its OpenGL window."""

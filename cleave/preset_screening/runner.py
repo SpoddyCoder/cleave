@@ -2,7 +2,8 @@
 
 Needs a current OpenGL context (the worker's hidden window). Each preset is
 loaded, then stepped at a fixed :data:`CHECK_FPS` with the test clip.
-libprojectM's switch-failed events and log lines decide the load-error check;
+libprojectM's switch-failed events and log lines decide the load-error and
+compile-error checks;
 render checks read back sampled frames and stop as soon as they have decided.
 A preset that fails to load gets only the load-error verdict.
 """
@@ -22,7 +23,9 @@ from cleave.preset_screening.checks import (
     CHECK_WIDTH,
     LOAD_ERROR_FRAMES,
     CheckId,
+    clip_detail,
 )
+from cleave.preset_screening.compile_errors import compile_error_outcome
 from cleave.preset_screening.dark import DarkAnalyser, luma
 from cleave.preset_screening.faded import FadedAnalyser
 from cleave.preset_screening.whiteout import WhiteoutAnalyser
@@ -33,7 +36,6 @@ from cleave.projectm import (
     ProjectMLogLine,
 )
 
-DETAIL_MAX_CHARS = 400
 SHADER_ERROR_PREFIX = "shader error: "
 
 
@@ -47,18 +49,11 @@ def load_error_outcome(
     so the preset still shows. Warnings pass with their text kept.
     """
     if failure is not None:
-        return CheckOutcome("load_error", False, _clip(failure or "failed to load"))
+        return CheckOutcome("load_error", False, clip_detail(failure or "failed to load"))
     errors = [line.text for line in lines if line.level >= PROJECTM_LOG_LEVEL_ERROR]
     warnings = [line.text for line in lines if line.level < PROJECTM_LOG_LEVEL_ERROR]
     parts = [SHADER_ERROR_PREFIX + text for text in errors] + warnings
-    return CheckOutcome("load_error", True, _clip("; ".join(parts)))
-
-
-def _clip(text: str) -> str:
-    text = " ".join(text.split())
-    if len(text) <= DETAIL_MAX_CHARS:
-        return text
-    return text[: DETAIL_MAX_CHARS - 1] + "…"
+    return CheckOutcome("load_error", True, clip_detail("; ".join(parts)))
 
 
 class PresetRunner:
@@ -145,6 +140,8 @@ class PresetRunner:
         for check_id in checks:
             if check_id == "load_error":
                 outcomes.append(load_error_outcome(None, lines))
+            elif check_id == "compile_error":
+                outcomes.append(compile_error_outcome(lines))
         outcomes.extend(a.outcome() for a in analysers)
         return tuple(outcomes)
 

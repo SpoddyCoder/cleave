@@ -13,11 +13,15 @@ CheckId = CheckReason
 CHECK_IDS: tuple[CheckId, ...] = CHECK_REASONS
 
 RENDER_CHECKS: tuple[CheckId, ...] = ("too_dark", "whiteout", "faded")
-"""Checks that judge rendered frames. They only judge presets that load, so a
-run for any of them also settles the load-error check."""
+"""Checks that judge rendered frames."""
+
+LOAD_DEPENDENT_CHECKS: tuple[CheckId, ...] = ("compile_error", *RENDER_CHECKS)
+"""Checks that only judge presets that load, so a run for any of them also
+settles the load-error check, and a crash or hang is filed as a load error."""
 
 CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
+    "compile_error": "Compile errors",
     "too_dark": "Too dark",
     "whiteout": "Whiteout",
     "faded": "Faded",
@@ -25,6 +29,7 @@ CHECK_LABEL: dict[CheckId, str] = {
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,
+    "compile_error": 1,
     "too_dark": 2,
     "whiteout": 2,
     "faded": 1,
@@ -74,6 +79,16 @@ level catches more of those than muddy ones."""
 DETAIL_CRASHED = "crashed projectM"
 DETAIL_TIMED_OUT = "timed out"
 
+DETAIL_MAX_CHARS = 400
+
+
+def clip_detail(text: str) -> str:
+    """*text* on one line, cut to :data:`DETAIL_MAX_CHARS`."""
+    text = " ".join(text.split())
+    if len(text) <= DETAIL_MAX_CHARS:
+        return text
+    return text[: DETAIL_MAX_CHARS - 1] + "…"
+
 
 def visible_level(settings: ScreeningSettings) -> float:
     return VISIBLE_LEVELS[settings.dark_level]
@@ -105,9 +120,9 @@ def faded_share(settings: ScreeningSettings) -> float:
 
 
 def with_load_check(checks: Iterable[CheckId]) -> tuple[CheckId, ...]:
-    """*checks*, plus ``load_error`` when a render check is among them."""
+    """*checks*, plus ``load_error`` when a load-dependent check is among them."""
     wanted = set(checks)
-    if wanted & set(RENDER_CHECKS):
+    if wanted & set(LOAD_DEPENDENT_CHECKS):
         wanted.add("load_error")
     return tuple(check for check in CHECK_IDS if check in wanted)
 
@@ -143,6 +158,7 @@ def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdic
 
 CHECK_NOUN: dict[CheckId, tuple[str, str]] = {
     "load_error": ("load error", "load errors"),
+    "compile_error": ("compile error", "compile errors"),
     "too_dark": ("too dark", "too dark"),
     "whiteout": ("whiteout", "whiteouts"),
     "faded": ("faded", "faded"),

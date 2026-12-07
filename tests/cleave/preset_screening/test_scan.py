@@ -19,7 +19,7 @@ from cleave.preset_screening.scan import (
 from cleave.preset_library import CheckVerdict, PresetLibrary, preset_hash
 
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_worker.py"))]
-KEYS = {"load_error": "k1", "too_dark": "d1"}
+KEYS = {"load_error": "k1", "compile_error": "c1", "too_dark": "d1"}
 
 
 def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, list[Path]]:
@@ -184,3 +184,37 @@ def test_a_dark_pass_lifts_a_too_dark_mark(tmp_path: Path) -> None:
     library.apply_verdicts([(CheckVerdict(digest, "too_dark", "d2", True), "a.milk")])
     assert not library.is_blacklisted(a)
     assert not library.is_check_exempt(a)
+
+
+def test_a_compile_job_carries_the_load_check_and_skips_failed_loads(tmp_path: Path) -> None:
+    library, (a, b, c) = _library(tmp_path, "a.milk", "b.milk", "c.milk")
+    library.apply_verdicts(
+        [
+            (CheckVerdict(preset_hash(b), "load_error", "k1", True), "b.milk"),
+            (CheckVerdict(preset_hash(c), "load_error", "k1", False, "parse error"), "c.milk"),
+        ]
+    )
+    work = select_work(library, (a, b, c), ("compile_error",), KEYS)
+    assert [(Path(job.job.path).name, job.checks) for job in work.jobs] == [
+        ("a.milk", ("load_error", "compile_error")),
+        ("b.milk", ("compile_error",)),
+    ]
+    assert work.pending == {"compile_error": 2}
+
+
+def test_a_compile_run_files_crashes_as_load_errors(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path, "a.milk", "broken.milk", "crash.milk")
+    work = select_work(library, paths, ("compile_error",), KEYS)
+    run = CheckRun(work, KEYS, command=FAKE, jobs=1)
+    got: dict[str, list[CheckVerdict]] = {}
+
+    def on_result(job, verdicts) -> None:
+        got[Path(job.path).name] = verdicts
+        apply_to_library(library, [(job, verdicts)])
+
+    result = run.run(on_result)
+    assert result.failed == {"compile_error": 1, "load_error": 1}
+    assert [v.check_id for v in got["crash.milk"]] == ["load_error"]
+    assert library.blacklist_reason(paths[1])[0] == "compile_error"
+    assert library.blacklist_reason(paths[2]) == ("load_error", DETAIL_CRASHED)
+    assert not library.is_blacklisted(paths[0])

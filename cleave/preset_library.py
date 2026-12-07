@@ -26,19 +26,29 @@ from cleave.cue_roles import (
 
 SCHEMA_VERSION = 4
 
-CheckReason = Literal["load_error", "too_dark", "whiteout", "faded"]
+CheckReason = Literal["load_error", "compile_error", "too_dark", "whiteout", "faded"]
 """A screening test that blacklists what it finds (see ``cleave.preset_screening``)."""
 
-CHECK_REASONS: tuple[CheckReason, ...] = ("load_error", "too_dark", "whiteout", "faded")
+CHECK_REASONS: tuple[CheckReason, ...] = (
+    "load_error",
+    "compile_error",
+    "too_dark",
+    "whiteout",
+    "faded",
+)
 """In verdict order: when a preset fails more than one, the first names its mark,
-so a fully white preset is a whiteout rather than faded."""
+so a fully white preset is a whiteout rather than faded, and a preset whose
+broken code leaves it black is a compile error rather than too dark."""
 
-BlacklistReason = Literal["manual", "load_error", "too_dark", "whiteout", "faded"]
+BlacklistReason = Literal[
+    "manual", "load_error", "compile_error", "too_dark", "whiteout", "faded"
+]
 """Why a preset is blacklisted: by the user (``manual``) or by screening."""
 
 BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
     "manual": "blacklisted by you",
     "load_error": "load error",
+    "compile_error": "compile error",
     "too_dark": "too dark",
     "whiteout": "whiteout",
     "faded": "faded",
@@ -55,6 +65,7 @@ BuiltinCollection = Literal[
     "all_blacklisted",
     "blacklisted_manual",
     "blacklisted_load_error",
+    "blacklisted_compile_error",
     "blacklisted_too_dark",
     "blacklisted_whiteout",
     "blacklisted_faded",
@@ -67,6 +78,7 @@ collection in normal editing; preset curation browses it as a folder holding
 BLACKLIST_REASON_COLLECTION: dict[BlacklistReason, BuiltinCollection] = {
     "manual": "blacklisted_manual",
     "load_error": "blacklisted_load_error",
+    "compile_error": "blacklisted_compile_error",
     "too_dark": "blacklisted_too_dark",
     "whiteout": "blacklisted_whiteout",
     "faded": "blacklisted_faded",
@@ -102,6 +114,7 @@ _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "all_blacklisted": "All blacklisted",
     "blacklisted_manual": "Blacklisted by you",
     "blacklisted_load_error": "Load errors",
+    "blacklisted_compile_error": "Compile errors",
     "blacklisted_too_dark": "Too dark",
     "blacklisted_whiteout": "Whiteout",
     "blacklisted_faded": "Faded",

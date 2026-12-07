@@ -50,6 +50,10 @@ _REASON_HELP: dict[BlacklistReason, tuple[str, ...]] = {
         "Presets Screen presets found failing to load. Also forgets the "
         "load error results, so the next screening looks at every preset again.",
     ),
+    "compile_error": (
+        "Presets Screen presets found with broken code. Also forgets the "
+        "compile error results, so the next screening looks at every preset again.",
+    ),
     "too_dark": (
         "Presets Screen presets found too dark. Also forgets the too dark "
         "results, so the next screening looks at every preset again.",
