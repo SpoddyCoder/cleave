@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
+from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -291,12 +292,23 @@ PROJECT_AUDIO_GAIN_SECTION = SectionDef(
     ),
 )
 
+PROJECT_RENDER_HDR_ROWS = ConditionalRowsDef(
+    name="project_render_hdr",
+    predicate=lambda state, _desc: render_format_is_hdr(state.project.format),
+    children=(
+        SectionNode(leaf_kind=RowKind.PROJECT_RENDER_HDR_PEAK_NITS),
+        SectionNode(leaf_kind=RowKind.PROJECT_RENDER_SDR_WHITE_NITS),
+    ),
+)
+
 PROJECT_RENDER_SECTION = SectionDef(
     header_kind=RowKind.PROJECT_RENDER_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.PROJECT_RENDER_FPS),
         SectionNode(leaf_kind=RowKind.PROJECT_RENDER_QUALITY),
+        SectionNode(leaf_kind=RowKind.PROJECT_RENDER_FORMAT),
+        SectionNode(conditional=PROJECT_RENDER_HDR_ROWS),
     ),
 )
 

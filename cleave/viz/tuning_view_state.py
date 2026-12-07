@@ -52,9 +52,14 @@ from cleave.config_schema.preset_screening import (
     ScreeningSettings,
 )
 from cleave.config_schema.project_render import (
+    DEFAULT_HDR_PEAK_NITS,
+    DEFAULT_PROJECT_RENDER_FORMAT,
     DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_RENDER_FPS,
+    DEFAULT_SDR_WHITE_NITS,
+    ProjectRenderFormat,
     ProjectRenderQuality,
+    render_format_is_hdr,
 )
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -727,6 +732,9 @@ class ProjectBlock:
     height: int = DEFAULT_RESOLUTION_HEIGHT
     fps: int = DEFAULT_RENDER_FPS
     quality: ProjectRenderQuality = DEFAULT_PROJECT_RENDER_QUALITY
+    format: ProjectRenderFormat = DEFAULT_PROJECT_RENDER_FORMAT
+    hdr_peak_nits: int = DEFAULT_HDR_PEAK_NITS
+    sdr_white_nits: int = DEFAULT_SDR_WHITE_NITS
 
     @classmethod
     def from_session(cls, session: TuningSession) -> ProjectBlock:
@@ -738,6 +746,9 @@ class ProjectBlock:
             height=project.resolution.height,
             fps=project.render.fps,
             quality=project.render.quality,
+            format=project.render.format,
+            hdr_peak_nits=project.render.hdr_peak_nits,
+            sdr_white_nits=project.render.sdr_white_nits,
         )
 
 
@@ -880,7 +891,10 @@ def view_state_structure_signature(
         "settings": {
             "editor_mode": session.settings.editor_mode,
         },
-        "project": {},
+        "project": {
+            # An HDR format shows the peak brightness and SDR white rows.
+            "render_hdr": render_format_is_hdr(session.project.render.format),
+        },
         "layers": layers,
         "overlays": {
             "opening_card": {

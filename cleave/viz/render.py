@@ -20,18 +20,24 @@ from cleave.config import (
     project_resolution,
 )
 from cleave.config_schema.project_render import (
+    PROJECT_RENDER_FORMAT_LABELS,
+    ProjectRenderFormat,
+    clamp_hdr_peak_nits,
     clamp_render_fps,
+    clamp_sdr_white_nits,
     default_project_render_path,
+    render_format_extension,
 )
 from cleave.config_schema.project_resolution import (
     clamp_resolution_height,
     clamp_resolution_width,
 )
-from cleave.ffmpeg import ffmpeg_executable
+from cleave.ffmpeg import available_encoders, ffmpeg_executable
 from cleave.paths import default_project_config, resolve_project
 from cleave.preset_library import PresetLibrary
 from cleave.preset_playlist import scan_all_layers
 from cleave.project import load_manifest, manifest_path, mix_path
+from cleave.render_formats import render_format_unavailable_reason
 from cleave.separate import project_stems_complete, signals_complete
 from cleave.viz.app import (
     RenderVisualizerRuntime,
@@ -132,6 +138,7 @@ def _default_output_path(
     segment: RenderSegment,
     *,
     duration_sec: float,
+    render_format: ProjectRenderFormat,
 ) -> Path:
     return default_project_render_path(
         project,
@@ -139,6 +146,7 @@ def _default_output_path(
         start_sec=segment.start_sec,
         end_sec=segment.end_label_sec,
         duration_sec=duration_sec,
+        render_format=render_format,
     )
 
 
@@ -203,9 +211,15 @@ def render(
     width: int | None = None,
     height: int | None = None,
     fps: int | None = None,
+    render_format: ProjectRenderFormat | None = None,
+    hdr_peak_nits: int | None = None,
+    sdr_white_nits: int | None = None,
     on_progress: Callable[[str, float | None], None] | None = None,
 ) -> RenderResult:
-    """Render project visuals to an MP4 muxed with the project mix audio."""
+    """Render project visuals to a video muxed with the project mix audio.
+
+    Format and HDR levels default to the project's ``render:`` settings.
+    """
     project = validate_render_project(project_dir, config=config)
     config_path = _resolve_render_config_path(config, project)
     cfg = load_config(config_path, project)
@@ -215,11 +229,25 @@ def render(
         cfg.resolution_height = clamp_resolution_height(height)
     if fps is not None:
         cfg.render_fps = clamp_render_fps(fps)
+    if render_format is not None:
+        cfg.render_format = render_format
+    if hdr_peak_nits is not None:
+        cfg.render_hdr_peak_nits = clamp_hdr_peak_nits(hdr_peak_nits)
+    if sdr_white_nits is not None:
+        cfg.render_sdr_white_nits = clamp_sdr_white_nits(sdr_white_nits)
 
+    unavailable = render_format_unavailable_reason(
+        cfg.render_format, available_encoders()
+    )
+    if unavailable is not None:
+        raise ValueError(unavailable)
+
+    suffix = render_format_extension(cfg.render_format)
     if output is not None:
         output_path = Path(output).expanduser()
-        if output_path.suffix.lower() != ".mp4":
-            raise ValueError("output path must end with .mp4")
+        if output_path.suffix.lower() != suffix:
+            label = PROJECT_RENDER_FORMAT_LABELS[cfg.render_format]
+            raise ValueError(f"{label} output path must end with {suffix}")
 
     ffmpeg = ffmpeg_executable()
 
@@ -270,6 +298,7 @@ def render(
                 cfg.project_slug,
                 segment,
                 duration_sec=duration_sec,
+                render_format=cfg.render_format,
             )
         output_path.parent.mkdir(parents=True, exist_ok=True)
 

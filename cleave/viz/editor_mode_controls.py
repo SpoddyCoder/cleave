@@ -73,6 +73,9 @@ def _replace_cfg(target: CleaveConfig, fresh: CleaveConfig) -> None:
     target.resolution_height = fresh.resolution_height
     target.render_fps = fresh.render_fps
     target.render_quality = fresh.render_quality
+    target.render_format = fresh.render_format
+    target.render_hdr_peak_nits = fresh.render_hdr_peak_nits
+    target.render_sdr_white_nits = fresh.render_sdr_white_nits
     target.project_slug = fresh.project_slug
 
 
@@ -106,6 +109,9 @@ def _merge_session_state(
     target.project.resolution.height = fresh.project.resolution.height
     target.project.render.fps = fresh.project.render.fps
     target.project.render.quality = fresh.project.render.quality
+    target.project.render.format = fresh.project.render.format
+    target.project.render.hdr_peak_nits = fresh.project.render.hdr_peak_nits
+    target.project.render.sdr_white_nits = fresh.project.render.sdr_white_nits
 
     mode = editor_mode if editor_mode is not None else preserve_editor_mode
     target.settings.editor_mode = mode

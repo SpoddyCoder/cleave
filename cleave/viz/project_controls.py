@@ -8,12 +8,20 @@ from typing import TYPE_CHECKING
 from cleave.choice import step_choice
 from cleave.config_schema.editor import clamp_audio_gain
 from cleave.config_schema.project_render import (
+    HDR_PEAK_NITS_STEP,
+    HDR_PEAK_NITS_STEP_LARGE,
     PROJECT_RENDER_QUALITIES,
     RENDER_FPS_STEP,
     RENDER_FPS_STEP_LARGE,
+    SDR_WHITE_NITS_STEP,
+    SDR_WHITE_NITS_STEP_LARGE,
+    ProjectRenderFormat,
     ProjectRenderQuality,
+    clamp_hdr_peak_nits,
     clamp_render_fps,
+    clamp_sdr_white_nits,
 )
+from cleave.render_formats import offered_render_formats
 from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP,
     RESOLUTION_STEP_LARGE,
@@ -37,9 +45,13 @@ class ProjectControls:
         session: TuningSession,
         *,
         get_layer_bindings: Callable[[], LiveLayerBindings | None] | None = None,
+        offered_formats: Callable[
+            [], tuple[ProjectRenderFormat, ...]
+        ] = offered_render_formats,
     ) -> None:
         self.session = session
         self._get_layer_bindings = get_layer_bindings
+        self._offered_formats = offered_formats
 
     def adjust_full_mix_audio_gain(self, *, forward: bool, large: bool) -> None:
         self.set_full_mix_audio_gain(
@@ -111,6 +123,31 @@ class ProjectControls:
 
     def set_quality(self, quality: ProjectRenderQuality) -> None:
         self.session.project.render.quality = quality
+
+    def step_format(self, *, forward: bool) -> None:
+        """Step through the formats this machine can render."""
+        offered = self._offered_formats()
+        render = self.session.project.render
+        self.set_format(step_choice(offered, render.format, 1 if forward else -1))
+
+    def set_format(self, render_format: ProjectRenderFormat) -> None:
+        self.session.project.render.format = render_format
+
+    def adjust_hdr_peak_nits(self, *, forward: bool, large: bool) -> None:
+        step = HDR_PEAK_NITS_STEP_LARGE if large else HDR_PEAK_NITS_STEP
+        delta = step if forward else -step
+        self.set_hdr_peak_nits(self.session.project.render.hdr_peak_nits + delta)
+
+    def set_hdr_peak_nits(self, nits: int | float) -> None:
+        self.session.project.render.hdr_peak_nits = clamp_hdr_peak_nits(nits)
+
+    def adjust_sdr_white_nits(self, *, forward: bool, large: bool) -> None:
+        step = SDR_WHITE_NITS_STEP_LARGE if large else SDR_WHITE_NITS_STEP
+        delta = step if forward else -step
+        self.set_sdr_white_nits(self.session.project.render.sdr_white_nits + delta)
+
+    def set_sdr_white_nits(self, nits: int | float) -> None:
+        self.session.project.render.sdr_white_nits = clamp_sdr_white_nits(nits)
 
 
 def _gain_delta(forward: bool, large: bool) -> float:

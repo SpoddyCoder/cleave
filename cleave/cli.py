@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cleave.build_version import display_version
+from cleave.config_schema.project_render import PROJECT_RENDER_FORMATS
 from cleave.paths import is_frozen, resolve_project
 from cleave.render_progress import (
     format_render_progress_line,
@@ -390,6 +391,9 @@ def cmd_render(args: argparse.Namespace) -> None:
             width=args.width,
             height=args.height,
             fps=args.fps,
+            render_format=args.render_format,
+            hdr_peak_nits=args.peak_nits,
+            sdr_white_nits=args.sdr_white_nits,
             on_progress=on_progress,
         )
     except (FileNotFoundError, ValueError, RuntimeError) as e:
@@ -814,7 +818,7 @@ def build_parser() -> argparse.ArgumentParser:
     render = subparsers.add_parser(
         "render",
         prog="cleave render",
-        help="Render project visuals to MP4",
+        help="Render project visuals to a video file",
     )
     render.add_argument(
         "project_dir",
@@ -830,7 +834,10 @@ def build_parser() -> argparse.ArgumentParser:
         "-o",
         "--output",
         type=Path,
-        help="Output MP4 path (default: <project>/renders/<project slug>.mp4)",
+        help=(
+            "Output video path, ending .mp4, or .mov for ProRes "
+            "(default: <project>/renders/<project slug>.mp4)"
+        ),
     )
     render.add_argument(
         "-hq",
@@ -869,6 +876,24 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         metavar="N",
         help="Output frame rate (default: project.yaml render.fps)",
+    )
+    render.add_argument(
+        "--format",
+        dest="render_format",
+        choices=PROJECT_RENDER_FORMATS,
+        help="Output format (default: project.yaml render.format)",
+    )
+    render.add_argument(
+        "--peak-nits",
+        type=int,
+        metavar="NITS",
+        help="HDR peak brightness (default: project.yaml render.hdr_peak_nits)",
+    )
+    render.add_argument(
+        "--sdr-white-nits",
+        type=int,
+        metavar="NITS",
+        help="HDR level of SDR white (default: project.yaml render.sdr_white_nits)",
     )
     render.set_defaults(func=cmd_render)
 

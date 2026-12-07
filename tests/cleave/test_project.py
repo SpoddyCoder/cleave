@@ -469,7 +469,7 @@ def test_save_resolution_and_render_preserve_ingest_and_markers(tmp_path: Path) 
     )
     rewrite_manifest_slug(project, "song", restored_from="archived-slug")
     save_resolution_settings(project, width=1280, height=720)
-    save_render_settings(project, fps=24, quality="high")
+    save_render_settings(project, ProjectRenderSettings(fps=24, quality="high"))
 
     manifest = load_manifest(project)
     assert manifest.resolution == ProjectResolutionSettings(width=1280, height=720)
@@ -555,6 +555,51 @@ def test_parse_render_rejects_unknown_quality(tmp_path: Path) -> None:
         load_manifest(project)
 
 
+def _write_render_section(tmp_path: Path, render: dict) -> Path:
+    project = _seed_manifest(tmp_path)
+    path = project / PROJECT_FILENAME
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["render"] = render
+    with path.open("w", encoding="utf-8") as handle:
+        yaml.safe_dump(data, handle, sort_keys=False)
+    return project
+
+
+def test_parse_render_format_and_hdr_levels(tmp_path: Path) -> None:
+    project = _write_render_section(
+        tmp_path,
+        {"fps": 30, "format": "hlg", "hdr_peak_nits": 9000, "sdr_white_nits": 90},
+    )
+    assert load_manifest(project).render == ProjectRenderSettings(
+        fps=30, format="hlg", hdr_peak_nits=4000, sdr_white_nits=100
+    )
+
+
+def test_parse_render_rejects_unknown_format(tmp_path: Path) -> None:
+    project = _write_render_section(tmp_path, {"fps": 30, "format": "dolby"})
+    with pytest.raises(ValueError, match="render.format"):
+        load_manifest(project)
+
+
+def test_parse_render_rejects_non_int_peak_nits(tmp_path: Path) -> None:
+    project = _write_render_section(tmp_path, {"hdr_peak_nits": "bright"})
+    with pytest.raises(ValueError, match="render.hdr_peak_nits"):
+        load_manifest(project)
+
+
+def test_save_render_settings_writes_format_and_hdr_levels(tmp_path: Path) -> None:
+    project = _seed_manifest(tmp_path)
+    settings = ProjectRenderSettings(
+        fps=50, format="prores", hdr_peak_nits=1600, sdr_white_nits=250
+    )
+    save_render_settings(project, settings)
+    data = yaml.safe_load((project / PROJECT_FILENAME).read_text(encoding="utf-8"))
+    assert data["render"]["format"] == "prores"
+    assert data["render"]["hdr_peak_nits"] == 1600
+    assert data["render"]["sdr_white_nits"] == 250
+    assert load_manifest(project).render == settings
+
+
 def test_parse_resolution_rejects_non_int_width(tmp_path: Path) -> None:
     project = tmp_path / "song"
     project.mkdir()
@@ -632,7 +677,7 @@ def test_save_resolution_settings_preserves_unknown_keys(tmp_path: Path) -> None
 
 def test_save_render_settings_preserves_unknown_keys(tmp_path: Path) -> None:
     project = _seed_manifest(tmp_path)
-    save_render_settings(project, fps=24, quality="high")
+    save_render_settings(project, ProjectRenderSettings(24, "high"))
     _assert_unknown_keys_survive(project)
     assert load_manifest(project).render == ProjectRenderSettings(24, "high")
 

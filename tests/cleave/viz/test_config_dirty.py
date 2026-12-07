@@ -754,6 +754,18 @@ def _set_render_quality(session) -> None:
     session.project.render.quality = "high"
 
 
+def _set_render_format(session) -> None:
+    session.project.render.format = "hdr10"
+
+
+def _set_render_hdr_peak_nits(session) -> None:
+    session.project.render.hdr_peak_nits += 100
+
+
+def _set_render_sdr_white_nits(session) -> None:
+    session.project.render.sdr_white_nits += 1
+
+
 # One mutator per ProjectSavedState field; the coverage test fails when a
 # field is added without one.
 _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
@@ -764,6 +776,9 @@ _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
     "resolution_height": _set_resolution_height,
     "render_fps": _set_render_fps,
     "render_quality": _set_render_quality,
+    "render_format": _set_render_format,
+    "render_hdr_peak_nits": _set_render_hdr_peak_nits,
+    "render_sdr_white_nits": _set_render_sdr_white_nits,
 }
 
 

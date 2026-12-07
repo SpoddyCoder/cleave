@@ -766,6 +766,9 @@ def test_cmd_render_calls_render(
         width=None,
         height=None,
         fps=None,
+        render_format=None,
+        hdr_peak_nits=None,
+        sdr_white_nits=None,
         on_progress=ANY,
     )
     out = capsys.readouterr().out
@@ -834,6 +837,9 @@ def test_cmd_render_passes_start_and_end(
         width=None,
         height=None,
         fps=None,
+        render_format=None,
+        hdr_peak_nits=None,
+        sdr_white_nits=None,
         on_progress=ANY,
     )
 

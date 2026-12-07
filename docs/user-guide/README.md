@@ -1130,9 +1130,9 @@ This needs a graphics card. Without one, or on one that cannot draw 16-bit buffe
 
 When the show is ready, render it to a video file:
 
-1. Set the frame size on **Project > Settings**, under Resolution. The default is 1920 x 1080, and the preview follows its aspect ratio. Under Render on the same page, set the frame rate (**fps**, default 60) and **quality** the project renders at.
+1. Set the frame size on **Project > Settings**, under Resolution. The default is 1920 x 1080, and the preview follows its aspect ratio. Under Render on the same page, set the frame rate (**fps**, default 60), **quality**, and **format** the project renders at.
 2. Choose **Project > Render** (Ctrl+R).
-3. The dialog starts on the project's frame rate and quality. Change them here to try something different for this render only; the project's settings stay as they are. Pick the start and end times. The dialog shows the output file name.
+3. The dialog starts on the project's frame rate, quality, and format. Change them here to try something different for this render only; the project's settings stay as they are. Pick the start and end times. The dialog shows the output file name.
 4. Press **Render**.
 
 ![The Render dialog](images/render-dialog.png)
@@ -1142,7 +1142,9 @@ When the show is ready, render it to a video file:
 | normal | Full size, standard quality. |
 | high | Full size, best quality, slower. |
 
-A **Render project** dialog tracks progress and tells you when the render is done. The finished MP4 lands in the project's `renders` folder.
+**Format** is the kind of video file the render writes, and lists only the formats this computer can render. **SDR (H.264)** plays everywhere and is the default. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Press H on a format for what each one is for.
+
+A **Render project** dialog tracks progress and tells you when the render is done. The finished video lands in the project's `renders` folder.
 
 ---
 
@@ -1172,7 +1174,7 @@ The **File** menu also holds **Download packages**, which fetches the AI models 
 **Project > Settings** holds settings saved with the current song:
 
 - **Resolution:** the output frame size, as width and height.
-- **Render:** the frame rate (**fps**) and **quality** of the rendered video (see [Rendering a video](#rendering-a-video)). **Project > Render** starts from these.
+- **Render:** the frame rate (**fps**), **quality**, and **format** of the rendered video, plus **peak brightness** and **SDR white** for an HDR format (see [Rendering a video](#rendering-a-video)). **Project > Render** starts from these.
 - **Default audio gain:** the audio gain a layer starts with. **full mix** (default 1.0) is for layers driven by the full mix, and **stems** (default 1.5) for layers driven by a separated stem, which is quieter. Changing a default also changes every layer still on the old one, and a layer you move between the full mix and a stem moves to the other default. A gain you set on the layer yourself stays.
 
 ---

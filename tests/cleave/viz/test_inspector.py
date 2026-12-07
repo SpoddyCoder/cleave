@@ -362,6 +362,7 @@ def test_project_pages() -> None:
         RowKind.PROJECT_RESOLUTION_HEIGHT,
         RowKind.PROJECT_RENDER_FPS,
         RowKind.PROJECT_RENDER_QUALITY,
+        RowKind.PROJECT_RENDER_FORMAT,
         RowKind.PROJECT_AUDIO_GAIN_FULL_MIX,
         RowKind.PROJECT_AUDIO_GAIN_STEMS,
     ]

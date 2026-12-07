@@ -5,12 +5,22 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.project_render import (
+    HDR_PEAK_NITS_MAX,
+    HDR_PEAK_NITS_MIN,
+    HDR_PEAK_NITS_STEP,
+    HDR_PEAK_NITS_STEP_LARGE,
+    PROJECT_RENDER_FORMAT_HELP,
+    PROJECT_RENDER_FORMAT_LABELS,
     PROJECT_RENDER_QUALITIES,
     PROJECT_RENDER_QUALITY_HELP_ENTRIES,
     RENDER_FPS_MAX,
     RENDER_FPS_MIN,
     RENDER_FPS_STEP,
     RENDER_FPS_STEP_LARGE,
+    SDR_WHITE_NITS_MAX,
+    SDR_WHITE_NITS_MIN,
+    SDR_WHITE_NITS_STEP,
+    SDR_WHITE_NITS_STEP_LARGE,
 )
 from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP,
@@ -22,6 +32,7 @@ from cleave.config_schema.project_resolution import (
     RESOLUTION_HEIGHT_MIN,
     RESOLUTION_WIDTH_MIN,
 )
+from cleave.render_formats import offered_render_formats
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import options_choice
@@ -51,6 +62,24 @@ def _format_project_render_quality(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return state.project.quality
+
+
+def _format_project_render_format(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return PROJECT_RENDER_FORMAT_LABELS[state.project.format]
+
+
+def _format_project_render_hdr_peak_nits(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.project.hdr_peak_nits} nits"
+
+
+def _format_project_render_sdr_white_nits(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return f"{state.project.sdr_white_nits} nits"
 
 
 def _format_project_full_mix_audio_gain(
@@ -99,6 +128,33 @@ def _apply_project_render_quality(
     _large: bool,
 ) -> None:
     controls.project.step_quality(forward=forward)
+
+
+def _apply_project_render_format(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    controls.project.step_format(forward=forward)
+
+
+def _apply_project_render_hdr_peak_nits(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    controls.project.adjust_hdr_peak_nits(forward=forward, large=large)
+
+
+def _apply_project_render_sdr_white_nits(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    controls.project.adjust_sdr_white_nits(forward=forward, large=large)
 
 
 def _apply_project_full_mix_audio_gain(
@@ -153,6 +209,39 @@ _RENDER_FPS_ENTRY = NumericEntry(
     maximum=RENDER_FPS_MAX,
 )
 
+_HDR_PEAK_NITS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.render.hdr_peak_nits,
+    write=lambda c, _d, v: c.project.set_hdr_peak_nits(v),
+    minimum=HDR_PEAK_NITS_MIN,
+    maximum=HDR_PEAK_NITS_MAX,
+    unit="nits",
+)
+
+_SDR_WHITE_NITS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.render.sdr_white_nits,
+    write=lambda c, _d, v: c.project.set_sdr_white_nits(v),
+    minimum=SDR_WHITE_NITS_MIN,
+    maximum=SDR_WHITE_NITS_MAX,
+    unit="nits",
+)
+
+RENDER_FORMAT_HELP_DESCRIPTION = (
+    "The kind of video file the render writes. Only the formats this machine can render are listed.",
+)
+
+RENDER_FORMAT_HELP_ENTRIES = tuple(
+    (PROJECT_RENDER_FORMAT_LABELS[render_format], text)
+    for render_format, text in PROJECT_RENDER_FORMAT_HELP.items()
+)
+
+RENDER_HDR_PEAK_NITS_HELP = (
+    "How bright the brightest highlights get in an HDR render, in nits. Match it to the screens the video is for; 1000 suits most HDR TVs and monitors.",
+)
+
+RENDER_SDR_WHITE_NITS_HELP = (
+    "How bright normal white, and the overlay cards, look in an HDR render, in nits. 203 is the usual level; raise it if the HDR video looks dimmer than the SDR one.",
+)
+
 
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.PROJECT_SETTINGS_HEADER: RowSpec(
@@ -162,7 +251,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Settings",
         help_description=(
-            "Settings saved with this project: the output resolution, the render's frame rate and quality, and the audio gain each layer starts with.",
+            "Settings saved with this project: the output resolution, the render's frame rate, quality, and format, and the audio gain each layer starts with.",
         ),
         is_pinned=True,
         parent_group="project",
@@ -259,6 +348,60 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "choose mode"),),
         help_description=("Trades render speed against output quality.",),
         help_mode_entries=PROJECT_RENDER_QUALITY_HELP_ENTRIES,
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_render",
+    ),
+    RowKind.PROJECT_RENDER_FORMAT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="format",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_render_format,
+        apply_horizontal=_apply_project_render_format,
+        choice=options_choice(
+            offered_render_formats,
+            lambda s, _d: s.project.format,
+            lambda render_format: PROJECT_RENDER_FORMAT_LABELS[render_format],
+            combo=True,
+        ),
+        help_title="Render Format",
+        help_entries=(("Left/Right", "choose format"),),
+        help_description=RENDER_FORMAT_HELP_DESCRIPTION,
+        help_mode_entries=RENDER_FORMAT_HELP_ENTRIES,
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_render",
+    ),
+    RowKind.PROJECT_RENDER_HDR_PEAK_NITS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="peak brightness",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_render_hdr_peak_nits,
+        apply_horizontal=_apply_project_render_hdr_peak_nits,
+        numeric=_HDR_PEAK_NITS_ENTRY,
+        help_title="Peak Brightness",
+        help_entries=(
+            ("Left/Right", f"adjust ({HDR_PEAK_NITS_STEP} nits)"),
+            ("PgUp/PgDn", f"large step ({HDR_PEAK_NITS_STEP_LARGE} nits)"),
+        ),
+        help_description=RENDER_HDR_PEAK_NITS_HELP,
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_render",
+    ),
+    RowKind.PROJECT_RENDER_SDR_WHITE_NITS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="SDR white",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_render_sdr_white_nits,
+        apply_horizontal=_apply_project_render_sdr_white_nits,
+        numeric=_SDR_WHITE_NITS_ENTRY,
+        help_title="SDR White",
+        help_entries=(
+            ("Left/Right", f"adjust ({SDR_WHITE_NITS_STEP} nit)"),
+            ("PgUp/PgDn", f"large step ({SDR_WHITE_NITS_STEP_LARGE} nits)"),
+        ),
+        help_description=RENDER_SDR_WHITE_NITS_HELP,
         is_pinned=True,
         repeatable=True,
         parent_group="project_render",

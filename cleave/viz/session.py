@@ -20,9 +20,13 @@ from cleave.config_schema.editor import (
 )
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE
 from cleave.config_schema.project_render import (
+    DEFAULT_HDR_PEAK_NITS,
+    DEFAULT_PROJECT_RENDER_FORMAT,
     DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_PROJECT_RENDER_START_SEC,
     DEFAULT_RENDER_FPS,
+    DEFAULT_SDR_WHITE_NITS,
+    ProjectRenderFormat,
     ProjectRenderQuality,
 )
 from cleave.config_schema.project_resolution import (
@@ -519,6 +523,9 @@ class ProjectRenderRuntime:
     start_sec: int = DEFAULT_PROJECT_RENDER_START_SEC
     end_sec: int | None = None
     fps: int = DEFAULT_RENDER_FPS
+    format: ProjectRenderFormat = DEFAULT_PROJECT_RENDER_FORMAT
+    hdr_peak_nits: int = DEFAULT_HDR_PEAK_NITS
+    sdr_white_nits: int = DEFAULT_SDR_WHITE_NITS
 
 
 @dataclass
@@ -966,7 +973,11 @@ def session_from_cfg(
                 height=cfg.resolution_height,
             ),
             render=ProjectRenderRuntime(
-                fps=cfg.render_fps, quality=cfg.render_quality
+                fps=cfg.render_fps,
+                quality=cfg.render_quality,
+                format=cfg.render_format,
+                hdr_peak_nits=cfg.render_hdr_peak_nits,
+                sdr_white_nits=cfg.render_sdr_white_nits,
             ),
         ),
         layers={

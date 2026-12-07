@@ -917,6 +917,7 @@ def test_load_config_resolution_and_fps_from_project_yaml(tmp_path: Path) -> Non
     from datetime import datetime, timezone
 
     from cleave.project import (
+        ProjectRenderSettings,
         save_render_settings,
         save_resolution_settings,
         write_manifest,
@@ -934,13 +935,25 @@ def test_load_config_resolution_and_fps_from_project_yaml(tmp_path: Path) -> Non
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     save_resolution_settings(project_dir, width=3840, height=2160)
-    save_render_settings(project_dir, fps=24, quality="high")
+    save_render_settings(
+        project_dir,
+        ProjectRenderSettings(
+            fps=24,
+            quality="high",
+            format="hdr10",
+            hdr_peak_nits=1600,
+            sdr_white_nits=250,
+        ),
+    )
 
     cfg = load_config(project_root=project_dir)
     assert cfg.resolution_width == 3840
     assert cfg.resolution_height == 2160
     assert cfg.render_fps == 24
     assert cfg.render_quality == "high"
+    assert cfg.render_format == "hdr10"
+    assert cfg.render_hdr_peak_nits == 1600
+    assert cfg.render_sdr_white_nits == 250
     assert project_resolution(cfg) == (3840, 2160)
     assert render_fps(cfg) == 24
 

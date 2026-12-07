@@ -15,10 +15,17 @@ from cleave.config_schema.editor import (
     clamp_audio_gain,
 )
 from cleave.config_schema.project_render import (
+    DEFAULT_HDR_PEAK_NITS,
+    DEFAULT_PROJECT_RENDER_FORMAT,
     DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_RENDER_FPS,
+    DEFAULT_SDR_WHITE_NITS,
+    ProjectRenderFormat,
     ProjectRenderQuality,
+    clamp_hdr_peak_nits,
     clamp_render_fps,
+    clamp_sdr_white_nits,
+    parse_project_render_format,
     parse_project_render_quality,
 )
 from cleave.config_schema.project_resolution import (
@@ -132,13 +139,24 @@ def _parse_render(raw: object) -> ProjectRenderSettings | None:
         raise ValueError("invalid project manifest: render")
     fps_raw = raw.get("fps", DEFAULT_RENDER_FPS)
     quality_raw = raw.get("quality", DEFAULT_PROJECT_RENDER_QUALITY)
+    format_raw = raw.get("format", DEFAULT_PROJECT_RENDER_FORMAT)
+    peak_raw = raw.get("hdr_peak_nits", DEFAULT_HDR_PEAK_NITS)
+    white_raw = raw.get("sdr_white_nits", DEFAULT_SDR_WHITE_NITS)
     try:
         quality = parse_project_render_quality(quality_raw)
+        render_format = parse_project_render_format(format_raw)
     except ValueError as exc:
         raise ValueError(f"invalid project manifest: {exc}") from exc
     return ProjectRenderSettings(
         fps=clamp_render_fps(_parse_manifest_int(fps_raw, "render.fps")),
         quality=quality,
+        format=render_format,
+        hdr_peak_nits=clamp_hdr_peak_nits(
+            _parse_manifest_int(peak_raw, "render.hdr_peak_nits")
+        ),
+        sdr_white_nits=clamp_sdr_white_nits(
+            _parse_manifest_int(white_raw, "render.sdr_white_nits")
+        ),
     )
 
 
@@ -160,6 +178,19 @@ class ProjectResolutionSettings:
 class ProjectRenderSettings:
     fps: int = DEFAULT_RENDER_FPS
     quality: ProjectRenderQuality = DEFAULT_PROJECT_RENDER_QUALITY
+    format: ProjectRenderFormat = DEFAULT_PROJECT_RENDER_FORMAT
+    hdr_peak_nits: int = DEFAULT_HDR_PEAK_NITS
+    sdr_white_nits: int = DEFAULT_SDR_WHITE_NITS
+
+    def to_dict(self) -> dict[str, object]:
+        """The ``render:`` mapping in ``project.yaml``."""
+        return {
+            "fps": clamp_render_fps(self.fps),
+            "quality": parse_project_render_quality(self.quality),
+            "format": parse_project_render_format(self.format),
+            "hdr_peak_nits": clamp_hdr_peak_nits(self.hdr_peak_nits),
+            "sdr_white_nits": clamp_sdr_white_nits(self.sdr_white_nits),
+        }
 
 
 @dataclass(frozen=True)
@@ -227,10 +258,7 @@ class ProjectManifest:
                 "height": self.resolution.height,
             }
         if self.render is not None:
-            data["render"] = {
-                "fps": self.render.fps,
-                "quality": self.render.quality,
-            }
+            data["render"] = self.render.to_dict()
         return data
 
 
@@ -357,9 +385,7 @@ def write_manifest(
                 section["width"] = resolution.width
                 section["height"] = resolution.height
             if render is not None:
-                section = _ensure_mapping(data, "render")
-                section["fps"] = render.fps
-                section["quality"] = render.quality
+                _ensure_mapping(data, "render").update(render.to_dict())
 
         return _patch_manifest(project_dir, patch)
 
@@ -422,15 +448,11 @@ def save_resolution_settings(project_dir: Path, *, width: int, height: int) -> P
     return _patch_manifest(project_dir, patch)
 
 
-def save_render_settings(
-    project_dir: Path, *, fps: int, quality: ProjectRenderQuality
-) -> Path:
+def save_render_settings(project_dir: Path, render: ProjectRenderSettings) -> Path:
     """Replace ``render`` in ``project.yaml``, preserving ingest and provenance."""
 
     def patch(data: dict) -> None:
-        section = _ensure_mapping(data, "render")
-        section["fps"] = clamp_render_fps(fps)
-        section["quality"] = parse_project_render_quality(quality)
+        _ensure_mapping(data, "render").update(render.to_dict())
 
     return _patch_manifest(project_dir, patch)
 

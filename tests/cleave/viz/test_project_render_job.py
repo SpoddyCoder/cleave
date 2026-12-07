@@ -23,6 +23,9 @@ def _spec(tmp_path: Path, *, quality: str = "normal") -> ProjectRenderSpec:
         config_path=tmp_path / "snap.yaml",
         output_path=tmp_path / "song" / "renders" / "song.mp4",
         quality=quality,  # type: ignore[arg-type]
+        render_format="hdr10",
+        hdr_peak_nits=1000,
+        sdr_white_nits=203,
         start_sec=10,
         end_sec=40,
         width=1920,
@@ -69,6 +72,9 @@ def test_render_job_argv_checkout_normal(tmp_path: Path) -> None:
     assert argv[argv.index("--width") + 1] == "1920"
     assert argv[argv.index("--height") + 1] == "1080"
     assert argv[argv.index("--fps") + 1] == "60"
+    assert argv[argv.index("--format") + 1] == "hdr10"
+    assert argv[argv.index("--peak-nits") + 1] == "1000"
+    assert argv[argv.index("--sdr-white-nits") + 1] == "203"
     assert argv[argv.index("-o") + 1].endswith("song.mp4")
 
 

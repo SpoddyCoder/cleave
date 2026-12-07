@@ -13,7 +13,10 @@ from typing import Protocol
 
 from cleave.config import CleaveConfig
 from cleave.config_snapshot import write_session_snapshot
-from cleave.config_schema.project_render import ProjectRenderQuality
+from cleave.config_schema.project_render import (
+    ProjectRenderFormat,
+    ProjectRenderQuality,
+)
 from cleave.paths import is_frozen
 from cleave.render_progress import RENDER_PROGRESS_ENV, parse_render_progress_line
 from cleave.viz.session import TuningSession
@@ -25,6 +28,9 @@ class ProjectRenderSpec:
     config_path: Path
     output_path: Path
     quality: ProjectRenderQuality
+    render_format: ProjectRenderFormat
+    hdr_peak_nits: int
+    sdr_white_nits: int
     start_sec: int
     end_sec: int
     width: int
@@ -153,6 +159,12 @@ def render_job_argv(
             str(spec.height),
             "--fps",
             str(spec.fps),
+            "--format",
+            spec.render_format,
+            "--peak-nits",
+            str(spec.hdr_peak_nits),
+            "--sdr-white-nits",
+            str(spec.sdr_white_nits),
         ]
     )
     if spec.quality == "high":

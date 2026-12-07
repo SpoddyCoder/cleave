@@ -132,6 +132,17 @@ def test_structure_signature_ignores_timeline_panel_open() -> None:
         assert flag not in timeline
 
 
+def test_structure_signature_invalidates_on_render_hdr_format() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    sig_sdr = view_state_structure_signature(session, config_save)
+    session.project.render.format = "sdr10"
+    assert view_state_structure_signature(session, config_save) == sig_sdr
+    session.project.render.format = "hlg"
+    assert view_state_structure_signature(session, config_save) != sig_sdr
+
+
 def test_structure_signature_invalidates_on_highlight_rolloff_enabled() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
@@ -517,7 +528,7 @@ def test_structure_signature_omits_expand_flags() -> None:
         controls.session, controls._config_save)
     payload = json.loads(sig)
     assert payload["settings"] == {"editor_mode": controls.session.settings.editor_mode}
-    assert payload["project"] == {}
+    assert payload["project"] == {"render_hdr": False}
     for flag in (
         "editor_window_expanded",
         "ui_expanded",

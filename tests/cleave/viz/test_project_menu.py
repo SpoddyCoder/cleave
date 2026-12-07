@@ -240,10 +240,17 @@ def test_render_dialog_starts_from_project_settings() -> None:
     assert [row.label for row in modal_view.form_rows] == [
         "fps",
         "quality",
+        "format",
         "start",
         "end",
     ]
-    assert [row.stepper for row in modal_view.form_rows] == [True, False, True, True]
+    assert [row.stepper for row in modal_view.form_rows] == [
+        True,
+        False,
+        False,
+        True,
+        True,
+    ]
     assert _form_value(controls, "fps") == "30"
     assert _form_value(controls, "quality") == "high"
     assert _form_value(controls, "start") == "5s"
@@ -374,6 +381,7 @@ def test_render_confirm_shows_progress_then_success(
         ModalLabeledLine("height", str(DEFAULT_RESOLUTION_HEIGHT)),
         ModalLabeledLine("fps", str(DEFAULT_RENDER_FPS)),
         ModalLabeledLine("quality", "normal"),
+        ModalLabeledLine("format", "SDR (H.264)"),
         ModalLabeledLine("start", "0s"),
         ModalLabeledLine("end", "60s"),
     )
@@ -408,6 +416,131 @@ def test_render_confirm_shows_progress_then_success(
     choose_modal_option(controls, "OK")
     assert controls.modal_host.view_state() is None
     assert controls.playback.paused is False
+
+
+_ALL_FORMATS = ("sdr", "sdr10", "hdr10", "hlg", "prores")
+
+
+def _offer_all_formats(controls) -> None:
+    controls.project_render._offered_formats = lambda: _ALL_FORMATS
+
+
+def test_render_dialog_lists_only_offered_formats() -> None:
+    controls = make_controls(("layer_1",), duration_sec=60.0)
+    controls.project_render._offered_formats = lambda: ("sdr", "prores")
+    controls.session.project.render.format = "hdr10"
+    _prompt_project_render(controls)
+    _index, row = _form_row(controls, "format")
+    assert row.options == ("SDR (H.264)", "ProRes 422 HQ")
+    # A saved format this machine cannot render opens on the first offered.
+    assert _form_value(controls, "format") == "SDR (H.264)"
+
+
+def test_render_dialog_shows_hdr_levels_only_for_hdr_formats(tmp_path: Path) -> None:
+    controls = make_controls(("layer_1",), project_dir=tmp_path, duration_sec=60.0)
+    _offer_all_formats(controls)
+    controls.session.project.render.hdr_peak_nits = 1050
+    _prompt_project_render(controls)
+    labels = [row.label for row in controls.modal_host.view_state().form_rows]
+    assert "peak brightness" not in labels
+    _focus_form_row(controls, "format")
+    controls.handle_modal_keydown(keydown(pygame.K_RIGHT))
+    controls.handle_modal_keydown(keydown(pygame.K_RIGHT))
+    assert _form_value(controls, "format") == "HDR10 (HEVC)"
+    assert _form_value(controls, "peak brightness") == "1050 nits"
+    assert _form_value(controls, "SDR white") == "203 nits"
+    _focus_form_row(controls, "peak brightness")
+    controls.handle_modal_keydown(keydown(pygame.K_RIGHT))
+    assert _form_value(controls, "peak brightness") == "1100 nits"
+    assert controls.modal_host.view_state().form_info == "Saves to renders/render.mp4"
+
+
+def test_render_dialog_prores_saves_a_mov(tmp_path: Path) -> None:
+    controls = make_controls(("layer_1",), project_dir=tmp_path, duration_sec=60.0)
+    _offer_all_formats(controls)
+    controls.session.project.render.format = "prores"
+    _prompt_project_render(controls)
+    assert controls.modal_host.view_state().form_info == "Saves to renders/render.mov"
+
+
+@patch("cleave.viz.render.validate_render_project")
+def test_render_confirm_sends_format_and_hdr_levels(
+    mock_validate, tmp_path: Path
+) -> None:
+    mock_validate.return_value = tmp_path
+    controls = make_controls(("layer_1",), project_dir=tmp_path, duration_sec=60.0)
+    _offer_all_formats(controls)
+    render = controls.session.project.render
+    render.format = "hlg"
+    render.hdr_peak_nits = 1600
+    render.sdr_white_nits = 250
+    job = _ScriptedRenderJob()
+    _wire_fake_job(controls, tmp_path, job)
+    _prompt_project_render(controls)
+    choose_modal_option(controls, "Render")
+    assert job.spec is not None
+    assert job.spec.render_format == "hlg"
+    assert job.spec.hdr_peak_nits == 1600
+    assert job.spec.sdr_white_nits == 250
+    lines = controls.modal_host.view_state().labeled_lines
+    assert ModalLabeledLine("format", "HLG (HEVC)") in lines
+    assert ModalLabeledLine("peak", "1600 nits") in lines
+    assert ModalLabeledLine("SDR white", "250 nits") in lines
+
+
+def test_render_format_row_steps_through_offered_formats() -> None:
+    controls = make_controls(("layer_1",))
+    controls.project._offered_formats = lambda: ("sdr", "hlg", "prores")
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RENDER_FORMAT)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    assert controls.session.project.render.format == "hlg"
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    assert controls.session.project.render.format == "prores"
+
+
+def test_render_hdr_rows_show_only_for_hdr_formats() -> None:
+    from cleave.viz.focus_nav import MainFocus
+    from cleave.viz.inspector import build_inspector_rows
+    from cleave.viz.tuning_view_state import ProjectBlock, TuningViewState
+
+    def kinds(render_format: str) -> list[RowKind]:
+        state = TuningViewState(
+            layer_z_order=(),
+            tracks={},
+            paused=False,
+            position_sec=0.0,
+            focus_cursor=MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER)),
+            move_mode_slot=None,
+            project=ProjectBlock(format=render_format),  # type: ignore[arg-type]
+        )
+        return [
+            row.descriptor.kind
+            for row in build_inspector_rows(state, "project.settings")
+            if row.descriptor is not None
+        ]
+
+    assert RowKind.PROJECT_RENDER_HDR_PEAK_NITS not in kinds("sdr10")
+    found = kinds("hdr10")
+    format_at = found.index(RowKind.PROJECT_RENDER_FORMAT)
+    assert found[format_at + 1 : format_at + 3] == [
+        RowKind.PROJECT_RENDER_HDR_PEAK_NITS,
+        RowKind.PROJECT_RENDER_SDR_WHITE_NITS,
+    ]
+
+
+def test_render_hdr_rows_step_and_clamp() -> None:
+    controls = make_controls(("layer_1",))
+    render = controls.session.project.render
+    render.format = "hdr10"
+    controls.project.adjust_hdr_peak_nits(forward=True, large=True)
+    assert render.hdr_peak_nits == 1500
+    controls.project.set_hdr_peak_nits(10)
+    assert render.hdr_peak_nits == 400
+    controls.project.adjust_sdr_white_nits(forward=False, large=False)
+    assert render.sdr_white_nits == 202
+    controls.project.set_sdr_white_nits(1000)
+    assert render.sdr_white_nits == 300
 
 
 @patch("cleave.viz.render.validate_render_project")

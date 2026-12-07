@@ -369,18 +369,18 @@ def test_is_partial_segment() -> None:
 def test_default_output_path_suffix_only_for_partial_segments(tmp_path: Path) -> None:
     full = _resolve_segment(None, None, duration_sec=60.0, fps=30)
     assert _default_output_path(
-        tmp_path, "my-viz", full, duration_sec=60.0
+        tmp_path, "my-viz", full, duration_sec=60.0, render_format="sdr"
     ) == tmp_path / "renders" / "my-viz.mp4"
 
     partial = _resolve_segment(10, 20, duration_sec=60.0, fps=30)
     assert _default_output_path(
-        tmp_path, "my-viz", partial, duration_sec=60.0
+        tmp_path, "my-viz", partial, duration_sec=60.0, render_format="sdr"
     ) == tmp_path / "renders" / "my-viz_10-20s.mp4"
 
     start_only = _resolve_segment(10, None, duration_sec=59.5, fps=30)
     assert _default_output_path(
-        tmp_path, "my-viz", start_only, duration_sec=59.5
-    ) == tmp_path / "renders" / "my-viz_10-60s.mp4"
+        tmp_path, "my-viz", start_only, duration_sec=59.5, render_format="prores"
+    ) == tmp_path / "renders" / "my-viz_10-60s.mov"
 
 
 @patch.object(render_mod, "pygame")
@@ -872,6 +872,21 @@ def test_render_output_must_be_mp4(tmp_path: Path) -> None:
     project = _setup_render_project(tmp_path)
     with pytest.raises(ValueError, match="\\.mp4"):
         render_mod.render(project, output=tmp_path / "out.mkv")
+
+
+def test_render_refuses_a_format_this_build_cannot_write(tmp_path: Path) -> None:
+    project = _setup_render_project(tmp_path)
+    with pytest.raises(ValueError, match="HDR10 \\(HEVC\\) renders are not available"):
+        render_mod.render(project, render_format="hdr10")
+
+
+def test_render_prores_output_must_be_mov(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(render_mod, "render_format_unavailable_reason", lambda *_a: None)
+    project = _setup_render_project(tmp_path)
+    with pytest.raises(ValueError, match="ProRes 422 HQ output path must end with \\.mov"):
+        render_mod.render(project, render_format="prores", output=tmp_path / "out.mp4")
 
 
 @patch(
