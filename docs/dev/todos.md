@@ -19,6 +19,7 @@ In priority order.
 1. **Performance review and remediations.** Profile the editor at large and maximised window sizes and fix what grows with window area. On Windows, record F3 sections at 1920x1080 and maximised 5120x1440 on the same project, then, if `flip()` dominates, add borderless fullscreen and an explicit vsync setting, and if the ImGui build grows with window height, cache fitted row text and skip rows scrolled out of view (phases 3 and 4 of [plans-completed/large-window-performance-plan.md](plans-completed/large-window-performance-plan.md)). Target: the maximised window within about 1-2 fps of 1920x1080. Include the PyInstaller freeze smoke test of the shell (menus, context menus, Menu key, high DPI, UI scale 200%).
 2. **Mixer meter performance.** The Layout > Mixer audio and light meters (`cleave/viz/mixer_meters.py`, called from `app.tick_frame_core`) cost about 5-7 fps on buttercup (about 40 fps without them, so 12-15%), only while the Mixer page shows. Read the F3 Mixer meters row first to see whether the time is CPU or a GPU stall. Then try, measuring each: run the light meter at 10-15 Hz instead of every frame, or one layer per frame in turn; draw every layer's grid in one pass into one small texture and read it back with a single `read_into`, instead of one pass, external texture lookup, and readback per layer; check whether `readback.read()` a frame later still waits on the driver (a ring of two or three pixel buffers would hide that); sample a smaller grid, or a mip level; and take the audio RMS from a strided slice of the PCM. Target: the Mixer page within about 1-2 fps of the other pages.
 3. **Consistent page layout in the navigator and inspector.** Pages are laid out differently from one another. Write down one set of rules and bring every page into line: a page's on/off (and lock) rows come first, on their own with no heading; related settings are grouped under a subheading (`SectionNode(subsection=...)`), and a setting that stands alone stays ungrouped above the groups; a subheading does not repeat the page name, except where that name is the clearest one for the group: Post-FX > Colour keeps its **colour** subheading (saturation, hue, temperature), since the page grades colour as a whole and those rows are the colour itself; write such exceptions into the rules with their reason; rows that show only in one mode sit inside the group they belong to, and a group that only applies in one mode is hidden whole, heading included (as Mirror's **turn** is); each subheading has help text; and headings, labels, and tab names follow one case and wording style. Do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named. Post-FX (Fade, Colour, Bloom, Mirror) already follows the inspector part. Audit Settings, Presets, Project, Layout (Mixer, Washout Guards, Regions), Timeline (Grid, Cuts, Markers, clip pages), each layer's pages, and the Overlay cards; record the rules in `.claude/rules/live-tuning-ui.md`, and add a test over every `SectionDef` that checks the switch-first rule, so new pages keep to it.
+4. **HDR output.** After High bit depth everywhere, offer real HDR output: a 10-bit or HDR10 swapchain for the window on HDR displays, and 10-bit encodes (HEVC Main10 or ProRes) for offline render. On these paths skip the 8-bit output dither and replace the SDR display transform with a PQ or HLG transform. Needs a capability check, a render setting, the changelog, guide, and help.
 
 ---
 
@@ -57,6 +58,7 @@ From [plans-completed/file-picker-plan.md](plans-completed/file-picker-plan.md):
 
 From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening-plan.md):
 
+- **Screen at 16-bit.** After High bit depth everywhere, move the screening render (`cleave/preset_screening/runner.py`, `GL_RGBA8` today) to the precision resolver so screening sees the same 10-bit projectM output as the editor. Feedback decays differently at 10 bits, so mean luma and whiteout over time move: recalibrate the render checks on the 720p calibration set, bump each `CHECK_VERSION`, and update the guide if thresholds or wording change.
 - **Low priority. New check: does not evolve.** Some presets load and render but barely change over time (a frozen or near-static image). First screen a large library with Compile errors on and see how many still-looking presets are left; build this only if enough remain. None of the render checks (too dark, whiteout, faded) measure motion. Add a render check that compares sampled frames across the check window (for example mean absolute luma difference between frames spaced about a second apart, on a downscaled frame) and fails a preset whose change stays below a threshold for most of the window. Calibrate on presets that pass Compile errors but look still, plus a sample of known-good slow presets, so gentle drifts and slow zooms still pass. Own `CheckReason`, `CHECK_VERSION`, settings threshold in `cache_key`, blacklist folder, tests, changelog, guide, and help.
 
 ---
@@ -75,18 +77,26 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ## High bit depth everywhere
 
-libprojectM master (from `9e26f5b`) draws its internal feedback images at 10 bits per channel (`GL_RGB10_A2`) when the framebuffer it renders into has more than 8 bits per channel. Cleave gives projectM `GL_RGBA16F` layer framebuffers only while HDR compositing is in effect (stack, Washout Guards on, `compositor.hdr` on; `effective_hdr_compositing`). Split, Washout Guards off, preset curation, and preset screening stay 8-bit, so they miss the smoother feedback gradients and cleaner fades to black. Today `compositor.hdr` switches two things at once: precision (`RGBA16F` buffers, no output clamp) and a look (the HDR display shoulder in `finish_content_frame`).
+Render at `GL_RGBA16F` everywhere so libprojectM (already updated, from `9e26f5b`) draws its feedback images at 10 bits per channel (`GL_RGB10_A2`) in every mode, as projectM intends. Today only stack with Washout Guards on and `compositor.hdr` on gets 16-bit buffers (`effective_hdr_compositing`); split, Guards off, and preset curation stay 8-bit. No backward compatibility: projects change look, and nothing migrates.
 
-- **Measure first,** on the Windows build with a GPU, after the libprojectM update:
-  - **Visible gain.** Feedback-heavy presets and smooth gradients with HDR on and off, at the project resolution. Does 10-bit projectM show?
-  - **Cost.** fps and GPU memory at 1080p and 4K with 4 and 8 layers. `RGBA16F` doubles each layer buffer (about 530 MB against 265 MB for 8 layers at 4K, before compositor buffers); projectM's 10-bit images cost the same as 8-bit.
-  - **Screening drift.** Screen a sample of the 720p calibration set at 8-bit and at 16-bit float and count verdicts that flip. Feedback decays differently at 10 bits, so mean luma and whiteout over time can move.
-- **If the gain is worth it:**
-  - Render every layer and the compositor at `RGBA16F` in both layouts, live, offline, curation, and screening. Keep `probe_rgba16f_framebuffer` as the only fallback to 8-bit, with a notice, not a setting.
-  - Split the HDR display shoulder out of HDR compositing: make it a Washout Guard of its own or fold it into highlight rolloff, so split gains precision without a look change.
-  - Remove `compositor.hdr`, its Washout Guards row, and the 8-bit special cases in `.claude/rules/gl-post-process.md`.
-  - Move the screening render to `RGBA16F`, recalibrate the render checks, and bump each `CHECK_VERSION`.
-  - Tests for the frame path in both layouts, the changelog, the guide (Washout Guards, preset screening), and help.
+Decided:
+
+- **One precision resolver.** A single function picks `RGBA16F` or `RGBA8` for every layer FBO, the compositor, and `GlPostProcess`, live and offline, both layouts, and curation. It takes two inputs: hardware (`probe_rgba16f_framebuffer` fails, or `GL_RENDERER` is a software rasteriser such as llvmpipe or Microsoft Basic Render) and a machine-level editor setting, **High precision rendering** (Auto / Off), for weak integrated graphics. It lives in the `editor` user config, not the project, deep in Settings. Hardware fallback shows a one-time in-window notice. No install-time check: CUDA (Demucs) says nothing about the GPU that runs GL. Replaces `effective_hdr_compositing`.
+- **No clamp on layer read.** Values above 1.0 and below 0 flow through the compositor and post-FX in 16-bit mode, for the headroom.
+- **Display transform, always on.** The HDR display shoulder in `finish_content_frame` becomes the output display transform: identity below the knee, smooth rolloff above it. It runs in both layouts and in 8-bit mode, outside the Washout Guards, ahead of user highlight rolloff. Highlight rolloff stays the adjustable Guard.
+- **Washout Guards stay stack only.** They now switch only the look passes (rolloff, chroma boost, limiter), not precision.
+- **Dither at 8-bit output.** Add dither where the final frame is quantised to 8 bits: the window, offline render readback, and preview. Skip it once real HDR output exists (Backlog).
+- **Remove `compositor.hdr`,** its Washout Guards row, its YAML key, and the 8-bit special cases in `.claude/rules/gl-post-process.md` (rewrite the HDR section around the resolver and display transform).
+- **Preset screening stays 8-bit in this change.** Moving it to `RGBA16F` needs recalibration (Preset screening follow-ups).
+- **CI cost.** GL tests and smoke runs stay at small sizes; llvmpipe is slow with half-float.
+
+Work:
+
+1. Resolver, editor setting (descriptor, Settings row, help), notice, and tests for each input.
+2. Layer FBOs, compositor, masked compositor, and `GlPostProcess` follow the resolver in both layouts and curation; drop the 8-bit special cases and `TuningControls.tick` format resync tied to mode.
+3. Display transform out of HDR compositing, always on; dither pass at 8-bit output.
+4. Remove `compositor.hdr` and its row.
+5. Frame-path tests in both layouts and both precisions; changelog; README and guide (Washout Guards, Settings, rendering notes); help text.
 
 ---
 
