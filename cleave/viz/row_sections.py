@@ -264,6 +264,7 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION),
+        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
         SectionNode(commands=("settings.open_crash_log_folder",)),
         SectionNode(divider=True),
