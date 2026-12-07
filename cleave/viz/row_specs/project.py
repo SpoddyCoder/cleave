@@ -1,9 +1,17 @@
-"""Project > Settings row specs: resolution and default audio gain."""
+"""Project > Settings row specs: resolution, render, and default audio gain."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cleave.config_schema.project_render import (
+    PROJECT_RENDER_QUALITIES,
+    PROJECT_RENDER_QUALITY_HELP_ENTRIES,
+    RENDER_FPS_MAX,
+    RENDER_FPS_MIN,
+    RENDER_FPS_STEP,
+    RENDER_FPS_STEP_LARGE,
+)
 from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP,
     RESOLUTION_STEP_LARGE,
@@ -16,6 +24,7 @@ from cleave.config_schema.project_resolution import (
 )
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
+from cleave.viz.row_specs.common import options_choice
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -34,12 +43,14 @@ def _format_project_resolution_height(
     return str(state.project.height)
 
 
+def _format_project_render_fps(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return str(state.project.fps)
 
 
-
-
-
-
+def _format_project_render_quality(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.project.quality
 
 
 def _format_project_full_mix_audio_gain(
@@ -72,12 +83,22 @@ def _apply_project_resolution_height(
     controls.project.adjust_height(forward=forward, large=large)
 
 
+def _apply_project_render_fps(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    controls.project.adjust_fps(forward=forward, large=large)
 
 
-
-
-
-
+def _apply_project_render_quality(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    controls.project.step_quality(forward=forward)
 
 
 def _apply_project_full_mix_audio_gain(
@@ -125,6 +146,13 @@ _RESOLUTION_HEIGHT_ENTRY = NumericEntry(
     unit="px",
 )
 
+_RENDER_FPS_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.project.render.fps,
+    write=lambda c, _d, v: c.project.set_fps(v),
+    minimum=RENDER_FPS_MIN,
+    maximum=RENDER_FPS_MAX,
+)
+
 
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.PROJECT_SETTINGS_HEADER: RowSpec(
@@ -134,7 +162,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Settings",
         help_description=(
-            "Settings saved with this project: the output resolution, and the audio gain each layer starts with.",
+            "Settings saved with this project: the output resolution, the render's frame rate and quality, and the audio gain each layer starts with.",
         ),
         is_pinned=True,
         parent_group="project",
@@ -188,6 +216,52 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         repeatable=True,
         parent_group="project_resolution",
+    ),
+    RowKind.PROJECT_RENDER_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Render",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Render",
+        help_description=(
+            "How Project > Render… makes the video. The Render dialog starts from these, and can change them for one render without changing them here.",
+        ),
+        is_pinned=True,
+        parent_group="project_settings",
+    ),
+    RowKind.PROJECT_RENDER_FPS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="fps",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_render_fps,
+        apply_horizontal=_apply_project_render_fps,
+        numeric=_RENDER_FPS_ENTRY,
+        help_title="Render FPS",
+        help_entries=(
+            ("Left/Right", f"adjust fps ({RENDER_FPS_STEP})"),
+            ("PgUp/PgDn", f"large step ({RENDER_FPS_STEP_LARGE})"),
+        ),
+        help_description=("Frames per second of the rendered video.",),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_render",
+    ),
+    RowKind.PROJECT_RENDER_QUALITY: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="quality",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_project_render_quality,
+        apply_horizontal=_apply_project_render_quality,
+        choice=options_choice(
+            PROJECT_RENDER_QUALITIES, lambda s, _d: s.project.quality
+        ),
+        help_title="Render Quality",
+        help_entries=(("Left/Right", "choose mode"),),
+        help_description=("Trades render speed against output quality.",),
+        help_mode_entries=PROJECT_RENDER_QUALITY_HELP_ENTRIES,
+        is_pinned=True,
+        repeatable=True,
+        parent_group="project_render",
     ),
     RowKind.PROJECT_AUDIO_GAIN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

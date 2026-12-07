@@ -1,7 +1,8 @@
 """Project render output defaults, clamps, job knobs, and output path.
 
-Fps persists in ``project.yaml`` under ``render:``. Width and height are in
-``project_resolution``. Quality and start/end are session-only job knobs.
+Fps and quality persist in ``project.yaml`` under ``render:``; the Render
+dialog starts from them and can change them for one render. Width and height
+are in ``project_resolution``. Start/end are session-only job knobs.
 Offline ``cleave render`` reads the same output-path rule so the panel path
 matches the CLI default.
 """
@@ -39,6 +40,16 @@ DEFAULT_PROJECT_RENDER_OUTPUT_LABEL = "renders/render.mp4"
 
 def clamp_render_fps(value: int | float) -> int:
     return max(RENDER_FPS_MIN, min(RENDER_FPS_MAX, int(round(value))))
+
+
+def parse_project_render_quality(raw: object) -> ProjectRenderQuality:
+    """Quality from ``project.yaml``; raises ``ValueError`` on an unknown mode."""
+    for quality in PROJECT_RENDER_QUALITIES:
+        if raw == quality:
+            return quality
+    raise ValueError(
+        "render.quality must be one of: " + ", ".join(PROJECT_RENDER_QUALITIES)
+    )
 
 
 def project_render_duration_ceil_sec(duration_sec: float) -> int:

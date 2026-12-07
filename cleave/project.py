@@ -15,8 +15,11 @@ from cleave.config_schema.editor import (
     clamp_audio_gain,
 )
 from cleave.config_schema.project_render import (
+    DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_RENDER_FPS,
+    ProjectRenderQuality,
     clamp_render_fps,
+    parse_project_render_quality,
 )
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -128,8 +131,14 @@ def _parse_render(raw: object) -> ProjectRenderSettings | None:
     if not isinstance(raw, dict):
         raise ValueError("invalid project manifest: render")
     fps_raw = raw.get("fps", DEFAULT_RENDER_FPS)
+    quality_raw = raw.get("quality", DEFAULT_PROJECT_RENDER_QUALITY)
+    try:
+        quality = parse_project_render_quality(quality_raw)
+    except ValueError as exc:
+        raise ValueError(f"invalid project manifest: {exc}") from exc
     return ProjectRenderSettings(
         fps=clamp_render_fps(_parse_manifest_int(fps_raw, "render.fps")),
+        quality=quality,
     )
 
 
@@ -150,6 +159,7 @@ class ProjectResolutionSettings:
 @dataclass(frozen=True)
 class ProjectRenderSettings:
     fps: int = DEFAULT_RENDER_FPS
+    quality: ProjectRenderQuality = DEFAULT_PROJECT_RENDER_QUALITY
 
 
 @dataclass(frozen=True)
@@ -217,7 +227,10 @@ class ProjectManifest:
                 "height": self.resolution.height,
             }
         if self.render is not None:
-            data["render"] = {"fps": self.render.fps}
+            data["render"] = {
+                "fps": self.render.fps,
+                "quality": self.render.quality,
+            }
         return data
 
 
@@ -344,7 +357,9 @@ def write_manifest(
                 section["width"] = resolution.width
                 section["height"] = resolution.height
             if render is not None:
-                _ensure_mapping(data, "render")["fps"] = render.fps
+                section = _ensure_mapping(data, "render")
+                section["fps"] = render.fps
+                section["quality"] = render.quality
 
         return _patch_manifest(project_dir, patch)
 
@@ -407,11 +422,15 @@ def save_resolution_settings(project_dir: Path, *, width: int, height: int) -> P
     return _patch_manifest(project_dir, patch)
 
 
-def save_render_settings(project_dir: Path, *, fps: int) -> Path:
+def save_render_settings(
+    project_dir: Path, *, fps: int, quality: ProjectRenderQuality
+) -> Path:
     """Replace ``render`` in ``project.yaml``, preserving ingest and provenance."""
 
     def patch(data: dict) -> None:
-        _ensure_mapping(data, "render")["fps"] = clamp_render_fps(fps)
+        section = _ensure_mapping(data, "render")
+        section["fps"] = clamp_render_fps(fps)
+        section["quality"] = parse_project_render_quality(quality)
 
     return _patch_manifest(project_dir, patch)
 

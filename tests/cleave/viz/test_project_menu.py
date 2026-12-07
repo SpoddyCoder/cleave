@@ -1,4 +1,4 @@
-"""Project menu: ProjectM, Compositor, and Resolution pages, and the Render dialog."""
+"""Project > Settings page (resolution, render, audio gain) and the Render dialog."""
 
 from __future__ import annotations
 
@@ -111,6 +111,34 @@ def test_resolution_rows_show_defaults() -> None:
     assert row_spec(RowKind.PROJECT_RESOLUTION_HEADER).panel_label == "Resolution"
 
 
+def test_render_rows_show_project_settings() -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.project.render.fps = 30
+    controls.session.project.render.quality = "viz"
+    view = controls.build_view_state(paused=False)
+    assert format_row_value(view, RowDescriptor(RowKind.PROJECT_RENDER_FPS)) == "30"
+    assert format_row_value(view, RowDescriptor(RowKind.PROJECT_RENDER_QUALITY)) == "viz"
+    assert row_spec(RowKind.PROJECT_RENDER_HEADER).panel_label == "Render"
+
+
+def test_render_fps_and_quality_keyboard_steps() -> None:
+    controls = make_controls(("layer_1",))
+    render = controls.session.project.render
+
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RENDER_FPS)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    assert render.fps == DEFAULT_RENDER_FPS + 1
+    press_main_row(controls, keydown(pygame.K_PAGEDOWN))
+    assert render.fps == DEFAULT_RENDER_FPS - 4
+
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RENDER_QUALITY)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    assert render.quality == "high"
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+    assert render.quality == "viz"
+
+
 def test_width_height_keyboard_steps() -> None:
     controls = make_controls(("layer_1",))
     resolution = controls.session.project.resolution
@@ -192,8 +220,9 @@ def _focus_form_row(controls, label: str) -> None:
     controls.modal_host.focus_form_row(index)
 
 
-def test_render_dialog_shows_current_settings() -> None:
+def test_render_dialog_starts_from_project_settings() -> None:
     controls = make_controls(("layer_1",), duration_sec=60.0)
+    controls.session.project.render.fps = 30
     controls.session.project.render.quality = "high"
     controls.session.project.render.start_sec = 5
     controls.session.project.render.end_sec = 20
@@ -214,7 +243,7 @@ def test_render_dialog_shows_current_settings() -> None:
         "end",
     ]
     assert [row.stepper for row in modal_view.form_rows] == [True, False, True, True]
-    assert _form_value(controls, "fps") == str(DEFAULT_RENDER_FPS)
+    assert _form_value(controls, "fps") == "30"
     assert _form_value(controls, "quality") == "high"
     assert _form_value(controls, "start") == "5s"
     assert _form_value(controls, "end") == "20s"
@@ -276,7 +305,9 @@ def test_render_dialog_cancel_leaves_session_untouched() -> None:
 
 
 @patch("cleave.viz.render.validate_render_project")
-def test_render_dialog_confirm_writes_settings(mock_validate, tmp_path: Path) -> None:
+def test_render_dialog_overrides_settings_for_one_render(
+    mock_validate, tmp_path: Path
+) -> None:
     mock_validate.return_value = tmp_path
     controls = make_controls(("layer_1",), project_dir=tmp_path, duration_sec=60.0)
     job = _ScriptedRenderJob()
@@ -290,11 +321,11 @@ def test_render_dialog_confirm_writes_settings(mock_validate, tmp_path: Path) ->
     _focus_form_row(controls, "start")
     controls.handle_modal_keydown(keydown(pygame.K_PAGEUP))
     choose_modal_option(controls, "Render")
-    assert render.fps == DEFAULT_RENDER_FPS + 5
-    assert render.quality == "high"
+    assert render.fps == DEFAULT_RENDER_FPS
+    assert render.quality == "normal"
     assert render.start_sec == 10
     assert render.end_sec is None
-    assert controls.config_dirty
+    assert not controls.config_dirty
     assert job.spec is not None
     assert job.spec.fps == DEFAULT_RENDER_FPS + 5
     assert job.spec.quality == "high"

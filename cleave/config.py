@@ -92,7 +92,9 @@ from cleave.config_schema.layers import (
     parse_layers_section,
 )
 from cleave.config_schema.project_render import (
+    DEFAULT_PROJECT_RENDER_QUALITY,
     DEFAULT_RENDER_FPS,
+    ProjectRenderQuality,
 )
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
@@ -493,6 +495,7 @@ class CleaveConfig:
     resolution_width: int = DEFAULT_RESOLUTION_WIDTH
     resolution_height: int = DEFAULT_RESOLUTION_HEIGHT
     render_fps: int = DEFAULT_RENDER_FPS
+    render_quality: ProjectRenderQuality = DEFAULT_PROJECT_RENDER_QUALITY
     project_slug: str = DEFAULT_PROJECT_SLUG
     stem_count: StemCount = DEFAULT_STEM_COUNT
 
@@ -761,8 +764,10 @@ def load_config(
         resolution_height = DEFAULT_RESOLUTION_HEIGHT
     if manifest is not None and manifest.render is not None:
         render_fps = manifest.render.fps
+        render_quality = manifest.render.quality
     else:
         render_fps = DEFAULT_RENDER_FPS
+        render_quality = DEFAULT_PROJECT_RENDER_QUALITY
     project_slug = manifest.slug if manifest is not None else DEFAULT_PROJECT_SLUG
     if manifest is not None:
         from cleave.model_weights import stem_count_for_model
@@ -787,6 +792,7 @@ def load_config(
         resolution_width=resolution_width,
         resolution_height=resolution_height,
         render_fps=render_fps,
+        render_quality=render_quality,
         project_slug=project_slug,
         stem_count=stem_count,
     )

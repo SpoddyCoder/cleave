@@ -1,8 +1,8 @@
 """Settings, progress, and completion modals for Project > Render….
 
-The Render dialog is the one place to set the render's fps, quality, and
-range. Its fields edit draft values; Render writes them to the session and
-starts the job, and Cancel leaves the session untouched.
+The Render dialog's fps and quality start from Project > Settings > Render;
+a change in the dialog applies to that render only. Render writes the range
+to the session and starts the job, and Cancel leaves the session untouched.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ from cleave.viz.session import TuningSession
 _FORM_TITLE = "Render project"
 _RANGE_STEP_LARGE_SEC = 10
 _FORM_HELP = (
-    "Renders the project to an MP4 in the project's renders folder. Fps is saved with the project; quality, start, and end are kept until the editor closes.",
+    "Renders the project to an MP4 in the project's renders folder. Fps and quality start from Project > Settings > Render; a change here applies to this render only. Start and end are kept until the editor closes.",
 )
 _FPS_OPTIONS = tuple(range(RENDER_FPS_MIN, RENDER_FPS_MAX + 1))
 _PROGRESS_MESSAGE = "Rendering…"
@@ -112,6 +112,8 @@ def project_render_output_label(path: Path) -> str:
 def project_render_labeled_lines(
     session: TuningSession,
     *,
+    fps: int,
+    quality: ProjectRenderQuality,
     duration_sec: float,
     output_path: Path,
 ) -> tuple[ModalLabeledLine, ...]:
@@ -122,8 +124,8 @@ def project_render_labeled_lines(
         ModalLabeledLine("output", project_render_output_label(output_path)),
         ModalLabeledLine("width", str(resolution.width)),
         ModalLabeledLine("height", str(resolution.height)),
-        ModalLabeledLine("fps", str(render.fps)),
-        ModalLabeledLine("quality", render.quality),
+        ModalLabeledLine("fps", str(fps)),
+        ModalLabeledLine("quality", quality),
         ModalLabeledLine("start", f"{render.start_sec}s"),
         ModalLabeledLine("end", f"{end_sec}s"),
     )
@@ -265,14 +267,12 @@ class ProjectRenderController:
     def _confirm_values(self, values: FormValues) -> None:
         draft = render_draft_from_values(values)
         render = self.session.project.render
-        render.fps = draft.fps
-        render.quality = draft.quality
         render.start_sec = draft.start_sec
         ceil = project_render_duration_ceil_sec(self.duration_sec)
         render.end_sec = None if draft.end_sec >= ceil else draft.end_sec
-        self._confirm()
+        self._confirm(fps=draft.fps, quality=draft.quality)
 
-    def _confirm(self) -> None:
+    def _confirm(self, *, fps: int, quality: ProjectRenderQuality) -> None:
         project_dir = self._project_dir
         output_path = self._resolved_output_path()
         if project_dir is None or output_path is None:
@@ -297,12 +297,12 @@ class ProjectRenderController:
             project_dir=project_dir,
             config_path=snapshot,
             output_path=output_path,
-            quality=render.quality,
+            quality=quality,
             start_sec=render.start_sec,
             end_sec=end_sec,
             width=resolution.width,
             height=resolution.height,
-            fps=render.fps,
+            fps=fps,
         )
         self._snapshot_path = snapshot
         self._output_path = output_path
@@ -313,6 +313,8 @@ class ProjectRenderController:
             body=_PROGRESS_MESSAGE,
             labeled_lines=project_render_labeled_lines(
                 self.session,
+                fps=fps,
+                quality=quality,
                 duration_sec=self.duration_sec,
                 output_path=output_path,
             ),

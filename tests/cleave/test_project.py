@@ -469,11 +469,11 @@ def test_save_resolution_and_render_preserve_ingest_and_markers(tmp_path: Path) 
     )
     rewrite_manifest_slug(project, "song", restored_from="archived-slug")
     save_resolution_settings(project, width=1280, height=720)
-    save_render_settings(project, fps=24)
+    save_render_settings(project, fps=24, quality="high")
 
     manifest = load_manifest(project)
     assert manifest.resolution == ProjectResolutionSettings(width=1280, height=720)
-    assert manifest.render == ProjectRenderSettings(fps=24)
+    assert manifest.render == ProjectRenderSettings(fps=24, quality="high")
     assert [m.time for m in manifest.song_markers] == [10.0, 42.5]
     assert manifest.restored_from == "archived-slug"
     assert manifest.mix_filename == "song.flac"
@@ -491,7 +491,7 @@ def test_write_manifest_preserves_resolution_and_render(tmp_path: Path) -> None:
         original_path=original,
         demucs_model="htdemucs",
         resolution=ProjectResolutionSettings(width=3840, height=2160),
-        render=ProjectRenderSettings(fps=48),
+        render=ProjectRenderSettings(fps=48, quality="viz"),
     )
     write_manifest(
         project,
@@ -503,7 +503,7 @@ def test_write_manifest_preserves_resolution_and_render(tmp_path: Path) -> None:
     manifest = load_manifest(project)
     assert manifest.mix_filename == "song.wav"
     assert manifest.resolution == ProjectResolutionSettings(width=3840, height=2160)
-    assert manifest.render == ProjectRenderSettings(fps=48)
+    assert manifest.render == ProjectRenderSettings(fps=48, quality="viz")
 
 
 def test_parse_sections_default_when_keys_omitted(tmp_path: Path) -> None:
@@ -534,6 +534,25 @@ def test_parse_sections_default_when_keys_omitted(tmp_path: Path) -> None:
         height=DEFAULT_RESOLUTION_HEIGHT,
     )
     assert manifest.render == ProjectRenderSettings(fps=DEFAULT_RENDER_FPS)
+
+
+def test_parse_render_rejects_unknown_quality(tmp_path: Path) -> None:
+    project = tmp_path / "song"
+    project.mkdir()
+    write_manifest(
+        project,
+        slug="song",
+        mix_filename="song.flac",
+        original_path=tmp_path / "source.flac",
+        demucs_model="htdemucs",
+    )
+    path = project / PROJECT_FILENAME
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["render"] = {"fps": 30, "quality": "ultra"}
+    with path.open("w", encoding="utf-8") as handle:
+        yaml.safe_dump(data, handle, sort_keys=False)
+    with pytest.raises(ValueError, match="render.quality"):
+        load_manifest(project)
 
 
 def test_parse_resolution_rejects_non_int_width(tmp_path: Path) -> None:
@@ -613,9 +632,9 @@ def test_save_resolution_settings_preserves_unknown_keys(tmp_path: Path) -> None
 
 def test_save_render_settings_preserves_unknown_keys(tmp_path: Path) -> None:
     project = _seed_manifest(tmp_path)
-    save_render_settings(project, fps=24)
+    save_render_settings(project, fps=24, quality="viz")
     _assert_unknown_keys_survive(project)
-    assert load_manifest(project).render == ProjectRenderSettings(24)
+    assert load_manifest(project).render == ProjectRenderSettings(24, "viz")
 
 
 def test_rewrite_manifest_slug_preserves_unknown_keys(tmp_path: Path) -> None:

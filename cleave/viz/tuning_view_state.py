@@ -51,6 +51,11 @@ from cleave.config_schema.preset_screening import (
     DEFAULT_WHITEOUT_THRESHOLD,
     ScreeningSettings,
 )
+from cleave.config_schema.project_render import (
+    DEFAULT_PROJECT_RENDER_QUALITY,
+    DEFAULT_RENDER_FPS,
+    ProjectRenderQuality,
+)
 from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
@@ -720,6 +725,8 @@ class ProjectBlock:
     stem_audio_gain: float = DEFAULT_STEM_AUDIO_GAIN
     width: int = DEFAULT_RESOLUTION_WIDTH
     height: int = DEFAULT_RESOLUTION_HEIGHT
+    fps: int = DEFAULT_RENDER_FPS
+    quality: ProjectRenderQuality = DEFAULT_PROJECT_RENDER_QUALITY
 
     @classmethod
     def from_session(cls, session: TuningSession) -> ProjectBlock:
@@ -729,6 +736,8 @@ class ProjectBlock:
             stem_audio_gain=project.stem_audio_gain,
             width=project.resolution.width,
             height=project.resolution.height,
+            fps=project.render.fps,
+            quality=project.render.quality,
         )
 
 

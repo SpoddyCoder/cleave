@@ -291,11 +291,21 @@ PROJECT_AUDIO_GAIN_SECTION = SectionDef(
     ),
 )
 
+PROJECT_RENDER_SECTION = SectionDef(
+    header_kind=RowKind.PROJECT_RENDER_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.PROJECT_RENDER_FPS),
+        SectionNode(leaf_kind=RowKind.PROJECT_RENDER_QUALITY),
+    ),
+)
+
 PROJECT_SETTINGS_SECTION = SectionDef(
     header_kind=RowKind.PROJECT_SETTINGS_HEADER,
     context="global",
     children=(
         SectionNode(subsection=PROJECT_RESOLUTION_SECTION),
+        SectionNode(subsection=PROJECT_RENDER_SECTION),
         SectionNode(subsection=PROJECT_AUDIO_GAIN_SECTION),
     ),
 )

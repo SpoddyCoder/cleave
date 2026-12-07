@@ -10,6 +10,7 @@ from enum import Enum
 from pathlib import Path
 
 from cleave.config import CleaveConfig
+from cleave.config_schema.project_render import ProjectRenderQuality
 from cleave.config_schema.persist import persisted_session_payload
 from cleave.project import (
     save_audio_gain_settings,
@@ -45,6 +46,7 @@ class ProjectSavedState:
     resolution_width: int
     resolution_height: int
     render_fps: int
+    render_quality: ProjectRenderQuality
 
 
 def project_saved_state(session: TuningSession) -> ProjectSavedState:
@@ -56,6 +58,7 @@ def project_saved_state(session: TuningSession) -> ProjectSavedState:
         resolution_width=project.resolution.width,
         resolution_height=project.resolution.height,
         render_fps=project.render.fps,
+        render_quality=project.render.quality,
     )
 
 
@@ -72,7 +75,9 @@ def write_project_saved_state(project_dir: Path, state: ProjectSavedState) -> No
         width=state.resolution_width,
         height=state.resolution_height,
     )
-    save_render_settings(project_dir, fps=state.render_fps)
+    save_render_settings(
+        project_dir, fps=state.render_fps, quality=state.render_quality
+    )
 
 
 class ConfigSaveController:

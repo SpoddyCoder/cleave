@@ -360,6 +360,8 @@ def test_project_pages() -> None:
     assert _kinds(rows) == [
         RowKind.PROJECT_RESOLUTION_WIDTH,
         RowKind.PROJECT_RESOLUTION_HEIGHT,
+        RowKind.PROJECT_RENDER_FPS,
+        RowKind.PROJECT_RENDER_QUALITY,
         RowKind.PROJECT_AUDIO_GAIN_FULL_MIX,
         RowKind.PROJECT_AUDIO_GAIN_STEMS,
     ]
@@ -367,7 +369,11 @@ def test_project_pages() -> None:
         row.descriptor.kind
         for row in rows
         if row.descriptor is not None and row.is_heading
-    ] == [RowKind.PROJECT_RESOLUTION_HEADER, RowKind.PROJECT_AUDIO_GAIN_HEADER]
+    ] == [
+        RowKind.PROJECT_RESOLUTION_HEADER,
+        RowKind.PROJECT_RENDER_HEADER,
+        RowKind.PROJECT_AUDIO_GAIN_HEADER,
+    ]
 
 
 def test_layout_stack_page_holds_the_stack_guards() -> None:

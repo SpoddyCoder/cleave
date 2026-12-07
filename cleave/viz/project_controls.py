@@ -5,7 +5,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
+from cleave.choice import step_choice
 from cleave.config_schema.editor import clamp_audio_gain
+from cleave.config_schema.project_render import (
+    PROJECT_RENDER_QUALITIES,
+    RENDER_FPS_STEP,
+    RENDER_FPS_STEP_LARGE,
+    ProjectRenderQuality,
+    clamp_render_fps,
+)
 from cleave.config_schema.project_resolution import (
     RESOLUTION_STEP,
     RESOLUTION_STEP_LARGE,
@@ -86,6 +94,23 @@ class ProjectControls:
 
     def set_height(self, height: int | float) -> None:
         self.session.project.resolution.height = clamp_resolution_height(height)
+
+    def adjust_fps(self, *, forward: bool, large: bool) -> None:
+        step = RENDER_FPS_STEP_LARGE if large else RENDER_FPS_STEP
+        delta = step if forward else -step
+        self.set_fps(self.session.project.render.fps + delta)
+
+    def set_fps(self, fps: int | float) -> None:
+        self.session.project.render.fps = clamp_render_fps(fps)
+
+    def step_quality(self, *, forward: bool) -> None:
+        render = self.session.project.render
+        self.set_quality(
+            step_choice(PROJECT_RENDER_QUALITIES, render.quality, 1 if forward else -1)
+        )
+
+    def set_quality(self, quality: ProjectRenderQuality) -> None:
+        self.session.project.render.quality = quality
 
 
 def _gain_delta(forward: bool, large: bool) -> float:

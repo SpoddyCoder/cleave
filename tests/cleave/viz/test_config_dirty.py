@@ -378,11 +378,13 @@ def _mutate_resolution_height(controls: TuningControls) -> None:
 
 
 def _mutate_render_fps(controls: TuningControls) -> None:
-    """Step fps in the Render dialog and confirm; the job itself may fail."""
-    command_by_id("project.render").run(controls)
-    controls.modal_host.focus_form_row(0)
-    controls.handle_modal_keydown(keydown(pygame.K_RIGHT))
-    controls.modal_host.activate_option(0)
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RENDER_FPS)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+
+
+def _mutate_render_quality(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.PROJECT_RENDER_QUALITY)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
 def _mutate_timeline_cues_via_record() -> None:
@@ -451,6 +453,7 @@ _PERSISTED_MUTATIONS: list[
     ("project.resolution.width", _mutate_resolution_width, ("layer_1",), {}),
     ("project.resolution.height", _mutate_resolution_height, ("layer_1",), {}),
     ("project.render.fps", _mutate_render_fps, ("layer_1",), {}),
+    ("project.render.quality", _mutate_render_quality, ("layer_1",), {}),
 ]
 
 
@@ -665,6 +668,7 @@ def test_commit_save_flushes_render_to_project_yaml(tmp_path: Path) -> None:
     controls.session.project.resolution.width = 1280
     controls.session.project.resolution.height = 720
     controls.session.project.render.fps = 24
+    controls.session.project.render.quality = "high"
     assert controls.config_dirty
     controls._config_save._commit_save()
     assert not controls.config_dirty
@@ -674,6 +678,7 @@ def test_commit_save_flushes_render_to_project_yaml(tmp_path: Path) -> None:
     assert manifest.resolution.height == 720
     assert manifest.render is not None
     assert manifest.render.fps == 24
+    assert manifest.render.quality == "high"
 
 
 def test_config_dirty_builds_payload_once_per_frame() -> None:
@@ -745,6 +750,10 @@ def _set_render_fps(session) -> None:
     session.project.render.fps += 1
 
 
+def _set_render_quality(session) -> None:
+    session.project.render.quality = "viz"
+
+
 # One mutator per ProjectSavedState field; the coverage test fails when a
 # field is added without one.
 _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
@@ -754,6 +763,7 @@ _PROJECT_SAVED_STATE_MUTATIONS: dict[str, Callable[..., None]] = {
     "resolution_width": _set_resolution_width,
     "resolution_height": _set_resolution_height,
     "render_fps": _set_render_fps,
+    "render_quality": _set_render_quality,
 }
 
 

@@ -965,7 +965,9 @@ def session_from_cfg(
                 width=cfg.resolution_width,
                 height=cfg.resolution_height,
             ),
-            render=ProjectRenderRuntime(fps=cfg.render_fps),
+            render=ProjectRenderRuntime(
+                fps=cfg.render_fps, quality=cfg.render_quality
+            ),
         ),
         layers={
             slot: LayerRuntime(

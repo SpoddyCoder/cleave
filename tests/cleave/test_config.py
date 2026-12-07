@@ -934,12 +934,13 @@ def test_load_config_resolution_and_fps_from_project_yaml(tmp_path: Path) -> Non
         separated_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     save_resolution_settings(project_dir, width=3840, height=2160)
-    save_render_settings(project_dir, fps=24)
+    save_render_settings(project_dir, fps=24, quality="high")
 
     cfg = load_config(project_root=project_dir)
     assert cfg.resolution_width == 3840
     assert cfg.resolution_height == 2160
     assert cfg.render_fps == 24
+    assert cfg.render_quality == "high"
     assert project_resolution(cfg) == (3840, 2160)
     assert render_fps(cfg) == 24
 
