@@ -771,13 +771,15 @@ def test_render_frame_draws_every_layer_then_runs_post_passes_in_one_batch() -> 
 
 
 def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
-    from cleave.projectm import PresetLoadFailure
+    from cleave.projectm import PROJECTM_LOG_LEVEL_ERROR, PresetLoadFailure, ProjectMLogLine
 
     layer = _stem_layer("layer_1")
     layer.pm.drain_preset_failures.return_value = [
         PresetLoadFailure(filename="/p/bad.milk", message="[PerFrameContext] Could not compile")
     ]
-    layer.pm.drain_log_messages.return_value = ["[PerFrameContext] Could not compile"]
+    layer.pm.drain_log_lines.return_value = [
+        ProjectMLogLine(PROJECTM_LOG_LEVEL_ERROR, "[PerFrameContext] Could not compile")
+    ]
     session = _session(("layer_1",))
     session.settings.editor_mode = "preset_curation"
     effect_runtime = MagicMock()

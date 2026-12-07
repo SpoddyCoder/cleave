@@ -192,6 +192,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Seek here and Play from here are gone from the timeline right-click menus. Click the time ruler to move the playhead there, and press Space to play.
 
 ### Fixed
+- A preset whose shader fails to build now shows a one-line message naming the shader and its first error, such as *Shader error in warp: array index must be < 5*, instead of spilling the whole compiler log across the transport bar. Missing textures show as one message listing their names, and any other projectM message shows only its first line.
 - A projectM warning, such as a missing texture, shows again each time a layer moves to another preset. It used to show only the first time on each layer, so stepping through presets that lacked the same texture went quiet after the first one.
 - On Layout > Mixer, the Mixer and Guards tabs no longer cover the blend mode and opacity column headings. The headings now sit on their own narrow row above the cards, ruled off from them by a line, and stay in view as the cards scroll.
 

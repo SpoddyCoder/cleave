@@ -8,7 +8,12 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cleave.projectm import drain_log_messages
+from cleave.preset_screening.missing_textures import (
+    missing_texture_name,
+    missing_texture_names,
+)
+from cleave.preset_screening.shader_errors import is_shader_line, shader_failure
+from cleave.projectm import ProjectMLogLine, drain_log_lines
 from cleave.viz.layer import StemLayer
 from cleave.viz.preset_switching import (
     EMPTY_PRESET_LIST_NOTIFICATION,
@@ -64,6 +69,36 @@ class ProjectMLogNotifyTracker:
         self.seen_messages = {key for key in self.seen_messages if key[0] != slot}
 
 
+def log_toasts(lines: Sequence[ProjectMLogLine]) -> list[str]:
+    """One-line toasts for a batch of libprojectM log lines.
+
+    A shader failure becomes one toast naming the stages and the first
+    compiler error, such as ``Shader error in warp: array index must be < 5``,
+    and missing textures one listing their names. Any other line shows only its
+    first line, behind :data:`PROJECTM_LOG_NOTIFICATION_PREFIX`.
+    """
+    toasts: list[str] = []
+    failure = shader_failure(lines)
+    if failure is not None:
+        text = "Shader error"
+        if failure.stages:
+            text += " in " + ", ".join(failure.stages)
+        if failure.message:
+            text += f": {failure.message}"
+        toasts.append(text)
+    names = missing_texture_names(lines)
+    if names:
+        noun = "Missing texture" if len(names) == 1 else "Missing textures"
+        toasts.append(f"{noun}: {', '.join(names)}")
+    for line in lines:
+        if is_shader_line(line.text) or missing_texture_name(line.text) is not None:
+            continue
+        lines_of_text = line.text.strip().splitlines()
+        if lines_of_text:
+            toasts.append(f"{PROJECTM_LOG_NOTIFICATION_PREFIX}{lines_of_text[0].strip()}")
+    return toasts
+
+
 def drain_projectm_log_notifications(
     layers: Sequence[StemLayer] = (),
     *,
@@ -71,8 +106,8 @@ def drain_projectm_log_notifications(
     on_notification: Callable[[str], None] | None = None,
     log_notify_tracker: ProjectMLogNotifyTracker | None = None,
 ) -> None:
-    """Drain queued Warning+ libprojectM logs; toast each message once per layer
-    and preset (unattributed lines once per session).
+    """Drain queued Warning+ libprojectM logs as one-line toasts (:func:`log_toasts`);
+    each toast shows once per layer and preset (unattributed ones once per session).
 
     Lines emitted inside a layer's libprojectM call carry that layer's panel number.
     """
@@ -82,17 +117,17 @@ def drain_projectm_log_notifications(
         else ProjectMLogNotifyTracker()
     )
     pending: list[tuple[str | None, str]] = [
-        (None, message) for message in drain_log_messages()
+        (None, toast) for toast in log_toasts(drain_log_lines())
     ]
     for layer in layers:
         tracker.note_preset(layer.slot, layer.pm.preset_serial)
-        pending.extend((layer.slot, message) for message in layer.pm.drain_log_messages())
-    for slot, message in pending:
-        key = (slot, message)
+        pending.extend((layer.slot, toast) for toast in log_toasts(layer.pm.drain_log_lines()))
+    for slot, toast in pending:
+        key = (slot, toast)
         if key in tracker.seen_messages:
             continue
         tracker.seen_messages.add(key)
-        formatted = f"{PROJECTM_LOG_NOTIFICATION_PREFIX}{message}"
+        formatted = toast
         if slot is not None and slot in layer_z_order:
             formatted = layer_notification(layer_z_order, slot, formatted)
         if on_notification is not None:

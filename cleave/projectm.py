@@ -343,11 +343,11 @@ def _handle_log_message(message: str, level: int) -> None:
         print(stripped, file=sys.stderr)
 
 
-def drain_log_messages() -> list[str]:
+def drain_log_lines() -> list[ProjectMLogLine]:
     """Pop queued Warning+ libprojectM log lines no instance call claimed (FIFO)."""
-    messages = [line.text for line in _log_message_queue]
+    lines = list(_log_message_queue)
     _log_message_queue.clear()
-    return messages
+    return lines
 
 
 def _setup_logging(lib: ctypes.CDLL) -> None:
@@ -447,12 +447,8 @@ class ProjectM:
         finally:
             _log_owner = previous
 
-    def drain_log_messages(self) -> list[str]:
-        """Pop Warning+ log lines emitted while this instance was in a libprojectM call."""
-        return [line.text for line in self.drain_log_lines()]
-
     def drain_log_lines(self) -> list[ProjectMLogLine]:
-        """:meth:`drain_log_messages` with each line's level."""
+        """Pop Warning+ log lines emitted while this instance was in a libprojectM call."""
         lines = list(self._log_queue)
         self._log_queue.clear()
         return lines

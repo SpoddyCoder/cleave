@@ -11,37 +11,43 @@ import pytest
 from cleave.projectm import (
     PROJECTM_LOG_LEVEL_DEBUG,
     ProjectM,
+    ProjectMLogLine,
     PROJECTM_LOG_LEVEL_ERROR,
     PROJECTM_LOG_LEVEL_WARN,
     _handle_log_message,
-    drain_log_messages,
+    drain_log_lines,
 )
 from cleave.projectm_health import (
     PROJECTM_LOG_NOTIFICATION_PREFIX,
     ProjectMLogNotifyTracker,
     drain_projectm_log_notifications,
+    log_toasts,
 )
+
+
+def _texts(lines: list[ProjectMLogLine]) -> list[str]:
+    return [line.text for line in lines]
 
 
 @pytest.fixture(autouse=True)
 def _clear_log_queue() -> None:
-    drain_log_messages()
+    _texts(drain_log_lines())
 
 
 def test_handle_log_message_queues_warn_and_above() -> None:
     _handle_log_message("  missing texture  ", PROJECTM_LOG_LEVEL_WARN)
     _handle_log_message("shader failed", PROJECTM_LOG_LEVEL_ERROR)
-    assert drain_log_messages() == ["missing texture", "shader failed"]
+    assert _texts(drain_log_lines()) == ["missing texture", "shader failed"]
 
 
 def test_handle_log_message_ignores_debug() -> None:
     _handle_log_message("trace detail", PROJECTM_LOG_LEVEL_DEBUG)
-    assert drain_log_messages() == []
+    assert _texts(drain_log_lines()) == []
 
 
 def test_handle_log_message_skips_blank() -> None:
     _handle_log_message("   \n  ", PROJECTM_LOG_LEVEL_WARN)
-    assert drain_log_messages() == []
+    assert _texts(drain_log_lines()) == []
 
 
 def test_drain_projectm_log_notifications_prefixes_and_dedupes() -> None:
@@ -87,7 +93,7 @@ def test_handle_log_message_debug_stderr_only_with_env(monkeypatch: pytest.Monke
     with patch("cleave.projectm.print") as print_mock:
         _handle_log_message("debug line", PROJECTM_LOG_LEVEL_DEBUG)
     print_mock.assert_called_once()
-    assert drain_log_messages() == []
+    assert _texts(drain_log_lines()) == []
 
 
 def _bare_projectm() -> ProjectM:
@@ -101,8 +107,8 @@ def test_owning_logs_routes_messages_to_instance() -> None:
     with pm.owning_logs():
         _handle_log_message("[PerPixelContext] syntax error", PROJECTM_LOG_LEVEL_ERROR)
     _handle_log_message("unowned", PROJECTM_LOG_LEVEL_WARN)
-    assert pm.drain_log_messages() == ["[PerPixelContext] syntax error"]
-    assert drain_log_messages() == ["unowned"]
+    assert _texts(pm.drain_log_lines()) == ["[PerPixelContext] syntax error"]
+    assert _texts(drain_log_lines()) == ["unowned"]
 
 
 def test_drain_projectm_log_notifications_prefixes_layer_number() -> None:
@@ -155,4 +161,36 @@ def test_drain_projectm_log_notifications_repeats_message_after_preset_change() 
     pm.note_preset_changed()
     warn_and_drain()
     assert notify.call_count == 2
-    notify.assert_called_with(f"Layer 1: {PROJECTM_LOG_NOTIFICATION_PREFIX}{missing}")
+    notify.assert_called_with("Layer 1: Missing texture: worms")
+
+
+def _line(text: str) -> ProjectMLogLine:
+    return ProjectMLogLine(PROJECTM_LOG_LEVEL_ERROR, text)
+
+
+def test_log_toasts_summarise_a_shader_failure_on_one_line() -> None:
+    glsl = (
+        "[Shader] Error compiling fragment shader: 0:110(35): warning: `samples' used "
+        "uninitialized\n0:135(2): error: array index must be < 5\n"
+        "0:135(15): error: type error in array constructor\n"
+    )
+    toasts = log_toasts(
+        (_line(glsl), _line("[PerPixelMesh] Error compiling warp shader code."))
+    )
+    assert toasts == ["Shader error in warp: array index must be < 5"]
+
+
+def test_log_toasts_list_missing_textures_once() -> None:
+    def texture(name: str) -> ProjectMLogLine:
+        return _line(f'[TextureManager] Failed to find requested texture "{name}"')
+
+    assert log_toasts((texture("worms"),)) == ["Missing texture: worms"]
+    assert log_toasts((texture("worms"), texture("clouds2"), texture("worms"))) == [
+        "Missing textures: worms, clouds2"
+    ]
+
+
+def test_log_toasts_keep_only_the_first_line_of_other_messages() -> None:
+    assert log_toasts((_line("[PerFrameContext] syntax error\n  at line 3"),)) == [
+        f"{PROJECTM_LOG_NOTIFICATION_PREFIX}[PerFrameContext] syntax error"
+    ]

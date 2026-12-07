@@ -19,17 +19,29 @@ from cleave.projectm import ProjectMLogLine
 _MISSING = re.compile(r'^\[TextureManager\] Failed to find requested texture "(?P<name>[^"]*)"')
 
 
+def missing_texture_name(text: str) -> str | None:
+    """The texture a "failed to find" log line names, or None for another line."""
+    found = _MISSING.match(text.strip())
+    return found.group("name") if found is not None else None
+
+
+def missing_texture_names(lines: Sequence[ProjectMLogLine]) -> list[str]:
+    """Each texture *lines* could not find, once, in the order asked for."""
+    names: list[str] = []
+    for line in lines:
+        name = missing_texture_name(line.text)
+        if name is not None and name not in names:
+            names.append(name)
+    return names
+
+
 def missing_texture_outcome(lines: Sequence[ProjectMLogLine]) -> CheckOutcome:
     """The missing-texture verdict from a preset load's log lines.
 
     Fails when any texture was not found, with a detail such as
     ``missing: clouds2, worms`` (each name once, in the order asked for).
     """
-    names: list[str] = []
-    for line in lines:
-        found = _MISSING.match(line.text.strip())
-        if found is not None and found.group("name") not in names:
-            names.append(found.group("name"))
+    names = missing_texture_names(lines)
     if not names:
         return CheckOutcome("missing_texture", True, "")
     return CheckOutcome("missing_texture", False, clip_detail("missing: " + ", ".join(names)))
