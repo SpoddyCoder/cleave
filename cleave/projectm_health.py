@@ -45,9 +45,23 @@ def preset_failure_text(filename: str, message: str) -> str:
 
 @dataclass
 class ProjectMLogNotifyTracker:
-    """Messages already toasted, keyed by layer slot (``None`` when unattributed)."""
+    """Messages already toasted, keyed by layer slot (``None`` when unattributed).
+
+    A layer's messages are forgotten when it loads another preset
+    (``preset_serials`` holds the :attr:`ProjectM.preset_serial` last seen), so
+    each preset reports its own warnings, such as a texture an earlier preset
+    also lacked.
+    """
 
     seen_messages: set[tuple[str | None, str]] = field(default_factory=set)
+    preset_serials: dict[str, int] = field(default_factory=dict)
+
+    def note_preset(self, slot: str, serial: int) -> None:
+        """Forget *slot*'s toasted messages when its preset serial moved on."""
+        if self.preset_serials.get(slot) == serial:
+            return
+        self.preset_serials[slot] = serial
+        self.seen_messages = {key for key in self.seen_messages if key[0] != slot}
 
 
 def drain_projectm_log_notifications(
@@ -57,7 +71,8 @@ def drain_projectm_log_notifications(
     on_notification: Callable[[str], None] | None = None,
     log_notify_tracker: ProjectMLogNotifyTracker | None = None,
 ) -> None:
-    """Drain queued Warning+ libprojectM logs; toast once per layer and message per session.
+    """Drain queued Warning+ libprojectM logs; toast each message once per layer
+    and preset (unattributed lines once per session).
 
     Lines emitted inside a layer's libprojectM call carry that layer's panel number.
     """
@@ -70,6 +85,7 @@ def drain_projectm_log_notifications(
         (None, message) for message in drain_log_messages()
     ]
     for layer in layers:
+        tracker.note_preset(layer.slot, layer.pm.preset_serial)
         pending.extend((layer.slot, message) for message in layer.pm.drain_log_messages())
     for slot, message in pending:
         key = (slot, message)

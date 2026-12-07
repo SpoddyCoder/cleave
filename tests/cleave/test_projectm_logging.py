@@ -129,3 +129,30 @@ def test_drain_projectm_log_notifications_prefixes_layer_number() -> None:
     assert notify.call_count == 2
     notify.assert_any_call(f"Layer 2: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
     notify.assert_any_call(f"Layer 1: {PROJECTM_LOG_NOTIFICATION_PREFIX}shader failed")
+
+
+def test_drain_projectm_log_notifications_repeats_message_after_preset_change() -> None:
+    pm = _bare_projectm()
+    layers = [SimpleNamespace(slot="layer_1", pm=pm)]
+    missing = '[TextureManager] Failed to find requested texture "worms"'
+    notify = MagicMock()
+    tracker = ProjectMLogNotifyTracker()
+
+    def warn_and_drain() -> None:
+        with pm.owning_logs():
+            _handle_log_message(missing, PROJECTM_LOG_LEVEL_WARN)
+        drain_projectm_log_notifications(
+            layers,
+            layer_z_order=["layer_1"],
+            on_notification=notify,
+            log_notify_tracker=tracker,
+        )
+
+    warn_and_drain()
+    warn_and_drain()
+    assert notify.call_count == 1
+
+    pm.note_preset_changed()
+    warn_and_drain()
+    assert notify.call_count == 2
+    notify.assert_called_with(f"Layer 1: {PROJECTM_LOG_NOTIFICATION_PREFIX}{missing}")

@@ -405,6 +405,7 @@ class ProjectM:
 
     _requested_key: str | None = None
     _load_failed: bool = False
+    _preset_serial: int = 0
 
     def __init__(self) -> None:
         lib = _get_lib()
@@ -476,10 +477,12 @@ class ProjectM:
         with self.owning_logs():
             _get_lib().projectm_load_preset_file(self._handle, encoded, smooth)
         self._preset_changed = True
+        self._preset_serial += 1
 
     def note_preset_changed(self) -> None:
         """Record a preset switch made outside `load_preset` (a playlist)."""
         self._preset_changed = True
+        self._preset_serial += 1
         self._requested_key = None
         self._load_failed = False
 
@@ -491,6 +494,11 @@ class ProjectM:
         black instead, so a broken preset never looks like the one before.
         """
         return self._load_failed
+
+    @property
+    def preset_serial(self) -> int:
+        """Counts up on every preset load or playlist switch; never consumed."""
+        return self._preset_serial
 
     @property
     def preset_changed(self) -> bool:
