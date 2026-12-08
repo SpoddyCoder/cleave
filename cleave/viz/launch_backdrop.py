@@ -1,8 +1,11 @@
 """A projectM animation behind the screens shown before the editor opens.
 
 The splash, the file picker, and the progress dialogs on the loading window
-draw over it. What it plays and how strongly it shows come from
-:func:`cleave.viz.theme.launch_backdrop`, read every frame. projectM and its
+draw over it. How strongly it shows comes from
+:func:`cleave.viz.theme.launch_backdrop`, read every frame. It plays the
+style's preset, or else a random one from the user's packs
+(:mod:`cleave.splash_preset`), chosen once on a worker thread; nothing draws
+until the choice is made. projectM and its
 framebuffer start on the first frame and are released before the editor draws,
 so the editor never runs one more projectM than its layers.
 """
@@ -23,6 +26,7 @@ from OpenGL.GL import (
 from cleave.gl_compositor import GlCompositor, LayerFbo
 from cleave.gl_state import reset_gl_for_projectm
 from cleave.projectm import ProjectM, ProjectMLibraryError
+from cleave.splash_preset import SplashPick
 from cleave.viz.theme import launch_backdrop
 
 LAYER_NAME = "launch-backdrop"
@@ -41,6 +45,7 @@ class LaunchBackdrop:
     """
 
     def __init__(self) -> None:
+        self._pick = SplashPick()
         self._pm: ProjectM | None = None
         self._fbo: LayerFbo | None = None
         self._compositor: GlCompositor | None = None
@@ -58,9 +63,15 @@ class LaunchBackdrop:
         style = launch_backdrop()
         if style.opacity <= 0.0 or width <= 0 or height <= 0:
             return
-        if self._pm is not None and style.preset != self._preset:
+        if style.preset is not None:
+            preset = style.preset
+        elif self._pick.ready:
+            preset = self._pick.preset
+        else:
+            return
+        if self._pm is not None and preset != self._preset:
             self.release()
-        if not self._start(compositor, width, height, style.preset):
+        if not self._start(compositor, width, height, preset):
             return
         pm, fbo = self._pm, self._fbo
         assert pm is not None and fbo is not None

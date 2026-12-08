@@ -689,7 +689,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Animated Splash",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Plays a faint projectM animation behind the splash, the file picker, and the progress boxes before the editor opens. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
+            "Plays a faint Milkdrop preset, picked at random from your packs (your favourites first, never a blacklisted one), behind the splash, the file picker, and the progress boxes before the editor opens. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
         ),
         is_pinned=True,
         parent_group="settings_ui",

@@ -1140,7 +1140,8 @@ class LaunchBackdrop:
     """The projectM animation behind the screens shown before the editor opens.
 
     The splash, the file picker, and the progress dialogs draw over it.
-    ``preset`` is a ``.milk`` file, or None for projectM's own idle animation.
+    ``preset`` is a ``.milk`` file, or None for a random one from the
+    user's packs (:mod:`cleave.splash_preset`).
     ``opacity`` is how strongly it shows over the background (0 hides it).
     Kept apart from ``Palette`` so a theme can carry it later without it
     becoming a colour role.

@@ -15,6 +15,17 @@ from cleave.viz.loading import LoadingWindow, present_frame
 from cleave.viz.theme import LaunchBackdrop as BackdropStyle
 
 
+class _ReadyPick:
+    ready = True
+    preset: Path | None = None
+
+
+@pytest.fixture(autouse=True)
+def _no_random_pick():
+    with patch.object(backdrop_mod, "SplashPick", _ReadyPick):
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _no_gl():
     with (
@@ -37,7 +48,7 @@ def _style(**kwargs) -> BackdropStyle:
     return BackdropStyle(**kwargs)
 
 
-def test_default_style_plays_idle_animation_at_thirty_percent() -> None:
+def test_default_style_plays_a_random_preset_at_thirty_percent() -> None:
     style = backdrop_mod.launch_backdrop()
     assert style.preset is None
     assert style.opacity == pytest.approx(0.3)
@@ -82,6 +93,27 @@ def test_named_preset_loads(pm_cls: MagicMock) -> None:
     with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(preset=preset)):
         LaunchBackdrop().draw(_compositor(), 640, 360)
     pm_cls.return_value.load_preset.assert_called_once_with(preset)
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_random_pick_loads_once_ready(pm_cls: MagicMock) -> None:
+    pm_cls.return_value.load_failed = False
+    preset = Path("/presets/picked.milk")
+    pick = MagicMock(ready=False, preset=None)
+    with patch.object(backdrop_mod, "SplashPick", return_value=pick):
+        backdrop = LaunchBackdrop()
+    compositor = _compositor()
+
+    backdrop.draw(compositor, 640, 360)
+    pm_cls.assert_not_called()
+    compositor.draw_layer_to_display.assert_not_called()
+
+    pick.ready = True
+    pick.preset = preset
+    backdrop.draw(compositor, 640, 360)
+    backdrop.draw(compositor, 640, 360)
+    pm_cls.return_value.load_preset.assert_called_once_with(preset)
+    assert pm_cls.call_count == 1
 
 
 @patch.object(backdrop_mod, "ProjectM")
