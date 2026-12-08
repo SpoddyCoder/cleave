@@ -108,6 +108,7 @@ from cleave.viz.shell_widgets import (
     row_text_y,
     RowDrag,
     selectable_label_origin,
+    stroke_h_gradient_rule,
     stroke_h_rule,
 )
 from cleave.viz.text_fit import fit_path_or_name_to_width, fit_text_to_width
@@ -127,6 +128,8 @@ _INSPECTOR_DIVIDER_LINES = 0.5
 # Distance from one rule of a double divider to the next, in shell pixels at a
 # factor of 1.0: close, so the pair reads as one mark.
 _DOUBLE_RULE_STEP_PX = 6.0
+# Opacity of a divider at its right end; it fades there from full at the left.
+DIVIDER_FADE_ALPHA = 0.15
 # Extra space between the rule under the page title and the first row, in
 # shell pixels at a factor of 1.0.
 _TITLE_RULE_GAP_PX = 4.0
@@ -427,11 +430,14 @@ def _draw_inspector_divider(*, double: bool = False) -> None:
     origin = imgui.get_cursor_screen_pos()
     x1 = origin.x + imgui.get_content_region_avail().x
     colour = palette().inspector_divider
+    # Full strength at the left, fading toward the right edge.
+    left = rgba(colour)
+    right = rgba(colour, DIVIDER_FADE_ALPHA)
     rule_y = _divider_rule_y(origin.y)
-    stroke_h_rule(origin.x, x1, rule_y, colour)
+    stroke_h_gradient_rule(origin.x, x1, rule_y, left, right)
     step = float(round(ui_chrome_px(_DOUBLE_RULE_STEP_PX))) if double else 0.0
     if double:
-        stroke_h_rule(origin.x, x1, rule_y + step, colour)
+        stroke_h_gradient_rule(origin.x, x1, rule_y + step, left, right)
     imgui.dummy(imgui.ImVec2(0.0, _divider_height() + step))
 
 

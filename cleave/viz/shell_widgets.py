@@ -178,6 +178,29 @@ def swipe_fill(
     return fill_x, fill_w
 
 
+def stroke_h_gradient_rule(
+    x0: float,
+    x1: float,
+    y: float,
+    left: imgui.ImVec4,
+    right: imgui.ImVec4,
+    thickness: float = 1.0,
+) -> None:
+    """Like ``stroke_h_rule``, blending from *left* to *right* across its length."""
+    if x1 <= x0:
+        return
+    start = imgui.get_color_u32(left)
+    end = imgui.get_color_u32(right)
+    imgui.get_window_draw_list().add_rect_filled_multi_color(
+        imgui.ImVec2(x0, y + 1.0 - thickness),
+        imgui.ImVec2(x1, y + 1.0),
+        start,
+        end,
+        end,
+        start,
+    )
+
+
 def stroke_h_rule(
     x0: float,
     x1: float,

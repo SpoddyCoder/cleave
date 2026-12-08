@@ -78,6 +78,7 @@ from cleave.viz.shell_widgets import (
     RowDrag,
 )
 from cleave.viz.shell_windows import (
+    ShellSurface,
     draw_fixed_window,
     draw_shell_chrome,
     draw_panel_border,
@@ -705,6 +706,7 @@ class ShellHost:
                     "##shell-transport",
                     layout.transport,
                     active=False,
+                    surface=ShellSurface.BAR,
                     body=lambda: self.transport.draw(readout, notice),
                 )
             finally:

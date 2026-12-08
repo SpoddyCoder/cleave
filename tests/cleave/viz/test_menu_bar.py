@@ -572,7 +572,8 @@ def test_open_menu_paints_over_the_transport_rule() -> None:
         on_transport = _draw_list_has_color(content[transport_at], grey)
         transport_span = _color_span_x(content[transport_at], grey)
         popup_span = _color_span_x(content[popup_at], grey)
-        rule_on_chrome = _draw_list_has_color(content[chrome_at], grey)
+        menu_rule = _color_u32(palette().menu_rule_from)
+        rule_on_chrome = _draw_list_has_color(content[chrome_at], menu_rule)
         rule_on_foreground = any(
             _draw_list_has_color(draw_list, grey) for draw_list in foreground
         )

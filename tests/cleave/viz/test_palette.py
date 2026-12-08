@@ -198,6 +198,10 @@ def _text_pairs(p: Palette) -> list[tuple[str, str, float]]:
         ("subheading", "background", body),
         ("subheading", "surface_bg", body),
         ("disabled", "background", 3.0),
+        # The menu bar and transport.
+        ("value", "bar_bg", body),
+        ("label", "bar_bg", body),
+        ("muted", "bar_bg", 3.0),
         ("on_hover", "button_hover_bg", fill),
         ("on_hover", "button_active_bg", fill),
         ("on_primary", "button_primary_bg", fill),

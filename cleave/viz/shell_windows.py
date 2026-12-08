@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from enum import Enum
 
 from imgui_bundle import imgui
 
@@ -14,7 +15,7 @@ from cleave.viz.shell_layout import (
     GripRect,
     grip_marks,
 )
-from cleave.viz.shell_widgets import PANEL_BORDER_PX, stroke_h_rule
+from cleave.viz.shell_widgets import PANEL_BORDER_PX, stroke_h_gradient_rule
 from cleave.viz.theme import palette, ui_chrome_px
 
 HELP_WINDOW = "##shell-help"
@@ -41,6 +42,47 @@ _CHROME_FLAGS = (
     | int(imgui.WindowFlags_.no_bring_to_front_on_focus)
     | int(imgui.WindowFlags_.no_nav)
 )
+
+
+# How far the panel glow reaches down a panel, at shell scale 1.0.
+PANEL_GLOW_DEPTH_PX = 160.0
+
+
+class ShellSurface(Enum):
+    """The fill of a fixed shell window."""
+
+    # Side panels and help: background, with the panel glow at the top.
+    PANEL = "panel"
+    # The transport: bar_bg, one band with the menu bar.
+    BAR = "bar"
+
+
+def panel_glow_depth(height: float) -> float:
+    """Pixels the panel glow fades over, in a panel *height* pixels tall."""
+    return max(0.0, min(float(height), ui_chrome_px(PANEL_GLOW_DEPTH_PX)))
+
+
+def _paint_panel_glow(rect: tuple[int, int, int, int]) -> None:
+    """Fade ``panel_glow`` down from the top of *rect*, under the panel's content."""
+    p = palette()
+    if p.panel_glow_alpha <= 0:
+        return
+    x, y, w, h = rect
+    depth = panel_glow_depth(h)
+    if depth <= 0.0 or w <= 0:
+        return
+    top = imgui.get_color_u32(rgba(p.panel_glow, p.panel_glow_alpha / 255.0))
+    clear = imgui.get_color_u32(rgba(p.panel_glow, 0.0))
+    draw = imgui.get_window_draw_list()
+    x0, y0 = float(x), float(y)
+    x1 = x0 + float(w)
+    draw.push_clip_rect(imgui.ImVec2(x0, y0), imgui.ImVec2(x1, y0 + float(h)), False)
+    try:
+        draw.add_rect_filled_multi_color(
+            imgui.ImVec2(x0, y0), imgui.ImVec2(x1, y0 + depth), top, top, clear, clear
+        )
+    finally:
+        draw.pop_clip_rect()
 
 
 def shell_window_flags(base: int, *, scrollable: bool) -> int:
@@ -174,6 +216,7 @@ def draw_fixed_window(
     body: Callable[[], None],
     idle_border: tuple[int, int, int] | None = None,
     scrollable: bool = False,
+    surface: ShellSurface = ShellSurface.PANEL,
 ) -> None:
     x, y, w, h = rect
     if w <= 0 or h <= 0:
@@ -189,10 +232,15 @@ def draw_fixed_window(
         imgui.StyleVar_.window_border_size,
         PANEL_BORDER_PX if border is not None else 0.0,
     )
+    pushed = 0
     if border is not None:
         # ImGui centres a thick window border on a half pixel, which
         # blurs it; hide that stroke and fill the edges instead.
         imgui.push_style_color(imgui.Col_.border, rgba(border, 0.0))
+        pushed += 1
+    if surface is ShellSurface.BAR:
+        imgui.push_style_color(imgui.Col_.window_bg, rgba(palette().bar_bg))
+        pushed += 1
     try:
         _visible, _opened = imgui.begin(
             title,
@@ -200,6 +248,8 @@ def draw_fixed_window(
             shell_window_flags(SHELL_FLAGS, scrollable=scrollable),
         )
         try:
+            if surface is ShellSurface.PANEL:
+                _paint_panel_glow(rect)
             if scrollable:
                 _draw_padded_scroll_body(body)
             else:
@@ -218,8 +268,8 @@ def draw_fixed_window(
         finally:
             imgui.end()
     finally:
-        if border is not None:
-            imgui.pop_style_color()
+        if pushed:
+            imgui.pop_style_color(pushed)
         imgui.pop_style_var()
 
 
@@ -228,7 +278,7 @@ def draw_shell_chrome(
     dropdown_span: tuple[float, float] | None,
     grips: Sequence[tuple[GripRect, bool]] = (),
 ) -> None:
-    """Menu rule and splitter grips, above the shell windows.
+    """Menu rule (a ``menu_rule_from`` to ``menu_rule_to`` gradient) and splitter grips, above the shell windows.
 
     Each grip is a capsule in the focused panel's outline colour; a hot one
     (under the pointer or being dragged) draws in the highlight yellow.
@@ -253,14 +303,21 @@ def draw_shell_chrome(
             draw.push_clip_rect(imgui.ImVec2(0.0, 0.0), display, False)
             try:
                 if rule_y is not None:
-                    stroke_h_rule(
-                        0.0, display.x, rule_y, palette().transport_rule, PANEL_BORDER_PX
+                    p = palette()
+                    stroke_h_gradient_rule(
+                        0.0,
+                        display.x,
+                        rule_y,
+                        rgba(p.menu_rule_from),
+                        rgba(p.menu_rule_to),
+                        PANEL_BORDER_PX,
                     )
                     span = dropdown_span
                     if span is not None:
                         # The popup's top border sits on this row.
-                        stroke_h_rule(
-                            span[0], span[1], rule_y, palette().surface_edge, PANEL_BORDER_PX
+                        edge = rgba(p.surface_edge)
+                        stroke_h_gradient_rule(
+                            span[0], span[1], rule_y, edge, edge, PANEL_BORDER_PX
                         )
                 _draw_grips(draw, grips)
             finally:
@@ -278,7 +335,7 @@ def _draw_grips(
         return
     idle = imgui.get_color_u32(rgba(palette().panel_focus_edge))
     hot = imgui.get_color_u32(rgba(palette().highlight))
-    # Notches are the window background, so they read as cuts in the grip.
+    # Notches are the panel background, so they read as cuts in the grip.
     notch = imgui.get_color_u32(rgba(palette().background))
     gap = ui_chrome_px(SPLITTER_GRIP_MARK_GAP_PX)
     width = max(1.0, ui_chrome_px(SPLITTER_GRIP_MARK_WIDTH_PX))

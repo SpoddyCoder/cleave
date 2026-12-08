@@ -20,7 +20,7 @@ def imgui_color_roles() -> dict[imgui.Col_, tuple[tuple[int, int, int], float]]:
         imgui.Col_.window_bg: (p.background, 1.0),
         imgui.Col_.child_bg: (p.background, 1.0),
         imgui.Col_.popup_bg: (p.surface_bg, 1.0),
-        imgui.Col_.menu_bar_bg: (p.background, 1.0),
+        imgui.Col_.menu_bar_bg: (p.bar_bg, 1.0),
         imgui.Col_.border: (p.surface_edge, 1.0),
         imgui.Col_.header: (p.row_select_tint, p.row_selected_alpha[0]),
         imgui.Col_.header_hovered: (p.hover, hover_wash),

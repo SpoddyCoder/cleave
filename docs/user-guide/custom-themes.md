@@ -25,9 +25,13 @@ button_bg: "#202040"
 - `timeline_track_colors` is a list of up to eight colours, one per timeline row.
 - `song_section_colors` is a list of eight colours, one per section type: intro, verse, build, chorus, drop, breakdown, bridge, outro. Each colours the section's name on the time ruler and, faintly, its rows.
 
+## Window colours
+
+`background` fills the side panels, the help column, the timeline strip, and the space around the visualiser. `bar_bg` fills the menu bar and the transport, usually a step lighter so the two read as one header. `panel_glow` is a soft wash that fades down from the top of each side panel and the help column; `panel_glow_alpha` sets how strong it is (0 turns it off). The line under the menu bar blends from `menu_rule_from` on the left to `menu_rule_to` on the right; give both the same colour for a plain line.
+
 ## Text on panels and text on fills
 
-Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the other text colours need enough contrast against `background`. Text on a solid fill takes a separate colour, which is what lets a light theme use dark text on its panels and light text on a saturated button:
+Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the other text colours need enough contrast against `background`, and against `bar_bg`, the fill of the menu bar and transport. Text on a solid fill takes a separate colour, which is what lets a light theme use dark text on its panels and light text on a saturated button:
 
 | Colour name | Text on |
 | --- | --- |
@@ -49,7 +53,7 @@ Every key a theme can set, grouped by where it appears:
 
 | Area | Colour names |
 | --- | --- |
-| Window and panels | `background`, `background_alpha`, `modal_scrim`, `modal_scrim_alpha`, `transport_rule`, `panel_edge`, `panel_focus_edge`, `navigator_tree_line`, `inspector_divider` |
+| Window and panels | `background`, `background_alpha`, `bar_bg`, `panel_glow`, `panel_glow_alpha`, `menu_rule_from`, `menu_rule_to`, `modal_scrim`, `modal_scrim_alpha`, `transport_rule`, `panel_edge`, `panel_focus_edge`, `navigator_tree_line`, `inspector_divider` |
 | Text | `label`, `value`, `disabled`, `off_control_text`, `off_control_muted`, `muted`, `subheading`, `highlight`, `error_notification`, `notification_on_fill` |
 | Text on fills | `on_hover`, `on_hover_muted`, `on_primary`, `on_danger`, `on_accent`, `on_lit_icon` |
 | Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
@@ -73,15 +77,20 @@ name: My Theme
 base: ultraviolet
 
 # Window and panels
-background: "#000000"
+background: "#090812"
 background_alpha: 255
+bar_bg: "#16142a"
+panel_glow: "#8054ff"
+panel_glow_alpha: 28
+menu_rule_from: "#3062b4"
+menu_rule_to: "#6c48da"
 modal_scrim: "#000000"
 modal_scrim_alpha: 140
-transport_rule: "#343a4a"
-panel_edge: "#343a4a"
+transport_rule: "#2e2a52"
+panel_edge: "#2e2a52"
 panel_focus_edge: "#386ccd"
-navigator_tree_line: "#48526c"
-inspector_divider: "#3c4458"
+navigator_tree_line: "#4c4884"
+inspector_divider: "#3e386e"
 
 # Text
 label: "#a5c6fa"
@@ -218,7 +227,7 @@ meter_clip: "#ff4c4c"
 calibration_flash: "#ffffff"
 
 # Scrollbars
-scrollbar_track: "#1a1d26"
+scrollbar_track: "#161428"
 scrollbar_thumb: "#58627e"
 scrollbar_thumb_hover: "#aa8cff"
 ```

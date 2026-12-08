@@ -107,7 +107,16 @@ Accent gradient:
   Title bars (title_bar.py) fill help column section titles and modal titles
     with the full accent gradient, the title in on_accent
 
+Shell fills (not text roles):
+  background - the side panels, help column, timeline strip, and the space
+    around the visualiser
+  bar_bg - the menu bar and transport, a step up from background so the
+    header reads as one band
+  panel_glow, panel_glow_alpha - a wash of the theme's hue that fades down
+    from the top of each side panel and the help column
+
 Shell rules (not text roles):
+  menu_rule_from, menu_rule_to - the gradient rule under the menu bar
   panel_edge - idle navigator, inspector, and strip outline
   panel_focus_edge - outline of the panel that holds the keys
   transport_rule — rule under the menu bar and transport, and ImGui separators
@@ -331,6 +340,14 @@ class Palette:
     # Shell
     background: RGB
     background_alpha: int
+    # Menu bar and transport fill, a step up from the panels below.
+    bar_bg: RGB
+    # Wash that fades down from the top of each side panel and help.
+    panel_glow: RGB
+    panel_glow_alpha: int
+    # Rule under the menu bar, a gradient left to right.
+    menu_rule_from: RGB
+    menu_rule_to: RGB
     modal_scrim: RGB
     modal_scrim_alpha: int
     transport_rule: RGB
@@ -474,7 +491,7 @@ class Palette:
 
 
 def _ultraviolet() -> Palette:
-    """Black chrome, periwinkle labels, violet pointer, blue selection, yellow signals."""
+    """Deep indigo chrome, periwinkle labels, violet pointer, blue selection, yellow signals."""
     disabled: RGB = (124, 130, 148)
     muted: RGB = (140, 151, 176)
     highlight: RGB = (255, 235, 130)
@@ -488,15 +505,20 @@ def _ultraviolet() -> Palette:
     return Palette(
         id="ultraviolet",
         name="Ultraviolet",
-        background=(0, 0, 0),
+        background=(9, 8, 18),
         background_alpha=255,
+        bar_bg=(22, 20, 42),
+        panel_glow=violet,
+        panel_glow_alpha=28,
+        menu_rule_from=(48, 98, 180),
+        menu_rule_to=(108, 72, 218),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=int(0.55 * 255),
-        transport_rule=(52, 58, 74),
-        panel_edge=(52, 58, 74),
+        transport_rule=(46, 42, 82),
+        panel_edge=(46, 42, 82),
         panel_focus_edge=(56, 108, 205),
-        navigator_tree_line=(72, 82, 108),
-        inspector_divider=(60, 68, 88),
+        navigator_tree_line=(76, 72, 132),
+        inspector_divider=(62, 56, 110),
         label=(165, 198, 250),
         value=white,
         disabled=disabled,
@@ -612,7 +634,7 @@ def _ultraviolet() -> Palette:
         meter_light=(250, 238, 196),
         meter_reduction=(255, 168, 72),
         meter_clip=(255, 76, 76),
-        scrollbar_track=(26, 29, 38),
+        scrollbar_track=(22, 20, 40),
         scrollbar_thumb=(88, 98, 126),
         scrollbar_thumb_hover=button_hover_border,
     )
@@ -623,8 +645,13 @@ def _chocolate() -> Palette:
     return Palette(
         id="chocolate",
         name="Chocolate",
-        background=(14, 8, 5),
+        background=(18, 11, 7),
         background_alpha=255,
+        bar_bg=(38, 24, 16),
+        panel_glow=(208, 138, 68),
+        panel_glow_alpha=22,
+        menu_rule_from=(138, 76, 34),
+        menu_rule_to=(206, 148, 82),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=150,
         transport_rule=(74, 52, 38),
@@ -760,8 +787,13 @@ def _mint() -> Palette:
     return Palette(
         id="mint",
         name="Mint",
-        background=(4, 11, 9),
+        background=(5, 15, 12),
         background_alpha=255,
+        bar_bg=(12, 32, 27),
+        panel_glow=(60, 207, 160),
+        panel_glow_alpha=20,
+        menu_rule_from=(26, 124, 96),
+        menu_rule_to=(90, 190, 156),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=150,
         transport_rule=(36, 68, 60),
@@ -908,6 +940,11 @@ def _daylight() -> Palette:
         name="Daylight",
         background=(246, 247, 251),
         background_alpha=255,
+        bar_bg=(232, 234, 245),
+        panel_glow=violet,
+        panel_glow_alpha=14,
+        menu_rule_from=(120, 160, 232),
+        menu_rule_to=(172, 146, 242),
         modal_scrim=(20, 22, 40),
         modal_scrim_alpha=int(0.35 * 255),
         transport_rule=rule,

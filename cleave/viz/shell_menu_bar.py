@@ -273,7 +273,7 @@ class MenuBarPanel:
                 width,
                 mark_h,
             ),
-            backdrop=palette().background,
+            backdrop=palette().bar_bg,
         )
 
     def _draw_bar_project_label(self, label_y: float, dirty: bool) -> None:
