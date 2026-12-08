@@ -15,6 +15,7 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pygame
@@ -146,6 +147,8 @@ def present_frame(
     fade_in = 1.0
     host.begin_frame(dt)
     try:
+        if window.backdrop is not None:
+            draw_now_playing(window.backdrop)
         outro = window.splash_outro
         if outro is not None:
             fade_in = outro.progress()
@@ -166,6 +169,45 @@ def present_frame(
     finally:
         host.end_frame()
     pygame.display.flip()
+
+
+# The now-playing label's widest share of the window.
+_NOW_PLAYING_WIDTH_FRACTION = 0.5
+
+
+def now_playing_label(preset: Path) -> str:
+    """The backdrop preset's name as the corner label shows it."""
+    return preset.stem
+
+
+def draw_now_playing(backdrop: LaunchBackdrop) -> None:
+    """The backdrop preset's name in the bottom right corner, faded up with it."""
+    from cleave.viz.imgui_theme import rgba
+    from cleave.viz.modal_surface import ImGuiTextMeasure
+    from cleave.viz.text_fit import fit_text_to_width
+    from cleave.viz.theme import tuning_ui_metrics
+
+    preset = backdrop.playing
+    if preset is None:
+        return
+    imgui = _imgui()
+    display = imgui.get_io().display_size
+    pad = tuning_ui_metrics().padding
+    text = fit_text_to_width(
+        ImGuiTextMeasure(),
+        now_playing_label(preset),
+        int(display.x * _NOW_PLAYING_WIDTH_FRACTION),
+    )
+    if not text:
+        return
+    size = imgui.calc_text_size(text)
+    imgui.get_background_draw_list().add_text(
+        imgui.ImVec2(
+            float(int(display.x - size.x - pad)), float(int(display.y - size.y - pad))
+        ),
+        imgui.get_color_u32(rgba(palette().muted, backdrop.fade)),
+        text,
+    )
 
 
 @dataclass(frozen=True)
@@ -197,7 +239,7 @@ class _ProgressDraw:
 
 
 _SPLASH_FADE_IN_SEC = 0.6
-_SPLASH_HOLD_SEC = 2.65
+_SPLASH_HOLD_SEC = 4.575
 SPLASH_CROSSFADE_SEC = 0.6
 """How long the splash fades out while the next screen fades in over it."""
 

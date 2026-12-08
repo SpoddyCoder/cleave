@@ -117,6 +117,29 @@ def test_random_pick_loads_once_ready(pm_cls: MagicMock) -> None:
 
 
 @patch.object(backdrop_mod, "ProjectM")
+def test_playing_names_the_loaded_preset_only(pm_cls: MagicMock) -> None:
+    pm = pm_cls.return_value
+    pm.load_failed = False
+    preset = Path("/presets/a.milk")
+    backdrop = LaunchBackdrop()
+    assert backdrop.playing is None
+    with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(preset=preset)):
+        backdrop.draw(_compositor(), 640, 360)
+    assert backdrop.playing == preset
+    pm.load_failed = True
+    assert backdrop.playing is None
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_idle_animation_names_nothing(pm_cls: MagicMock) -> None:
+    pm_cls.return_value.load_failed = False
+    backdrop = LaunchBackdrop()
+    backdrop.draw(_compositor(), 640, 360)
+    assert backdrop.running
+    assert backdrop.playing is None
+
+
+@patch.object(backdrop_mod, "ProjectM")
 def test_zero_opacity_starts_nothing(pm_cls: MagicMock) -> None:
     compositor = _compositor()
     with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(opacity=0.0)):
@@ -183,7 +206,7 @@ def test_present_frame_draws_backdrop_after_clear_before_imgui(
     order: list[str] = []
     host = MagicMock()
     host.begin_frame.side_effect = lambda _dt: order.append("begin")
-    backdrop = MagicMock()
+    backdrop = MagicMock(playing=None)
     backdrop.draw.side_effect = lambda *_args: order.append("backdrop")
     mock_clear.side_effect = lambda *_args: order.append("clear")
     compositor = MagicMock()
@@ -221,3 +244,35 @@ def test_animated_splash_setting_adds_and_removes_the_backdrop() -> None:
         window.set_animated_splash(False)
     release.assert_called_once_with()
     assert window.backdrop is None
+
+
+def _background_vertices(playing: Path | None) -> int:
+    import os
+
+    from imgui_bundle import imgui
+
+    from cleave.viz import loading as loading_mod
+
+    context = imgui.create_context()
+    try:
+        io = imgui.get_io()
+        io.set_ini_filename(os.devnull)
+        io.display_size = imgui.ImVec2(640.0, 360.0)
+        io.backend_flags = int(io.backend_flags) | int(
+            imgui.BackendFlags_.renderer_has_textures
+        )
+        imgui.new_frame()
+        loading_mod.draw_now_playing(MagicMock(playing=playing, fade=1.0))
+        count = imgui.get_background_draw_list().vtx_buffer.size()
+        imgui.render()
+        return count
+    finally:
+        imgui.destroy_context(context)
+
+
+def test_now_playing_label_draws_only_while_a_preset_plays() -> None:
+    from cleave.viz.loading import now_playing_label
+
+    assert now_playing_label(Path("/presets/pack/Geiss - Spiral.milk")) == "Geiss - Spiral"
+    assert _background_vertices(None) == 0
+    assert _background_vertices(Path("/presets/a.milk")) > 0

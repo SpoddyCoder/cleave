@@ -58,6 +58,18 @@ class LaunchBackdrop:
     def running(self) -> bool:
         return self._pm is not None
 
+    @property
+    def playing(self) -> Path | None:
+        """The preset on screen; None before it starts, on the idle animation, or a failed load."""
+        if self._pm is None or self._pm.load_failed:
+            return None
+        return self._preset
+
+    @property
+    def fade(self) -> float:
+        """How far the animation has faded up, from 0 to 1."""
+        return min(1.0, self._frame_time / FADE_IN_SEC)
+
     def draw(self, compositor: GlCompositor, width: int, height: int) -> None:
         """Render one projectM frame and blend it over the default framebuffer."""
         style = launch_backdrop()
@@ -88,8 +100,7 @@ class LaunchBackdrop:
                 pm.set_frame_time(self._frame_time)
                 pm.render_to_fbo(fbo.fbo_id)
         pm.drain_log_lines()
-        fade = min(1.0, self._frame_time / FADE_IN_SEC)
-        compositor.draw_layer_to_display(fbo, style.opacity * fade)
+        compositor.draw_layer_to_display(fbo, style.opacity * self.fade)
 
     def release(self) -> None:
         """Destroy projectM and the framebuffer. The next :meth:`draw` starts over."""
