@@ -27,7 +27,6 @@ In priority order.
 
 Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-clips-plan.md)):
 
-- **Bulk command names.** Rename Snap cues, Snap cues to markers, and Set cut type on cues to match the clip wording, since they act on clip edges.
 - **Multi-select, ripple delete, and copy/paste of clips.**
 
 Generate timeline ([plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md)):

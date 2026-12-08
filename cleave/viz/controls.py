@@ -1401,10 +1401,10 @@ class TuningControls:
     def prompt_reset_timeline(self) -> None:
         self._timeline_presets.prompt_reset(self.duration_sec)
 
-    def prompt_snap_cues(self) -> None:
+    def prompt_snap_clips(self) -> None:
         self._timeline_snap.prompt_cues()
 
-    def prompt_snap_cues_to_song_markers(self) -> None:
+    def prompt_snap_clips_to_song_markers(self) -> None:
         self._timeline_snap.prompt_song_markers()
 
     def prompt_snap_song_markers(self) -> None:

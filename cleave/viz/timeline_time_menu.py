@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 _TIMELINE_COMMAND_IDS: tuple[str, ...] = (
     "timeline.generate",
-    "timeline.snap_cues",
+    "timeline.snap_clips",
     "timeline.snap_to_markers",
     "timeline.set_cut_type",
     "timeline.reset",

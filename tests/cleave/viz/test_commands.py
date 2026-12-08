@@ -107,7 +107,7 @@ _OFF_MENU_IDS = (
     "layers.delete",
     "timeline.generate",
     "timeline.reset",
-    "timeline.snap_cues",
+    "timeline.snap_clips",
     "timeline.snap_song_markers",
     "timeline.set_cut_type",
 )
@@ -858,7 +858,7 @@ def test_undo_and_redo_follow_a_snap_and_their_shortcuts_resolve() -> None:
     redo = command_by_id("edit.redo")
     assert undo.enabled(command_context(controls)) is False
 
-    controls.prompt_snap_cues()
+    controls.prompt_snap_clips()
     view = controls.modal_host.view_state()
     controls.modal_host.set_form_value(0, view.form_rows[0].options.index("beats"))
     controls.modal_host.activate_option(0)
@@ -905,12 +905,12 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
     controls = make_controls(("layer_1",))
     controls.prompt_generate_timeline = MagicMock()
     controls.prompt_reset_timeline = MagicMock()
-    controls.prompt_snap_cues = MagicMock()
+    controls.prompt_snap_clips = MagicMock()
     controls.prompt_snap_song_markers = MagicMock()
     actions = (
         ("timeline.generate", RowKind.TIMELINE_GENERATE, controls.prompt_generate_timeline),
         ("timeline.reset", RowKind.TIMELINE_RESET, controls.prompt_reset_timeline),
-        ("timeline.snap_cues", RowKind.TIMELINE_SNAP_CUES, controls.prompt_snap_cues),
+        ("timeline.snap_clips", RowKind.TIMELINE_SNAP_CLIPS, controls.prompt_snap_clips),
         (
             "timeline.snap_song_markers",
             RowKind.TIMELINE_SNAP_SONG_MARKERS,
@@ -937,7 +937,7 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
     assert set(by_id) == {
         "timeline.generate",
         "timeline.reset",
-        "timeline.snap_cues",
+        "timeline.snap_clips",
         "timeline.snap_song_markers",
     }
     assert all(row.descriptor is None for row in by_id.values())
@@ -946,7 +946,7 @@ def test_timeline_actions_share_run_with_the_inspector() -> None:
     }
     assert RowKind.TIMELINE_GENERATE not in descriptor_kinds
     assert RowKind.TIMELINE_RESET not in descriptor_kinds
-    assert RowKind.TIMELINE_SNAP_CUES not in descriptor_kinds
+    assert RowKind.TIMELINE_SNAP_CLIPS not in descriptor_kinds
     assert RowKind.TIMELINE_SNAP_SONG_MARKERS not in descriptor_kinds
 
     controls.shell_focus.region = ShellRegion.INSPECTOR
@@ -1013,7 +1013,7 @@ def test_inspector_only_timeline_actions_are_not_menu_commands() -> None:
     controls.session.song_markers.times = [10.0, 40.0]
     prompts = (
         ("timeline.set_cut_type", "prompt_set_cut_type"),
-        ("timeline.snap_to_markers", "prompt_snap_cues_to_song_markers"),
+        ("timeline.snap_to_markers", "prompt_snap_clips_to_song_markers"),
     )
     for command_id, method_name in prompts:
         method = MagicMock()

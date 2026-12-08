@@ -1,4 +1,4 @@
-"""Bulk apply or clear hard/soft cut types on timeline cues."""
+"""Bulk apply or clear hard/soft cut types on timeline clip edges."""
 
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def apply_cut_to_lanes(
 
 
 class TimelineCutController:
-    """Prompt for and apply or clear hard/soft cut types on committed cues."""
+    """Prompt for and apply or clear hard/soft cut types on committed clip edges."""
 
     def __init__(
         self,

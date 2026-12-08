@@ -516,12 +516,12 @@ def _run_reset_timeline(controls: TuningControls) -> None:
     controls.prompt_reset_timeline()
 
 
-def _run_snap_cues(controls: TuningControls) -> None:
-    controls.prompt_snap_cues()
+def _run_snap_clips(controls: TuningControls) -> None:
+    controls.prompt_snap_clips()
 
 
 def _run_snap_to_markers(controls: TuningControls) -> None:
-    controls.prompt_snap_cues_to_song_markers()
+    controls.prompt_snap_clips_to_song_markers()
 
 
 def _run_snap_song_markers(controls: TuningControls) -> None:
@@ -846,11 +846,11 @@ _RESET = Command(
     locked=_timeline_locked,
 )
 _SNAP = Command(
-    id="timeline.snap_cues",
+    id="timeline.snap_clips",
     label="Snap clips…",
     kind="command",
     enabled=_timeline_actions_enabled,
-    run=_when_enabled(_timeline_actions_enabled, _run_snap_cues),
+    run=_when_enabled(_timeline_actions_enabled, _run_snap_clips),
     locked=_timeline_locked,
 )
 _SNAP_TO_MARKERS = Command(

@@ -353,8 +353,8 @@ def _apply_timeline_reset(controls: TuningControls, _desc: RowDescriptor) -> Non
     command_by_id("timeline.reset").run(controls)
 
 
-def _apply_timeline_snap_cues(controls: TuningControls, _desc: RowDescriptor) -> None:
-    command_by_id("timeline.snap_cues").run(controls)
+def _apply_timeline_snap_clips(controls: TuningControls, _desc: RowDescriptor) -> None:
+    command_by_id("timeline.snap_clips").run(controls)
 
 
 def _apply_timeline_snap_song_markers(
@@ -1015,11 +1015,11 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
-    RowKind.TIMELINE_SNAP_CUES: RowSpec(
+    RowKind.TIMELINE_SNAP_CLIPS: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Snap clips…",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_apply_timeline_snap_cues,
+        apply_action=_apply_timeline_snap_clips,
         fit_strategy=FitStrategy.NONE,
         help_title="Snap Clips",
         help_entries=(("Enter", "open snap dialog"),),

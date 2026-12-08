@@ -347,13 +347,13 @@ def _expand_settings_preview(controls: TuningControls) -> None:
 _INSPECTOR_COMMANDS = {
     RowKind.TIMELINE_GENERATE: "timeline.generate",
     RowKind.TIMELINE_RESET: "timeline.reset",
-    RowKind.TIMELINE_SNAP_CUES: "timeline.snap_cues",
+    RowKind.TIMELINE_SNAP_CLIPS: "timeline.snap_clips",
 }
 _BEAT_INSPECTOR_KINDS = {
     RowKind.TIMELINE_BAR_PHASE,
     RowKind.TIMELINE_BAR_GRID,
     RowKind.TIMELINE_PLACEMENT_SNAP,
-    RowKind.TIMELINE_SNAP_CUES,
+    RowKind.TIMELINE_SNAP_CLIPS,
 }
 _CUT_INSPECTOR_KINDS = {
     RowKind.TIMELINE_HARD_CUTS,
@@ -1550,8 +1550,8 @@ def _focus_timeline_presets(controls: TuningControls) -> None:
     _focus_inspector_kind(controls, RowKind.TIMELINE_GENERATE)
 
 
-def _focus_timeline_snap_cues(controls: TuningControls) -> None:
-    _focus_inspector_kind(controls, RowKind.TIMELINE_SNAP_CUES)
+def _focus_timeline_snap_clips(controls: TuningControls) -> None:
+    _focus_inspector_kind(controls, RowKind.TIMELINE_SNAP_CLIPS)
 
 
 def _open_timeline_snap_song_markers(controls: TuningControls) -> None:
@@ -2229,7 +2229,7 @@ def test_timeline_presets_cancel_and_escape_leave_unchanged() -> None:
     assert controls.session.timeline.enabled is False
 
 
-def test_timeline_snap_cues_opens_a_form() -> None:
+def test_timeline_snap_clips_opens_a_form() -> None:
     controls = make_controls(
         ("layer_1",),
         beat_times=(0.0, 1.0, 2.0),
@@ -2238,7 +2238,7 @@ def test_timeline_snap_cues_opens_a_form() -> None:
     controls.session.timeline.lanes = {
         "layer_1": _lane(None, (0.4, True)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
@@ -2259,7 +2259,7 @@ def test_timeline_snap_beats_mutates_cues() -> None:
         "layer_1": _lane(None, (0.4, True)),
         "layer_2": _lane(None, (1.6, False)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _snap_to(controls, "beats")
     assert not controls.modal_host.active
@@ -2283,7 +2283,7 @@ def test_timeline_snap_bars_mutates_cues() -> None:
         "layer_1": _lane(None, (0.4, True)),
         "layer_2": _lane(None, (3.6, False)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _snap_to(controls, "bars")
     assert not controls.modal_host.active
@@ -2309,7 +2309,7 @@ def test_timeline_snap_bars_follows_bar_phase() -> None:
         "layer_1": _lane(None, (1.0, True), (4.4, False)),
         "layer_2": _lane(None, (8.4, True)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "snap to", "bars")
     modal_view = controls.modal_host.view_state()
@@ -2336,7 +2336,7 @@ def test_timeline_snap_bars_with_bar_phase_past_last_beat() -> None:
     controls.session.timeline.lanes = {
         "layer_1": _lane(None, (0.4, True)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _snap_to(controls, "bars")
     assert controls.session.timeline.lanes["layer_1"].cues == [
@@ -2352,7 +2352,7 @@ def test_timeline_snap_beats_recording_blocks() -> None:
     prior = {"layer_1": _lane(None, (0.4, True))}
     controls.session.timeline.lanes = dict(prior)
     controls.session.timeline.recording = True
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes == prior
@@ -2366,7 +2366,7 @@ def test_timeline_snap_beats_no_cues_notifies() -> None:
         beat_times=(0.0, 1.0),
     )
     controls.session.timeline.lanes = {}
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     assert not controls.modal_host.active
     view = controls.build_view_state(paused=False)
@@ -2548,7 +2548,7 @@ def test_timeline_snap_bars_no_bars_notifies() -> None:
     controls.session.timeline.lanes = {
         "layer_1": _lane(None, (0.4, True)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     _snap_to(controls, "bars")
     assert not controls.modal_host.active
@@ -2565,7 +2565,7 @@ def test_timeline_snap_beats_no_beats_notifies() -> None:
     controls.session.timeline.lanes = {
         "layer_1": _lane(None, (0.4, True)),
     }
-    _focus_timeline_snap_cues(controls)
+    _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     _snap_to(controls, "beats")
     assert not controls.modal_host.active
@@ -2768,7 +2768,7 @@ def test_set_cut_type_hard_on_markers_only() -> None:
     assert view.notification_message == "Applied hard cuts to 1 clip edge"
 
 
-def test_set_cut_type_hard_on_all_cues() -> None:
+def test_set_cut_type_hard_on_all_clips() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
@@ -3121,7 +3121,7 @@ def test_timeline_sub_rows_dim_when_disabled() -> None:
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_PLACEMENT_SNAP,
-        RowKind.TIMELINE_SNAP_CUES,
+        RowKind.TIMELINE_SNAP_CLIPS,
         RowKind.TIMELINE_SNAP_SONG_MARKERS,
         RowKind.TIMELINE_CUTS_HEADER,
         RowKind.TIMELINE_HARD_CUTS,

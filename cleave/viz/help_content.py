@@ -240,7 +240,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "layers.resume_switching": RowKind.TRACK_PRESET_SWITCHING_RESUME,
     "timeline.generate": RowKind.TIMELINE_GENERATE,
     "timeline.reset": RowKind.TIMELINE_RESET,
-    "timeline.snap_cues": RowKind.TIMELINE_SNAP_CUES,
+    "timeline.snap_clips": RowKind.TIMELINE_SNAP_CLIPS,
     "timeline.snap_song_markers": RowKind.TIMELINE_SNAP_SONG_MARKERS,
     "timeline.set_cut_type": RowKind.TIMELINE_SET_CUT_TYPE,
     "settings.open_crash_log_folder": RowKind.SETTINGS_DEV_TOOLS_OPEN_CRASH_LOG_FOLDER,

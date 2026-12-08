@@ -1,4 +1,4 @@
-"""Snap cues dialog and cue rewrite for beats, bars, and song markers."""
+"""Snap clips dialog and clip edge rewrite for beats, bars, and song markers."""
 
 from __future__ import annotations
 
@@ -120,13 +120,13 @@ class TimelineSnapController:
         self._last_scope = SONG_MARKER_SNAP_SCOPE_EACH_LAYER
 
     def prompt_cues(self) -> None:
-        """Open Snap cues on the last target."""
+        """Open Snap clips on the last target."""
         if self._blocked():
             return
         self._prompt(self._last_target)
 
     def prompt_song_markers(self) -> None:
-        """Open Snap cues on song markers."""
+        """Open Snap clips to markers."""
         if self._blocked():
             return
         if not self.session.song_markers.times:

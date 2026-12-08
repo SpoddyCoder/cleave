@@ -178,7 +178,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
         "edit.undo",
         "edit.redo",
         "timeline.generate",
-        "timeline.snap_cues",
+        "timeline.snap_clips",
         "timeline.snap_to_markers",
         "timeline.set_cut_type",
         "timeline.reset",
@@ -196,7 +196,7 @@ def test_ruler_lists_history_and_timeline_commands() -> None:
     )
     assert [item.id for item in commands.items] == [
         "timeline.generate",
-        "timeline.snap_cues",
+        "timeline.snap_clips",
         "timeline.snap_to_markers",
         "timeline.set_cut_type",
         "timeline.reset",

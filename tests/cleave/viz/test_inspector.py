@@ -514,7 +514,7 @@ def test_beat_bar_grid_page() -> None:
         RowKind.TIMELINE_BAR_PHASE,
     ]
     assert rows[-1].command_ids == (
-        "timeline.snap_cues",
+        "timeline.snap_clips",
         "timeline.snap_song_markers",
     )
 
