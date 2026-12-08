@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.edit_history import TIMELINE_SCOPE, EditHistory, preset_list_scope
 from tests.support.preset_list import entries
@@ -21,7 +22,7 @@ def _session() -> SimpleNamespace:
             lanes={"layer_1": _lane(1.0)},
             enabled=True,
             bar_phase_offset=0,
-            selected_clip_t={},
+            clip_selection=ClipSelection(),
         ),
         layers={
             "layer_1": SimpleNamespace(
@@ -229,16 +230,18 @@ def test_cancel_drops_the_pending_edit() -> None:
 def test_undo_restores_the_selection_but_selection_alone_is_no_edit() -> None:
     session = _session()
     history = EditHistory(session)
-    session.timeline.selected_clip_t = {"layer_1": 1.0}
+    first = ClipSelection.only("layer_1", 1.0)
+    moved = ClipSelection.of((("layer_1", 2.0), ("layer_2", 5.0)))
+    session.timeline.clip_selection = first
     with history.recording("Move cue"):
         session.timeline.lanes["layer_1"] = _lane(2.0)
-        session.timeline.selected_clip_t = {"layer_1": 2.0}
+        session.timeline.clip_selection = moved
     with history.recording("Select"):
-        session.timeline.selected_clip_t = {}
+        session.timeline.clip_selection = ClipSelection()
     assert history.undo() == "Move cue"
-    assert session.timeline.selected_clip_t == {"layer_1": 1.0}
+    assert session.timeline.clip_selection == first
     assert history.redo() == "Move cue"
-    assert session.timeline.selected_clip_t == {"layer_1": 2.0}
+    assert session.timeline.clip_selection == moved
 
 
 def test_preset_list_edits_carry_their_layer_scope() -> None:

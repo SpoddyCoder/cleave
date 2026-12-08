@@ -11,7 +11,10 @@ delete it. Each
 choice calls the same ``ClipEditor`` method as the strip's clip keys and the
 inspector's clip rows. Blend is left to the inspector. ``add_clip_entry`` is the row's item for adding a clip at a clicked
 time in a gap. Cut out needs an end cue of the clip's own, so it is disabled
-on a clip that butts the next one or runs to the song end.
+on a clip that butts the next one or runs to the song end. With several
+clips selected, ``clip_group_menu_entries`` lists only the items that act on
+all of them: Split at playhead, Cut in, Cut out, Role, and Delete clips.
+``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from cleave.viz.clip_presets import (
     preset_label,
     spare_presets,
 )
+from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.context_menu import (
     CONTEXT_SEPARATOR,
     ContextMenuEntry,
@@ -70,7 +74,7 @@ def clip_menu_entries(
     session = editor.session
     clip = editor.selected(slot)
     if clip is None:
-        return ()
+        return clip_group_menu_entries(editor, slot, playhead_sec, split_at_playhead)
     edit_hint = clip_edit_hint(session)
     editable = edit_hint is None
     cut_out_hint = edit_hint
@@ -196,6 +200,106 @@ def clip_menu_entries(
         ContextMenuItem(
             id="timeline.clip.delete",
             label="Delete clip",
+            run=lambda: editor.delete_selected(slot),
+            enabled=delete_hint is None,
+            shortcut="Delete",
+            hint=delete_hint,
+        ),
+    )
+
+
+def clip_group_menu_entries(
+    editor: ClipEditor,
+    slot: str,
+    playhead_sec: Callable[[], float],
+    split_at_playhead: Callable[[], None],
+) -> tuple[ContextMenuEntry, ...]:
+    """Items that act on every selected clip, when several include one on *slot*.
+
+    Values start from the anchor clip, as the strip keys cycle from it.
+    """
+    targets = editor.targets(slot)
+    lead = editor.lead(slot)
+    if len(targets) < 2 or lead is None:
+        return ()
+    session = editor.session
+    edit_hint = clip_edit_hint(session)
+    editable = edit_hint is None
+    playhead = playhead_sec()
+    can_split = any(_inside(clip.start, clip.end, playhead) for _, clip in targets)
+    split_hint = edit_hint
+    if editable and not can_split:
+        split_hint = "Move the playhead inside a selected clip"
+    any_end_cue = any(clip.has_end_cue for _, clip in targets)
+    cut_out_hint = edit_hint
+    if editable and not any_end_cue:
+        cut_out_hint = "None of these clips has an end of its own"
+    delete_hint = edit_hint
+    if editable:
+        delete_hint = next(
+            (
+                reason
+                for target_slot, clip in targets
+                if clip.preset is not None
+                and (reason := clip_preset_lock_reason(session, target_slot))
+                is not None
+            ),
+            None,
+        )
+    return (
+        ContextMenuItem(
+            id="timeline.clip.split",
+            label="Split at playhead",
+            run=split_at_playhead,
+            enabled=editable and can_split,
+            shortcut="Ctrl+K",
+            hint=split_hint,
+        ),
+        ContextSubmenu(
+            id="timeline.clip.cut_in",
+            label="Cut in",
+            items=_options(
+                "timeline.clip.cut_in",
+                CUT_TYPES,
+                _cut_value(lead.cut_in),
+                _cut_label,
+                lambda cut: editor.set_cut_in(slot, cut),
+            ),
+            enabled=editable,
+            shortcut="C",
+            hint=edit_hint,
+        ),
+        ContextSubmenu(
+            id="timeline.clip.cut_out",
+            label="Cut out",
+            items=_options(
+                "timeline.clip.cut_out",
+                CUT_TYPES,
+                _cut_value(lead.cut_out),
+                _cut_label,
+                lambda cut: editor.set_cut_out(slot, cut),
+            ),
+            enabled=editable and any_end_cue,
+            shortcut="Shift+C",
+            hint=cut_out_hint,
+        ),
+        ContextSubmenu(
+            id="timeline.clip.role",
+            label="Role",
+            items=_options(
+                "timeline.clip.role",
+                _ROLE_OPTIONS,
+                lead.role,
+                _role_label,
+                lambda role: editor.set_role(slot, role),
+            ),
+            enabled=editable,
+            shortcut="O",
+            hint=edit_hint,
+        ),
+        ContextMenuItem(
+            id="timeline.clip.delete",
+            label="Delete clips",
             run=lambda: editor.delete_selected(slot),
             enabled=delete_hint is None,
             shortcut="Delete",
@@ -347,6 +451,73 @@ def _spare_items(
                 label=f"{more} more in the Preset List",
                 run=lambda: None,
                 enabled=False,
+            )
+        )
+    return tuple(items)
+
+
+def clipboard_entries(
+    clipboard: ClipClipboard,
+    editor: ClipEditor,
+    slot: str,
+    *,
+    clip: bool,
+    paste_t: float | None,
+    playhead_sec: Callable[[], float],
+) -> tuple[ContextMenuEntry, ...]:
+    """Cut, Copy, and Duplicate for the selected clips (with *clip*), then Paste.
+
+    Paste here pastes at *paste_t*, the right-clicked time; a menu opened
+    from the keyboard has none, so it offers Paste at the playhead instead.
+    """
+    edit_hint = clip_edit_hint(editor.session)
+    has_targets = clip and bool(editor.targets(slot))
+    items: list[ContextMenuEntry] = []
+    if has_targets:
+        items += [
+            ContextMenuItem(
+                id="timeline.clip.cut",
+                label="Cut",
+                run=lambda: clipboard.cut(slot),
+                enabled=edit_hint is None,
+                shortcut="Ctrl+X",
+                hint=edit_hint,
+            ),
+            ContextMenuItem(
+                id="timeline.clip.copy",
+                label="Copy",
+                run=lambda: clipboard.copy(slot),
+                shortcut="Ctrl+C",
+            ),
+            ContextMenuItem(
+                id="timeline.clip.duplicate",
+                label="Duplicate",
+                run=lambda: clipboard.duplicate(slot),
+                enabled=edit_hint is None,
+                shortcut="Ctrl+D",
+                hint=edit_hint,
+            ),
+        ]
+    paste_hint = edit_hint or clipboard.paste_hint(slot)
+    if paste_t is None:
+        items.append(
+            ContextMenuItem(
+                id="timeline.clip.paste",
+                label="Paste",
+                run=lambda: clipboard.paste(slot, playhead_sec()),
+                enabled=paste_hint is None,
+                shortcut="Ctrl+V",
+                hint=paste_hint,
+            )
+        )
+    else:
+        items.append(
+            ContextMenuItem(
+                id="timeline.clip.paste_here",
+                label="Paste here",
+                run=lambda: clipboard.paste(slot, paste_t),
+                enabled=paste_hint is None,
+                hint=paste_hint,
             )
         )
     return tuple(items)

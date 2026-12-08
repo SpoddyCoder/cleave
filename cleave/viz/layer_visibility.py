@@ -486,7 +486,7 @@ def build_timeline_view_state(
         ),
         hard_cut_fades=_as_fade_group(tl.hard_cut_fades),
         soft_cut_fades=_as_fade_group(tl.soft_cut_fades),
-        selected_clip_t=dict(tl.selected_clip_t),
+        clip_selection=tl.clip_selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,
         view_start_sec=view_start_sec,

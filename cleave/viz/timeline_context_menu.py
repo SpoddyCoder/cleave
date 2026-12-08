@@ -19,13 +19,21 @@ from cleave.viz.context_menu import (
     ContextMenuItem,
     ContextMenuProvider,
 )
-from cleave.viz.clip_context_menu import add_clip_entry, clip_menu_entries
+from cleave.viz.clip_clipboard import ClipClipboard
+from cleave.viz.clip_context_menu import (
+    add_clip_entry,
+    clip_menu_entries,
+    clipboard_entries,
+)
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import ClipEditor
 
 class TimelineRowMenuActions(Protocol):
     @property
     def clip_editor(self) -> ClipEditor: ...
+
+    @property
+    def clip_clipboard(self) -> ClipClipboard: ...
 
     def row_slot(self, row: int) -> str | None: ...
 
@@ -178,8 +186,23 @@ def timeline_row_menu_entries(
         add_entries = (
             add_clip_entry(actions.clip_editor, slot, add_clip_t, actions.add_clip_at),
         )
+    copy_entries: tuple[ContextMenuEntry, ...] = ()
+    if clip_entries or add_entries:
+        copy_entries = clipboard_entries(
+            actions.clip_clipboard,
+            actions.clip_editor,
+            slot,
+            clip=bool(clip_entries),
+            paste_t=add_clip_t if add_clip_t is not None else split_t,
+            playhead_sec=actions.playhead_sec,
+        )
     timed = time_entries() if time_entries is not None else ()
-    edit_entries = (*clip_entries, *add_entries)
+    edit_entries = (
+        *clip_entries,
+        *add_entries,
+        *((CONTEXT_SEPARATOR,) if copy_entries else ()),
+        *copy_entries,
+    )
     lead = (
         *edit_entries,
         *((CONTEXT_SEPARATOR,) if edit_entries and timed else ()),

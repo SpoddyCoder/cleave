@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.timeline import (
     LEVEL_EPS,
@@ -141,7 +142,7 @@ def strip_view_state(
     soft_cut_fade_in: float = 2.0,
     soft_cut_fade_out: float = 2.0,
     soft_cut_crossfade: bool = False,
-    selected_clip_t: dict[str, float] | None = None,
+    clip_selection: ClipSelection | None = None,
     hover_clip: tuple[int, float, str | None] | None = None,
     locked: bool = False,
     selected_clip_flash_start_ms: int | None = None,
@@ -214,7 +215,7 @@ def strip_view_state(
             fade_out=soft_cut_fade_out,
             crossfade=soft_cut_crossfade,
         ),
-        selected_clip_t=dict(selected_clip_t or ()),
+        clip_selection=clip_selection or ClipSelection(),
         selected_clip_flash_start_ms=selected_clip_flash_start_ms,
         hover_clip=hover_clip,
         locked=locked,

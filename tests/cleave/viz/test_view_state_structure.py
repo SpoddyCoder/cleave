@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.tuning_view_state import view_state_structure_signature
@@ -791,12 +792,35 @@ def test_structure_signature_invalidates_on_selected_clip() -> None:
         cues=[SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0)],
     )
     none = view_state_structure_signature(session, config_save)
-    tl.selected_clip_t["layer_1"] = 10.0
+    tl.clip_selection = ClipSelection.only("layer_1", 10.0)
     selected = view_state_structure_signature(session, config_save)
     assert selected != none
     # A selection that names no clip shows no clip rows.
-    tl.selected_clip_t["layer_1"] = 20.0
+    tl.clip_selection = ClipSelection.only("layer_1", 20.0)
     assert view_state_structure_signature(session, config_save) == none
+
+
+def test_structure_signature_invalidates_on_clip_multi_select() -> None:
+    from cleave.timeline import SlotCue, TimelineLane
+
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    tl = session.timeline
+    tl.lanes["layer_1"] = TimelineLane(
+        baseline=0.0,
+        cues=[
+            SlotCue(t=10.0, level=1.0),
+            SlotCue(t=20.0, level=0.0),
+            SlotCue(t=30.0, level=1.0),
+            SlotCue(t=40.0, level=0.0),
+        ],
+    )
+    tl.clip_selection = ClipSelection.only("layer_1", 10.0)
+    single = view_state_structure_signature(session, config_save, duration_sec=100.0)
+    tl.clip_selection = ClipSelection.of((("layer_1", 10.0), ("layer_1", 30.0)))
+    several = view_state_structure_signature(session, config_save, duration_sec=100.0)
+    assert several != single
 
 
 def test_preset_position_counts_within_browsed_collection(tmp_path: Path) -> None:

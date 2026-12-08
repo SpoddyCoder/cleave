@@ -89,7 +89,7 @@ class TimelineStaticSignature:
     soft_cut_fade_in: float
     soft_cut_fade_out: float
     soft_cut_crossfade: bool
-    selected_clip_t: tuple[tuple[str, float], ...]
+    selected_clips: tuple[tuple[str, float], ...]
     hover_clip: tuple[int, float, str | None] | None
     locked: bool
     view_start_sec: float
@@ -211,7 +211,7 @@ def timeline_static_signature(
         soft_cut_fade_in=state.soft_cut_fades.fade_in,
         soft_cut_fade_out=state.soft_cut_fades.fade_out,
         soft_cut_crossfade=state.soft_cut_fades.crossfade,
-        selected_clip_t=tuple(sorted(state.selected_clip_t.items())),
+        selected_clips=state.clip_selection.sorted_keys(),
         hover_clip=state.hover_clip,
         locked=state.locked,
         view_start_sec=state.view_start_sec,

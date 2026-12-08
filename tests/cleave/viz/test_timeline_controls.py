@@ -7,6 +7,7 @@ from pathlib import Path
 import pygame
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.stems import FOUR_STEM_NAMES
@@ -96,14 +97,14 @@ def test_left_right_step_clips_when_not_recording() -> None:
     )
 
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     assert seeks == []
 
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
 
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
 
 
 def test_esc_exits_submenu_and_keeps_strip_open() -> None:
@@ -449,14 +450,14 @@ def test_arrow_first_press_picks_by_direction_from_playhead() -> None:
         position_sec=9.0,
     )
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
 
     controls, session, _, _, _, _ = make_timeline_controls(
         lanes=lanes,
         position_sec=9.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
 
 
 def test_arrows_step_clips_when_locked() -> None:
@@ -469,9 +470,9 @@ def test_arrows_step_clips_when_locked() -> None:
     )
     session.timeline.locked = True
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
 
 
 def test_enter_seeks_to_selected_clip_start() -> None:
@@ -483,7 +484,7 @@ def test_enter_seeks_to_selected_clip_start() -> None:
         position_sec=9.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
     controls.handle_keydown(keydown(pygame.K_RETURN))
     assert seeks == [7.0]
 
@@ -498,7 +499,7 @@ def test_enter_does_not_seek_while_recording() -> None:
         armed_slots={"layer_1"},
         recording=True,
     )
-    session.timeline.selected_clip_t["layer_1"] = 10.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
     controls.handle_keydown(keydown(pygame.K_RETURN))
     assert seeks == []
 
@@ -1282,11 +1283,11 @@ def test_arrows_select_opening_baseline_clip() -> None:
         position_sec=0.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 20.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 20.0
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
 
 
 def test_arrows_select_the_clip_of_an_inherited_lane() -> None:
@@ -1295,7 +1296,7 @@ def test_arrows_select_the_clip_of_an_inherited_lane() -> None:
         lanes={"layer_1": TimelineLane(baseline=None, cues=[])},
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     session.layers["layer_1"].enabled = False
     assert controls.clip_editor.selected("layer_1") is None
 
@@ -1320,12 +1321,12 @@ def test_o_casts_opening_baseline_materializing_cue_at_zero() -> None:
         position_sec=0.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     controls.handle_keydown(keydown(pygame.K_o))
     lane = session.timeline.lanes["layer_1"]
     assert lane.baseline == 0.0
     assert lane.cues[0] == SlotCue(t=0.0, level=0.5, role=CUE_ROLES[0])
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
 
 
 def test_arrows_select_then_step_clips() -> None:
@@ -1337,25 +1338,25 @@ def test_arrows_select_then_step_clips() -> None:
         lanes=lanes,
         position_sec=2.0,
     )
-    assert session.timeline.selected_clip_t == {}
+    assert session.timeline.clip_selection.empty
     assert session.timeline.selected_clip_flash_start_ms is None
 
     before = pygame.time.get_ticks()
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     first_flash = session.timeline.selected_clip_flash_start_ms
     assert first_flash is not None and first_flash >= before
 
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
     second_flash = session.timeline.selected_clip_flash_start_ms
     assert second_flash is not None and second_flash >= first_flash
 
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     at_start_flash = session.timeline.selected_clip_flash_start_ms
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     assert session.timeline.selected_clip_flash_start_ms == at_start_flash
 
 
@@ -1396,9 +1397,9 @@ def test_arrows_keep_mid_on_level_changes() -> None:
         position_sec=5.0,
     )
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 10.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 10.0
 
 
 def test_arrows_step_from_a_selection_that_names_no_clip() -> None:
@@ -1410,14 +1411,14 @@ def test_arrows_step_from_a_selection_that_names_no_clip() -> None:
         position_sec=9.0,
     )
     # 10 is the first clip's end, so the step starts again from the playhead.
-    session.timeline.selected_clip_t["layer_1"] = 10.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
 
 
-def test_clip_selection_memory_is_per_track() -> None:
+def test_clip_selection_is_shared_across_rows() -> None:
     lanes = {
         "layer_1": make_lane(False, (4.0, True), (10.0, False), (16.0, True)),
         "layer_2": make_lane(False, (8.0, True), (16.0, False)),
@@ -1428,18 +1429,20 @@ def test_clip_selection_memory_is_per_track() -> None:
         position_sec=5.0,
     )
     controls.handle_keydown(keydown(pygame.K_LEFT))
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
 
+    # Stepping on another row selects only that row's clip.
     session.timeline.focus_row = 1
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_2"] == 8.0
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_2") == 8.0
+    assert not session.timeline.clip_selection.on_slot("layer_1")
 
+    # Back on the first row there is no anchor there, so Right steps from
+    # the playhead.
     session.timeline.focus_row = 0
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 16.0
-    assert session.timeline.selected_clip_t["layer_2"] == 8.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 16.0
+    assert session.timeline.clip_selection.count == 1
 
 
 def test_b_cycles_selected_clip_blend_including_none() -> None:
@@ -1509,7 +1512,7 @@ def test_c_and_shift_c_cycle_cut_in_and_cut_out() -> None:
         lanes=lanes,
         position_sec=10.0,
     )
-    session.timeline.selected_clip_t["layer_1"] = 5.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 5.0)
     controls.handle_keydown(keydown(pygame.K_c, mod=pygame.KMOD_SHIFT))
     start, end = session.timeline.lanes["layer_1"].cues
     assert (start.cut, end.cut) == (None, CUT_TYPES[1])  # cut out: none -> hard
@@ -1517,7 +1520,7 @@ def test_c_and_shift_c_cycle_cut_in_and_cut_out() -> None:
     controls.handle_keydown(keydown(pygame.K_c))
     start, end = session.timeline.lanes["layer_1"].cues
     assert (start.cut, end.cut) == (CUT_TYPES[2], CUT_TYPES[1])
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
 
 
 def test_shift_c_does_nothing_on_a_clip_with_no_end_cue() -> None:
@@ -1525,7 +1528,7 @@ def test_shift_c_does_nothing_on_a_clip_with_no_end_cue() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(lanes=lanes)
     before = copy_lane(session.timeline.lanes["layer_1"])
     for start in (5.0, 10.0):  # butts the next clip; runs to the song end
-        session.timeline.selected_clip_t["layer_1"] = start
+        session.timeline.clip_selection = ClipSelection.only("layer_1", start)
         controls.handle_keydown(keydown(pygame.K_c, mod=pygame.KMOD_SHIFT))
     assert session.timeline.lanes["layer_1"] == before
 
@@ -1550,7 +1553,7 @@ def test_cycling_cut_out_changes_fall_triangle() -> None:
         lanes=lanes,
         position_sec=10.0,
     )
-    session.timeline.selected_clip_t["layer_1"] = 5.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 5.0)
 
     def _fall_end(lane: TimelineLane) -> float | None:
         bps = lane_level_breakpoints(
@@ -1617,7 +1620,7 @@ def test_comma_period_nudge_selected_clip_opacity() -> None:
         position_sec=5.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
 
     controls.handle_keydown(keydown(pygame.K_COMMA))
     assert session.timeline.lanes["layer_1"].cues[0].level == 0.99
@@ -1685,10 +1688,10 @@ def test_nudge_cue_opacity_floors_at_ten_percent() -> None:
         position_sec=5.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
     controls.handle_keydown(keydown(pygame.K_COMMA, mod=pygame.KMOD_CTRL))
     assert session.timeline.lanes["layer_1"].cues[0].level == 0.10
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
     controls.handle_keydown(keydown(pygame.K_COMMA))
     assert session.timeline.lanes["layer_1"].cues[0].level == 0.10
 
@@ -1711,10 +1714,10 @@ def test_nudge_opening_baseline_opacity() -> None:
         position_sec=0.0,
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     controls.handle_keydown(keydown(pygame.K_PERIOD))
     assert session.timeline.lanes["layer_1"].baseline == 0.51
-    assert session.timeline.selected_clip_t["layer_1"] == 0.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     assert not any(cue.t == 0.0 for cue in session.timeline.lanes["layer_1"].cues)
 
 
@@ -1728,7 +1731,7 @@ def test_cue_edit_keys_refused_when_locked() -> None:
     )
     session.timeline.locked = True
     controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
     controls.handle_keydown(keydown(pygame.K_b))
     controls.handle_keydown(keydown(pygame.K_o))
     controls.handle_keydown(keydown(pygame.K_c))
@@ -1750,7 +1753,7 @@ def test_cue_edit_keys_refused_when_recording() -> None:
         recording=True,
     )
     controls.handle_keydown(keydown(pygame.K_PERIOD))
-    assert session.timeline.selected_clip_t == {}
+    assert session.timeline.clip_selection.empty
     controls.handle_keydown(keydown(pygame.K_b))
     controls.handle_keydown(keydown(pygame.K_o))
     controls.handle_keydown(keydown(pygame.K_c))
@@ -1790,10 +1793,10 @@ def test_select_clip_at_picks_the_clip_under_the_time() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(lanes=lanes)
 
     assert controls.select_clip_at("layer_1", 9.8) is True
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
     assert controls.select_clip_at("layer_1", 10.0) is False
     assert controls.select_clip_at("layer_1", 2.0) is False
-    assert session.timeline.selected_clip_t["layer_1"] == 4.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 4.0
 
 
 def test_select_clip_at_allowed_when_locked_blocked_when_recording() -> None:
@@ -1912,7 +1915,7 @@ def test_a_clip_level_nudge_can_be_undone() -> None:
             )
         },
     )
-    session.timeline.selected_clip_t["layer_1"] = 2.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 2.0)
     controls.handle_keydown(keydown(pygame.K_PERIOD))
     controls.handle_keydown(keydown(pygame.K_PERIOD))
     assert session.timeline.lanes["layer_1"].cues[0].level == 0.52
@@ -1956,7 +1959,7 @@ def test_add_clip_fills_a_gap_and_selects_the_new_clip() -> None:
         SlotCue(t=6.0, level=0.6),
         SlotCue(t=8.0, level=0.0),
     ]
-    assert session.timeline.selected_clip_t["layer_1"] == 6.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
 
     controls.add_clip_at("layer_1", 3.0)
     assert notifications == ["No room for a clip there"]
@@ -1991,7 +1994,7 @@ def test_add_clip_snaps_to_bars_and_can_be_undone() -> None:
         8.0,
         12.0,
     ]
-    assert session.timeline.selected_clip_t["layer_1"] == 8.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 8.0
 
     history = controls.clip_editor.history
     assert history.undo() == "Add clip"
@@ -2012,36 +2015,36 @@ def test_delete_turns_the_selected_clip_off_and_selects_the_next() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(
         lanes={"layer_1": make_lane(False, (2.0, True), (4.0, False), (6.0, True))},
     )
-    session.timeline.selected_clip_t["layer_1"] = 2.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 2.0)
     controls.handle_keydown(keydown(pygame.K_DELETE))
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [6.0]
-    assert session.timeline.selected_clip_t["layer_1"] == 6.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
 
     controls.handle_keydown(keydown(pygame.K_DELETE))
     assert session.timeline.lanes["layer_1"].cues == []
-    assert "layer_1" not in session.timeline.selected_clip_t
+    assert not session.timeline.clip_selection.on_slot("layer_1")
 
     history = controls.clip_editor.history
     assert history.undo() == "Delete clip"
-    assert session.timeline.selected_clip_t["layer_1"] == 6.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
     assert history.undo() == "Delete clip"
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [
         2.0,
         4.0,
         6.0,
     ]
-    assert session.timeline.selected_clip_t["layer_1"] == 2.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 2.0
 
 
 def test_delete_of_a_butted_clip_leaves_its_neighbours() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(
         lanes={"layer_1": make_lane(False, (2.0, 1.0), (4.0, 0.5), (6.0, 1.0), (8.0, 0.0))},
     )
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     controls.handle_keydown(keydown(pygame.K_DELETE))
     clips = controls.clip_editor.clips("layer_1")
     assert [(clip.start, clip.end) for clip in clips] == [(2.0, 4.0), (6.0, 8.0)]
-    assert session.timeline.selected_clip_t["layer_1"] == 6.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
 
 
 def test_ctrl_k_splits_the_clip_under_the_playhead() -> None:
@@ -2063,7 +2066,7 @@ def test_ctrl_k_splits_the_clip_under_the_playhead() -> None:
         SlotCue(t=5.0, level=0.6, blend="add", role="lead", anchor=True),
         SlotCue(t=8.0, level=0.0),
     ]
-    assert session.timeline.selected_clip_t["layer_1"] == 5.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
     assert controls.clip_editor.history.undo() == "Split clip"
     assert len(session.timeline.lanes["layer_1"].cues) == 2
 
@@ -2089,7 +2092,7 @@ def test_delete_is_blocked_while_locked() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(
         lanes={"layer_1": make_lane(False, (2.0, True))},
     )
-    session.timeline.selected_clip_t["layer_1"] = 2.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 2.0)
     session.timeline.locked = True
     controls.handle_keydown(keydown(pygame.K_DELETE))
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [2.0]

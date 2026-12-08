@@ -277,6 +277,12 @@ def patch_live_overlay(
     return flash_dirty
 
 
+def _anchor_start(state: TimelineViewState, slot: str) -> float | None:
+    """The anchor clip's start when it sits on *slot*; it pulses with the selection flash."""
+    anchor = state.clip_selection.anchor
+    return anchor[1] if anchor is not None and anchor[0] == slot else None
+
+
 def live_flash_row_indices(state: TimelineViewState) -> tuple[int, ...]:
     """Rows whose header or selected clip draws in the live layer this frame."""
     indices: list[int] = []
@@ -289,11 +295,7 @@ def live_flash_row_indices(state: TimelineViewState) -> tuple[int, ...]:
             indices.append(row_index)
         elif armed and not state.recording:
             indices.append(row_index)
-        elif (
-            cue_flash
-            and row_index == state.focus_row
-            and slot in state.selected_clip_t
-        ):
+        elif cue_flash and _anchor_start(state, slot) is not None:
             indices.append(row_index)
     return tuple(indices)
 
@@ -327,14 +329,13 @@ def live_flash_signature(state: TimelineViewState) -> tuple:
                 ),
                 _monitor_eye_override(state, slot),
                 (
-                    state.selected_clip_t.get(slot)
+                    _anchor_start(state, slot)
                     if cue_flash_bright is not None
-                    and row_index == state.focus_row
                     else None
                 ),
                 (
                     cue_flash_bright
-                    if row_index == state.focus_row and slot in state.selected_clip_t
+                    if _anchor_start(state, slot) is not None
                     else None
                 ),
             )
@@ -468,11 +469,7 @@ def _draw_row_live_flash(
     upload.blit(monitor_icon, (monitor_eye_x, icon_y))
     dirty.append(monitor_rect)
 
-    selected_t = (
-        state.selected_clip_t.get(slot)
-        if row_index == state.focus_row and not state.recording
-        else None
-    )
+    selected_t = None if state.recording else _anchor_start(state, slot)
     if selected_t is None or not selected_clip_flash_active(
         state.selected_clip_flash_start_ms
     ):

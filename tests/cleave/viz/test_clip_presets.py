@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.timeline import SlotCue, TimelineLane, lane_clips
 from cleave.viz.clip_presets import (
     clip_preset_list,
@@ -111,7 +112,7 @@ def test_clearing_empties_every_clip() -> None:
 
 def test_deleting_a_clip_makes_its_preset_the_last_spare() -> None:
     controls = _controls(A, B, C, spares=(D,))
-    controls.session.timeline.selected_clip_t["layer_1"] = 20.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 20.0)
     controls.clip_editor.delete_selected("layer_1")
     assert _held(controls) == [A, C]
     assert _list(controls) == [A, C, D, B]
@@ -135,11 +136,11 @@ def test_a_new_clip_takes_the_first_spare_else_stays_empty() -> None:
 
 def test_choosing_a_clip_preset_leaves_no_spare() -> None:
     controls = _controls(A, None, B)
-    controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     controls.clip_editor.set_preset("layer_1", C)
     assert _held(controls) == [C, None, B]
     assert _list(controls) == [C, B]
-    controls.session.timeline.selected_clip_t["layer_1"] = 20.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 20.0)
     controls.clip_editor.set_preset("layer_1", D)
     assert _held(controls) == [C, D, B]
     assert _list(controls) == [C, D, B]
@@ -147,7 +148,7 @@ def test_choosing_a_clip_preset_leaves_no_spare() -> None:
 
 def test_browsing_an_empty_clip_assigns_the_chosen_preset() -> None:
     controls = _controls(A, None)
-    controls.session.timeline.selected_clip_t["layer_1"] = 20.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 20.0)
     controls.preset_list.adopt = lambda _path: C  # type: ignore[method-assign]
     controls._choose_clip_preset("layer_1", Path("/p/c.milk"))
     assert _held(controls) == [A, C]
@@ -169,7 +170,7 @@ def test_an_empty_butted_clip_still_starts_a_preset() -> None:
     # Continuing on purpose is not empty, and starting again takes the spare.
     with controls.edit_history.recording("Add"):
         _list(controls).append(C)
-    session.timeline.selected_clip_t["layer_1"] = 10.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
     controls.clip_editor.set_starts_preset("layer_1", False)
     assert _held(controls) == [A]
     assert _list(controls) == [A, C]
@@ -406,7 +407,7 @@ def test_a_locked_layer_refuses_freeing_a_preset(start) -> None:
     controls = _controls(A, B, C)
     layer = controls.session.layers["layer_1"]
     layer.locked = True
-    controls.session.timeline.selected_clip_t["layer_1"] = start
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", start)
     controls.clip_editor.delete_selected("layer_1")
     assert _held(controls) == _list(controls) == [A, B, C]
     assert _last_toast(controls) == "Unlock layer 1 to change its presets"
@@ -418,7 +419,7 @@ def test_a_locked_layer_refuses_taking_a_spare_but_moves_clips() -> None:
     editor = controls.clip_editor
     assert not editor.split_at("layer_1", 5.0)
     assert _held(controls) == [A, B]
-    controls.session.timeline.selected_clip_t["layer_1"] = 20.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 20.0)
     editor.trim_step("layer_1", "end", forward=True, large=False)
     assert controls.edit_history.undo_label == "Trim clip"
     assert _list(controls) == [A, B, C]
@@ -427,7 +428,7 @@ def test_a_locked_layer_refuses_taking_a_spare_but_moves_clips() -> None:
 def test_undo_of_a_deleted_clip_waits_on_both_locks() -> None:
     controls = _controls(A, B, C)
     session = controls.session
-    session.timeline.selected_clip_t["layer_1"] = 0.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     controls.clip_editor.delete_selected("layer_1")
     session.layers["layer_1"].locked = True
     session.timeline.locked = True
@@ -509,7 +510,7 @@ def test_a_chosen_spare_swaps_with_the_clips_preset() -> None:
     from cleave.viz.clip_context_menu import clip_menu_entries
 
     controls = _controls(A, B, spares=(C, D, D))
-    controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     entries_ = clip_menu_entries(
         controls.clip_editor, "layer_1", lambda _t: None, lambda: 0.0, lambda: None
     )

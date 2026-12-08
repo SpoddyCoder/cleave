@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from cleave.stems import StemSource
+from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
 from cleave.song_markers import SongIntensity, SongMarkerType
 from cleave.timeline import (
@@ -65,7 +66,7 @@ class TimelineViewState:
     song_marker_flash_start_ms: int | None = None
     hard_cut_fades: TimelineFadeGroup = field(default_factory=TimelineFadeGroup)
     soft_cut_fades: TimelineFadeGroup = field(default_factory=TimelineFadeGroup)
-    selected_clip_t: dict[str, float] = field(default_factory=dict)
+    clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None
     # Clip under the pointer: (row, clip start, edge or None for the body).
     hover_clip: tuple[int, float, ClipGrip | None] | None = None

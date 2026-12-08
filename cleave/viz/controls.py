@@ -32,6 +32,7 @@ from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.layer_lifecycle_controls import LayerLifecycleController
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_problems import layer_issues
+from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.preset_clipboard import PresetClipboard, PresetEditTarget
 from cleave.viz.preset_browser_controls import PresetBrowserControls, FolderActions
 from cleave.viz.tag_manager_controls import TagManagerController
@@ -536,6 +537,11 @@ class TuningControls:
             self._modal_host,
             self._preset_curation,
             show_tag=self._show_tag_in_browser,
+        )
+        self.clip_clipboard = ClipClipboard(
+            self.clip_editor,
+            seek_to=self.seek_to,
+            on_notification=self.show_notification,
         )
         self.preset_clipboard = PresetClipboard(
             self.preset_list,
@@ -1370,6 +1376,15 @@ class TuningControls:
         """True when the timeline strip shows its numbered bar lane."""
         return self.session.timeline.show_bar_grid and self.transport.has_bars
 
+    def playhead_sec(self) -> float:
+        return current_sec(self.playback, self.duration_sec)
+
+    def paste_clips_at_playhead(self) -> None:
+        """Paste copied clips at the playhead, topmost on the focused strip row (Ctrl+V)."""
+        slot = self.strip_clip_slot()
+        if slot is not None:
+            self.clip_clipboard.paste(slot, self.playhead_sec())
+
     def seek_to(self, position_sec: float) -> None:
         """Absolute seek; routes through ``on_seek`` (PCM flush + preset re-apply)."""
         target = max(0.0, min(float(position_sec), self.duration_sec))
@@ -1412,6 +1427,18 @@ class TuningControls:
 
     def prompt_set_cut_type(self) -> None:
         self._timeline_cuts.prompt()
+
+    def strip_clip_slot(self) -> str | None:
+        """The focused strip row's slot while the strip has the keys, for clip Cut, Copy, and Paste."""
+        if self.shell_focus.region is not ShellRegion.TIMELINE:
+            return None
+        timeline = self.session.timeline
+        if not timeline.panel_open or timeline.recording:
+            return None
+        order = self.session.layer_z_order
+        if not 0 <= timeline.focus_row < len(order):
+            return None
+        return order[timeline.focus_row]
 
     def preset_edit_target(self) -> PresetEditTarget | None:
         """The focused preset list entry or Milkdrop Preset row, for Cut, Copy, and Paste."""

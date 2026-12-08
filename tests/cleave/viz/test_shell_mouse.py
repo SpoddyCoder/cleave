@@ -976,7 +976,9 @@ def test_strip_pointer_gets_press_drag_and_release_in_timeline_rect() -> None:
         host.process_event(_button(pygame.MOUSEBUTTONUP, pos))
 
         assert controls.shell_focus.region is ShellRegion.TIMELINE
-        pointer.press.assert_called_once_with(float(pos[0]), float(pos[1]), 0)
+        pointer.press.assert_called_once_with(
+            float(pos[0]), float(pos[1]), 0, ctrl=False, shift=False
+        )
         pointer.motion.assert_called_with(float(pos[0] + 30), float(pos[1]))
         pointer.release.assert_called_once()
 
@@ -1037,7 +1039,9 @@ def test_middle_press_on_the_strip_pans_without_taking_the_region() -> None:
         host.process_event(_button(pygame.MOUSEBUTTONDOWN, pos, button=2))
         host.process_event(_button(pygame.MOUSEBUTTONUP, pos, button=2))
 
-        pointer.press.assert_called_once_with(float(pos[0]), float(pos[1]), 2)
+        pointer.press.assert_called_once_with(
+            float(pos[0]), float(pos[1]), 2, ctrl=False, shift=False
+        )
         pointer.release.assert_called_once()
         assert controls.shell_focus.region is region
 

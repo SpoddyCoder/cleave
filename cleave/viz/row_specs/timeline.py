@@ -62,7 +62,7 @@ from cleave.viz.row_specs.track import (
     PRESET_BROWSER_TOOLTIP,
     PRESET_LIST_MARKER_HELP_ENTRIES,
 )
-from cleave.viz.tuning_view_state import TuningViewState
+from cleave.viz.tuning_view_state import ClipGroupView, TuningViewState
 
 from cleave.config_schema.timeline import TIMELINE_PLACEMENT_SNAP_OPTIONS
 from cleave.viz.row_specs.common import bool_choice, options_choice
@@ -431,9 +431,30 @@ def _apply_timeline_locked(
 
 
 def _selected_clip(state: TuningViewState, desc: RowDescriptor) -> TimelineClip | None:
+    """The row page's clip: the selected one, or the anchor of several selected."""
     if desc.slot is None:
         return None
+    group = _clip_group(state, desc)
+    if group is not None:
+        return group.lead
     return state.timeline.selected_clips.get(desc.slot)
+
+
+def _clip_group(state: TuningViewState, desc: RowDescriptor) -> ClipGroupView | None:
+    """Several selected clips, when the row page's layer holds one of them."""
+    group = state.timeline.clip_group
+    if group is None or desc.slot not in group.slots:
+        return None
+    return group
+
+
+def _clip_mixed(state: TuningViewState, desc: RowDescriptor, name: str) -> bool:
+    group = _clip_group(state, desc)
+    return group is not None and name in group.mixed
+
+
+# A group row whose clips do not all share the value.
+MIXED_VALUE = "mixed"
 
 
 def _clip_edits_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
@@ -444,6 +465,9 @@ def _clip_edits_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
 
 def _clip_cut_out_available(state: TuningViewState, desc: RowDescriptor) -> bool:
     """Cut out needs an end cue of the clip's own: a gap after it."""
+    group = _clip_group(state, desc)
+    if group is not None:
+        return group.any_end_cue and _clip_edits_available(state, desc)
     clip = _selected_clip(state, desc)
     return (
         clip is not None and clip.has_end_cue and _clip_edits_available(state, desc)
@@ -451,7 +475,13 @@ def _clip_cut_out_available(state: TuningViewState, desc: RowDescriptor) -> bool
 
 
 def selected_clip_span(state: TuningViewState, slot: str) -> str:
-    """The selected clip's span on *slot*'s row page title, or that none is selected."""
+    """The selected clip's span on *slot*'s row page title, or that none is selected.
+
+    Several selected clips show from the earliest start to the latest end.
+    """
+    group = state.timeline.clip_group
+    if group is not None and slot in group.slots:
+        return f"{format_mmss(group.start)} - {format_mmss(group.end)}"
     clip = state.timeline.selected_clips.get(slot)
     if clip is None:
         return "No clip selected"
@@ -484,6 +514,8 @@ def _format_clip_opacity(state: TuningViewState, desc: RowDescriptor) -> str:
     clip = _selected_clip(state, desc)
     if clip is None:
         return "-"
+    if _clip_mixed(state, desc, "level"):
+        return MIXED_VALUE
     return f"{int(round(float(clip.level) * 100.0))}%"
 
 
@@ -539,10 +571,18 @@ def _clip_field(
 def _clip_field_text(
     read: Callable[[TimelineClip | None], T],
     display: Callable[[T], str] = str,
+    *,
+    mixed: str | None = None,
 ) -> Callable[[TuningViewState, RowDescriptor], str]:
+    """The field's text; ``mixed`` names the group field that may differ across clips."""
+
     def text(state: TuningViewState, desc: RowDescriptor) -> str:
         clip = _selected_clip(state, desc)
-        return "-" if clip is None else display(read(clip))
+        if clip is None:
+            return "-"
+        if mixed is not None and _clip_mixed(state, desc, mixed):
+            return MIXED_VALUE
+        return display(read(clip))
 
     return text
 
@@ -568,7 +608,7 @@ def _clip_option_rows(
 
     def move(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
         assert desc.slot is not None
-        clip = controls.clip_editor.selected(desc.slot)
+        clip = controls.clip_editor.lead(desc.slot)
         if clip is None:
             return
         index = choice_index(options, read(clip)) + delta
@@ -1349,7 +1389,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_CLIP_BLEND: _clip_spec(
         "blend",
-        _clip_field_text(_clip_blend, _blend_display),
+        _clip_field_text(_clip_blend, _blend_display, mixed="blend"),
         _apply_clip_blend,
         _clip_edits_available,
         choice=options_choice(
@@ -1370,7 +1410,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_CLIP_ROLE: _clip_spec(
         "role",
-        _clip_field_text(_clip_role, _role_display),
+        _clip_field_text(_clip_role, _role_display, mixed="role"),
         _apply_clip_role,
         _clip_edits_available,
         choice=options_choice(
@@ -1391,7 +1431,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_CLIP_CUT_IN: _clip_spec(
         "cut in",
-        _clip_field_text(_clip_cut_in),
+        _clip_field_text(_clip_cut_in, mixed="cut_in"),
         _apply_clip_cut_in,
         _clip_edits_available,
         choice=options_choice(
@@ -1407,7 +1447,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_CLIP_CUT_OUT: _clip_spec(
         "cut out",
-        _clip_field_text(_clip_cut_out),
+        _clip_field_text(_clip_cut_out, mixed="cut_out"),
         _apply_clip_cut_out,
         _clip_cut_out_available,
         choice=options_choice(

@@ -31,6 +31,7 @@ from tests.support.viz import (
 
 _MOVE_MODE_KEY = pygame.K_m
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.editor import (
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
     DEFAULT_HELP_SIDE,
@@ -658,11 +659,11 @@ def test_timeline_row_page_shows_the_selected_clip() -> None:
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=1.0, cut="soft"), SlotCue(t=20.0, level=0.0)],
     )
-    tl.selected_clip_t["layer_1"] = 10.0
+    tl.clip_selection = ClipSelection.only("layer_1", 10.0)
     view = controls.build_view_state(paused=False)
     clip = view.timeline.selected_clips["layer_1"]
     assert (clip.start, clip.end, clip.cut_in) == (10.0, 20.0, "soft")
-    tl.selected_clip_t["layer_1"] = 99.0
+    tl.clip_selection = ClipSelection.only("layer_1", 99.0)
     view = controls.build_view_state(paused=False)
     assert view.timeline.selected_clips == {}
 
@@ -674,7 +675,7 @@ def test_timeline_row_page_edits_the_selected_clip() -> None:
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=0.5), SlotCue(t=20.0, level=0.0)],
     )
-    tl.selected_clip_t["layer_2"] = 10.0
+    tl.clip_selection = ClipSelection.only("layer_2", 10.0)
 
     def desc(kind: RowKind) -> RowDescriptor:
         return RowDescriptor(kind, slot="layer_2")
@@ -695,7 +696,7 @@ def test_timeline_row_page_edits_the_selected_clip() -> None:
     assert cues()[0].blend == "add"
     apply_field_horizontal(controls, desc(RowKind.TIMELINE_CLIP_ROLE), True, False)
     assert cues()[0].role == "bed"
-    assert "layer_1" not in tl.selected_clip_t
+    assert not tl.clip_selection.on_slot("layer_1")
 
     # With no snap grid, Start and End trim in tenths of a second.
     apply_field_horizontal(controls, desc(RowKind.TIMELINE_CLIP_END), True, False)
@@ -703,7 +704,7 @@ def test_timeline_row_page_edits_the_selected_clip() -> None:
     apply_field_horizontal(controls, desc(RowKind.TIMELINE_CLIP_START), False, False)
     assert cues()[0].t == pytest.approx(9.9)
     # The selection follows the clip's new start.
-    assert tl.selected_clip_t["layer_2"] == pytest.approx(9.9)
+    assert tl.clip_selection.sole_start("layer_2") == pytest.approx(9.9)
 
     tl.locked = True
     assert not apply_field_horizontal(
@@ -3212,15 +3213,13 @@ def test_timeline_focus_change_clears_selected_clip_flash() -> None:
     controls = make_controls(("layer_1", "layer_2"), timeline_enabled=True)
     controls.session.timeline.panel_open = True
     controls.focus_cursor = TimelineFocus(0)
-    controls.session.timeline.selected_clip_t = {"layer_1": 10.0, "layer_2": 20.0}
+    selection = ClipSelection.of((("layer_1", 10.0), ("layer_2", 20.0)))
+    controls.session.timeline.clip_selection = selection
     controls.session.timeline.selected_clip_flash_start_ms = 1234
 
     controls.focus_cursor = TimelineFocus(1)
     assert controls.session.timeline.focus_row == 1
-    assert controls.session.timeline.selected_clip_t == {
-        "layer_1": 10.0,
-        "layer_2": 20.0,
-    }
+    assert controls.session.timeline.clip_selection == selection
     assert controls.session.timeline.selected_clip_flash_start_ms is None
 
     controls.session.timeline.selected_clip_flash_start_ms = 5678

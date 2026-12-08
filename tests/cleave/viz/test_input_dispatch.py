@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 
 import pygame
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.preset_library import PresetLibrary
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
@@ -785,7 +786,7 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
         baseline=None,
         cues=[SlotCue(4.0, 1.0), SlotCue(10.0, 0.5)],
     )
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     session.layers["layer_1"].opacity_pct = 50
     controls = runtime.controls
     controls.shell_focus.selected_id = "layout.mixer"
@@ -801,10 +802,10 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
     assert isinstance(controls.focus_cursor, MainFocus)
     assert session.timeline.panel_open is True
     assert session.timeline.focus_row == 0
-    cues = dict(session.timeline.selected_clip_t)
+    cues = session.timeline.clip_selection
     assert dispatch_keydown(keydown(pygame.K_RIGHT), runtime) is True
     assert session.layers["layer_1"].opacity_pct == 51
-    assert session.timeline.selected_clip_t == cues
+    assert session.timeline.clip_selection == cues
 
     assert dispatch_keydown(keydown(pygame.K_TAB), runtime) is True
     assert controls.shell_focus.region is ShellRegion.PREVIEW
@@ -812,7 +813,7 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
     assert controls.shell_focus.region is ShellRegion.TIMELINE
     assert controls.focus_cursor == TimelineFocus(0)
     assert dispatch_keydown(keydown(pygame.K_RIGHT), runtime) is True
-    assert session.timeline.selected_clip_t["layer_1"] == 10.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 10.0
     assert session.layers["layer_1"].opacity_pct == 51
 
 

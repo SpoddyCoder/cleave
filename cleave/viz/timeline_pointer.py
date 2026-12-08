@@ -2,7 +2,11 @@
 
 The corner buttons above the row labels play/pause and record. A press on
 the ruler seeks and a held drag scrubs. A press on a layer row focuses it
-and selects the clip under the pointer without moving the playhead. A held
+and selects the clip under the pointer without moving the playhead; Ctrl
+adds or removes the clip from the selection, Shift extends the selection
+from the anchor clip over the rows between, and a press in a gap clears it.
+A press on a clip inside a multi-selection keeps it, so a drag moves every
+selected clip; releasing without dragging then selects only that clip. A held
 press on a clip that moves past ``PAN_DRAG_PX`` drags it: the body moves the
 clip at its length and an edge trims it. Where two clips butt, the middle of
 the boundary rolls it (both clips change) and just inside either clip trims
@@ -100,6 +104,16 @@ class StripActions(TimelineRowMenuActions, Protocol):
 
     def select_clip_at(self, slot: str, t_sec: float) -> bool: ...
 
+    def toggle_clip_at(self, slot: str, t_sec: float) -> bool: ...
+
+    def extend_clip_selection_at(self, slot: str, t_sec: float) -> bool: ...
+
+    def select_only_clip_at(self, slot: str, t_sec: float) -> None: ...
+
+    def clip_selected_at(self, slot: str, t_sec: float) -> bool: ...
+
+    def clear_clip_selection(self) -> None: ...
+
     def seek_to(self, t_sec: float) -> None: ...
 
     def toggle_transport(self) -> None: ...
@@ -159,8 +173,12 @@ class TimelinePointer:
         # X of a held row press that has not yet moved far enough to pan.
         self._pan_pending_x: float | None = None
         # Held press on a clip that has not yet moved far enough to drag:
-        # (x, slot, grip or None for the body).
-        self._clip_pending: tuple[float, str, ClipGrip | None] | None = None
+        # (x, slot, grip or None for the body, the clip's start).
+        self._clip_pending: tuple[float, str, ClipGrip | None, float] | None = None
+        # A plain press on a clip inside a multi-selection keeps the
+        # selection so it can be dragged; a release without a drag then
+        # selects only that clip: (slot, time).
+        self._select_only_on_release: tuple[str, float] | None = None
         # Last row press: (time, x, y, row, target), for double-click detection.
         self._last_row_press: (
             tuple[float, float, float, int, StripTarget | None] | None
@@ -299,8 +317,20 @@ class TimelinePointer:
         x, y, _w, h = rect
         return (float(x), float(y + h))
 
-    def press(self, x: float, y: float, button: int = LEFT_BUTTON) -> bool:
-        """Handle a left or middle press. False when the point misses the strip."""
+    def press(
+        self,
+        x: float,
+        y: float,
+        button: int = LEFT_BUTTON,
+        *,
+        ctrl: bool = False,
+        shift: bool = False,
+    ) -> bool:
+        """Handle a left or middle press. False when the point misses the strip.
+
+        On a clip, Ctrl adds or removes it from the selection and Shift
+        extends the selection from the anchor clip to it.
+        """
         self.cancel()
         hit = self._geometry.hit_at(x, y)
         if hit is None:
@@ -350,7 +380,19 @@ class TimelinePointer:
         # An edge can be hit from just outside its clip, so select by the
         # clip the hit names.
         clip_t = hit.clip_start if hit.clip_start is not None else hit.t_sec
-        on_clip = slot is not None and self._actions.select_clip_at(slot, clip_t)
+        on_clip = False
+        if slot is not None:
+            if ctrl:
+                on_clip = self._actions.toggle_clip_at(slot, clip_t)
+            elif shift:
+                on_clip = self._actions.extend_clip_selection_at(slot, clip_t)
+            else:
+                multi_member = self._actions.clip_selected_at(slot, clip_t)
+                on_clip = self._actions.select_clip_at(slot, clip_t)
+                if on_clip and multi_member:
+                    self._select_only_on_release = (slot, clip_t)
+            if not on_clip and not (ctrl or shift):
+                self._actions.clear_clip_selection()
         # Off a clip, a song marker under the pointer is selected and the
         # playhead goes to it, as on the ruler.
         marker_t = (
@@ -366,8 +408,13 @@ class TimelinePointer:
         if marker_t is not None and hit.marker_index is not None:
             self._actions.select_song_marker(hit.marker_index)
             self._actions.seek_to(marker_t)
-        if on_clip and slot is not None and clip_edits_allowed(self._session):
-            self._clip_pending = (x, slot, hit.clip_grip)
+        if (
+            on_clip
+            and slot is not None
+            and clip_edits_allowed(self._session)
+            and (not ctrl or self._actions.clip_selected_at(slot, clip_t))
+        ):
+            self._clip_pending = (x, slot, hit.clip_grip, clip_t)
         elif self._view.zoomed:
             self._pan_pending_x = x
         return True
@@ -468,10 +515,11 @@ class TimelinePointer:
         if clip_pending is not None and abs(x - clip_pending[0]) >= PAN_DRAG_PX:
             self._last_row_press = None
             self._clip_pending = None
-            press_x, slot, grip = clip_pending
+            press_x, slot, grip, clip_t = clip_pending
+            self._select_only_on_release = None
             grab_t = self._geometry.time_at_x(press_x)
             if grab_t is not None and self._actions.clip_editor.begin_drag(
-                slot, grip, grab_t
+                slot, clip_t, grip, grab_t
             ):
                 self._drag = "clip"
                 self._view.held = True
@@ -491,7 +539,10 @@ class TimelinePointer:
         if self._drag == "clip":
             self._actions.clip_editor.end_drag()
             self._drag = None
+        select_only = self._select_only_on_release
         self.cancel()
+        if select_only is not None:
+            self._actions.select_only_clip_at(*select_only)
 
     def _update_hover(self, x: float, y: float) -> None:
         hit = self._geometry.hit_at(x, y)
@@ -541,6 +592,7 @@ class TimelinePointer:
         self._drag = None
         self._pan_pending_x = None
         self._clip_pending = None
+        self._select_only_on_release = None
         self._view.held = False
 
     def tick(self) -> None:

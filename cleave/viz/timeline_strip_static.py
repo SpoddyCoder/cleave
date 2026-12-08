@@ -568,13 +568,14 @@ def build_static_panel(
                 view_end_sec=view_end,
             )
 
-        # Per-slot selection memory stays in selected_clip_t; only the
-        # focused row outlines its selected clip.
-        selected_t = (
-            state.selected_clip_t.get(slot)
-            if row_index == state.focus_row and not state.recording
-            else None
+        # Every selected clip is outlined, on every row; edge handles show
+        # on a selected clip only when it is the only one.
+        selected_starts = (
+            frozenset(state.clip_selection.on_slot(slot))
+            if not state.recording
+            else frozenset()
         )
+        single_selection = state.clip_selection.count == 1
         hover_t = (
             state.hover_clip[1]
             if state.hover_clip is not None and state.hover_clip[0] == row_index
@@ -582,7 +583,7 @@ def build_static_panel(
         )
         editable = not state.locked and not state.recording
         for clip in row_clips:
-            selected = selected_t is not None and clip.start == selected_t
+            selected = clip.start in selected_starts
             hovered = hover_t is not None and clip.start == hover_t
             if not selected and not (hovered and editable):
                 continue
@@ -596,7 +597,7 @@ def build_static_panel(
             if span is None:
                 continue
             left, right = span
-            if editable:
+            if editable and (hovered or single_selection):
                 for edge_t, handle_x in (
                     (clip.start, left),
                     (clip.end, right - CLIP_HANDLE_WIDTH),

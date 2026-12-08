@@ -3,8 +3,8 @@
 A clip is one visible span of a layer's lane: an on cue up to the next cue
 or the song end (``cleave.timeline.lane_clips``). Clips are read from the
 lane each time, with the layer's enabled switch standing in for a lane that
-has no baseline; nothing is cached on the session. A selection is the
-selected clip's start time.
+has no baseline; nothing is cached on the session. The selection
+(``ClipSelection``) names clips by slot and start time, on any rows.
 
 Selection helpers are plain functions on the session. Every clip edit goes
 through ``ClipEditor``, which turns it into cue operations and records it in
@@ -15,7 +15,7 @@ row it opened on.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -37,7 +37,7 @@ from cleave.timeline import (
     clip_at,
     clip_butts_previous,
     clip_starts_preset,
-    clip_move_bounds,
+    clips_move_bounds,
     clip_starting_at,
     clip_trim_bounds,
     copy_lane,
@@ -45,7 +45,7 @@ from cleave.timeline import (
     lane_clips,
     lane_last_on_level,
     levels_equal,
-    move_clip,
+    move_clips,
     remove_clip,
     set_clip_preset,
     shift_bars_by_beats,
@@ -64,6 +64,7 @@ from cleave.viz.clip_presets import (
     spare_presets,
     start_new_clips,
 )
+from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory
 
@@ -133,27 +134,114 @@ def row_clips(
 def selected_clip(
     session: TuningSession, slot: str, duration_sec: float
 ) -> TimelineClip | None:
-    """The selected clip of *slot*, or None when none is selected or it is gone."""
-    start = session.timeline.selected_clip_t.get(slot)
+    """The selected clip when it is the only one and sits on *slot*, else None."""
+    start = session.timeline.clip_selection.sole_start(slot)
     if start is None:
         return None
     return clip_starting_at(row_clips(session, slot, duration_sec), start)
 
 
-def select_clip(session: TuningSession, slot: str, start: float) -> None:
-    """Select the clip at *start* on *slot*; start its flash and title swipe."""
+def selected_clips(
+    session: TuningSession, duration_sec: float
+) -> list[tuple[str, TimelineClip]]:
+    """Every selected clip that still exists, in time order, with its slot."""
+    found: list[tuple[str, TimelineClip]] = []
+    selection = session.timeline.clip_selection
+    for slot in selection.slots():
+        if slot not in session.layers:
+            continue
+        clips = row_clips(session, slot, duration_sec)
+        for start in selection.on_slot(slot):
+            clip = clip_starting_at(clips, start)
+            if clip is not None:
+                found.append((slot, clip))
+    found.sort(key=lambda item: (item[1].start, item[0]))
+    return found
+
+
+def selection_touches(session: TuningSession, slot: str) -> bool:
+    """Whether a selected clip sits on *slot*, so its row page and keys act on the selection."""
+    return bool(session.timeline.clip_selection.on_slot(slot))
+
+
+def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None:
+    """Replace the selection; a new anchor starts its flash and title swipe."""
     tl = session.timeline
-    if tl.selected_clip_t.get(slot) == start:
+    if tl.clip_selection == selection:
         return
-    tl.selected_clip_t[slot] = start
-    tl.selected_clip_flash_start_ms = pygame.time.get_ticks()
-    tl.selected_clip_serial += 1
+    anchor_changed = tl.clip_selection.anchor != selection.anchor
+    tl.clip_selection = selection
+    if selection.empty:
+        tl.selected_clip_flash_start_ms = None
+    elif anchor_changed:
+        tl.selected_clip_flash_start_ms = pygame.time.get_ticks()
+        tl.selected_clip_serial += 1
 
 
-def deselect_clip(session: TuningSession, slot: str) -> None:
+def select_clip(session: TuningSession, slot: str, start: float) -> None:
+    """Select only the clip at *start* on *slot*."""
+    set_clip_selection(session, ClipSelection.only(slot, start))
+
+
+def clear_clip_selection(session: TuningSession) -> None:
+    set_clip_selection(session, EMPTY_SELECTION)
+
+
+def toggle_clip_selected(session: TuningSession, slot: str, start: float) -> None:
+    """Add the clip to the selection (as its anchor), or take it out (Ctrl+click)."""
+    set_clip_selection(session, session.timeline.clip_selection.toggled(slot, start))
+
+
+def extend_clip_selection(
+    session: TuningSession, slot: str, start: float, duration_sec: float
+) -> None:
+    """Select every clip over the time span from the anchor clip to this one,
+    on the rows from the anchor's row to this one (Shift+click).
+
+    With no anchor, selects only this clip.
+    """
+    anchor = session.timeline.clip_selection.anchor
+    order = list(session.layer_z_order)
+    if anchor is None or anchor[0] not in order or slot not in order:
+        select_clip(session, slot, start)
+        return
+    anchor_clip = clip_starting_at(row_clips(session, anchor[0], duration_sec), anchor[1])
+    clicked = clip_starting_at(row_clips(session, slot, duration_sec), start)
+    if anchor_clip is None or clicked is None:
+        select_clip(session, slot, start)
+        return
+    low = min(anchor_clip.start, clicked.start)
+    high = max(anchor_clip.end, clicked.end)
+    first, last = sorted((order.index(anchor[0]), order.index(slot)))
+    keys = [
+        (row_slot, clip.start)
+        for row_slot in order[first : last + 1]
+        for clip in row_clips(session, row_slot, duration_sec)
+        if clip.start < high and clip.end > low
+    ]
+    selection = ClipSelection.of(keys, anchor)
     tl = session.timeline
-    tl.selected_clip_t.pop(slot, None)
-    tl.selected_clip_flash_start_ms = None
+    if tl.clip_selection != selection:
+        tl.clip_selection = selection
+
+
+def select_all_clips(session: TuningSession, duration_sec: float) -> None:
+    """Select every clip on every row (Ctrl+A)."""
+    keys = [
+        (slot, clip.start)
+        for slot in session.layer_z_order
+        for clip in row_clips(session, slot, duration_sec)
+    ]
+    anchor = session.timeline.clip_selection.anchor
+    set_clip_selection(session, ClipSelection.of(keys, anchor))
+
+
+def prune_clip_selection(session: TuningSession, duration_sec: float) -> None:
+    """Drop selected clips that no longer exist (merged, deleted, or a row gone)."""
+    tl = session.timeline
+    keys = [(slot, clip.start) for slot, clip in selected_clips(session, duration_sec)]
+    if len(keys) != tl.clip_selection.count:
+        tl.clip_selection = ClipSelection.of(keys, tl.clip_selection.anchor)
 
 
 def step_clip_selection(
@@ -164,17 +252,19 @@ def step_clip_selection(
     playhead_sec: float,
     duration_sec: float,
 ) -> None:
-    """Select the next or previous clip on *slot*, stopping at the ends.
+    """Select only the next or previous clip on *slot*, stopping at the ends.
 
-    With no selection, picks the first clip starting at or after the playhead
-    going forward, or the last starting at or before it going back.
+    Steps from the anchor when it is on *slot*. Otherwise picks the first
+    clip starting at or after the playhead going forward, or the last
+    starting at or before it going back.
     """
     if not clip_selection_allowed(session):
         return
     starts = [clip.start for clip in row_clips(session, slot, duration_sec)]
     if not starts:
         return
-    current = session.timeline.selected_clip_t.get(slot)
+    anchor = session.timeline.clip_selection.anchor
+    current = anchor[1] if anchor is not None and anchor[0] == slot else None
     if current is None or current not in starts:
         if forward:
             pick = next((t for t in starts if t >= playhead_sec), starts[-1])
@@ -190,15 +280,17 @@ def step_clip_selection(
 @dataclass
 class _ClipDrag:
     slot: str
-    # None moves the whole clip; an edge trims it, and "roll" moves the
-    # boundary it shares with the next clip.
+    # None moves the selected clips; an edge trims the grabbed clip, and
+    # "roll" moves the boundary it shares with the next clip.
     grip: ClipGrip | None
     clip: TimelineClip
-    # The lane as it was, or None when the slot had no stored lane.
-    lane: TimelineLane | None
-    selected_t: float | None
-    # Pointer time minus the clip start, held while the clip moves.
+    # Each touched row's lane as it was, or None when it had no stored lane.
+    lanes: dict[str, TimelineLane | None]
+    selection: ClipSelection
+    # Pointer time minus the grabbed clip's start, held while clips move.
     grab_offset: float
+    # The clips a move carries, by row; just the grabbed clip for a trim.
+    moving: dict[str, tuple[TimelineClip, ...]]
 
 
 class ClipEditor:
@@ -289,29 +381,68 @@ class ClipEditor:
             select_clip(session, slot, start)
         return edit.refused is None
 
-    def delete_selected(self, slot: str) -> None:
-        """Turn *slot*'s selected clip off, then select the next clip, else the previous."""
+    def select_all(self) -> None:
+        """Select every clip on every row (Ctrl+A); not while recording."""
+        if clip_selection_allowed(self.session):
+            select_all_clips(self.session, self.duration_sec)
+
+    def targets(self, slot: str) -> list[tuple[str, TimelineClip]]:
+        """The selected clips an edit from *slot*'s row acts on.
+
+        The whole selection, on any rows, when it has a clip on *slot*;
+        otherwise none, so a row shows and edits only a selection it is part of.
+        """
+        if not selection_touches(self.session, slot):
+            return []
+        return selected_clips(self.session, self.duration_sec)
+
+    def lead(self, slot: str) -> TimelineClip | None:
+        """The anchor clip of a selection touching *slot*, whose values cycles start from."""
+        targets = self.targets(slot)
+        if not targets:
+            return None
+        anchor = self.session.timeline.clip_selection.anchor
+        for target_slot, clip in targets:
+            if anchor == (target_slot, clip.start):
+                return clip
+        return targets[0][1]
+
+    def delete_selected(self, slot: str, *, label: str | None = None) -> None:
+        """Turn the selected clips off; *label* names the undo step (Cut clips).
+
+        One clip: the next clip on its row is selected, else the previous.
+        Several: the selection is cleared.
+        """
         session = self.session
         if not clip_edits_allowed(session):
             return
-        clip = self.selected(slot)
-        if clip is None:
+        targets = self.targets(slot)
+        if not targets:
             return
-        with self.history.recording("Delete clip"):
-            session.timeline.lanes[slot] = remove_clip(
-                _lane(session, slot),
-                clip,
-                inherit=_inherit(session, slot),
-                duration_sec=self.duration_sec,
-            )
-            starts = [other.start for other in self.clips(slot)]
+        if label is None:
+            label = "Delete clip" if len(targets) == 1 else "Delete clips"
+        with self.history.recording(label):
+            for target_slot, clip in sorted(
+                targets, key=lambda item: item[1].start, reverse=True
+            ):
+                session.timeline.lanes[target_slot] = remove_clip(
+                    _lane(session, target_slot),
+                    clip,
+                    inherit=_inherit(session, target_slot),
+                    duration_sec=self.duration_sec,
+                )
+            if len(targets) > 1:
+                clear_clip_selection(session)
+                return
+            target_slot, clip = targets[0]
+            starts = [other.start for other in self.clips(target_slot)]
             pick = next((t for t in starts if t > clip.start), None)
             if pick is None:
                 pick = next((t for t in reversed(starts) if t < clip.start), None)
             if pick is None:
-                deselect_clip(session, slot)
+                clear_clip_selection(session)
             else:
-                select_clip(session, slot, pick)
+                select_clip(session, target_slot, pick)
 
     def split_at(self, slot: str, t_sec: float) -> bool:
         """Split the clip under *t_sec* in two and select the second part.
@@ -344,60 +475,109 @@ class ClipEditor:
             select_clip(session, slot, t_sec)
         return edit.refused is None
 
+    def split_selected_at(self, slot: str, t_sec: float) -> bool:
+        """Split every selected clip that *t_sec* crosses; the second parts are selected.
+
+        False when edits are blocked or no selected clip can split there.
+        """
+        session = self.session
+        if not clip_edits_allowed(session):
+            return False
+        crossed = [
+            (target_slot, clip)
+            for target_slot, clip in self.targets(slot)
+            if clip.start + MIN_CLIP_SEC <= t_sec <= clip.end - MIN_CLIP_SEC
+        ]
+        if not crossed:
+            return False
+        with self.history.recording("Split clips") as edit:
+            for target_slot, clip in crossed:
+                session.timeline.lanes[target_slot] = split_clip(
+                    _lane(session, target_slot),
+                    clip,
+                    t_sec,
+                    inherit=_inherit(session, target_slot),
+                    duration_sec=self.duration_sec,
+                )
+                start_new_clips(session, target_slot, self.duration_sec, (t_sec,))
+            set_clip_selection(
+                session,
+                ClipSelection.of(
+                    ((target_slot, t_sec) for target_slot, _ in crossed),
+                    (crossed[0][0], t_sec),
+                ),
+            )
+        return edit.refused is None
+
     def nudge_level(self, slot: str, *, forward: bool, large: bool) -> None:
-        """Step the selected clip's opacity by 1% (10% when *large*), clamped to its range."""
+        """Step each selected clip's opacity by 1% (10% when *large*), each clamped to its range."""
         if not clip_edits_allowed(self.session):
-            return
-        clip = self.selected(slot)
-        if clip is None:
             return
         # Integer percent math matches the layer opacity fader (1% / 10%).
         step_pct = int(
             round((LEVEL_STEP_LARGE if large else LEVEL_STEP_SMALL) * 100.0)
         )
-        pct = int(round(float(clip.level) * 100.0))
-        self.set_level_pct(slot, pct + (step_pct if forward else -step_pct))
+        delta = step_pct if forward else -step_pct
+        self._set_levels(
+            slot, lambda clip: int(round(float(clip.level) * 100.0)) + delta
+        )
 
     def set_level_pct(self, slot: str, pct: int) -> None:
-        """Set the selected clip's opacity in percent, clamped to its range."""
+        """Set the selected clips' opacity in percent, clamped to its range."""
         if not clip_edits_allowed(self.session):
             return
-        clip = self.selected(slot)
-        if clip is None:
-            return
-        new_pct = max(clip_level_min_pct(), min(100, int(pct)))
-        new_level = new_pct / 100.0
-        if levels_equal(new_level, clip.level):
-            return
-        self._update(slot, replace(clip, level=new_level), "Clip level", "level")
+        self._set_levels(slot, lambda _clip: int(pct))
+
+    def _set_levels(self, slot: str, pct_for: Callable[[TimelineClip], int]) -> None:
+        changes = []
+        for target_slot, clip in self.targets(slot):
+            new_pct = max(clip_level_min_pct(), min(100, pct_for(clip)))
+            new_level = new_pct / 100.0
+            if not levels_equal(new_level, clip.level):
+                changes.append((target_slot, replace(clip, level=new_level)))
+        self._update(changes, "Clip level", "level")
 
     def set_blend(self, slot: str, blend: BlendMode | None) -> None:
-        """Set the selected clip's blend mode; None inherits the layer's."""
-        clip = self._editable(slot)
-        if clip is None or clip.blend == blend:
-            return
-        self._update(slot, replace(clip, blend=blend), "Clip blend", "blend")
+        """Set the selected clips' blend mode; None inherits the layer's."""
+        self._update_each(slot, "Clip blend", "blend", lambda clip: (
+            None if clip.blend == blend else replace(clip, blend=blend)
+        ))
 
     def set_role(self, slot: str, role: CueRole | None) -> None:
-        """Set the selected clip's role, or clear it with None."""
-        clip = self._editable(slot)
-        if clip is None or clip.role == role:
-            return
-        self._update(slot, replace(clip, role=role), "Clip role", "role")
+        """Set the selected clips' role, or clear it with None."""
+        self._update_each(slot, "Clip role", "role", lambda clip: (
+            None if clip.role == role else replace(clip, role=role)
+        ))
 
     def set_cut_in(self, slot: str, cut: CutType) -> None:
-        """Set how the selected clip starts."""
-        clip = self._editable(slot)
-        if clip is None or clip.cut_in == cut:
-            return
-        self._update(slot, replace(clip, cut_in=cut), "Clip cut", "cut_in")
+        """Set how the selected clips start."""
+        self._update_each(slot, "Clip cut", "cut_in", lambda clip: (
+            None if clip.cut_in == cut else replace(clip, cut_in=cut)
+        ))
 
     def set_cut_out(self, slot: str, cut: CutType) -> None:
-        """Set how the selected clip ends. A clip with no end cue of its own has none."""
-        clip = self._editable(slot)
-        if clip is None or not clip.has_end_cue or clip.cut_out == cut:
+        """Set how the selected clips end. A clip with no end cue of its own is skipped."""
+        self._update_each(slot, "Clip cut", "cut_out", lambda clip: (
+            None
+            if not clip.has_end_cue or clip.cut_out == cut
+            else replace(clip, cut_out=cut)
+        ))
+
+    def _update_each(
+        self,
+        slot: str,
+        label: str,
+        kind: str,
+        change: Callable[[TimelineClip], TimelineClip | None],
+    ) -> None:
+        if not clip_edits_allowed(self.session):
             return
-        self._update(slot, replace(clip, cut_out=cut), "Clip cut", "cut_out")
+        changes = []
+        for target_slot, clip in self.targets(slot):
+            changed = change(clip)
+            if changed is not None:
+                changes.append((target_slot, changed))
+        self._update(changes, label, kind)
 
     def set_starts_preset(self, slot: str, starts: bool) -> None:
         """Make the selected clip start a preset of its own, or continue the one before.
@@ -524,46 +704,64 @@ class ClipEditor:
         """The edge grip being dragged, or None for a move or no drag."""
         return None if self._drag is None else self._drag.grip
 
-    def begin_drag(self, slot: str, grip: ClipGrip | None, grab_t: float) -> bool:
-        """Start moving (*grip* None), trimming, or rolling *slot*'s selected clip.
+    def begin_drag(
+        self, slot: str, clip_t: float, grip: ClipGrip | None, grab_t: float
+    ) -> bool:
+        """Start moving (*grip* None), trimming, or rolling *slot*'s clip at *clip_t*.
 
-        A ``"start"`` or ``"end"`` grip trims only this clip, opening a gap at
-        a boundary it shares with a neighbour; ``"roll"`` moves the clip's end
-        and the next clip's start together.
+        *grab_t* is the song time under the pointer.
+
+        A move carries every selected clip when the grabbed one is selected.
+        A ``"start"`` or ``"end"`` grip trims only the grabbed clip, opening a
+        gap at a boundary it shares with a neighbour; ``"roll"`` moves the
+        clip's end and the next clip's start together.
         """
         if self._drag is not None:
             self.cancel_drag()
         session = self.session
         if not clip_edits_allowed(session):
             return False
-        clip = self.selected(slot)
+        clip = clip_at(self.clips(slot), clip_t)
         if clip is None:
             return False
-        stored = session.timeline.lanes.get(slot)
+        moving: dict[str, tuple[TimelineClip, ...]] = {slot: (clip,)}
+        selection = session.timeline.clip_selection
+        if grip is None and selection.contains(slot, clip.start):
+            grouped: dict[str, list[TimelineClip]] = {}
+            for target_slot, target in selected_clips(session, self.duration_sec):
+                grouped.setdefault(target_slot, []).append(target)
+            moving = {key: tuple(value) for key, value in grouped.items()}
         label = {None: "Move clip", "roll": "Roll clips"}.get(grip, "Trim clip")
+        if grip is None and sum(len(group) for group in moving.values()) > 1:
+            label = "Move clips"
         self.history.begin(label)
+        lanes = session.timeline.lanes
         self._drag = _ClipDrag(
             slot=slot,
             grip=grip,
             clip=clip,
-            lane=None if stored is None else copy_lane(stored),
-            selected_t=session.timeline.selected_clip_t.get(slot),
+            lanes={
+                key: None if lanes.get(key) is None else copy_lane(lanes[key])
+                for key in moving
+            },
+            selection=selection,
             grab_offset=grab_t - clip.start,
+            moving=moving,
         )
         return True
 
     def update_drag(self, t_sec: float) -> None:
-        """Place the dragged clip or edge for the pointer at *t_sec*, snapped.
+        """Place the dragged clips or edge for the pointer at *t_sec*, snapped.
 
-        Each update starts again from the lane the drag began with, so
+        Each update starts again from the lanes the drag began with, so
         snapping and clamping never accumulate.
         """
         drag = self._drag
         if drag is None:
             return
-        self._restore_drag_lane(drag)
+        self._restore_drag_lanes(drag)
         if drag.grip is None:
-            self._move(drag.slot, drag.clip, self.snap(t_sec - drag.grab_offset))
+            self._move_group(drag, self.snap(t_sec - drag.grab_offset) - drag.clip.start)
         elif drag.grip == "roll":
             self._trim(drag.slot, drag.clip, "end", self.snap(t_sec))
         else:
@@ -579,25 +777,50 @@ class ClipEditor:
         self.history.commit()
 
     def cancel_drag(self) -> None:
-        """Put the clip back where the drag began; nothing is recorded."""
+        """Put the clips back where the drag began; nothing is recorded."""
         drag = self._drag
         if drag is None:
             return
         self._drag = None
-        self._restore_drag_lane(drag)
-        tl = self.session.timeline
-        if drag.selected_t is None:
-            tl.selected_clip_t.pop(drag.slot, None)
-        else:
-            tl.selected_clip_t[drag.slot] = drag.selected_t
+        self._restore_drag_lanes(drag)
+        self.session.timeline.clip_selection = drag.selection
         self.history.cancel()
 
-    def _restore_drag_lane(self, drag: _ClipDrag) -> None:
+    def _restore_drag_lanes(self, drag: _ClipDrag) -> None:
         lanes = self.session.timeline.lanes
-        if drag.lane is None:
-            lanes.pop(drag.slot, None)
-        else:
-            lanes[drag.slot] = copy_lane(drag.lane)
+        for slot, lane in drag.lanes.items():
+            if lane is None:
+                lanes.pop(slot, None)
+            else:
+                lanes[slot] = copy_lane(lane)
+        self.session.timeline.clip_selection = drag.selection
+
+    def _move_group(self, drag: _ClipDrag, delta: float) -> None:
+        """Shift every moving clip by one *delta*, clamped so no row collides."""
+        low, high = -self.duration_sec, self.duration_sec
+        for slot, group in drag.moving.items():
+            slot_low, slot_high = clips_move_bounds(
+                self.clips(slot), group, self.duration_sec
+            )
+            low, high = max(low, slot_low), min(high, slot_high)
+        shift = max(low, min(high, delta))
+        session = self.session
+        selection = session.timeline.clip_selection
+        grabbed_selected = selection.contains(drag.slot, drag.clip.start)
+        for slot, group in drag.moving.items():
+            session.timeline.lanes[slot] = move_clips(
+                _lane(session, slot),
+                group,
+                shift,
+                inherit=_inherit(session, slot),
+                duration_sec=self.duration_sec,
+            )
+            selection = selection.remapped(
+                slot, {clip.start: clip.start + shift for clip in group}
+            )
+        if not grabbed_selected:
+            selection = ClipSelection.only(drag.slot, drag.clip.start + shift)
+        session.timeline.clip_selection = selection
 
     def _presets_locked(self, slot: str) -> bool:
         """Whether a lock keeps the layer's clip presets; says which when one does."""
@@ -643,20 +866,6 @@ class ClipEditor:
             step = FREE_TRIM_STEP_SEC
         return t_sec + step if forward else t_sec - step
 
-    def _move(self, slot: str, clip: TimelineClip, new_start: float) -> None:
-        session = self.session
-        lane = _lane(session, slot)
-        low, high = clip_move_bounds(self.clips(slot), clip, self.duration_sec)
-        start = max(low, min(high, new_start))
-        session.timeline.lanes[slot] = move_clip(
-            lane,
-            clip,
-            start,
-            inherit=_inherit(session, slot),
-            duration_sec=self.duration_sec,
-        )
-        session.timeline.selected_clip_t[slot] = start
-
     def _trim(
         self,
         slot: str,
@@ -683,17 +892,28 @@ class ClipEditor:
             roll=roll,
         )
         if edge == "start":
-            session.timeline.selected_clip_t[slot] = target
-
-    def _update(self, slot: str, clip: TimelineClip, label: str, kind: str) -> None:
-        session = self.session
-        with self.history.recording(label, merge_key=(kind, slot, clip.start)):
-            session.timeline.lanes[slot] = update_clip(
-                _lane(session, slot), clip, inherit=_inherit(session, slot)
+            tl = session.timeline
+            tl.clip_selection = tl.clip_selection.remapped(
+                slot, {clip.start: target}
             )
-            # A level change can merge the clip into a matching neighbour.
-            if self.selected(slot) is None:
-                deselect_clip(session, slot)
+
+    def _update(
+        self, changes: Sequence[tuple[str, TimelineClip]], label: str, kind: str
+    ) -> None:
+        """Write each changed clip; a run of the same edit on the same clips is one step."""
+        if not changes:
+            return
+        session = self.session
+        merge_key = (kind, session.timeline.clip_selection.clips)
+        with self.history.recording(label, merge_key=merge_key):
+            for target_slot, clip in changes:
+                session.timeline.lanes[target_slot] = update_clip(
+                    _lane(session, target_slot),
+                    clip,
+                    inherit=_inherit(session, target_slot),
+                )
+            # A level change can merge a clip into a matching neighbour.
+            prune_clip_selection(session, self.duration_sec)
 
 
 def clip_level_min_pct() -> int:

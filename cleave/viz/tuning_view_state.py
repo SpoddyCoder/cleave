@@ -137,7 +137,7 @@ from cleave.preset_library import (
     collection_key,
 )
 from cleave.viz.preset_schedule import ClipPresetRow, clip_preset_row, timer_first_times
-from cleave.viz.timeline_clip_edits import row_clips, selected_clip
+from cleave.viz.timeline_clip_edits import row_clips, selected_clip, selected_clips
 from cleave.viz.preset_browser import BrowserCrumb, mark_missing_crumbs
 from cleave.preset_playlist import (
     PresetPlaylist,
@@ -605,6 +605,8 @@ class TimelineBlock:
     selected_clip_presets: dict[str, ClipPresetView] = field(default_factory=dict)
     # What plays during the selected clip, on every layer with one.
     selected_clip_preset_rows: dict[str, ClipPresetRow] = field(default_factory=dict)
+    # Several selected clips, shown on the row page of each layer they touch.
+    clip_group: ClipGroupView | None = None
 
     @classmethod
     def from_session(
@@ -638,7 +640,59 @@ class TimelineBlock:
                 )
                 for slot, clip in selected.items()
             },
+            clip_group=clip_group_view(session, duration_sec),
         )
+
+
+@dataclass(frozen=True)
+class ClipGroupView:
+    """Several selected clips: the values they share, and where they differ."""
+
+    # The anchor clip, whose values the rows show and cycle from.
+    lead: TimelineClip
+    # Fields that differ across the clips: level, blend, role, cut_in, cut_out.
+    mixed: frozenset[str]
+    slots: frozenset[str]
+    count: int
+    start: float
+    end: float
+    # Whether any of them has an end cue of its own, so Cut out can apply.
+    any_end_cue: bool
+
+
+def clip_group_view(session: TuningSession, duration_sec: float) -> ClipGroupView | None:
+    """The selection as a group, or None unless several clips are selected."""
+    if not session.timeline.clip_selection.multiple:
+        return None
+    found = selected_clips(session, duration_sec)
+    if len(found) < 2:
+        return None
+    anchor = session.timeline.clip_selection.anchor
+    lead = next(
+        (clip for slot, clip in found if (slot, clip.start) == anchor), found[0][1]
+    )
+    clips = [clip for _, clip in found]
+    ended = [clip for clip in clips if clip.has_end_cue]
+    mixed = {
+        name
+        for name, values in (
+            ("level", {round(clip.level, 2) for clip in clips}),
+            ("blend", {clip.blend for clip in clips}),
+            ("role", {clip.role for clip in clips}),
+            ("cut_in", {clip.cut_in or "none" for clip in clips}),
+            ("cut_out", {clip.cut_out or "none" for clip in ended}),
+        )
+        if len(values) > 1
+    }
+    return ClipGroupView(
+        lead=lead,
+        mixed=frozenset(mixed),
+        slots=frozenset(slot for slot, _ in found),
+        count=len(found),
+        start=min(clip.start for clip in clips),
+        end=max(clip.end for clip in clips),
+        any_end_cue=bool(ended),
+    )
 
 
 def selected_timeline_clips(
@@ -930,9 +984,15 @@ def view_state_structure_signature(
             "song_marker_count": len(session.song_markers.times),
             "hard_cut_fades_enabled": tl.hard_cut_fades.enabled,
             "soft_cut_fades_enabled": tl.soft_cut_fades.enabled,
-            # A selected clip gates the timeline row page's clip rows.
+            # A selected clip gates the timeline row page's clip rows, and
+            # several selected clips swap in the group's rows.
             "selected_clip_slots": sorted(
                 selected_timeline_clips(session, duration_sec)
+            ),
+            "clip_group_slots": sorted(
+                group.slots
+                if (group := clip_group_view(session, duration_sec)) is not None
+                else ()
             ),
         },
     }

@@ -59,10 +59,12 @@ _RESOLVED_SHORTCUT_IDS = frozenset(
 )
 
 
-# Clipboard shortcuts act on the inspector, so the strip keeps its own keys.
+# Clipboard shortcuts act on presets in the inspector and on clips on the strip.
 _CLIPBOARD_IDS = frozenset(
     {"edit.cut", "edit.copy", "edit.paste", "edit.paste_after", "edit.duplicate"}
 )
+# Shortcuts that act only on the strip, so they resolve only while it has scope.
+_STRIP_SHORTCUT_IDS = frozenset({"edit.select_all"})
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,13 @@ class CommandContext:
     preset_paste_hint: str | None = "Nothing copied"
     # The preset browser is open on a preset.
     browser_preset_selected: bool = False
+    # The focused strip row while the strip has the keys: Cut, Copy, Paste,
+    # and Duplicate act on clips there instead of on presets.
+    clip_slot: str | None = None
+    # Selected clips those act on (the selection, when it touches the row).
+    clip_targets: int = 0
+    # Why Paste cannot put clips there, or None when it can.
+    clip_paste_hint: str | None = "No clips copied"
     help_visible: bool = False
     fullscreen: bool = False
     # Pages the history's Back and Forward would show, None where there is none.
@@ -168,6 +177,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         or bool(timeline.recording)
     )
     page_back_id, page_forward_id = controls.navigator.history_targets()
+    clip_slot = controls.strip_clip_slot()
     return CommandContext(
         editor_mode=session.settings.editor_mode,
         solo_slot=session.solo_slot,
@@ -193,6 +203,11 @@ def command_context(controls: TuningControls) -> CommandContext:
         preset_target=controls.preset_edit_target(),
         preset_paste_hint=controls.preset_clipboard.paste_hint(),
         browser_preset_selected=_browser_preset(controls) is not None,
+        clip_slot=clip_slot,
+        clip_targets=(
+            0 if clip_slot is None else len(controls.clip_editor.targets(clip_slot))
+        ),
+        clip_paste_hint=controls.clip_clipboard.paste_hint(clip_slot),
         help_visible=bool(session.help_visible),
         # Command fakes without window controls read as windowed.
         fullscreen=bool(getattr(getattr(controls, "window", None), "fullscreen", False)),
@@ -574,14 +589,20 @@ def _list_target(ctx: CommandContext) -> PresetEditTarget | None:
 
 
 def _cut_enabled(ctx: CommandContext) -> bool:
+    if ctx.clip_slot is not None:
+        return ctx.clip_targets > 0 and not ctx.timeline_locked
     return _list_target(ctx) is not None
 
 
 def _copy_enabled(ctx: CommandContext) -> bool:
+    if ctx.clip_slot is not None:
+        return ctx.clip_targets > 0
     return ctx.browser_preset_selected or ctx.preset_target is not None
 
 
 def _paste_enabled(ctx: CommandContext) -> bool:
+    if ctx.clip_slot is not None:
+        return ctx.clip_paste_hint is None and not ctx.timeline_locked
     if ctx.preset_paste_hint is not None:
         return False
     target = ctx.preset_target
@@ -591,16 +612,26 @@ def _paste_enabled(ctx: CommandContext) -> bool:
 
 
 def _paste_after_enabled(ctx: CommandContext) -> bool:
+    if ctx.clip_slot is not None:
+        return False
     return ctx.preset_paste_hint is None and _list_target(ctx) is not None
 
 
 def _run_cut(controls: TuningControls) -> None:
+    clip_slot = controls.strip_clip_slot()
+    if clip_slot is not None:
+        controls.clip_clipboard.cut(clip_slot)
+        return
     target = controls.preset_edit_target()
     if target is not None and target.index is not None:
         controls.preset_clipboard.cut_entry(target.slot, target.index)
 
 
 def _run_copy(controls: TuningControls) -> None:
+    clip_slot = controls.strip_clip_slot()
+    if clip_slot is not None:
+        controls.clip_clipboard.copy(clip_slot)
+        return
     path = _browser_preset(controls)
     if path is not None:
         controls.preset_clipboard.copy_path(path)
@@ -615,6 +646,9 @@ def _run_copy(controls: TuningControls) -> None:
 
 
 def _run_paste(controls: TuningControls) -> None:
+    if controls.strip_clip_slot() is not None:
+        controls.paste_clips_at_playhead()
+        return
     target = controls.preset_edit_target()
     if target is None:
         return
@@ -631,6 +665,10 @@ def _run_paste_after(controls: TuningControls) -> None:
 
 
 def _run_duplicate(controls: TuningControls) -> None:
+    clip_slot = controls.strip_clip_slot()
+    if clip_slot is not None:
+        controls.clip_clipboard.duplicate(clip_slot)
+        return
     target = controls.preset_edit_target()
     if target is not None and target.index is not None:
         controls.preset_list.duplicate(target.slot, target.index)
@@ -935,6 +973,23 @@ DUPLICATE = Command(
     run=_when_enabled(_cut_enabled, _run_duplicate),
 )
 
+def _select_all_enabled(ctx: CommandContext) -> bool:
+    return ctx.timeline_scope and not ctx.timeline_recording
+
+
+def _run_select_all(controls: TuningControls) -> None:
+    controls.clip_editor.select_all()
+
+
+SELECT_ALL = Command(
+    id="edit.select_all",
+    label="Select all clips",
+    kind="command",
+    shortcut="Ctrl+A",
+    enabled=_select_all_enabled,
+    run=_when_enabled(_select_all_enabled, _run_select_all),
+)
+
 _MEASURE_LATENCY = Command(
     id="settings.measure_latency",
     label="Measure audio latency…",
@@ -1191,6 +1246,7 @@ _SHORTCUT_KEYS: dict[str, tuple[int, bool, bool, bool | None]] = {
     "Ctrl+V": (pygame.K_v, True, False, False),
     "Ctrl+Shift+V": (pygame.K_v, True, False, True),
     "Ctrl+D": (pygame.K_d, True, False, None),
+    "Ctrl+A": (pygame.K_a, True, False, False),
     "H": (pygame.K_h, False, False, None),
     "F11": (pygame.K_F11, False, False, None),
     "1": (pygame.K_1, False, False, None),
@@ -1299,6 +1355,8 @@ def build_menus(
                     PASTE,
                     PASTE_AFTER,
                     DUPLICATE,
+                    SEPARATOR,
+                    SELECT_ALL,
                 ),
             ),
             Menu(
@@ -1410,8 +1468,12 @@ def command_by_id(
 def _shortcut_resolves(command: Command, *, timeline_scope: bool) -> bool:
     if command.id in _RESOLVED_SHORTCUT_IDS:
         return True
-    if command.id.startswith("layers.focus.") or command.id in _CLIPBOARD_IDS:
+    if command.id in _CLIPBOARD_IDS:
+        return True
+    if command.id.startswith("layers.focus."):
         return not timeline_scope
+    if command.id in _STRIP_SHORTCUT_IDS:
+        return timeline_scope
     return False
 
 
@@ -1434,8 +1496,9 @@ def command_for_shortcut(
 
     New, open, save, quit, render, the help overlay, Back, Forward, Play full
     screen, Full screen editor,
-    undo, redo, and the preset clipboard (cut, copy, paste, paste after,
-    duplicate; not while *timeline_scope* is set),
+    undo, redo, the clipboard (cut, copy, paste, paste after, duplicate:
+    presets in the inspector, clips on the strip), Select all clips (only
+    while *timeline_scope* is set),
     show-timeline-strip, and Settings > UI (Ctrl+,) resolve from menu
     rows. Add-layer resolves from its inspector button. Layer jumps
     (``1``–``8``) resolve from commands that are not menu rows, and stay

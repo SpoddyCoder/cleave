@@ -74,10 +74,17 @@ class StripPointerRouter:
         return None
 
     def press(self, x: float, y: float, button: int = 0) -> None:
-        """Press on the open strip: focus a row, select a cue, seek, or pan."""
+        """Press on the open strip: focus a row, select clips, seek, or pan."""
         pointer = self.under(x, y)
         if pointer is not None:
-            pointer.press(x, y, button)
+            mods = pygame.key.get_mods()
+            pointer.press(
+                x,
+                y,
+                button,
+                ctrl=bool(mods & pygame.KMOD_CTRL),
+                shift=bool(mods & pygame.KMOD_SHIFT),
+            )
 
     def wheel(
         self, event: pygame.event.Event, pos: tuple[float, float] | None

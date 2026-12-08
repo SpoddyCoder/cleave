@@ -52,7 +52,7 @@ def _discard_timeline_slot(session: TuningSession, slot: str) -> None:
     timeline.record_slot_start_sec.pop(slot, None)
     timeline.override_visible.pop(slot, None)
     timeline.arm_flash_start_ms.pop(slot, None)
-    timeline.selected_clip_t.pop(slot, None)
+    timeline.clip_selection = timeline.clip_selection.without_slot(slot)
     timeline.record_buffer.pop(slot, None)
 
 
@@ -315,6 +315,9 @@ def make_timeline_controls(
         beat_times=list(signals.beat_times) if signals is not None else (),
         bar_times=list(signals.downbeat_times) if signals is not None else (),
         clip_editor=tuning_controls.clip_editor if tuning_controls is not None else None,
+        clip_clipboard=(
+            tuning_controls.clip_clipboard if tuning_controls is not None else None
+        ),
         layer_mutations=(
             tuning_controls.layer_mutations if tuning_controls is not None else None
         ),

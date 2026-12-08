@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.stems import FOUR_STEM_NAMES
@@ -1115,7 +1116,7 @@ def test_draw_with_selected_clip_and_role_does_not_crash() -> None:
         position_sec=12.0,
         focus_row=0,
         submenu_focused=True,
-        selected_clip_t={"layer_1": 10.0},
+        clip_selection=ClipSelection.only("layer_1", 10.0),
     )
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     _draw(overlay, surface, state)
@@ -1198,7 +1199,7 @@ def test_selected_clip_outline_drawn_on_static_panel() -> None:
     pygame.init()
     overlay = TimelineOverlay()
     _, static, start_x, end_x, top, row_h = _clip_strip(
-        overlay, selected_clip_t={"layer_1": 25.0}
+        overlay, clip_selection=ClipSelection.only("layer_1", 25.0)
     )
     mid_x = (start_x + end_x) // 2
     mid_y = top + row_h // 2
@@ -1230,8 +1231,8 @@ def test_hovered_clip_draws_edge_handles_only_where_clips_can_be_edited() -> Non
     assert edge_rgb(hover_clip=(0, 25.0, None), locked=True) == plain
 
 
-def test_selected_clip_outline_only_on_focused_track() -> None:
-    """Remembered selections stay in selected_clip_t; only focus_row draws the outline."""
+def test_every_selected_clip_is_outlined_whichever_row_has_focus() -> None:
+    """The selection spans rows; each selected clip draws its outline."""
     pygame.init()
     overlay = TimelineOverlay()
     lanes = {
@@ -1244,13 +1245,13 @@ def test_selected_clip_outline_only_on_focused_track() -> None:
             cues=[SlotCue(t=50.0, level=1.0)],
         ),
     }
-    selected = {"layer_1": 25.0, "layer_2": 50.0}
+    selected = ClipSelection.of((("layer_1", 25.0), ("layer_2", 50.0)))
     base_kwargs = dict(
         layer_z_order=["layer_1", "layer_2"],
         defaults={"layer_1": 1.0, "layer_2": 1.0},
         lanes=lanes,
         duration_sec=100.0,
-        selected_clip_t=selected,
+        clip_selection=selected,
     )
 
     def _compose(focus_row: int):
@@ -1270,17 +1271,10 @@ def test_selected_clip_outline_only_on_focused_track() -> None:
         y = overlay._padding + row_index * (row_h + overlay._row_gap) + row_h // 2
         return static.get_at((tick_x, y))[:3]
 
-    assert _compose(0) is not None
-    assert _tick_rgb(25.0, 0) == palette().highlight
-    assert _tick_rgb(50.0, 1) != palette().highlight
-
-    assert _compose(1) is not None
-    assert _tick_rgb(25.0, 0) != palette().highlight
-    assert _tick_rgb(50.0, 1) == palette().highlight
-
-    assert _compose(0) is not None
-    assert _tick_rgb(25.0, 0) == palette().highlight
-    assert _tick_rgb(50.0, 1) != palette().highlight
+    for focus_row in (0, 1):
+        assert _compose(focus_row) is not None
+        assert _tick_rgb(25.0, 0) == palette().highlight
+        assert _tick_rgb(50.0, 1) == palette().highlight
 
 
 def test_prune_expired_selected_clip_flash() -> None:
@@ -1330,7 +1324,7 @@ def test_selected_clip_flash_live_patches_yellow(monkeypatch) -> None:
         },
         duration_sec=100.0,
         focus_row=0,
-        selected_clip_t={"layer_1": 25.0},
+        clip_selection=ClipSelection.only("layer_1", 25.0),
         selected_clip_flash_start_ms=start,
     )
     # Yellow half of the blink: a thicker outline live-patched over the settled one.

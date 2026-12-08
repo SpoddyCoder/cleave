@@ -27,7 +27,8 @@ In priority order.
 
 Clip editing ([plans-completed/timeline-clips-plan.md](plans-completed/timeline-clips-plan.md)):
 
-- **Multi-select, ripple delete, and copy/paste of clips.**
+- **Ripple delete.** Delete clips and close the gap. Deferred: in a music editor the clips that slide left drift off their beats, bars, and song markers. Options were heal (stretch the clip before over the gap) or a true ripple on that layer, rounded to whole bars with placement snap on. Insert-paste (Ctrl+Shift+V on the strip, pushing later clips right) goes with it.
+- **Selection box on the strip.** Drag a box to select clips. Needs a gesture that does not clash with dragging a gap to pan while zoomed (Ctrl+drag, or move panning to the middle button).
 
 Generate timeline ([plans-completed/section-intensity-and-recall.md](plans-completed/section-intensity-and-recall.md)):
 

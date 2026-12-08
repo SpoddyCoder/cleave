@@ -803,17 +803,84 @@ def _clip_neighbours(
     return previous, following
 
 
-def clip_move_bounds(
+def clips_move_bounds(
     clips: Sequence[TimelineClip],
-    clip: TimelineClip,
+    moving: Sequence[TimelineClip],
     duration_sec: float,
 ) -> tuple[float, float]:
-    """Earliest and latest start for ``clip`` moved at its length between its neighbours."""
-    previous, following = _clip_neighbours(clips, clip)
-    low = 0.0 if previous is None else previous.end
-    limit = duration_sec if following is None else following.start
-    high = limit - (clip.end - clip.start)
-    return (low, max(low, high))
+    """Smallest and largest shift for ``moving`` (clips of one lane) moved together.
+
+    Each moving clip stops at the nearest clip that is not moving, or at the
+    song bounds. Always includes 0.
+    """
+    starts = {clip.start for clip in moving}
+    still = [clip for clip in clips if clip.start not in starts]
+    low = 0.0
+    high = 0.0
+    low_set = high_set = False
+    for clip in moving:
+        before = max(
+            (other.end for other in still if other.end <= clip.start), default=0.0
+        )
+        after = min(
+            (other.start for other in still if other.start >= clip.end),
+            default=duration_sec,
+        )
+        clip_low = before - clip.start
+        clip_high = after - clip.end
+        low = clip_low if not low_set else max(low, clip_low)
+        high = clip_high if not high_set else min(high, clip_high)
+        low_set = high_set = True
+    return (min(low, 0.0), max(high, 0.0))
+
+
+def move_clips(
+    lane: TimelineLane,
+    clips: Sequence[TimelineClip],
+    delta: float,
+    *,
+    inherit: float,
+    duration_sec: float,
+) -> TimelineLane:
+    """Shift ``clips`` together by ``delta``, keeping every property.
+
+    ``delta`` is clamped by ``clips_move_bounds``. The spans they leave turn
+    off; clips that butted each other still butt.
+    """
+    current = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
+    stored = [
+        found
+        for found in (clip_starting_at(current, clip.start) for clip in clips)
+        if found is not None
+    ]
+    if not stored:
+        return copy_lane(lane)
+    low, high = clips_move_bounds(current, stored, duration_sec)
+    shift = max(low, min(high, delta))
+    moved = lane
+    moved_inherit = inherit
+    for clip in sorted(stored, key=lambda item: item.start, reverse=True):
+        moved = remove_clip(
+            moved, clip, inherit=moved_inherit, duration_sec=duration_sec
+        )
+        moved_inherit = 0.0
+    for clip in sorted(stored, key=lambda item: item.start):
+        moved = add_clip(
+            moved,
+            clip.start + shift,
+            clip.end + shift,
+            clip.level,
+            inherit=0.0,
+            duration_sec=duration_sec,
+            blend=clip.blend,
+            role=clip.role,
+            cut_in=clip.cut_in,
+            cut_out=clip.cut_out,
+            recast=clip.recast,
+            anchor=clip.anchor,
+            preset=clip.preset,
+        )
+    return moved
 
 
 def clip_trim_bounds(
@@ -984,41 +1051,52 @@ def remove_clip(
     return _lane_from_cues(kept, duration_sec)
 
 
-def move_clip(
+def overwrite_span(
     lane: TimelineLane,
-    clip: TimelineClip,
-    new_start: float,
+    start: float,
+    end: float,
     *,
     inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
-    """Move the clip to ``new_start`` at its length, keeping every property.
+    """Turn ``[start, end)`` off, so a clip can be pasted over it.
 
-    The start is clamped between the neighbours (``clip_move_bounds``). The
-    span it leaves turns off.
+    A clip crossing ``start`` ends there. A clip crossing ``end`` resumes
+    at ``end`` with its look; when its start fell inside the span it keeps
+    its preset there, otherwise the resumed part continues the clip before
+    it, like the second part of a split. Clips inside go.
     """
     clips = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
-    stored = clip_starting_at(clips, clip.start)
-    if stored is None:
-        return copy_lane(lane)
-    low, high = clip_move_bounds(clips, stored, duration_sec)
-    start = max(low, min(high, new_start))
-    removed = remove_clip(lane, stored, inherit=inherit, duration_sec=duration_sec)
-    return add_clip(
-        removed,
-        start,
-        start + (stored.end - stored.start),
-        stored.level,
-        inherit=0.0,
-        duration_sec=duration_sec,
-        blend=stored.blend,
-        role=stored.role,
-        cut_in=stored.cut_in,
-        cut_out=stored.cut_out,
-        recast=stored.recast,
-        anchor=stored.anchor,
-        preset=stored.preset,
-    )
+    cues = _explicit_cues(lane, inherit)
+    # An off cue at ``start`` ends the clip before the span, so it stays.
+    kept = [
+        cue
+        for cue in cues
+        if not (start < cue.t < end or (cue.t == start and cue.level > LEVEL_EPS))
+    ]
+    covering_start = clip_at(clips, start)
+    if covering_start is not None and covering_start.start < start:
+        kept.append(SlotCue(t=start, level=0.0))
+    crossing_end = clip_at(clips, end) if end < duration_sec else None
+    if (
+        crossing_end is not None
+        and crossing_end.start < end
+        and not any(cue.t == end for cue in kept)
+    ):
+        head_gone = crossing_end.start >= start
+        kept.append(
+            SlotCue(
+                t=end,
+                level=crossing_end.level,
+                blend=crossing_end.blend,
+                role=crossing_end.role,
+                anchor=not head_gone,
+                cut=crossing_end.cut_in if head_gone else None,
+                recast=head_gone and crossing_end.recast,
+                preset=crossing_end.preset if head_gone else None,
+            )
+        )
+    return _lane_from_cues(kept, duration_sec)
 
 
 def trim_clip(

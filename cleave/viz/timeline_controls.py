@@ -43,12 +43,17 @@ from cleave.viz.playback import (
 )
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
+    clear_clip_selection,
     clip_edits_allowed,
     clip_selection_allowed,
+    extend_clip_selection,
     select_clip,
+    set_clip_selection,
     snap_for_session,
     step_clip_selection,
+    toggle_clip_selected,
 )
+from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_presets import clip_preset_lock_reason, start_new_clips
 from cleave.viz.edit_history import EditHistory
 
@@ -102,6 +107,7 @@ class TimelineControls:
         beat_times: Sequence[float] = (),
         bar_times: Sequence[float] = (),
         clip_editor: ClipEditor | None = None,
+        clip_clipboard: ClipClipboard | None = None,
         layer_mutations: LayerMutations | None = None,
     ) -> None:
         self.session = session
@@ -128,6 +134,13 @@ class TimelineControls:
                 duration_sec=duration_sec,
                 beat_times=beat_times,
                 bar_times=bar_times,
+            )
+        )
+        self.clip_clipboard = (
+            clip_clipboard
+            if clip_clipboard is not None
+            else ClipClipboard(
+                self.clip_editor, on_notification=lambda message: self._notify(message)
             )
         )
         self.playback = playback
@@ -365,14 +378,58 @@ class TimelineControls:
             markers.selected_index = index
 
     def select_clip_at(self, slot: str, t_sec: float) -> bool:
-        """Select the clip on *slot* that covers *t_sec*. False when none does."""
-        if not clip_selection_allowed(self.session):
+        """Select the clip on *slot* that covers *t_sec*. False when none does.
+
+        A clip already in a multi-selection keeps the selection and becomes
+        its anchor, so a drag or a right-click acts on every selected clip.
+        """
+        start = self._clip_start_at(slot, t_sec)
+        if start is None:
             return False
-        clip = clip_at(self.clip_editor.clips(slot), t_sec)
-        if clip is None:
-            return False
-        select_clip(self.session, slot, clip.start)
+        selection = self.session.timeline.clip_selection
+        if selection.multiple and selection.contains(slot, start):
+            set_clip_selection(self.session, selection.with_anchor(slot, start))
+        else:
+            select_clip(self.session, slot, start)
         return True
+
+    def select_only_clip_at(self, slot: str, t_sec: float) -> None:
+        """Select just the clip on *slot* covering *t_sec*."""
+        start = self._clip_start_at(slot, t_sec)
+        if start is not None:
+            select_clip(self.session, slot, start)
+
+    def toggle_clip_at(self, slot: str, t_sec: float) -> bool:
+        """Add the clip covering *t_sec* to the selection, or take it out (Ctrl+click)."""
+        start = self._clip_start_at(slot, t_sec)
+        if start is None:
+            return False
+        toggle_clip_selected(self.session, slot, start)
+        return True
+
+    def extend_clip_selection_at(self, slot: str, t_sec: float) -> bool:
+        """Extend the selection from the anchor clip to the clip covering *t_sec* (Shift+click)."""
+        start = self._clip_start_at(slot, t_sec)
+        if start is None:
+            return False
+        extend_clip_selection(self.session, slot, start, self.duration_sec)
+        return True
+
+    def clip_selected_at(self, slot: str, t_sec: float) -> bool:
+        """Whether the clip covering *t_sec* is selected along with others."""
+        start = self._clip_start_at(slot, t_sec)
+        selection = self.session.timeline.clip_selection
+        return start is not None and selection.multiple and selection.contains(slot, start)
+
+    def clear_clip_selection(self) -> None:
+        if clip_selection_allowed(self.session):
+            clear_clip_selection(self.session)
+
+    def _clip_start_at(self, slot: str, t_sec: float) -> float | None:
+        if not clip_selection_allowed(self.session):
+            return None
+        clip = clip_at(self.clip_editor.clips(slot), t_sec)
+        return None if clip is None else clip.start
 
     def add_clip_at(self, slot: str, t_sec: float) -> None:
         """Add a clip on *slot* from *t_sec*, snapped, and select it."""
@@ -400,11 +457,20 @@ class TimelineControls:
             self._on_convert_to_each_clip(slot)
 
     def split_at_playhead(self) -> None:
-        """Split the focused row's clip under the playhead in two (Ctrl+K)."""
+        """Split the focused row's clip under the playhead in two (Ctrl+K).
+
+        With several clips selected, splits each selected clip the playhead
+        crosses instead.
+        """
         if not clip_edits_allowed(self.session):
             return
         playhead = current_sec(self.playback, self.duration_sec)
-        if not self.clip_editor.split_at(self._focused_slot(), playhead):
+        slot = self._focused_slot()
+        if self.session.timeline.clip_selection.multiple and self.clip_editor.targets(slot):
+            if not self.clip_editor.split_selected_at(slot, playhead):
+                self._notify("No selected clip to split at the playhead")
+            return
+        if not self.clip_editor.split_at(slot, playhead):
             self._notify("No clip to split at the playhead")
 
     @property
@@ -629,7 +695,7 @@ class TimelineControls:
 
     def _cycle_selected_clip_blend(self) -> None:
         slot = self._focused_slot()
-        clip = self.clip_editor.selected(slot)
+        clip = self.clip_editor.lead(slot)
         if clip is None:
             return
         options: tuple[BlendMode | None, ...] = (None, *BLEND_MODES)
@@ -637,16 +703,16 @@ class TimelineControls:
 
     def _cycle_selected_clip_role(self) -> None:
         slot = self._focused_slot()
-        clip = self.clip_editor.selected(slot)
+        clip = self.clip_editor.lead(slot)
         if clip is None:
             return
         options: tuple[CueRole | None, ...] = (None, *CUE_ROLES)
         self.clip_editor.set_role(slot, _next_option(options, clip.role))
 
     def _cycle_selected_clip_cut(self, *, out: bool) -> None:
-        """Cycle the selected clip's cut in, or its cut out when *out*."""
+        """Cycle the selected clips' cut in, or cut out when *out*, from the anchor clip's."""
         slot = self._focused_slot()
-        clip = self.clip_editor.selected(slot)
+        clip = self.clip_editor.lead(slot)
         if clip is None:
             return
         cut = clip.cut_out if out else clip.cut_in

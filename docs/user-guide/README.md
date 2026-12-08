@@ -230,7 +230,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, and deleting clips, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline) and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo. A step that changes a locked layer's presets, or a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline) and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo. A step that changes a locked layer's presets, or a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -706,6 +706,37 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 The pointer shows what a drag will do: a four-way arrow moves a clip, a bracket with an arrow trims one end, and a left-right arrow rolls a join.
 
 Each clip also has its own **blend** mode and **role**, set in the inspector or from the context menu. The role says what part the layer plays during the clip, so it sits with the preset: Left/Right on the preset row and Populate list (clip roles) pick presets by it.
+
+#### Selecting several clips
+
+Select several clips to edit them together, on one layer or across layers. Every selected clip is outlined.
+
+| To do this | Do this |
+| --- | --- |
+| Add a clip to the selection, or take it out | Ctrl+click it. |
+| Select a run of clips | Click the first, then Shift+click the last. Every clip between them in time, on those layers and the layers between, is selected. |
+| Select every clip | Ctrl+A on the strip, or **Edit > Select all clips**. |
+| Clear the selection | Click a gap. Clicking a clip on its own selects just that clip. |
+| Move them together | Drag any selected clip. They keep their spacing and stop together when one meets another clip or the start or end of the song. |
+
+The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, O, C, and Shift+C set them all to the next blend, role, cut in, or cut out after the clip you clicked last, Delete deletes them all, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
+
+The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists role, cut in, cut out, and, while the layout is stack, opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, Role, and Delete clips.
+
+#### Copying and pasting clips
+
+With the strip focused, the clipboard keys act on clips:
+
+| Key | What it does |
+| --- | --- |
+| Ctrl+C | Copy the selected clips. |
+| Ctrl+X | Cut them: copy, then delete. |
+| Ctrl+V | Paste at the playhead, starting on the focused layer. |
+| Ctrl+D | Duplicate: put a copy straight after the selection. |
+
+Clips copied from several layers paste the same number of layers down and the same distance apart, so a run of clips across the drums and bass lands on the same pair of rows when you paste on the drums. If the copy reaches below the bottom layer, Paste says so and does nothing. A paste goes over whatever is there: clips under it are cut where it starts and ends, and the parts outside it stay. Afterwards the pasted clips are selected and the playhead sits at their end, so pressing Ctrl+V again lays another copy straight after. With placement snap on, the paste snaps like any clip.
+
+A pasted clip keeps its opacity, blend, role, and cuts. On a layer whose presets change on each clip it also keeps its preset, which joins that layer's preset list; on other layers the layer's own presets play. Right-click a clip for Cut, Copy, and Duplicate, or a clip or a gap for **Paste here**, which pastes at the time you clicked. **Edit > Cut**, **Copy**, **Paste**, and **Duplicate** do the same while the strip is focused. Each is one step for Ctrl+Z.
 
 ### Presets on clips
 
@@ -1205,7 +1236,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+O | Open project. |
 | Ctrl+S | Save. |
 | Ctrl+Z / Ctrl+Y | Undo / redo. |
-| Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, or paste a preset on a preset list entry or the preset row. Ctrl+Shift+V pastes after the entry, Ctrl+D duplicates it. |
+| Ctrl+X / Ctrl+C / Ctrl+V | Cut, copy, or paste a preset on a preset list entry or the preset row. Ctrl+Shift+V pastes after the entry, Ctrl+D duplicates it. On the timeline strip they cut, copy, paste, and duplicate the selected clips instead. |
 | Ctrl+Enter | Drop a song marker. |
 | I | Open the intensity list of the song marker row you are on. |
 | Ctrl+L | Add a layer. |

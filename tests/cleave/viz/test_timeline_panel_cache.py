@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.timeline import SlotCue, TimelineLane, canonicalize
 from cleave.viz.overlay_upload import upload_plan_for_signature
@@ -160,17 +161,17 @@ def test_static_signature_changes_on_selected_song_marker_index() -> None:
     assert _static_sig(first) != _static_sig(second)
 
 
-def test_static_signature_changes_on_selected_clip_t() -> None:
+def test_static_signature_changes_on_clip_selection() -> None:
     none_selected = strip_view_state(
         lanes={"layer_1": make_lane(True, (10.0, False), (20.0, True))},
     )
     first = strip_view_state(
         lanes={"layer_1": make_lane(True, (10.0, False), (20.0, True))},
-        selected_clip_t={"layer_1": 10.0},
+        clip_selection=ClipSelection.only("layer_1", 10.0),
     )
     second = strip_view_state(
         lanes={"layer_1": make_lane(True, (10.0, False), (20.0, True))},
-        selected_clip_t={"layer_1": 20.0},
+        clip_selection=ClipSelection.only("layer_1", 20.0),
     )
     assert _static_sig(none_selected) != _static_sig(first)
     assert _static_sig(first) != _static_sig(second)
@@ -337,7 +338,7 @@ def test_live_signature_changes_on_selected_clip_flash_phase(monkeypatch) -> Non
     start = 10_000
     state = strip_view_state(
         position_sec=10.0,
-        selected_clip_t={"layer_1": 10.0},
+        clip_selection=ClipSelection.only("layer_1", 10.0),
         selected_clip_flash_start_ms=start,
         lanes={"layer_1": make_lane(True, (10.0, False))},
     )

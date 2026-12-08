@@ -72,6 +72,7 @@ _STATIC_IDS = (
     "edit.paste",
     "edit.paste_after",
     "edit.duplicate",
+    "edit.select_all",
     "view.page_back",
     "view.page_forward",
     "view.play_fullscreen",
@@ -151,7 +152,9 @@ def _fake_controls(
             can_undo=False, can_redo=False, undo_locked=False, redo_locked=False
         ),
         preset_edit_target=lambda: None,
+        strip_clip_slot=lambda: None,
         preset_clipboard=SimpleNamespace(paste_hint=lambda: "Nothing copied"),
+        clip_clipboard=SimpleNamespace(paste_hint=lambda slot: "No clips copied"),
         preset_browser=SimpleNamespace(browser=None),
         session=SimpleNamespace(
             settings=SimpleNamespace(editor_mode=editor_mode),
@@ -240,6 +243,8 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "edit.paste",
         "edit.paste_after",
         "edit.duplicate",
+        None,
+        "edit.select_all",
     ]
     assert _row_ids(menus[2]) == [
         "view.preset_curation",
@@ -1154,7 +1159,7 @@ def test_reseparate_asks_stem_count_then_requests_the_split(
     assert target.high_quality is False
 
 
-def test_clipboard_shortcuts_resolve_outside_the_strip() -> None:
+def test_clipboard_shortcuts_resolve_in_the_inspector_and_on_the_strip() -> None:
     ctrl = pygame.KMOD_CTRL
     shift = pygame.KMOD_SHIFT
     expected = {
@@ -1167,9 +1172,22 @@ def test_clipboard_shortcuts_resolve_outside_the_strip() -> None:
     for (key, mod), command_id in expected.items():
         command = command_for_shortcut(key, mod)
         assert command is not None and command.id == command_id
-        assert command_for_shortcut(key, mod, timeline_scope=True) is None
+        on_strip = command_for_shortcut(key, mod, timeline_scope=True)
+        assert on_strip is not None and on_strip.id == command_id
     undo = command_for_shortcut(pygame.K_z, ctrl | shift)
     assert undo is not None and undo.id == "edit.undo"
+
+
+def test_select_all_resolves_only_on_the_strip() -> None:
+    ctrl = pygame.KMOD_CTRL
+    assert command_for_shortcut(pygame.K_a, ctrl) is None
+    command = command_for_shortcut(pygame.K_a, ctrl, timeline_scope=True)
+    assert command is not None and command.id == "edit.select_all"
+    assert command.enabled(CommandContext(timeline_scope=True))
+    assert not command.enabled(
+        CommandContext(timeline_scope=True, timeline_recording=True)
+    )
+    assert not command.enabled(CommandContext())
 
 
 def test_clipboard_commands_follow_the_focused_preset_row() -> None:

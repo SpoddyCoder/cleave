@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem
 from cleave.viz.timeline_strip_hit import StripHit
 from cleave.viz.timeline_pointer import MIDDLE_BUTTON, TimelinePointer
@@ -34,6 +35,9 @@ class _Actions:
 
     def __init__(self, *, clip_hit: bool = False) -> None:
         self.clip_hit = clip_hit
+        # Whether the pressed clip is one of several selected.
+        self.multi_member = False
+        self.cleared = 0
         self.eye_usable = True
         self.calls: list[tuple] = []
 
@@ -46,6 +50,23 @@ class _Actions:
     def select_clip_at(self, slot: str, t_sec: float) -> bool:
         self.calls.append(("select", slot, t_sec))
         return self.clip_hit
+
+    def toggle_clip_at(self, slot: str, t_sec: float) -> bool:
+        self.calls.append(("toggle", slot, t_sec))
+        return self.clip_hit
+
+    def extend_clip_selection_at(self, slot: str, t_sec: float) -> bool:
+        self.calls.append(("extend", slot, t_sec))
+        return self.clip_hit
+
+    def select_only_clip_at(self, slot: str, t_sec: float) -> None:
+        self.calls.append(("select_only", slot, t_sec))
+
+    def clip_selected_at(self, slot: str, t_sec: float) -> bool:
+        return self.multi_member
+
+    def clear_clip_selection(self) -> None:
+        self.cleared += 1
 
     def seek_to(self, t_sec: float) -> None:
         self.calls.append(("seek", t_sec))
@@ -99,6 +120,41 @@ def test_press_on_clip_selects_and_does_not_scrub() -> None:
     assert pointer.press(0, 0) is True
     assert actions.calls == [("focus", 1), ("select", "layer_2", 5.0)]
     assert not pointer.scrubbing
+
+
+def test_ctrl_and_shift_presses_toggle_and_extend_the_selection() -> None:
+    actions = _Actions(clip_hit=True)
+    pointer = TimelinePointer(_Geometry(StripHit(1, 5.0, 0.2)), actions, _session())
+    assert pointer.press(0, 0, ctrl=True) is True
+    assert actions.calls == [("focus", 1), ("toggle", "layer_2", 5.0)]
+    pointer.release()
+    actions.calls.clear()
+    # A fresh pointer, so the second press is not a double-click.
+    pointer = TimelinePointer(_Geometry(StripHit(1, 5.0, 0.2)), actions, _session())
+    assert pointer.press(0, 0, shift=True) is True
+    assert actions.calls == [("focus", 1), ("extend", "layer_2", 5.0)]
+    assert actions.cleared == 0
+
+
+def test_press_in_a_gap_clears_the_selection_unless_ctrl_or_shift() -> None:
+    actions = _Actions(clip_hit=False)
+    pointer = TimelinePointer(_Geometry(StripHit(1, 5.0, 0.2)), actions, _session())
+    pointer.press(0, 0, ctrl=True)
+    pointer.release()
+    assert actions.cleared == 0
+    pointer = TimelinePointer(_Geometry(StripHit(1, 5.0, 0.2)), actions, _session())
+    pointer.press(0, 0)
+    assert actions.cleared == 1
+
+
+def test_press_on_a_multi_selection_member_selects_only_it_on_release() -> None:
+    actions = _Actions(clip_hit=True)
+    actions.multi_member = True
+    pointer = TimelinePointer(_Geometry(StripHit(1, 5.0, 0.2)), actions, _session())
+    pointer.press(0, 0)
+    assert ("select_only", "layer_2", 5.0) not in actions.calls
+    pointer.release()
+    assert actions.calls[-1] == ("select_only", "layer_2", 5.0)
 
 
 class _Clock:
@@ -581,6 +637,10 @@ def _row_slot_actions(**kwargs) -> _MenuActions:
     actions.toggle_override = lambda slot: None  # type: ignore[attr-defined]
     actions.release_all_overrides = lambda: None  # type: ignore[attr-defined]
     actions.clip_editor = SimpleNamespace(session=_menu_session())  # type: ignore[attr-defined]
+    actions.playhead_sec = lambda: 0.0  # type: ignore[attr-defined]
+    actions.clip_clipboard = SimpleNamespace(  # type: ignore[attr-defined]
+        paste_hint=lambda slot: "No clips copied"
+    )
     return actions
 
 
@@ -628,9 +688,11 @@ def test_row_gap_leads_with_time_items() -> None:
     entries = provider()
     assert entries[0].id == "timeline.clip.add"
     assert entries[1] is CONTEXT_SEPARATOR
-    assert entries[2].id == "time.drop_marker"
+    assert entries[2].id == "timeline.clip.paste_here"
     assert entries[3] is CONTEXT_SEPARATOR
-    assert entries[4].id == "timeline.row.override"
+    assert entries[4].id == "time.drop_marker"
+    assert entries[5] is CONTEXT_SEPARATOR
+    assert entries[6].id == "timeline.row.override"
     assert time_menu.calls == [(5.0, 0.2, False, None)]
 
 
@@ -810,7 +872,7 @@ def test_dragging_a_clip_body_moves_it_as_one_undo_step() -> None:
         _ONE_CLIP, StripHit(0, 24.0, 0.2, clip_start=20.0)
     )
     pointer.press(240, 0)
-    assert session.timeline.selected_clip_t["layer_1"] == 20.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 20.0
     # A small wobble is still a click.
     pointer.motion(242, 0)
     assert _spans(controls) == [(20.0, 30.0)]
@@ -822,7 +884,7 @@ def test_dragging_a_clip_body_moves_it_as_one_undo_step() -> None:
     assert session.timeline.strip_view.held is True
     pointer.motion(340, 0)
     assert _spans(controls) == [(30.0, 40.0)]
-    assert session.timeline.selected_clip_t["layer_1"] == 30.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 30.0
     history = controls.clip_editor.history
     assert history.can_undo is False  # still pending
 
@@ -830,7 +892,7 @@ def test_dragging_a_clip_body_moves_it_as_one_undo_step() -> None:
     assert session.timeline.strip_view.held is False
     assert history.undo() == "Move clip"
     assert _spans(controls) == [(20.0, 30.0)]
-    assert session.timeline.selected_clip_t["layer_1"] == 20.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 20.0
     assert history.can_undo is False
 
 
@@ -889,7 +951,7 @@ def test_dragging_a_clip_edge_trims_it() -> None:
     pointer.motion(150, 0)
     pointer.release()
     assert _spans(controls) == [(15.0, 26.0)]
-    assert controls.session.timeline.selected_clip_t["layer_1"] == 15.0
+    assert controls.session.timeline.clip_selection.sole_start("layer_1") == 15.0
 
 
 def test_dragging_a_butted_boundary_rolls_it() -> None:
@@ -930,7 +992,7 @@ def test_dragging_inside_a_butted_boundary_trims_one_clip_and_opens_a_gap() -> N
     assert pointer.clip_gesture == "trim_start"
     pointer.release()
     assert _spans(controls) == [(10.0, 20.0), (25.0, 30.0)]
-    assert controls.session.timeline.selected_clip_t["layer_1"] == 25.0
+    assert controls.session.timeline.clip_selection.sole_start("layer_1") == 25.0
 
 
 def test_esc_during_a_drag_restores_the_clip() -> None:
@@ -949,7 +1011,7 @@ def test_esc_during_a_drag_restores_the_clip() -> None:
     exits_before = session.timeline.panel_open
     controls.handle_keydown(keydown(pygame.K_ESCAPE))
     assert session.timeline.lanes["layer_1"] == before
-    assert session.timeline.selected_clip_t["layer_1"] == 20.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 20.0
     assert session.timeline.panel_open is exits_before
     # The rest of the gesture does nothing, and nothing is recorded.
     pointer.motion(500, 0)

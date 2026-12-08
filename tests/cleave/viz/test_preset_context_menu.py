@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.preset_library import UNFILTERED_CATALOG, FavouriteTag
 from cleave.viz import preset_screening_controls
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
@@ -662,7 +663,7 @@ def test_clip_preset_row_menu_browses_while_switching_is_off() -> None:
 def test_clip_preset_row_menu_is_empty_without_a_selected_clip() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_clip(tmp, "timeline")
-        controls.session.timeline.selected_clip_t.clear()
+        controls.session.timeline.clip_selection = ClipSelection()
         assert preset_row_menu_entries(controls, _clip_desc()) == ()
 
 

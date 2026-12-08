@@ -989,6 +989,11 @@ def _timeline_clip_selected(state: TuningViewState, desc: RowDescriptor) -> bool
     return desc.slot is not None and desc.slot in state.timeline.selected_clips
 
 
+def _timeline_clip_group(state: TuningViewState, desc: RowDescriptor) -> bool:
+    group = state.timeline.clip_group
+    return group is not None and desc.slot in group.slots
+
+
 def _timeline_clip_holds_preset(state: TuningViewState, desc: RowDescriptor) -> bool:
     return desc.slot is not None and desc.slot in state.timeline.selected_clip_presets
 
@@ -1034,13 +1039,30 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     ),
 )
 
+# Several selected clips: the rows that act on all of them. Preset, At clip
+# start, Start, and End belong to one clip and are left out.
+TIMELINE_CLIP_GROUP = ConditionalRowsDef(
+    name="timeline_clip_group",
+    predicate=_timeline_clip_group,
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
+        SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
+    ),
+)
+
 # Page of one timeline strip row, shown while that row is selected. The
 # title's second line names the selected clip's span. Cut out stays listed and
 # draws disabled on a clip with no end cue of its own.
 TIMELINE_ROW_SECTION = SectionDef(
     header_kind=None,
     context="per_slot",
-    children=(SectionNode(conditional=TIMELINE_CLIP_SELECTED),),
+    children=(
+        SectionNode(conditional=TIMELINE_CLIP_SELECTED),
+        SectionNode(conditional=TIMELINE_CLIP_GROUP),
+    ),
 )
 
 SONG_MARKERS_SECTION = SectionDef(

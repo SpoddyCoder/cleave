@@ -34,6 +34,7 @@ from pathlib import Path
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import TimelineLane, copy_lane
+from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.session import BrowseSnapshot, TuningSession
 
 _MAX_ENTRIES = 20
@@ -71,7 +72,7 @@ class EditSnapshot:
     # rest, but a later opacity change does not stop undo.
     opacities: dict[str, int]
     # Restored with the rest, but never counts as a change.
-    selected_clip_t: dict[str, float]
+    clip_selection: ClipSelection
     # Each layer's own preset and browse position. Restored for a layer whose
     # switching the step turns on or off, but never count as a change.
     browse: dict[str, tuple[Path | None, BrowseSnapshot]]
@@ -400,7 +401,7 @@ class EditHistory:
             },
             layout=(layout.mode, layout.pattern, layout.feather_pct, layout.transition),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
-            selected_clip_t=dict(session.timeline.selected_clip_t),
+            clip_selection=session.timeline.clip_selection,
             browse={
                 slot: (layer.layer_preset, layer.browse_snapshot())
                 for slot, layer in session.layers.items()
@@ -414,7 +415,7 @@ class EditHistory:
         }
         session.timeline.enabled = snapshot.timeline_enabled
         session.timeline.bar_phase_offset = snapshot.bar_phase_offset
-        session.timeline.selected_clip_t = dict(snapshot.selected_clip_t)
+        session.timeline.clip_selection = snapshot.clip_selection
         layout = session.layout
         layout.mode, layout.pattern, layout.feather_pct, layout.transition = (
             snapshot.layout

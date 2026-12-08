@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem, ContextSubmenu
 from cleave.viz.timeline_context_menu import timeline_row_menu, timeline_row_menu_entries
@@ -129,7 +130,7 @@ def test_no_selected_clip_means_no_clip_items() -> None:
 
 def test_selected_clip_leads_with_go_to_splits_cuts_role_delete() -> None:
     controls, session, _, _, seeks, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     entries = timeline_row_menu_entries(controls, session, 0)
     assert [getattr(entry, "id", None) for entry in entries[:7]] == [
         "timeline.clip.go_to",
@@ -179,11 +180,11 @@ def test_cut_out_is_greyed_out_on_a_butted_clip_and_at_the_song_end() -> None:
         "layer_1": make_lane(False, (4.0, 1.0), (10.0, 0.5)),
     }
     controls, session, _, _, _, _ = make_timeline_controls(lanes=lanes)
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     butted = _entries_by_id(controls, session, 0)["timeline.clip.cut_out"]
     assert butted.enabled is False
     assert butted.hint == "Butts the next clip; set its Cut in"
-    session.timeline.selected_clip_t["layer_1"] = 10.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
     last = _entries_by_id(controls, session, 0)["timeline.clip.cut_out"]
     assert last.enabled is False
     assert last.hint == "Runs to the song end"
@@ -191,26 +192,26 @@ def test_cut_out_is_greyed_out_on_a_butted_clip_and_at_the_song_end() -> None:
 
 def test_split_item_needs_the_playhead_inside_the_clip() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     split = _entries_by_id(controls, session, 0)["timeline.clip.split"]
     assert split.enabled is False
     assert split.hint == "Move the playhead inside this clip"
     assert split.shortcut == "Ctrl+K"
 
     controls, session, _, _, _, _ = _clip_controls(position_sec=6.0)
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     split = _entries_by_id(controls, session, 0)["timeline.clip.split"]
     assert split.enabled is True
     split.run()
     cues = session.timeline.lanes["layer_1"].cues
     assert [cue.t for cue in cues] == [4.0, 6.0, 10.0]
     assert cues[1].anchor
-    assert session.timeline.selected_clip_t["layer_1"] == 6.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
 
 
 def test_split_here_splits_at_the_right_clicked_time() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     keyboard = _entries_by_id(controls, session, 0)["timeline.clip.split_here"]
     assert keyboard.enabled is False
     assert keyboard.hint == "Right-click inside the clip to split there"
@@ -223,12 +224,12 @@ def test_split_here_splits_at_the_right_clicked_time() -> None:
     assert item.enabled is True
     item.run()
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [4.0, 7.0, 10.0]
-    assert session.timeline.selected_clip_t["layer_1"] == 7.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 7.0
 
 
 def test_locked_timeline_greys_out_clip_edits_but_keeps_go_to() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     session.timeline.locked = True
     by_id = _entries_by_id(controls, session, 0)
     assert by_id["timeline.clip.go_to"].enabled is True
@@ -247,7 +248,7 @@ def test_locked_timeline_greys_out_clip_edits_but_keeps_go_to() -> None:
 
 def test_clip_false_leaves_out_the_clip_items() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     assert "timeline.clip.go_to" not in _entries_by_id(
         controls, session, 0, clip=False
     )
@@ -255,12 +256,12 @@ def test_clip_false_leaves_out_the_clip_items() -> None:
 
 def test_delete_clip_item_turns_the_selected_clip_off() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     item = _entries_by_id(controls, session, 0)["timeline.clip.delete"]
     assert (item.label, item.shortcut) == ("Delete clip", "Delete")
     item.run()
     assert session.timeline.lanes["layer_1"].cues == []
-    assert "layer_1" not in session.timeline.selected_clip_t
+    assert not session.timeline.clip_selection.on_slot("layer_1")
 
 
 def test_add_clip_here_item_adds_a_clip_at_the_clicked_time() -> None:
@@ -278,7 +279,7 @@ def test_add_clip_here_item_adds_a_clip_at_the_clicked_time() -> None:
         SlotCue(t=20.0, level=1.0),
         SlotCue(t=22.0, level=0.0),
     ]
-    assert session.timeline.selected_clip_t["layer_1"] == 20.0
+    assert session.timeline.clip_selection.sole_start("layer_1") == 20.0
 
 
 def test_add_clip_here_is_greyed_out_while_recording() -> None:
@@ -291,7 +292,7 @@ def test_add_clip_here_is_greyed_out_while_recording() -> None:
 
 def test_selected_clip_is_followed_by_the_clicked_time_items() -> None:
     controls, session, _, _, _, _ = _clip_controls()
-    session.timeline.selected_clip_t["layer_1"] = 4.0
+    session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     drop = ContextMenuItem(id="time.drop_marker", label="Drop", run=lambda: None)
     entries = timeline_row_menu_entries(
         controls, session, 0, split_t=6.0, time_entries=lambda: (drop,)

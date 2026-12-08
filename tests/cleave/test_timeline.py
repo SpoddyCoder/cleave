@@ -19,13 +19,14 @@ from cleave.timeline import (
     add_clip,
     canonicalize,
     clip_at,
-    clip_move_bounds,
+    clips_move_bounds,
     clip_starting_at,
     clip_trim_bounds,
     empty_lane,
     fold_lane_baseline,
     lane_clips,
-    move_clip,
+    move_clips,
+    overwrite_span,
     remove_clip,
     split_clip,
     trim_clip,
@@ -1172,19 +1173,19 @@ def test_remove_clip_turns_an_opening_baseline_off() -> None:
     assert removed.baseline == 0.0
 
 
-def test_move_clip_keeps_length_and_properties() -> None:
+def test_move_clips_keeps_length_and_properties() -> None:
     lane = _clip_lane(
         SlotCue(t=10.0, level=0.6, blend="add", role="lead", cut="hard"),
         SlotCue(t=20.0, level=0.0, cut="soft"),
     )
-    moved = move_clip(lane, _clips(lane)[0], 40.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, _clips(lane), 30.0, inherit=0.0, duration_sec=_DUR)
     assert moved.cues == [
         SlotCue(t=40.0, level=0.6, blend="add", role="lead", cut="hard"),
         SlotCue(t=50.0, level=0.0, cut="soft"),
     ]
 
 
-def test_move_clip_stops_at_its_neighbours() -> None:
+def test_move_clips_stops_at_the_neighbours() -> None:
     lane = _clip_lane(
         SlotCue(t=10.0, level=1.0),
         SlotCue(t=20.0, level=0.0),
@@ -1194,30 +1195,112 @@ def test_move_clip_stops_at_its_neighbours() -> None:
         SlotCue(t=70.0, level=0.0),
     )
     middle = _clips(lane)[1]
-    assert clip_move_bounds(_clips(lane), middle, _DUR) == (20.0, 50.0)
-    left = move_clip(lane, middle, 0.0, inherit=0.0, duration_sec=_DUR)
+    assert clips_move_bounds(_clips(lane), [middle], _DUR) == (-10.0, 20.0)
+    left = move_clips(lane, [middle], -30.0, inherit=0.0, duration_sec=_DUR)
     assert _spans(left) == [(10.0, 20.0), (20.0, 30.0), (60.0, 70.0)]
-    right = move_clip(lane, middle, 99.0, inherit=0.0, duration_sec=_DUR)
+    right = move_clips(lane, [middle], 69.0, inherit=0.0, duration_sec=_DUR)
     assert _spans(right) == [(10.0, 20.0), (50.0, 60.0), (60.0, 70.0)]
     assert [c.level for c in _clips(right)] == [1.0, 0.5, 1.0]
 
 
-def test_move_clip_away_from_a_butted_neighbour_opens_a_gap() -> None:
+def test_move_clips_away_from_a_butted_neighbour_opens_a_gap() -> None:
     lane = _clip_lane(
         SlotCue(t=10.0, level=1.0),
         SlotCue(t=20.0, level=0.5),
         SlotCue(t=30.0, level=0.0),
     )
-    moved = move_clip(lane, _clips(lane)[1], 50.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, [_clips(lane)[1]], 30.0, inherit=0.0, duration_sec=_DUR)
     assert _spans(moved) == [(10.0, 20.0), (50.0, 60.0)]
 
 
-def test_move_clip_to_and_from_the_song_end() -> None:
+def test_move_clips_to_and_from_the_song_end() -> None:
     lane = _clip_lane(SlotCue(t=90.0, level=1.0))
-    moved = move_clip(lane, _clips(lane)[0], 50.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, _clips(lane), -40.0, inherit=0.0, duration_sec=_DUR)
     assert moved.cues == [SlotCue(t=50.0, level=1.0), SlotCue(t=60.0, level=0.0)]
-    back = move_clip(moved, _clips(moved)[0], 95.0, inherit=0.0, duration_sec=_DUR)
+    back = move_clips(moved, _clips(moved), 45.0, inherit=0.0, duration_sec=_DUR)
     assert back.cues == [SlotCue(t=90.0, level=1.0)]
+
+
+def test_move_clips_carries_a_group_and_keeps_butted_clips_butted() -> None:
+    lane = _clip_lane(
+        SlotCue(t=10.0, level=1.0),
+        SlotCue(t=20.0, level=0.5),
+        SlotCue(t=30.0, level=0.0),
+        SlotCue(t=60.0, level=1.0),
+        SlotCue(t=70.0, level=0.0),
+    )
+    first, second, _third = _clips(lane)
+    moved = move_clips(lane, [first, second], 15.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(moved) == [(25.0, 35.0), (35.0, 45.0), (60.0, 70.0)]
+    assert [c.level for c in _clips(moved)] == [1.0, 0.5, 1.0]
+
+
+def test_overwrite_span_cuts_clips_crossing_its_edges() -> None:
+    lane = _clip_lane(
+        SlotCue(t=10.0, level=1.0, role="lead"),
+        SlotCue(t=40.0, level=0.0),
+        SlotCue(t=50.0, level=0.5),
+        SlotCue(t=60.0, level=0.0),
+    )
+    # Inside one clip: it ends at the start and resumes, same look, at the end.
+    inside = overwrite_span(lane, 20.0, 30.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(inside) == [(10.0, 20.0), (30.0, 40.0), (50.0, 60.0)]
+    assert _clips(inside)[1].role == "lead"
+    # Across two clips: the first is cut short and the second loses its head.
+    across = overwrite_span(lane, 30.0, 55.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(across) == [(10.0, 30.0), (55.0, 60.0)]
+    assert _clips(across)[1].level == 0.5
+
+
+def test_overwrite_span_removes_clips_inside_and_keeps_its_edges_clear() -> None:
+    lane = _clip_lane(
+        SlotCue(t=10.0, level=1.0),
+        SlotCue(t=20.0, level=0.0),
+        SlotCue(t=20.0 + 5.0, level=1.0),
+        SlotCue(t=30.0, level=0.0),
+    )
+    cleared = overwrite_span(lane, 10.0, 30.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(cleared) == []
+    # A clip ending at the span start and one starting at its end stay whole.
+    kept = overwrite_span(lane, 20.0, 25.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(kept) == [(10.0, 20.0), (25.0, 30.0)]
+
+
+def test_overwrite_span_keeps_the_preset_of_a_clip_whose_head_it_takes() -> None:
+    from tests.support.preset_list import entries
+
+    a, b = entries("/p/a.milk", "/p/b.milk")
+    lane = TimelineLane(
+        baseline=0.0,
+        cues=[
+            SlotCue(t=0.0, level=1.0, preset=a),
+            SlotCue(t=10.0, level=1.0, recast=True, preset=b),
+            SlotCue(t=30.0, level=0.0),
+        ],
+    )
+    cleared = overwrite_span(lane, 5.0, 15.0, inherit=0.0, duration_sec=_DUR)
+    assert [(c.start, c.end, c.preset) for c in _clips(cleared)] == [
+        (0.0, 5.0, a),
+        (15.0, 30.0, b),
+    ]
+
+
+def test_clips_move_bounds_stop_at_the_nearest_unmoved_clip() -> None:
+    lane = _clip_lane(
+        SlotCue(t=10.0, level=1.0),
+        SlotCue(t=20.0, level=0.0),
+        SlotCue(t=30.0, level=1.0),
+        SlotCue(t=40.0, level=0.0),
+        SlotCue(t=60.0, level=1.0),
+        SlotCue(t=70.0, level=0.0),
+    )
+    first, middle, last = _clips(lane)
+    # The first clip can go back to 0; the last one stops 30 short of the end.
+    assert clips_move_bounds(_clips(lane), [first, last], _DUR) == (-10.0, 10.0)
+    # The whole group stops when its first clip reaches the song start.
+    moved = move_clips(lane, [first, last], -50.0, inherit=0.0, duration_sec=_DUR)
+    assert _spans(moved) == [(0.0, 10.0), (30.0, 40.0), (50.0, 60.0)]
+    assert clips_move_bounds(_clips(lane), [middle], _DUR) == (-10.0, 20.0)
 
 
 def test_trim_clip_moves_a_free_edge() -> None:
@@ -1415,7 +1498,7 @@ def test_clip_operations_keep_a_clip_preset_and_split_continues() -> None:
         clip_shown_preset,
         clip_starts_preset,
         lane_clips,
-        move_clip,
+        move_clips,
         set_clip_preset,
         split_clip,
         trim_clip,
@@ -1434,7 +1517,7 @@ def test_clip_operations_keep_a_clip_preset_and_split_continues() -> None:
     )
     kwargs = dict(inherit=0.0, duration_sec=100.0)
     clips = lane_clips(lane, **kwargs)
-    moved = move_clip(lane, clips[1], 40.0, **kwargs)
+    moved = move_clips(lane, [clips[1]], 20.0, **kwargs)
     assert [(c.start, c.preset) for c in lane_clips(moved, **kwargs)] == [
         (0.0, a),
         (40.0, b),

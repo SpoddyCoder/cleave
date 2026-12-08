@@ -108,6 +108,7 @@ from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
 from cleave.song_markers import SongMarker
 from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, empty_lane
+from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.layer_problems import PresetHealth
 from cleave.viz.timeline_view import StripView
 from cleave.blend_modes import BlendMode
@@ -438,7 +439,7 @@ class TimelineRuntime:
     override_slots: set[str] = field(default_factory=set)
     override_visible: dict[str, bool] = field(default_factory=dict)
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
-    selected_clip_t: dict[str, float] = field(default_factory=dict)
+    clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None
     # Bumped on each new clip selection so the inspector title swipes. Not
     # persisted.

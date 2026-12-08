@@ -198,12 +198,22 @@ def timeline_row_slot_of(node_id: str) -> str | None:
 
 
 def timeline_row_title(session: TuningSession, slot: str) -> str:
-    """Breadcrumb for a timeline row page, such as ``Timeline > 1  Drums > Clip``."""
+    """Breadcrumb for a timeline row page, such as ``Timeline > 1  Drums > Clip``.
+
+    Several selected clips that include one on *slot* read ``... > 4 clips``
+    on one layer, or ``Timeline > 6 clips on 3 layers`` across layers.
+    """
     if slot not in session.layers:
         return "Timeline"
+    selection = session.timeline.clip_selection
+    if selection.multiple and selection.on_slot(slot):
+        layer_count = len(selection.slots())
+        if layer_count > 1:
+            return f"Timeline > {selection.count} clips on {layer_count} layers"
     index = session.layer_z_order.index(slot)
     header = stem_overlay_header(session.layers[slot].stem)
-    return f"Timeline > {index + 1}  {header} > Clip"
+    page = f"{selection.count} clips" if selection.multiple and selection.on_slot(slot) else "Clip"
+    return f"Timeline > {index + 1}  {header} > {page}"
 
 
 def layer_slot_of(node_id: str) -> str | None:

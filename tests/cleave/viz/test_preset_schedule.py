@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import pytest
 
+from cleave.viz.clip_selection import ClipSelection
 from cleave.timeline import SlotCue, TimelineLane, clip_at, lane_clips
 from cleave.viz.clip_presets import CONTINUES_GLYPH
 from cleave.viz.preset_schedule import (
@@ -312,7 +313,7 @@ def test_browsing_a_clip_preset_follows_the_trigger(monkeypatch) -> None:
         ("projectm", None),
     ):
         controls = _clip_layer(trigger)
-        controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+        controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
         monkeypatch.setattr(
             controls.preset_browser,
             "open",
@@ -329,7 +330,7 @@ def test_browsing_a_projectm_clip_preset_opens_the_milkdrop_preset_page() -> Non
     from cleave.viz.navigator import LAYER_PAGE_MILKDROP_PRESET, layer_page_node_id
 
     controls = _clip_layer("projectm")
-    controls.session.timeline.selected_clip_t["layer_1"] = 0.0
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     controls.browse_clip_preset("layer_1")
     assert controls.shell_focus.selected_id == layer_page_node_id(
         "layer_1", LAYER_PAGE_MILKDROP_PRESET

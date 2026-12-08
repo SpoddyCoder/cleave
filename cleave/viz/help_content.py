@@ -437,6 +437,10 @@ def timeline_strip_section(
                 ("C / Shift + C", "cycle clip cut in / cut out"),
                 ("Ctrl + K", "split clip at playhead"),
                 ("Delete", "delete clip"),
+                ("Ctrl + A", "select all clips"),
+                ("Ctrl + X / C", "cut / copy selected clips"),
+                ("Ctrl + V", "paste clips at playhead"),
+                ("Ctrl + D", "duplicate selected clips"),
                 arm,
                 ("Ctrl + Space / R", "start record"),
                 ("Shift + Enter", "override row visibility on / off"),
@@ -445,6 +449,9 @@ def timeline_strip_section(
         mouse.extend(
             (
                 ("Click row", "select row / clip"),
+                ("Ctrl + click clip", "add to / take from selection"),
+                ("Shift + click clip", "select clips from the last one"),
+                ("Drag selected clip", "move every selected clip"),
                 ("Dbl-click row", "add clip; on a clip, seek"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub"),
