@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from cleave.output_encoding import OutputEncoding
 from cleave.viz.frame_finish import _composite_one_overlay_card, finish_content_frame
 from cleave.viz.session import default_layout_runtime
 from tests.support.config import default_post_fx_runtime
@@ -356,7 +357,7 @@ def test_finish_content_frame_dithers_10bit_renders_at_10bit_steps() -> None:
         patch("cleave.viz.frame_finish.apply_display_transform"),
         patch("cleave.viz.frame_finish._composite_overlay"),
     ):
-        finish_content_frame(core, 1.0, output_bits=10)
+        finish_content_frame(core, 1.0, output=OutputEncoding(bits=10))
 
     core.post_process.apply_output_dither.assert_called_once_with(
         42, 1280, 720, bits=10
@@ -616,3 +617,91 @@ def test_finish_content_frame_skips_colour_in_post_fx_solo() -> None:
         finish_content_frame(core, 1.0, post_fx_solo=True)
 
     core.post_process.apply_post_fx_colour.assert_not_called()
+
+
+def _record_finish_order(core: MagicMock, output: OutputEncoding | None) -> list[str]:
+    call_order: list[str] = []
+    core.compositor.apply_frame_fade.side_effect = (
+        lambda *_a, **_k: call_order.append("frame_fade")
+    )
+    core.post_process.apply_output_dither.side_effect = (
+        lambda *_a, bits, **_k: call_order.append(f"dither{bits}")
+    )
+    core.post_process.apply_hdr_encode.side_effect = (
+        lambda *_a, **_k: call_order.append("hdr_encode")
+    )
+    core.compositor.present_content.side_effect = (
+        lambda: call_order.append("present_content")
+    )
+    kwargs = {} if output is None else {"output": output}
+    with (
+        patch(
+            "cleave.viz.frame_finish.apply_display_transform",
+            side_effect=lambda *_a, **_k: call_order.append("display_transform"),
+        ),
+        patch(
+            "cleave.viz.frame_finish._composite_overlay",
+            side_effect=lambda *_a, **_k: call_order.append("overlay"),
+        ),
+    ):
+        finish_content_frame(core, 1.0, **kwargs)
+    return call_order
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        (None, ["display_transform", "frame_fade", "dither8", "overlay"]),
+        (
+            OutputEncoding(bits=10),
+            ["display_transform", "frame_fade", "dither10", "overlay"],
+        ),
+        (
+            OutputEncoding(bits=10, transfer="pq"),
+            ["display_transform", "frame_fade", "overlay", "hdr_encode", "dither10"],
+        ),
+        (
+            OutputEncoding(bits=10, transfer="hlg"),
+            ["display_transform", "frame_fade", "overlay", "hdr_encode", "dither10"],
+        ),
+    ],
+)
+def test_finish_content_frame_pass_order_per_output_encoding(
+    output: OutputEncoding | None, expected: list[str]
+) -> None:
+    core = _make_core()
+    core.seed.session.post_fx = post_fx_runtime_all_off()
+
+    assert _record_finish_order(core, output) == [*expected, "present_content"]
+
+
+def test_live_finish_never_runs_the_hdr_passes() -> None:
+    core = _make_core()
+    core.seed.session.post_fx = default_post_fx_runtime()
+
+    with (
+        patch("cleave.viz.frame_finish.apply_display_transform") as transform,
+        patch("cleave.viz.frame_finish._composite_overlay"),
+    ):
+        finish_content_frame(core, 1.0)
+
+    transform.assert_called_once_with(core.post_process, 42, 1280, 720)
+    core.post_process.apply_hdr_encode.assert_not_called()
+
+
+def test_hdr_finish_scales_the_display_transform_to_the_peak() -> None:
+    core = _make_core()
+    core.seed.session.post_fx = post_fx_runtime_all_off()
+    output = OutputEncoding(bits=10, transfer="pq", peak_nits=1000, sdr_white_nits=203)
+
+    with (
+        patch("cleave.viz.frame_finish.apply_display_transform") as transform,
+        patch("cleave.viz.frame_finish._composite_overlay"),
+    ):
+        finish_content_frame(core, 1.0, output=output)
+
+    transform.assert_called_once_with(
+        core.post_process, 42, 1280, 720, white=output.display_white
+    )
+    assert output.display_white == pytest.approx((1000 / 203) ** (1 / 2.2))
+    core.post_process.apply_hdr_encode.assert_called_once_with(42, 1280, 720, output)

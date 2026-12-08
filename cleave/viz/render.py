@@ -26,7 +26,6 @@ from cleave.config_schema.project_render import (
     clamp_render_fps,
     clamp_sdr_white_nits,
     default_project_render_path,
-    render_format_bit_depth,
     render_format_extension,
 )
 from cleave.config_schema.project_resolution import (
@@ -39,6 +38,7 @@ from cleave.preset_library import PresetLibrary
 from cleave.preset_playlist import scan_all_layers
 from cleave.project import load_manifest, manifest_path, mix_path
 from cleave.gl_color_format import RGBA8, eight_bit_reason, high_precision_support
+from cleave.output_encoding import frame_average_light_nits, render_output_encoding
 from cleave.render_formats import (
     ffmpeg_render_args,
     render_format_unavailable_reason,
@@ -67,7 +67,10 @@ class RenderResult:
     output_width: int
     output_height: int
     mix_filename: str
+    render_format: ProjectRenderFormat
     segment: RenderSegment | None = None
+    # HDR10 only: the brightest frame-average light level, in nits.
+    max_fall_nits: int | None = None
 
 
 @dataclass(frozen=True)
@@ -321,8 +324,13 @@ def render(
         width = output_width
         height = output_height
         frame_count = segment.frame_count
-        output_bits = render_format_bit_depth(cfg.render_format)
-        frame_bytes = width * height * (4 if output_bits == 8 else 8)
+        output = render_output_encoding(
+            cfg.render_format,
+            peak_nits=cfg.render_hdr_peak_nits,
+            sdr_white_nits=cfg.render_sdr_white_nits,
+        )
+        frame_bytes = width * height * (4 if output.bits == 8 else 8)
+        max_fall_nits: float | None = 0.0 if output.transfer == "pq" else None
         audio_duration_sec = frame_count / fps
 
         cmd = [
@@ -337,6 +345,7 @@ def render(
                 audio_start_sec=segment.start_sec,
                 audio_duration_sec=audio_duration_sec,
                 output_path=output_path,
+                hdr_peak_nits=output.peak_nits,
             ),
         ]
 
@@ -366,15 +375,19 @@ def render(
                 runtime,
                 t_sec,
                 panel_cache=panel_cache,
-                output_bits=output_bits,
+                output=output,
             )
-            if output_bits == 8:
+            if output.bits == 8:
                 frame = runtime.compositor.read_rgba_frame()
             else:
                 frame = runtime.compositor.read_content_rgba16()
             if len(frame) != frame_bytes:
                 raise RuntimeError(
                     f"expected {frame_bytes} frame bytes, got {len(frame)}"
+                )
+            if max_fall_nits is not None:
+                max_fall_nits = max(
+                    max_fall_nits, frame_average_light_nits(frame, width, height)
                 )
             proc.stdin.write(frame)
             if on_progress is not None:
@@ -411,5 +424,7 @@ def render(
         output_width=width,
         output_height=height,
         mix_filename=manifest.mix_filename,
+        render_format=cfg.render_format,
         segment=segment if partial else None,
+        max_fall_nits=None if max_fall_nits is None else round(max_fall_nits),
     )

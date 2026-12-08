@@ -1148,9 +1148,13 @@ When the show is ready, render it to a video file:
 | --- | --- | --- |
 | SDR (H.264) | `.mp4`, 8-bit | The default. Plays everywhere. |
 | SDR 10-bit (HEVC) | `.mp4`, 10-bit | Smooth gradients and dark fades without banding. Plays in most modern players and on YouTube. |
+| HDR10 (HEVC) | `.mp4`, 10-bit HDR | Real highlights on HDR TVs and monitors, and YouTube HDR. Looks dim and washed out in players that cannot show HDR. |
+| HLG (HEVC) | `.mp4`, 10-bit HDR | HDR that still looks right on SDR screens. The safest HDR choice to share. |
 | ProRes 422 HQ | `.mov`, 10-bit | A master to edit further in Premiere, DaVinci Resolve, or Final Cut. Large files. |
 
-The 10-bit formats are not listed while Cleave draws at 8 bits, because they would gain nothing (see [Rendering precision](#rendering-precision)). HDR formats are on the way. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Press H on a format for what each one is for.
+The 10-bit formats are not listed while Cleave draws at 8 bits, because they would gain nothing (see [Rendering precision](#rendering-precision)). Press H on a format for what each one is for.
+
+Cleave keeps brightness past white as it stacks layers and adds bloom. An SDR render rolls that off to fit the screen; an HDR render lets it through as highlights up to the peak you set. When you pick an HDR format, two more settings appear: **peak brightness**, how bright the brightest highlights get (1000 nits suits most HDR TVs and monitors), and **SDR white**, how bright normal white and the overlay cards look (203 nits is the usual level). Choose HDR10 when the video is going to HDR screens or YouTube HDR, where its brightness metadata helps the screen show it as graded. Choose HLG when you cannot tell who will watch it, or where: an SDR screen shows it as ordinary video instead of a dim, grey picture. The editor always previews in SDR, so an HDR render's highlights are brighter than the preview shows; watch the render on an HDR screen to judge them.
 
 A **Render project** dialog tracks progress and tells you when the render is done. The finished video lands in the project's `renders` folder.
 

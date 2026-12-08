@@ -229,6 +229,7 @@ class ProjectRenderController:
         self._job: RenderJob | None = None
         self._snapshot_path: Path | None = None
         self._output_path: Path | None = None
+        self._render_format: ProjectRenderFormat = "sdr"
         self._resume_playback = False
 
     @property
@@ -426,6 +427,7 @@ class ProjectRenderController:
         )
         self._snapshot_path = snapshot
         self._output_path = output_path
+        self._render_format = draft.render_format
         self._pause_playback()
         self._job = self._start_job(spec)
         self._modal.prompt_progress(
@@ -478,7 +480,12 @@ class ProjectRenderController:
         self._modal.prompt_notice(
             _SUCCESS_MESSAGE,
             self._restore_playback,
-            labeled_lines=(ModalLabeledLine("output", label),),
+            labeled_lines=(
+                ModalLabeledLine("output", label),
+                ModalLabeledLine(
+                    "format", PROJECT_RENDER_FORMAT_LABELS[self._render_format]
+                ),
+            ),
         )
 
     def _prompt_error(self, detail: str) -> None:

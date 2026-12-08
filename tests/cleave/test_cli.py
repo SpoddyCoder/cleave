@@ -709,6 +709,7 @@ def test_cmd_render_high_quality_completion_message(
         output_width=2560,
         output_height=1440,
         mix_filename="my-track.flac",
+        render_format="sdr",
     )
 
     with patch.object(
@@ -737,6 +738,7 @@ def test_cmd_render_calls_render(
         output_width=1280,
         output_height=720,
         mix_filename="my-track.flac",
+        render_format="sdr",
     )
     with patch.object(
         importlib.import_module("cleave.viz.render"),
@@ -790,6 +792,7 @@ def test_cmd_render_passes_high_quality_flag(
         output_width=2560,
         output_height=1440,
         mix_filename="my-track.flac",
+        render_format="sdr",
     )
     with patch.object(
         importlib.import_module("cleave.viz.render"),
@@ -815,6 +818,7 @@ def test_cmd_render_passes_start_and_end(
         output_width=1280,
         output_height=720,
         mix_filename="my-track.flac",
+        render_format="sdr",
     )
     with patch.object(
         importlib.import_module("cleave.viz.render"),
@@ -856,6 +860,7 @@ def test_cmd_render_segment_completion_message(
         output_width=1280,
         output_height=720,
         mix_filename="my-track.flac",
+        render_format="sdr",
         segment=RenderSegment(
             start_sec=10,
             end_label_sec=20,

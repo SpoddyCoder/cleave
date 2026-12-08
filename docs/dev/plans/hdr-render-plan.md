@@ -106,7 +106,7 @@ All of this is offline only. Live play and stills are unchanged: the window stay
 
 1. Done. Schema, rows, dialog fields, output path, CLI flags, capability check (no picture change; `PIPELINE_RENDER_FORMATS` holds only `sdr`).
 2. Done. Command builder (`render_formats.ffmpeg_render_args`, BT.709 matrix and tags, `-tag:v hvc1` for HEVC, PCM audio in ProRes), 16-bit readback (`read_content_rgba16`), dither step per bit depth, 10-bit formats refused and unlisted on `RGBA8`; `sdr10` and `prores` are in `PIPELINE_RENDER_FORMATS`. Checked end to end with `ffprobe` at 640x360 on the GPU.
-3. HDR display transform, encode pass, and dither step, then add `hdr10` and `hlg` to `PIPELINE_RENDER_FORMATS`. Check the guards and limiter on real projects.
+3. Done. `finish_content_frame` takes an `OutputEncoding` (`cleave/output_encoding.py`); the HDR display transform scales the rolloff by `display_white`, the peak as a display value (`(peak / sdr_white) ** (1 / 2.2)`, since values are gamma 2.2); `GlPostProcess.apply_hdr_encode` (PQ, or HLG with the BT.2100 inverse OOTF so SDR white lands at 75%); HDR order fade -> overlay -> encode -> 10-bit dither; HDR10/HLG FFmpeg args (BT.2020 output matrix, which FFmpeg applies to untagged RGB; HDR10 metadata); MaxFALL measured on a subsample and printed by `cleave render`. Washout on three projects, SDR vs HDR10: lofiopus mean 0.47 vs 0.49, the others under 0.01 either way, so no recalibration. Checked end to end with `ffprobe` at 640x360 on the GPU.
 4. Docs, help, and the end-to-end `ffprobe` tests.
 
 ## Part 2: HDR window (later, spike first)

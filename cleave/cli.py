@@ -20,7 +20,7 @@ from cleave.win_console import attach_parent_console
 if TYPE_CHECKING:
     from cleave.open_target import OpenTarget
     from cleave.stems import StemCount, StemSource
-    from cleave.viz.render import RenderSegment
+    from cleave.viz.render import RenderResult, RenderSegment
 
 # Parser/help constants (must match defining modules; avoid importing them for -h).
 VIZ_CONFIG_FILENAME = "cleave-viz.yaml"
@@ -406,6 +406,16 @@ def cmd_render(args: argparse.Namespace) -> None:
         f"{result.mix_filename} {_render_scope_clause(result.segment)} at {size} "
         f"completed{_high_quality_clause(args.high_quality)}, in {elapsed}"
     )
+    print(_render_format_line(result))
+
+
+def _render_format_line(result: RenderResult) -> str:
+    from cleave.config_schema.project_render import PROJECT_RENDER_FORMAT_LABELS
+
+    line = f"Format: {PROJECT_RENDER_FORMAT_LABELS[result.render_format]}"
+    if result.max_fall_nits is not None:
+        line += f", measured MaxFALL {result.max_fall_nits} nits"
+    return line
 
 
 def _open_library():

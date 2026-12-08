@@ -98,8 +98,8 @@ def test_formats_the_pipeline_cannot_write_are_refused() -> None:
         assert (reason is None) == (render_format in PIPELINE_RENDER_FORMATS)
 
 
-def test_pipeline_writes_sdr_10bit_and_prores() -> None:
-    assert PIPELINE_RENDER_FORMATS == frozenset({"sdr", "sdr10", "prores"})
+def test_pipeline_writes_every_format() -> None:
+    assert PIPELINE_RENDER_FORMATS == frozenset(PROJECT_RENDER_FORMATS)
 
 
 def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
@@ -116,16 +116,23 @@ def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
     )
     assert offered_render_formats(lambda: encoders, lambda: reason) == ("sdr",)
     assert offered_render_formats(lambda: encoders, lambda: None) == (
-        "sdr",
-        "sdr10",
-        "prores",
+        PROJECT_RENDER_FORMATS
+    )
+    assert render_format_unavailable_reason(
+        "hdr10", encoders, eight_bit_reason=reason
+    ) == (
+        "HDR10 (HEVC) needs 16-bit rendering, and high precision "
+        "rendering is off in Settings > Dev Tools."
     )
 
 
-def _args(render_format, *, high_quality: bool = False) -> list[str]:
+def _args(
+    render_format, *, high_quality: bool = False, hdr_peak_nits: int = 1000
+) -> list[str]:
     return ffmpeg_render_args(
         render_format,
         high_quality=high_quality,
+        hdr_peak_nits=hdr_peak_nits,
         width=1920,
         height=1080,
         fps=60,
@@ -136,13 +143,13 @@ def _args(render_format, *, high_quality: bool = False) -> list[str]:
     )
 
 
-def _input_args(pix_fmt: str) -> list[str]:
+def _input_args(pix_fmt: str, matrix: str = "bt709") -> list[str]:
     return [
         "-hide_banner", "-loglevel", "error", "-y",
         "-f", "rawvideo", "-pix_fmt", pix_fmt,
         "-s", "1920x1080", "-r", "60", "-i", "pipe:0",
         "-ss", "5", "-t", "2.0", "-i", "mix.flac",
-        "-vf", "scale=out_color_matrix=bt709:out_range=tv",
+        "-vf", f"scale=out_color_matrix={matrix}:out_range=tv",
     ]  # fmt: skip
 
 
@@ -190,10 +197,41 @@ def test_ffmpeg_args_prores_ignores_quality() -> None:
     assert _args("prores", high_quality=True) == expected
 
 
-def test_ffmpeg_args_refuse_formats_the_pipeline_cannot_write() -> None:
-    for render_format in ("hdr10", "hlg"):
-        with pytest.raises(ValueError, match="not available"):
-            _args(render_format)
+def test_ffmpeg_args_hdr10() -> None:
+    master = (
+        "G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1)"
+    )
+    assert _args("hdr10") == [
+        *_input_args("rgba64le", "bt2020"),
+        "-c:v", "libx265", "-profile:v", "main10", "-pix_fmt", "yuv420p10le",
+        "-x265-params",
+        f"log-level=error:hdr10=1:master-display={master}:max-cll=1000,250",
+        "-tag:v", "hvc1",
+        "-color_primaries", "bt2020", "-color_trc", "smpte2084",
+        "-colorspace", "bt2020nc", "-color_range", "tv",
+        "-c:a", "aac", "-shortest", "out.mp4",
+    ]  # fmt: skip
+
+
+def test_ffmpeg_args_hdr10_metadata_follows_the_peak() -> None:
+    args = _args("hdr10", hdr_peak_nits=4000, high_quality=True)
+    params = args[args.index("-x265-params") + 1]
+    assert "L(40000000,1)" in params
+    assert params.endswith(":max-cll=4000,1000")
+    assert args[args.index("-c:v") : args.index("-profile:v")] == [
+        "-c:v", "libx265", "-preset", "slow",
+    ]  # fmt: skip
+
+
+def test_ffmpeg_args_hlg() -> None:
+    assert _args("hlg") == [
+        *_input_args("rgba64le", "bt2020"),
+        "-c:v", "libx265", "-profile:v", "main10", "-pix_fmt", "yuv420p10le",
+        "-x265-params", "log-level=error", "-tag:v", "hvc1",
+        "-color_primaries", "bt2020", "-color_trc", "arib-std-b67",
+        "-colorspace", "bt2020nc", "-color_range", "tv",
+        "-c:a", "aac", "-shortest", "out.mp4",
+    ]  # fmt: skip
 
 
 def test_input_pix_fmt_follows_bit_depth() -> None:

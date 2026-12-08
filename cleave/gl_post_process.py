@@ -9,6 +9,16 @@ from dataclasses import dataclass
 import moderngl
 import numpy as np
 from cleave.gl_color_format import RGBA8, RGBA16F, GlColorFormat
+from cleave.output_encoding import (
+    BT2020_LUMA,
+    BT709_TO_BT2020,
+    DISPLAY_GAMMA,
+    HLG_A,
+    HLG_B,
+    HLG_C,
+    PQ_MAX_NITS,
+    OutputEncoding,
+)
 from cleave.gl_state import (
     SavedGlState,
     forget_moderngl_framebuffer,
@@ -290,7 +300,7 @@ void main() {
 _OKLAB_GLSL = """
 // Display values are treated as gamma 2.2: a luma ratio k on them is a
 // lightness ratio of k^(2.2/3) in Oklab.
-const float DISPLAY_GAMMA = 2.2;
+const float DISPLAY_GAMMA = """ + repr(DISPLAY_GAMMA) + """;
 const int GAMUT_STEPS = 10;
 
 vec3 signed_pow(vec3 c, float e) {
@@ -361,6 +371,9 @@ uniform float strength;
 uniform float softness;
 uniform int mode;
 uniform bool hdr;
+// The brightest display value the output shows: 1.0 for SDR, more for an
+// HDR render. The curve works on values divided by it.
+uniform float white;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -386,7 +399,7 @@ float shoulder_filmic_lum(float norm, float eff_threshold, float eff_ceiling) {
 
 void main() {
     vec4 rgba = texture(image, uv);
-    vec3 rgb = rgba.rgb;
+    vec3 rgb = rgba.rgb / white;
     float lum = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
 
     if (lum <= threshold || strength <= 0.0) {
@@ -427,7 +440,7 @@ void main() {
     float ratio = (lum > 1e-4) ? (new_lum / lum) : 1.0;
     vec3 lab = linear_to_oklab(signed_pow(rgb, DISPLAY_GAMMA));
     lab.x *= pow(max(ratio, 0.0), DISPLAY_GAMMA / 3.0);
-    vec3 out_rgb = signed_pow(fit_gamut(lab), 1.0 / DISPLAY_GAMMA);
+    vec3 out_rgb = signed_pow(fit_gamut(lab), 1.0 / DISPLAY_GAMMA) * white;
 
     fragColor = hdr ? vec4(out_rgb, rgba.a) : vec4(clamp(out_rgb, 0.0, 1.0), rgba.a);
 }
@@ -546,6 +559,81 @@ void main() {
 def output_dither_step(bits: int) -> float:
     """Peak dither offset for *bits* per channel output: one code step either way."""
     return 1.0 / float((1 << bits) - 1)
+
+
+def _glsl_mat3(rows: tuple[tuple[float, float, float], ...]) -> str:
+    # GLSL fills a mat3 column by column.
+    columns = [rows[r][c] for c in range(3) for r in range(3)]
+    return "mat3(" + ", ".join(repr(v) for v in columns) + ")"
+
+
+# HDR encode: display values (gamma 2.2, SDR white at 1.0) to BT.2020 PQ or
+# HLG code values in 0..1, for the HDR render formats only.
+_HDR_ENCODE_FRAG = (
+    """
+#version 330
+uniform sampler2D image;
+uniform float sdr_white;
+uniform float peak;
+// 0: PQ (HDR10), 1: HLG.
+uniform int transfer;
+uniform float hlg_gamma;
+in vec2 uv;
+out vec4 fragColor;
+
+const float DISPLAY_GAMMA = """
+    + repr(DISPLAY_GAMMA)
+    + """;
+const float PQ_MAX_NITS = """
+    + repr(PQ_MAX_NITS)
+    + """;
+const mat3 BT709_TO_BT2020 = """
+    + _glsl_mat3(BT709_TO_BT2020)
+    + """;
+const vec3 BT2020_LUMA = vec3"""
+    + repr(BT2020_LUMA)
+    + """;
+const float HLG_A = """
+    + repr(HLG_A)
+    + """;
+const float HLG_B = """
+    + repr(HLG_B)
+    + """;
+const float HLG_C = """
+    + repr(HLG_C)
+    + """;
+
+vec3 pq_encode(vec3 nits) {
+    vec3 y = pow(clamp(nits / PQ_MAX_NITS, 0.0, 1.0), vec3(2610.0 / 16384.0));
+    vec3 num = 3424.0 / 4096.0 + (2413.0 / 128.0) * y;
+    vec3 den = 1.0 + (2392.0 / 128.0) * y;
+    return pow(num / den, vec3(2523.0 / 32.0));
+}
+
+float hlg_oetf(float e) {
+    e = clamp(e, 0.0, 1.0);
+    return e <= 1.0 / 12.0 ? sqrt(3.0 * e) : HLG_A * log(12.0 * e - HLG_B) + HLG_C;
+}
+
+void main() {
+    vec4 rgba = texture(image, uv);
+    vec3 linear = pow(max(rgba.rgb, vec3(0.0)), vec3(DISPLAY_GAMMA));
+    vec3 nits = BT709_TO_BT2020 * min(linear * sdr_white, vec3(peak));
+    vec3 code;
+    if (transfer == 0) {
+        code = pq_encode(nits);
+    } else {
+        // HLG carries scene light: undo the display's OOTF (system gamma for
+        // a display of this peak), so a display of that peak shows these nits.
+        vec3 display = nits / peak;
+        float yd = dot(display, BT2020_LUMA);
+        vec3 scene = yd > 1e-6 ? display * pow(yd, (1.0 - hlg_gamma) / hlg_gamma) : vec3(0.0);
+        code = vec3(hlg_oetf(scene.r), hlg_oetf(scene.g), hlg_oetf(scene.b));
+    }
+    fragColor = vec4(code, rgba.a);
+}
+"""
+)
 
 _CHROMA_BOOST_FRAG = """
 #version 330
@@ -688,6 +776,7 @@ class GlPostProcess:
         self._colour_blend_prog: moderngl.Program | None = None
         self._luma_downsample_prog: moderngl.Program | None = None
         self._dither_prog: moderngl.Program | None = None
+        self._hdr_encode_prog: moderngl.Program | None = None
         # Grid buffers by (source key, grid size): each source has its own, so
         # one source's readback in flight never shares a buffer with another's.
         self._luma_grid_buffers: dict[tuple[str, int, int, int], _LumaGridBuffers] = {}
@@ -792,6 +881,10 @@ class GlPostProcess:
         self._dither_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_DITHER_FRAG,
+        )
+        self._hdr_encode_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_HDR_ENCODE_FRAG,
         )
         # Binary float32 quad: (x, y, u, v) per vertex covering NDC [-1,1] x [-1,1].
         self._quad_buffer = self._ctx.buffer(
@@ -1420,11 +1513,13 @@ class GlPostProcess:
         mode: int,
         *,
         source_texture_id: int | None = None,
+        white: float = 1.0,
     ) -> int:
         """Compress highlights in-place via GPU shader; returns texture id.
 
         Lightness comes down in Oklab with hue and chroma kept, and chroma
         gives way only where the colour would leave the display's gamut.
+        *white* scales the curve: threshold and ceiling are fractions of it.
         """
         if strength <= 0.0 or texture_id == 0:
             return texture_id
@@ -1455,6 +1550,7 @@ class GlPostProcess:
                     "softness": softness,
                     "mode": mode,
                     "hdr": self._color_format is RGBA16F,
+                    "white": white,
                 },
             )
 
@@ -1527,6 +1623,43 @@ class GlPostProcess:
                 extra_uniforms={
                     "resolution": (float(width), float(height)),
                     "step_size": output_dither_step(bits),
+                },
+            )
+
+        return texture_id
+
+    def apply_hdr_encode(
+        self, texture_id: int, width: int, height: int, output: OutputEncoding
+    ) -> int:
+        """Encode the finished frame in place as BT.2020 PQ or HLG code values.
+
+        Display values become light (gamma 2.2), SDR white lands at
+        ``output.sdr_white_nits``, light is clamped at ``output.peak_nits``,
+        and the BT.709 primaries move into BT.2020. The result is 0..1 code
+        values for the 16-bit readback. Offline HDR renders only; a no-op for
+        an SDR *output*.
+        """
+        if texture_id == 0 or not output.hdr:
+            return texture_id
+
+        self._ensure_init()
+        assert self._copy_prog is not None
+        assert self._hdr_encode_prog is not None
+
+        with self._gl_pass():
+            src = self._external_layer_texture(texture_id, width, height)
+            buffers = self._ensure_buffers(width, height)
+            self._draw_quad(self._copy_prog, buffers.copy_fbo, texture=src)
+            dest_fbo = self._dest_fbo_for(texture_id, width, height)
+            self._draw_quad(
+                self._hdr_encode_prog,
+                dest_fbo,
+                texture=buffers.copy_tex,
+                extra_uniforms={
+                    "sdr_white": float(output.sdr_white_nits),
+                    "peak": float(output.peak_nits),
+                    "transfer": 0 if output.transfer == "pq" else 1,
+                    "hlg_gamma": output.hlg_system_gamma,
                 },
             )
 
@@ -1605,3 +1738,4 @@ class GlPostProcess:
         self._colour_blend_prog = None
         self._luma_downsample_prog = None
         self._dither_prog = None
+        self._hdr_encode_prog = None

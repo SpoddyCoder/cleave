@@ -927,6 +927,69 @@ def test_render_10bit_format_reads_16bit_content_and_dithers_at_10bit(
 
 
 @patch.object(render_mod, "available_encoders", return_value=_ALL_ENCODERS)
+@patch.object(render_mod, "pygame")
+@patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
+@patch.object(render_mod, "subprocess")
+@patch.object(render_mod, "init_gl_resources_render")
+@patch.object(render_mod, "build_runtime_base")
+@patch.object(render_mod, "scan_all_layers", return_value={})
+@patch.object(render_mod, "VisualizerApp")
+def test_render_hdr10_encodes_after_overlay_and_reports_max_fall(
+    mock_app_cls: MagicMock,
+    _mock_scan: MagicMock,
+    mock_build: MagicMock,
+    mock_init_gl: MagicMock,
+    mock_subprocess: MagicMock,
+    _mock_ffmpeg: MagicMock,
+    _mock_pygame: MagicMock,
+    _mock_encoders: MagicMock,
+    tmp_path: Path,
+) -> None:
+    import numpy as np
+
+    from cleave.output_encoding import pq_encode
+
+    project = _setup_render_project(tmp_path)
+    fps, duration_sec = 10, 1.0
+    frame_count = math.ceil(duration_sec * fps)
+
+    # Every pixel at 203 nits in PQ: the frame-average light is 203 nits.
+    code = int(round(float(pq_encode(203.0)) * 65535))
+    pixels = np.full(
+        (DEFAULT_RESOLUTION_HEIGHT, DEFAULT_RESOLUTION_WIDTH, 4), code, dtype="<u2"
+    )
+    compositor = MagicMock()
+    compositor.read_content_rgba16.return_value = pixels.tobytes()
+    seed, runtime = _mock_render_runtime(
+        width=4, height=4, fps=fps, duration_sec=duration_sec
+    )
+    runtime.compositor = compositor
+    mock_build.return_value = seed
+    mock_init_gl.return_value = runtime
+    mock_app_cls.return_value = MagicMock()
+    proc = MagicMock()
+    proc.stdin = MagicMock()
+    proc.wait.return_value = 0
+    mock_subprocess.Popen.return_value = proc
+    _attach_post_fx_session(runtime)
+
+    result = render_mod.render(
+        project, render_format="hdr10", hdr_peak_nits=2000, sdr_white_nits=200
+    )
+
+    assert result.render_format == "hdr10"
+    assert result.max_fall_nits == 203
+    encodes = runtime.post_process.apply_hdr_encode.call_args_list
+    assert len(encodes) == frame_count
+    output = encodes[0].args[3]
+    assert (output.transfer, output.bits) == ("pq", 10)
+    assert (output.peak_nits, output.sdr_white_nits) == (2000, 200)
+    cmd = mock_subprocess.Popen.call_args[0][0]
+    assert cmd[cmd.index("-color_trc") + 1] == "smpte2084"
+    assert ":max-cll=2000,500" in cmd[cmd.index("-x265-params") + 1]
+
+
+@patch.object(render_mod, "available_encoders", return_value=_ALL_ENCODERS)
 @patch.object(render_mod, "high_precision_support")
 @patch.object(render_mod, "pygame")
 @patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
@@ -975,7 +1038,12 @@ def test_render_output_must_be_mp4(tmp_path: Path) -> None:
         render_mod.render(project, output=tmp_path / "out.mkv")
 
 
-def test_render_refuses_a_format_this_build_cannot_write(tmp_path: Path) -> None:
+def test_render_refuses_a_format_this_build_cannot_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "cleave.render_formats.PIPELINE_RENDER_FORMATS", frozenset({"sdr"})
+    )
     project = _setup_render_project(tmp_path)
     with pytest.raises(ValueError, match="HDR10 \\(HEVC\\) renders are not available"):
         render_mod.render(project, render_format="hdr10")

@@ -411,6 +411,7 @@ def test_render_confirm_shows_progress_then_success(
     assert done.options == ("OK",)
     assert done.labeled_lines == (
         ModalLabeledLine("output", "renders/render.mp4"),
+        ModalLabeledLine("format", "SDR (H.264)"),
     )
     assert controls.playback.paused is True
     choose_modal_option(controls, "OK")

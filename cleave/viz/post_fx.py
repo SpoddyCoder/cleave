@@ -12,6 +12,7 @@ from cleave.config_schema.render import (
     HighlightRolloffCurve,
 )
 from cleave.easing import fade_ramp_alpha
+from cleave.output_encoding import DISPLAY_GAMMA
 from cleave.viz.session import (
     BloomRuntime,
     ColourRuntime,
@@ -161,8 +162,6 @@ def _compress_highlight_luminance_np(
     return np.where(lum <= threshold, lum, boosted)
 
 
-# Display values are treated as gamma 2.2, as the GPU rolloff does.
-_DISPLAY_GAMMA = 2.2
 _GAMUT_STEPS = 10
 _GAMUT_EPS = 1e-4
 _LINEAR_TO_LMS = np.array(
@@ -265,10 +264,10 @@ def apply_highlight_rolloff_rgb(
         return rgb
 
     ratio = new_lum[touched] / lum[touched]
-    lab = linear_to_oklab(_signed_pow(rgb[touched].astype(np.float64), _DISPLAY_GAMMA))
-    lab[..., 0] *= np.maximum(ratio, 0.0) ** (_DISPLAY_GAMMA / 3.0)
+    lab = linear_to_oklab(_signed_pow(rgb[touched].astype(np.float64), DISPLAY_GAMMA))
+    lab[..., 0] *= np.maximum(ratio, 0.0) ** (DISPLAY_GAMMA / 3.0)
     out = rgb.astype(np.float64, copy=True)
-    out[touched] = np.clip(_signed_pow(fit_gamut(lab), 1.0 / _DISPLAY_GAMMA), 0.0, 1.0)
+    out[touched] = np.clip(_signed_pow(fit_gamut(lab), 1.0 / DISPLAY_GAMMA), 0.0, 1.0)
     return out.astype(rgb.dtype, copy=False)
 
 
@@ -295,8 +294,15 @@ def apply_display_transform(
     texture_id: int,
     width: int,
     height: int,
+    *,
+    white: float = 1.0,
 ) -> None:
-    """Fit the composited frame to the display: see DISPLAY_TRANSFORM_*."""
+    """Fit the composited frame to the display: see DISPLAY_TRANSFORM_*.
+
+    *white* is the brightest display value the output can show: 1.0 for
+    SDR, ``OutputEncoding.display_white`` for an HDR render, which scales
+    the knee and ceiling with it so values up to the HDR peak pass.
+    """
     post_process.apply_highlight_rolloff(
         texture_id,
         width,
@@ -306,6 +312,7 @@ def apply_display_transform(
         DISPLAY_TRANSFORM_STRENGTH,
         DISPLAY_TRANSFORM_SOFTNESS,
         highlight_rolloff_curve_index(DISPLAY_TRANSFORM_CURVE),
+        white=white,
     )
 
 
