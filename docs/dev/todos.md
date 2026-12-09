@@ -8,7 +8,7 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 Outstanding bugs and issues.
 
-None open.
+- **projectM first-frame leak in the editor.** libprojectM's first `projectm_opengl_render_frame_fbo` after `load_preset` also draws onto the default framebuffer (FBO 0), not only the FBO it is given: on the GPU, *Phat_shifter - Angel4 (Jelly 5-55)* left a 1-pixel waveform line from the centre to the right. Later renders do not leak. The splash backdrop renders before the loading window's clear and blends after it (`launch_backdrop.py`, `loading.present_frame`). Check whether the live frame path (`live_frame_loop.py`, `layer_pipeline.py`, `frame_finish.py`), offline render, and preset screening can show that line for one frame when a layer loads a preset, that is, whether FBO 0 is cleared or fully overdrawn after layer renders and before the flip. Probe with a hidden pygame OpenGL window under `GALLIUM_DRIVER=d3d12`; if it leaks, fix it in the frame path with a test.
 
 ---
 
