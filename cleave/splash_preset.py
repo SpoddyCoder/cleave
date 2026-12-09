@@ -27,7 +27,7 @@ from cleave.preset_library import (
 from cleave.user_config import load_user_config
 
 BLACKLIST_NAME = "splash-blacklist.txt"
-DEFAULT_PRESET_NAME = "Aderrasi - Potion of Spirits.milk"
+DEFAULT_PRESET_NAME = "suksma - hatch equals trash --- Isosceles edit.milk"
 # Presets hashed before giving up when the library has no current index.
 _UNINDEXED_TRIES = 50
 
