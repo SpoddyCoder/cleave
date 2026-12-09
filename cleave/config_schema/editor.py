@@ -99,6 +99,12 @@ DEFAULT_HIGHLIGHT_NEW_PAGE = True
 DEFAULT_SHOW_TOOLTIPS = True
 # Play projectM behind the screens shown before the editor opens.
 DEFAULT_ANIMATED_SPLASH = True
+# Which preset the animated splash plays: Cleave's own, or a random one from the
+# user's packs, which falls back to Cleave's own while there are none.
+SplashPreset = Literal["default", "random"]
+
+SPLASH_PRESETS: tuple[SplashPreset, ...] = ("default", "random")
+DEFAULT_SPLASH_PRESET: SplashPreset = "random"
 # Write Python tracebacks to crash.log on a hard crash. Read at editor start.
 DEFAULT_CRASH_LOG = False
 # Hold the splash until a key or click, Space playing another preset.
@@ -280,6 +286,15 @@ def _parse_high_precision_rendering(
     return value
 
 
+def _parse_splash_preset(value: Any, _ctx: ParseCtx, label: str) -> SplashPreset:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in SPLASH_PRESETS:
+        allowed = ", ".join(f"'{mode}'" for mode in SPLASH_PRESETS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value
+
+
 def _parse_navigator_expand_click(
     value: Any, _ctx: ParseCtx, label: str
 ) -> NavigatorExpandClick:
@@ -403,6 +418,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "splash_preset",
+        DEFAULT_SPLASH_PRESET,
+        _parse_splash_preset,
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "crash_log",
         DEFAULT_CRASH_LOG,
         _parse_bool,
@@ -448,6 +469,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         highlight_new_page=parsed["highlight_new_page"],
         show_tooltips=parsed["show_tooltips"],
         animated_splash=parsed["animated_splash"],
+        splash_preset=parsed["splash_preset"],
         crash_log=parsed["crash_log"],
         hold_splash=parsed["hold_splash"],
         high_precision_rendering=parsed["high_precision_rendering"],
@@ -472,6 +494,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "highlight_new_page": editor.highlight_new_page,
         "show_tooltips": editor.show_tooltips,
         "animated_splash": editor.animated_splash,
+        "splash_preset": editor.splash_preset,
         "crash_log": editor.crash_log,
         "hold_splash": editor.hold_splash,
         "high_precision_rendering": editor.high_precision_rendering,
@@ -504,6 +527,7 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         highlight_new_page=editor.highlight_new_page,
         show_tooltips=editor.show_tooltips,
         animated_splash=editor.animated_splash,
+        splash_preset=editor.splash_preset,
         crash_log=editor.crash_log,
         hold_splash=editor.hold_splash,
         high_precision_rendering=editor.high_precision_rendering,

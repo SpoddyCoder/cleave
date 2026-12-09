@@ -9,6 +9,7 @@ import pygame
 import pytest
 
 from cleave.projectm import ProjectMLibraryError
+from cleave.splash_preset import default_splash_preset
 from cleave.viz import launch_backdrop as backdrop_mod
 from cleave.viz.launch_backdrop import LAYER_NAME, LaunchBackdrop
 from cleave.viz.loading import LoadingWindow, present_frame
@@ -59,13 +60,13 @@ def test_first_draw_starts_projectm_and_blends_its_frame(pm_cls: MagicMock) -> N
     pm = pm_cls.return_value
     pm.load_failed = False
     compositor = _compositor()
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
 
     backdrop.draw(compositor, 640, 360)
 
     assert backdrop.running
     pm.set_window_size.assert_called_once_with(640, 360)
-    pm.load_preset.assert_not_called()
+    pm.load_preset.assert_called_once_with(default_splash_preset())
     compositor.create_layer_fbo.assert_called_once_with(LAYER_NAME, 640, 360)
     pm.render_to_fbo.assert_called_once_with(7)
     compositor.draw_layer_to_display.assert_called_once()
@@ -75,7 +76,7 @@ def test_first_draw_starts_projectm_and_blends_its_frame(pm_cls: MagicMock) -> N
 def test_opacity_fades_up_to_the_style_opacity(pm_cls: MagicMock) -> None:
     pm_cls.return_value.load_failed = False
     compositor = _compositor()
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     clock = iter([0.0] + [0.1 * n for n in range(1, 40)])
     with patch.object(backdrop_mod.time, "perf_counter", side_effect=lambda: next(clock)):
         for _ in range(40):
@@ -91,7 +92,7 @@ def test_named_preset_loads(pm_cls: MagicMock) -> None:
     pm_cls.return_value.load_failed = False
     preset = Path("/presets/a.milk")
     with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(preset=preset)):
-        LaunchBackdrop().draw(_compositor(), 640, 360)
+        LaunchBackdrop(random_preset=True).draw(_compositor(), 640, 360)
     pm_cls.return_value.load_preset.assert_called_once_with(preset)
 
 
@@ -101,7 +102,7 @@ def test_random_pick_loads_once_ready(pm_cls: MagicMock) -> None:
     preset = Path("/presets/picked.milk")
     pick = MagicMock(ready=False, preset=None)
     with patch.object(backdrop_mod, "SplashPick", return_value=pick):
-        backdrop = LaunchBackdrop()
+        backdrop = LaunchBackdrop(random_preset=True)
     compositor = _compositor()
 
     backdrop.draw(compositor, 640, 360)
@@ -128,7 +129,7 @@ def test_next_preset_keeps_playing_until_the_new_pick_is_ready(
     ]
     compositor = _compositor()
     with patch.object(backdrop_mod, "SplashPick", side_effect=picks):
-        backdrop = LaunchBackdrop()
+        backdrop = LaunchBackdrop(random_preset=True)
         backdrop.draw(compositor, 640, 360)
         backdrop.next_preset()
     backdrop.draw(compositor, 640, 360)
@@ -147,7 +148,7 @@ def test_playing_names_the_loaded_preset_only(pm_cls: MagicMock) -> None:
     pm = pm_cls.return_value
     pm.load_failed = False
     preset = Path("/presets/a.milk")
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     assert backdrop.playing is None
     with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(preset=preset)):
         backdrop.draw(_compositor(), 640, 360)
@@ -157,19 +158,19 @@ def test_playing_names_the_loaded_preset_only(pm_cls: MagicMock) -> None:
 
 
 @patch.object(backdrop_mod, "ProjectM")
-def test_idle_animation_names_nothing(pm_cls: MagicMock) -> None:
+def test_random_with_no_packs_plays_the_bundled_preset(pm_cls: MagicMock) -> None:
     pm_cls.return_value.load_failed = False
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     backdrop.draw(_compositor(), 640, 360)
     assert backdrop.running
-    assert backdrop.playing is None
+    assert backdrop.playing == default_splash_preset()
 
 
 @patch.object(backdrop_mod, "ProjectM")
 def test_zero_opacity_starts_nothing(pm_cls: MagicMock) -> None:
     compositor = _compositor()
     with patch.object(backdrop_mod, "launch_backdrop", return_value=_style(opacity=0.0)):
-        LaunchBackdrop().draw(compositor, 640, 360)
+        LaunchBackdrop(random_preset=True).draw(compositor, 640, 360)
     pm_cls.assert_not_called()
     compositor.draw_layer_to_display.assert_not_called()
 
@@ -179,7 +180,7 @@ def test_projectm_failure_leaves_plain_background_without_retrying(
     pm_cls: MagicMock,
 ) -> None:
     compositor = _compositor()
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     backdrop.draw(compositor, 640, 360)
     backdrop.draw(compositor, 640, 360)
     assert pm_cls.call_count == 1
@@ -191,7 +192,7 @@ def test_resize_follows_the_window(pm_cls: MagicMock) -> None:
     pm = pm_cls.return_value
     pm.load_failed = False
     compositor = _compositor()
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     backdrop.draw(compositor, 640, 360)
     backdrop.draw(compositor, 800, 600)
     compositor.resize_layer_fbo.assert_called_once_with(LAYER_NAME, 800, 600)
@@ -204,7 +205,7 @@ def test_release_frees_projectm_and_framebuffer_then_restarts(
 ) -> None:
     pm_cls.return_value.load_failed = False
     compositor = _compositor()
-    backdrop = LaunchBackdrop()
+    backdrop = LaunchBackdrop(random_preset=True)
     backdrop.draw(compositor, 640, 360)
 
     backdrop.release()
@@ -261,15 +262,47 @@ def test_animated_splash_setting_adds_and_removes_the_backdrop() -> None:
         display_height=360,
         overlay_surface=pygame.Surface((640, 360), pygame.SRCALPHA),
     )
-    window.set_animated_splash(True)
+    window.set_animated_splash(True, "random")
     backdrop = window.backdrop
     assert isinstance(backdrop, LaunchBackdrop)
-    window.set_animated_splash(True)
+    window.set_animated_splash(True, "random")
     assert window.backdrop is backdrop
     with patch.object(backdrop, "release") as release:
-        window.set_animated_splash(False)
+        window.set_animated_splash(False, "random")
     release.assert_called_once_with()
     assert window.backdrop is None
+
+
+def test_splash_preset_setting_swaps_the_backdrop() -> None:
+    pygame.init()
+    window = LoadingWindow(
+        compositor=MagicMock(),
+        display_width=640,
+        display_height=360,
+        overlay_surface=pygame.Surface((640, 360), pygame.SRCALPHA),
+    )
+    window.set_animated_splash(True, "random")
+    random_backdrop = window.backdrop
+    assert random_backdrop is not None and random_backdrop.random_preset
+    window.set_animated_splash(True, "default")
+    assert window.backdrop is not random_backdrop
+    assert window.backdrop is not None and not window.backdrop.random_preset
+
+
+@patch.object(backdrop_mod, "ProjectM")
+def test_default_setting_plays_the_bundled_preset_without_picking(
+    pm_cls: MagicMock,
+) -> None:
+    pm_cls.return_value.load_failed = False
+    with patch.object(backdrop_mod, "SplashPick") as pick_cls:
+        backdrop = LaunchBackdrop(random_preset=False)
+        backdrop.draw(_compositor(), 640, 360)
+    pick_cls.assert_not_called()
+    assert backdrop.playing == default_splash_preset()
+
+
+def test_bundled_default_preset_ships_with_cleave() -> None:
+    assert default_splash_preset().is_file()
 
 
 def _background_vertices(playing: Path | None) -> int:

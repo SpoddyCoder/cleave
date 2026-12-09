@@ -1,4 +1,7 @@
-"""A random preset from the user's packs for the animated splash.
+"""The preset the animated splash plays: Cleave's own, or a random one from the user's packs.
+
+Cleave's own (:func:`default_splash_preset`) ships in ``assets/splash/`` and
+plays while the user has no packs, so a first start still has one.
 
 Favourites win when there are any. Blacklisted presets never play: the user's
 own blacklist plus a bundled one (``assets/splash-blacklist.txt``), so a first
@@ -24,8 +27,16 @@ from cleave.preset_library import (
 from cleave.user_config import load_user_config
 
 BLACKLIST_NAME = "splash-blacklist.txt"
+DEFAULT_PRESET_NAME = (
+    "cope + flexi - mother-of-whirl [mr understatement] - if is a language.milk"
+)
 # Presets hashed before giving up when the library has no current index.
 _UNINDEXED_TRIES = 50
+
+
+def default_splash_preset() -> Path:
+    """The preset that comes with Cleave, kept under its pack name for the corner label."""
+    return resource_dir() / "assets" / "splash" / DEFAULT_PRESET_NAME
 
 
 def bundled_blacklist(path: Path | None = None) -> frozenset[str]:
@@ -150,5 +161,5 @@ class SplashPick:
 
     @property
     def preset(self) -> Path | None:
-        """The chosen preset once :attr:`ready`; None plays projectM's idle animation."""
+        """The chosen preset once :attr:`ready`; None when the packs have none to play."""
         return self._preset

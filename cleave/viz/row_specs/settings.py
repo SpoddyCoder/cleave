@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from cleave.config_schema.editor import (
     HIGH_PRECISION_RENDERINGS,
     NAVIGATOR_EXPAND_CLICKS,
+    SPLASH_PRESETS,
     high_precision_rendering_label,
     navigator_expand_click_label,
     ui_scale_label,
@@ -208,6 +209,16 @@ def _apply_settings_ui_animated_splash(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_animated_splash(forward)
+
+def _format_settings_ui_splash_preset(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return state.settings.splash_preset
+
+def _apply_settings_ui_splash_preset(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_splash_preset(forward=forward)
 
 def _format_presets_vet_load_errors(
     state: TuningViewState, _desc: RowDescriptor
@@ -699,7 +710,28 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Animated Splash",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Plays a faint Milkdrop preset, picked at random from your packs (your favourites first, never a blacklisted one), behind the splash, the file picker, and the progress boxes before the editor opens. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
+            "Plays a faint Milkdrop preset behind the splash, the file picker, and the progress boxes before the editor opens; splash preset picks which. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_UI_SPLASH_PRESET: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="splash preset",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_ui_splash_preset,
+        apply_horizontal=_apply_settings_ui_splash_preset,
+        choice=options_choice(
+            SPLASH_PRESETS,
+            lambda s, _d: s.settings.splash_preset,
+        ),
+        help_title="Splash Preset",
+        help_entries=(("Left/Right", "default / random"),),
+        help_description=(
+            "Which preset the animated splash plays.",
+            "Default: the preset that comes with Cleave.",
+            "Random: a different one from your packs each time, your favourites first and never a blacklisted one. Until you have preset packs, it plays the default.",
+            "Takes effect the next time Cleave starts or opens a project.",
         ),
         is_pinned=True,
         parent_group="settings_ui",

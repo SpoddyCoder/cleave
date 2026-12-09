@@ -23,11 +23,13 @@ from cleave.config_schema.editor import (
     DEFAULT_HIGHLIGHT_NEW_PAGE,
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
+    DEFAULT_SPLASH_PRESET,
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     HighPrecisionRendering,
+    SplashPreset,
     NavigatorExpandClick,
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_EDITOR_PREVIEW_QUALITY,
@@ -98,6 +100,7 @@ class EditorSettings:
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
+    splash_preset: SplashPreset = DEFAULT_SPLASH_PRESET
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
@@ -129,6 +132,7 @@ def default_editor_settings() -> EditorSettings:
         highlight_new_page=DEFAULT_HIGHLIGHT_NEW_PAGE,
         show_tooltips=DEFAULT_SHOW_TOOLTIPS,
         animated_splash=DEFAULT_ANIMATED_SPLASH,
+        splash_preset=DEFAULT_SPLASH_PRESET,
         crash_log=DEFAULT_CRASH_LOG,
         hold_splash=DEFAULT_HOLD_SPLASH,
         high_precision_rendering=DEFAULT_HIGH_PRECISION_RENDERING,
@@ -218,6 +222,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         highlight_new_page=cfg.highlight_new_page,
         show_tooltips=cfg.show_tooltips,
         animated_splash=cfg.animated_splash,
+        splash_preset=cfg.splash_preset,
         crash_log=cfg.crash_log,
         hold_splash=cfg.hold_splash,
         high_precision_rendering=cfg.high_precision_rendering,

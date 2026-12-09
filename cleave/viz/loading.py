@@ -28,6 +28,7 @@ from OpenGL.GL import (
     glViewport,
 )
 
+from cleave.config_schema.editor import SplashPreset
 from cleave.config_schema.window import (
     WindowGeometry,
     fit_window_to_desktop,
@@ -561,13 +562,19 @@ class LoadingWindow:
                 return False
         return not self.quit_requested
 
-    def set_animated_splash(self, on: bool) -> None:
-        """Play the backdrop on the next frames here, or show the plain background."""
-        if on and self.backdrop is None:
-            self.backdrop = LaunchBackdrop()
-        elif not on and self.backdrop is not None:
+    def set_animated_splash(self, on: bool, preset: SplashPreset) -> None:
+        """Play the backdrop on the next frames here, or show the plain background.
+
+        *preset* picks Cleave's own preset or a random one from the user's packs.
+        """
+        random_preset = preset == "random"
+        if self.backdrop is not None and (
+            not on or self.backdrop.random_preset != random_preset
+        ):
             self.backdrop.release()
             self.backdrop = None
+        if on and self.backdrop is None:
+            self.backdrop = LaunchBackdrop(random_preset=random_preset)
 
     def release_backdrop(self) -> None:
         """Stop the backdrop before the editor draws. The next frame here restarts it.
@@ -691,7 +698,7 @@ def open_loading_window() -> LoadingWindow:
         imgui=imgui_host,
         restored_size=(width, height),
     )
-    window.set_animated_splash(editor.animated_splash)
+    window.set_animated_splash(editor.animated_splash, editor.splash_preset)
     window.hold_splash = editor.hold_splash
     window.sync_minimum_size()
     if geometry.maximised:

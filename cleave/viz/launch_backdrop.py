@@ -3,10 +3,11 @@
 The splash, the file picker, and the progress dialogs on the loading window
 draw over it. How strongly it shows comes from
 :func:`cleave.viz.theme.launch_backdrop`, read every frame. It plays the
-style's preset, or else a random one from the user's packs
-(:mod:`cleave.splash_preset`), chosen on a worker thread; nothing draws
-until the first choice is made, and :meth:`LaunchBackdrop.next_preset` keeps
-the current one playing until the next is chosen. projectM and its
+style's preset, else Cleave's own, or a random one from the user's packs
+(:mod:`cleave.splash_preset`), chosen on a worker thread, with Cleave's own
+when the packs have none. Nothing draws until the first choice is made, and
+:meth:`LaunchBackdrop.next_preset` keeps the current one playing until the
+next is chosen. projectM and its
 framebuffer start on the first frame and are released before the editor draws,
 so the editor never runs one more projectM than its layers.
 """
@@ -27,7 +28,7 @@ from OpenGL.GL import (
 from cleave.gl_compositor import GlCompositor, LayerFbo
 from cleave.gl_state import reset_gl_for_projectm
 from cleave.projectm import ProjectM, ProjectMLibraryError
-from cleave.splash_preset import SplashPick
+from cleave.splash_preset import SplashPick, default_splash_preset
 from cleave.viz.theme import launch_backdrop
 
 LAYER_NAME = "launch-backdrop"
@@ -45,8 +46,9 @@ class LaunchBackdrop:
     retried until :meth:`release`.
     """
 
-    def __init__(self) -> None:
-        self._pick = SplashPick()
+    def __init__(self, *, random_preset: bool) -> None:
+        self._random_preset = random_preset
+        self._pick = SplashPick() if random_preset else None
         self._pm: ProjectM | None = None
         self._fbo: LayerFbo | None = None
         self._compositor: GlCompositor | None = None
@@ -56,12 +58,17 @@ class LaunchBackdrop:
         self._last_tick: float | None = None
 
     @property
+    def random_preset(self) -> bool:
+        """Whether it starts on a random preset rather than Cleave's own."""
+        return self._random_preset
+
+    @property
     def running(self) -> bool:
         return self._pm is not None
 
     @property
     def playing(self) -> Path | None:
-        """The preset on screen; None before it starts, on the idle animation, or a failed load."""
+        """The preset on screen; None before it starts or after a failed load."""
         if self._pm is None or self._pm.load_failed:
             return None
         return self._preset
@@ -82,8 +89,10 @@ class LaunchBackdrop:
             return
         if style.preset is not None:
             preset = style.preset
+        elif self._pick is None:
+            preset = default_splash_preset()
         elif self._pick.ready:
-            preset = self._pick.preset
+            preset = self._pick.preset or default_splash_preset()
         elif self._pm is not None:
             preset = self._preset
         else:

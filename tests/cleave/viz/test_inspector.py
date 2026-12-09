@@ -249,6 +249,7 @@ def test_settings_pages() -> None:
         RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE,
         RowKind.SETTINGS_UI_SHOW_TOOLTIPS,
         RowKind.SETTINGS_UI_ANIMATED_SPLASH,
+        RowKind.SETTINGS_UI_SPLASH_PRESET,
         RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK,
         RowKind.SETTINGS_NAVIGATOR_SIDE,
         RowKind.SETTINGS_HELP_SIDE,

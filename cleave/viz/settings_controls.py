@@ -29,6 +29,7 @@ from cleave.config_schema.editor import (
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
     NAVIGATOR_EXPAND_CLICKS,
+    SPLASH_PRESETS,
     clamp_audio_latency_ms,
     clamp_tap_latency_ms,
     clamp_navigator_height,
@@ -139,6 +140,14 @@ class SettingsControls:
         if self.cfg.editor.animated_splash == on:
             return
         self.cfg.editor = replace(self.cfg.editor, animated_splash=on)
+        persist_editor_settings(self.cfg)
+
+    def step_splash_preset(self, *, forward: bool) -> None:
+        current = self.cfg.editor.splash_preset
+        new_mode = step_choice(SPLASH_PRESETS, current, 1 if forward else -1)
+        if new_mode == current:
+            return
+        self.cfg.editor = replace(self.cfg.editor, splash_preset=new_mode)
         persist_editor_settings(self.cfg)
 
     def set_vet_load_errors(self, on: bool) -> None:
