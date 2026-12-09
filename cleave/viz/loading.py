@@ -140,11 +140,15 @@ def present_frame(
     host = window.imgui
     if host is None:
         return
-    _clear_display(window.display_width, window.display_height)
+    # The backdrop renders before the clear, which wipes what projectM drew
+    # onto the window outside its own framebuffer.
     if window.backdrop is not None:
-        window.backdrop.draw(
+        window.backdrop.render(
             window.compositor, window.display_width, window.display_height
         )
+    _clear_display(window.display_width, window.display_height)
+    if window.backdrop is not None:
+        window.backdrop.blend(window.compositor)
     fade_in = 1.0
     host.begin_frame(dt)
     try:

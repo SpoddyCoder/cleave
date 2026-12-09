@@ -7,7 +7,12 @@ style's preset, else Cleave's own, or a random one from the user's packs
 (:mod:`cleave.splash_preset`), chosen on a worker thread, with Cleave's own
 when the packs have none. Nothing draws until the first choice is made, and
 :meth:`LaunchBackdrop.next_preset` keeps the current one playing until the
-next is chosen. projectM and its
+next is chosen. Each preset first runs :data:`WARMUP_SEC` of its own time
+hidden, a few frames per draw, so the feedback it builds on is in place
+before it shows. projectM's first frame of a preset also draws a stray
+waveform line straight onto the window, so :meth:`LaunchBackdrop.render` runs
+before the window is cleared for the frame and :meth:`LaunchBackdrop.blend`
+after it. projectM and its
 framebuffer start on the first frame and are released before the editor draws,
 so the editor never runs one more projectM than its layers.
 """
@@ -33,7 +38,13 @@ from cleave.viz.theme import launch_backdrop
 
 LAYER_NAME = "launch-backdrop"
 _FPS = 60
-# The animation fades up from the background over this long once it starts.
+# Preset time each preset runs hidden first, so the bare frames a preset draws
+# before its feedback builds up (a lone waveform line, say) never show.
+WARMUP_SEC = 1.0
+# Hidden warm-up frames rendered per draw, so the warm-up takes a fraction of
+# its preset time without stalling one frame.
+_WARMUP_FRAMES_PER_DRAW = 6
+# Then the animation fades up from the background over this long.
 FADE_IN_SEC = 1.5
 # A long blocking step does not make projectM leap forward when it resumes.
 _MAX_STEP_SEC = 0.1
@@ -76,14 +87,17 @@ class LaunchBackdrop:
     @property
     def fade(self) -> float:
         """How far the animation has faded up, from 0 to 1."""
-        return min(1.0, self._frame_time / FADE_IN_SEC)
+        return max(0.0, min(1.0, (self._frame_time - WARMUP_SEC) / FADE_IN_SEC))
 
     def next_preset(self) -> None:
         """Choose another random preset; the current one plays until it is chosen."""
         self._pick = SplashPick()
 
-    def draw(self, compositor: GlCompositor, width: int, height: int) -> None:
-        """Render one projectM frame and blend it over the default framebuffer."""
+    def render(self, compositor: GlCompositor, width: int, height: int) -> None:
+        """Render this frame's projectM frames into the backdrop's framebuffer.
+
+        Call before the window is cleared: projectM can draw onto the window too.
+        """
         style = launch_backdrop()
         if style.opacity <= 0.0 or width <= 0 or height <= 0:
             return
@@ -106,20 +120,22 @@ class LaunchBackdrop:
         if (fbo.width, fbo.height) != (width, height):
             compositor.resize_layer_fbo(LAYER_NAME, width, height)
             pm.set_window_size(width, height)
-        self._advance()
-        with fbo:
-            glViewport(0, 0, fbo.width, fbo.height)
-            glClearColor(0.0, 0.0, 0.0, 1.0)
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-            if not pm.load_failed:
-                reset_gl_for_projectm()
-                pm.set_frame_time(self._frame_time)
-                pm.render_to_fbo(fbo.fbo_id)
+        if self._frame_time < WARMUP_SEC:
+            self._warm_up(pm, fbo)
+        else:
+            self._advance()
+            self._render(pm, fbo)
         pm.drain_log_lines()
-        compositor.draw_layer_to_display(fbo, style.opacity * self.fade)
+
+    def blend(self, compositor: GlCompositor) -> None:
+        """Blend the last rendered frame over the default framebuffer."""
+        if self._fbo is None:
+            return
+        style = launch_backdrop()
+        compositor.draw_layer_to_display(self._fbo, style.opacity * self.fade)
 
     def release(self) -> None:
-        """Destroy projectM and the framebuffer. The next :meth:`draw` starts over."""
+        """Destroy projectM and the framebuffer. The next :meth:`render` starts over."""
         if self._pm is not None:
             self._pm.destroy()
             self._pm = None
@@ -160,6 +176,26 @@ class LaunchBackdrop:
         self._compositor = compositor
         self._fbo = compositor.create_layer_fbo(LAYER_NAME, width, height)
         return True
+
+    def _render(self, pm: ProjectM, fbo: LayerFbo) -> None:
+        with fbo:
+            glViewport(0, 0, fbo.width, fbo.height)
+            glClearColor(0.0, 0.0, 0.0, 1.0)
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+            if not pm.load_failed:
+                reset_gl_for_projectm()
+                pm.set_frame_time(self._frame_time)
+                pm.render_to_fbo(fbo.fbo_id)
+
+    def _warm_up(self, pm: ProjectM, fbo: LayerFbo) -> None:
+        """Run the next few hidden frames at the backdrop's frame rate."""
+        for _ in range(_WARMUP_FRAMES_PER_DRAW):
+            self._render(pm, fbo)
+            self._frame_time = min(WARMUP_SEC, self._frame_time + 1.0 / _FPS)
+            if self._frame_time >= WARMUP_SEC:
+                break
+        # Wall time spent warming up does not count towards the fade.
+        self._last_tick = time.perf_counter()
 
     def _advance(self) -> None:
         now = time.perf_counter()
