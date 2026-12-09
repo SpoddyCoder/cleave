@@ -237,6 +237,7 @@ class TimelinePresetController:
         | None = None,
         has_role_presets: Callable[[], bool] | None = None,
         history: EditHistory | None = None,
+        on_timeline_on: Callable[[], None] | None = None,
     ) -> None:
         self.session = session
         self._modal = modal_host
@@ -247,6 +248,7 @@ class TimelinePresetController:
         self._on_notification = on_notification
         self._on_repopulate = on_repopulate
         self._has_role_presets = has_role_presets
+        self._on_timeline_on = on_timeline_on
         # Reset's last "layers after reset" choice, for this session.
         self._last_reset_layers = 0
 
@@ -606,7 +608,7 @@ class TimelinePresetController:
         self._apply_song_marker_snap(built, marker_times, slots)
         self._apply_timeline_cuts(built, marker_times, tl.timeline_preset_timeline_cuts)
         self._clear_timeline_state()
-        tl.enabled = True
+        self._switch_timeline_on()
         for slot in slots:
             tl.lanes[slot] = built[slot]
         self._set_up_layers()
@@ -695,8 +697,8 @@ class TimelinePresetController:
 
     def _reset(self, *, all_on: bool) -> None:
         self._clear_timeline_state()
+        self._switch_timeline_on()
         tl = self.session.timeline
-        tl.enabled = True
         tl.lanes = {
             slot: TimelineLane(baseline=1.0 if all_on else 0.0, cues=[])
             for slot in self.session.layer_z_order
@@ -707,6 +709,15 @@ class TimelinePresetController:
             else "Reset timeline: all layers off"
         )
         self._notify(message)
+
+    def _switch_timeline_on(self) -> None:
+        """Turn the timeline on, opening the strip when it was off."""
+        tl = self.session.timeline
+        if tl.enabled:
+            return
+        tl.enabled = True
+        if self._on_timeline_on is not None:
+            self._on_timeline_on()
 
     def _clear_timeline_state(self) -> None:
         tl = self.session.timeline

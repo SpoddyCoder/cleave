@@ -8,7 +8,6 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 
 Outstanding bugs and issues.
 
-- **Generate and Reset timeline leave the strip closed.** On a project with the timeline off, Generate timeline (and Reset timeline) switch it on with `tl.enabled = True` in `timeline_preset_controls.py` (Generate around line 609, Reset around line 699). That skips `TuningControls._after_timeline_enabled_change(True)` in `controls.py`, so the strip never opens (`open_timeline_panel`), layer bindings miss `on_timeline_enabled_change()`, and no notification shows, though the Timeline row and the layers' icons turn on. Repro: timeline off, Timeline page, Generate timeline, Generate. Route both through the same timeline-on path, inside their undo step, and test that `session.timeline.panel_open` is True after Generate on a project whose timeline was off.
 - **Help column squeezes option descriptions.** In the Randomize presets dialog, the help column's option table sizes its key column to the longest option name (such as *directory only (keep presets)*), so the descriptions wrap a few letters per line. Cap the key column (or move long keys onto their own line, with the description under them) in the help column's two-column layout, and check other dialogs and pages with long option names.
 
 ---

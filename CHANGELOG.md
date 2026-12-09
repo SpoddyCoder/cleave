@@ -201,6 +201,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Seek here and Play from here are gone from the timeline right-click menus. Click the time ruler to move the playhead there, and press Space to play.
 
 ### Fixed
+- Generate timeline and Reset timeline on a project whose timeline is off now open the timeline strip as they turn the timeline on, as the Timeline switch does. The strip used to stay closed, though the timeline was on.
 - A preset whose shader fails to build now shows a one-line message naming the shader and its first error, such as *Shader error in warp: array index must be < 5*, instead of spilling the whole compiler log across the transport bar. Missing textures show as one message listing their names, and any other projectM message shows only its first line.
 - Rendered videos are converted and tagged as BT.709, the HD colour standard. Renders used the older SD conversion with no tags, so some players showed colours slightly off.
 - A projectM warning, such as a missing texture, shows again each time a layer moves to another preset. It used to show only the first time on each layer, so stepping through presets that lacked the same texture went quiet after the first one.

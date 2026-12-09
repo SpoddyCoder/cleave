@@ -2166,3 +2166,29 @@ def test_r_while_playing_starts_at_the_tapped_time() -> None:
     controls.handle_keydown(keydown(pygame.K_r))
     assert session.timeline.recording is True
     assert session.timeline.record_start_sec == pytest.approx(3.0)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "button"),
+    [("prompt_generate_timeline", "Generate"), ("prompt_reset_timeline", "Reset timeline")],
+)
+def test_generate_and_reset_open_the_strip_when_they_turn_the_timeline_on(
+    prompt: str, button: str
+) -> None:
+    from tests.support.viz import make_controls
+
+    controls = make_controls(
+        ("layer_1", "layer_2"),
+        duration_sec=60.0,
+        beat_times=tuple(index * 0.5 for index in range(120)),
+        bar_times=tuple(index * 2.0 for index in range(30)),
+    )
+    timeline = controls.session.timeline
+    assert not timeline.enabled and not timeline.panel_open
+    getattr(controls, prompt)()
+    view = controls.modal_host.view_state()
+    assert view is not None
+    controls.modal_host.activate_option(view.options.index(button))
+    assert timeline.enabled and timeline.panel_open
+    controls.undo()
+    assert not timeline.enabled

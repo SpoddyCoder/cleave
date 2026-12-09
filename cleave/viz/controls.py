@@ -357,6 +357,7 @@ class TuningControls:
             on_repopulate=self.preset_list.repopulate,
             has_role_presets=self.preset_list.has_role_presets,
             history=self.edit_history,
+            on_timeline_on=lambda: self._show_timeline_enabled(True),
         )
         self.timeline_phase = TimelinePhaseController(
             session,
@@ -1276,13 +1277,17 @@ class TuningControls:
             seed_timeline(self.session)
 
     def _after_timeline_enabled_change(self, enabled: bool) -> None:
+        self._show_timeline_enabled(enabled)
+        self.show_notification(timeline_enabled_notification(self.session, enabled))
+
+    def _show_timeline_enabled(self, enabled: bool) -> None:
+        """Open or close the strip and rebind layers for the timeline switch."""
         if enabled:
             self.open_timeline_panel()
         else:
             self.close_timeline_panel()
         if self._layer_bindings is not None:
             self._layer_bindings.on_timeline_enabled_change()
-        self.show_notification(timeline_enabled_notification(self.session, enabled))
 
     def _enter_each_clip(self, slot: str, previous: str) -> None:
         """A layer's presets now change on each clip: give its clips presets.
