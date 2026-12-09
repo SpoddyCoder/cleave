@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--352%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--353%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -213,7 +213,8 @@ for the full text.
 
 ## Attribution
 
-* [Milkdrop / projectM](https://github.com/projectM-visualizer/projectM) - visualizer engine
+* [projectM](https://github.com/projectM-visualizer/projectM) - visualizer engine
+* [MilkDrop](https://www.geisswerks.com/milkdrop/) by Ryan Geiss - the original visualizer and its preset format
 * [Demucs](https://github.com/facebookresearch/demucs) - audio separation
 * [Beat This!](https://github.com/CPJKU/beat_this) - beat and downbeat detection
 * [FFmpeg](https://ffmpeg.org) - video encoding
