@@ -149,3 +149,35 @@ def paint_button(
 ) -> None:
     """One framed button's background in *tone* and *state*."""
     paint_look(draw, rect, button_look(tone, state))
+
+
+def paint_gloss(draw: imgui.ImDrawList, rect: Rect, state: ButtonState) -> None:
+    """Glassy shine over a button already painted on *rect*.
+
+    At rest and under the pointer: a bright 1px edge just inside the top and a
+    white sheen fading down the upper half, ``button_gloss`` strong (a little
+    more under the pointer). Held: no shine, and a dark 1px line inside the
+    top so the button reads as pushed in.
+    """
+    x, y, w, h = rect
+    if w <= 2 or h <= 2:
+        return
+    white = (255, 255, 255)
+    if state is ButtonState.PRESSED:
+        draw.add_line(
+            imgui.ImVec2(x + 1.0, y + 1.5),
+            imgui.ImVec2(x + w - 1.0, y + 1.5),
+            _u32((0, 0, 0), 0.45),
+        )
+        return
+    gloss = palette().button_gloss * (1.35 if state is ButtonState.HOVER else 1.0)
+    top, mid = _u32(white, min(1.0, gloss)), _u32(white, gloss * 0.15)
+    half = y + 1.0 + (h - 2.0) * 0.5
+    draw.add_rect_filled_multi_color(
+        imgui.ImVec2(x + 1.0, y + 1.0), imgui.ImVec2(x + w - 1.0, half), top, top, mid, mid
+    )
+    draw.add_line(
+        imgui.ImVec2(x + 1.0, y + 1.5),
+        imgui.ImVec2(x + w - 1.0, y + 1.5),
+        _u32(white, min(1.0, gloss * 2.2)),
+    )

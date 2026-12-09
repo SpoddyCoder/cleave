@@ -8,9 +8,16 @@ from dataclasses import dataclass
 import pygame
 from imgui_bundle import imgui
 
+from cleave.viz.button_paint import (
+    button_text_role,
+    ButtonState,
+    ButtonTone,
+    paint_button,
+    paint_gloss,
+)
 from cleave.viz.controls import SEEK_LONG, SEEK_TINY
 from cleave.viz.frame_rate import format_fps_value
-from cleave.viz.icon_button import glyph_x, text_box
+from cleave.viz.icon_button import FRect, glyph_x, text_box
 from cleave.viz.imgui_host import PAUSE_GLYPH, PLAY_GLYPH
 from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_hover, text_top
 from cleave.viz.imgui_theme import rgba, row_band
@@ -39,6 +46,9 @@ from cleave.viz.theme import palette, ui_chrome_px
 from cleave.viz.transport_controls import TRANSPORT_STEP_SEC, TransportField
 
 _TRANSPORT_GAP = 16.0
+# Space between neighbouring transport buttons, and above and below each one.
+_BUTTON_GAP = 3.0
+_BUTTON_INSET = 2.0
 
 
 @dataclass(frozen=True)
@@ -112,6 +122,34 @@ def transport_fps_text(readout: TransportReadout) -> str:
 _TRANSPORT_BUTTONS = frozenset(
     {TransportField.PLAY, TransportField.REWIND, TransportField.FORWARD}
 )
+
+
+def _is_button(part: TransportPart) -> bool:
+    return part.field in _TRANSPORT_BUTTONS
+
+
+def transport_button_tone(field: TransportField, *, paused: bool) -> ButtonTone:
+    """Play lights in the primary blue while playing; the rest are plain."""
+    if field is TransportField.PLAY and not paused:
+        return ButtonTone.PRIMARY
+    return ButtonTone.PLAIN
+
+
+def transport_button_box(
+    x: float,
+    label_w: float,
+    space_w: float,
+    window_y: float,
+    window_h: float,
+    rule_px: float,
+    inset: float,
+) -> FRect:
+    """A transport button's frame: its label with a space either side, as tall
+    as the bar above its rule less *inset* top and bottom, on whole pixels."""
+    top = float(round(window_y + inset))
+    bottom = float(round(window_y + window_h - rule_px - inset))
+    return float(round(x)), top, float(round(label_w + space_w * 2.0)), max(0.0, bottom - top)
+
 
 def transport_tooltip(field: TransportField, *, paused: bool) -> str | None:
     """The keyboard shortcuts for a transport button, or None for other parts."""
@@ -315,10 +353,17 @@ class TransportBar:
         readout: TransportReadout,
         notice: PanelNotificationActive | None,
     ) -> None:
-        for index, part in enumerate(transport_parts(readout)):
-            if index:
-                gap = ui_chrome_px(_TRANSPORT_GAP) if part.gap else 0.0
+        previous: TransportPart | None = None
+        for part in transport_parts(readout):
+            if previous is not None:
+                if part.gap:
+                    gap = ui_chrome_px(_TRANSPORT_GAP)
+                elif _is_button(previous) and _is_button(part):
+                    gap = ui_chrome_px(_BUTTON_GAP)
+                else:
+                    gap = 0.0
                 imgui.same_line(0.0, gap)
+            previous = part
             self._draw_part(part, paused=readout.paused)
         gap = ui_chrome_px(_TRANSPORT_GAP)
         notice_left = imgui.get_item_rect_max().x + gap
@@ -352,12 +397,8 @@ class TransportBar:
     def _draw_part(self, part: TransportPart, *, paused: bool) -> None:
         """One transport part, a space wider than its text for the hover fill.
 
-        Play and pause toggle on click. Rewind and forward step
-        ``TRANSPORT_STEP_SEC`` on click (``SEEK_TINY`` with Shift, ``SEEK_LONG``
-        with Ctrl, as the arrow keys do), fast seek ever quicker while held,
-        and jump to the start or end on double-click. Hovering a button shows
-        its keyboard shortcuts. The time and the bar step while
-        dragged sideways and open a text field on double-click.
+        The buttons draw through ``_draw_button``. The time and the bar step
+        while dragged sideways and open a text field on double-click.
         """
         space = imgui.calc_text_size(" ").x
         line = imgui.get_text_line_height()
@@ -376,15 +417,16 @@ class TransportBar:
                 if pointer is not None:
                     inline.pointer(pointer)
             return
+        if field in _TRANSPORT_BUTTONS:
+            self._draw_button(part, field, paused=paused)
+            return
         imgui.dummy(imgui.ImVec2(text_w + space, line))
         origin = imgui.get_item_rect_min()
         box = text_box(origin.x, text_w, space, row_band(origin.y))
         if field is None or self._ctx.input_blocked():
             self._paint_text(part, box, hovered=False)
             return
-        pointer = (
-            PointerShape.HAND if field in _TRANSPORT_BUTTONS else PointerShape.RESIZE_EW
-        )
+        pointer = PointerShape.RESIZE_EW
         state = box_button(
             f"##transport-{field.value}",
             box,
@@ -395,29 +437,6 @@ class TransportBar:
         if state.held:
             request_pointer(pointer)
         transport = self._ctx.controls.transport
-        if field is TransportField.PLAY:
-            if state.pressed:
-                transport.toggle_pause()
-            return
-        if field in (TransportField.REWIND, TransportField.FORWARD):
-            forward = field is TransportField.FORWARD
-            if state.hovered and imgui.is_mouse_double_clicked(0):
-                transport.end_hold()
-                transport.jump(forward)
-                self._jumped = True
-            elif state.activated:
-                transport.begin_hold(forward)
-            if state.held:
-                transport.hold_tick(float(imgui.get_io().delta_time))
-            if state.pressed and not transport.hold_seeking and not self._jumped:
-                # The ImGui host feeds only the mouse, so read modifiers from pygame.
-                mods = pygame.key.get_mods()
-                transport.step(
-                    forward, transport_step_sec(ctrl=mod_ctrl(mods), shift=mod_shift(mods))
-                )
-            if state.released:
-                transport.end_hold()
-            return
         if state.activated:
             self._drag_accum = 0.0
             transport.begin_drag(field)
@@ -433,6 +452,100 @@ class TransportBar:
             transport.end_drag()
             transport.begin_entry(field)
             self._inline.began = True
+
+    def _draw_button(self, part: TransportPart, field: TransportField, *, paused: bool) -> None:
+        """Rewind, play and pause, or forward: a framed, glossy button.
+
+        Play and pause toggle on click. Rewind and forward step
+        ``TRANSPORT_STEP_SEC`` on click (``SEEK_TINY`` with Shift, ``SEEK_LONG``
+        with Ctrl, as the arrow keys do), fast seek ever quicker while held,
+        and jump to the start or end on double-click. Hovering shows the
+        keyboard shortcuts.
+        """
+        space = imgui.calc_text_size(" ").x
+        label_w = imgui.calc_text_size(part.label).x
+        win_pos = imgui.get_window_pos()
+        win_size = imgui.get_window_size()
+        cursor = imgui.get_cursor_screen_pos()
+        box = transport_button_box(
+            cursor.x,
+            label_w,
+            space,
+            win_pos.y,
+            win_size.y,
+            PANEL_BORDER_PX,
+            ui_chrome_px(_BUTTON_INSET),
+        )
+        imgui.dummy(imgui.ImVec2(box[2], imgui.get_text_line_height()))
+        tone = transport_button_tone(field, paused=paused)
+        if self._ctx.input_blocked():
+            self._paint_button(part, box, tone, ButtonState.REST)
+            return
+        state = box_button(
+            f"##transport-{field.value}",
+            box,
+            tooltip=transport_tooltip(field, paused=paused),
+        )
+        if state.held:
+            look = ButtonState.PRESSED
+            request_pointer(PointerShape.HAND)
+        elif state.hovered:
+            look = ButtonState.HOVER
+        else:
+            look = ButtonState.REST
+        self._paint_button(part, box, tone, look)
+        transport = self._ctx.controls.transport
+        if field is TransportField.PLAY:
+            if state.pressed:
+                transport.toggle_pause()
+            return
+        forward = field is TransportField.FORWARD
+        if state.hovered and imgui.is_mouse_double_clicked(0):
+            transport.end_hold()
+            transport.jump(forward)
+            self._jumped = True
+        elif state.activated:
+            transport.begin_hold(forward)
+        if state.held:
+            transport.hold_tick(float(imgui.get_io().delta_time))
+        if state.pressed and not transport.hold_seeking and not self._jumped:
+            # The ImGui host feeds only the mouse, so read modifiers from pygame.
+            mods = pygame.key.get_mods()
+            transport.step(
+                forward, transport_step_sec(ctrl=mod_ctrl(mods), shift=mod_shift(mods))
+            )
+        if state.released:
+            transport.end_hold()
+
+    def _paint_button(
+        self,
+        part: TransportPart,
+        box: FRect,
+        tone: ButtonTone,
+        state: ButtonState,
+    ) -> None:
+        """Frame, gloss, then the icon and label centred; a held button's
+        label drops a pixel with it."""
+        draw = imgui.get_window_draw_list()
+        win_pos = imgui.get_window_pos()
+        win_size = imgui.get_window_size()
+        draw.push_clip_rect(
+            win_pos, imgui.ImVec2(win_pos.x + win_size.x, win_pos.y + win_size.y), False
+        )
+        try:
+            paint_button(draw, box, tone, state)
+            paint_gloss(draw, box, state)
+            role = button_text_role(tone, state) or part.color
+            u32 = imgui.get_color_u32(rgba(role))
+            x = glyph_x(box, imgui.calc_text_size(part.label).x)
+            y = text_top(box) + (1.0 if state is ButtonState.PRESSED else 0.0)
+            if part.icon:
+                draw.add_text(imgui.ImVec2(x, y + glyph_drop(part.icon[0])), u32, part.icon)
+                x += imgui.calc_text_size(f"{part.icon} ").x
+            if part.text:
+                draw.add_text(imgui.ImVec2(x, y), u32, part.text)
+        finally:
+            draw.pop_clip_rect()
 
     def _paint_text(
         self,

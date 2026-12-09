@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from cleave.viz.button_paint import ButtonTone
 from cleave.viz.material_icons import FAST_FORWARD_GLYPH, FAST_REWIND_GLYPH
 from cleave.viz.panel_notification import PanelNotificationActive
 from cleave.viz.shell_transport import (
     TransportPart,
     TransportReadout,
+    transport_button_box,
+    transport_button_tone,
     transport_content_pad_y,
     transport_fps_text,
     transport_notice,
@@ -159,3 +162,14 @@ def test_transport_step_sec_follows_the_seek_keys() -> None:
     assert transport_step_sec(ctrl=False, shift=True) == 2.0
     assert transport_step_sec(ctrl=True, shift=False) == 30.0
     assert transport_step_sec(ctrl=True, shift=True) == 30.0
+
+
+def test_play_lights_primary_only_while_playing() -> None:
+    assert transport_button_tone(TransportField.PLAY, paused=False) is ButtonTone.PRIMARY
+    assert transport_button_tone(TransportField.PLAY, paused=True) is ButtonTone.PLAIN
+    assert transport_button_tone(TransportField.REWIND, paused=False) is ButtonTone.PLAIN
+
+
+def test_transport_button_box_pads_the_label_and_fills_above_the_rule() -> None:
+    box = transport_button_box(10.4, 20.0, 5.0, 100.0, 30.0, 1.0, 2.0)
+    assert box == (10.0, 102.0, 30.0, 25.0)
