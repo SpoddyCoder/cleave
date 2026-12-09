@@ -522,6 +522,7 @@ def test_splash_hands_its_fade_out_to_the_next_screen(
     pygame.init()
     window = MagicMock()
     window.quit_requested = False
+    window.hold_splash = False
     window.splash_outro = None
     mock_clock.return_value.tick.return_value = 100
     show_splash(window)
@@ -589,6 +590,7 @@ def test_splash_ends_on_a_key(mock_get: MagicMock, mock_present: MagicMock) -> N
     pygame.init()
     window = MagicMock()
     window.quit_requested = False
+    window.hold_splash = False
     mock_get.return_value = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)]
     show_splash(window)
     mock_present.assert_not_called()
@@ -597,11 +599,52 @@ def test_splash_ends_on_a_key(mock_get: MagicMock, mock_present: MagicMock) -> N
 
 
 @patch("cleave.viz.loading.present_frame")
+@patch("cleave.viz.loading.pygame.time.Clock")
+@patch("cleave.viz.loading.pygame.event.get")
+def test_held_splash_waits_and_space_plays_another_preset(
+    mock_get: MagicMock, mock_clock: MagicMock, mock_present: MagicMock
+) -> None:
+    pygame.init()
+    window = MagicMock()
+    window.quit_requested = False
+    window.hold_splash = True
+    window.splash_outro = None
+    mock_clock.return_value.tick.return_value = 1000
+    frames = int(SPLASH_SEC) + 5
+    mock_get.side_effect = (
+        [[]] * frames
+        + [[pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)]]
+        + [[pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1)]]
+    )
+    show_splash(window)
+    assert mock_present.call_count == frames + 1
+    window.backdrop.next_preset.assert_called_once_with()
+    window.clear.assert_called_once_with()
+    assert window.splash_outro is None
+
+
+@patch("cleave.viz.loading.present_frame")
+@patch("cleave.viz.loading.pygame.event.get")
+def test_held_splash_ends_on_any_other_key(
+    mock_get: MagicMock, mock_present: MagicMock
+) -> None:
+    pygame.init()
+    window = MagicMock()
+    window.quit_requested = False
+    window.hold_splash = True
+    mock_get.return_value = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a)]
+    show_splash(window)
+    window.backdrop.next_preset.assert_not_called()
+    window.clear.assert_called_once_with()
+
+
+@patch("cleave.viz.loading.present_frame")
 @patch("cleave.viz.loading.pygame.event.get")
 def test_splash_close_requests_quit(mock_get: MagicMock, mock_present: MagicMock) -> None:
     pygame.init()
     window = MagicMock()
     window.quit_requested = False
+    window.hold_splash = False
     mock_get.return_value = [pygame.event.Event(pygame.QUIT)]
     show_splash(window)
     assert window.quit_requested is True

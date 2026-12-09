@@ -347,6 +347,8 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
         (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 0),
         (None, ("settings.open_crash_log_folder",), 0),
         "divider",
+        (RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH, (), 0),
+        "divider",
         (None, ("settings.reset_blacklists",), 0),
     ]
 

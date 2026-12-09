@@ -117,6 +117,32 @@ def test_random_pick_loads_once_ready(pm_cls: MagicMock) -> None:
 
 
 @patch.object(backdrop_mod, "ProjectM")
+def test_next_preset_keeps_playing_until_the_new_pick_is_ready(
+    pm_cls: MagicMock,
+) -> None:
+    pm_cls.return_value.load_failed = False
+    first, second = Path("/presets/a.milk"), Path("/presets/b.milk")
+    picks = [
+        MagicMock(ready=True, preset=first),
+        MagicMock(ready=False, preset=None),
+    ]
+    compositor = _compositor()
+    with patch.object(backdrop_mod, "SplashPick", side_effect=picks):
+        backdrop = LaunchBackdrop()
+        backdrop.draw(compositor, 640, 360)
+        backdrop.next_preset()
+    backdrop.draw(compositor, 640, 360)
+    assert backdrop.playing == first
+    assert pm_cls.call_count == 1
+
+    picks[1].ready = True
+    picks[1].preset = second
+    backdrop.draw(compositor, 640, 360)
+    assert backdrop.playing == second
+    assert pm_cls.call_count == 2
+
+
+@patch.object(backdrop_mod, "ProjectM")
 def test_playing_names_the_loaded_preset_only(pm_cls: MagicMock) -> None:
     pm = pm_cls.return_value
     pm.load_failed = False

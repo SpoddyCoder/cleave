@@ -24,6 +24,7 @@ from cleave.config_schema.editor import (
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_CRASH_LOG,
+    DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     HighPrecisionRendering,
@@ -98,6 +99,7 @@ class EditorSettings:
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     crash_log: bool = DEFAULT_CRASH_LOG
+    hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
 
 
@@ -128,6 +130,7 @@ def default_editor_settings() -> EditorSettings:
         show_tooltips=DEFAULT_SHOW_TOOLTIPS,
         animated_splash=DEFAULT_ANIMATED_SPLASH,
         crash_log=DEFAULT_CRASH_LOG,
+        hold_splash=DEFAULT_HOLD_SPLASH,
         high_precision_rendering=DEFAULT_HIGH_PRECISION_RENDERING,
     )
 
@@ -216,6 +219,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         show_tooltips=cfg.show_tooltips,
         animated_splash=cfg.animated_splash,
         crash_log=cfg.crash_log,
+        hold_splash=cfg.hold_splash,
         high_precision_rendering=cfg.high_precision_rendering,
     )
 

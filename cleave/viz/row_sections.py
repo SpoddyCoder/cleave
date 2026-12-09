@@ -269,6 +269,8 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
         SectionNode(commands=("settings.open_crash_log_folder",)),
         SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH),
+        SectionNode(divider=True),
         SectionNode(commands=("settings.reset_blacklists",)),
     ),
     commands_in_place=True,

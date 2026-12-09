@@ -19,7 +19,7 @@ The shell is a menu bar, a navigator stacked on an inspector in one side column,
 
 A new field is a page child or a command. Pages are `SectionDef`s in `row_sections.py`, mapped to navigator ids in `inspector.py` (`_PAGE_SECTIONS`, `_LAYER_PAGE_SECTIONS`):
 
-- Settings: `SETTINGS_UI_SECTION`, `SETTINGS_LATENCY_SECTION`, `SETTINGS_DEV_TOOLS_SECTION` (high precision rendering, crash log, then its buttons)
+- Settings: `SETTINGS_UI_SECTION`, `SETTINGS_LATENCY_SECTION`, `SETTINGS_DEV_TOOLS_SECTION` (high precision rendering, crash log and its folder button, hold splash, then Reset blacklists)
 - Presets: `PRESETS_LIBRARY_SECTION` (counts only: Presets and Blacklisted subsections whose headings carry their totals right-aligned, `RowPresentStyle.HEADING_VALUE`; Check for new presets, tags, and curation backup are Presets menu commands), `PRESETS_SCREENING_SECTION` (Screen as you go, Too dark, and Whiteout subsections; Screen presets button at the foot)
 - Project: `PROJECT_SETTINGS_SECTION` (Resolution, Render, and Default audio gain subsections; Render holds the project's fps, quality, and format, plus peak brightness and SDR white while the format is HDR (`PROJECT_RENDER_HDR_ROWS`); format and the dialog's format field list only `render_formats.offered_render_formats()`, the formats this machine can render (the 10-bit ones only while rendering is 16-bit); the Project > Render dialog, `project_render_controls.py`, starts from and can change for one render without writing back; start and end live only in the dialog)
 - Overlay: `OVERLAY_PAGE_SECTION`, `OVERLAY_OPENING_CARD_SECTION`, `OVERLAY_CLOSING_CARD_SECTION`

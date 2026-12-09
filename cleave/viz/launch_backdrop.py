@@ -4,8 +4,9 @@ The splash, the file picker, and the progress dialogs on the loading window
 draw over it. How strongly it shows comes from
 :func:`cleave.viz.theme.launch_backdrop`, read every frame. It plays the
 style's preset, or else a random one from the user's packs
-(:mod:`cleave.splash_preset`), chosen once on a worker thread; nothing draws
-until the choice is made. projectM and its
+(:mod:`cleave.splash_preset`), chosen on a worker thread; nothing draws
+until the first choice is made, and :meth:`LaunchBackdrop.next_preset` keeps
+the current one playing until the next is chosen. projectM and its
 framebuffer start on the first frame and are released before the editor draws,
 so the editor never runs one more projectM than its layers.
 """
@@ -70,6 +71,10 @@ class LaunchBackdrop:
         """How far the animation has faded up, from 0 to 1."""
         return min(1.0, self._frame_time / FADE_IN_SEC)
 
+    def next_preset(self) -> None:
+        """Choose another random preset; the current one plays until it is chosen."""
+        self._pick = SplashPick()
+
     def draw(self, compositor: GlCompositor, width: int, height: int) -> None:
         """Render one projectM frame and blend it over the default framebuffer."""
         style = launch_backdrop()
@@ -79,6 +84,8 @@ class LaunchBackdrop:
             preset = style.preset
         elif self._pick.ready:
             preset = self._pick.preset
+        elif self._pm is not None:
+            preset = self._preset
         else:
             return
         if self._pm is not None and preset != self._preset:

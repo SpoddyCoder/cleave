@@ -356,7 +356,8 @@ def show_splash(window: LoadingWindow) -> None:
     holds, then returns with ``window.splash_outro`` set, so the next screen
     fades in while the splash fades out under it (:data:`SPLASH_CROSSFADE_SEC`).
     A key or click ends it at once; closing the window ends it and sets
-    ``quit_requested``.
+    ``quit_requested``. With ``window.hold_splash`` it holds until then,
+    and Space plays another random preset behind it instead of ending it.
     """
     from cleave.about import ABOUT_SUMMARY, about_credit
     from cleave.build_version import display_version
@@ -367,17 +368,25 @@ def show_splash(window: LoadingWindow) -> None:
     clock = pygame.time.Clock()
     elapsed = 0.0
     hold_end = SPLASH_SEC - SPLASH_CROSSFADE_SEC
-    while elapsed < hold_end:
+    while window.hold_splash or elapsed < hold_end:
         for event in pygame.event.get():
             window.note_event(event)
             if event.type == pygame.QUIT:
                 window.quit_requested = True
                 return
+            if (
+                window.hold_splash
+                and event.type == pygame.KEYDOWN
+                and event.key == pygame.K_SPACE
+            ):
+                if window.backdrop is not None:
+                    window.backdrop.next_preset()
+                continue
             if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
                 window.clear()
                 return
         dt = clock.tick(_SPLASH_FPS) / 1000.0
-        elapsed += dt
+        elapsed = min(hold_end, elapsed + dt) if window.hold_splash else elapsed + dt
         present_frame(window, splash(splash_alpha(elapsed)), dt=dt)
     window.splash_outro = SplashOutro(splash)
 
@@ -409,6 +418,8 @@ class LoadingWindow:
     imgui: ImGuiHost | None = None
     # projectM behind the pre-editor screens; None draws the plain background.
     backdrop: LaunchBackdrop | None = None
+    # Hold the splash until a key or click; Space plays another preset (Dev Tools).
+    hold_splash: bool = False
     # The splash crossfading out under the next screen; None once it is done.
     splash_outro: SplashOutro | None = None
     # Latest size from a drag or maximise, applied once before the next draw.
@@ -681,6 +692,7 @@ def open_loading_window() -> LoadingWindow:
         restored_size=(width, height),
     )
     window.set_animated_splash(editor.animated_splash)
+    window.hold_splash = editor.hold_splash
     window.sync_minimum_size()
     if geometry.maximised:
         _maximise()

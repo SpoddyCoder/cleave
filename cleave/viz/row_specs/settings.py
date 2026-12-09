@@ -387,6 +387,16 @@ def _apply_settings_dev_tools_crash_log(
 ) -> None:
     controls.settings.set_crash_log(forward)
 
+def _format_settings_dev_tools_hold_splash(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.hold_splash)
+
+def _apply_settings_dev_tools_hold_splash(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_hold_splash(forward)
+
 def _apply_settings_ui_open_themes_folder(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
@@ -1339,6 +1349,24 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "open the folder"),),
         help_description=(
             "Opens the folder holding crash.log and config.yaml. Once crash.log passes 1 MB, Cleave trims it to the newest entries on the next start.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold splash",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_dev_tools_hold_splash,
+        apply_horizontal=_apply_settings_dev_tools_hold_splash,
+        choice=bool_choice(lambda s, _d: s.settings.hold_splash),
+        help_title="Hold Splash",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Keeps the splash on screen when Cleave starts, playing presets behind the logo, until you move on.",
+            "Space plays another random preset. Any other key or a click goes on to the file picker.",
+            "Handy for looking through presets to pick ones for the splash blacklist.",
+            "Takes effect the next time Cleave starts.",
         ),
         is_pinned=True,
         parent_group="settings_dev_tools",

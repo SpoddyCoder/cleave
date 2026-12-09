@@ -292,6 +292,13 @@ class SettingsControls:
         self.cfg.editor = replace(self.cfg.editor, crash_log=on)
         persist_editor_settings(self.cfg)
 
+    def set_hold_splash(self, on: bool) -> None:
+        """Save the hold splash choice. The splash reads it the next time Cleave starts."""
+        if self.cfg.editor.hold_splash == on:
+            return
+        self.cfg.editor = replace(self.cfg.editor, hold_splash=on)
+        persist_editor_settings(self.cfg)
+
     def _step_column_side(self, field: str, *, forward: bool) -> None:
         current = getattr(self.cfg.editor, field)
         new_side = step_choice(COLUMN_SIDES, current, 1 if forward else -1)
