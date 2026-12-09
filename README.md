@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--344%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--345%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals and other stems (plus guitar and piano, if you like) - each driving Milkdrop presets to create your own unique visual masterpieces.
 
@@ -27,12 +27,11 @@ Cleave is in active development. It is very usable, but may not maintain backwar
 
 ## Getting Started
 
-1. **Open a song.** On Windows, drop a music file onto `cleave.exe`, or launch Cleave and pick a file in the window. On Linux, run `./cleave.py play ~/music/mysong.mp3`, or `./cleave.py play`.
-  1.1 Cleave reads wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
-3. **Grab the downloads.** On first launch, Cleave offers to download the AI models and the Milkdrop presets it needs to separate the stems and display the visuals. Anything you skip is fetched when first needed, or later from File > Download packages (AI models) and Presets > Download preset packs.
-4. **Let Cleave prepare the song.** Choose 4 stems (drums, bass, vocals, other), 4 stems HQ (slower, cleaner), or 6 (adding guitar and piano). Cleave separates the track and detects the beat and bar grid.
-5. **Set up latency.** The first time the editor opens, Cleave offers to measure your audio latency and calibrate your tap timing, so the visuals and your taps land in time with the music. Leave both on and click OK, or do either later from Settings > Latency.
-6. **Press `H`.** The help column describes whatever is highlighted, anywhere in the editor, dialogs included.
+1. **Open a song.** On Windows, drop a music file onto `cleave.exe`, or launch Cleave and pick a file in the window. On Linux, run `./cleave.py play ~/music/mysong.mp3`, or `./cleave.py play`. Cleave reads wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
+2. **Grab the downloads.** On first launch, Cleave offers to download the AI models and the Milkdrop presets it needs to separate the stems and display the visuals. Anything you skip is fetched when first needed, or later from File > Download packages (AI models) and Presets > Download preset packs.
+3. **Let Cleave prepare the song.** Choose 4 stems (drums, bass, vocals, other), 4 stems HQ (slower, cleaner), or 6 (adding guitar and piano). Cleave separates the track and detects the beat and bar grid.
+4. **Set up latency.** The first time the editor opens, Cleave offers to measure your audio latency and calibrate your tap timing, so the visuals and your taps land in time with the music. Leave both on and click OK, or do either later from Settings > Latency.
+5. **Press `H`.** The help column describes whatever is highlighted, anywhere in the editor, dialogs included.
 
 With the timeline off, the Layout can bring each layer in only while its stem is playing, so a vocal layer waits for the singer, with a wipe in split or a fade in stack, on the bar or whenever the stem starts and stops.
 

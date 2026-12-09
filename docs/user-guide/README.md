@@ -22,10 +22,12 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Backing up your curation](#backing-up-your-curation)
 - [The timeline](#the-timeline)
 - [Layout: stack or split](#layout-stack-or-split)
+  - [Mixer](#mixer)
 - [Credits cards (Overlay)](#credits-cards-overlay)
 - [Finishing touches (Post-FX)](#finishing-touches-post-fx)
 - [Watching your show](#watching-your-show)
 - [Rendering a video](#rendering-a-video)
+- [Presets](#presets)
 - [Settings](#settings)
   - [Custom Themes](custom-themes.md)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -61,7 +63,17 @@ When you want the screen space back for the preview, press **H** again. Your pla
 
 ## First launch
 
-Cleave opens on a short splash with its logo, credit, and version, which fades out as the next screen fades in; press any key or click to skip it. Until the editor opens, a Milkdrop preset plays faintly behind the splash, the Welcome to Cleave step, the file picker, and the progress boxes. Cleave picks it at random from your preset packs each time it starts, choosing from your favourites when you have any, and shows its name small in the bottom right corner. Each preset runs its opening second out of sight before it fades in, so you never see the bare frames a preset starts on. It never picks a blacklisted preset, nor one on a list of known-broken presets that comes with Cleave, so it looks right even before you screen your presets. Before any presets are installed, it plays a preset that comes with Cleave instead. To always see that one, set **Settings > UI > splash preset** to **default**. To show them on a plain background, turn off **Settings > UI > animated splash**. To look through presets at the splash, turn on **Settings > Dev Tools > hold splash**: the next time Cleave starts, the splash stays until you press a key or click, and Space plays another random preset behind it instead. On first start, the **Welcome to Cleave** step then lists the downloads Cleave needs and what each one is for:
+Cleave opens on a short splash with its logo, credit, and version, which fades out as the next screen fades in; press any key or click to skip it.
+
+Until the editor opens, a Milkdrop preset plays faintly behind the splash, the Welcome to Cleave step, the file picker, and the progress boxes, with its name small in the bottom right corner. Cleave picks it at random from your preset packs each time it starts, from your favourites when you have any, and never picks a blacklisted preset or one on a list of known-broken presets that comes with Cleave. Each preset runs its opening second out of sight before it fades in, so you never see the bare frames it starts on. Before any presets are installed, it plays a preset that comes with Cleave instead.
+
+| To do this | Change this |
+| --- | --- |
+| Always play the preset that comes with Cleave | Set **Settings > UI > splash preset** to **default**. |
+| Show the screens on a plain background | Turn off **Settings > UI > animated splash**. |
+| Look through presets at the splash | Turn on **Settings > Dev Tools > hold splash**. The next time Cleave starts, the splash stays until you press a key or click, and Space plays another random preset behind it. |
+
+On first start, the **Welcome to Cleave** step lists the downloads Cleave needs and what each one is for:
 
 | Download | What it is for | Ticked by default |
 | --- | --- | --- |
@@ -150,7 +162,7 @@ The numbers below refer to the screenshot at the top of this guide.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
 7. **Timeline strip:** visible while the timeline is on. See [The timeline](#the-timeline).
 
-![The menu bar](images/menu-bar.png)
+![The menu bar with the Project menu open](images/menu-bar.png)
 
 ### Mouse
 
@@ -244,7 +256,7 @@ Each layer has these pages in the navigator:
 
 | Page | What it holds |
 | --- | --- |
-| (the layer itself) | On/off, solo, and lock, then, below a divider line, the stem that drives the layer and its audio gain. |
+| (the layer itself) | On/off, solo, and lock, then, below a divider line, the stem that drives the layer, its audio gain, and its mix blend. |
 | Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
@@ -364,9 +376,9 @@ Under it, **preset switching** shows how the layer changes presets: **on a timer
 
 - The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The page's **List** tab, under its title, opens the Preset List page.
 - **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset, and once at least one preset in your library has a role you can also choose **clip roles**, which picks each clip's preset by that clip's role.
-- **Enter** on an entry previews it (a click only selects it); click the layer's pause icon, or **Resume switching**, to return to the schedule. The highlighted entry is the one scheduled for this point in the song, and, while you preview another preset, the one switching goes back to. Enter on it does not preview it, since it is already playing; during a preview it resumes switching.
+- **Click** an entry, or press **Enter** on it, to preview it; click the layer's pause icon, or **Resume switching**, to return to the schedule. A double-click opens the preset browser to replace the entry instead. The highlighted entry is the one scheduled for this point in the song, and, while you preview another preset, the one switching goes back to. Enter on it does not preview it, since it is already playing; during a preview it resumes switching.
 - **Drag** an entry's handle, or press M, to reorder it, and press **Delete** to remove it (Ctrl+Z puts it back).
-- **Clear list…**, in the right-click menu of any entry or of the page itself, empties the whole list after asking you to confirm (Ctrl+Z puts it back).
+- **Clear list**, in the right-click menu of any entry or of the page itself, empties the whole list after asking you to confirm (Ctrl+Z puts it back).
 
 All of these are also in the entry's context menu.
 
@@ -376,6 +388,7 @@ Right-click an entry to rework the list without starting over:
 
 | Item | What it does |
 | --- | --- |
+| Audition (Enter) | Preview the entry, as a click does. |
 | Cut (Ctrl+X) / Copy (Ctrl+C) | Take the preset, to paste into this list or another layer's. Cut also removes the entry. |
 | Duplicate (Ctrl+D) | Add a second copy of the entry right after it. |
 | Paste > Over this entry (Ctrl+V) | Put the copied preset in place of this entry. |
@@ -383,6 +396,9 @@ Right-click an entry to rework the list without starting over:
 | Replace with (or double-click the entry) | Open the preset browser in this entry's folder. The layer previews presets as you move through them; Enter (or a double-click) puts the one you pick in the entry's place and keeps it playing as a preview, and Esc leaves the list as it was. |
 | Current preset > Replace this entry / Insert after this entry / Add to end of list | Use the preset the layer is showing now. |
 | Screen presets in this list | Screen every preset in the list for problems. See [Screening presets for problems](#screening-presets-for-problems). |
+| Move up / Move down / Remove from list (Delete) | Reorder or remove the entry. |
+
+The menu ends with the curation items, Favourite, Tags, Blacklist, and Role, which act on the entry's preset (see [Curating your presets](#curating-your-presets)).
 
 To paste into an empty list, or at the end of any list, right-click the Preset List page away from its entries: that menu has **Paste** (to the end of the list), **Add current preset**, **Populate list**, **Clear list**, and **Screen presets in this list**.
 
@@ -397,6 +413,8 @@ Cleave keeps a copy of every preset in the list inside the project, so the proje
 When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it with the **Randomize presets** button on the Layers page; every layer starts ticked.
 
 The dialog has two groups: **Options**, for what each layer gets, then **Layers**, for which layers get it.
+
+![The Randomize presets dialog](images/randomize-presets.png)
 
 | Setting | What it does |
 | --- | --- |
@@ -492,7 +510,9 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 Some presets in big packs are simply broken: they fail to load, crash or hang projectM, load with some of their code broken, show nothing at all, wash out to a white screen, or sit on a pale, featureless picture. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them.
 
-Choose **Presets > Screening > Screen presets**. The dialog asks which presets to screen, under **Scope**, and what to screen them for, under **Screen for**:
+Choose **Presets > Screening > Screen presets**. The dialog asks which presets to screen, under **Scope**, and what to screen them for, under **Screen for**, then estimates how long it will take:
+
+![The Screen presets dialog](images/screen-presets.png)
 
 | Option | What it does |
 | --- | --- |
@@ -610,7 +630,7 @@ Enable it with the on/off icon on the **Timeline** row in the navigator, and the
 
 The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its preset switching setting. Ctrl+Z turns it back off.
 
-In the screenshot at the top of this guide, the strip (number 7) has a clip on layer 1 selected, with its details in the inspector.
+In the screenshot at the top of this guide, the strip (number 7) has a clip on layer 3, Vocals, selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
 
 ### Generate a whole timeline
 
@@ -934,6 +954,8 @@ The **Mixer** page shows every layer on one card, in the same order as the navig
 - A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
+![The Mixer with its audio controls showing](images/mixer.png)
+
 To give every layer the same blend mode or opacity at once, click the **blend mode** or **opacity** heading (left or right click; it lights up under the pointer) and point at **Set all to**. Blend mode lists every blend mode, and opacity lists 0%, 25%, 33%, 50%, 66%, 75%, and 100%; the value every layer already shares is ticked. Locked layers are left alone, and a locked Layout leaves them all alone. Setting every layer to 0% and then raising them one at a time is a quick way to bring layers in from nothing.
 
 **Blend mode** controls how a layer combines with everything beneath it. There are six:
@@ -1087,7 +1109,7 @@ Colour grades the finished picture, to give a whole video one look or to bring p
 | brightness | Brighter or darker, from half as bright at -100% to twice as bright at +100%. Black stays black, so a dim preset brightens without turning grey. |
 | contrast | Darks darker and lights lighter; below zero, a softer, flatter look. |
 | saturation | How strong the colours are: 100% as they are, 0% black and white, up to 200% more vivid. |
-| hue | Shifts every colour round the colour wheel, from -180° to +180°, while greys stay grey. |
+| hue | Shifts every colour round the colour wheel, from -180 to +180 degrees, while greys stay grey. |
 | temperature | Warmer (toward orange) or cooler (toward blue). |
 | shadows | Raises or lowers the darkest parts. Above zero the blacks turn grey, for a faded, filmic look. |
 | midtones | Brightens or darkens the middle tones, leaving black and the brightest parts nearly where they are. |
