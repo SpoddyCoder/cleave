@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--350%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--352%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -217,11 +217,15 @@ for the full text.
 * [Demucs](https://github.com/facebookresearch/demucs) - audio separation
 * [Beat This!](https://github.com/CPJKU/beat_this) - beat and downbeat detection
 * [FFmpeg](https://ffmpeg.org) - video encoding
-* [pygame](https://www.pygame.org/) - window, input, overlay UI, and SDL2 audio
+* [pygame-ce](https://pyga.me/) - window, input, overlay UI, and SDL2 audio
+* [Dear ImGui](https://github.com/ocornut/imgui) / [imgui-bundle](https://github.com/pthom/imgui_bundle) - editor menus, panels, and dialogs
 * [OpenGL](https://www.opengl.org/) / [PyOpenGL](https://pyopengl.sourceforge.io/) - layer compositing and rendering
 * [ModernGL](https://moderngl.readthedocs.io/) - GPU post-processing
 * [librosa](https://librosa.org/) - audio analysis and feature extraction
 * [NumPy](https://numpy.org/) - numerical arrays for audio and effects
 * [PyYAML](https://pyyaml.org/) - configuration format
 * [soundfile](https://python-soundfile.readthedocs.io/) - WAV I/O
+* [soxr](https://github.com/dofuuz/python-soxr) - audio resampling
+* [Pillow](https://python-pillow.org/) - window icon
 * [SQLite](https://sqlite.org/) - preset library index and curation state
+* "Angel4" by Phat_shifter (Jelly edit) - bundled splash preset
