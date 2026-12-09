@@ -9,17 +9,15 @@
 
 [![Version](https://img.shields.io/badge/version-v0.4.0--350%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
-Layer together drums, bass, vocals and other stems (plus guitar and piano, if you like) - each driving Milkdrop presets to create your own unique visual masterpieces.
+Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
 The visual editor lets you browse and tune presets in real time - automate preset switching, layer in effects, post processing and more. Render the final output in high definition using FFmpeg.
 
-Built on [projectM](https://github.com/projectM-visualizer/projectM) and [Demucs](https://github.com/facebookresearch/demucs) amongst [others](#attribution).
+Built on [projectM](https://github.com/projectM-visualizer/projectM) amongst [others](#attribution).
 
 ## Download & Install
 
-Grab the latest release from the [releases page](https://github.com/SpoddyCoder/cleave/releases).
-
-**Windows** - download the installer or standalone zip. See [Windows Install Details](#windows-install-details) below for more info.
+**Windows** - Grab the latest release from the [releases page](https://github.com/SpoddyCoder/cleave/releases). See [Windows Install Details](#windows-install-details) below for more info.
 
 **Linux** - no standalone package yet. See [Linux Setup](#linux-setup) for how to install from source.
 
@@ -27,11 +25,13 @@ Cleave is in active development. It is very usable, but may not maintain backwar
 
 ## Getting Started
 
-1. **Open a song.** On Windows, drop a music file onto `cleave.exe`, or launch Cleave and pick a file in the window. On Linux, run `./cleave.py play ~/music/mysong.mp3`, or `./cleave.py play`. Cleave reads wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
-2. **Grab the downloads.** On first launch, Cleave offers to download the AI models and the Milkdrop presets it needs to separate the stems and display the visuals. Anything you skip is fetched when first needed, or later from File > Download packages (AI models) and Presets > Download preset packs.
-3. **Let Cleave prepare the song.** Choose 4 stems (drums, bass, vocals, other), 4 stems HQ (slower, cleaner), or 6 (adding guitar and piano). Cleave separates the track and detects the beat and bar grid.
-4. **Set up latency.** The first time the editor opens, Cleave offers to measure your audio latency and calibrate your tap timing, so the visuals and your taps land in time with the music. Leave both on and click OK, or do either later from Settings > Latency.
-5. **Press `H`.** The help column describes whatever is highlighted, anywhere in the editor, dialogs included.
+1. **Open a song.** Launch Cleave and pick a music file to separate, Cleave will separate teh stems and launch the editor.
+2. **Grab the downloads.** On first launch, Cleave prompts to download additional components and the Milkdrop presets it needs to operate.
+  a. Demucs to split audio into stems
+  b. Beath This! for automatic beat and bar detection
+  c. [Attribution](#attribution)
+5. **Set up latency.** The first time the editor opens, Cleave offers to measure your audio latency and calibrate your tap timing, so the visuals and your taps land in time with the music.
+6. **Press `H`.** The help column describes whatever is highlighted, anywhere in the editor, dialogs included.
 
 With the timeline off, the Layout can bring each layer in only while its stem is playing, so a vocal layer waits for the singer, with a wipe in split or a fade in stack, on the bar or whenever the stem starts and stops.
 
@@ -85,9 +85,9 @@ cleave.exe render <project>
 
 The build is unsigned. If SmartScreen warns on the setup exe or the zip, choose "Run anyway".
 
-### CUDA (NVIDIA GPU)
+### Faset Stem Separation Using CUDA (NVIDIA GPU)
 
-Stem separation on CPU is slow. When your NVIDIA driver supports CUDA 13.2 (driver 595 or newer), Cleave offers a CUDA Toolkit download from PyTorch (about 2 GB) for much faster splitting.
+If you have an NVIDIA card (with driver 595 or newer), Cleave offers a CUDA Toolkit download from PyTorch (about 2 GB) for much faster stem splitting.
 
 ---
 
@@ -189,8 +189,6 @@ mkdir -p ~/.local/share/cleave/textures
 cd ~/.local/share/cleave/textures
 git clone https://github.com/projectM-visualizer/presets-milkdrop-texture-pack
 ```
-
-There are many thousands of Milkdrop presets available online - these are just a few of the best.
 
 Cleave notices a new pack folder the next time you open a project. If you add/remove presets to a pack that was already there, or while the editor is open, choose Presets > Check for new presets.
 
