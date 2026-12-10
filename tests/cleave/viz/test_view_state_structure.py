@@ -877,6 +877,7 @@ def test_structure_signature_invalidates_on_auto_visibility() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
+    session.layout.auto_visibility = False
     sig_before = view_state_structure_signature(session, config_save)
     session.layout.auto_visibility = True
     sig_after = view_state_structure_signature(session, config_save)

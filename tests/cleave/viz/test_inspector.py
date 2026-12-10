@@ -152,7 +152,9 @@ def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
 
 
 def test_layout_page_opens_with_its_switches() -> None:
-    rows = build_inspector_rows(_view_state(), "layout")
+    state = _view_state()
+    state.layout.auto_visibility = False
+    rows = build_inspector_rows(state, "layout")
     assert _kinds(rows) == [
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,

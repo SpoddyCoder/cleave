@@ -932,7 +932,7 @@ The Layout page itself holds the mode, then **Automatic layer visibility** (see 
 
 ### Layers that follow their stems
 
-With the timeline off, every layer that is on normally plays the whole song. Turn on **enabled** under **Automatic layer visibility** on the Layout page, and each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
+With the timeline off and **enabled** on under **Automatic layer visibility** on the Layout page (it is on in a new project), each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Turn **enabled** off and every layer that is on plays the whole song. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
 
 Changes use the Layout's **Layer in / out** transition. In split the regions wipe to make room, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades in over the transition, arriving fully at the change, and fades out from it, so the stack thins and fills with the music.
 
@@ -1033,7 +1033,7 @@ While the Layout is split, its **Regions** page holds the shape of the split:
 - **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region.
 - **invert:** reverses the order in which layers are given regions.
 - **seed** (plasma only): pick a different plasma shape.
-- **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%.
+- **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%. A new project starts at 40%.
 
 How long the regions take to reshape when a layer comes or goes is the **transition** on the [Layout page](#layout-stack-or-split), shared with stack. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
 

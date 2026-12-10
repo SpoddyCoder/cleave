@@ -697,7 +697,7 @@ def test_persist_layout_round_trip() -> None:
         "invert": True,
         "transition_unit": "seconds",
         "transition": 0.8,
-        "auto_visibility": False,
+        "auto_visibility": True,
         "stem_sensitivity": 50,
         "stem_hold_bars": 2,
         "stem_hold_sec": 2.0,
@@ -733,7 +733,7 @@ def test_layout_runtime_from_cfg_defaults() -> None:
     assert runtime == default_layout_runtime()
     assert runtime.mode == "stack"
     assert runtime.pattern == "strips"
-    assert runtime.feather_pct == 0
+    assert runtime.feather_pct == 40
     assert runtime.density == DEFAULT_RENDER_LAYOUT_DENSITY
     assert runtime.seed == 0
 
