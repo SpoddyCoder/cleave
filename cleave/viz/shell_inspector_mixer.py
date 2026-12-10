@@ -111,7 +111,6 @@ GAIN_HANDLE_STEP = 0.05
 MIX_FULL_MIX_TOOLTIP = "Mix blend: a full mix layer already hears the whole mix"
 LIGHT_METER_TOOLTIP = "How much brightness this layer adds to the frame"
 SPLIT_LIGHT_METER_TOOLTIP = "How bright this layer's picture is in its region"
-SPLIT_CHANNEL_TOOLTIP = "Split uses each layer at full opacity with screen blend"
 STEM_OUT_TOOLTIP = "Stem quiet here: the layer comes back when it plays"
 # In capitals, so it reads as a heading over the frame's meters rather than
 # another layer.
@@ -428,11 +427,18 @@ class MixerCards:
             name_colour = pal.disabled if dimmed else pal.value
         number = mixer_layer_number(state, slot)
         lead = drag_glyph_lead()
+        name_x = origin_x + imgui.calc_text_size(lead + space_lead(number)).x
+        name = mixer_layer_label(state, slot)[len(number):]
         draw.add_text(
-            imgui.ImVec2(origin_x + imgui.calc_text_size(lead + space_lead(number)).x, line1_y),
+            imgui.ImVec2(name_x, line1_y),
             imgui.get_color_u32(rgba(name_colour)),
-            mixer_layer_label(state, slot)[len(number):],
+            name,
         )
+        # A layer its stem's silence has hidden says why on its dimmed name.
+        if block.stem_out:
+            self._hover_tooltip(
+                name_x, name_x + imgui.calc_text_size(name).x, line1_y, STEM_OUT_TOOLTIP
+            )
 
         # Line 1: the blend mode combo, starred while a clip sets another. It
         # places itself from the last item's rect, so it draws while that is
@@ -516,12 +522,10 @@ class MixerCards:
                 (rail_left, rail_right), audio_y, dimmed,
             )
         if hovered and not self._values.control_hovered:
-            parts = [SPLIT_CHANNEL_TOOLTIP] if split else []
+            parts = []
             playhead = "" if split else mixer_playhead_text(block)
             if playhead:
                 parts.append(playhead)
-            if block.stem_out:
-                parts.append(STEM_OUT_TOOLTIP)
             if reading is not None and reading.limiter_cut >= _LIMITER_CUT_SHOWN:
                 parts.append(f"limiter {cut_text(reading.limiter_cut)} opacity")
             if parts:
