@@ -77,6 +77,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The Layout > Mixer page has the stack / split switch beside its lock at the top right, as the Layout page does, so you can change mode while you watch the meters.
 - On Layout > Mixer, the note that a layer's stem is quiet now shows only when you hover the layer's dimmed name, not anywhere on its card, and split no longer adds a sentence about full opacity and screen blend to a card's tooltip.
 - The rewind, play / pause, and forward buttons in the transport bar now look like buttons: each sits in its own frame with a glossy top that brightens under the pointer and presses in while held, and play / pause lights blue while the song is playing. A custom theme sets the shine with `button_gloss`.
 - The editor's frame has more character: the menu bar and transport share a lifted band of the theme's colour, a gradient line runs under the menu bar, the side panels and help column sit on a deep tinted ground with a soft glow at the top, and panel outlines and inspector dividers take the theme's hue (inspector dividers fade toward the right). Ultraviolet's frame is deep indigo rather than pure black. Custom themes can set the new colours `bar_bg`, `panel_glow`, `panel_glow_alpha`, `menu_rule_from`, and `menu_rule_to`.
