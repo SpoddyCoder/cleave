@@ -250,6 +250,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "settings.measure_latency": RowKind.SETTINGS_MEASURE_AUDIO_LATENCY,
     "settings.calibrate_tap_timing": RowKind.SETTINGS_CALIBRATE_TAP_TIMING,
     "presets.screen": RowKind.PRESETS_SCREEN,
+    "project.render": RowKind.PROJECT_RENDER_RUN,
     "presets.reset_screening": RowKind.PRESETS_RESET_SCREENING,
 }
 

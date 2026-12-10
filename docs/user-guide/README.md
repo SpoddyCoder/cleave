@@ -1184,7 +1184,7 @@ This needs a graphics card. Without one, or on one that cannot draw 16-bit buffe
 When the show is ready, render it to a video file:
 
 1. Set the frame size on **Project > Settings**, under Resolution. The default is 1920 x 1080, and the preview follows its aspect ratio. Under Render on the same page, set the frame rate (**fps**, default 60), **quality**, and **format** the project renders at.
-2. Choose **Project > Render** (Ctrl+R).
+2. Choose **Project > Render** (Ctrl+R), or click **Render** under the Render settings on Project > Settings.
 3. The dialog starts on the project's frame rate, quality, and format. Change them here to try something different for this render only; the project's settings stay as they are. Pick the start and end times. The dialog shows the output file name.
 4. Press **Render**.
 
@@ -1239,7 +1239,7 @@ The **File** menu also holds **Download packages**, which fetches the AI models 
 **Project > Settings** holds settings saved with the current song:
 
 - **Resolution:** the output frame size, as width and height.
-- **Render:** the frame rate (**fps**), **quality**, and **format** of the rendered video, plus **peak brightness** and **SDR white** for an HDR format (see [Rendering a video](#rendering-a-video)). **Project > Render** starts from these.
+- **Render:** the frame rate (**fps**), **quality**, and **format** of the rendered video, plus **peak brightness** and **SDR white** for an HDR format (see [Rendering a video](#rendering-a-video)), then a **Render** button that opens the Render dialog. The dialog starts from these.
 - **Default audio gain:** the audio gain a layer starts with. **full mix** (default 1.0) is for layers driven by the full mix, and **stems** (default 1.5) for layers driven by a separated stem, which is quieter. Changing a default also changes every layer still on the old one, and a layer you move between the full mix and a stem moves to the other default. A gain you set on the layer yourself stays.
 
 ---

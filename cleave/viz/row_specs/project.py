@@ -82,6 +82,12 @@ def _format_project_render_sdr_white_nits(
     return f"{state.project.sdr_white_nits} nits"
 
 
+def _run_render(controls: TuningControls, _desc: RowDescriptor) -> None:
+    from cleave.viz.commands import command_by_id  # commands imports row specs
+
+    command_by_id("project.render").run(controls)
+
+
 def _format_project_full_mix_audio_gain(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -404,6 +410,20 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=RENDER_SDR_WHITE_NITS_HELP,
         is_pinned=True,
         repeatable=True,
+        parent_group="project_render",
+    ),
+    RowKind.PROJECT_RENDER_RUN: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Render",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_render,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Render",
+        help_entries=(("Enter", "choose what to render"),),
+        help_description=(
+            "Opens the Render dialog, the same as Project > Render… or Ctrl+R. It starts from the settings above.",
+        ),
+        is_pinned=True,
         parent_group="project_render",
     ),
     RowKind.PROJECT_AUDIO_GAIN_HEADER: RowSpec(

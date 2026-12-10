@@ -378,6 +378,11 @@ def test_project_pages() -> None:
         RowKind.PROJECT_RENDER_HEADER,
         RowKind.PROJECT_AUDIO_GAIN_HEADER,
     ]
+    render_button = next(
+        index for index, row in enumerate(rows) if row.command_ids == ("project.render",)
+    )
+    assert rows[render_button - 1].descriptor.kind is RowKind.PROJECT_RENDER_FORMAT
+    assert rows[render_button].depth == rows[render_button - 1].depth
 
 
 def test_layout_stack_page_holds_the_stack_guards() -> None:

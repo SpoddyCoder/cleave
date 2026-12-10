@@ -313,6 +313,7 @@ PROJECT_RENDER_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.PROJECT_RENDER_QUALITY),
         SectionNode(leaf_kind=RowKind.PROJECT_RENDER_FORMAT),
         SectionNode(conditional=PROJECT_RENDER_HDR_ROWS),
+        SectionNode(commands=("project.render",)),
     ),
 )
 
@@ -324,6 +325,7 @@ PROJECT_SETTINGS_SECTION = SectionDef(
         SectionNode(subsection=PROJECT_RENDER_SECTION),
         SectionNode(subsection=PROJECT_AUDIO_GAIN_SECTION),
     ),
+    commands_in_place=True,
 )
 
 
