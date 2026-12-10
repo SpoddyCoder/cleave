@@ -77,6 +77,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The navigator and inspector start on the right of the window after a fresh install, next to the help column at the window edge. **Settings > UI > navigator side** moves them back to the left; a side you set before keeps it.
 - A new project's split regions start with **feather** at 40% (Layout > Regions), so if you switch from stack to split the edges between regions are soft rather than hard lines. Existing projects keep their feather.
 - The Layout > Mixer page has the stack / split switch beside its lock at the top right, as the Layout page does, so you can change mode while you watch the meters.
 - On Layout > Mixer, the note that a layer's stem is quiet now shows only when you hover the layer's dimmed name, not anywhere on its card, and split no longer adds a sentence about full opacity and screen blend to a card's tooltip.

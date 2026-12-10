@@ -4512,23 +4512,23 @@ def test_settings_step_column_sides(tmp_path: Path) -> None:
     selected_id = controls.shell_focus.selected_id
     inspector_cursor = controls.shell_focus.inspector_cursor
     focus_cursor = controls.focus_cursor
-    assert controls.cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "left"
+    assert controls.cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert controls.cfg.editor.help_side == DEFAULT_HELP_SIDE == "right"
     assert not controls.config_dirty
 
+    controls.settings.step_navigator_side(forward=True)
+    assert controls.cfg.editor.navigator_side == "right"
     controls.settings.step_navigator_side(forward=False)
     assert controls.cfg.editor.navigator_side == "left"
-    controls.settings.step_navigator_side(forward=True)
-    assert controls.cfg.editor.navigator_side == "right"
-    controls.settings.step_navigator_side(forward=True)
-    assert controls.cfg.editor.navigator_side == "right"
+    controls.settings.step_navigator_side(forward=False)
+    assert controls.cfg.editor.navigator_side == "left"
     controls.settings.step_help_side(forward=False)
     assert controls.cfg.editor.help_side == "left"
     view = controls.build_view_state(paused=False).settings
-    assert view.navigator_side == "right"
+    assert view.navigator_side == "left"
     assert view.help_side == "left"
     loaded = load_user_config(user_path).editor
-    assert loaded.navigator_side == "right"
+    assert loaded.navigator_side == "left"
     assert loaded.help_side == "left"
     assert not controls.config_dirty
     assert controls.shell_focus.selected_id == selected_id

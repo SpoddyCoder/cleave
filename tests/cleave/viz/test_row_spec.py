@@ -752,11 +752,11 @@ def test_apply_field_horizontal_cycles_column_sides() -> None:
     assert controls.cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE
     assert controls.cfg.editor.help_side == DEFAULT_HELP_SIDE
 
-    assert apply_field_horizontal(controls, navigator, True, False) is True
-    assert controls.cfg.editor.navigator_side == "right"
+    assert apply_field_horizontal(controls, navigator, False, False) is True
+    assert controls.cfg.editor.navigator_side == "left"
     assert controls.cfg.editor.help_side == DEFAULT_HELP_SIDE
 
-    apply_field_horizontal(controls, navigator, False, False)
+    apply_field_horizontal(controls, navigator, True, False)
     assert controls.cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE
 
     assert apply_field_horizontal(controls, help_side, False, False) is True
@@ -899,7 +899,7 @@ def test_apply_field_horizontal_via_controls_keydown() -> None:
     controls.focus_descriptor = RowDescriptor(RowKind.SETTINGS_NAVIGATOR_SIDE)
     before = controls.cfg.editor.navigator_side
 
-    press_main_row(controls, keydown(pygame.K_RIGHT))
+    press_main_row(controls, keydown(pygame.K_LEFT))
     assert controls.cfg.editor.navigator_side != before
 
 

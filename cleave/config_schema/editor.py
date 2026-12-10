@@ -91,7 +91,7 @@ TIMELINE_MAX_SCREEN_FRACTION = 0.5
 ColumnSide = Literal["left", "right"]
 
 COLUMN_SIDES: tuple[ColumnSide, ...] = ("left", "right")
-DEFAULT_NAVIGATOR_SIDE: ColumnSide = "left"
+DEFAULT_NAVIGATOR_SIDE: ColumnSide = "right"
 DEFAULT_HELP_SIDE: ColumnSide = "right"
 # Flash the inspector title (and scroll a long one) when a new page opens.
 DEFAULT_HIGHLIGHT_NEW_PAGE = True

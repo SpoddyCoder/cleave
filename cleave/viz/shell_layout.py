@@ -502,9 +502,8 @@ class ShellLayout:
         the help column closed. Requests are clamped into this layout and
         are not written back.
 
-        *navigator_side* and *help_side* place those columns. The default
-        puts the navigator column on the left and help on the right. When
-        they share a side, help is at the window edge.
+        *navigator_side* and *help_side* place those columns. Both default
+        to the right; when they share a side, help is at the window edge.
         """
         display_w = max(0, int(display_w))
         display_h = max(0, int(display_h))

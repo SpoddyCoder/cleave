@@ -53,7 +53,7 @@ def _assert_stack(layout: ShellLayout, display_w: int, columns_y: int, columns_h
         assert spans[index][0] == spans[index - 1][1]
 
 
-def test_default_places_the_navigator_on_the_left() -> None:
+def test_default_places_the_navigator_on_the_right() -> None:
     menu_h = 23
     transport_h = 23
     row = navigator_row_px()
@@ -61,7 +61,7 @@ def test_default_places_the_navigator_on_the_left() -> None:
     columns_y = menu_h + transport_h
     columns_h = 720 - columns_y
 
-    assert layout.navigator_side == "left"
+    assert layout.navigator_side == "right"
     assert layout.help_side == "right"
     assert layout.menu == (0, 0, 1280, menu_h)
     assert layout.transport == (0, menu_h, 1280, transport_h)
@@ -71,9 +71,9 @@ def test_default_places_the_navigator_on_the_left() -> None:
     assert layout.inspector[2] == INSPECTOR_WIDTH
     assert layout.navigator[3] == row
     assert layout.inspector[3] == columns_h - row
-    assert layout.navigator[0] == 0
+    assert layout.navigator[0] == 1280 - INSPECTOR_WIDTH
     assert layout.visualiser == (
-        INSPECTOR_WIDTH,
+        0,
         columns_y,
         1280 - INSPECTOR_WIDTH,
         columns_h,
@@ -94,7 +94,7 @@ def test_timeline_band_shrinks_the_column_band() -> None:
 
 
 def test_narrow_display_keeps_widths_non_negative() -> None:
-    layout = ShellLayout.compute(400, 300, 10, 10, 20)
+    layout = ShellLayout.compute(400, 300, 10, 10, 20, navigator_side="left")
     stack_w = layout.navigator[2]
     viz_w = layout.visualiser[2]
 
@@ -120,7 +120,9 @@ def test_stack_shrinks_to_leave_the_minimum_visualiser() -> None:
 
 
 def test_omitted_width_uses_the_nominal_stack() -> None:
-    layout = ShellLayout.compute(1280, 720, 0, 0, 0, insp_width=None)
+    layout = ShellLayout.compute(
+        1280, 720, 0, 0, 0, insp_width=None, navigator_side="left"
+    )
     assert layout.navigator[2] == INSPECTOR_WIDTH == 495
     assert layout.inspector[2] == INSPECTOR_WIDTH
     assert layout.visualiser[2] == 1280 - 495
@@ -129,7 +131,9 @@ def test_omitted_width_uses_the_nominal_stack() -> None:
 
 
 def test_narrow_override_lifts_to_the_column_minimum() -> None:
-    layout = ShellLayout.compute(1280, 720, 0, 0, 0, insp_width=10)
+    layout = ShellLayout.compute(
+        1280, 720, 0, 0, 0, insp_width=10, navigator_side="left"
+    )
     assert layout.navigator[2] == MIN_COLUMN_WIDTH
     assert layout.inspector[2] == MIN_COLUMN_WIDTH
     assert layout.navigator[0] == 0
@@ -210,7 +214,7 @@ def test_width_override_sets_the_stack_rects() -> None:
     stack_w = 180
     row = navigator_row_px()
     layout = ShellLayout.compute(
-        1280, 720, 0, 0, 0, insp_width=stack_w
+        1280, 720, 0, 0, 0, insp_width=stack_w, navigator_side="left"
     )
     assert layout.navigator == (0, 0, stack_w, row)
     assert layout.inspector == (0, row, stack_w, 720 - row)
@@ -414,7 +418,7 @@ def test_closed_help_matches_open_column_geometry() -> None:
 
 def test_closed_help_does_not_take_a_minimum_slot() -> None:
     closed = ShellLayout.compute(
-        161, 100, 0, 0, 0, insp_width=60, help_width=0
+        161, 100, 0, 0, 0, insp_width=60, help_width=0, navigator_side="left"
     )
     assert (closed.navigator[2], closed.visualiser[2], closed.inspector[2]) == (
         60,
@@ -465,7 +469,7 @@ def test_help_splitter_hit_and_request_width() -> None:
         help_side="left",
     )
     closed = ShellLayout.compute(
-        1280, 720, menu_h, transport_h, 0, help_width=0
+        1280, 720, menu_h, transport_h, 0, help_width=0, navigator_side="left"
     )
 
     right_edge = help_right.help[0]
@@ -645,7 +649,13 @@ def test_splitter_grips_sit_on_each_boundary_the_hit_test_finds() -> None:
 
 def test_splitter_grips_centre_on_the_border_rule_the_panels_draw() -> None:
     layout = ShellLayout.compute(
-        1280, 720, 20, 20, 120, help_width=DEFAULT_HELP_WIDTH
+        1280,
+        720,
+        20,
+        20,
+        120,
+        help_width=DEFAULT_HELP_WIDTH,
+        navigator_side="left",
     )
     grips = dict(splitter_grips(layout, 36.0, 4.0, border=2.0))
     x0, _y0, x1, _y1 = grips["insp"]

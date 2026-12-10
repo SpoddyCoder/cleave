@@ -82,9 +82,9 @@ def test_a_short_list_draws_as_segments_and_a_click_chooses() -> None:
     with _inspector("settings.ui") as (host, controls):
         _frame(host, (0, 0))
         x, y, w, h = host.inspector.values.choice_rects[_NAV_SIDE]
-        assert controls.cfg.editor.navigator_side == "left"
-        _frame(host, (x + w - 4, y + h // 2), click=True)
         assert controls.cfg.editor.navigator_side == "right"
+        _frame(host, (x + 4, y + h // 2), click=True)
+        assert controls.cfg.editor.navigator_side == "left"
         assert controls.inline_edit.choice_view is None
 
 

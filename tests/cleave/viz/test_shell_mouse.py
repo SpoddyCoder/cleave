@@ -383,7 +383,7 @@ def _host() -> Iterator[ShellHost]:
         controls,
         23,
     )
-    host.set_layout(ShellLayout.compute(1280, 720, 23, 23, 0))
+    host.set_layout(ShellLayout.compute(1280, 720, 23, 23, 0, navigator_side="left"))
     try:
         yield host
     finally:
@@ -891,7 +891,7 @@ def test_click_in_menu_or_transport_does_not_change_region() -> None:
 
 def test_splitter_hit_zone_is_six_pixels() -> None:
     assert SPLITTER_HIT_PX == 6
-    layout = ShellLayout.compute(1280, 720, 23, 23, 0)
+    layout = ShellLayout.compute(1280, 720, 23, 23, 0, navigator_side="left")
     edge = layout.navigator[0] + layout.navigator[2]
     assert splitter_hit(layout, edge - 3, 100) == "insp"
     assert splitter_hit(layout, edge + 2, 100) == "insp"
