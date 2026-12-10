@@ -7,13 +7,15 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--355%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--356%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
 The visual editor lets you browse and tune presets in real time - automate preset switching, layer in effects, post processing and more. Render the final output in high definition using FFmpeg.
 
 Built on [projectM](https://github.com/projectM-visualizer/projectM) amongst [others](#attribution).
+
+Made with the help of AI - [a few words on that](#about-ai-slop).
 
 ## Download & Install
 
@@ -210,6 +212,14 @@ work whose output you sell. Commercial distribution of Cleave itself (selling
 the software, or a product whose value comes substantially from Cleave) is
 not permitted. Output you create with Cleave is yours. See [LICENSE](LICENSE)
 for the full text.
+
+## About AI Slop
+
+Cleave is built with the help of AI coding tools, and I know that will put some people off. I understand why. A lot of the concern about AI is fair: low-effort content flooding the internet, creative work used without consent, the energy and water data centres consume, and real worries about jobs. I share a good deal of it.
+
+I've been a professional software developer for over 20 years, and these tools have become part of how the job is done. Not using them isn't really an option for me, but how I use them is a choice. AI writes code quickly; it doesn't decide what Cleave should be, how it should feel to use, or when something is good enough to ship. That part is still the work.
+
+If you're curious what that looks like, the [commit history](https://github.com/SpoddyCoder/cleave/commits) tells the story: a steady stream of design decisions, rewrites, testing, and fixes. A project like Cleave takes a lot of human time and care, whatever tools help along the way.
 
 ## Attribution
 
