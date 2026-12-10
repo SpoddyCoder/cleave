@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Iterator
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pytest
 import yaml
 
@@ -27,6 +28,8 @@ from cleave.separate import (
     _run_demucs,
     _save_stem_wav,
     _write_demucs_stems,
+    BASS_LOWPASS_STOP_HZ,
+    clean_stem,
     project_stems_complete,
     resolve_separate_target,
     run_separate,
@@ -60,7 +63,7 @@ def _mock_demucs_writes_stems() -> Iterator[dict[str, MagicMock]]:
     model_obj.audio_channels = 2
     model_obj.samplerate = 44100
 
-    def fake_save_stem(_wav: object, dest: Path, _samplerate: int) -> None:
+    def fake_save_stem(_wav: object, dest: Path, _samplerate: int, *, name: str) -> None:
         dest = Path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(b"wav")
@@ -353,7 +356,7 @@ def test_write_demucs_stems_reports_progress_phases(
         name: tmp_path / "stems" / f"{name}.wav" for name in model_obj.sources
     }
 
-    def fake_save_stem(_wav: object, dest: Path, _samplerate: int) -> None:
+    def fake_save_stem(_wav: object, dest: Path, _samplerate: int, *, name: str) -> None:
         Path(dest).parent.mkdir(parents=True, exist_ok=True)
         Path(dest).write_bytes(b"wav")
 
@@ -928,7 +931,7 @@ def test_write_demucs_stems_frozen_decodes_with_the_sidecar(
         result.returncode = 0
         return result
 
-    def fake_save_stem(_wav: object, dest: Path, _samplerate: int) -> None:
+    def fake_save_stem(_wav: object, dest: Path, _samplerate: int, *, name: str) -> None:
         dest = Path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(b"wav")
@@ -1001,7 +1004,7 @@ def test_save_stem_wav_writes_pcm_without_torchaudio(tmp_path: Path) -> None:
     wav[0, 0] = 0.5
     dest = tmp_path / "drums.wav"
     with patch("torchaudio.save") as ta_save:
-        _save_stem_wav(wav, dest, 44100)
+        _save_stem_wav(wav, dest, 44100, name="drums")
     ta_save.assert_not_called()
     data, sr = sf.read(dest, always_2d=True)
     assert sr == 44100
@@ -1023,7 +1026,7 @@ def test_write_demucs_stems_skips_save_audio(
         name: tmp_path / "stems" / f"{name}.wav" for name in model_obj.sources
     }
 
-    def fake_save_stem(_wav: object, dest: Path, _samplerate: int) -> None:
+    def fake_save_stem(_wav: object, dest: Path, _samplerate: int, *, name: str) -> None:
         Path(dest).parent.mkdir(parents=True, exist_ok=True)
         Path(dest).write_bytes(b"wav")
 
@@ -1432,3 +1435,79 @@ def test_run_separate_rejects_six_stem_beat_stem_on_four_stem_project(
 
     with pytest.raises(ValueError, match="needs a 6-stem project"):
         run_separate("my-track", beat_detection_stem="piano")
+
+
+def _tone(freq_hz: float, sr: int = 44100, seconds: float = 1.0) -> np.ndarray:
+    t = np.arange(int(sr * seconds)) / sr
+    return (0.25 * np.sin(2.0 * np.pi * freq_hz * t)).astype(np.float32)
+
+
+# Filtering smears the ends of a tone that starts at full level; compare inside.
+_EDGE = slice(4410, -4410)
+
+
+def _rms(x: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(np.square(x, dtype=np.float64))))
+
+
+def test_clean_stem_removes_dc_from_every_channel() -> None:
+    tone = _tone(220.0)
+    stereo = np.stack([tone + 0.04, tone - 0.03], axis=1)
+    out = clean_stem(stereo, "drums", 44100)
+    assert out.shape == stereo.shape
+    expected = np.stack([tone, tone], axis=1)
+    assert np.allclose(out[_EDGE].mean(axis=0), 0.0, atol=1e-4)
+    assert np.allclose(out[_EDGE], expected[_EDGE], atol=1e-3)
+
+
+def test_clean_stem_removes_dc_that_drifts() -> None:
+    sr = 44100
+    tone = _tone(220.0, sr, 4.0)
+    drift = np.where(np.arange(len(tone)) < len(tone) // 2, 0.03, 0.01)
+    out = clean_stem((tone + drift).astype(np.float32), "vocals", sr)
+    first, second = out[sr // 2 : sr + sr // 2], out[-sr - sr // 2 : -sr // 2]
+    assert abs(float(first.mean())) < 1e-3
+    assert abs(float(second.mean())) < 1e-3
+
+
+def test_clean_stem_lowpasses_bass_only() -> None:
+    low = _tone(1000.0)
+    high = _tone(BASS_LOWPASS_STOP_HZ + 2000.0)
+    stereo = np.stack([low + high, low + high], axis=1)
+    bass = clean_stem(stereo, "bass", 44100)
+    assert np.allclose(bass[_EDGE, 0], low[_EDGE], atol=1e-3)
+    assert _rms(bass[_EDGE, 0] - low[_EDGE]) < 1e-3 * _rms(high)
+    other = clean_stem(stereo, "other", 44100)
+    assert np.allclose(other[_EDGE, 0], (low + high)[_EDGE], atol=1e-3)
+
+
+def test_write_demucs_stems_leaves_mix_mean_out_of_stems(tmp_path: Path) -> None:
+    import torch
+
+    mix = torch.full((2, 400), 0.5)
+    mix[:, ::2] = -0.3
+    model_obj = MagicMock()
+    model_obj.sources = ["bass"]
+    model_obj.audio_channels = 2
+    model_obj.samplerate = 44100
+    seen: dict[str, float] = {}
+
+    def fake_apply(_model, wav, **_kwargs):
+        return wav.clone()[None].expand(1, 1, *wav.shape[1:]).clone()
+
+    def fake_save_stem(wav, dest: Path, _sr: int, *, name: str) -> None:
+        seen[name] = float(wav.mean())
+        Path(dest).write_bytes(b"wav")
+
+    dest = tmp_path / "bass.wav"
+    with (
+        patch("cleave.separate.ensure_weight_files"),
+        patch("torch.hub.set_dir"),
+        patch("torch.cuda.is_available", return_value=False),
+        patch("cleave.separate._load_demucs_bag", return_value=model_obj),
+        patch("cleave.separate._decode_mix", return_value=mix),
+        patch("demucs.apply.apply_model", side_effect=fake_apply),
+        patch("cleave.separate._save_stem_wav", side_effect=fake_save_stem),
+    ):
+        _write_demucs_stems(tmp_path / "mix.wav", {"bass": dest}, model="htdemucs")
+    assert abs(seen["bass"]) < 1e-6

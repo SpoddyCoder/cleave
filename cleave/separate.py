@@ -11,6 +11,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
+import numpy as np
+
 from cleave.config import (
     ensure_project_viz_config,
     project_viz_config_path,
@@ -45,6 +47,15 @@ from cleave.model_weights import (
 )
 from cleave.project import load_manifest, manifest_path, mix_path, write_manifest
 from cleave.signals import SIGNALS_VERSION
+
+# Every stem loses its subsonic band: nothing at the stop edge or below, full
+# level from the pass edge up. Demucs leaves DC on the stems that drifts.
+SUBSONIC_STOP_HZ = 5.0
+SUBSONIC_PASS_HZ = 20.0
+# The bass stem keeps everything up to the pass edge and nothing past the stop
+# edge; Demucs leaves inaudible noise above it that is not in the mix.
+BASS_LOWPASS_PASS_HZ = 14000.0
+BASS_LOWPASS_STOP_HZ = 16000.0
 
 
 def project_stems_complete(project_dir: Path) -> bool:
@@ -370,7 +381,6 @@ def _decode_mix(audio_path: Path, audio_channels: int, samplerate: int):
     Uses :func:`cleave.ffmpeg.ffmpeg_executable`: the sidecar when frozen,
     PATH ffmpeg in a checkout. Demucs has no public track loader.
     """
-    import numpy as np
     import torch
 
     from cleave.ffmpeg import ffmpeg_executable
@@ -501,19 +511,96 @@ def _intercept_demucs_tqdm(
         tqdm_mod.tqdm = original  # type: ignore[assignment]
 
 
-def _save_stem_wav(wav, dest: Path, samplerate: int) -> None:
-    """Write a Demucs source tensor as 16-bit PCM wav via soundfile.
+def _fast_fft_len(n: int) -> int:
+    """The smallest length of at least *n* with no prime factor above 5."""
+    best = 1 << max(0, (n - 1).bit_length())
+    p5 = 1
+    while p5 < best:
+        p35 = p5
+        while p35 < best:
+            size = p35
+            while size < n:
+                size *= 2
+            best = min(best, size)
+            p35 *= 3
+        p5 *= 5
+    return best
+
+
+def _raised_cosine(freqs: np.ndarray, zero_hz: float, full_hz: float) -> np.ndarray:
+    """Gain 0 at *zero_hz*, 1 at *full_hz*, a raised cosine between (either order)."""
+    ramp = np.clip((freqs - zero_hz) / (full_hz - zero_hz), 0.0, 1.0)
+    return 0.5 * (1.0 - np.cos(np.pi * ramp))
+
+
+def band_limit(
+    array: np.ndarray,
+    samplerate: int,
+    *,
+    lowpass: tuple[float, float] | None = None,
+) -> np.ndarray:
+    """*array* (``(samples,)`` or ``(samples, channels)``) with its subsonic band
+    removed and, given *lowpass* ``(pass_hz, stop_hz)``, everything past it.
+
+    The high-pass passes nothing at ``SUBSONIC_STOP_HZ`` or below and full level
+    from ``SUBSONIC_PASS_HZ`` up, which takes out DC even where it drifts. Each
+    edge is a raised cosine so the cut does not ring. Zero-phase, over the
+    whole signal in the frequency domain, mirrored at its ends so they join
+    without a step.
+    """
+    n = array.shape[0]
+    if n < 2:
+        return array
+    size = _fast_fft_len(n)
+    before = min((size - n) // 2, n - 1)
+    after = min(size - n - before, n - 1)
+    size = n + before + after
+    freqs = np.fft.rfftfreq(size, 1.0 / samplerate)
+    gain = _raised_cosine(freqs, SUBSONIC_STOP_HZ, SUBSONIC_PASS_HZ)
+    if lowpass is not None:
+        gain = gain * _raised_cosine(freqs, lowpass[1], lowpass[0])
+    gain = gain.astype(np.float32)
+    channels = array.reshape(n, -1)
+    out = np.empty(channels.shape, dtype=np.float32)
+    for ch in range(channels.shape[1]):
+        column = channels[:, ch].astype(np.float32)
+        column = column - np.float32(column.mean(dtype=np.float64))
+        padded = np.pad(column, (before, after), mode="reflect")
+        spectrum = np.fft.rfft(padded)
+        out[:, ch] = np.fft.irfft(spectrum * gain, n=size)[before : before + n]
+    return out.reshape(array.shape)
+
+
+def clean_stem(array: np.ndarray, name: str, samplerate: int) -> np.ndarray:
+    """*array* without its subsonic band and, on the bass stem, its top band.
+
+    Demucs leaves DC that drifts on every stem, and noise near the top of the
+    spectrum on the bass stem that is not in the mix. Nobody hears either, but
+    they fill meters, presence detection, and what projectM reacts to.
+    """
+    if name == "bass":
+        return band_limit(
+            array,
+            samplerate,
+            lowpass=(BASS_LOWPASS_PASS_HZ, BASS_LOWPASS_STOP_HZ),
+        )
+    return band_limit(array, samplerate)
+
+
+def _save_stem_wav(wav, dest: Path, samplerate: int, *, name: str) -> None:
+    """Write Demucs source *name* as 16-bit PCM wav via soundfile.
 
     Avoids Demucs torchaudio wav export, which loads TorchCodec
     FFmpeg DLLs the freeze does not ship. Demucs layout is
     ``(channels, samples)``; soundfile wants ``(samples, channels)``.
+    The stem is cleaned (:func:`clean_stem`) before it is written.
     """
-    import numpy as np
     import soundfile as sf
 
     array = np.asarray(wav.detach().cpu().numpy(), dtype=np.float32)
     if array.ndim == 2:
         array = array.T
+    array = clean_stem(array, name, samplerate)
     peak = float(np.abs(array).max()) if array.size else 0.0
     if peak > 0.0:
         array = array / max(1.01 * peak, 1.0)
@@ -571,8 +658,9 @@ def _write_demucs_stems(
                 overlap=0.25,
                 progress=True,
             )[0]
+        # The mix's mean stays off: added back, it would put the whole song's
+        # DC offset into every stem.
         sources *= ref.std()
-        sources += ref.mean()
     except FileNotFoundError:
         raise
     except SystemExit as exc:
@@ -587,7 +675,7 @@ def _write_demucs_stems(
             dest = dest_paths.get(name)
             if dest is None:
                 continue
-            _save_stem_wav(sources[index], dest, model_obj.samplerate)
+            _save_stem_wav(sources[index], dest, model_obj.samplerate, name=name)
     except Exception as exc:
         _reraise_torchcodec(exc)
         raise RuntimeError(f"demucs failed to write stems for {audio_path}") from exc

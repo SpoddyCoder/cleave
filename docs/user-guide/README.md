@@ -127,6 +127,8 @@ Each song becomes a **project**: a folder holding the stems, your settings, and 
 
 4 stems HQ uses the Demucs HQ model, which downloads the first time you choose it (about 320 MB) if you skipped it at first launch. Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other. There is no HQ version of 6 stems.
 
+Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter and to automatic layer visibility while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
+
 A new 6-stem project starts with six layers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your layers stay as they are, except that going from 6 stems to 4 moves guitar and piano layers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
 
 ### Saving
