@@ -508,6 +508,7 @@ def tick_frame_core(
                 runtime.post_process,
                 masked_compositor=runtime.masked_compositor,
                 song_time_sec=t_sec,
+                paused=paused,
             )
 
     # After the layers are drawn, so each meter reads its layer's finished image.

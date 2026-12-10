@@ -678,7 +678,10 @@ class GlMaskedCompositor:
             return False
         if self._transition_duration <= 0.0:
             return False
-        return float(song_time_sec) < self._transition_start + self._transition_duration
+        t = float(song_time_sec)
+        if t < self._transition_start:
+            return False
+        return t < self._transition_start + self._transition_duration
 
     def _transition_amount(self, song_time_sec: float) -> float:
         duration = max(self._transition_duration, 1e-9)
@@ -1653,7 +1656,10 @@ class GlMaskedCompositor:
             for index, flag in enumerate(transition.from_slots):
                 if index < n and flag:
                     live[index] = True
-        if self._transition_in_progress(song_time_sec):
+        # A clear (a seek, or a cut) drops the wipe this frame's composite
+        # would otherwise still draw, so its departing slots are not live.
+        clearing = transition is not None and transition.kind == "clear"
+        if not clearing and self._transition_in_progress(song_time_sec):
             if self._has_hard_layout_transition():
                 assert self._transition_old_layout is not None
                 assert self._transition_target_layout is not None

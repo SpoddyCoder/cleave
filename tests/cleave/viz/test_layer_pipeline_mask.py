@@ -118,7 +118,7 @@ def test_composite_passes_transition_and_inactive_slots() -> None:
     compositor.color_format = object()
     masked = MagicMock()
     masked.transitions = SplitTransitionTracker()
-    masked.transitions.commit((True, True, True))
+    masked.transitions.commit((True, True, True), 3.48)
 
     LayerFramePipeline.composite(
         compositor,
@@ -302,6 +302,7 @@ def test_render_frame_feeds_pcm_for_live_disabled_slot() -> None:
         song_time_sec=2.5,
         duration=1.0,
         mask_type=session.layout.pattern,
+        paused=False,
     )
     masked.live_slots.assert_called_once_with(
         (True, False), 2.5, masked.transitions.peek.return_value
@@ -350,3 +351,59 @@ def test_render_frame_skips_disabled_slot_that_is_not_live() -> None:
 
     assert pcm_bank.layer_feed.call_count == 1
     render_fbo.assert_called_once_with(live, live.pm)
+
+
+def _split_composite_after(
+    last_slots: tuple[bool, ...],
+    last_time: float,
+    song_time_sec: float,
+    *,
+    paused: bool = False,
+):
+    session = _session(("layer_1", "layer_2"))
+    session.layout.mode = "split"
+    session.layout.transition_unit = "seconds"
+    session.layout.transition = 1.0
+    layers_by_slot = {
+        "layer_1": _stem_layer("layer_1"),
+        "layer_2": _stem_layer("layer_2", enabled=False),
+    }
+    compositor = MagicMock()
+    compositor.content_width = 1280
+    compositor.content_height = 720
+    masked = MagicMock()
+    masked.transitions = SplitTransitionTracker()
+    masked.transitions.commit(last_slots, last_time)
+    LayerFramePipeline.composite(
+        compositor,
+        layers_by_slot,
+        session,
+        MagicMock(),
+        masked_compositor=masked,
+        song_time_sec=song_time_sec,
+        paused=paused,
+    )
+    return masked
+
+
+def test_composite_cuts_on_a_seek_back() -> None:
+    masked = _split_composite_after((True, True), 20.0, 5.0)
+    request = masked.composite.call_args.args[0]
+    assert request.transition is not None
+    assert request.transition.kind == "clear"
+
+
+def test_composite_cuts_on_a_paused_scrub() -> None:
+    masked = _split_composite_after((True, True), 5.0, 5.05, paused=True)
+    request = masked.composite.call_args.args[0]
+    assert request.transition is not None
+    assert request.transition.kind == "clear"
+
+
+def test_composite_commits_the_song_time() -> None:
+    masked = _split_composite_after((True, True), 5.0, 5.02)
+    request = masked.composite.call_args.args[0]
+    assert request.transition is not None
+    assert request.transition.kind == "hard_layout"
+    assert not masked.transitions.is_seek(5.03, paused=False)
+    assert masked.transitions.is_seek(5.0, paused=False)

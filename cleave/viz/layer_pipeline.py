@@ -112,6 +112,8 @@ def _split_live_slots(
     layers_by_slot: dict[str, StemLayer],
     masked_compositor: GlMaskedCompositor | None,
     song_time_sec: float,
+    *,
+    paused: bool,
 ) -> dict[str, bool] | None:
     if masked_compositor is None:
         return None
@@ -134,6 +136,7 @@ def _split_live_slots(
             pm.transition, pm.transition_unit, session.song_tempo
         ),
         mask_type=pm.pattern,
+        paused=paused,
     )
     flags = masked_compositor.live_slots(
         active_slots, song_time_sec, transition
@@ -530,7 +533,7 @@ class LayerFramePipeline:
         )
 
         live_by_slot = _split_live_slots(
-            session, layers_by_slot, masked_compositor, t_sec
+            session, layers_by_slot, masked_compositor, t_sec, paused=paused
         )
 
         preset_changed = {
@@ -628,6 +631,7 @@ class LayerFramePipeline:
         *,
         masked_compositor: GlMaskedCompositor | None = None,
         song_time_sec: float = 0.0,
+        paused: bool = False,
     ) -> None:
         slot_names = list(session.layer_z_order)
         ordered = [layers_by_slot[name] for name in slot_names]
@@ -662,6 +666,7 @@ class LayerFramePipeline:
                     pm.transition, pm.transition_unit, session.song_tempo
                 ),
                 mask_type=pm.pattern,
+                paused=paused,
             )
         request = LayerCompositeRequest(
             target_fbo_id=compositor.content_fbo_id,
@@ -676,7 +681,7 @@ class LayerFramePipeline:
         if use_mask:
             assert masked_compositor is not None
             masked_compositor.composite(request)
-            masked_compositor.transitions.commit(active_slots)
+            masked_compositor.transitions.commit(active_slots, song_time_sec)
         else:
             compositor.composite(request)
 

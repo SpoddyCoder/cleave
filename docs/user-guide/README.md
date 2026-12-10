@@ -1035,7 +1035,7 @@ While the Layout is split, its **Regions** page holds the shape of the split:
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%.
 
-How long the regions take to reshape when a layer comes or goes is the **transition** on the [Layout page](#layout-stack-or-split), shared with stack.
+How long the regions take to reshape when a layer comes or goes is the **transition** on the [Layout page](#layout-stack-or-split), shared with stack. Wipes play only as the song plays: when you seek, move the playhead while paused, or turn a layer on or off while paused, the frame shows the new regions at once.
 
 ---
 

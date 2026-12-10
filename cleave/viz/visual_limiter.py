@@ -27,6 +27,7 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
 )
 from cleave.cue_roles import CueRole
+from cleave.playhead import SEEK_JUMP_SEC
 from cleave.timeline import LEVEL_EPS, empty_lane, lane_role_at
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.layer_visibility import timeline_levels_apply
@@ -48,7 +49,6 @@ DEFAULT_RATIO = DEFAULT_VISUAL_LIMITER_RATIO
 DEFAULT_RELEASE_TC = DEFAULT_VISUAL_LIMITER_RELEASE
 ATTACK_TC = 0.08
 GAIN_FLOOR = 0.10
-SEEK_JUMP_SEC = 0.25
 GRID_WIDTH = 32
 GRID_HEIGHT = 18
 

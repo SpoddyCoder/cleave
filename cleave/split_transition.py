@@ -5,6 +5,11 @@ preset switch on a continuing slot, not a wipe. ``LayerFramePipeline`` turns a
 slot-set change into a ``MaskTransition``; the masked compositor applies that
 command and does not infer wipes from slot diffs.
 
+Wipes are timed in song time, so they only make sense while the playhead plays
+forward. A seek (time going back, a forward jump past ``SEEK_JUMP_SEC``, or any
+move while paused) cuts: the tracker issues ``clear`` and the frame shows the
+layout for the new time at once. A slot-set change while paused cuts too.
+
 Add-then-remove overlap is a compose concern: the overlap set is kept only when
 it spans at least ``transition_duration`` plus one beat.
 """
@@ -15,6 +20,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from cleave.config_schema.render.layout import LayoutTransitionUnit
+from cleave.playhead import SEEK_JUMP_SEC
 from cleave.song_tempo import SongTempo
 
 HARD_LAYOUT_MASK_TYPES = frozenset({"strips", "bars", "radial"})
@@ -64,10 +70,25 @@ class SplitTransitionTracker:
 
     def __init__(self) -> None:
         self._last_active_slots: tuple[bool, ...] | None = None
+        self._last_song_time_sec: float | None = None
 
     @property
     def last_active_slots(self) -> tuple[bool, ...] | None:
         return self._last_active_slots
+
+    def is_seek(self, song_time_sec: float, *, paused: bool) -> bool:
+        """True when *song_time_sec* is not the next frame after the last commit.
+
+        Time going back, or forward by more than ``SEEK_JUMP_SEC``, is a seek.
+        While paused, any move is a seek.
+        """
+        last = self._last_song_time_sec
+        if last is None:
+            return False
+        t = float(song_time_sec)
+        if paused:
+            return t != last
+        return t < last or t - last > SEEK_JUMP_SEC
 
     def peek(
         self,
@@ -76,13 +97,29 @@ class SplitTransitionTracker:
         song_time_sec: float,
         duration: float,
         mask_type: str,
+        paused: bool = False,
     ) -> MaskTransition | None:
-        """Return a wipe command when the active set changed. Does not mutate."""
+        """Return a wipe command when the active set changed. Does not mutate.
+
+        A seek returns ``clear`` even when the set did not change, so a wipe
+        in progress is dropped rather than replayed at the new time. A change
+        while paused also returns ``clear``: song time is not moving, so a wipe
+        would hold at its start.
+        """
         last = self._last_active_slots
-        if last is None or active_slots == last:
+        if last is None:
+            return None
+        if self.is_seek(song_time_sec, paused=paused):
+            return MaskTransition(
+                kind="clear",
+                start_sec=float(song_time_sec),
+                duration=0.0,
+                from_slots=last,
+            )
+        if active_slots == last:
             return None
         duration = max(0.0, float(duration))
-        if duration <= 0.0:
+        if paused or duration <= 0.0:
             return MaskTransition(
                 kind="clear",
                 start_sec=float(song_time_sec),
@@ -96,8 +133,10 @@ class SplitTransitionTracker:
             from_slots=last,
         )
 
-    def commit(self, active_slots: tuple[bool, ...]) -> None:
+    def commit(self, active_slots: tuple[bool, ...], song_time_sec: float) -> None:
         self._last_active_slots = tuple(bool(flag) for flag in active_slots)
+        self._last_song_time_sec = float(song_time_sec)
 
     def reset(self) -> None:
         self._last_active_slots = None
+        self._last_song_time_sec = None
