@@ -424,8 +424,9 @@ def _divider_rule_y(top_y: float) -> float:
 def _draw_inspector_divider(*, double: bool = False) -> None:
     """Thin rule across the inspector, shorter than a row; takes no input.
 
-    *double* draws a second rule just under the first, and takes that much
-    more height, so the space above and below matches a single divider.
+    *double* draws a solid band from the rule down to a second rule just
+    under it, and takes that much more height, so the space above and below
+    matches a single divider.
     """
     origin = imgui.get_cursor_screen_pos()
     x1 = origin.x + imgui.get_content_region_avail().x
@@ -434,10 +435,8 @@ def _draw_inspector_divider(*, double: bool = False) -> None:
     left = rgba(colour)
     right = rgba(colour, DIVIDER_FADE_ALPHA)
     rule_y = _divider_rule_y(origin.y)
-    stroke_h_gradient_rule(origin.x, x1, rule_y, left, right)
     step = float(round(ui_chrome_px(_DOUBLE_RULE_STEP_PX))) if double else 0.0
-    if double:
-        stroke_h_gradient_rule(origin.x, x1, rule_y + step, left, right)
+    stroke_h_gradient_rule(origin.x, x1, rule_y + step, left, right, thickness=step + 1.0)
     imgui.dummy(imgui.ImVec2(0.0, _divider_height() + step))
 
 
