@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--354%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--355%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -227,8 +227,8 @@ for the full text.
 * [PyYAML](https://pyyaml.org/) - configuration format
 * [soundfile](https://python-soundfile.readthedocs.io/) - WAV I/O
 * [soxr](https://github.com/dofuuz/python-soxr) - audio resampling
-* [Pillow](https://python-pillow.org/) - window icon
 * [SQLite](https://sqlite.org/) - preset library index and curation state
 * [DejaVu Sans Mono](https://dejavu-fonts.github.io/) - interface font
 * [Material Icons](https://fonts.google.com/icons) - interface icons
+* [Pillow](https://python-pillow.org/) - window icon
 * "Angel4" by Phat_shifter (Jelly edit) - bundled splash preset
