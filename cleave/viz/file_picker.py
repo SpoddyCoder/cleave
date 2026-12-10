@@ -176,6 +176,41 @@ class PickerShortcut:
 
 
 @dataclass(frozen=True)
+class PickerCrumb:
+    """One segment of the path above the listing. ``target`` None is the drives listing."""
+
+    label: str
+    target: Path | None = None
+
+
+ROOT_CRUMB_LABEL = "Root"
+
+
+def picker_crumbs(current: Path | None) -> tuple[PickerCrumb, ...]:
+    """Drives, then the volume, then each folder down to *current*.
+
+    The volume reads as its drive (``C:``); a POSIX root, which has no
+    letter, reads as :data:`ROOT_CRUMB_LABEL`.
+    """
+    out = [PickerCrumb(DRIVES_LABEL)]
+    if current is None:
+        return tuple(out)
+    anchor = Path(current.anchor) if current.anchor else None
+    if anchor is not None:
+        label = current.anchor.rstrip("\\/") or ROOT_CRUMB_LABEL
+        out.append(PickerCrumb(label, anchor))
+        path = anchor
+        parts = current.parts[1:]
+    else:
+        path = Path()
+        parts = current.parts
+    for part in parts:
+        path = path / part
+        out.append(PickerCrumb(part, path))
+    return tuple(out)
+
+
+@dataclass(frozen=True)
 class PickerViewState:
     """Everything the overlay needs to draw the picker."""
 
@@ -191,6 +226,7 @@ class PickerViewState:
     legend: tuple[tuple[str, str], ...]
     truncated: bool
     cancel_label: str = QUIT_LABEL
+    crumbs: tuple[PickerCrumb, ...] = ()
 
 
 def picker_shortcuts() -> tuple[PickerShortcut, ...]:
@@ -397,6 +433,7 @@ class FilePicker:
             legend=picker_legend(self.cancel_label),
             truncated=self._truncated,
             cancel_label=self.cancel_label,
+            crumbs=picker_crumbs(self.current),
         )
 
     # -- actions -----------------------------------------------------------
@@ -485,6 +522,16 @@ class FilePicker:
         self.focus = PickerFocus.LIST
         self.current = path
         self._refresh()
+
+    def goto_crumb(self, index: int) -> None:
+        """Go up to the path segment at *index*, highlighting the folder just left."""
+        crumbs = picker_crumbs(self.current)
+        if not 0 <= index < len(crumbs) - 1:
+            return
+        self.status = ""
+        self.focus = PickerFocus.LIST
+        self.current = crumbs[index].target
+        self._refresh(keep=crumbs[index + 1].target)
 
     def show_drives(self) -> None:
         """Switch to the drives listing."""

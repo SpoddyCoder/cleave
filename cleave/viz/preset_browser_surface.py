@@ -15,7 +15,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from cleave.viz.breadcrumbs import CRUMB_ELLIPSIS, CRUMB_SEPARATOR, fit_crumbs
 from cleave.viz.file_picker_surface import (
     draw_text,
     index_at,
@@ -23,7 +22,6 @@ from cleave.viz.file_picker_surface import (
     outset_list_row,
     paint_list_row,
     push_list_highlight_clip,
-    request_hand,
     visible_row_range,
     wheel_scroll_px,
 )
@@ -210,7 +208,6 @@ class PresetBrowserSurface:
         step = line_h + metrics.line_gap
         content_x = ox + pad_x
         content_w = max(1, width - 2 * pad_x)
-        text_width = lambda text: measure.size(text)[0]
         draw = imgui.get_window_draw_list()
 
         y = oy + pad_y
@@ -252,7 +249,6 @@ class PresetBrowserSurface:
         self._paint_crumbs(
             draw,
             measure,
-            text_width,
             content_x + icon_w,
             path_y,
             max(1, content_w - icon_w),
@@ -305,58 +301,21 @@ class PresetBrowserSurface:
         return x
 
     def _paint_crumbs(
-        self, draw: Any, measure, text_width, x: int, y: int, content_w: int, line_h: int
+        self, draw: Any, measure, x: int, y: int, content_w: int, line_h: int
     ) -> None:
-        from cleave.viz.file_picker_surface import location_text_lift
-        from cleave.viz.theme import palette
+        from cleave.viz.file_picker_surface import paint_crumbs
 
-        labels = tuple(crumb.label for crumb in self.view.crumbs)
-        slots = fit_crumbs(
-            labels,
+        crumbs = self.view.crumbs
+        self.crumb_rects, self.crumb_indices = paint_crumbs(
+            draw,
+            measure,
+            tuple(crumb.label for crumb in crumbs),
+            tuple(crumb.missing for crumb in crumbs),
+            x,
+            y,
             content_w,
-            text_width,
-            lambda text, px: fit_text_to_width(measure, text, px),
+            line_h,
         )
-        from cleave.viz.icon_button import text_box
-        from cleave.viz.imgui_icon_button import paint_hover
-
-        lift = location_text_lift()
-        text_y = y + lift
-        space_w = text_width(" ")
-        pointer = _imgui().get_io().mouse_pos
-        rects: list[Rect] = []
-        indices: list[int] = []
-        last = len(labels) - 1
-        for position, slot in enumerate(slots):
-            if position:
-                draw_text(
-                    draw,
-                    x + slot.x - text_width(CRUMB_SEPARATOR),
-                    text_y,
-                    CRUMB_SEPARATOR,
-                    palette().muted,
-                )
-            current = slot.index == last and slot.text != CRUMB_ELLIPSIS
-            if not current:
-                # The same rollover as the inspector's path: a text button box.
-                box = text_box(
-                    x + slot.x - space_w / 2, slot.width, space_w, (text_y, text_y + line_h)
-                )
-                hit = (int(box[0]), int(box[1]), int(round(box[2])), int(round(box[3])))
-                if _contains(hit, pointer.x, pointer.y):
-                    paint_hover(box)
-                    request_hand()
-                rects.append(hit)
-                indices.append(slot.index)
-            if self.view.crumbs[slot.index].missing and slot.text != CRUMB_ELLIPSIS:
-                role = palette().error_notification
-            elif current:
-                role = palette().value
-            else:
-                role = palette().label
-            draw_text(draw, x + slot.x, text_y, slot.text, role)
-        self.crumb_rects = tuple(rects)
-        self.crumb_indices = tuple(indices)
 
     def _paint_filter(
         self, draw: Any, measure, x: int, y: int, content_w: int, line_h: int

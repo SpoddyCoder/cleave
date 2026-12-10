@@ -15,6 +15,7 @@ from enum import Enum
 from typing import Any, Literal
 
 from cleave.open_target import OpenTarget
+from cleave.viz.breadcrumbs import CRUMB_ELLIPSIS, CRUMB_SEPARATOR, fit_crumbs
 from cleave.viz.file_picker import (
     OPEN_LABEL,
     FilePicker,
@@ -32,7 +33,6 @@ from cleave.viz.modal_layout import (
 )
 from cleave.viz.scroll_follow import clamp_scroll, scroll_to_reveal
 from cleave.viz.text_fit import (
-    fit_path_label_to_width,
     fit_text_to_width,
     wrap_text_to_width,
 )
@@ -62,26 +62,17 @@ class PickerPointerKind(Enum):
     SELECT_ROW = "select-row"
     OPEN_ROW = "open-row"
     GOTO_SHORTCUT = "goto-shortcut"
+    GOTO_CRUMB = "goto-crumb"
     OPEN_SELECTED = "open-selected"
     CANCEL = "cancel"
 
 
 @dataclass(frozen=True)
 class PickerPointerIntent:
-    """``index`` is a listing row or a shortcut. Hover records no intent."""
+    """``index`` is a listing row, a shortcut, or a path crumb. Hover records no intent."""
 
     kind: PickerPointerKind
     index: int | None = None
-
-
-class _CallableSizer:
-    """Adapt a width callback to the text fitter protocol."""
-
-    def __init__(self, text_width: TextWidth) -> None:
-        self._text_width = text_width
-
-    def size(self, text: str) -> tuple[int, int]:
-        return (self._text_width(text), 0)
 
 
 def visible_row_range(
@@ -180,11 +171,6 @@ def legend_rows(
     return tuple(tuple(row) for row in rows)
 
 
-def location_text(location: str, content_w: int, text_width: TextWidth) -> str:
-    """Fit the browse path, keeping the tail so the current folder stays visible."""
-    return fit_path_label_to_width(_CallableSizer(text_width), location, content_w)
-
-
 def location_text_lift() -> int:
     """Pixels to raise the path so its caps center on the folder mark."""
     imgui = _imgui()
@@ -224,7 +210,70 @@ def apply_picker_pointer(
         if intent.index is not None:
             picker.goto_shortcut(intent.index)
         return None
+    if kind is PickerPointerKind.GOTO_CRUMB:
+        if intent.index is not None:
+            picker.goto_crumb(intent.index)
+        return None
     return None
+
+
+def paint_crumbs(
+    draw: Any,
+    measure,
+    labels: tuple[str, ...],
+    missing: tuple[bool, ...],
+    x: int,
+    y: int,
+    content_w: int,
+    line_h: int,
+) -> tuple[tuple[Rect, ...], tuple[int, ...]]:
+    """A folder path as breadcrumbs, shared by the file picker and the preset browser.
+
+    Parents in the label colour, separators muted, the current folder in the
+    value colour, a *missing* one in red. Parents that do not fit fold into an
+    ellipsis that goes to the nearest of them. Each parent under the pointer
+    takes the text button rollover and the hand. Returns the parents' hit
+    rects and the crumb index each one goes to.
+    """
+    from cleave.viz.icon_button import text_box
+    from cleave.viz.imgui_icon_button import paint_hover
+
+    text_width: TextWidth = lambda text: measure.size(text)[0]
+    slots = fit_crumbs(
+        labels,
+        content_w,
+        text_width,
+        lambda text, px: fit_text_to_width(measure, text, px),
+    )
+    text_y = y + location_text_lift()
+    space_w = text_width(" ")
+    separator_w = text_width(CRUMB_SEPARATOR)
+    pointer = _imgui().get_io().mouse_pos
+    rects: list[Rect] = []
+    indices: list[int] = []
+    last = len(labels) - 1
+    for position, slot in enumerate(slots):
+        if position:
+            draw_text(draw, x + slot.x - separator_w, text_y, CRUMB_SEPARATOR, palette().muted)
+        current = slot.index == last and slot.text != CRUMB_ELLIPSIS
+        if not current:
+            box = text_box(
+                x + slot.x - space_w / 2, slot.width, space_w, (text_y, text_y + line_h)
+            )
+            hit = (int(box[0]), int(box[1]), int(round(box[2])), int(round(box[3])))
+            if _contains(hit, pointer.x, pointer.y):
+                paint_hover(box)
+                request_hand()
+            rects.append(hit)
+            indices.append(slot.index)
+        if missing[slot.index] and slot.text != CRUMB_ELLIPSIS:
+            role = palette().error_notification
+        elif current:
+            role = palette().value
+        else:
+            role = palette().label
+        draw_text(draw, x + slot.x, text_y, slot.text, role)
+    return tuple(rects), tuple(indices)
 
 
 def _row_color(row: PickerRow) -> _Role:
@@ -439,9 +488,10 @@ class FilePickerSurface:
 
     ``intent`` is the pointer result of the last draw.
 
-    ``panel_rect``, ``row_rects``, ``chip_rects``, and ``button_rects`` (Open,
-    then Quit or Cancel) are that frame's hit targets, in screen pixels.
-    ``row_indices`` and ``chip_indices`` match them.
+    ``panel_rect``, ``row_rects``, ``chip_rects``, ``crumb_rects``, and
+    ``button_rects`` (Open, then Quit or Cancel) are that frame's hit targets,
+    in screen pixels. ``row_indices``, ``chip_indices``, and ``crumb_indices``
+    match them.
     """
 
     modal = True
@@ -454,6 +504,8 @@ class FilePickerSurface:
         self.row_indices: tuple[int, ...] = ()
         self.chip_rects: tuple[Rect, ...] = ()
         self.chip_indices: tuple[int, ...] = ()
+        self.crumb_rects: tuple[Rect, ...] = ()
+        self.crumb_indices: tuple[int, ...] = ()
         self.button_rects: tuple[Rect, ...] = ()
 
     def draw(self) -> Rect:
@@ -463,6 +515,8 @@ class FilePickerSurface:
         self.row_indices = ()
         self.chip_rects = ()
         self.chip_indices = ()
+        self.crumb_rects = ()
+        self.crumb_indices = ()
         self.button_rects = ()
 
         imgui = _imgui()
@@ -573,11 +627,12 @@ class FilePickerSurface:
         )
         self._paint_location(
             draw,
-            view.location,
+            view,
             measure,
             content_x,
             location_y,
             content_w,
+            line_h,
             metrics.icon_label_gap,
         )
         hover_chip, hover_row = self._paint_list(
@@ -645,18 +700,27 @@ class FilePickerSurface:
     def _paint_location(
         self,
         draw: Any,
-        location: str,
+        view: PickerViewState,
         measure,
         x: int,
         y: int,
         content_w: int,
+        line_h: int,
         icon_gap: int,
     ) -> None:
         draw_text(draw, x, y, FOLDER_GLYPH, palette().preset_icon)
         prefix_w = measure.size(FOLDER_GLYPH)[0] + icon_gap
-        text_w = max(1, content_w - prefix_w)
-        fitted = location_text(location, text_w, lambda text: measure.size(text)[0])
-        draw_text(draw, x + prefix_w, y + location_text_lift(), fitted, palette().value)
+        labels = tuple(crumb.label for crumb in view.crumbs)
+        self.crumb_rects, self.crumb_indices = paint_crumbs(
+            draw,
+            measure,
+            labels,
+            (False,) * len(labels),
+            x + prefix_w,
+            y,
+            max(1, content_w - prefix_w),
+            line_h,
+        )
 
     def _paint_list(
         self,
@@ -872,4 +936,10 @@ class FilePickerSurface:
         if clicked and chip_at is not None:
             self.intent = PickerPointerIntent(
                 PickerPointerKind.GOTO_SHORTCUT, index=self.chip_indices[chip_at]
+            )
+            return
+        crumb_at = index_at(self.crumb_rects, x, y)
+        if clicked and crumb_at is not None:
+            self.intent = PickerPointerIntent(
+                PickerPointerKind.GOTO_CRUMB, index=self.crumb_indices[crumb_at]
             )

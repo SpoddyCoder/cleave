@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -11,12 +11,15 @@ from cleave.paths import drive_roots, install_dir
 from cleave.project import PROJECT_FILENAME
 from cleave.viz.file_picker import (
     MAX_ROWS,
+    ROOT_CRUMB_LABEL,
     TITLE,
     FilePicker,
     PickerAction,
+    PickerCrumb,
     PickerFocus,
     PickerMode,
     PickerRowKind,
+    picker_crumbs,
     picker_mode_rejection,
     picker_shortcuts,
 )
@@ -398,6 +401,47 @@ def test_volume_root_parent_is_drives_listing() -> None:
     assert picker.current is None
     assert picker.view_state().location == "Drives"
     assert all(row.kind is PickerRowKind.DRIVE for row in picker.rows)
+
+
+def test_crumbs_run_from_drives_to_the_current_folder(tmp_path: Path) -> None:
+    inner = tmp_path / "album"
+    inner.mkdir()
+    crumbs = FilePicker(current=inner).view_state().crumbs
+    assert crumbs[0] == PickerCrumb("Drives")
+    assert crumbs[1] == PickerCrumb(ROOT_CRUMB_LABEL, Path("/"))
+    assert crumbs[-1] == PickerCrumb("album", inner)
+    assert [crumb.label for crumb in crumbs[2:]] == list(inner.parts[1:])
+
+
+def test_crumbs_name_a_windows_drive_by_its_letter() -> None:
+    crumbs = picker_crumbs(PureWindowsPath("C:/Users/me"))  # type: ignore[arg-type]
+    assert [crumb.label for crumb in crumbs] == ["Drives", "C:", "Users", "me"]
+
+
+def test_drives_listing_has_one_crumb() -> None:
+    picker = FilePicker()
+    picker.show_drives()
+    assert picker.view_state().crumbs == (PickerCrumb("Drives"),)
+
+
+def test_goto_crumb_goes_up_and_keeps_the_folder_left(tmp_path: Path) -> None:
+    inner = tmp_path / "album" / "disc"
+    inner.mkdir(parents=True)
+    picker = FilePicker(current=inner)
+    crumbs = picker.view_state().crumbs
+    picker.goto_crumb(len(crumbs) - 3)
+    assert picker.current == tmp_path
+    assert picker.selected_row is not None
+    assert picker.selected_row.target == tmp_path / "album"
+    picker.goto_crumb(0)
+    assert picker.current is None
+
+
+def test_goto_crumb_ignores_the_current_folder(tmp_path: Path) -> None:
+    picker = FilePicker(current=tmp_path)
+    picker.goto_crumb(len(picker.view_state().crumbs) - 1)
+    picker.goto_crumb(99)
+    assert picker.current == tmp_path
 
 
 def test_drives_listing_enters_a_volume() -> None:

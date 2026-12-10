@@ -29,7 +29,6 @@ from cleave.viz.file_picker_surface import (
     PickerPointerKind,
     apply_picker_pointer,
     legend_rows,
-    location_text,
     location_text_lift,
     picker_list_height,
     row_text,
@@ -164,15 +163,6 @@ def _vertex_ys(color: int) -> list[float]:
             if int(vertex.col) == color:
                 found.append(float(vertex.pos.y))
     return found
-
-
-def test_location_text_keeps_the_path_tail() -> None:
-    path = "/home/user/very/long/nested/directory/structure/projects/song"
-    fitted = location_text(path, 24, len)
-    assert fitted.startswith("…")
-    assert fitted.endswith("song")
-    assert len(fitted) <= 24
-    assert not fitted.endswith("…")
 
 
 def test_location_text_lines_up_with_the_folder_icon(tmp_path: Path) -> None:
@@ -832,6 +822,29 @@ def test_click_shortcut_jumps(tmp_path: Path) -> None:
     assert surface.intent.kind is PickerPointerKind.GOTO_SHORTCUT
     assert apply_picker_pointer(picker, surface.intent) is None
     assert picker.current == Path.home()
+
+
+def test_click_path_crumb_goes_up(tmp_path: Path) -> None:
+    inner = tmp_path / "album" / "disc"
+    inner.mkdir(parents=True)
+    picker = FilePicker(current=inner)
+    surface = FilePickerSurface(picker.view_state())
+    crumbs = picker.view_state().crumbs
+
+    with _host() as host:
+        _frame(host, surface)
+        # The current folder is not a link; its parent is the last one drawn.
+        assert surface.crumb_indices[-1] == len(crumbs) - 2
+        album = surface.crumb_indices.index(len(crumbs) - 2)
+        pos = _center(surface.crumb_rects[album])
+        _frame(host, surface, (_motion(pos), _down(pos)))
+
+    assert surface.intent is not None
+    assert surface.intent.kind is PickerPointerKind.GOTO_CRUMB
+    assert apply_picker_pointer(picker, surface.intent) is None
+    assert picker.current == tmp_path / "album"
+    assert picker.selected_row is not None
+    assert picker.selected_row.target == inner
 
 
 def test_long_listing_keeps_the_selection_on_screen(tmp_path: Path) -> None:

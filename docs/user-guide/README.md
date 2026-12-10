@@ -108,6 +108,8 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 
 Supported formats are wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
 
+In the file picker, the folder path above the list takes you back up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
+
 When you open a new song, Cleave first asks how to split it (see [4 or 6 stems](#4-or-6-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
 
 1. **Stem separation** into the stems you chose. This is the slow step; on CPU, a few minutes per song is normal.
