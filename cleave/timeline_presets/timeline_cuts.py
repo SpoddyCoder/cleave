@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Literal
 
-TimelinePresetTimelineCuts = Literal["by marker", "all soft", "all hard", "none"]
+TimelinePresetTimelineCuts = Literal["none", "all soft", "all hard", "by song marker"]
 
-DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS: TimelinePresetTimelineCuts = "by marker"
+DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS: TimelinePresetTimelineCuts = "by song marker"
 
 TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS: tuple[TimelinePresetTimelineCuts, ...] = (
-    "by marker",
+    "none",
     "all soft",
     "all hard",
-    "none",
+    "by song marker",
 )
 
 

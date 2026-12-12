@@ -1638,22 +1638,22 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         (row.label, row.options[row.value]) for row in modal_view.form_rows
     ] == [
         ("mode", "stack"),
-        ("density", "normal"),
         ("conductor", "on"),
-        ("snap to grid", "none"),
-        ("snap to song markers", "none"),
-        ("cut type", "by marker"),
+        ("density", "normal"),
         ("opacity", "keep"),
         ("preset switching", "keep"),
+        ("cut type", "by song marker"),
+        ("snap to grid", "none"),
+        ("snap to song markers", "none"),
     ]
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
         None,
+        "Layer density",
         None,
-        "Clip timing and cuts",
+        "Presets and cuts",
         None,
-        None,
-        "Layer settings",
+        "Timing",
         None,
     ]
     assert all(row.indented for row in modal_view.form_rows)
@@ -1684,14 +1684,14 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
 
     assert "preset list" not in labels()
     _set_form_field(controls, "preset switching", "each timeline clip")
-    assert labels()[-1] == "preset list"
+    assert labels()[labels().index("cut type") + 1] == "preset list"
     choose_modal_option(controls, "Cancel")
 
     layer = controls.session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     _press_focused(controls, keydown(pygame.K_RETURN))
-    assert labels()[-1] == "preset list"
+    assert labels()[labels().index("cut type") + 1] == "preset list"
 
 
 def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
@@ -1813,7 +1813,7 @@ def test_generate_writes_values_only_on_confirm() -> None:
     assert tl.timeline_preset_cue_snap == "none"
     choose_modal_option(controls, "Cancel")
     assert tl.timeline_preset_cue_snap == "none"
-    assert tl.timeline_preset_timeline_cuts == "by marker"
+    assert tl.timeline_preset_timeline_cuts == "by song marker"
 
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "snap to grid", "beats")
@@ -1839,7 +1839,7 @@ def test_timeline_presets_cuts_none_keeps_cut_none() -> None:
         assert all(cue.cut == "none" for cue in lane.cues)
 
 
-def test_timeline_presets_by_marker_cuts_assign_soft_or_hard() -> None:
+def test_timeline_presets_by_song_marker_cuts_assign_soft_or_hard() -> None:
     beats = tuple(float(i) for i in range(241))
     bars = tuple(float(i) for i in range(0, 241, 4))
     controls = make_controls(
@@ -1849,7 +1849,7 @@ def test_timeline_presets_by_marker_cuts_assign_soft_or_hard() -> None:
         duration_sec=240.0,
     )
     controls.session.song_markers.times = [30.0, 90.0, 150.0]
-    controls.session.timeline.timeline_preset_timeline_cuts = "by marker"
+    controls.session.timeline.timeline_preset_timeline_cuts = "by song marker"
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active

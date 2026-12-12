@@ -82,15 +82,15 @@ _RESET_LAYER_OPTIONS = ("off", "on")
 # Generate dialog sections: what the arrangement is, then how its cues are
 # tidied, then which layer settings it overrides.
 _ARRANGEMENT_SECTION = "Arrangement"
-_SPLIT_SECTION = "Split"
-_CUES_SECTION = "Clip timing and cuts"
-_LAYER_SETTINGS_SECTION = "Layer settings"
+_LAYER_DENSITY_SECTION = "Layer density"
+_PRESETS_AND_CUTS_SECTION = "Presets and cuts"
+_TIMING_SECTION = "Timing"
 
 _GENERATE_HELP = (
-    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, clip timing and cuts then tidy every generated clip, and each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
+    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets and cuts what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
-    "Layer settings change the same settings on each layer's own pages, so the plan shows as planned. keep leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
+    "opacity, preset switching, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
 )
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
@@ -108,10 +108,10 @@ _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
-    "by marker": "hard cuts on song markers, soft cuts elsewhere.",
+    "none": "keep the cut each clip edge was made with.",
     "all soft": "every clip edge is a soft cut.",
     "all hard": "every clip edge is a hard cut.",
-    "none": "keep the cut each clip edge was made with.",
+    "by song marker": "hard cuts on song markers, soft cuts elsewhere.",
 }
 _PRESET_LIST_HELP = (
     "The layer's Preset List, dealt onto the new clips in order on each layer whose presets change on each clip. Shown only when there is such a layer.",
@@ -287,13 +287,26 @@ class TimelinePresetController:
                         section=_ARRANGEMENT_SECTION,
                     ),
                     _choice_field(
-                        "density",
-                        "density",
-                        TIMELINE_PRESET_DENSITY_OPTIONS,
-                        tl.timeline_preset_density,
-                        timeline_preset_density_display,
-                        help=_DENSITY_HELP,
+                        "mask_pattern",
+                        "pattern",
+                        TIMELINE_PRESET_MASK_PATTERN_OPTIONS,
+                        tl.timeline_preset_mask_pattern,
+                        timeline_preset_mask_pattern_display,
+                        help=_MASK_PATTERN_HELP,
+                        option_help=_MASK_PATTERN_OPTION_HELP,
                         section=_ARRANGEMENT_SECTION,
+                        visible=_split_mode,
+                    ),
+                    _choice_field(
+                        "mask_changes",
+                        "layer changes",
+                        TIMELINE_PRESET_MASK_CHANGES_OPTIONS,
+                        tl.timeline_preset_mask_changes,
+                        timeline_preset_mask_changes_display,
+                        help=_MASK_CHANGES_HELP,
+                        option_help=_MASK_CHANGES_OPTION_HELP,
+                        section=_ARRANGEMENT_SECTION,
+                        visible=_split_mode,
                     ),
                     _choice_field(
                         "conductor",
@@ -306,55 +319,13 @@ class TimelinePresetController:
                         section=_ARRANGEMENT_SECTION,
                     ),
                     _choice_field(
-                        "mask_pattern",
-                        "pattern",
-                        TIMELINE_PRESET_MASK_PATTERN_OPTIONS,
-                        tl.timeline_preset_mask_pattern,
-                        timeline_preset_mask_pattern_display,
-                        help=_MASK_PATTERN_HELP,
-                        option_help=_MASK_PATTERN_OPTION_HELP,
-                        section=_SPLIT_SECTION,
-                        visible=_split_mode,
-                    ),
-                    _choice_field(
-                        "mask_changes",
-                        "layer changes",
-                        TIMELINE_PRESET_MASK_CHANGES_OPTIONS,
-                        tl.timeline_preset_mask_changes,
-                        timeline_preset_mask_changes_display,
-                        help=_MASK_CHANGES_HELP,
-                        option_help=_MASK_CHANGES_OPTION_HELP,
-                        section=_SPLIT_SECTION,
-                        visible=_split_mode,
-                    ),
-                    _choice_field(
-                        "cue_snap",
-                        "snap to grid",
-                        TIMELINE_PRESET_CUE_SNAP_OPTIONS,
-                        tl.timeline_preset_cue_snap,
-                        timeline_preset_cue_snap_display,
-                        help=_CUE_SNAP_HELP,
-                        option_help=_CUE_SNAP_OPTION_HELP,
-                        section=_CUES_SECTION,
-                    ),
-                    _choice_field(
-                        "song_marker_snap",
-                        "snap to song markers",
-                        TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS,
-                        tl.timeline_preset_song_marker_snap,
-                        timeline_preset_song_marker_snap_display,
-                        help=_SONG_MARKER_SNAP_HELP,
-                        section=_CUES_SECTION,
-                    ),
-                    _choice_field(
-                        "timeline_cuts",
-                        "cut type",
-                        TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS,
-                        tl.timeline_preset_timeline_cuts,
-                        timeline_preset_timeline_cuts_display,
-                        help=_TIMELINE_CUTS_HELP,
-                        option_help=_TIMELINE_CUTS_OPTION_HELP,
-                        section=_CUES_SECTION,
+                        "density",
+                        "density",
+                        TIMELINE_PRESET_DENSITY_OPTIONS,
+                        tl.timeline_preset_density,
+                        timeline_preset_density_display,
+                        help=_DENSITY_HELP,
+                        section=_LAYER_DENSITY_SECTION,
                     ),
                     _choice_field(
                         "opacity",
@@ -364,7 +335,7 @@ class TimelinePresetController:
                         opacity_display,
                         help=_OPACITY_HELP,
                         option_help=_OPACITY_OPTION_HELP,
-                        section=_LAYER_SETTINGS_SECTION,
+                        section=_LAYER_DENSITY_SECTION,
                         visible=lambda values: not _split_mode(values),
                     ),
                     _choice_field(
@@ -375,7 +346,17 @@ class TimelinePresetController:
                         change_presets_display,
                         help=_CHANGE_PRESETS_HELP,
                         option_help=_CHANGE_PRESETS_OPTION_HELP,
-                        section=_LAYER_SETTINGS_SECTION,
+                        section=_PRESETS_AND_CUTS_SECTION,
+                    ),
+                    _choice_field(
+                        "timeline_cuts",
+                        "cut type",
+                        TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS,
+                        tl.timeline_preset_timeline_cuts,
+                        timeline_preset_timeline_cuts_display,
+                        help=_TIMELINE_CUTS_HELP,
+                        option_help=_TIMELINE_CUTS_OPTION_HELP,
+                        section=_PRESETS_AND_CUTS_SECTION,
                     ),
                     _choice_field(
                         "preset_list",
@@ -385,9 +366,28 @@ class TimelinePresetController:
                         timeline_preset_repopulate_display,
                         help=_PRESET_LIST_HELP,
                         option_help=_PRESET_LIST_OPTION_HELP,
-                        section=_LAYER_SETTINGS_SECTION,
+                        section=_PRESETS_AND_CUTS_SECTION,
                         visible=self._preset_list_used,
                         vertical=True,
+                    ),
+                    _choice_field(
+                        "cue_snap",
+                        "snap to grid",
+                        TIMELINE_PRESET_CUE_SNAP_OPTIONS,
+                        tl.timeline_preset_cue_snap,
+                        timeline_preset_cue_snap_display,
+                        help=_CUE_SNAP_HELP,
+                        option_help=_CUE_SNAP_OPTION_HELP,
+                        section=_TIMING_SECTION,
+                    ),
+                    _choice_field(
+                        "song_marker_snap",
+                        "snap to song markers",
+                        TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS,
+                        tl.timeline_preset_song_marker_snap,
+                        timeline_preset_song_marker_snap_display,
+                        help=_SONG_MARKER_SNAP_HELP,
+                        section=_TIMING_SECTION,
                     ),
                 ),
                 confirm_label="Generate",
@@ -670,7 +670,7 @@ class TimelinePresetController:
     ) -> None:
         if cuts == "none":
             return
-        if cuts == "by marker":
+        if cuts == "by song marker":
             apply_cut_to_lanes(
                 lanes, "soft", song_marker_times=markers, scope="all"
             )

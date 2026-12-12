@@ -658,14 +658,20 @@ In the screenshot at the top of this guide, the strip (number 7) has a clip on l
 
 ### Generate a whole timeline
 
-The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page, and the dialog offers:
+The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page. The dialog groups its settings under four headings.
 
-- **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)). Generate sets the [Layout](#layout-stack-or-split) to match.
-- **density:** how busy the arrangement is.
+**Arrangement** decides which layers play when:
+
+- **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. Generate sets the [Layout](#layout-stack-or-split) to match.
 - **conductor:** optionally lets the stems' audio decide which layers are on, which one leads each phrase, and what role each layer plays. A layer whose stem is silent in a phrase stays off, even if the section asks for more layers than are playing, so a vocal layer waits for the vocals to come in. Busier stems come in first and quieter ones go out first. Its clips use the colour blend mode. Without it, layers take turns and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
-- **snap** and **cut type:** how clip edges align to the beat grid and how layers transition.
 
-Under **Layer settings**, Generate can also change three settings on every unlocked layer, so its plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Each starts where it leaves the layer's own setting in place (keep, or use current list):
+**Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
+
+**Presets and cuts** sets what happens at each clip edge: whether layers change preset on each clip (**preset switching**), which presets they deal from (**preset list**), and how layers move from one clip to the next (**cut type**: **none**, **all soft**, **all hard**, or **by song marker**, the default, with hard cuts on song markers and soft cuts elsewhere). On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once.
+
+**Timing** lines the clip edges up with the beat grid (**snap to grid**) and your song markers (**snap to song markers**).
+
+Opacity, preset switching, and preset list change that setting on every unlocked layer, so the plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Each starts where it leaves the layer's own setting in place (keep, or use current list):
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
