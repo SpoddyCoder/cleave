@@ -301,6 +301,8 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
         (RowKind.PRESETS_BLACKLISTED_FADED, ()),
+        "divider",
+        (None, ("presets.import_default_blacklists",)),
     ]
 
 

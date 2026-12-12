@@ -205,6 +205,7 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     children=(
         SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
         SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
+        SectionNode(commands=("presets.import_default_blacklists",)),
     ),
 )
 

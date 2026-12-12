@@ -910,6 +910,26 @@ SPECS: dict[RowKind, RowSpec] = {
         "whiteout", "Whiteout", "whiteout"
     ),
     RowKind.PRESETS_BLACKLISTED_FADED: _blacklisted_spec("faded", "Faded", "faded"),
+    RowKind.PRESETS_IMPORT_DEFAULT_BLACKLISTS: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Import default blacklists",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("presets.import_default_blacklists"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Import Default Blacklists",
+        help_entries=(("Enter", "choose lists to import"),),
+        help_description=(
+            "Imports the blacklists Cleave ships for Milkdrop Original, Cream "
+            "of the Crop, projectM Classic, and En D, one per screening test. "
+            "The dialog asks which lists, starting on the recommended ones, "
+            "and whether to merge them with your blacklist or clear it first.",
+            "Each list brings its test's results too, so Screen presets skips "
+            "the presets it covers. Your preset curation is saved to the "
+            "backups folder first.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
     RowKind.PRESETS_SCREENING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Screening",
