@@ -736,6 +736,20 @@ def help_sections_for_stop(
     )
     if stop is CycleStop.NAVIGATOR:
         return (*row_sections, _NAVIGATOR_SECTION)
+    if not row_sections and shell_focus is not None:
+        # No focused row: describe the open page instead.
+        row_sections = _sections_for_row(
+            node_header_descriptor(shell_focus.selected_id),
+            timeline_enabled=timeline_enabled,
+            timeline_recording=timeline_recording,
+            preset_switching=preset_switching,
+            preset_curation=preset_curation,
+            layer_count=layer_count,
+            layout_split=layout_split,
+        )
+    if not row_sections:
+        # Never leave the column blank.
+        return (navigation_section(preset_curation=preset_curation),)
     return row_sections
 
 

@@ -1239,3 +1239,39 @@ def test_inspector_stop_passes_the_layout_mode_to_the_row_help() -> None:
     split = help_sections_for_stop(CycleStop.INSPECTOR, card, layout_split=True)
     assert "Blend modes" in help_column_text(stack)
     assert "Blend modes" not in help_column_text(split)
+
+
+def test_inspector_with_no_focused_row_describes_the_open_page() -> None:
+    shell = ShellFocusState(
+        region=ShellRegion.INSPECTOR,
+        selected_id="layer:drums",
+        inspector_cursor=None,
+    )
+    sections = help_sections_for_stop(
+        CycleStop.INSPECTOR,
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums"),
+        shell_focus=shell,
+        layer_count=4,
+    )
+    navigator = help_sections_for_stop(
+        CycleStop.NAVIGATOR,
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums"),
+        shell_focus=replace(shell, region=ShellRegion.NAVIGATOR),
+        layer_count=4,
+    )
+    assert sections
+    assert sections == navigator[:-1]
+
+
+def test_inspector_with_nothing_to_describe_shows_global_keys() -> None:
+    shell = ShellFocusState(
+        region=ShellRegion.INSPECTOR,
+        selected_id="timeline.row:drums",
+        inspector_cursor=None,
+    )
+    sections = help_sections_for_stop(
+        CycleStop.INSPECTOR,
+        RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums"),
+        shell_focus=shell,
+    )
+    assert sections == (NAVIGATION_SECTION,)

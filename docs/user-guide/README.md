@@ -42,7 +42,7 @@ Press **H**, or tick **Help > Help** in the menu bar, to toggle the help column.
 
 H works with a dialog open too, so you can read about each option while you fill it in. The only time H does not toggle help is while you are typing in a text box.
 
-The help column tracks your focus: move to another row, page, or panel and it updates to describe what is highlighted, what each of its options does, and which keys and mouse actions apply there, listed under **Mouse** and **Keyboard**.
+The help column tracks your focus: move to another row, page, or panel and it updates to describe what is highlighted, what each of its options does, and which keys and mouse actions apply there, listed under **Mouse** and **Keyboard**. When nothing in the inspector is highlighted, it describes the open page, and when there is nothing more specific to say it lists the keys that work everywhere.
 
 ![Help follows the highlighted row](images/help-follows-focus.png)
 
