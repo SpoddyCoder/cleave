@@ -1705,7 +1705,9 @@ def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
-    assert modal_view.form_info == "Replaces 1 clip on the timeline"
+    assert modal_view.form_info == (
+        "Replaces 1 clip on the timeline\nTurns on soft cuts in Timeline > Clip Cuts"
+    )
 
 
 def test_generate_can_set_up_every_layer_for_its_plan() -> None:
@@ -1723,6 +1725,7 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "opacity", "set to 100%")
     _set_form_field(controls, "preset switching", "each timeline clip")
+    _set_form_field(controls, "cut type", "none")
     assert controls.modal_host.view_state().form_info is None
     choose_modal_option(controls, "Generate")
     for slot in ("layer_1", "layer_2"):
@@ -2731,8 +2734,11 @@ def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
     assert modal_view.message == "Set cut type on clips"
     assert [row.label for row in modal_view.form_rows] == ["cut type", "applies to"]
     assert modal_view.form_rows[0].options == ("hard", "soft", "none")
-    assert modal_view.form_info == "Changes 2 of 2 clip edges"
+    assert modal_view.form_info == (
+        "Changes 2 of 2 clip edges\nTurns on soft cuts in Timeline > Clip Cuts"
+    )
     _set_form_field(controls, "applies to", "song markers only")
+    _set_form_field(controls, "cut type", "none")
     assert controls.modal_host.view_state().form_info == "Changes 1 of 2 clip edges"
     assert controls.session.timeline.lanes == before
 
@@ -5787,3 +5793,59 @@ def test_post_fx_bloom_header_toggle_respects_lock() -> None:
     pp.locked = True
     spec.toggle_enabled(controls, desc)
     assert pp.bloom.enabled is True
+
+
+def test_generate_turns_on_the_clip_cuts_it_uses() -> None:
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        ("layer_1", "layer_2"),
+        beat_times=beats,
+        bar_times=beats[::4],
+        duration_sec=240.0,
+    )
+    tl = controls.session.timeline
+    tl.timeline_preset_conductor = False
+    tl.timeline_preset_timeline_cuts = "all soft"
+    tl.hard_cut_fades.enabled = False
+    tl.soft_cut_fades.enabled = False
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    assert tl.soft_cut_fades.enabled is True
+    assert tl.hard_cut_fades.enabled is False
+    controls.edit_history.undo()
+    assert tl.soft_cut_fades.enabled is False
+
+
+def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        ("layer_1", "layer_2"),
+        beat_times=beats,
+        bar_times=beats[::4],
+        duration_sec=240.0,
+    )
+    controls.session.song_markers.times = [30.0, 90.0]
+    tl = controls.session.timeline
+    tl.timeline_preset_conductor = False
+    tl.timeline_preset_timeline_cuts = "by song marker"
+    tl.hard_cut_fades.enabled = False
+    tl.soft_cut_fades.enabled = False
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    assert tl.hard_cut_fades.enabled is True
+    assert tl.soft_cut_fades.enabled is True
+
+
+def test_set_cut_type_turns_on_its_clip_cuts() -> None:
+    controls = make_controls(("layer_1",))
+    tl = controls.session.timeline
+    tl.lanes = {"layer_1": _lane(None, (4.0, True), (10.0, False))}
+    tl.hard_cut_fades.enabled = False
+    tl.soft_cut_fades.enabled = False
+    _focus_timeline_set_cut_type(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_cut_type(controls, "hard", "all clips")
+    assert tl.hard_cut_fades.enabled is True
+    assert tl.soft_cut_fades.enabled is False
+    controls.edit_history.undo()
+    assert tl.hard_cut_fades.enabled is False

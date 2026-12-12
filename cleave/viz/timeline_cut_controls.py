@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Literal
 
@@ -31,7 +31,7 @@ _SCOPE_LABELS = ("all clips", "except song markers", "song markers only")
 _DEFAULT_CUT_INDEX = 1
 
 _SET_CUT_HELP = (
-    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts.",
+    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there.",
 )
 _CUT_HELP = ("The cut type the clip edges get.",)
 _CUT_OPTION_HELP = (
@@ -96,6 +96,36 @@ def apply_cut_to_lanes(
                 cues=canonicalize(lane.baseline, new_cues),
             )
     return updated
+
+
+def cut_fades_off(session: TuningSession, cuts: Iterable[CutType]) -> list[CutType]:
+    """Of ``cuts``, the fading cut types whose Timeline > Clip Cuts switch is off."""
+    tl = session.timeline
+    groups = {"hard": tl.hard_cut_fades, "soft": tl.soft_cut_fades}
+    return [
+        cut
+        for cut in ("hard", "soft")
+        if cut in cuts and not groups[cut].enabled
+    ]
+
+
+def turn_on_cut_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:
+    """Switch on the Timeline > Clip Cuts groups for ``cuts``, so those edges fade."""
+    tl = session.timeline
+    for cut in cuts:
+        if cut == "hard":
+            tl.hard_cut_fades.enabled = True
+        elif cut == "soft":
+            tl.soft_cut_fades.enabled = True
+
+
+def cut_fades_info(session: TuningSession, cuts: Iterable[CutType]) -> str | None:
+    """The info line saying which Clip Cuts switches a confirm turns on."""
+    off = cut_fades_off(session, cuts)
+    if not off:
+        return None
+    names = " and ".join(f"{cut} cuts" for cut in off)
+    return f"Turns on {names} in Timeline > Clip Cuts"
 
 
 class TimelineCutController:
@@ -166,7 +196,11 @@ class TimelineCutController:
             song_marker_times=self.session.song_markers.times,
             scope=_SCOPE_OPTIONS[values["scope"]],
         )
-        return f"Changes {changed} of {total} clip edges"
+        lines = [f"Changes {changed} of {total} clip edges"]
+        fades = cut_fades_info(self.session, (_CUT_OPTIONS[values["cut"]],))
+        if changed and fades is not None:
+            lines.append(fades)
+        return "\n".join(lines)
 
     def _confirm(self, values: FormValues) -> None:
         self._last_values = values
@@ -186,6 +220,7 @@ class TimelineCutController:
         if count == 0:
             self._notify("No matching clip edges to update")
             return
+        turn_on_cut_fades(self.session, (cut,))
         noun = "clip edge" if count == 1 else "clip edges"
         self._notify(f"{_applied_prefix(cut)} {count} {noun}")
 

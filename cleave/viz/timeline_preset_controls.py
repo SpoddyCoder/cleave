@@ -58,6 +58,7 @@ from cleave.timeline_presets.song_marker_snap import (
 from cleave.timeline_presets.timeline_cuts import (
     TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS,
     TimelinePresetTimelineCuts,
+    timeline_cuts_given,
     timeline_preset_timeline_cuts_display,
 )
 from cleave.viz.modal import (
@@ -68,7 +69,12 @@ from cleave.viz.modal import (
 )
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import row_clips
-from cleave.viz.timeline_cut_controls import apply_cut_to_lanes
+from cleave.cut_types import CutType
+from cleave.viz.timeline_cut_controls import (
+    apply_cut_to_lanes,
+    cut_fades_info,
+    turn_on_cut_fades,
+)
 from cleave.viz.clip_presets import (
     is_each_clip,
     locked_each_clip_reason,
@@ -105,7 +111,7 @@ _SONG_MARKER_SNAP_HELP = (
     "Pulls the nearest clip edge on each layer onto each song marker, if it is within this distance. none leaves the clips where they are.",
 )
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -394,7 +400,7 @@ class TimelinePresetController:
                 on_confirm=lambda values: self._confirm_generate(
                     values, duration_sec, repopulate_options
                 ),
-                info=lambda _values: self._generate_info(duration_sec),
+                info=lambda values: self._generate_info(values, duration_sec),
                 help=_GENERATE_HELP,
             )
         )
@@ -407,10 +413,23 @@ class TimelinePresetController:
         self._notify(reason)
         return True
 
-    def _generate_info(self, duration_sec: float) -> str | None:
-        """How many clips Generate would replace."""
+    def _generate_info(self, values: FormValues, duration_sec: float) -> str | None:
+        """How many clips Generate would replace, and the Clip Cuts it turns on."""
+        lines: list[str] = []
         count = self._clip_count(duration_sec)
-        return f"Replaces {_clips_label(count)} on the timeline" if count else None
+        if count:
+            lines.append(f"Replaces {_clips_label(count)} on the timeline")
+        fades = cut_fades_info(self.session, self._cuts_given(values))
+        if fades is not None:
+            lines.append(fades)
+        return "\n".join(lines) or None
+
+    def _cuts_given(self, values: FormValues) -> tuple[CutType, ...]:
+        """The fading cut types Generate would give clip edges."""
+        return timeline_cuts_given(
+            TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS[values["timeline_cuts"]],
+            has_song_markers=bool(self.session.song_markers.times),
+        )
 
     def _preset_list_used(self, values: FormValues) -> bool:
         """Whether any layer would change presets on each clip after Generate."""
@@ -607,6 +626,13 @@ class TimelinePresetController:
         self._apply_cue_snap(built, grid)
         self._apply_song_marker_snap(built, marker_times, slots)
         self._apply_timeline_cuts(built, marker_times, tl.timeline_preset_timeline_cuts)
+        turn_on_cut_fades(
+            self.session,
+            timeline_cuts_given(
+                tl.timeline_preset_timeline_cuts,
+                has_song_markers=bool(marker_times),
+            ),
+        )
         self._clear_timeline_state()
         self._switch_timeline_on()
         for slot in slots:

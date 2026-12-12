@@ -327,6 +327,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Generate timeline and Set cut type on clips turn on the cut types they give clips on **Timeline > Clip Cuts**, so soft and hard cuts fade as chosen instead of stepping on and off while that type is switched off. The line under each dialog's settings says which it turns on, and Ctrl+Z switches them back.
 - The Windows editor no longer crashes with an OpenGL "invalid operation" error just after it opens, or when the window or preview size changes.
 - The editor no longer freezes now and then when you pause, resume, close it, or switch projects.
 - The editor no longer slows down as layers gain preset list entries.
