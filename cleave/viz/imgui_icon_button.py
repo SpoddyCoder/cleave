@@ -18,7 +18,15 @@ from dataclasses import dataclass
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
-from cleave.viz.icon_button import Band, FRect, glyph_x, icon_box, ink_origin, tab_rule_px
+from cleave.viz.icon_button import (
+    Band,
+    FRect,
+    glyph_x,
+    icon_box,
+    ink_origin,
+    tab_corner_px,
+    tab_rule_px,
+)
 from cleave.viz.imgui_theme import rgba, shift, shift_brightness
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.theme import palette
@@ -102,10 +110,13 @@ def paint_wash(
     box: FRect,
     color: tuple[int, int, int] | None = None,
     alpha: float | None = None,
+    *,
+    top_rounding: float = 0.0,
 ) -> None:
     """Fill *box*: the hover wash by default, or a lit button's colour.
 
-    The box may run into the window padding, so only the window clips it.
+    *top_rounding* rounds the top two corners to that radius. The box may run
+    into the window padding, so only the window clips it.
     """
     if color is None:
         color = palette().icon_hover_bg
@@ -123,19 +134,30 @@ def paint_wash(
             imgui.ImVec2(x, y),
             imgui.ImVec2(x + w, y + h),
             imgui.get_color_u32(rgba(color, alpha)),
+            top_rounding,
+            _top_corners(top_rounding),
         )
     finally:
         draw.pop_clip_rect()
 
 
-def paint_hover(box: FRect) -> None:
+def _top_corners(rounding: float) -> int:
+    """Draw flags that round only the top corners, or none without *rounding*."""
+    return int(imgui.ImDrawFlags_.round_top if rounding > 0 else imgui.ImDrawFlags_.round_none)
+
+
+def paint_hover(box: FRect, *, top_rounding: float = 0.0) -> None:
     """The hover look of an unlit icon or text button: violet wash and outline."""
-    paint_wash(box)
-    paint_edge(box, palette().icon_hover_edge)
+    paint_wash(box, top_rounding=top_rounding)
+    paint_edge(box, palette().icon_hover_edge, top_rounding=top_rounding)
 
 
-def paint_edge(box: FRect, color: tuple[int, int, int]) -> None:
-    """A 1px outline just inside *box*, clipped only by the window."""
+def paint_edge(
+    box: FRect, color: tuple[int, int, int], *, top_rounding: float = 0.0
+) -> None:
+    """A 1px outline just inside *box*, clipped only by the window.
+
+    *top_rounding* rounds the top two corners to that radius."""
     draw = imgui.get_window_draw_list()
     x, y, w, h = box
     win_pos = imgui.get_window_pos()
@@ -148,6 +170,9 @@ def paint_edge(box: FRect, color: tuple[int, int, int]) -> None:
             imgui.ImVec2(x, y),
             imgui.ImVec2(x + w, y + h),
             imgui.get_color_u32(rgba(color)),
+            top_rounding,
+            1.0,
+            _top_corners(top_rounding),
         )
     finally:
         draw.pop_clip_rect()
@@ -247,20 +272,28 @@ def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconBut
     ``value``, and a press on it does nothing, so it keeps the arrow pointer.
     Any other tab is a flat ``button_bg`` fill (no gradient or border, so it
     does not read as a button) with its label in ``label``; under the pointer it
-    takes the violet hover wash and its label turns ``subheading``.
+    takes the violet hover wash and its label turns ``subheading``. Every tab
+    rounds its top corners (``icon_button.tab_corner_px``) and keeps its
+    bottom square, so the row reads as tabs.
     """
     state = box_button(item_id, box, inert=active)
     draw = imgui.get_window_draw_list()
+    corner = tab_corner_px()
     if active:
-        paint_wash(box, palette().row_select_tint, palette().row_focused_alpha[0])
+        paint_wash(
+            box,
+            palette().row_select_tint,
+            palette().row_focused_alpha[0],
+            top_rounding=corner,
+        )
         x, y, w, h = box
         rule = tab_rule_px()
         paint_wash((x, y + h - rule, w, rule), palette().row_selected_bar, 1.0)
         colour = palette().value
     else:
-        paint_wash(box, palette().button_bg, 1.0)
+        paint_wash(box, palette().button_bg, 1.0, top_rounding=corner)
         if state.hovered:
-            paint_hover(box)
+            paint_hover(box, top_rounding=corner)
             colour = palette().subheading
         else:
             colour = palette().label

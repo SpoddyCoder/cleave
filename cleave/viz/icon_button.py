@@ -29,6 +29,9 @@ ICON_GAP_PX = 2.0
 # shell scale of 1.0.
 TAB_RULE_PX = 2.0
 
+# Radius of a page tab's top corners. Base pixels at a shell scale of 1.0.
+TAB_CORNER_PX = 4.0
+
 
 # Width of a page history button (Back, Forward), in icon boxes.
 HISTORY_BUTTON_BOXES = 1.5
@@ -70,6 +73,11 @@ def tab_box(x: float, text_w: float, space_w: float, band: Band) -> FRect:
 def tab_rule_px() -> float:
     """Active tab underline thickness at the live UI scale, in whole pixels."""
     return float(max(1, round(ui_chrome_px(TAB_RULE_PX))))
+
+
+def tab_corner_px() -> float:
+    """Page tab top-corner radius at the live UI scale, in whole pixels."""
+    return float(max(1, round(ui_chrome_px(TAB_CORNER_PX))))
 
 
 def glyph_x(box: FRect, glyph_w: float) -> float:
