@@ -261,13 +261,14 @@ PRESETS_SCREENING_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_SCREENING_HEADER,
     context="global",
     children=(
+        SectionNode(commands=("presets.screen", "presets.reset_screening")),
         SectionNode(subsection=PRESETS_SCREEN_ERRORS_SECTION),
         SectionNode(subsection=PRESETS_SCREEN_VISUALS_SECTION),
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
         SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
         SectionNode(subsection=PRESETS_FADED_SECTION),
-        SectionNode(commands=("presets.screen", "presets.reset_screening")),
     ),
+    commands_in_place=True,
 )
 
 SETTINGS_DEV_TOOLS_SECTION = SectionDef(

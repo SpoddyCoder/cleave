@@ -306,6 +306,8 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
 
 def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> None:
     assert _page_layout("presets.screening") == [
+        (None, ("presets.screen", "presets.reset_screening")),
+        "divider",
         (RowKind.PRESETS_SCREEN_ERRORS_HEADER, ()),
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
         (RowKind.PRESETS_VET_SHADER_ERRORS, ()),
@@ -329,8 +331,6 @@ def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> No
         (RowKind.PRESETS_FADED_BRIGHTNESS, ()),
         (RowKind.PRESETS_FADED_CONTRAST, ()),
         (RowKind.PRESETS_FADED_THRESHOLD, ()),
-        "divider",
-        (None, ("presets.screen", "presets.reset_screening")),
     ]
 
 
