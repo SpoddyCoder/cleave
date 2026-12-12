@@ -2155,7 +2155,11 @@ def test_remap_layers_to_four_stems_moves_guitar_and_piano_to_other(
     from cleave.config import remap_layers_to_stem_count
 
     project = tmp_path / "projects" / "song"
-    ensure_project_viz_config(project, 6)
+    path = ensure_project_viz_config(project, 6)
+    data = yaml.safe_load(path.read_text())
+    for slot in ("layer_1", "layer_4"):
+        data["layers"][slot]["effects"] = {"pulse": {"onset": 0}}
+    path.write_text(yaml.safe_dump(data))
     assert remap_layers_to_stem_count(project, 6) is False
     assert remap_layers_to_stem_count(project, 4) is True
     layers = yaml.safe_load((project / VIZ_CONFIG_FILENAME).read_text())["layers"]

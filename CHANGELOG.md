@@ -77,6 +77,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- New projects start with no Cleave Effects on any layer, and with hard cuts on for the drums and bass layers and off for the rest. A 6-stem project's layers now match a 4-stem project's, using the colour blend mode instead of screen, with guitar and piano layers in between.
 - The folder path at the top of the file picker (when Cleave starts, and for **File > New project** and **File > Open project**) works like the one in the preset browser: each folder above the one you are in lights up under the pointer, and clicking it goes straight up to that folder, with the folder you came from selected. **Drives** at the start lists your drives. A long path folds its first folders into an ellipsis you can click to go up one more.
 - The navigator and inspector start on the right of the window after a fresh install, next to the help column at the window edge. **Settings > UI > navigator side** moves them back to the left; a side you set before keeps it.
 - A new project's split regions start with **feather** at 40% (Layout > Regions), so if you switch from stack to split the edges between regions are soft rather than hard lines. Existing projects keep their feather.

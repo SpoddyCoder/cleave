@@ -10,6 +10,30 @@ render:
         start: 4
         end: 0
         type: smoothstep
+    bloom:
+      enabled: false
+      threshold_pct: 60
+      radius_pct: 3.0
+      strength_pct: 50
+      blend: screen
+    mirror:
+      enabled: false
+      mode: horizontal
+      flip: false
+      segments: 6
+      rotation_deg: 0
+      spin_deg_per_sec: 0
+      zoom_pct: 100
+    colour:
+      enabled: false
+      brightness_pct: 0
+      contrast_pct: 0
+      saturation_pct: 100
+      hue_deg: 0
+      temperature_pct: 0
+      shadows_pct: 0
+      midtones_pct: 0
+      highlights_pct: 0
   layout:
     washout_guards: true
     highlight_rolloff:
@@ -103,102 +127,72 @@ layers:
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.5
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 23
     soft_cut_duration: 2.0
     hard_cut_sensitivity: 0.7
-    effects:
-      pulse:
-        onset: 0
-      flash:
-        onset: 0
 
   layer_2:
     stem: bass
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 31
     soft_cut_duration: 5.0
-    hard_cut_enabled: false
-    effects:
-      pulse:
-        sub_bass: 0
-      grit:
-        sub_bass: 0
+    hard_cut_sensitivity: 0.7
 
   layer_3:
     stem: vocals
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.7
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 37
     soft_cut_duration: 3.0
-    hard_cut_sensitivity: 0.7
-    effects:
-      hue:
-        pitch: 0
-      pulse:
-        rms: 0
-      flash:
-        rms: 0
+    hard_cut_enabled: false
 
   layer_4:
     stem: guitar
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 29
     soft_cut_duration: 3.0
     hard_cut_enabled: false
-    effects:
-      pulse:
-        centroid: 0
-      flash:
-        centroid: 0
 
   layer_5:
     stem: piano
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 0.6
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 41
     soft_cut_duration: 4.0
     hard_cut_enabled: false
-    effects:
-      pulse:
-        centroid: 0
 
   layer_6:
     stem: other
     preset: presets-milkdrop-original/
     enabled: true
     opacity: 1.0
-    blend_mode: screen
+    blend_mode: colour
     preset_switching: "on"
     preset_switching_trigger: projectm
     preset_duration: 43
     soft_cut_duration: 3.0
     hard_cut_enabled: false
-    effects:
-      pulse:
-        centroid: 0
-      grit:
-        centroid: 0
 
 timeline:
   enabled: false

@@ -131,11 +131,6 @@ layers:
     preset_duration: 23
     soft_cut_duration: 2.0
     hard_cut_sensitivity: 0.7
-    effects:
-      pulse:
-        onset: 0
-      flash:
-        onset: 0
 
   layer_2:
     stem: bass
@@ -147,12 +142,7 @@ layers:
     preset_switching_trigger: projectm
     preset_duration: 31
     soft_cut_duration: 5.0
-    hard_cut_enabled: false
-    effects:
-      pulse:
-        sub_bass: 0
-      grit:
-        sub_bass: 0
+    hard_cut_sensitivity: 0.7
 
   layer_3:
     stem: vocals
@@ -164,14 +154,7 @@ layers:
     preset_switching_trigger: projectm
     preset_duration: 37
     soft_cut_duration: 3.0
-    hard_cut_sensitivity: 0.7
-    effects:
-      hue:
-        pitch: 0
-      pulse:
-        rms: 0
-      flash:
-        rms: 0
+    hard_cut_enabled: false
 
   layer_4:
     stem: other
@@ -184,11 +167,6 @@ layers:
     preset_duration: 43
     soft_cut_duration: 3.0
     hard_cut_enabled: false
-    effects:
-      pulse:
-        centroid: 0
-      grit:
-        centroid: 0
 
 timeline:
   enabled: false
