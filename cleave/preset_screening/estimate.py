@@ -12,32 +12,48 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from cleave.preset_screening.checks import CHECK_IDS, CheckId
-from cleave.preset_screening.scan import ScanWork
+from cleave.preset_screening.checks import CheckId
+from cleave.preset_screening.scan import CheckJob, ScanWork
 
 DEFAULT_SECONDS_PER_PRESET: dict[CheckId, float] = {
-    "load_error": 0.06,
-    "compile_error": 0.06,
-    "shader_error": 0.06,
-    "missing_texture": 0.06,
-    "too_dark": 0.6,
-    "whiteout": 2.0,
-    "faded": 2.0,
+    "load_error": 0.02,
+    "too_dark": 0.45,
+    "whiteout": 0.45,
+    "faded": 0.5,
 }
-"""One checker on the dev machine (WSL2, libprojectM 4.2.0); the Windows
-build is still to measure. The too-dark figure includes the load: render
-checks share one run per preset. Compile errors, shader errors, and missing
-textures read the load's log, so they cost the same as load errors."""
+"""Wall time per preset on the dev machine (WSL2, libprojectM 4.2.0, default
+checker count), keyed by cost: see :func:`cost_key`. The Windows build is
+still to measure. Render checks share one run per preset, so each figure
+includes the load."""
+
+LOG_CHECKS: tuple[CheckId, ...] = (
+    "load_error",
+    "compile_error",
+    "shader_error",
+    "missing_texture",
+)
+"""Checks that read the load's log: one load answers them all, so they share
+the load error rate."""
 
 STARTUP_SEC = 2.0
 """Starting the checker process and its OpenGL window."""
 
 
+def cost_key(check: CheckId) -> CheckId:
+    """The rate a check is costed and learned under."""
+    return "load_error" if check in LOG_CHECKS else check
+
+
 def rate_for(check: CheckId, rates: Mapping[str, float]) -> float:
-    rate = rates.get(check)
+    key = cost_key(check)
+    rate = rates.get(key)
     if rate is None or rate <= 0:
-        return DEFAULT_SECONDS_PER_PRESET[check]
+        return DEFAULT_SECONDS_PER_PRESET[key]
     return float(rate)
+
+
+def _job_rate(job: CheckJob, rates: Mapping[str, float]) -> float:
+    return max(rate_for(check, rates) for check in job.checks)
 
 
 @dataclass(frozen=True)
@@ -54,27 +70,36 @@ def estimate_scan(work: ScanWork, rates: Mapping[str, float]) -> ScanEstimate:
         check: (count * rate_for(check, rates) + STARTUP_SEC if count else 0.0)
         for check, count in work.pending.items()
     }
-    total = sum(max(rate_for(check, rates) for check in job.checks) for job in work.jobs)
+    total = sum(_job_rate(job, rates) for job in work.jobs)
     return ScanEstimate(per_check=per_check, total=total + STARTUP_SEC if work.jobs else 0.0)
 
 
 def learned_rates(
     rates: Mapping[str, float], work: ScanWork, checked: int, elapsed: float
 ) -> dict[str, float]:
-    """*rates* with the measured average for the scan's dearest check.
+    """*rates* scaled so the estimate for the presets checked matches *elapsed*.
 
+    Only the rates that set some preset's cost (its dearest check) are scaled,
+    each by the same factor: a cheaper check that rode along taught nothing.
     A scan of fewer than 20 presets is too short to learn from.
     """
-    out = dict(rates)
-    if checked < 20 or elapsed <= 0:
+    out = {key: value for key, value in rates.items() if key == cost_key(key)}
+    jobs = work.jobs[:checked]
+    if checked < 20 or elapsed <= 0 or not jobs:
         return out
-    checks = [check for check in CHECK_IDS if work.pending.get(check)]
-    if not checks:
+    predicted = sum(_job_rate(job, rates) for job in jobs)
+    measured = max(elapsed - STARTUP_SEC, 0.0)
+    if predicted <= 0 or measured <= 0:
         return out
-    dearest = max(checks, key=lambda check: rate_for(check, rates))
-    out[dearest] = round(max(elapsed - STARTUP_SEC, 0.0) / checked, 5) or rate_for(
-        dearest, rates
-    )
+    factor = measured / predicted
+    binding = {
+        cost_key(check)
+        for job in jobs
+        for check in job.checks
+        if rate_for(check, rates) == _job_rate(job, rates)
+    }
+    for key in binding:
+        out[key] = round(rate_for(key, rates) * factor, 5) or rate_for(key, rates)
     return out
 
 

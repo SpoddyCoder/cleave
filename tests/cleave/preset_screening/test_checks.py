@@ -173,6 +173,27 @@ def test_estimate_counts_unchecked_presets_and_uses_learned_rates() -> None:
     assert estimate_scan(_work(), {}).total == 0.0
 
 
+def test_log_checks_share_the_load_rate() -> None:
+    log = ("load_error", "compile_error", "shader_error", "missing_texture")
+    work = _work(*[log] * 1000)
+    rates = {"load_error": 0.02}
+    assert estimate_scan(work, rates).total == pytest.approx(1000 * 0.02 + STARTUP_SEC)
+    learned = learned_rates(
+        {"load_error": 0.02, "shader_error": 0.05}, work, checked=1000,
+        elapsed=STARTUP_SEC + 10.0,
+    )
+    assert learned == {"load_error": pytest.approx(0.01)}
+
+
+def test_learning_scales_only_the_dearest_checks() -> None:
+    work = _work(*[("load_error",)] * 50, *[("load_error", "too_dark")] * 50)
+    rates = {"load_error": 0.02, "too_dark": 0.5}
+    predicted = 50 * 0.02 + 50 * 0.5
+    learned = learned_rates(rates, work, checked=100, elapsed=STARTUP_SEC + predicted / 2)
+    assert learned == {"load_error": pytest.approx(0.01), "too_dark": pytest.approx(0.25)}
+    assert estimate_scan(work, learned).total == pytest.approx(predicted / 2 + STARTUP_SEC)
+
+
 def test_remaining_and_format() -> None:
     assert remaining_seconds(10, 110, 20.0, 1.0) == pytest.approx(200.0)
     assert remaining_seconds(0, 10, 0.0, 1.5) == pytest.approx(15.0)
