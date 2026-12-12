@@ -1005,7 +1005,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Soft Cut Length",
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
-            "Length of projectM's blend between consecutive presets, in seconds. Longer values give slower, smoother morphs.",
+            "Length of the blend from one preset into the next, in seconds. Longer values give slower, smoother morphs.",
+            "With each timeline clip, a clip whose cut in is soft blends in this way when it touches the clip before it; other clips cut straight to their preset.",
         ),
         repeatable=True,
         parent_group="track",

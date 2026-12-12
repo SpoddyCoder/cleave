@@ -546,3 +546,55 @@ def test_switching_list_index_follows_timer_while_paused() -> None:
     layer.switching_paused = True
     advance_preset_switching(session, {"layer_1": layer}, 25.0)
     assert switching_list_index(layer) == 2
+
+
+def _butted_layer(cut: str | None) -> tuple[StemLayer, TuningSession]:
+    """Two touching clips, the second cutting in with ``cut``, then a gap."""
+    layer = _stem_layer()
+    session = _session(trigger="timeline", timeline_enabled=True)
+    session.layers["layer_1"].soft_cut_duration = 3.0
+    session.timeline.lanes["layer_1"] = TimelineLane(
+        baseline=0.0,
+        cues=(
+            SlotCue(t=1.0, level=1.0, preset=_LIST[0]),
+            SlotCue(t=10.0, level=1.0, recast=True, cut=cut, preset=_LIST[1]),
+            SlotCue(t=20.0, level=0.0),
+            SlotCue(t=25.0, level=1.0, cut=cut, preset=_LIST[2]),
+        ),
+    )
+    apply_preset_switching(
+        layer,
+        mode="on",
+        trigger="timeline",
+        preset_list=_LIST,
+        session=session,
+    )
+    layer.pm.load_preset.reset_mock()
+    layer.pm.set_preset_start_clean.reset_mock()
+    return layer, session
+
+
+def test_a_soft_cut_between_touching_clips_blends_presets() -> None:
+    layer, session = _butted_layer("soft")
+    session.layers["layer_1"].preset_start_clean = True
+    advance_preset_switching(session, {"layer_1": layer}, 10.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=True)
+    layer.pm.set_preset_start_clean.assert_called_with(False)
+
+
+def test_a_soft_cut_after_a_gap_still_cuts() -> None:
+    layer, session = _butted_layer("soft")
+    advance_preset_switching(session, {"layer_1": layer}, 25.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[2], smooth=False)
+
+
+def test_a_hard_cut_between_touching_clips_cuts() -> None:
+    layer, session = _butted_layer("hard")
+    advance_preset_switching(session, {"layer_1": layer}, 10.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=False)
+
+
+def test_seeking_past_a_soft_cut_blend_loads_at_once() -> None:
+    layer, session = _butted_layer("soft")
+    advance_preset_switching(session, {"layer_1": layer}, 15.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=False)

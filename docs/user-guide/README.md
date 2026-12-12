@@ -346,7 +346,7 @@ A layer can move through presets on its own. Two settings work together here: th
 | never | The layer keeps its own preset. |
 | on a timer | The next preset in the list starts after a fixed number of seconds. |
 | projectM decides | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use on a timer or each timeline clip when the order and timing must be the same every time. |
-| each timeline clip | Every timeline clip on the layer holds its own preset. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
+| each timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
 
 While the timeline is on, the timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
@@ -853,6 +853,8 @@ Each clip begins and ends with a **cut**:
 - **none:** instant, with no fade.
 
 Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**.
+
+On a layer whose presets change on each timeline clip, the cut in also sets how the preset changes where two clips touch. A soft cut in blends the old preset into the new one over the layer's **soft cut length** (on its Milkdrop Preset page), so one picture morphs into the next; a hard cut or none switches at once. A clip after a gap always starts its preset at once, since the layer is fading in from nothing. If you move the playhead into a clip past the end of its blend, its preset starts at once.
 
 When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. **glide** on the same page sets how long that takes (4 seconds to start with; 0 jumps). A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
 

@@ -937,6 +937,24 @@ PRESET_SWITCHING_PROJECTM_TRIGGER = ConditionalRowsDef(
     ),
 )
 
+def _preset_switching_timeline_trigger(
+    state: TuningViewState, desc: RowDescriptor
+) -> bool:
+    if desc.slot is None:
+        return False
+    return state.tracks[desc.slot].runtime.preset_switching_trigger == "timeline"
+
+
+PRESET_SWITCHING_TIMELINE_TRIGGER = ConditionalRowsDef(
+    name="preset_switching_timeline_trigger",
+    predicate=_preset_switching_timeline_trigger,
+    # Soft cut ins between touching clips blend over this length.
+    children=(
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.TRACK_SOFT_CUT_DURATION),
+    ),
+)
+
 PRESET_SWITCHING_PAUSED = ConditionalRowsDef(
     name="preset_switching_paused",
     predicate=_preset_switching_paused,
@@ -957,6 +975,7 @@ PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
         SectionNode(conditional=PRESET_SWITCHING_USES_DURATION),
         SectionNode(conditional=PRESET_SWITCHING_PROJECTM_TRIGGER),
+        SectionNode(conditional=PRESET_SWITCHING_TIMELINE_TRIGGER),
     ),
 )
 

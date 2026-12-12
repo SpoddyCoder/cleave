@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from cleave.config_schema.layers import (
@@ -23,6 +24,7 @@ from cleave.preset_rotation import PresetRotation
 from cleave.projectm import ProjectM
 from cleave.projectm_playlist import ProjectMPlaylist
 from cleave.timeline import (
+    LEVEL_EPS,
     TimelineFadeGroup,
     empty_lane,
     fold_lane_baseline,
@@ -244,10 +246,15 @@ def _load_list_preset(
     path: Path,
     *,
     preset_start_clean: bool,
+    smooth: bool = False,
 ) -> None:
+    """Load ``path``; ``smooth`` blends it in over the soft cut length.
+
+    A blend starts from the outgoing preset, so it never starts clean.
+    """
     pm = layer.pm
-    pm.set_preset_start_clean(preset_start_clean)
-    pm.load_preset(path, smooth=False)
+    pm.set_preset_start_clean(preset_start_clean and not smooth)
+    pm.load_preset(path, smooth=smooth)
     _record_auto_preset(layer, path)
 
 
@@ -283,18 +290,29 @@ def advance_preset_switching(
     _advance_timer_indexed(session, layers_by_slot, t_sec)
 
 
-def clip_switch_at(
-    session,
-    slot: str,
-    t_sec: float,
-) -> tuple[int, Path | None]:
-    """The each-clip schedule at ``t_sec``: list index and the preset to play.
+@dataclass(frozen=True)
+class ClipSwitch:
+    """The each-clip schedule at one time.
+
+    ``index`` is the playing preset's place in the layer's preset list,
+    ``path`` its file (``None`` when no clip holds a preset), ``trigger`` the
+    time its clip switched to it, and ``soft`` whether that switch blends: the
+    clip has a soft cut in and touches the clip before it.
+    """
+
+    index: int
+    path: Path | None
+    trigger: float = 0.0
+    soft: bool = False
+
+
+def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
+    """The each-clip schedule at ``t_sec``.
 
     The preset is the one held by the last clip that started a preset at or
     before ``t_sec``, passing over empty clips (or the first such clip, before
     any has started). The index is its place in the layer's preset list,
-    which leads with the clips' presets in order. ``None`` when no clip holds
-    a preset.
+    which leads with the clips' presets in order.
     """
     hard_cut_fades, soft_cut_fades = _timeline_fade_groups(session)
     runtime = session.layers[slot]
@@ -309,14 +327,38 @@ def clip_switch_at(
     )
     held = [(trigger, cue) for trigger, cue in switches if cue.preset is not None]
     if not held:
-        return 0, None
+        return ClipSwitch(index=0, path=None)
     index = 0
     for position, (trigger, _cue) in enumerate(held):
         if trigger > t_sec:
             break
         index = position
-    preset = held[index][1].preset
-    return index, None if preset is None else preset.file
+    trigger, cue = held[index]
+    soft = False
+    if cue.cut == "soft":
+        previous = float(lane.baseline or 0.0)
+        for earlier in lane.cues:
+            if earlier is cue:
+                soft = previous > LEVEL_EPS
+                break
+            previous = float(earlier.level)
+    preset = cue.preset
+    return ClipSwitch(
+        index=index,
+        path=None if preset is None else preset.file,
+        trigger=trigger,
+        soft=soft,
+    )
+
+
+def clip_switch_at(
+    session,
+    slot: str,
+    t_sec: float,
+) -> tuple[int, Path | None]:
+    """The each-clip list index and preset at ``t_sec`` (see `clip_switch`)."""
+    switch = clip_switch(session, slot, t_sec)
+    return switch.index, switch.path
 
 
 def _advance_timeline_indexed(
@@ -334,8 +376,9 @@ def _advance_timeline_indexed(
             continue
         if layer.preset_rotation is None:
             continue
-        index, path = clip_switch_at(session, slot, t_sec)
-        layer.list_switch_index = index
+        switch = clip_switch(session, slot, t_sec)
+        layer.list_switch_index = switch.index
+        path = switch.path
         if layer.switching_paused or path is None:
             continue
         if (
@@ -343,10 +386,17 @@ def _advance_timeline_indexed(
             and path.resolve() == layer.auto_preset_path
         ):
             continue
+        # A soft cut between touching clips blends, unless the playhead
+        # landed past where the blend would have finished (a seek).
+        smooth = (
+            switch.soft
+            and 0.0 <= t_sec - switch.trigger < float(runtime.soft_cut_duration)
+        )
         _load_list_preset(
             layer,
             path,
             preset_start_clean=runtime.preset_start_clean,
+            smooth=smooth,
         )
 
 
