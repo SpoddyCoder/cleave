@@ -150,8 +150,8 @@ datas = [
     (str(REPO / "assets" / "fonts"), "assets/fonts"),
     (str(REPO / "assets" / "cleave-logo-full.png"), "assets"),
     (str(REPO / "assets" / "cleave-logo-square.png"), "assets"),
-    (str(REPO / "assets" / "preset-screening-audio.flac"), "assets"),
-    (str(REPO / "assets" / "splash-blacklist.txt"), "assets"),
+    (str(REPO / "assets" / "preset-screening" / "preset-screening-audio.flac"), "assets/preset-screening"),
+    (str(REPO / "assets" / "preset-screening" / "splash-blacklist.txt"), "assets/preset-screening"),
     (str(REPO / "assets" / "splash"), "assets/splash"),
 ]
 datas += pkg_datas

@@ -598,19 +598,22 @@ Before anything changes, Cleave saves your whole preset curation to the `backups
 
 ### Backing up your curation
 
-Your favourites, tags, blacklist, and roles can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
+Your favourites, tags, blacklist, roles, and screening results can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
 
-1. Choose **Presets > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones screening made), and tags it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
+1. Choose **Presets > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones screening made), tags, and screening results it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` (a few MB once you have screened a large library) in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
 2. On the other computer, choose **Presets > Restore preset curation** and pick the file. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere.
-3. Cleave shows what the backup holds, how many of its presets are in your presets folder, and how many would change role. Choose:
-   - **Merge** to add the backup's favourites, tags, blacklist marks, and roles to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different role, the backup's role wins.
+3. If the backup's screening results were made with different settings from yours (a different Too dark, Whiteout, or Faded setting, a newer version of a test, or a different projectM build), Cleave first lists each test that differs and how, such as "threshold 90% in the backup, 80% here". Choose **Import anyway** to carry on, or **Cancel**.
+4. Cleave shows what the backup holds, how many of its presets are in your presets folder, and how many would change role. Choose:
+   - **Merge** to add the backup's favourites, tags, blacklist marks, roles, and screening results to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different role or screening result, the backup's wins.
    - **Replace** to clear your current curation first, so you end up with exactly what the backup holds.
 
 Before either one changes anything, Cleave saves your current curation as another backup in the same folder, so you can always go back by restoring that file.
 
 Marks follow each preset's contents, not its file name or folder, so they still apply after a preset is renamed, moved, or copied to another computer, on Windows or Linux. A backup can be restored before you install the presets it names: their marks apply as soon as you add those packs.
 
-A backup keeps why each preset was blacklisted and which presets screening should skip. Backups from earlier versions of Cleave still restore, with every blacklist mark counted as your own.
+A backup keeps why each preset was blacklisted, which presets screening should skip, and every screening result, passes included. Restored results count as screened, so **Screen presets** skips those presets instead of spending hours on them again. Results imported with **Import anyway** count as made with your settings; to check those presets with your own settings, use **Reset blacklists** for those tests after restoring, then screen again.
+
+Backups from earlier versions of Cleave still restore, without screening results, and the oldest ones with every blacklist mark counted as your own. **Replace** clears your screening results too, so after replacing from an older backup the next **Screen presets** checks every preset again.
 
 Backups hold only your marks, not the presets themselves, so install your preset packs on the new computer as well (**Presets > Download preset packs**, or copy your `presets` folder across).
 
@@ -1226,7 +1229,7 @@ The **Presets** menu looks after your preset library, which every project shares
 - **Screening:** four groups, then a button. **Screen as you go** has a switch for each test (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**) that runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the foot of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
 - **Check for new presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
-- **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, and roles, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
+- **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, roles, and screening results, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 
 ---
 

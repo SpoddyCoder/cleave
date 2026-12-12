@@ -13,7 +13,7 @@ CLIP_NAME = "preset-screening-audio.flac"
 
 
 def clip_path() -> Path:
-    return resource_dir() / "assets" / CLIP_NAME
+    return resource_dir() / "assets" / "preset-screening" / CLIP_NAME
 
 
 @lru_cache(maxsize=1)

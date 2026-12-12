@@ -294,3 +294,30 @@ def test_the_whiteout_window_holds_the_longest_run() -> None:
     from cleave.preset_screening.whiteout import WHITE_END_SEC, WHITE_SKIP_SEC
 
     assert WHITE_END_SEC - WHITE_SKIP_SEC >= WHITEOUT_DURATION_MAX
+
+
+def test_key_differences_read_as_editor_settings() -> None:
+    from cleave.preset_screening.checks import key_differences
+
+    assert key_differences(
+        "too_dark:v2:pm4.2.0+9e26f5b5bf:vis0.15:dark0.9",
+        "too_dark:v3:pm4.3.0+abcdef1234:vis0.25:dark0.9",
+    ) == (
+        "test version 2 in the backup, 3 here",
+        "projectM 4.2.0 (9e26f5b) in the backup, 4.3.0 (abcdef1) here",
+        "level very dim in the backup, dim here",
+    )
+    assert key_differences(
+        "whiteout:v2:pm1:white0.9:run5", "whiteout:v2:pm1:white0.8:run8"
+    ) == ("threshold 90% in the backup, 80% here", "duration 5s in the backup, 8s here")
+    assert key_differences("faded:v1:pm1:odd7", "faded:v1:pm1:bright0.4") == (
+        "different settings",
+    )
+
+
+def test_comparable_key_drops_texture_folders() -> None:
+    from cleave.preset_screening.checks import comparable_key
+
+    assert comparable_key("missing_texture:v1:pm4.2.0+abc:tex0123abcd") == (
+        "missing_texture:v1:pm4.2.0+abc"
+    )

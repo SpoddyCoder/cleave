@@ -6,7 +6,11 @@ import hashlib
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-from cleave.config_schema.preset_screening import DarkLevel, ScreeningSettings
+from cleave.config_schema.preset_screening import (
+    DarkLevel,
+    ScreeningSettings,
+    dark_level_label,
+)
 from cleave.preset_library import CHECK_REASONS, CheckReason, CheckVerdict
 
 CheckId = CheckReason
@@ -182,6 +186,84 @@ def cache_key(
             f":faded{faded_share(settings):g}"
         )
     return key
+
+
+_KEY_TEXTURES = "tex"
+# Longest first: a segment is matched by the first prefix it starts with.
+_KEY_PREFIXES: tuple[str, ...] = (
+    "contrast", "bright", "faded", "white", "dark", "vis", "run", _KEY_TEXTURES, "pm", "v",
+)
+_KEY_LABEL: dict[str, str] = {
+    "v": "test version",
+    "pm": "projectM",
+    "vis": "level",
+    "dark": "threshold",
+    "white": "threshold",
+    "run": "duration",
+    "bright": "brightness",
+    "contrast": "contrast",
+    "faded": "threshold",
+}
+
+
+def _key_segments(key: str) -> dict[str, str] | None:
+    """A cache key's settings by prefix, without the check id; None when unreadable."""
+    out: dict[str, str] = {}
+    for segment in key.split(":")[1:]:
+        prefix = next((p for p in _KEY_PREFIXES if segment.startswith(p)), None)
+        if prefix is None or prefix in out:
+            return None
+        out[prefix] = segment[len(prefix) :]
+    return out
+
+
+def comparable_key(key: str) -> str:
+    """*key* without the texture folders fingerprint.
+
+    The fingerprint holds full folder paths, which differ between any two
+    machines, so comparing results across machines leaves it out.
+    """
+    return ":".join(
+        segment
+        for segment in key.split(":")
+        if not segment.startswith(_KEY_TEXTURES)
+    )
+
+
+def _key_value_text(prefix: str, value: str) -> str:
+    if prefix == "pm":
+        version, _, build = value.partition("+")
+        return f"{version} ({build[:7]})" if build else version
+    if prefix == "vis":
+        for level, visible in VISIBLE_LEVELS.items():
+            if f"{visible:g}" == value:
+                return dark_level_label(level)
+        return value
+    if prefix == "run":
+        return f"{value}s"
+    if prefix in ("dark", "white", "bright", "contrast", "faded"):
+        try:
+            return f"{round(float(value) * 100)}%"
+        except ValueError:
+            return value
+    return value
+
+
+def key_differences(backup_key: str, current_key: str) -> tuple[str, ...]:
+    """How *backup_key*'s settings differ from *current_key*'s, in editor terms.
+
+    Such as ``("threshold 90% in the backup, 80% here",)``. The texture folders
+    are left out (see :func:`comparable_key`).
+    """
+    old, new = _key_segments(backup_key), _key_segments(current_key)
+    if old is None or new is None or set(old) != set(new):
+        return ("different settings",)
+    return tuple(
+        f"{_KEY_LABEL[prefix]} {_key_value_text(prefix, old[prefix])} in the backup, "
+        f"{_key_value_text(prefix, new[prefix])} here"
+        for prefix in old
+        if prefix != _KEY_TEXTURES and old[prefix] != new[prefix]
+    )
 
 
 def failed(digest: str, check_id: CheckId, key: str, detail: str) -> CheckVerdict:

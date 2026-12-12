@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--367%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--368%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -52,10 +52,10 @@ Available commands:
 * `play` - open a song in the editor. Accepts a source audio file or project slug/path. Omit the target to browse from the editor window. `--stems 4` or `--stems 6` picks the stem count without asking.
 * `separate` - run stem separation without opening the editor. Add `--stems 6` for guitar and piano stems (a different count splits an existing project again), `-hq` for the slower, higher quality 4-stem model, or `--force` to split again.
 * `render` - render a project to video. Accepts a project slug or path.
-* `backup` - archive a project directory to a `.cleave-tar.gz` file, the same as Project > Back up in the editor. With `--presets`, it saves your preset curation (favourites and their tags, blacklist, and roles) to a `.json` file instead, the same as Presets > Back up preset curation in the editor. It goes in the `backups` folder unless you name a file or folder.
+* `backup` - archive a project directory to a `.cleave-tar.gz` file, the same as Project > Back up in the editor. With `--presets`, it saves your preset curation (favourites and their tags, blacklist, roles, and screening results) to a `.json` file instead, the same as Presets > Back up preset curation in the editor. It goes in the `backups` folder unless you name a file or folder.
 * `screen-presets` - screen presets for ones that fail to load, have broken code, are too dark, wash out to white, or stay faded, and blacklist them, the same as Presets > Screening > Screen presets. `--load-errors`, `--compile-errors`, `--too-dark`, `--whiteout`, or `--faded` runs only those tests. `--shader-errors` (a broken warp or composite shader) and `--missing-textures` (a texture not in your texture folders) find presets that still play, so they run only when you name them. `--folder PATH` screens one folder, `--estimate` only says how long it would take, `--dry-run` reports without blacklisting, `--rescreen` screens presets that were screened before, and `--jobs N` sets how many presets are screened at once. Close the editor first; it needs a display.
 * `reset-blacklists` - take presets off the blacklist, the same as Settings > Dev Tools > Reset blacklists. `--manual` resets the presets you blacklisted, `--load-errors`, `--compile-errors`, `--shader-errors`, `--missing-textures`, `--too-dark`, `--whiteout`, and `--faded` the ones each screening test found (and forget those results), and `--exemptions` the presets screening was told to skip; with none of these it resets every list. Your preset curation is saved to the `backups` folder first. `--dry-run` reports without changing anything. Close the editor first.
-* `restore` - unpack a `.cleave-tar.gz` archive into `projects/<slug>/`, the same as Project > Restore in the editor. Given a preset curation `.json` backup, it merges that into your curation instead, the same as Presets > Restore preset curation; add `--replace` to clear your current curation first. Your current curation is saved to the `backups` folder before anything changes.
+* `restore` - unpack a `.cleave-tar.gz` archive into `projects/<slug>/`, the same as Project > Restore in the editor. Given a preset curation `.json` backup, it merges that into your curation instead, the same as Presets > Restore preset curation; add `--replace` to clear your current curation first. Screening results made with other settings than yours are imported as current, with a warning for each test that differs. Your current curation is saved to the `backups` folder before anything changes.
 
 Moving your preset curation to a fresh install:
 
@@ -164,7 +164,7 @@ Cleave creates a project directory for each song, storing stems, configs and ren
 
 **Linux**: `~/.local/share/cleave/` (projects, presets, textures, themes, backups). Settings: `~/.config/cleave/config.yaml`.
 
-Preset curation (favourites and their tags, blacklist, roles) and preset screening results live in `cleave.db` in the same folder. Presets > Back up preset curation, or `backup --presets`, saves it to `backups/` so it can move to another install.
+Preset curation (favourites and their tags, blacklist, roles) and preset screening results live in `cleave.db` in the same folder. Presets > Back up preset curation, or `backup --presets`, saves both to `backups/` so they can move to another install.
 
 Override the data root with `CLEAVE_DATA` on any OS.
 

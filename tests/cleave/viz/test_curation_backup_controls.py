@@ -6,12 +6,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from cleave.preset_curation import back_up_library
-from cleave.preset_library import PresetLibrary
+from cleave.preset_library import CheckVerdict, PresetLibrary
 from cleave.viz.curation_backup_controls import (
     BACK_UP_LABEL,
     BACK_UP_TITLE,
     BACKED_UP_TITLE,
+    IMPORT_ANYWAY_LABEL,
     MERGE_LABEL,
+    MISMATCH_TITLE,
     NOTHING_TITLE,
     REPLACE_LABEL,
     RESTORE_FAILED_TITLE,
@@ -28,8 +30,16 @@ def _write(path: Path, content: str) -> Path:
     return path
 
 
+_KEYS = {
+    "load_error": "load_error:v1:pm4.2.0+abc",
+    "too_dark": "too_dark:v2:pm4.2.0+abc:vis0.15:dark0.9",
+}
+
+
 class _Harness:
-    def __init__(self, library: PresetLibrary, backups: Path) -> None:
+    def __init__(
+        self, library: PresetLibrary, backups: Path, keys: dict[str, str] = _KEYS
+    ) -> None:
         self.modal = ModalHost()
         self.notes: list[str] = []
         self.opened: list[Path] = []
@@ -41,6 +51,7 @@ class _Harness:
             prompt_pick_backup=self.picks.append,
             open_folder=self.opened.append,
             on_notification=self.notes.append,
+            check_keys=lambda: keys,
         )
 
     def press(self, label: str) -> None:
@@ -156,3 +167,60 @@ def test_back_up_cancel_writes_nothing(tmp_path: Path) -> None:
     harness.press("Cancel")
     assert harness.modal.view_state() is None
     assert not backups.exists()
+
+
+def _screened(library: PresetLibrary, path: Path, key: str) -> None:
+    digest = library.hash_of(path)
+    assert digest is not None
+    library.apply_verdicts([(CheckVerdict(digest, "too_dark", key, True, "ok"), path.name)])
+
+
+def test_restore_with_matching_settings_skips_the_warning(tmp_path: Path) -> None:
+    library, a, _ = _library(tmp_path)
+    _screened(library, a, _KEYS["too_dark"])
+    source, _ = back_up_library(library, tmp_path / "elsewhere")
+    harness = _Harness(library, tmp_path / "backups")
+
+    harness.controller.restore_from(source)
+
+    view = harness.modal.view_state()
+    assert view is not None and view.message == RESTORE_TITLE
+    lines = {line.label: line.value for line in view.labeled_lines}
+    assert lines["Contains"].endswith("1 screening result")
+
+
+def test_restore_with_other_settings_warns_then_adopts(tmp_path: Path) -> None:
+    library, a, _ = _library(tmp_path)
+    _screened(library, a, "too_dark:v2:pm4.2.0+abc:vis0.15:dark0.8")
+    source, _ = back_up_library(library, tmp_path / "elsewhere")
+    fresh = PresetLibrary.in_memory()
+    fresh.index(tmp_path / "presets")
+    harness = _Harness(fresh, tmp_path / "backups")
+
+    harness.controller.restore_from(source)
+    warning = harness.modal.view_state()
+    assert warning is not None and warning.message == MISMATCH_TITLE
+    assert warning.options == (IMPORT_ANYWAY_LABEL, "Cancel")
+    lines = {line.label: line.value for line in warning.labeled_lines}
+    assert lines == {"Too dark": "1 result: threshold 80% in the backup, 90% here"}
+
+    harness.press(IMPORT_ANYWAY_LABEL)
+    harness.press(MERGE_LABEL)
+
+    digest = fresh.hash_of(a)
+    assert set(fresh.stored_verdicts("too_dark", _KEYS["too_dark"])) == {digest}
+
+
+def test_restore_mismatch_cancel_changes_nothing(tmp_path: Path) -> None:
+    library, a, _ = _library(tmp_path)
+    _screened(library, a, "too_dark:v1:pm4.1.0+old:vis0.15:dark0.9")
+    source, _ = back_up_library(library, tmp_path / "elsewhere")
+    fresh = PresetLibrary.in_memory()
+    fresh.index(tmp_path / "presets")
+    harness = _Harness(fresh, tmp_path / "backups")
+
+    harness.controller.restore_from(source)
+    harness.press("Cancel")
+
+    assert harness.modal.view_state() is None
+    assert fresh.check_verdicts() == ()

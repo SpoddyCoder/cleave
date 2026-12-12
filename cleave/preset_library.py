@@ -1112,6 +1112,18 @@ class PresetLibrary:
         entries.sort(key=lambda entry: (entry.name.casefold(), entry.hash))
         return tuple(entries)
 
+    def check_verdicts(self) -> tuple[CheckVerdict, ...]:
+        """Every stored check result, current or stale, sorted by check then hash."""
+        with self._db_lock:
+            rows = self._conn.execute(
+                "SELECT hash, check_id, cache_key, passed, detail FROM check_verdicts "
+                "ORDER BY check_id, hash"
+            ).fetchall()
+        return tuple(
+            CheckVerdict(digest, check_id, key, bool(passed), detail)
+            for digest, check_id, key, passed, detail in rows
+        )
+
     def indexed_hashes(self) -> frozenset[str]:
         """Hashes of the presets in the current index."""
         return frozenset(self._path_hash.values())
@@ -1121,14 +1133,18 @@ class PresetLibrary:
         entries: Iterable[CurationEntry],
         *,
         tags: Iterable[str] = (),
+        verdicts: Iterable[CheckVerdict] = (),
         replace: bool,
     ) -> None:
-        """Write *entries* and the tag names *tags* in one transaction.
+        """Write *entries*, the tag names *tags*, and the check *verdicts* in one
+        transaction.
 
         *replace* clears every favourite, tag, blacklist mark, check
-        exemption, and role first. Otherwise flags and tags are added (never
-        cleared), a tag matches an existing one ignoring case, and an entry's
-        role and blacklist reason replace the preset's current ones.
+        exemption, role, and stored check result first. Otherwise flags and
+        tags are added (never cleared), a tag matches an existing one ignoring
+        case, and an entry's role and blacklist reason, and a verdict, replace
+        the preset's current ones. Verdicts never add or remove blacklist marks
+        here: the entries carry those.
         """
         favourites: list[tuple[str, str]] = []
         blacklist: list[tuple[str, str, str, str]] = []
@@ -1161,6 +1177,7 @@ class PresetLibrary:
                     "roles",
                     "tags",
                     "favourite_tags",
+                    "check_verdicts",
                 ):
                     self._conn.execute(f"DELETE FROM {table}")
             self._conn.executemany(
@@ -1187,6 +1204,14 @@ class PresetLibrary:
             self._conn.executemany(
                 "INSERT OR REPLACE INTO roles (hash, role, name) VALUES (?, ?, ?)",
                 roles,
+            )
+            self._conn.executemany(
+                "INSERT OR REPLACE INTO check_verdicts "
+                "(hash, check_id, cache_key, passed, detail) VALUES (?, ?, ?, ?, ?)",
+                [
+                    (v.hash, v.check_id, v.cache_key, int(v.passed), v.detail)
+                    for v in verdicts
+                ],
             )
         self._load_curation()
         self.revision += 1

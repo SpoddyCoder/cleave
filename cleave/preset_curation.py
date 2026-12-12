@@ -1,7 +1,14 @@
-"""Back up and restore preset curation (favourites, tags, blacklist, roles) as JSON.
+"""Back up and restore preset curation as JSON: favourites, tags, blacklist,
+roles, and stored screening results.
 
-Format 3 adds each blacklist mark's reason and detail and the presets checks
-skip; format 2 backups still restore, with every mark as the user's own.
+Format 4 adds every stored screening result; format 3 added each blacklist
+mark's reason and detail and the presets checks skip. Older backups still
+restore, format 2 with every mark as the user's own.
+
+A screening result counts only while the settings it was made with (test
+version, libprojectM build, thresholds) match the current ones. Restoring can
+adopt results made with other settings as current, after the editor warns
+(see :func:`result_mismatches` and :func:`adopt_results`).
 
 Curation is keyed by each preset's content hash, so a backup works on another
 machine, another OS, and before the matching presets are installed. The file
@@ -13,7 +20,8 @@ from __future__ import annotations
 import json
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+import dataclasses
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -22,14 +30,18 @@ from cleave import __version__
 from cleave.cue_roles import CUE_ROLES
 from cleave.preset_library import (
     BLACKLIST_REASON_LABEL,
+    CHECK_REASONS,
     BlacklistReason,
+    CheckReason,
+    CheckVerdict,
     CurationEntry,
     PresetLibrary,
     clean_tag_name,
 )
+from cleave.preset_screening.checks import CHECK_LABEL, comparable_key, key_differences
 
 FORMAT = "cleave-preset-curation"
-FORMAT_VERSION = 3
+FORMAT_VERSION = 4
 BACKUP_SUFFIX = ".json"
 _FILENAME_PREFIX = "cleave-curation"
 _HASH_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -41,18 +53,24 @@ class CurationBackupError(ValueError):
 
 @dataclass(frozen=True)
 class Curation:
-    """Curated presets plus every tag name (a tag may have no presets yet)."""
+    """Curated presets, every tag name (a tag may have no presets yet), and
+    stored screening results."""
 
     entries: tuple[CurationEntry, ...]
     tags: tuple[str, ...] = ()
+    results: tuple[CheckVerdict, ...] = ()
 
     @property
     def empty(self) -> bool:
-        return not self.entries and not self.tags
+        return not self.entries and not self.tags and not self.results
 
 
 def library_curation(library: PresetLibrary) -> Curation:
-    return Curation(entries=library.curation_entries(), tags=library.tags())
+    return Curation(
+        entries=library.curation_entries(),
+        tags=library.tags(),
+        results=library.check_verdicts(),
+    )
 
 
 @dataclass(frozen=True)
@@ -65,6 +83,8 @@ class CurationCounts:
     blacklisted_manual: int
     blacklisted_by_screening: int = 0
     tags: int = 0
+    results: int = 0
+    """Stored screening results (one per preset per test)."""
 
     @property
     def blacklisted(self) -> int:
@@ -74,7 +94,8 @@ class CurationCounts:
         """Such as ``312 presets: 40 favourites, 242 roles, 30 blacklisted, 4 tags``.
 
         With marks from screening the blacklist splits, as in ``30 blacklisted by
-        you, 12 by screening``. The tag count is left out when there are no tags.
+        you, 12 by screening``. Tags and screening results are left out when
+        there are none, as in ``…, 50,820 screening results``.
         """
         if self.blacklisted_by_screening:
             blacklisted = (
@@ -91,6 +112,8 @@ class CurationCounts:
         )
         if self.tags:
             text += f", {_plural(self.tags, 'tag')}"
+        if self.results:
+            text += f", {_plural(self.results, 'screening result')}"
         return text
 
 
@@ -111,6 +134,7 @@ def count_curation(curation: Curation) -> CurationCounts:
             entry.blacklisted and entry.blacklist_reason != "manual" for entry in entries
         ),
         tags=len(curation.tags),
+        results=len(curation.results),
     )
 
 
@@ -125,6 +149,27 @@ class RestorePreview:
     """Presets whose current role a merge would replace with a different one."""
     current: CurationCounts
     """The library's curation now (what Replace clears)."""
+    mismatches: tuple[ResultMismatch, ...] = ()
+    """Tests whose results in the backup were made with other settings."""
+
+
+@dataclass(frozen=True)
+class ResultMismatch:
+    """A test whose results in a backup were made with other settings than now."""
+
+    check: CheckReason
+    results: int
+    """How many of the backup's results for this test differ."""
+    differences: tuple[str, ...]
+    """Such as ``threshold 90% in the backup, 80% here``."""
+
+    def line(self) -> str:
+        """Such as ``147 results: threshold 90% in the backup, 80% here``."""
+        return f"{_plural(self.results, 'result')}: {'; '.join(self.differences)}"
+
+    @property
+    def label(self) -> str:
+        return CHECK_LABEL[self.check]
 
 
 def backup_filename(now: datetime) -> str:
@@ -151,6 +196,22 @@ def _entry_json(entry: CurationEntry) -> dict[str, object]:
         "blacklist_detail": entry.blacklist_detail,
         "check_exempt": entry.check_exempt,
     }
+
+
+def _results_json(results: Iterable[CheckVerdict]) -> str:
+    """The ``check_results`` member: one group per test and settings, one line
+    per result (``[hash, passed, detail]``), so 50,000 results stay a few MB."""
+    groups: dict[tuple[str, str], list[CheckVerdict]] = {}
+    for verdict in results:
+        groups.setdefault((verdict.check_id, verdict.cache_key), []).append(verdict)
+    parts = []
+    for (check, key), verdicts in sorted(groups.items()):
+        head = json.dumps({"check": check, "key": key})[:-1]
+        rows = ",\n   ".join(
+            json.dumps([v.hash, v.passed, v.detail]) for v in verdicts
+        )
+        parts.append(f'  {head}, "results": [\n   {rows}\n  ]}}')
+    return ' "check_results": [\n' + ",\n".join(parts) + "\n ]"
 
 
 def write_backup(
@@ -183,10 +244,13 @@ def write_backup(
         "tags": list(curation.tags),
         "presets": [_entry_json(entry) for entry in curation.entries],
     }
+    text = json.dumps(payload, indent=1)
+    if curation.results:
+        text = text[: text.rindex("}")].rstrip() + ",\n" + _results_json(curation.results) + "\n}"
     tmp = path.with_name(f".{path.name}.tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
+        tmp.write_text(text + "\n", encoding="utf-8")
         os.replace(tmp, path)
     except OSError as exc:
         tmp.unlink(missing_ok=True)
@@ -262,6 +326,36 @@ def _parse_tags(raw: object, where: str) -> tuple[str, ...]:
     return tuple(out.values())
 
 
+def _parse_results(raw: object) -> tuple[CheckVerdict, ...]:
+    """Format 4 ``check_results``; a later result for a preset and test wins."""
+    if not isinstance(raw, list):
+        raise CurationBackupError("the screening results are not a list")
+    out: dict[tuple[str, str], CheckVerdict] = {}
+    for index, group in enumerate(raw):
+        where = f"screening result group {index + 1}"
+        if not isinstance(group, dict):
+            raise CurationBackupError(f"{where} is not an object")
+        check, key, rows = group.get("check"), group.get("key"), group.get("results")
+        if check not in CHECK_REASONS:
+            raise CurationBackupError(f"{where} names an unknown test {check!r}")
+        if not isinstance(key, str):
+            raise CurationBackupError(f"{where} has no valid settings key")
+        if not isinstance(rows, list):
+            raise CurationBackupError(f"{where} has no result list")
+        for row in rows:
+            if (
+                not isinstance(row, list)
+                or len(row) != 3
+                or not isinstance(row[0], str)
+                or not _HASH_RE.match(row[0])
+                or not isinstance(row[1], bool)
+                or not isinstance(row[2], str)
+            ):
+                raise CurationBackupError(f"{where} has a result that is not [hash, passed, detail]")
+            out[(row[0], check)] = CheckVerdict(row[0], check, key, row[1], row[2])
+    return tuple(out.values())
+
+
 def read_backup(path: Path) -> Curation:
     """Read and validate a backup. Raises :class:`CurationBackupError`."""
     try:
@@ -294,13 +388,66 @@ def read_backup(path: Path) -> Curation:
         by_hash[entry.hash] = entry
         for name in entry.tags:
             tags.setdefault(name.casefold(), name)
+    results = _parse_results(payload.get("check_results", [])) if version >= 4 else ()
     return Curation(
         entries=tuple(by_hash.values()),
         tags=tuple(sorted(tags.values(), key=str.casefold)),
+        results=results,
     )
 
 
-def preview_restore(library: PresetLibrary, curation: Curation) -> RestorePreview:
+def result_mismatches(
+    curation: Curation, check_keys: Mapping[str, str]
+) -> tuple[ResultMismatch, ...]:
+    """Tests whose results in *curation* were made with settings other than
+    *check_keys* (the current cache key per test), in test order.
+
+    The texture folders are not compared (see
+    :func:`cleave.preset_screening.checks.comparable_key`).
+    """
+    counts: dict[str, int] = {}
+    keys: dict[str, dict[str, None]] = {}
+    for verdict in curation.results:
+        current = check_keys.get(verdict.check_id)
+        if current is None or comparable_key(verdict.cache_key) == comparable_key(current):
+            continue
+        counts[verdict.check_id] = counts.get(verdict.check_id, 0) + 1
+        keys.setdefault(verdict.check_id, {})[verdict.cache_key] = None
+    out = []
+    for check in CHECK_REASONS:
+        if check not in counts:
+            continue
+        differences: dict[str, None] = {}
+        for key in keys[check]:
+            for text in key_differences(key, check_keys[check]):
+                differences[text] = None
+        out.append(ResultMismatch(check, counts[check], tuple(differences)))
+    return tuple(out)
+
+
+def adopt_results(curation: Curation, check_keys: Mapping[str, str]) -> Curation:
+    """*curation* with every result relabelled to *check_keys*, so screening
+    treats it as current whatever settings made it."""
+    if not curation.results:
+        return curation
+    return dataclasses.replace(
+        curation,
+        results=tuple(
+            dataclasses.replace(verdict, cache_key=check_keys[verdict.check_id])
+            if verdict.check_id in check_keys
+            else verdict
+            for verdict in curation.results
+        ),
+    )
+
+
+def preview_restore(
+    library: PresetLibrary,
+    curation: Curation,
+    check_keys: Mapping[str, str] | None = None,
+) -> RestorePreview:
+    """What restoring *curation* would do. With *check_keys* (the current
+    cache key per test) it also lists tests whose results differ."""
     entries = curation.entries
     installed = library.indexed_hashes()
     current = library_curation(library)
@@ -314,6 +461,7 @@ def preview_restore(library: PresetLibrary, curation: Curation) -> RestorePrevie
             for entry in entries
         ),
         current=count_curation(current),
+        mismatches=result_mismatches(curation, check_keys) if check_keys else (),
     )
 
 
@@ -323,9 +471,14 @@ def restore_into(
     *,
     replace: bool,
     safety_dir: Path,
+    check_keys: Mapping[str, str] | None = None,
     now: datetime | None = None,
 ) -> Path | None:
     """Save the library's current curation to *safety_dir*, then apply *curation*.
+
+    With *check_keys* (the current cache key per test) the backup's screening
+    results are adopted as current (see :func:`adopt_results`); without, they
+    keep the settings they were made with.
 
     Returns the safety backup, or None when there was nothing to save. Raises
     :class:`CurationBackupError` when the safety backup fails; nothing is
@@ -335,7 +488,14 @@ def restore_into(
     current = library_curation(library)
     if not current.empty:
         safety = write_backup(current, safety_dir, now=now)
-    library.apply_curation(curation.entries, tags=curation.tags, replace=replace)
+    if check_keys:
+        curation = adopt_results(curation, check_keys)
+    library.apply_curation(
+        curation.entries,
+        tags=curation.tags,
+        verdicts=curation.results,
+        replace=replace,
+    )
     return safety
 
 

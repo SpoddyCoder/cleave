@@ -447,6 +447,21 @@ def _backup_presets(args: argparse.Namespace) -> None:
     print(f"Backed up {counts.summary()} to {path}")
 
 
+def _current_check_keys() -> dict[str, str] | None:
+    """The current screening cache key per test, or None without libprojectM."""
+    from cleave.paths import default_texture_paths
+    from cleave.preset_screening.checks import CHECK_IDS
+    from cleave.preset_screening.scan import current_cache_keys
+    from cleave.user_config import load_user_config, saved_screening_settings
+
+    textures = load_user_config().texture_paths or default_texture_paths()
+    try:
+        return dict(current_cache_keys(CHECK_IDS, saved_screening_settings(), textures))
+    except (OSError, RuntimeError) as e:
+        print(f"warning: screening results restored as they are: {e}", file=sys.stderr)
+        return None
+
+
 def _restore_presets(args: argparse.Namespace) -> None:
     from cleave.paths import backups_dir, default_preset_root
     from cleave.preset_curation import (
@@ -464,12 +479,23 @@ def _restore_presets(args: argparse.Namespace) -> None:
         _exit_error(f"error: {e}")
     if curation.empty:
         _exit_error("error: this backup has no curated presets in it")
+    keys = _current_check_keys() if curation.results else None
     library = _open_library()
     try:
         indexed = library.load_index(default_preset_root())
-        preview = preview_restore(library, curation)
+        preview = preview_restore(library, curation, keys)
+        for mismatch in preview.mismatches:
+            print(
+                f"warning: {mismatch.label} screening results were made with other "
+                f"settings ({mismatch.line()}); imported as current",
+                file=sys.stderr,
+            )
         safety = restore_into(
-            library, curation, replace=args.replace, safety_dir=backups_dir()
+            library,
+            curation,
+            replace=args.replace,
+            safety_dir=backups_dir(),
+            check_keys=keys,
         )
     except (CurationBackupError, OSError, sqlite3.Error) as e:
         _exit_error(f"error: {e}")
@@ -934,7 +960,7 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument(
         "--presets",
         action="store_true",
-        help="Back up preset curation (favourites, blacklist, roles) instead of a project",
+        help="Back up preset curation (favourites, blacklist, roles, screening results) instead of a project",
     )
     backup.add_argument(
         "-f",

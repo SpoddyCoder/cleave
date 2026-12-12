@@ -10,6 +10,7 @@ import pytest
 
 from cleave.preset_curation import (
     FORMAT,
+    FORMAT_VERSION,
     Curation,
     CurationBackupError,
     back_up_library,
@@ -17,9 +18,10 @@ from cleave.preset_curation import (
     preview_restore,
     read_backup,
     restore_into,
+    result_mismatches,
     write_backup,
 )
-from cleave.preset_library import CurationEntry, PresetLibrary, preset_hash
+from cleave.preset_library import CheckVerdict, CurationEntry, PresetLibrary, preset_hash
 
 _NOW = datetime(2026, 11, 28, 14, 5, 12)
 
@@ -178,7 +180,7 @@ def test_backup_round_trip_keeps_tags(tmp_path: Path) -> None:
 
     assert counts.summary() == "2 presets: 2 favourites, 0 roles, 0 blacklisted, 2 tags"
     payload = json.loads(path.read_text(encoding="utf-8"))
-    assert payload["version"] == 3
+    assert payload["version"] == FORMAT_VERSION
     assert payload["tags"] == ["a-tier", "unused"]
     curation = read_backup(path)
     assert curation.tags == ("a-tier", "unused")
@@ -274,3 +276,100 @@ def test_format_2_restores_every_mark_as_manual(tmp_path: Path) -> None:
     restore_into(library, read_backup(path), replace=False, safety_dir=tmp_path / "s")
     assert library.blacklist_reason(a) == ("manual", "")
     assert not library.is_check_exempt(a)
+
+
+_DARK = "too_dark:v2:pm4.2.0+abc:vis0.15:dark0.9"
+_TEX = "missing_texture:v1:pm4.2.0+abc:tex111111111111"
+
+
+def _verdict(library: PresetLibrary, path: Path, check: str, key: str, passed: bool) -> None:
+    digest = library.hash_of(path)
+    assert digest is not None
+    library.apply_verdicts([(CheckVerdict(digest, check, key, passed, "detail"), path.name)])
+
+
+def test_backup_round_trip_keeps_screening_results(tmp_path: Path) -> None:
+    library, a, b, c = _library(tmp_path)
+    _verdict(library, a, "too_dark", _DARK, True)
+    _verdict(library, b, "too_dark", _DARK, False)
+    _verdict(library, c, "missing_texture", _TEX, True)
+
+    path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
+
+    assert counts.results == 3
+    assert counts.summary().endswith(", 3 screening results")
+    curation = read_backup(path)
+    assert set(curation.results) == set(library.check_verdicts())
+
+    fresh = PresetLibrary.in_memory()
+    fresh.index(tmp_path / "presets")
+    restore_into(fresh, curation, replace=False, safety_dir=tmp_path / "s")
+    assert set(fresh.check_verdicts()) == set(library.check_verdicts())
+    assert fresh.blacklist_reason(b) == ("too_dark", "detail")
+
+
+def test_merge_backup_result_wins_and_replace_clears_results(tmp_path: Path) -> None:
+    library, a, b, _ = _library(tmp_path)
+    _verdict(library, a, "too_dark", _DARK, True)
+    backup = Curation(entries=(), results=library.check_verdicts())
+    library.clear_blacklists(["too_dark"], exemptions=False)
+    _verdict(library, a, "too_dark", "too_dark:v1:old", True)
+    _verdict(library, b, "too_dark", "too_dark:v1:old", True)
+
+    restore_into(library, backup, replace=False, safety_dir=tmp_path / "s")
+    keys = {(v.hash, v.cache_key) for v in library.check_verdicts()}
+    assert keys == {(library.hash_of(a), _DARK), (library.hash_of(b), "too_dark:v1:old")}
+
+    restore_into(library, backup, replace=True, safety_dir=tmp_path / "s")
+    assert [v.hash for v in library.check_verdicts()] == [library.hash_of(a)]
+
+
+def test_result_mismatches_name_each_test_and_ignore_texture_folders(tmp_path: Path) -> None:
+    library, a, b, c = _library(tmp_path)
+    _verdict(library, a, "too_dark", _DARK, True)
+    _verdict(library, b, "too_dark", _DARK, True)
+    _verdict(library, c, "missing_texture", _TEX, True)
+    curation = Curation(entries=(), results=library.check_verdicts())
+    current = {
+        "too_dark": "too_dark:v2:pm4.2.0+abc:vis0.25:dark0.9",
+        "missing_texture": "missing_texture:v1:pm4.2.0+abc:tex222222222222",
+    }
+
+    (mismatch,) = result_mismatches(curation, current)
+
+    assert mismatch.check == "too_dark" and mismatch.results == 2
+    assert mismatch.line() == "2 results: level very dim in the backup, dim here"
+    assert result_mismatches(curation, {**current, "too_dark": _DARK}) == ()
+
+
+def test_restore_with_check_keys_adopts_results_as_current(tmp_path: Path) -> None:
+    library, a, _, c = _library(tmp_path)
+    _verdict(library, a, "too_dark", "too_dark:v1:pm4.1.0+old:vis0.15:dark0.8", True)
+    _verdict(library, c, "missing_texture", _TEX, True)
+    curation = Curation(entries=(), results=library.check_verdicts())
+    current = {"too_dark": _DARK, "missing_texture": "missing_texture:v1:pm4.2.0+abc:texmine"}
+
+    fresh = PresetLibrary.in_memory()
+    fresh.index(tmp_path / "presets")
+    restore_into(fresh, curation, replace=False, safety_dir=tmp_path / "s", check_keys=current)
+
+    assert set(fresh.stored_verdicts("too_dark", _DARK)) == {fresh.hash_of(a)}
+    assert set(fresh.stored_verdicts("missing_texture", current["missing_texture"])) == {
+        fresh.hash_of(c)
+    }
+
+
+def test_bad_screening_result_is_refused(tmp_path: Path) -> None:
+    path = _write(
+        tmp_path / "bad.json",
+        json.dumps(
+            {
+                "format": FORMAT,
+                "version": 4,
+                "presets": [],
+                "check_results": [{"check": "too_dark", "key": _DARK, "results": [["x", True, ""]]}],
+            }
+        ),
+    )
+    with pytest.raises(CurationBackupError, match="not \\[hash, passed, detail\\]"):
+        read_backup(path)

@@ -14,6 +14,8 @@ from cleave.paths import backups_dir
 from cleave.signals import Signals
 from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
+from cleave.preset_screening.checks import CHECK_IDS
+from cleave.preset_screening.scan import current_cache_keys
 from cleave.timeline import phased_bar_times
 from cleave.viz.clip_presets import (
     TIMELINE_LOCK_REASON,
@@ -465,6 +467,9 @@ class TuningControls:
             ),
             open_folder=open_folder,
             on_notification=self.show_notification,
+            check_keys=lambda: current_cache_keys(
+                CHECK_IDS, self.screening_settings(), cfg.paths.texture_paths
+            ),
         )
         self.project_backup = ProjectBackupController(
             self._modal_host,

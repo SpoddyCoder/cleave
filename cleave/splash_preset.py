@@ -4,7 +4,7 @@ Cleave's own (:func:`default_splash_preset`) ships in ``assets/splash/`` and
 plays while the user has no packs, so a first start still has one.
 
 Favourites win when there are any. Blacklisted presets never play: the user's
-own blacklist plus a bundled one (``assets/splash-blacklist.txt``), so a first
+own blacklist plus a bundled one (``assets/preset-screening/splash-blacklist.txt``), so a first
 run before any screening still avoids presets known to fail. A preset the user
 has exempted from the checks may still play.
 """
@@ -39,7 +39,7 @@ def default_splash_preset() -> Path:
 
 def bundled_blacklist(path: Path | None = None) -> frozenset[str]:
     """Hashes in the bundled splash blacklist; empty when the file is missing."""
-    source = path or resource_dir() / "assets" / BLACKLIST_NAME
+    source = path or resource_dir() / "assets" / "preset-screening" / BLACKLIST_NAME
     try:
         text = source.read_text(encoding="utf-8")
     except OSError:
