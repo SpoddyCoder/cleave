@@ -134,3 +134,28 @@ def test_skips_the_default_blacklist(
         names = {entry.file.name for entry in layer.preset_switching_list}
         assert names
         assert not names & blocked_names
+
+
+def test_skips_the_users_blacklist_before_the_folder_is_indexed(
+    tmp_path: Path, data_root: Path
+) -> None:
+    from cleave.paths import library_db_path
+    from cleave.preset_library import PresetLibrary
+
+    folder = data_root / "presets" / MILKDROP_ORIGINAL
+    _write_milk(folder, 40)
+    blocked = sorted(folder.glob("*.milk"))[:20]
+    library = PresetLibrary.open(library_db_path())
+    for path in blocked:
+        library.set_blacklisted(path, True)
+    library.close()
+    project = _new_project(tmp_path, 600.0)
+
+    fill_new_project_preset_lists(project, rng=random.Random(1))
+
+    blocked_names = {path.name for path in blocked}
+    cfg = load_config(project_root=project)
+    for layer in cfg.layers.values():
+        names = {entry.file.name for entry in layer.preset_switching_list}
+        assert names
+        assert not names & blocked_names

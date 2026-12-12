@@ -16,13 +16,7 @@ import yaml
 from cleave.default_blacklist import default_blacklist, is_blocked
 from cleave.config import dump_yaml, load_config, project_viz_config_path
 from cleave.paths import config_relative_path, library_db_path
-from cleave.preset_library import (
-    UNFILTERED_CATALOG,
-    PresetCatalog,
-    PresetLibrary,
-    PresetLibraryError,
-    preset_hash,
-)
+from cleave.preset_library import PresetLibrary, PresetLibraryError, preset_hash
 from cleave.preset_playlist import milk_files_in_dir
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
 
@@ -52,32 +46,34 @@ def _song_duration_sec(project_dir: Path) -> float | None:
         return None
 
 
-def _open_catalog(preset_root: Path) -> tuple[PresetCatalog, PresetLibrary | None]:
-    """The preset library, so blacklisted presets stay out, when it is indexed."""
+def _open_library(preset_root: Path) -> PresetLibrary | None:
+    """The user's preset library, for their blacklist; None before it exists.
+
+    Its index is loaded when current for *preset_root*, to save hashing; the
+    blacklist applies either way, as it does for the splash.
+    """
+    db = library_db_path()
+    if not db.is_file():
+        return None
     try:
-        library = PresetLibrary.open(library_db_path())
+        library = PresetLibrary.open(db)
     except (PresetLibraryError, OSError):
-        return UNFILTERED_CATALOG, None
-    if library.load_index(preset_root):
-        return library, library
-    library.close()
-    return UNFILTERED_CATALOG, None
+        return None
+    library.load_index(preset_root)
+    return library
 
 
 def _pool(
-    folder: Path,
-    catalog: PresetCatalog,
-    library: PresetLibrary | None,
-    defaults: frozenset[str],
+    folder: Path, library: PresetLibrary | None, defaults: frozenset[str]
 ) -> list[Path]:
     """*folder*'s presets minus the user's blacklist and the default one."""
-    pool = catalog.visible(milk_files_in_dir(folder))
-    if not defaults:
-        return list(pool)
-    return [path for path in pool if not _default_blocked(path, library, defaults)]
+    paths = milk_files_in_dir(folder)
+    if library is None and not defaults:
+        return list(paths)
+    return [path for path in paths if not _blocked(path, library, defaults)]
 
 
-def _default_blocked(
+def _blocked(
     path: Path, library: PresetLibrary | None, defaults: frozenset[str]
 ) -> bool:
     try:
@@ -107,7 +103,7 @@ def fill_new_project_preset_lists(
     cfg = load_config(project_root=project_dir)
     preset_root = cfg.paths.preset_root
     rng = rng or random.Random()
-    catalog, library = _open_catalog(preset_root)
+    library = _open_library(preset_root)
     defaults = default_blacklist()
     filled: dict[str, list[dict[str, str]]] = {}
     planned: dict[str, list[Path]] = {}
@@ -122,7 +118,7 @@ def fill_new_project_preset_lists(
                 if layer.preset.suffix.lower() == ".milk"
                 else layer.preset
             )
-            pool = _pool(folder, catalog, library, defaults)
+            pool = _pool(folder, library, defaults)
             if not pool:
                 continue
             count = needed_preset_count(
