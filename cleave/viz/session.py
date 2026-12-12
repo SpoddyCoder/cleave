@@ -134,8 +134,9 @@ from cleave.timeline_presets.density import (
     TimelinePresetDensity,
 )
 from cleave.timeline_presets.layer_setup import (
-    DEFAULT_TIMELINE_PRESET_EACH_CLIP,
     DEFAULT_TIMELINE_PRESET_FULL_OPACITY,
+    DEFAULT_TIMELINE_PRESET_SWITCHING,
+    TimelinePresetSwitching,
 )
 from cleave.timeline_presets.repopulate import (
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
@@ -472,7 +473,9 @@ class TimelineRuntime:
     )
     timeline_preset_conductor: bool = DEFAULT_TIMELINE_PRESET_CONDUCTOR
     timeline_preset_full_opacity: bool = DEFAULT_TIMELINE_PRESET_FULL_OPACITY
-    timeline_preset_each_clip: bool = DEFAULT_TIMELINE_PRESET_EACH_CLIP
+    timeline_preset_switching: TimelinePresetSwitching = (
+        DEFAULT_TIMELINE_PRESET_SWITCHING
+    )
     timeline_preset_mode: TimelinePresetMode = DEFAULT_TIMELINE_PRESET_MODE
     timeline_preset_mask_pattern: TimelinePresetMaskPattern = (
         DEFAULT_TIMELINE_PRESET_MASK_PATTERN

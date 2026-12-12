@@ -257,6 +257,7 @@ def test_repopulate_preset_lists_cue_roles(tmp_path: Path) -> None:
             mode="cue roles",
             project_dir=tmp_path,
             catalog=library,
+            duration_sec=60.0,
             rng=random.Random(0),
         )
     assert Path(session.layers["layer_1"].preset_list[0]).name == "accent.milk"
@@ -272,23 +273,49 @@ def test_repopulate_skips_layers_with_switching_off(tmp_path: Path) -> None:
         mode="directory random",
         project_dir=tmp_path,
         catalog=UNFILTERED_CATALOG,
+        duration_sec=60.0,
         rng=random.Random(0),
     )
     assert session.layers["layer_1"].preset_list == []
 
 
-def test_repopulate_skips_non_timeline_trigger(tmp_path: Path) -> None:
+def test_repopulate_gives_a_timer_layer_the_presets_the_song_needs(
+    tmp_path: Path,
+) -> None:
     session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session.layers["layer_1"].preset_duration = 20.0
     browse = session.layers["layer_1"].playlist.current_dir
-    (browse / "a.milk").write_text("MILK")
+    for name in "abcdef":
+        (browse / f"{name}.milk").write_text("MILK")
+    with patch(
+        "cleave.viz.preset_list_populate.copy_with_dedup",
+        side_effect=lambda dest, src: dest / src.name,
+    ):
+        repopulate_preset_lists(
+            session,
+            mode="cue roles",
+            project_dir=tmp_path,
+            catalog=UNFILTERED_CATALOG,
+            duration_sec=60.0,
+            rng=random.Random(0),
+        )
+    # 60 s of song at 20 s a preset; clip roles fall back to the folder.
+    assert len(session.layers["layer_1"].preset_list) == 3
+
+
+def test_repopulate_keep_leaves_a_timer_layers_list(tmp_path: Path) -> None:
+    session = _session(tmp_path, trigger="projectm", timeline_enabled=True)
+    a, b = PresetListEntry("a.milk"), PresetListEntry("b.milk")
+    session.layers["layer_1"].preset_list = [a, b, a]
     repopulate_preset_lists(
         session,
-        mode="directory random",
+        mode="keep",
         project_dir=tmp_path,
         catalog=UNFILTERED_CATALOG,
+        duration_sec=60.0,
         rng=random.Random(0),
     )
-    assert session.layers["layer_1"].preset_list == []
+    assert session.layers["layer_1"].preset_list == [a, b, a]
 
 
 def test_populate_records_where_each_copy_came_from(tmp_path: Path) -> None:
@@ -320,6 +347,7 @@ def test_repopulate_keep_loops_the_layers_own_list(tmp_path: Path) -> None:
         mode="keep",
         project_dir=tmp_path,
         catalog=UNFILTERED_CATALOG,
+        duration_sec=60.0,
         rng=random.Random(0),
     )
     listed = session.layers["layer_1"].preset_list
@@ -341,6 +369,7 @@ def test_repopulate_keep_fills_an_empty_list_from_the_folder(tmp_path: Path) -> 
             mode="keep",
             project_dir=tmp_path,
             catalog=UNFILTERED_CATALOG,
+            duration_sec=60.0,
             rng=random.Random(0),
         )
     assert [Path(e).name for e in session.layers["layer_1"].preset_list] == ["a.milk"]

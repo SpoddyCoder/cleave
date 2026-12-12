@@ -15,6 +15,7 @@ from typing import Literal
 from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.preset_screening.vet import Pick
 from cleave.preset_library import PresetCatalog
+from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
 from cleave.timeline import (
     SlotCue,
@@ -240,10 +241,13 @@ def repopulate_preset_lists(
     mode: str,
     project_dir: Path,
     catalog: PresetCatalog,
+    duration_sec: float,
     rng: random.Random | None = None,
 ) -> None:
     """:func:`plan_repopulate`, then :func:`apply_repopulate`."""
-    plan = plan_repopulate(session, mode=mode, catalog=catalog, rng=rng)
+    plan = plan_repopulate(
+        session, mode=mode, catalog=catalog, duration_sec=duration_sec, rng=rng
+    )
     apply_repopulate(session, plan, project_dir=project_dir)
 
 
@@ -256,13 +260,17 @@ def plan_repopulate(
     *,
     mode: str,
     catalog: PresetCatalog,
+    duration_sec: float,
     rng: random.Random | None = None,
 ) -> RepopulatePlan:
-    """What Generate timeline gives the preset lists of each-clip layers.
+    """What Generate timeline gives the preset lists of layers that switch.
 
-    ``mode`` is a ``TimelinePresetRepopulate`` value. ``"keep"`` loops the
-    layer's own list over its clips; a layer with an empty list gets a
-    shuffled one from its folder instead.
+    ``mode`` is a ``TimelinePresetRepopulate`` value. On each-clip layers
+    ``"keep"`` loops the layer's own list over its clips; on a timer or under
+    projectM decides it leaves the list as it is. A layer with an empty list
+    gets a shuffled one from its folder instead. Clip roles mean nothing to a
+    layer whose presets do not follow its clips, so those layers get a
+    shuffled list for ``"cue roles"``, as many presets as the song needs.
     """
     rng = rng or random.Random()
     plan: RepopulatePlan = {}
@@ -270,27 +278,42 @@ def plan_repopulate(
         runtime = session.layers.get(slot)
         if runtime is None or runtime.preset_switching != "on":
             continue
-        if runtime.preset_switching_trigger != "timeline":
+        trigger = runtime.preset_switching_trigger
+        if trigger == "off":
             continue
+        each_clip = trigger == "timeline"
         if mode == "keep":
-            kept = kept_list_for_clips(
-                runtime.preset_list, on_segment_populate_count(session, slot)
+            kept = (
+                kept_list_for_clips(
+                    runtime.preset_list, on_segment_populate_count(session, slot)
+                )
+                if each_clip
+                else list(runtime.preset_list)
             )
             if kept:
                 plan[slot] = kept
                 continue
             mode_for_slot = "directory random"
+        elif mode == "cue roles" and not each_clip:
+            mode_for_slot = "directory random"
         else:
             mode_for_slot = mode
         if mode_for_slot == "cue roles":
             plan[slot] = plan_from_cue_marker_roles(session, slot, catalog=catalog, rng=rng)
-        else:
-            plan[slot] = plan_from_directory(
-                session,
-                slot,
-                order="sequential" if mode_for_slot == "directory sequential" else "random",
-                rng=rng,
-            )
+            continue
+        plan[slot] = plan_from_directory(
+            session,
+            slot,
+            max_count=None
+            if each_clip
+            else needed_preset_count(
+                song_duration_sec=duration_sec,
+                preset_duration=runtime.preset_duration,
+                trigger=trigger,
+            ),
+            order="sequential" if mode_for_slot == "directory sequential" else "random",
+            rng=rng,
+        )
     return plan
 
 

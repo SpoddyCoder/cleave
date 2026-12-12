@@ -213,7 +213,7 @@ class PresetListController:
         on_done: Callable[[str | None], None] = lambda _note: None,
         on_error: Callable[[Exception], None] | None = None,
     ) -> None:
-        """Fill each-clip lists for Generate, vetting new picks first.
+        """Fill the lists of layers that switch for Generate, vetting new picks first.
 
         *on_done* gets the vet notification (or None) once the lists are set,
         which may be frames later; an error applying them goes to *on_error*.
@@ -226,6 +226,7 @@ class PresetListController:
             self.session,
             mode=self.session.timeline.timeline_preset_repopulate,
             catalog=self._catalog,
+            duration_sec=self.duration_sec,
         )
         picks = repopulate_picks(plan)
 

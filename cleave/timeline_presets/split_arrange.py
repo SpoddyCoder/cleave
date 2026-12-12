@@ -37,7 +37,7 @@ import bisect
 import math
 import random
 import statistics
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal, TypeVar
 
@@ -251,7 +251,10 @@ def compose_split_timeline(
     beat_times: Sequence[float] = (),
     transition_duration: float = 0.0,
     changes: TimelinePresetMaskChanges = DEFAULT_TIMELINE_PRESET_MASK_CHANGES,
+    recast_slots: Collection[str] | None = None,
 ) -> dict[str, TimelineLane]:
+    """A split timeline for the song's sections. Only layers in
+    ``recast_slots`` (every layer when None) get planned preset changes."""
     slot_list = list(slots)
     if not slot_list or duration_sec <= 0.0:
         return {}
@@ -278,7 +281,12 @@ def compose_split_timeline(
         next_t = schedule[index + 1].t if index + 1 < len(schedule) else duration_sec
         planner.change(change, next_t)
     lanes = cues_from_states(slot_list, planner.states, planner.casts)
-    return _apply_recasts(lanes, planner.recasts(schedule))
+    recasts = [
+        (slot, t)
+        for slot, t in planner.recasts(schedule)
+        if recast_slots is None or slot in recast_slots
+    ]
+    return _apply_recasts(lanes, recasts)
 
 
 def _grid(

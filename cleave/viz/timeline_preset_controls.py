@@ -19,8 +19,13 @@ from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.layer_setup import (
     FULL_OPACITY_PCT,
-    change_presets_display,
+    KEEP_SWITCHING,
+    TIMELINE_PRESET_OPACITY_OPTIONS,
+    TIMELINE_PRESET_SWITCHING_OPTIONS,
+    TimelinePresetSwitching,
     opacity_display,
+    preset_switching_display,
+    timer_durations,
 )
 from cleave.timeline_presets.split_arrange import compose_split_timeline
 from cleave.timeline_presets.conductor import timeline_preset_conductor_display
@@ -75,10 +80,7 @@ from cleave.viz.timeline_cut_controls import (
     cut_fades_info,
     turn_on_cut_fades,
 )
-from cleave.viz.clip_presets import (
-    is_each_clip,
-    locked_each_clip_reason,
-)
+from cleave.viz.clip_presets import locked_each_clip_reason
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 
 _GENERATE_TITLE = "Generate timeline"
@@ -96,7 +98,7 @@ _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets and cuts what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
-    "opacity, preset switching, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
+    "opacity, preset switching, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
 )
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
@@ -120,13 +122,13 @@ _TIMELINE_CUTS_OPTION_HELP = {
     "by song marker": "hard cuts on song markers, soft cuts elsewhere.",
 }
 _PRESET_LIST_HELP = (
-    "The layer's Preset List, dealt onto the new clips in order on each layer whose presets change on each clip. Shown only when there is such a layer.",
+    "The layer's Preset List, on each layer whose presets switch after Generate. On a layer whose presets change on each clip it is dealt onto the new clips in order; on a timer or under projectM decides the layer plays through it. Shown only when there is such a layer.",
 )
 _PRESET_LIST_OPTION_HELP = {
     "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
     "directory random": "a new list from the layer's preset folder, shuffled.",
     "directory sequential": "a new list from the layer's preset folder, in order.",
-    "cue roles": "a new list with a preset picked for each clip's role.",
+    "cue roles": "a new list with a preset picked for each clip's role; a layer on a timer or under projectM decides gets a shuffled one from its folder.",
 }
 _CONDUCTOR_HELP = (
     "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
@@ -165,20 +167,21 @@ _MASK_CHANGES_OPTION_HELP = {
     "normal": "every two or three bars when very calm, down to every half bar when intense.",
     "more": "every bar or two when very calm, down to every beat or two when intense.",
 }
-_ON_OFF = (False, True)
 _OPACITY_HELP = (
     "The layer's opacity on Layout > Mixer, which multiplies the opacity of its clips.",
 )
 _OPACITY_OPTION_HELP = {
-    False: "layers below 100% look dimmer than planned.",
     True: "the brightness Generate plans shows as planned.",
+    False: "layers below 100% look dimmer than planned.",
 }
-_CHANGE_PRESETS_HELP = (
-    "The layer's Milkdrop Preset > preset switching. Generate plans a new preset at song markers and every few bars, and those changes play only on layers set to each timeline clip.",
+_PRESET_SWITCHING_HELP = (
+    "The layer's Milkdrop Preset > preset switching. With each timeline clip, Generate plans a new preset at song markers and every few bars.",
 )
-_CHANGE_PRESETS_OPTION_HELP = {
-    False: "layers on a timer, projectM decides, or never keep it, and their preset lists.",
-    True: "every layer plays the planned preset changes.",
+_PRESET_SWITCHING_OPTION_HELP: dict[TimelinePresetSwitching, str] = {
+    "timeline": "every layer plays the planned preset changes.",
+    "projectm": "projectM switches every layer's presets with its own timing, so no preset changes are planned.",
+    "timer": "every layer switches on its own timer, a whole number of bars long, so the layers seldom switch together. Denser timelines get shorter timers.",
+    "keep": "each layer keeps its switching and its timer; only layers already set to each timeline clip get planned preset changes.",
 }
 _RESET_HELP = ("Removes every clip on the timeline.",)
 _RESET_LAYERS_HELP = ("What every layer does for the whole song after the reset.",)
@@ -336,7 +339,7 @@ class TimelinePresetController:
                     _choice_field(
                         "opacity",
                         "opacity",
-                        _ON_OFF,
+                        TIMELINE_PRESET_OPACITY_OPTIONS,
                         tl.timeline_preset_full_opacity,
                         opacity_display,
                         help=_OPACITY_HELP,
@@ -345,13 +348,13 @@ class TimelinePresetController:
                         visible=lambda values: not _split_mode(values),
                     ),
                     _choice_field(
-                        "change_presets",
+                        "preset_switching",
                         "preset switching",
-                        _ON_OFF,
-                        tl.timeline_preset_each_clip,
-                        change_presets_display,
-                        help=_CHANGE_PRESETS_HELP,
-                        option_help=_CHANGE_PRESETS_OPTION_HELP,
+                        TIMELINE_PRESET_SWITCHING_OPTIONS,
+                        tl.timeline_preset_switching,
+                        preset_switching_display,
+                        help=_PRESET_SWITCHING_HELP,
+                        option_help=_PRESET_SWITCHING_OPTION_HELP,
                         section=_PRESETS_AND_CUTS_SECTION,
                     ),
                     _choice_field(
@@ -432,39 +435,63 @@ class TimelinePresetController:
         )
 
     def _preset_list_used(self, values: FormValues) -> bool:
-        """Whether any layer would change presets on each clip after Generate."""
-        if _ON_OFF[values["change_presets"]] and self._layers_to_convert():
-            return True
-        return any(is_each_clip(self.session, slot) for slot in self.session.layer_z_order)
+        """Whether any layer would switch presets from its list after Generate."""
+        choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
+        return any(
+            self._trigger_after(slot, choice) != "off"
+            for slot in self.session.layer_z_order
+        )
 
-    def _layers_to_convert(self) -> list[str]:
-        """Unlocked layers whose presets do not yet change on each clip."""
-        session = self.session
-        return [
+    def _trigger_after(self, slot: str, choice: TimelinePresetSwitching) -> str:
+        """The layer's switching trigger once Generate has set it up."""
+        layer = self.session.layers[slot]
+        if choice == KEEP_SWITCHING or layer.locked:
+            return (
+                layer.preset_switching_trigger
+                if layer.preset_switching == "on"
+                else "off"
+            )
+        return choice
+
+    def _recast_slots(self) -> set[str]:
+        """Layers that will play planned preset changes: those on each clip."""
+        choice = self.session.timeline.timeline_preset_switching
+        return {
             slot
-            for slot in session.layer_z_order
-            if not session.layers[slot].locked and not is_each_clip(session, slot)
-        ]
+            for slot in self.session.layer_z_order
+            if self._trigger_after(slot, choice) == "timeline"
+        }
 
-    def _set_up_layers(self) -> None:
-        """Apply the dialog's layer opacity and change presets choices."""
-        tl = self.session.timeline
-        for slot in self.session.layer_z_order:
-            layer = self.session.layers[slot]
-            if layer.locked:
-                continue
+    def _set_up_layers(self, bar_grid: Sequence[float], rng: random.Random) -> None:
+        """Apply the dialog's layer opacity and preset switching choices."""
+        session = self.session
+        tl = session.timeline
+        unlocked = [
+            slot for slot in session.layer_z_order if not session.layers[slot].locked
+        ]
+        for slot in unlocked:
             # Opacity applies only to stacked layers, so only stack mode sets it.
             if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "stack":
-                layer.opacity_pct = FULL_OPACITY_PCT
-        if not tl.timeline_preset_each_clip:
+                session.layers[slot].opacity_pct = FULL_OPACITY_PCT
+        choice = tl.timeline_preset_switching
+        if choice == KEEP_SWITCHING:
             return
-        for slot in self._layers_to_convert():
-            layer = self.session.layers[slot]
-            if layer.preset_switching_trigger == "off":
+        for slot in unlocked:
+            layer = session.layers[slot]
+            if layer.preset_switching == "off" or layer.preset_switching_trigger == "off":
                 # The preset chosen with switching off stays the layer's own.
                 layer.layer_preset = layer.playlist.anchor
-            layer.preset_switching_trigger = "timeline"
-            layer.preset_switching = preset_switching_mode_for_trigger("timeline")
+            layer.preset_switching_trigger = choice
+            layer.preset_switching = preset_switching_mode_for_trigger(choice)
+        if choice == "timer":
+            durations = timer_durations(
+                unlocked,
+                bar_grid,
+                density_bias_for(tl.timeline_preset_density),
+                rng,
+            )
+            for slot, seconds in durations.items():
+                session.layers[slot].preset_duration = seconds
 
     def _clip_count(self, duration_sec: float) -> int:
         return sum(
@@ -501,8 +528,12 @@ class TimelinePresetController:
         tl.timeline_preset_mask_changes = TIMELINE_PRESET_MASK_CHANGES_OPTIONS[
             values["mask_changes"]
         ]
-        tl.timeline_preset_full_opacity = _ON_OFF[values["opacity"]]
-        tl.timeline_preset_each_clip = _ON_OFF[values["change_presets"]]
+        tl.timeline_preset_full_opacity = TIMELINE_PRESET_OPACITY_OPTIONS[
+            values["opacity"]
+        ]
+        tl.timeline_preset_switching = TIMELINE_PRESET_SWITCHING_OPTIONS[
+            values["preset_switching"]
+        ]
         before = self._history.begin("Generate timeline")
         try:
             message = self._apply(duration_sec)
@@ -591,6 +622,7 @@ class TimelinePresetController:
             "song_markers": markers,
             "density_bias": density_bias_for(tl.timeline_preset_density),
         }
+        recast_slots = self._recast_slots()
         conductor_skipped = False
         if tl.timeline_preset_conductor:
             if self._signals is None:
@@ -606,6 +638,7 @@ class TimelinePresetController:
                 slots,
                 duration_sec,
                 rng,
+                recast_slots=recast_slots,
                 beat_times=self._beat_times,
                 transition_duration=transition_seconds(
                     self.session.layout.transition,
@@ -618,7 +651,13 @@ class TimelinePresetController:
             message = "Generated split timeline"
         else:
             self.session.layout.mode = "stack"
-            built = compose_stack_timeline(slots, duration_sec, rng, **builder_kwargs)
+            built = compose_stack_timeline(
+                slots,
+                duration_sec,
+                rng,
+                recast_slots=recast_slots,
+                **builder_kwargs,
+            )
             message = "Generated timeline"
         built = {
             slot: copy_lane(built.get(slot, empty_lane())) for slot in slots
@@ -637,7 +676,7 @@ class TimelinePresetController:
         self._switch_timeline_on()
         for slot in slots:
             tl.lanes[slot] = built[slot]
-        self._set_up_layers()
+        self._set_up_layers(grid, rng)
         if conductor_skipped:
             return "No signals; conductor skipped"
         return message

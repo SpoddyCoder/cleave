@@ -1677,7 +1677,7 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
 
 def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.timeline_preset_each_clip = False
+    controls.session.timeline.timeline_preset_switching = "keep"
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
 
@@ -1740,6 +1740,76 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     assert {
         slot: (l.opacity_pct, l.preset_switching_trigger) for slot, l in session.layers.items()
     } == before
+
+
+def _generate_with_switching(choice: str, slots=("layer_1", "layer_2", "layer_3")):
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        slots, beat_times=beats, bar_times=beats[::4], duration_sec=240.0
+    )
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    return controls
+
+
+def _recast_slots(controls: TuningControls) -> set[str]:
+    return {
+        slot
+        for slot, lane in controls.session.timeline.lanes.items()
+        if any(cue.recast for cue in lane.cues)
+    }
+
+
+def test_generate_lists_preset_switching_with_each_clip_first() -> None:
+    controls = _generate_with_switching("timeline")
+    rows = {row.label: row for row in controls.modal_host.view_state().form_rows}
+    assert rows["preset switching"].options == (
+        "each timeline clip",
+        "projectM decides",
+        "timer",
+        "keep current",
+    )
+    assert rows["opacity"].options == ("set to 100%", "keep current")
+
+
+def test_generate_on_timers_gives_each_layer_whole_bars() -> None:
+    controls = _generate_with_switching("timer")
+    _set_form_field(controls, "preset switching", "timer")
+    choose_modal_option(controls, "Generate")
+    session = controls.session
+    for slot in ("layer_1", "layer_2", "layer_3"):
+        layer = session.layers[slot]
+        assert (layer.preset_switching, layer.preset_switching_trigger) == ("on", "timer")
+        # Bars here are 4 s long.
+        assert (layer.preset_duration / 4.0).is_integer()
+    assert len({session.layers[s].preset_duration for s in session.layers}) == 3
+    # Timer layers do not follow clips, so no preset changes are planned.
+    assert _recast_slots(controls) == set()
+
+
+def test_generate_under_projectm_plans_no_preset_changes() -> None:
+    controls = _generate_with_switching("projectm")
+    _set_form_field(controls, "preset switching", "projectM decides")
+    choose_modal_option(controls, "Generate")
+    assert all(
+        layer.preset_switching_trigger == "projectm"
+        for layer in controls.session.layers.values()
+    )
+    assert _recast_slots(controls) == set()
+
+
+def test_generate_keeping_switching_plans_changes_only_on_each_clip_layers() -> None:
+    controls = _generate_with_switching("keep")
+    session = controls.session
+    for slot, trigger in (("layer_1", "timeline"), ("layer_2", "timer")):
+        session.layers[slot].preset_switching = "on"
+        session.layers[slot].preset_switching_trigger = trigger
+    session.layers["layer_2"].preset_duration = 17.0
+    _set_form_field(controls, "preset switching", "keep current")
+    choose_modal_option(controls, "Generate")
+    assert session.layers["layer_2"].preset_duration == 17.0
+    assert _recast_slots(controls) == {"layer_1"}
+    assert session.layers["layer_3"].preset_switching_trigger == "off"
 
 
 def test_generate_keeps_and_loops_an_each_clip_layers_list(tmp_path: Path) -> None:

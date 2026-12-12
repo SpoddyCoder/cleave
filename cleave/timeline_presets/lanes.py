@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from cleave.cue_roles import CUE_ROLE_BLEND, CueRole
 from cleave.signals import Signals
@@ -26,11 +26,13 @@ def compose_stack_timeline(
     density_bias: int = 0,
     signals: Signals | None = None,
     slot_stems: Mapping[str, StemSource] | None = None,
+    recast_slots: Collection[str] | None = None,
 ) -> dict[str, TimelineLane]:
     """A layers timeline for the song's sections.
 
     Without signals and stems there are no roles, so each layer keeps its own
-    blend mode.
+    blend mode. Only layers in ``recast_slots`` (every layer when None) get
+    planned preset changes; on the others they would only split clips.
     """
     slot_list = list(slots)
     if not slot_list or duration_sec <= 0.0:
@@ -47,6 +49,10 @@ def compose_stack_timeline(
         slot_stems=slot_stems,
     )
     woven = weave(slot_list, plan, duration_sec)
+    if recast_slots is not None:
+        for slot in slot_list:
+            if slot not in recast_slots:
+                woven[slot].recasts.clear()
     return {slot: lane_from_events(woven[slot], duration_sec) for slot in slot_list}
 
 
