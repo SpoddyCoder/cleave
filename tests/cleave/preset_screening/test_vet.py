@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import random
 import sys
 import time
@@ -24,6 +26,17 @@ from cleave.viz.pick_vet_controls import PickVetController
 
 KEYS = {"load_error": "k"}
 FAKE = [sys.executable, str(Path(__file__).with_name("fake_worker.py"))]
+
+
+ALL_OFF = ScreeningSettings(
+    vet_load_errors=False,
+    vet_compile_errors=False,
+    vet_shader_errors=False,
+    vet_missing_textures=False,
+    vet_too_dark=False,
+    vet_whiteout=False,
+    vet_faded=False,
+)
 
 
 def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, dict[str, Path]]:
@@ -101,12 +114,12 @@ def test_cached_passes_are_not_run_again(tmp_path: Path) -> None:
 
 
 def test_each_setting_gates_its_check() -> None:
-    assert vetted_checks(ScreeningSettings()) == ()
-    assert vetted_checks(ScreeningSettings(vet_load_errors=True)) == ("load_error",)
-    assert vetted_checks(ScreeningSettings(vet_compile_errors=True)) == ("compile_error",)
-    assert vetted_checks(ScreeningSettings(vet_too_dark=True)) == ("too_dark",)
-    assert vetted_checks(ScreeningSettings(vet_whiteout=True)) == ("whiteout",)
-    assert vetted_checks(ScreeningSettings(vet_faded=True)) == ("faded",)
+    assert vetted_checks(ALL_OFF) == ()
+    assert vetted_checks(replace(ALL_OFF, vet_load_errors=True)) == ("load_error",)
+    assert vetted_checks(replace(ALL_OFF, vet_compile_errors=True)) == ("compile_error",)
+    assert vetted_checks(replace(ALL_OFF, vet_too_dark=True)) == ("too_dark",)
+    assert vetted_checks(replace(ALL_OFF, vet_whiteout=True)) == ("whiteout",)
+    assert vetted_checks(replace(ALL_OFF, vet_faded=True)) == ("faded",)
 
 
 def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(
@@ -115,7 +128,7 @@ def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(
     monkeypatch.setattr(pick_vet_controls, "current_cache_keys", lambda c, _s, _t=(): {x: "k" for x in ("load_error", *c)})
     library, p = _library(tmp_path, "bad.milk", "good.milk", "spare.milk")
     pool = tuple(p.values())
-    settings = ScreeningSettings()
+    settings = ALL_OFF
     modal = ModalHost()
     vetter = PickVetController(
         library, modal, settings=lambda: settings, texture_paths=(), command=FAKE
@@ -127,7 +140,7 @@ def test_editor_vetter_answers_at_once_when_off_and_runs_the_child_when_on(
     assert got and got[0].picks == [p["bad.milk"], p["good.milk"]]
     assert not vetter.busy
 
-    settings = ScreeningSettings(vet_load_errors=True)
+    settings = replace(ALL_OFF, vet_load_errors=True)
     got.clear()
     vetter.vet(picks, got.append)
     assert vetter.busy and modal.active

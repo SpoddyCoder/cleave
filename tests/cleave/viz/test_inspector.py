@@ -295,22 +295,24 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
         (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, ()),
-        (RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_SHADER_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_MISSING_TEXTURE, ()),
+        (RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR, ()),
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
         (RowKind.PRESETS_BLACKLISTED_FADED, ()),
     ]
 
 
-def test_presets_screening_page_groups_screen_as_you_go_and_thresholds() -> None:
+def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> None:
     assert _page_layout("presets.screening") == [
-        (RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER, ()),
+        (RowKind.PRESETS_SCREEN_ERRORS_HEADER, ()),
         (RowKind.PRESETS_VET_LOAD_ERRORS, ()),
-        (RowKind.PRESETS_VET_COMPILE_ERRORS, ()),
         (RowKind.PRESETS_VET_SHADER_ERRORS, ()),
         (RowKind.PRESETS_VET_MISSING_TEXTURES, ()),
+        (RowKind.PRESETS_VET_COMPILE_ERRORS, ()),
+        "divider",
+        (RowKind.PRESETS_SCREEN_VISUALS_HEADER, ()),
         (RowKind.PRESETS_VET_TOO_DARK, ()),
         (RowKind.PRESETS_VET_WHITEOUT, ()),
         (RowKind.PRESETS_VET_FADED, ()),
@@ -454,7 +456,9 @@ def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> No
     rows = build_inspector_rows(_view_state(), node_id)
     for index, row in enumerate(rows):
         if row.is_heading and index > 0:
-            assert rows[index - 1].divider, (node_id, row.descriptor)
+            # A subsection nested in another is set off by its indent alone.
+            nested = row.depth > 0
+            assert rows[index - 1].divider is not nested, (node_id, row.descriptor)
     assert not any(a.divider and b.divider for a, b in zip(rows, rows[1:]))
 
 

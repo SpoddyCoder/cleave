@@ -32,6 +32,12 @@ from cleave.config_schema.preset_screening import (
 )
 from cleave.crash_log import crash_log_active
 from cleave.gl_color_format import probed_high_precision_support
+from cleave.preset_screening.checks import (
+    CHECK_FINDS,
+    CHECK_LOOKS,
+    CheckId,
+    recommendation,
+)
 from cleave.preset_library import (
     BLACKLIST_REASON_COLLECTION,
     BlacklistReason,
@@ -97,9 +103,11 @@ LIBRARY_COUNT_TOOLTIP = "Double-click to open in the preset browser"
 def _library_count_spec(
     label: str,
     title: str,
+    counts: str,
     format_value: Callable[[TuningViewState, RowDescriptor], str],
     browse: Callable[[TuningControls, RowDescriptor], None],
-    where: str,
+    *,
+    note: str | None = None,
 ) -> RowSpec:
     return RowSpec(
         affordance=RowAffordance.DISPLAY,
@@ -112,12 +120,68 @@ def _library_count_spec(
         help_title=title,
         help_entries=(("Enter", "open in the preset browser"),),
         help_description=(
-            f"Enter or a double-click opens the preset browser {where}, on "
-            "Layer 1. Layer 1 plays each preset you move to; Esc puts its "
-            "preset back.",
+            counts,
+            *((note,) if note else ()),
+            _LIBRARY_BROWSE_HELP,
         ),
         is_pinned=True,
         parent_group="presets",
+    )
+
+_LIBRARY_BROWSE_HELP = (
+    "Enter or a double-click opens them in the preset browser on Layer 1, "
+    "which plays each preset you move to. Esc puts its preset back."
+)
+
+_KEEP_LOOKING = (
+    "Look through them and unblacklist the ones you like: screening leaves "
+    "those alone after that."
+)
+
+
+def _blacklisted_spec(label: str, title: str, check: CheckId) -> RowSpec:
+    return _library_count_spec(
+        label,
+        title,
+        f"Presets the {label} test blacklisted. {CHECK_LOOKS[check]}",
+        _format_blacklisted(check),
+        _browse_library_in(BLACKLIST_REASON_COLLECTION[check]),
+        note=None if check == "load_error" else _KEEP_LOOKING,
+    )
+
+
+_AS_YOU_GO_QUICK = (
+    "Quick: it needs no playback, and a preset screened before costs nothing."
+)
+
+_AS_YOU_GO_COST: dict[CheckId, str] = {
+    "load_error": _AS_YOU_GO_QUICK,
+    "shader_error": _AS_YOU_GO_QUICK,
+    "missing_texture": _AS_YOU_GO_QUICK,
+    "compile_error": _AS_YOU_GO_QUICK,
+    "too_dark": (
+        "Each chosen preset not screened before plays off screen for about 4 "
+        "seconds, faster than real time. The Too dark settings below say what "
+        "counts."
+    ),
+    "whiteout": (
+        "Each chosen preset not screened before plays off screen for about 10 "
+        "seconds, faster than real time. The Whiteout settings below say what "
+        "counts."
+    ),
+    "faded": (
+        "Each chosen preset not screened before plays off screen for about 8 "
+        "to 15 seconds, faster than real time, sharing the run with whiteout. "
+        "The Faded settings below say what counts."
+    ),
+}
+
+
+def _vet_help(check: CheckId) -> tuple[str, ...]:
+    return (
+        CHECK_FINDS[check],
+        f"{CHECK_LOOKS[check]} {recommendation(check)}",
+        _AS_YOU_GO_COST[check],
     )
 
 def _format_settings_navigator_side(
@@ -755,11 +819,13 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Library",
         help_description=(
-            "The presets Cleave knows about and the tags on your favourites.",
-            "The counts cover the presets folder; a preset with copies in "
-            "several packs counts once.",
-            "Check for new presets, Manage preset tags, and the curation backup are "
-            "in the Presets menu.",
+            "What your presets folder holds: how many presets, favourites, "
+            "tags, and roles, then how many presets are blacklisted and why. A "
+            "preset with copies in several packs counts once.",
+            "Double-click a count to look through those presets in the preset "
+            "browser.",
+            "Check for new presets, Manage preset tags, and the curation backup "
+            "are in the Presets menu.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -772,33 +838,34 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Presets",
         help_description=(
-            "How many presets your presets folder holds, then how many are "
-            "favourites, how many tags you have, and how many presets have a "
-            "role.",
+            "How many presets your presets folder holds. The rows under it count "
+            "your favourites, their tags, and the presets with a role.",
         ),
         is_pinned=True,
         parent_group="presets",
     ),
     RowKind.PRESETS_LIBRARY_FAVOURITES: _library_count_spec(
         "favourites",
-        "Library Favourites",
+        "Favourites",
+        "Presets you have marked as favourites.",
         _format_library_favourites,
         _browse_library_in("all_favourites"),
-        "in All favourites",
     ),
     RowKind.PRESETS_LIBRARY_TAGS: _library_count_spec(
         "tags",
-        "Library Tags",
+        "Tags",
+        "Tags on your favourites. Each is a folder under Favourites in the "
+        "preset browser.",
         _format_library_tags,
         _browse_library_in("favourites"),
-        "in Favourites, where each tag is a folder",
     ),
     RowKind.PRESETS_LIBRARY_ROLES: _library_count_spec(
         "with a role",
-        "Presets With A Role",
+        "With A Role",
+        "Presets you have given a role (bed, pulse, lead, or accent), which "
+        "Generate timeline can pick presets by.",
         _format_library_roles,
         _browse_library_roles,
-        "at the top of your presets folder, on the first role folder",
     ),
     RowKind.PRESETS_BLACKLISTED_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -808,14 +875,11 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Blacklisted",
         help_description=(
-            "Presets Cleave leaves out of the lists it fills and of preset "
-            "switching. The number beside the heading is the total; the rows "
-            "under it say why. By you counts the ones you blacklisted; load "
-            "errors, compile errors, shader errors, missing textures, too dark, "
-            "whiteout, and faded count the ones each screening test found.",
-            "Shader errors and missing textures still play, so look through "
-            "those folders and unblacklist any you like: screening leaves "
-            "them alone after that.",
+            "Presets Cleave leaves out whenever it picks presets for you. The "
+            "number beside the heading is the total; the rows under it say why: "
+            "blacklisted by you, or found by a screening test.",
+            "To start a reason over, use Reset blacklists on Settings > Dev "
+            "Tools.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -823,59 +887,29 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.PRESETS_BLACKLISTED_MANUAL: _library_count_spec(
         "by you",
         "Blacklisted By You",
+        "Presets you blacklisted yourself.",
         _format_blacklisted("manual"),
         _browse_library_in(BLACKLIST_REASON_COLLECTION["manual"]),
-        "in Blacklisted by you",
     ),
-    RowKind.PRESETS_BLACKLISTED_LOAD_ERROR: _library_count_spec(
-        "load errors",
-        "Blacklisted For Load Errors",
-        _format_blacklisted("load_error"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["load_error"]),
-        "on the presets the load error test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_LOAD_ERROR: _blacklisted_spec(
+        "load errors", "Load Errors", "load_error"
     ),
-    RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR: _library_count_spec(
-        "compile errors",
-        "Blacklisted For Compile Errors",
-        _format_blacklisted("compile_error"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["compile_error"]),
-        "on the presets the compile error test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_SHADER_ERROR: _blacklisted_spec(
+        "shader errors", "Shader Errors", "shader_error"
     ),
-    RowKind.PRESETS_BLACKLISTED_SHADER_ERROR: _library_count_spec(
-        "shader errors",
-        "Blacklisted For Shader Errors",
-        _format_blacklisted("shader_error"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["shader_error"]),
-        "on the presets the shader error test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_MISSING_TEXTURE: _blacklisted_spec(
+        "missing textures", "Missing Textures", "missing_texture"
     ),
-    RowKind.PRESETS_BLACKLISTED_MISSING_TEXTURE: _library_count_spec(
-        "missing textures",
-        "Blacklisted For Missing Textures",
-        _format_blacklisted("missing_texture"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["missing_texture"]),
-        "on the presets the missing texture test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR: _blacklisted_spec(
+        "compile errors", "Compile Errors", "compile_error"
     ),
-    RowKind.PRESETS_BLACKLISTED_TOO_DARK: _library_count_spec(
-        "too dark",
-        "Blacklisted As Too Dark",
-        _format_blacklisted("too_dark"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["too_dark"]),
-        "on the presets the too dark test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_TOO_DARK: _blacklisted_spec(
+        "too dark", "Too Dark", "too_dark"
     ),
-    RowKind.PRESETS_BLACKLISTED_WHITEOUT: _library_count_spec(
-        "whiteout",
-        "Blacklisted For Whiteout",
-        _format_blacklisted("whiteout"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["whiteout"]),
-        "on the presets the whiteout test blacklisted",
+    RowKind.PRESETS_BLACKLISTED_WHITEOUT: _blacklisted_spec(
+        "whiteout", "Whiteout", "whiteout"
     ),
-    RowKind.PRESETS_BLACKLISTED_FADED: _library_count_spec(
-        "faded",
-        "Blacklisted As Faded",
-        _format_blacklisted("faded"),
-        _browse_library_in(BLACKLIST_REASON_COLLECTION["faded"]),
-        "on the presets the faded test blacklisted",
-    ),
+    RowKind.PRESETS_BLACKLISTED_FADED: _blacklisted_spec("faded", "Faded", "faded"),
     RowKind.PRESETS_SCREENING_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Screening",
@@ -883,28 +917,49 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Screening",
         help_description=(
-            "Keeps broken presets out of the lists Cleave fills for you.",
-            "Screen as you go screens each preset as Cleave chooses it. Screen "
-            "presets, at the foot of the page, screens your whole library once. "
-            "Too dark, Whiteout, and Faded set what counts as a problem for both.",
+            "Keeps broken and bad-looking presets out of the lists Cleave fills "
+            "for you, by blacklisting them.",
+            "The switches under Screen errors as you go and Screen visuals as "
+            "you go screen each preset as Cleave picks it. Screen presets, at "
+            "the foot of the page, screens your whole library at once. Too dark, Whiteout, and Faded set what counts as a problem "
+            "for both.",
         ),
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER: RowSpec(
+    RowKind.PRESETS_SCREEN_ERRORS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Screen as you go",
+        panel_label="Screen errors as you go",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Screen As You Go",
+        help_title="Screen Errors As You Go",
         help_description=(
-            "Screens each preset as Cleave chooses it for you: when you "
-            "populate a preset list, generate a timeline, or start a new "
-            "project. A preset that fails is blacklisted and swapped for "
-            "another from the same folder or role.",
-            "Presets screened before cost nothing; the first screening of a "
-            "preset adds a moment to the job. To screen your whole library at "
-            "once instead, use Screen presets at the foot of the page.",
+            "Screens each preset as Cleave picks it for you (Populate list, "
+            "Generate timeline, Randomize presets, a new project) for code, "
+            "shaders, or textures that are broken or missing. It reads the "
+            "preset without playing it, so it is quick. A preset that fails is "
+            "blacklisted and swapped for another from the same folder or role.",
+            "Recommended: load errors, shader errors, and missing textures on. "
+            "Compile errors off: many of the presets it finds still look fine.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_SCREEN_VISUALS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Screen visuals as you go",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Screen Visuals As You Go",
+        help_description=(
+            "Screens each preset as Cleave picks it for you by playing it off "
+            "screen for a few seconds and judging the picture: too dark, washed "
+            "out to white, or faded. It is slower than screening for errors, but "
+            "a preset screened before costs nothing. A preset that fails is "
+            "blacklisted and swapped for another from the same folder or role.",
+            "A few of the presets it finds still look fine, but the vast "
+            "majority are not worth using. Recommended: all on.",
+            "The Too dark, Whiteout, and Faded settings below say what counts.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -917,7 +972,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Too Dark",
         help_description=(
             "How dim a preset must stay, and for how much of the time, to "
-            "count as too dark. Applies to Screen as you go and Screen presets "
+            "count as too dark. Applies to screening as you go and Screen presets "
             "alike.",
         ),
         is_pinned=True,
@@ -931,7 +986,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Whiteout",
         help_description=(
             "How much of the picture must turn white, and for how long, to "
-            "count as washed out. Applies to Screen as you go and Screen presets "
+            "count as washed out. Applies to screening as you go and Screen presets "
             "alike.",
         ),
         is_pinned=True,
@@ -947,7 +1002,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "How bright and how featureless the picture must be, and for how "
             "much of the time, to count as faded: pale, dull, or a plain field "
             "of colour. A preset that turns fully white counts as a whiteout "
-            "instead. Applies to Screen as you go and Screen presets alike.",
+            "instead. Applies to screening as you go and Screen presets alike.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -961,11 +1016,12 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Screen Presets",
         help_entries=(("Enter", "choose what to screen"),),
         help_description=(
-            "Finds presets that fail to load, have broken code, show nothing, "
-            "wash out to white, or stay faded, and blacklists them with the reason. The dialog asks what to screen and says about "
-            "how long it will take.",
-            "It can also find presets with a broken shader or a missing "
-            "texture. Those still play, so they are off until you tick them.",
+            "Screens your whole library, or part of it, once, and blacklists "
+            "what it finds with the reason. The dialog asks which presets and "
+            "which tests, starting on the recommended ones, and says about how "
+            "long it will take.",
+            "Error screening is quick. Visual screening plays each preset, so "
+            "it takes longer.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -980,7 +1036,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "reset, after asking"),),
         help_description=(
             "Puts the Too dark, Whiteout, and Faded settings back to the "
-            "recommended defaults, after asking first. The Screen as you go "
+            "recommended defaults, after asking first. The as-you-go "
             "switches stay as they are.",
             "Presets screened before keep their results until you run Screen "
             "presets again, which then judges them at the defaults.",
@@ -995,15 +1051,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_load_errors,
         apply_horizontal=_apply_presets_vet_load_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_load_errors),
-        help_title="Screen As You Go: Load Errors",
+        help_title="Load Errors As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that fail to load for "
-            "another from the same folder. Failures are blacklisted.",
-            "Costs a few seconds to start screening, then a fraction of a second "
-            "for each chosen preset not screened before.",
-        ),
+        help_description=_vet_help("load_error"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1014,17 +1064,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_compile_errors,
         apply_horizontal=_apply_presets_vet_compile_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_compile_errors),
-        help_title="Screen As You Go: Compile Errors",
+        help_title="Compile Errors As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any whose start-up, per-frame, "
-            "or per-pixel code is broken for another from the same folder. "
-            "Such presets play without that code and often sit still or look "
-            "plain. Failures are blacklisted.",
-            "Costs the same as screening for load errors, and shares its run "
-            "when both are on.",
-        ),
+        help_description=_vet_help("compile_error"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1035,18 +1077,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_shader_errors,
         apply_horizontal=_apply_presets_vet_shader_errors,
         choice=bool_choice(lambda s, _d: s.settings.vet_shader_errors),
-        help_title="Screen As You Go: Shader Errors",
+        help_title="Shader Errors As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any whose warp or composite "
-            "shader is broken for another from the same folder. Failures are "
-            "blacklisted.",
-            "Such presets still play, with a plain shader in place of their "
-            "own, and some still look good. Off by default.",
-            "Costs the same as screening for load errors, and shares its run "
-            "when both are on.",
-        ),
+        help_description=_vet_help("shader_error"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1057,19 +1090,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_missing_textures,
         apply_horizontal=_apply_presets_vet_missing_textures,
         choice=bool_choice(lambda s, _d: s.settings.vet_missing_textures),
-        help_title="Screen As You Go: Missing Textures",
+        help_title="Missing Textures As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that ask for a texture "
-            "image not in your texture folders for another from the same "
-            "folder. Failures are blacklisted.",
-            "Such presets still play without the image, and many still look "
-            "good. Adding texture folders changes the result, so presets are "
-            "screened again after you change them. Off by default.",
-            "Costs the same as screening for load errors, and shares its run "
-            "when both are on.",
-        ),
+        help_description=_vet_help("missing_texture"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1080,17 +1103,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_too_dark,
         apply_horizontal=_apply_presets_vet_too_dark,
         choice=bool_choice(lambda s, _d: s.settings.vet_too_dark),
-        help_title="Screen As You Go: Too Dark",
+        help_title="Too Dark As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that show nothing (black, or "
-            "too dim to read) for another from the same folder. Failures are "
-            "blacklisted. The Too dark settings below say what counts.",
-            "Each chosen preset not screened before plays off screen for about 4 "
-            "seconds of preset time, run faster than real time, after a few "
-            "seconds to start screening.",
-        ),
+        help_description=_vet_help("too_dark"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1115,7 +1130,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "colour field. It can also catch vivid deep blue or purple "
             "presets, which the test sees as dimmer than they look. Thin "
             "bright lines on black pass at every level.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after loosening this restores presets it no "
             "longer counts as too dark.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1140,7 +1155,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "default, a preset that shows something for more than a moment "
             "passes; at 50%, one that stays dark for half the time fails. "
             "100% fails only presets that never show anything.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as too dark.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1156,17 +1171,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_whiteout,
         apply_horizontal=_apply_presets_vet_whiteout,
         choice=bool_choice(lambda s, _d: s.settings.vet_whiteout),
-        help_title="Screen As You Go: Whiteout",
+        help_title="Whiteout As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that wash out to white and "
-            "stay there for another from the same folder. Failures are "
-            "blacklisted. The Whiteout settings below say what counts.",
-            "Each chosen preset not screened before plays off screen for about 10 "
-            "seconds of preset time, run faster than real time, after a few "
-            "seconds to start screening.",
-        ),
+        help_description=_vet_help("whiteout"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1188,7 +1195,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "with a little detail left, and below about 80% presets with "
             "bright phases start to count. A preset that flashes white on "
             "beats and recovers passes at every level.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after loosening this restores presets it no "
             "longer counts as washed out.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1213,7 +1220,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "a break for this long. Shorter catches more: presets that go "
             "white often but not for long. Longer catches only presets that "
             "wash out and stay that way.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as washed out.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1229,18 +1236,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_presets_vet_faded,
         apply_horizontal=_apply_presets_vet_faded,
         choice=bool_choice(lambda s, _d: s.settings.vet_faded),
-        help_title="Screen As You Go: Faded",
+        help_title="Faded As You Go",
         help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Screens each preset as Cleave chooses it (Populate list, Generate "
-            "timeline, a new project) and swaps any that stay pale, dull, or "
-            "plain for another from the same folder. Failures are blacklisted. "
-            "The Faded settings below say what counts.",
-            "Each chosen preset not screened before plays off screen for about "
-            "8 to 15 seconds of preset time, run faster than real time, after a "
-            "few seconds to start screening. With whiteout on too, both share one "
-            "run.",
-        ),
+        help_description=_vet_help("faded"),
         is_pinned=True,
         parent_group="presets",
     ),
@@ -1259,7 +1257,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "looks at it. Lower catches more: at 45%, the default, pale and "
             "mid-tone fields count; raise it to catch only pale, near-white "
             "ones. Dark presets are left to the too dark test.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1285,7 +1283,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "8%, the default, catches near-blank pale or plain fields; around "
             "10% adds faded, hazy presets with soft shapes. Well above that, "
             "detailed presets start to count.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after lowering this restores presets it no "
             "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",
@@ -1310,7 +1308,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "in. Lower catches more: at 70%, the default, a preset that shows "
             "real detail for more than about 3 seconds passes; at 50%, one "
             "that flickers between faded and detailed fails.",
-            "Applies to Screen presets and to Screen as you go. Running "
+            "Applies to Screen presets and to screening as you go. Running "
             "Screen presets again after raising this restores presets it no "
             "longer counts as faded.",
             "Typical settings (counts are from screening 500 presets):",

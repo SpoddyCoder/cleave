@@ -797,7 +797,7 @@ class TuningControls:
             self._config_save.mark_pending_exit()
 
     def screening_settings(self) -> ScreeningSettings:
-        """App-wide screening settings (screen as you go, learned rates)."""
+        """App-wide screening settings (as-you-go switches, learned rates)."""
         return self._screening_settings
 
     def save_screening_settings(self, settings: ScreeningSettings) -> None:

@@ -269,9 +269,12 @@ def _append_subsection(
     depth: int,
     slot: str | None,
 ) -> None:
-    """A heading and its rows, under a divider when rows sit above it."""
+    """A heading and its rows, under a divider when rows sit above it.
+
+    A subsection nested in another is set off by its indent alone.
+    """
     assert section.header_kind is not None
-    if rows and rows[-1] is not DIVIDER_ROW:
+    if depth == 0 and rows and rows[-1] is not DIVIDER_ROW:
         rows.append(DIVIDER_ROW)
     rows.append(
         InspectorRow(

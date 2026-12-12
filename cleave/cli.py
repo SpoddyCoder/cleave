@@ -1013,8 +1013,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         description=(
             "Screen presets for problems and blacklist the ones that fail. Name "
-            "tests to run only those; with none named, every test runs except "
-            "--shader-errors and --missing-textures."
+            "tests to run only those; with none named, the recommended tests run: "
+            "every test except --compile-errors."
         ),
     )
     screen.add_argument(

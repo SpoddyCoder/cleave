@@ -197,7 +197,17 @@ def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> N
     assert rows[0].options == ("All presets", "Layers", "Pack", "Favourites", "Role")
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
-    assert rows[2].heading == "Screen for"
+    assert rows[2].heading == "Error screening"
+    tests = [(row.label, row.heading) for row in rows[2:]]
+    assert tests == [
+        ("Load errors", "Error screening"),
+        ("Shader errors", None),
+        ("Missing textures", None),
+        ("Compile errors", None),
+        ("Too dark", "Visual screening"),
+        ("Whiteout", None),
+        ("Faded", None),
+    ]
     assert _to_screen(harness) == "4 presets"
 
     harness.modal.set_form_value(0, 1)
@@ -381,13 +391,18 @@ def test_a_test_with_fewer_presets_left_says_how_many(tmp_path: Path) -> None:
     assert table.emphasis == ("To screen", "Total")
 
 
-def test_dialog_starts_shader_and_texture_tests_off(tmp_path: Path) -> None:
+def test_dialog_starts_on_the_recommended_tests(tmp_path: Path) -> None:
     harness, _library, _session_ = _harness(tmp_path)
 
     harness.controller.prompt()
     rows = harness.modal.view_state().form_rows
     ticked = {row.label: row.value for row in rows if row.label in CHECK_LABEL.values()}
-    assert ticked["Shader errors"] == 0
-    assert ticked["Missing textures"] == 0
-    assert ticked["Load errors"] == 1
-    assert ticked["Faded"] == 1
+    assert ticked == {
+        "Load errors": 1,
+        "Shader errors": 1,
+        "Missing textures": 1,
+        "Compile errors": 0,
+        "Too dark": 1,
+        "Whiteout": 1,
+        "Faded": 1,
+    }

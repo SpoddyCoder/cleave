@@ -190,9 +190,9 @@ PRESETS_BLACKLISTED_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_MANUAL),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_LOAD_ERROR),
-        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_SHADER_ERROR),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_MISSING_TEXTURE),
+        SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_COMPILE_ERROR),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_TOO_DARK),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_WHITEOUT),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_FADED),
@@ -208,14 +208,21 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     ),
 )
 
-PRESETS_SCREEN_AS_YOU_GO_SECTION = SectionDef(
-    header_kind=RowKind.PRESETS_SCREEN_AS_YOU_GO_HEADER,
+PRESETS_SCREEN_ERRORS_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_SCREEN_ERRORS_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.PRESETS_VET_LOAD_ERRORS),
-        SectionNode(leaf_kind=RowKind.PRESETS_VET_COMPILE_ERRORS),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_SHADER_ERRORS),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_MISSING_TEXTURES),
+        SectionNode(leaf_kind=RowKind.PRESETS_VET_COMPILE_ERRORS),
+    ),
+)
+
+PRESETS_SCREEN_VISUALS_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_SCREEN_VISUALS_HEADER,
+    context="global",
+    children=(
         SectionNode(leaf_kind=RowKind.PRESETS_VET_TOO_DARK),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_WHITEOUT),
         SectionNode(leaf_kind=RowKind.PRESETS_VET_FADED),
@@ -254,7 +261,8 @@ PRESETS_SCREENING_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_SCREENING_HEADER,
     context="global",
     children=(
-        SectionNode(subsection=PRESETS_SCREEN_AS_YOU_GO_SECTION),
+        SectionNode(subsection=PRESETS_SCREEN_ERRORS_SECTION),
+        SectionNode(subsection=PRESETS_SCREEN_VISUALS_SECTION),
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
         SectionNode(subsection=PRESETS_WHITEOUT_SECTION),
         SectionNode(subsection=PRESETS_FADED_SECTION),

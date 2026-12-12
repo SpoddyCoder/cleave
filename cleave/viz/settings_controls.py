@@ -264,7 +264,7 @@ class SettingsControls:
     def reset_screening_dials(self) -> None:
         """Put the Too dark, Whiteout, and Faded settings back to their defaults.
 
-        The Screen as you go switches and learned rates stay as they are.
+        The as-you-go switches and learned rates stay as they are.
         """
         if self._screening_settings is None or self._save_screening_settings is None:
             return

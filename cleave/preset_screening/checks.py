@@ -30,14 +30,28 @@ LOAD_DEPENDENT_CHECKS: tuple[CheckId, ...] = (
 """Checks that only judge presets that load, so a run for any of them also
 settles the load-error check, and a crash or hang is filed as a load error."""
 
-OPT_IN_CHECKS: tuple[CheckId, ...] = ("shader_error", "missing_texture")
-"""Checks that find presets which still play, so whether they look broken is the
-user's call: Screen presets and the CLI run them only when asked."""
+ERROR_CHECKS: tuple[CheckId, ...] = (
+    "load_error",
+    "shader_error",
+    "missing_texture",
+    "compile_error",
+)
+"""Error screening, in the order the editor lists it: recommended tests first."""
+
+VISUAL_CHECKS: tuple[CheckId, ...] = RENDER_CHECKS
+"""Visual screening, in the order the editor lists it."""
+
+SCREENING_ORDER: tuple[CheckId, ...] = (*ERROR_CHECKS, *VISUAL_CHECKS)
+"""Every check in the order the editor lists it (``CHECK_IDS`` is verdict order)."""
+
+NOT_RECOMMENDED_CHECKS: tuple[CheckId, ...] = ("compile_error",)
+"""Checks whose finds mostly still look fine, so they are off until chosen."""
 
 DEFAULT_CHECKS: tuple[CheckId, ...] = tuple(
-    check for check in CHECK_REASONS if check not in OPT_IN_CHECKS
+    check for check in CHECK_REASONS if check not in NOT_RECOMMENDED_CHECKS
 )
-"""What Screen presets and ``screen-presets`` run when nothing is chosen."""
+"""The recommended checks: what Screen presets and ``screen-presets`` run when
+nothing is chosen, and the as-you-go switches in a new install."""
 
 CHECK_LABEL: dict[CheckId, str] = {
     "load_error": "Load errors",
@@ -48,6 +62,70 @@ CHECK_LABEL: dict[CheckId, str] = {
     "whiteout": "Whiteout",
     "faded": "Faded",
 }
+
+CHECK_FINDS: dict[CheckId, str] = {
+    "load_error": (
+        "Presets that libprojectM cannot load: a parse error, an unreadable "
+        "file, or one that crashes or hangs it."
+    ),
+    "shader_error": (
+        "Presets whose warp or composite shader is broken, so projectM draws "
+        "that part with a plain shader instead."
+    ),
+    "missing_texture": (
+        "Presets that ask for a texture image that is not in your texture "
+        "folders. Changing your texture folders screens them again."
+    ),
+    "compile_error": (
+        "Presets that load with some of their start-up, per-frame, or per-pixel "
+        "code broken, so projectM plays them without it. A broken custom wave "
+        "or shape only loses that shape, so it passes."
+    ),
+    "too_dark": (
+        "Presets that show nothing: they stay black, or so dim that nothing "
+        "reads. A thin bright line on black passes."
+    ),
+    "whiteout": (
+        "Presets that wash out to white and stay there. A preset that flashes "
+        "white on beats and recovers passes."
+    ),
+    "faded": (
+        "Presets that stay pale, dull, or a plain field of colour, with little "
+        "to see. A preset that turns fully white counts as a whiteout instead."
+    ),
+}
+"""What each check finds, one or two sentences for help text."""
+
+_VISUAL_LOOKS = (
+    "A few of the presets it finds still look fine, but the vast majority are "
+    "not worth using."
+)
+
+CHECK_LOOKS: dict[CheckId, str] = {
+    "load_error": "Rare. A preset that fails to load shows nothing.",
+    "shader_error": (
+        "About half of the presets it finds still look fine, but many run away "
+        "into a white or washed-out picture."
+    ),
+    "missing_texture": (
+        "Most of the presets it finds still look fine, but not as their author "
+        "meant: bright spots often show where a texture would be."
+    ),
+    "compile_error": (
+        "Many of the presets it finds still look fine, but not as their author "
+        "meant, so it blacklists a lot of presets worth keeping."
+    ),
+    "too_dark": _VISUAL_LOOKS,
+    "whiteout": _VISUAL_LOOKS,
+    "faded": _VISUAL_LOOKS,
+}
+"""How the presets a check finds tend to look, so users can judge false positives."""
+
+
+def recommendation(check: CheckId) -> str:
+    """``Recommended: on.`` or ``Recommended: off.`` for *check*."""
+    return "Recommended: off." if check in NOT_RECOMMENDED_CHECKS else "Recommended: on."
+
 
 CHECK_VERSION: dict[CheckId, int] = {
     "load_error": 1,

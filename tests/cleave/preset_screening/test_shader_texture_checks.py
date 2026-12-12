@@ -5,6 +5,8 @@ Log lines are as libprojectM 4.2 (9e26f5b) writes them for real presets.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from pathlib import Path
 
 from cleave.config_schema.preset_screening import (
@@ -16,7 +18,8 @@ from cleave.preset_screening.checks import (
     CHECK_IDS,
     CHECK_LABEL,
     DEFAULT_CHECKS,
-    OPT_IN_CHECKS,
+    NOT_RECOMMENDED_CHECKS,
+    SCREENING_ORDER,
     cache_key,
     count_phrase,
     with_load_check,
@@ -107,15 +110,25 @@ def test_missing_texture_passes_other_lines_and_decode_failures() -> None:
     assert missing_texture_outcome(lines) == CheckOutcome("missing_texture", True, "")
 
 
-def test_new_checks_need_the_load_check_and_are_opt_in() -> None:
+def test_new_checks_need_the_load_check() -> None:
     assert with_load_check(("shader_error",)) == ("load_error", "shader_error")
     assert with_load_check(("missing_texture",)) == ("load_error", "missing_texture")
     assert CHECK_LABEL["shader_error"] == "Shader errors"
     assert CHECK_LABEL["missing_texture"] == "Missing textures"
     assert count_phrase("missing_texture", 1) == "1 missing texture"
-    assert OPT_IN_CHECKS == ("shader_error", "missing_texture")
-    assert DEFAULT_CHECKS == tuple(c for c in CHECK_IDS if c not in OPT_IN_CHECKS)
     assert CHECK_IDS.index("shader_error") < CHECK_IDS.index("too_dark")
+
+
+def test_recommended_checks_are_the_defaults_and_listed_first() -> None:
+    assert NOT_RECOMMENDED_CHECKS == ("compile_error",)
+    assert DEFAULT_CHECKS == tuple(c for c in CHECK_IDS if c != "compile_error")
+    assert sorted(SCREENING_ORDER) == sorted(CHECK_IDS)
+    assert SCREENING_ORDER[:4] == (
+        "load_error",
+        "shader_error",
+        "missing_texture",
+        "compile_error",
+    )
 
 
 def test_missing_texture_key_follows_the_texture_folders(tmp_path: Path) -> None:
@@ -131,9 +144,12 @@ def test_missing_texture_key_follows_the_texture_folders(tmp_path: Path) -> None
     assert cache_key("too_dark", "4.2", settings, (a,)) == cache_key("too_dark", "4.2", settings)
 
 
-def test_vet_switches_default_off_and_round_trip() -> None:
-    assert vetted_checks(ScreeningSettings()) == ()
-    settings = ScreeningSettings(vet_shader_errors=True, vet_missing_textures=True)
+def test_vet_switches_default_to_the_recommended_checks_and_round_trip() -> None:
+    assert vetted_checks(ScreeningSettings()) == DEFAULT_CHECKS
+    settings = replace(
+        ScreeningSettings(), vet_load_errors=False, vet_too_dark=False,
+        vet_whiteout=False, vet_faded=False,
+    )
     assert vetted_checks(settings) == ("shader_error", "missing_texture")
     dumped = dump_screening_section(settings)
     assert dumped["vet_shader_errors"] is True

@@ -67,13 +67,13 @@ FADED_THRESHOLD_MAX = 100
 FADED_THRESHOLD_STEP = 5
 """Faded threshold range and step, in percent of the watched time."""
 
-DEFAULT_VET_LOAD_ERRORS = False
+DEFAULT_VET_LOAD_ERRORS = True
 DEFAULT_VET_COMPILE_ERRORS = False
-DEFAULT_VET_SHADER_ERRORS = False
-DEFAULT_VET_MISSING_TEXTURES = False
-DEFAULT_VET_TOO_DARK = False
-DEFAULT_VET_WHITEOUT = False
-DEFAULT_VET_FADED = False
+DEFAULT_VET_SHADER_ERRORS = True
+DEFAULT_VET_MISSING_TEXTURES = True
+DEFAULT_VET_TOO_DARK = True
+DEFAULT_VET_WHITEOUT = True
+DEFAULT_VET_FADED = True
 DEFAULT_DARK_LEVEL: DarkLevel = "very-dim"
 DEFAULT_DARK_THRESHOLD = 90
 DEFAULT_WHITEOUT_THRESHOLD = 90
@@ -112,7 +112,7 @@ SCREENING_DIAL_FIELDS: tuple[str, ...] = (
     "faded_threshold",
 )
 """The settings that say what each render test counts as a problem (not the
-Screen as you go switches or the learned rates)."""
+as-you-go switches or the learned rates)."""
 
 
 def with_default_dials(settings: ScreeningSettings) -> ScreeningSettings:

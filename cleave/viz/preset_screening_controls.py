@@ -22,12 +22,17 @@ from pathlib import Path
 from cleave.config_schema.preset_screening import ScreeningSettings
 from cleave.preset_screening.checks import (
     CHECK_IDS,
+    CHECK_FINDS,
     CHECK_LABEL,
+    CHECK_LOOKS,
     DEFAULT_CHECKS,
     DETAIL_CRASHED,
     DETAIL_TIMED_OUT,
+    ERROR_CHECKS,
+    SCREENING_ORDER,
     CheckId,
     count_phrase,
+    recommendation,
 )
 from cleave.preset_screening.estimate import (
     estimate_scan,
@@ -73,7 +78,8 @@ TABLE_TOTAL = "Total"
 _ABORT_JOIN_SEC = 1.0
 
 SCOPE_SECTION = "Scope"
-SCREEN_FOR_SECTION = "Screen for"
+ERROR_SECTION = "Error screening"
+VISUAL_SECTION = "Visual screening"
 _OFF_ON = ("Off", "On")
 
 
@@ -299,7 +305,7 @@ class PresetScreeningController:
             return None
         estimate = estimate_scan(work, self._load_settings().rates)
         rows = [(TABLE_TO_SCREEN, (_presets_phrase(work.total),))]
-        for check in CHECK_IDS:
+        for check in SCREENING_ORDER:
             if check not in work.pending:
                 continue
             time = format_duration(estimate.per_check[check])
@@ -367,10 +373,10 @@ class PresetScreeningController:
                     CHECK_LABEL[check],
                     _OFF_ON,
                     value=draft[check],
-                    section=SCREEN_FOR_SECTION,
+                    section=ERROR_SECTION if check in ERROR_CHECKS else VISUAL_SECTION,
                     help=_CHECK_HELP[check],
                 )
-                for check in CHECK_IDS
+                for check in SCREENING_ORDER
             ),
         ]
         self._modal.prompt_form(
@@ -382,8 +388,12 @@ class PresetScreeningController:
                 info=self._info,
                 table=self._table,
                 help=(
-                    "Finds presets that are broken and blacklists them, with the reason. "
-                    "Review and restore them in preset curation mode.",
+                    "Finds presets that are broken or look bad and blacklists "
+                    "them, with the reason. Review and restore them in preset "
+                    "curation mode.",
+                    "Error screening reads each preset without playing it, so it "
+                    "is quick. Visual screening plays each one and judges the "
+                    "picture, so it is slower. The recommended tests start ticked.",
                 ),
             )
         )
@@ -560,61 +570,32 @@ def _presets_phrase(count: int) -> str:
     return f"{count:,} preset" if count == 1 else f"{count:,} presets"
 
 
-_CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
-    "load_error": (
-        "Presets that libprojectM cannot load: a parse error, an unreadable file, "
-        "or one that crashes or hangs it.",
-    ),
-    "compile_error": (
-        "Presets that load, but with some of their code broken, so projectM "
-        "skips it: the start-up (init), per-frame, or per-pixel code. These "
-        "often sit still or look plain. A broken custom wave or shape only "
-        "loses that one shape, so it passes.",
-        "Needs no playback, so it is as fast as the load error test. A preset "
-        "that fails to load is counted as a load error instead.",
-    ),
-    "shader_error": (
-        "Presets whose warp or composite shader is broken, so projectM draws "
-        "that part with a plain shader instead. They still play, and some "
-        "still look good, so this test is off until you tick it.",
-        "Look through Blacklisted > Shader errors afterwards and unblacklist "
-        "the ones you like; screening leaves them alone after that. As fast "
-        "as the load error test.",
-    ),
-    "missing_texture": (
-        "Presets that ask for a texture image that is not in your texture "
-        "folders. They still play without it, and many still look good, so "
-        "this test is off until you tick it.",
-        "Look through Blacklisted > Missing textures afterwards and "
-        "unblacklist the ones you like. Changing your texture folders screens "
-        "these presets again. As fast as the load error test.",
-    ),
+_CHECK_COST: dict[CheckId, str] = {
+    "load_error": "Needs no playback, so it is the quickest test.",
+    "shader_error": "Needs no playback, so it is as quick as Load errors.",
+    "missing_texture": "Needs no playback, so it is as quick as Load errors.",
+    "compile_error": "Needs no playback, so it is as quick as Load errors.",
     "too_dark": (
-        "Presets that show nothing: they stay black, or so dim that nothing "
-        "reads. A thin bright line on black is kept.",
-        "Each preset plays for a few seconds with test music. A preset that "
-        "fails to load is counted as a load error instead.",
-        "How dim counts as too dark, and for how much of the time, are the "
-        "level and threshold settings under Too dark on Presets > Screening.",
+        "Plays each preset for a few seconds with test music. Its level and "
+        "threshold are under Too dark on Presets > Screening."
     ),
     "whiteout": (
-        "Presets that wash out to white and stay there (5 seconds by default). "
-        "A preset that flashes white on beats and recovers is kept.",
-        "Each preset plays for about 10 to 15 seconds with test music, run "
-        "faster than real time, so this is the slowest test. A preset that "
-        "fails to load is counted as a load error instead.",
-        "How much of the picture must be white, and for how long, are the "
-        "threshold and duration settings under Whiteout on Presets > Screening.",
+        "Plays each preset for about 10 to 15 seconds with test music, faster "
+        "than real time, so it is the slowest test. Its threshold and duration "
+        "are under Whiteout on Presets > Screening."
     ),
     "faded": (
-        "Presets that stay pale, dull, or a plain field of colour, with "
-        "little to see. Thin lines on a pale field still count as faded. A "
-        "preset that turns fully white is counted as a whiteout instead.",
-        "Each preset plays for up to 15 seconds with test music, run faster "
-        "than real time; it shares that run with the whiteout test. A preset "
-        "that fails to load is counted as a load error instead.",
-        "How bright, how plain, and for how much of the time are the "
-        "brightness, contrast, and threshold settings under Faded on "
-        "Presets > Screening.",
+        "Plays each preset for up to 15 seconds with test music, faster than "
+        "real time, sharing the run with Whiteout. Its brightness, contrast, "
+        "and threshold are under Faded on Presets > Screening."
     ),
+}
+
+_CHECK_HELP: dict[CheckId, tuple[str, ...]] = {
+    check: (
+        CHECK_FINDS[check],
+        f"{CHECK_LOOKS[check]} {recommendation(check)}",
+        _CHECK_COST[check],
+    )
+    for check in CHECK_IDS
 }
