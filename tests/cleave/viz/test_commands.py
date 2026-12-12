@@ -53,6 +53,7 @@ _PRESETS_MENU_IDS = (
     "page.presets.library",
     "presets.manage_tags",
     "page.presets.screening",
+    "presets.import_default_blacklists",
     "presets.download_packs",
     "presets.check_new",
     "presets.back_up_curation",
@@ -186,6 +187,7 @@ def _fake_controls(
         new_presets=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
+        default_blacklists=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
         editor_mode=SimpleNamespace(toggle_editor_mode=MagicMock()),
         tap_sync=SimpleNamespace(prompt_start=MagicMock()),
@@ -272,6 +274,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "presets.manage_tags",
         None,
         "page.presets.screening",
+        "presets.import_default_blacklists",
         None,
         "presets.download_packs",
         "presets.check_new",
@@ -517,6 +520,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.back_up_curation", menus).run(controls)
     command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("settings.reset_blacklists", menus).run(controls)
+    command_by_id("presets.import_default_blacklists", menus).run(controls)
     command_by_id("file.download_packages", menus).run(controls)
     command_by_id("presets.download_packs", menus).run(controls)
     command_by_id("help.about", menus).run(controls)
@@ -530,6 +534,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()
     controls.blacklist_reset.prompt.assert_called_once_with()
+    controls.default_blacklists.prompt.assert_called_once_with()
     controls.prompt_about.assert_called_once_with()
     controls.tap_sync.prompt_start.assert_called_once_with()
     controls.av_sync.prompt_start.assert_called_once_with()

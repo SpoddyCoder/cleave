@@ -27,7 +27,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from cleave.paths import library_db_path  # noqa: E402
-from cleave.default_blacklist import BLACKLIST_NAME  # noqa: E402
+from cleave.default_blacklist import BLACKLIST_NAME, default_list_name  # noqa: E402
 from cleave.preset_curation import (  # noqa: E402
     Curation,
     count_curation,
@@ -44,11 +44,6 @@ TEXT_HEADER = (
     "# picks. Content hashes (cleave.preset_library.preset_hash), one per line. "
     "Merged with the user's own blacklist.\n"
 )
-
-
-def file_name(check: str) -> str:
-    """Such as ``default-missing-textures.json`` for ``missing_texture``."""
-    return f"default-{CHECK_LABEL[check].lower().replace(' ', '-')}.json"
 
 
 def write_text_blacklist() -> None:
@@ -102,7 +97,7 @@ def main() -> int:
             )
         )
         curation = Curation(entries=entries, results=results)
-        dest = OUT_DIR / file_name(check)
+        dest = OUT_DIR / default_list_name(check)
         dest.unlink(missing_ok=True)
         write_backup(curation, dest)
         print(f"{dest.name}: {count_curation(curation).summary()}")

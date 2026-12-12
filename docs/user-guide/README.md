@@ -18,6 +18,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
   - [Randomizing presets](#randomizing-presets)
 - [Curating your presets](#curating-your-presets)
   - [Screening presets for problems](#screening-presets-for-problems)
+  - [Importing Cleave's blacklists](#importing-cleaves-blacklists)
   - [Starting the blacklist over](#starting-the-blacklist-over)
   - [Backing up your curation](#backing-up-your-curation)
 - [The timeline](#the-timeline)
@@ -569,6 +570,20 @@ When it finishes, Cleave says how many presets it screened and how many it black
 | `cleave screen-presets --folder PATH` | Screens one folder. |
 | `cleave screen-presets --rescreen` | Screens presets again even when they were screened before. |
 | `cleave screen-presets --jobs N` | Screens N presets at once (by default half your CPU cores, at most 3). |
+
+### Importing Cleave's blacklists
+
+Screening a big library takes hours. Cleave ships with blacklists made by screening every preset in the four preset packs projectM hosts (Milkdrop Original, Cream of the Crop, projectM Classic, and En D) with every test, so you can take its results instead. Choose **Presets > Import default blacklists**. The dialog lists one blacklist per test, with how many presets each holds, under the same **Error screening** and **Visual screening** headings as Screen presets. Tick the ones you want; the recommended ones start ticked, which is every list but Compile errors. Highlight a list and press H to read what its test finds and how its presets tend to look.
+
+| Option | What it does |
+| --- | --- |
+| Your blacklists | What happens to the presets you have blacklisted already. **Keep and merge** keeps your blacklist and adds the lists to it: a preset you blacklisted keeps its reason, a preset you took off a screening blacklist stays off, and your own screening results are kept. **Clear first** takes every preset off the blacklist, yours included, and forgets every screening result, then imports the lists. |
+| Load errors, Shader errors, Missing textures, Compile errors | The presets each error screening test found. No preset in the four packs fails to load, so Load errors blacklists nothing; it only marks the presets as screened for that test. |
+| Too dark, Whiteout, Faded | The presets each visual screening test found, at the default settings. |
+
+The yellow line under the lists says how many presets the import would blacklist, how many screening results it adds, and with Clear first how many presets it takes off the blacklist first. Choose **Import** to go ahead. Before anything changes, Cleave saves your preset curation to the `backups` folder, and the message afterwards names the file. The dialog remembers your choices until you close Cleave.
+
+Each imported preset sits in its test's folder under **Blacklisted**, as if you had screened it yourself, so you can review and unblacklist presets in [preset curation mode](#curating-your-presets). The lists also bring each test's results, so **Screen presets** skips the presets they cover, as long as your projectM build and screening settings match the ones Cleave used. Presets from other packs are not covered; screen them yourself.
 
 ### Starting the blacklist over
 
@@ -1229,6 +1244,7 @@ The **Presets** menu looks after your preset library, which every project shares
 - **Library:** an overview of your library in two groups, each heading showing its total on the right. **Presets** gives how many presets your library holds, then how many are **favourites**, how many **tags** you have, and how many presets have a role (**with a role**). **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **with a role** at the top of your presets folder on the first role folder, since each role has its own folder, and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back.
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
 - **Screening:** two buttons at the top, then five groups. **Screen errors as you go** (**load errors**, **shader errors**, **missing textures**, **compile errors**) and **Screen visuals as you go** (**too dark**, **whiteout**, **faded**) have a switch for each test, which runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the top of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
+- **Import default blacklists:** imports the blacklists Cleave ships for the four preset packs projectM hosts, one per screening test, merged with your own or in their place (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
 - **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
 - **Check for new presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
 - **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, roles, and screening results, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).

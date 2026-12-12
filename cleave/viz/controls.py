@@ -50,6 +50,7 @@ from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_randomize_controls import PresetRandomizeController
 from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.blacklist_reset_controls import BlacklistResetController
+from cleave.viz.default_blacklist_controls import DefaultBlacklistImportController
 from cleave.viz.curation_backup_controls import CurationBackupController
 from cleave.config_schema.editor import SOFTWARE_RENDERER_PREVIEW_QUALITY
 from cleave.config_schema.preset_screening import ScreeningSettings
@@ -488,6 +489,12 @@ class TuningControls:
             on_notification=self.show_notification,
         )
         self.blacklist_reset = BlacklistResetController(
+            self.library,
+            self._modal_host,
+            backups_dir=backups_dir,
+            on_notification=self.show_notification,
+        )
+        self.default_blacklists = DefaultBlacklistImportController(
             self.library,
             self._modal_host,
             backups_dir=backups_dir,

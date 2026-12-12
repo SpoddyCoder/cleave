@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--375%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--376%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -168,7 +168,7 @@ Preset curation (favourites and their tags, blacklist, roles) and preset screeni
 
 Override the data root with `CLEAVE_DATA` on any OS.
 
-Presets > Download preset packs fetches the projectM curated preset packs. To add other packs, copy or clone them into these folders:
+Presets > Download preset packs fetches the projectM curated preset packs. Presets > Import default blacklists imports Cleave's screening results for those packs, so you can skip screening them yourself. To add other packs, copy or clone them into these folders:
 
 Windows:
 ```

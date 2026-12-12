@@ -423,6 +423,10 @@ def _run_reset_blacklists(controls: TuningControls) -> None:
     controls.blacklist_reset.prompt()
 
 
+def _run_import_default_blacklists(controls: TuningControls) -> None:
+    controls.default_blacklists.prompt()
+
+
 def _run_download_packages(controls: TuningControls) -> None:
     controls.prompt_download_packages()
 
@@ -1030,6 +1034,14 @@ _SCREEN_PRESETS = Command(
     run=_run_screen_presets,
 )
 
+_IMPORT_DEFAULT_BLACKLISTS = Command(
+    id="presets.import_default_blacklists",
+    label="Import default blacklists…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_import_default_blacklists,
+)
+
 _RESET_SCREENING = Command(
     id="presets.reset_screening",
     label="Reset to default settings…",
@@ -1393,6 +1405,7 @@ def build_menus(
                     _MANAGE_TAGS,
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
+                    _IMPORT_DEFAULT_BLACKLISTS,
                     SEPARATOR,
                     _DOWNLOAD_PRESET_PACKS,
                     _CHECK_NEW_PRESETS,
