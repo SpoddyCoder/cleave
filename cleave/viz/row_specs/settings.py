@@ -1397,7 +1397,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Keeps the splash on screen when Cleave starts, playing presets behind the logo, until you move on.",
             "Space plays another random preset. Any other key or a click goes on to the file picker.",
-            "Handy for looking through presets to pick ones for the splash blacklist.",
+            "Handy for previewing presets on the splash.",
             "Takes effect the next time Cleave starts.",
         ),
         is_pinned=True,

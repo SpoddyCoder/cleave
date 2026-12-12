@@ -110,3 +110,27 @@ def test_no_signals_leaves_config_alone(tmp_path: Path, data_root: Path) -> None
 
     assert fill_new_project_preset_lists(project) == []
     assert project_viz_config_path(project).read_text() == before
+
+
+def test_skips_the_default_blacklist(
+    tmp_path: Path, data_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cleave.preset_library import preset_hash
+
+    folder = data_root / "presets" / MILKDROP_ORIGINAL
+    _write_milk(folder, 40)
+    blocked = sorted(folder.glob("*.milk"))[:20]
+    monkeypatch.setattr(
+        "cleave.preset_list_fill.default_blacklist",
+        lambda: frozenset(preset_hash(path) for path in blocked),
+    )
+    project = _new_project(tmp_path, 600.0)
+
+    fill_new_project_preset_lists(project, rng=random.Random(1))
+
+    blocked_names = {path.name for path in blocked}
+    cfg = load_config(project_root=project)
+    for layer in cfg.layers.values():
+        names = {entry.file.name for entry in layer.preset_switching_list}
+        assert names
+        assert not names & blocked_names

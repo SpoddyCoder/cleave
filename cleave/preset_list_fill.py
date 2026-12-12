@@ -14,6 +14,7 @@ from pathlib import Path
 
 import yaml
 
+from cleave.default_blacklist import default_blacklist, is_blocked
 from cleave.config import dump_yaml, load_config, project_viz_config_path
 from cleave.paths import config_relative_path, library_db_path
 from cleave.preset_library import (
@@ -21,6 +22,7 @@ from cleave.preset_library import (
     PresetCatalog,
     PresetLibrary,
     PresetLibraryError,
+    preset_hash,
 )
 from cleave.preset_screening.vet import Pick
 from cleave.preset_playlist import milk_files_in_dir
@@ -64,8 +66,27 @@ def _open_catalog(preset_root: Path) -> tuple[PresetCatalog, PresetLibrary | Non
     return UNFILTERED_CATALOG, None
 
 
-def _pool(folder: Path, catalog: PresetCatalog) -> list[Path]:
-    return list(catalog.visible(milk_files_in_dir(folder)))
+def _pool(
+    folder: Path,
+    catalog: PresetCatalog,
+    library: PresetLibrary | None,
+    defaults: frozenset[str],
+) -> list[Path]:
+    """*folder*'s presets minus the user's blacklist and the default one."""
+    pool = catalog.visible(milk_files_in_dir(folder))
+    if not defaults:
+        return list(pool)
+    return [path for path in pool if not _default_blocked(path, library, defaults)]
+
+
+def _default_blocked(
+    path: Path, library: PresetLibrary | None, defaults: frozenset[str]
+) -> bool:
+    try:
+        digest = library.hash_of(path) if library is not None else preset_hash(path)
+    except OSError:
+        return False
+    return digest is not None and is_blocked(digest, library, defaults)
 
 
 VET_MESSAGE = "Screening chosen presets…"
@@ -138,6 +159,7 @@ def fill_new_project_preset_lists(
 
     Each list gets as many presets as the song needs at the layer's preset
     duration, shuffled from the layer's preset folder, as Populate list does.
+    Blacklisted presets, the default blacklist included, stay out.
     With vet on pick on, the picks are checked first and failures swapped
     out. Presets are copied into the project like any list preset. Returns
     the slots filled.
@@ -149,6 +171,7 @@ def fill_new_project_preset_lists(
     preset_root = cfg.paths.preset_root
     rng = rng or random.Random()
     catalog, library = _open_catalog(preset_root)
+    defaults = default_blacklist()
     filled: dict[str, list[dict[str, str]]] = {}
     planned: dict[str, list[Pick]] = {}
     try:
@@ -162,7 +185,7 @@ def fill_new_project_preset_lists(
                 if layer.preset.suffix.lower() == ".milk"
                 else layer.preset
             )
-            pool = _pool(folder, catalog)
+            pool = _pool(folder, catalog, library, defaults)
             if not pool:
                 continue
             count = needed_preset_count(

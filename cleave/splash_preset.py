@@ -4,9 +4,7 @@ Cleave's own (:func:`default_splash_preset`) ships in ``assets/splash/`` and
 plays while the user has no packs, so a first start still has one.
 
 Favourites win when there are any. Blacklisted presets never play: the user's
-own blacklist plus a bundled one (``assets/preset-screening/splash-blacklist.txt``), so a first
-run before any screening still avoids presets known to fail. A preset the user
-has exempted from the checks may still play.
+own blacklist plus the default one (:mod:`cleave.default_blacklist`).
 """
 
 from __future__ import annotations
@@ -17,6 +15,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from cleave.default_blacklist import default_blacklist, is_blocked
 from cleave.paths import default_preset_root, library_db_path, resource_dir
 from cleave.preset_library import (
     PresetLibrary,
@@ -26,7 +25,6 @@ from cleave.preset_library import (
 )
 from cleave.user_config import load_user_config
 
-BLACKLIST_NAME = "splash-blacklist.txt"
 DEFAULT_PRESET_NAME = "Phat_shifter - Angel4 (Jelly 5-55).milk"
 # Presets hashed before giving up when the library has no current index.
 _UNINDEXED_TRIES = 50
@@ -35,20 +33,6 @@ _UNINDEXED_TRIES = 50
 def default_splash_preset() -> Path:
     """The preset that comes with Cleave, kept under its pack name for the corner label."""
     return resource_dir() / "assets" / "splash" / DEFAULT_PRESET_NAME
-
-
-def bundled_blacklist(path: Path | None = None) -> frozenset[str]:
-    """Hashes in the bundled splash blacklist; empty when the file is missing."""
-    source = path or resource_dir() / "assets" / "preset-screening" / BLACKLIST_NAME
-    try:
-        text = source.read_text(encoding="utf-8")
-    except OSError:
-        return frozenset()
-    return frozenset(
-        line.strip()
-        for line in text.splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    )
 
 
 def saved_preset_root() -> Path:
@@ -71,7 +55,7 @@ def pick_splash_preset(
     root = preset_root or saved_preset_root()
     if not root.is_dir():
         return None
-    bundled = bundled_blacklist() if blacklist is None else blacklist
+    defaults = default_blacklist() if blacklist is None else blacklist
     rng = rng or random.Random()
     db = db_path or library_db_path()
     library: PresetLibrary | None = None
@@ -79,8 +63,8 @@ def pick_splash_preset(
         if db.is_file():
             library = PresetLibrary.open(db)
         if library is not None and library.load_index(root):
-            return _pick_indexed(library, bundled, rng)
-        return _pick_unindexed(root, library, bundled, rng)
+            return _pick_indexed(library, defaults, rng)
+        return _pick_unindexed(root, library, defaults, rng)
     except (OSError, sqlite3.Error, PresetLibraryError):
         return None
     finally:
@@ -88,24 +72,14 @@ def pick_splash_preset(
             library.close()
 
 
-def _blocked(
-    digest: str, library: PresetLibrary | None, bundled: frozenset[str]
-) -> bool:
-    if library is None:
-        return digest in bundled
-    if library.blacklist_reason_of_hash(digest) is not None:
-        return True
-    return digest in bundled and not library.is_check_exempt_hash(digest)
-
-
 def _pick_indexed(
-    library: PresetLibrary, bundled: frozenset[str], rng: random.Random
+    library: PresetLibrary, defaults: frozenset[str], rng: random.Random
 ) -> Path | None:
     playable: list[Path] = []
     favourites: list[Path] = []
     for path in library.indexed_paths():
         digest = library.hash_of(path)
-        if digest is None or _blocked(digest, library, bundled):
+        if digest is None or is_blocked(digest, library, defaults):
             continue
         playable.append(path)
         if library.is_favourite(path):
@@ -121,7 +95,7 @@ def _pick_indexed(
 def _pick_unindexed(
     root: Path,
     library: PresetLibrary | None,
-    bundled: frozenset[str],
+    defaults: frozenset[str],
     rng: random.Random,
 ) -> Path | None:
     """Without a current index, hash a few random files and take the first playable one."""
@@ -132,7 +106,7 @@ def _pick_unindexed(
             digest = preset_hash(path)
         except OSError:
             continue
-        if not _blocked(digest, library, bundled):
+        if not is_blocked(digest, library, defaults):
             return path
     return None
 

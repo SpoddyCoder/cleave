@@ -1,5 +1,5 @@
-# Presets the splash never picks: content hashes (cleave.preset_library.preset_hash),
-# one per line. Merged with the user's own blacklist.
+# The default blacklist: presets known to fail, skipped by the splash and new-project preset
+# picks. Content hashes (cleave.preset_library.preset_hash), one per line. Merged with the user's own blacklist.
 000dbd4ac36ac130f8b6f39513c61cdd
 002ce1534289ff323e56b4b2fe692cee
 003cd1239da0575c9f3ae33608af24e2

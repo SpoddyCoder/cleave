@@ -372,7 +372,7 @@ Editing the list or the preset switching settings keeps the preview on screen. T
 
 The **Preset List** page holds the presets the layer cycles through, in order. It sits under Milkdrop Preset in the navigator and appears whenever preset switching is not never. On a layer whose presets change on each clip, the list is the clips' presets in clip order, each showing the time its clip starts, then any **spare** presets that no clip holds (see [Presets on clips](#presets-on-clips)). On a timer, each entry shows when it first plays, or **not shown** when its time always falls where the layer is off or after the song ends.
 
-A new project starts with each layer's list already filled: enough presets to last the song at the layer's preset duration, shuffled from the layer's preset folder. Every layer of a new project starts on the Milkdrop Original folder, which the Welcome to Cleave step always downloads.
+A new project starts with each layer's list already filled: enough presets to last the song at the layer's preset duration, shuffled from the layer's preset folder. It leaves out blacklisted presets, and also a list of presets that come with Cleave already known to be broken, so a new project avoids them even before you screen your presets. Every layer of a new project starts on the Milkdrop Original folder, which the Welcome to Cleave step always downloads.
 
 The page opens on the layer's preset directory row, the same row as on the Milkdrop Preset page: it shows the folder (or collection) **Populate list** fills the list from, and works the same way: its arrows and clickable folders change folder, and Enter or a double-click (in a folder with no subfolders) or right-click > **Browse presets** opens the preset browser.
 
