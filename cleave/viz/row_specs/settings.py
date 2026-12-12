@@ -935,7 +935,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Screen Errors As You Go",
         help_description=(
             "Screens each preset as Cleave picks it for you (Populate list, "
-            "Generate timeline, Randomize presets, a new project) for code, "
+            "Generate timeline, Randomize presets) for code, "
             "shaders, or textures that are broken or missing. It reads the "
             "preset without playing it, so it is quick. A preset that fails is "
             "blacklisted and swapped for another from the same folder or role.",

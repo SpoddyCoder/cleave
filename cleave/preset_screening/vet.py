@@ -1,4 +1,4 @@
-"""Vet on pick: check presets as Populate list, Generate, or a new project picks them.
+"""Vet on pick: check presets as Populate list, Generate, or Randomize presets picks them.
 
 Picked presets without a current verdict go to one checker run. Failures are
 blacklisted and swapped for fresh picks from the same pool, and the swaps
@@ -6,14 +6,13 @@ are checked in the next round, up to :data:`VET_ROUNDS` rounds. A failure
 with nothing left to swap in is dropped, so the list comes out shorter.
 
 :class:`VetSession` is driven one round at a time, so the editor can run each
-round's checks on a worker thread and apply them on the main thread;
-:func:`vet_blocking` drives it in one go for the CLI and the loading screen.
+round's checks on a worker thread and apply them on the main thread.
 """
 
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -170,17 +169,3 @@ class VetSession:
         self._result.aligned = list(self._current)
         self._result.cancelled = cancelled
         return self._result
-
-
-RunRound = Callable[[ScanWork], list[CheckVerdict]]
-
-
-def vet_blocking(session: VetSession, run_round: RunRound) -> VetResult:
-    """Drive *session* to the end, running each round with *run_round*."""
-    while True:
-        work = session.batch()
-        if work is None:
-            return session.result()
-        verdicts = run_round(work)
-        names = {job.job.hash: Path(job.job.path).name for job in work.jobs}
-        session.take(verdicts, names)

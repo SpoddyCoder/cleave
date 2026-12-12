@@ -15,7 +15,6 @@ from cleave.preset_screening.vet import (
     Pick,
     VetResult,
     VetSession,
-    vet_blocking,
     vet_notification,
     vetted_checks,
 )
@@ -50,6 +49,17 @@ def _library(tmp_path: Path, *names: str) -> tuple[PresetLibrary, dict[str, Path
     library = PresetLibrary.in_memory()
     library.index(root)
     return library, paths
+
+
+def vet_blocking(session: VetSession, run_round) -> VetResult:
+    """Drive *session* to the end, running each round with *run_round*."""
+    while True:
+        work = session.batch()
+        if work is None:
+            return session.result()
+        verdicts = run_round(work)
+        names = {job.job.hash: Path(job.job.path).name for job in work.jobs}
+        session.take(verdicts, names)
 
 
 class _Runner:
