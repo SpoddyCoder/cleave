@@ -6,7 +6,7 @@ from typing import Literal
 
 TimelinePresetTimelineCuts = Literal["none", "all soft", "all hard", "by song marker"]
 
-DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS: TimelinePresetTimelineCuts = "by song marker"
+DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS: TimelinePresetTimelineCuts = "all soft"
 
 TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS: tuple[TimelinePresetTimelineCuts, ...] = (
     "none",

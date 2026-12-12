@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 # Layer opacity multiplies clip opacity, so the planned brightness shows only at 100%.
-DEFAULT_TIMELINE_PRESET_FULL_OPACITY = False
+DEFAULT_TIMELINE_PRESET_FULL_OPACITY = True
 # The planned preset changes show only on layers whose presets change on each clip.
-DEFAULT_TIMELINE_PRESET_EACH_CLIP = False
+DEFAULT_TIMELINE_PRESET_EACH_CLIP = True
 
 FULL_OPACITY_PCT = 100
 

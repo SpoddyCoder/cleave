@@ -22,7 +22,7 @@ CONDUCTOR_ACTIVITY_MIDPOINT = 0.5
 # Penalty on a slot's share of accumulated airtime above an even share.
 AIRTIME_PENALTY = 1.0
 
-DEFAULT_TIMELINE_PRESET_CONDUCTOR = False
+DEFAULT_TIMELINE_PRESET_CONDUCTOR = True
 
 _ENERGY_FLAT_EPS = 1e-9
 # Raw presence below this reads as absent, so a dead stem never ranks as a lead.

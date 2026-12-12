@@ -522,6 +522,7 @@ def test_apply_split_calls_builder_and_splits_the_layout() -> None:
             "cleave.viz.timeline_preset_controls.compose_stack_timeline"
         ) as mock_layers,
     ):
+        session.timeline.timeline_preset_conductor = False
         message = controller._apply(_DUR)
     mock_pm.assert_called_once()
     kwargs = mock_pm.call_args.kwargs
@@ -612,6 +613,7 @@ def test_apply_stack_mode_uses_the_planner() -> None:
             "cleave.viz.timeline_preset_controls.compose_split_timeline"
         ) as mock_pm,
     ):
+        session.timeline.timeline_preset_conductor = False
         message = controller._apply(_DUR)
     mock_pm.assert_not_called()
     assert "bar_times" in captured["kwargs"]

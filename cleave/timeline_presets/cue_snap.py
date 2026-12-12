@@ -6,7 +6,7 @@ from typing import Literal
 
 TimelinePresetCueSnap = Literal["beats", "bars", "none"]
 
-DEFAULT_TIMELINE_PRESET_CUE_SNAP: TimelinePresetCueSnap = "none"
+DEFAULT_TIMELINE_PRESET_CUE_SNAP: TimelinePresetCueSnap = "beats"
 
 TIMELINE_PRESET_CUE_SNAP_OPTIONS: tuple[TimelinePresetCueSnap, ...] = (
     "none",
