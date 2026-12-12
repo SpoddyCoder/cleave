@@ -109,7 +109,6 @@ class TimelinePanelCache:
     last_playhead_rect: tuple[int, int, int, int] | None = None
     last_transport_rect: tuple[int, int, int, int] | None = None
     last_flash_rects: tuple[tuple[int, int, int, int], ...] = ()
-    last_glyph_rects: tuple[tuple[int, int, int, int], ...] = ()
 
 
 def _slot_cues_fingerprint(cues: list[SlotCue]) -> tuple[CueFingerprint, ...]:

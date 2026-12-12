@@ -1,19 +1,15 @@
 """Timeline strip live layer, patched over the cached static panel each frame.
 
 Song markers, the transport buttons, the playhead, per-row flashes (arm, the
-recording eye, the selected clip) and the XOR role glyphs. Each draw returns
-the rects it touched so the next frame can restore them from ``StaticLayers``
-and the upload can send only what changed.
+recording eye, the selected clip). Each draw returns the rects it touched so
+the next frame can restore them from ``StaticLayers`` and the upload can send
+only what changed.
 """
 
 from __future__ import annotations
 
-from typing import Literal
-
 import pygame
 
-from cleave.cue_roles import CueRole
-from cleave.timeline import LEVEL_EPS, TimelineLane, lane_level_at
 from cleave.viz.material_icons import (
     PAUSE_GLYPH,
     PLAY_GLYPH,
@@ -44,8 +40,6 @@ from cleave.viz.timeline_strip_layout import (
 )
 from cleave.viz.timeline_strip_state import (
     TimelineViewState,
-    bar_cues_for_row,
-    glyph_lane_for_cue,
     row_clips_for_view,
     view_window,
 )
@@ -58,19 +52,10 @@ ARMED_BG_ALPHA: int = 220
 SELECTED_CLIP_FLASH_OUTLINE_WIDTH: int = 3
 # Thick width of a selected song marker while its flash is active.
 SELECTED_CLIP_FLASH_TICK_WIDTH: int = 7
-# Clear half the flash tick plus 1px so glyphs sit beside the thick marker.
-ROLE_GLYPH_TICK_GAP: int = SELECTED_CLIP_FLASH_TICK_WIDTH // 2 + 1
-ROLE_GLYPH_BOTTOM_PAD: int = 1
 # Song markers span the ruler and every row. The selected one flashes like a
 # selected cue (SELECTED_CLIP_FLASH_TICK_WIDTH), then settles at its own width.
 SONG_MARKER_WIDTH: int = 3
 SONG_MARKER_SELECTED_WIDTH: int = 5
-_ROLE_GLYPH: dict[CueRole, str] = {
-    "bed": "B",
-    "pulse": "P",
-    "lead": "L",
-    "accent": "A",
-}
 REC_BUTTON_TEXT: str = "REC"
 # The flashing red REC fill stops this far short of the button's top and bottom.
 REC_FILL_INSET_Y_PX: int = 2
@@ -121,101 +106,6 @@ def timeline_live_signature(
 
 
 
-def blit_role_glyph_xor(
-    panel: pygame.Surface,
-    glyph: str,
-    *,
-    x: int,
-    y: int,
-    font: pygame.font.Font,
-) -> tuple[int, int, int, int] | None:
-    """Bold role letter via per-pixel RGB XOR (pygame 2.6 has no ``BLEND_XOR``).
-
-    Opaque glyph samples invert the destination RGB so the letter stays readable
-    on both bright level bars and dark beds. Returns the touched panel rect, or
-    ``None`` when the glyph is fully clipped.
-    """
-    src = font.render(glyph, True, (255, 255, 255))
-    gw, gh = src.get_width(), src.get_height()
-    if gw <= 0 or gh <= 0:
-        return None
-    dest_rect = pygame.Rect(x, y, gw, gh).clip(panel.get_rect())
-    if dest_rect.w <= 0 or dest_rect.h <= 0:
-        return None
-    src_x = dest_rect.x - x
-    src_y = dest_rect.y - y
-    src_view = src.subsurface((src_x, src_y, dest_rect.w, dest_rect.h))
-    # surfarray axes are (x, y); threshold soft edges to a binary XOR mask.
-    # Manual XOR: pygame 2.6 exposes no BLEND_XOR blit flag.
-    dest_rgb = pygame.surfarray.pixels3d(panel)
-    alpha = pygame.surfarray.array_alpha(src_view)
-    x0, y0 = dest_rect.x, dest_rect.y
-    region = dest_rgb[x0 : x0 + dest_rect.w, y0 : y0 + dest_rect.h]
-    mask = alpha > 127
-    region[mask] ^= 255
-    del dest_rgb
-    return (dest_rect.x, dest_rect.y, dest_rect.w, dest_rect.h)
-
-
-def role_glyph_side(*, previous_level: float, cue_level: float) -> Literal["left", "right"]:
-    """Which side of the cue tick hosts the role glyph (enabled segment).
-
-    On cues (off -> on) place right; off cues (on -> off) place left. When both
-    sides are enabled, prefer right (toward the new state). When both are off,
-    prefer right as a stable default.
-    """
-    prev_on = float(previous_level) > LEVEL_EPS
-    next_on = float(cue_level) > LEVEL_EPS
-    if next_on and not prev_on:
-        return "right"
-    if prev_on and not next_on:
-        return "left"
-    if next_on:
-        return "right"
-    if prev_on:
-        return "left"
-    return "right"
-
-
-def role_glyph_previous_level(
-    lane: TimelineLane,
-    cue_t: float,
-    *,
-    inherit: float,
-) -> float:
-    """Stepped lane level immediately before ``cue_t``."""
-    if cue_t <= 0.0:
-        return inherit if lane.baseline is None else float(lane.baseline)
-    return float(lane_level_at(lane, cue_t - 1e-9, inherit=inherit))
-
-
-def role_glyph_anchor(
-    *,
-    tick_x: int,
-    bar_rect: pygame.Rect,
-    glyph_w: int,
-    glyph_h: int,
-    side: Literal["left", "right"],
-) -> tuple[int, int]:
-    """Top-left of a role glyph at the bar bottom, beside its cue tick."""
-    if side == "right":
-        glyph_x = tick_x + ROLE_GLYPH_TICK_GAP
-    else:
-        glyph_x = tick_x - ROLE_GLYPH_TICK_GAP - glyph_w
-    glyph_y = bar_rect.bottom - glyph_h - ROLE_GLYPH_BOTTOM_PAD
-    max_x = bar_rect.right - glyph_w
-    if max_x >= bar_rect.left:
-        glyph_x = max(bar_rect.left, min(glyph_x, max_x))
-    else:
-        glyph_x = bar_rect.left
-    max_y = bar_rect.bottom - glyph_h
-    if max_y >= bar_rect.top:
-        glyph_y = max(bar_rect.top, min(glyph_y, max_y))
-    else:
-        glyph_y = bar_rect.top
-    return glyph_x, glyph_y
-
-
 def patch_live_overlay(
     upload: pygame.Surface,
     static: StaticLayers,
@@ -226,24 +116,22 @@ def patch_live_overlay(
     playhead_px: int | None,
     incremental: bool,
     font: pygame.font.Font,
-    bold_font: pygame.font.Font,
 ) -> list[Rect]:
     """Draw the live layer over the static layers on *upload*.
 
     With *incremental*, the upload still holds last frame's live layer, and
     the rects recorded in *cache* are restored first. Records this frame's
-    rects in *cache* and returns the flash and glyph rects drawn.
+    rects in *cache* and returns the flash rects drawn.
     """
     y_offset = static.panel_y_offset
 
     if incremental:
         # Put back what the last live pass drew before drawing again: the
-        # transport tint and role glyphs (XOR) do not survive being drawn twice.
+        # transport tint does not survive being drawn twice.
         for rect in (
             cache.last_playhead_rect,
             cache.last_transport_rect,
             *cache.last_flash_rects,
-            *cache.last_glyph_rects,
         ):
             if rect is not None:
                 static.restore(upload, rect)
@@ -267,13 +155,6 @@ def patch_live_overlay(
             _draw_row_live_flash(upload, static, state, layout, row_index=row_index)
         )
     cache.last_flash_rects = tuple(flash_dirty)
-
-    # Role glyphs last (after playhead / flash) so XOR letters sit on top.
-    glyph_dirty = _draw_role_glyphs(
-        upload, state, layout, bold_font, y_offset=y_offset
-    )
-    cache.last_glyph_rects = tuple(glyph_dirty)
-    flash_dirty.extend(glyph_dirty)
     return flash_dirty
 
 
@@ -575,50 +456,3 @@ def _draw_playhead(
         timeline_ui_metrics().playhead_width,
     )
     return layout.playhead_strip_rect(playhead_px, y_offset=y_offset)
-
-
-def _draw_role_glyphs(
-    surface: pygame.Surface,
-    state: TimelineViewState,
-    layout: StripLayout,
-    bold_font: pygame.font.Font,
-    *,
-    y_offset: int,
-) -> list[Rect]:
-    """XOR role letters after bars/ticks/markers/playhead so they stay on top."""
-    dirty: list[Rect] = []
-    view_start, view_end = view_window(state)
-    for display_i, slot in enumerate(state.layer_z_order):
-        bar_rect = layout.bar_rect(layout.row_y(display_i))
-        for cue in bar_cues_for_row(state, slot):
-            if cue.role is None or cue.level <= LEVEL_EPS:
-                continue
-            if not time_in_view(cue.t, view_start, view_end):
-                continue
-            letter = _ROLE_GLYPH.get(cue.role)
-            if letter is None:
-                continue
-            lane, inherit = glyph_lane_for_cue(state, slot, cue.t)
-            previous = role_glyph_previous_level(lane, cue.t, inherit=inherit)
-            side = role_glyph_side(previous_level=previous, cue_level=cue.level)
-            tick_x = time_to_x(
-                cue.t, layout.bar_left, layout.bar_width, view_start, view_end
-            )
-            glyph_w, glyph_h = bold_font.size(letter)
-            glyph_x, glyph_y = role_glyph_anchor(
-                tick_x=tick_x,
-                bar_rect=bar_rect,
-                glyph_w=glyph_w,
-                glyph_h=glyph_h,
-                side=side,
-            )
-            touched = blit_role_glyph_xor(
-                surface,
-                letter,
-                x=glyph_x,
-                y=glyph_y + y_offset,
-                font=bold_font,
-            )
-            if touched is not None:
-                dirty.append(touched)
-    return dirty

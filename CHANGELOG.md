@@ -208,6 +208,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The layer count ("4 of 8 layers") on the Layers page. The page's tabs show each layer.
 - The **pure-add**, **subtract**, and **exclusion** blend modes, and the old **screen** and **difference**. Pure-add looked the same as add; subtract and the old difference mostly blacked layers out. The new **difference** has the look exclusion gave.
 - Highlight rolloff's **desaturation** setting, which drained colour from highlights. Rolloff now keeps colour on its own; a project that sets it opens without it.
+- The role letter (B, P, L, or A) drawn at the start of each timeline clip, which clashed with the preset name on the clip. A clip's role still shows in the inspector.
 - Seek here and Play from here are gone from the timeline right-click menus. Click the time ruler to move the playhead there, and press Space to play.
 
 ### Fixed

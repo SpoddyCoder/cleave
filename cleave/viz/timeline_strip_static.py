@@ -4,7 +4,7 @@ Each row names on its clips the presets its layer plays; rows on a timer also
 mark where their presets change.
 
 Drawn once per change of the static signature and cached; the live layer
-(playhead, flashes, transport, role glyphs) is patched over it each frame.
+(playhead, flashes, transport) is patched over it each frame.
 """
 
 from __future__ import annotations

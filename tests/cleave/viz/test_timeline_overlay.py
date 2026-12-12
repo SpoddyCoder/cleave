@@ -58,14 +58,8 @@ from cleave.viz.timeline_strip_layout import (
     time_to_x,
 )
 from cleave.viz.timeline_strip_live import (
-    ROLE_GLYPH_BOTTOM_PAD,
-    ROLE_GLYPH_TICK_GAP,
     SELECTED_CLIP_FLASH_OUTLINE_WIDTH,
     SELECTED_CLIP_FLASH_TICK_WIDTH,
-    blit_role_glyph_xor,
-    role_glyph_anchor,
-    role_glyph_previous_level,
-    role_glyph_side,
 )
 from cleave.viz.timeline_strip_state import (
     TimelineViewState,
@@ -1123,32 +1117,6 @@ def test_draw_with_selected_clip_and_role_does_not_crash() -> None:
     assert overlay.panel_rect is not None
 
 
-def test_role_glyph_not_drawn_on_off_cue() -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    # Bypass canonicalize so an off cue can still carry a stale role.
-    state = strip_view_state(
-        layer_z_order=["layer_1"],
-        defaults={"layer_1": 1.0},
-        lanes={
-            "layer_1": TimelineLane(
-                baseline=1.0,
-                cues=[SlotCue(t=25.0, level=0.0, role="pulse")],
-            )
-        },
-        duration_sec=100.0,
-        focus_row=0,
-        position_sec=0.0,
-    )
-    composed = overlay.compose_panel(
-        state,
-        viewport_width=1280,
-        viewport_height=720,
-    )
-    assert composed is not None
-    assert not overlay._cache.last_glyph_rects
-
-
 def test_bar_cues_include_synthetic_opening_baseline() -> None:
     from cleave.viz.timeline_strip_state import bar_cues_for_row
 
@@ -1358,170 +1326,6 @@ def test_selected_clip_flash_live_patches_yellow(monkeypatch) -> None:
         rx <= mid_x < rx + rw and ry <= top < ry + rh
         for rx, ry, rw, rh in overlay._cache.last_flash_rects
     )
-
-
-def test_blit_role_glyph_xor_inverts_destination_rgb() -> None:
-    pygame.init()
-    panel = pygame.Surface((48, 48), pygame.SRCALPHA)
-    bg = (40, 80, 120)
-    panel.fill((*bg, 255))
-    font = overlay_font(16, bold=True)
-    touched = blit_role_glyph_xor(panel, "L", x=8, y=8, font=font)
-    assert touched is not None
-    expected = (bg[0] ^ 255, bg[1] ^ 255, bg[2] ^ 255)
-    found = False
-    x0, y0, w, h = touched
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
-            if panel.get_at((x, y))[:3] == expected:
-                found = True
-                break
-        if found:
-            break
-    assert found
-
-
-def test_role_glyph_side_on_right_off_left() -> None:
-    assert role_glyph_side(previous_level=0.0, cue_level=1.0) == "right"
-    assert role_glyph_side(previous_level=LEVEL_EPS, cue_level=0.5) == "right"
-    assert role_glyph_side(previous_level=1.0, cue_level=0.0) == "left"
-    assert role_glyph_side(previous_level=0.25, cue_level=LEVEL_EPS) == "left"
-
-
-def test_role_glyph_side_both_enabled_prefers_right() -> None:
-    assert role_glyph_side(previous_level=0.25, cue_level=1.0) == "right"
-    assert role_glyph_side(previous_level=1.0, cue_level=0.5) == "right"
-
-
-def test_role_glyph_previous_level_before_cue() -> None:
-    lane = TimelineLane(
-        baseline=0.0,
-        cues=[
-            SlotCue(t=10.0, level=1.0, role="lead"),
-            SlotCue(t=20.0, level=0.0),
-        ],
-    )
-    assert role_glyph_previous_level(lane, 10.0, inherit=1.0) == pytest.approx(0.0)
-    assert role_glyph_previous_level(lane, 20.0, inherit=1.0) == pytest.approx(1.0)
-    assert role_glyph_previous_level(lane, 0.0, inherit=1.0) == pytest.approx(0.0)
-
-
-def test_role_glyph_anchor_bottom_and_side_offset() -> None:
-    pygame.init()
-    bar_rect = pygame.Rect(40, 10, 200, 20)
-    tick_x = 100
-    glyph_w, glyph_h = 8, 12
-    right_x, right_y = role_glyph_anchor(
-        tick_x=tick_x,
-        bar_rect=bar_rect,
-        glyph_w=glyph_w,
-        glyph_h=glyph_h,
-        side="right",
-    )
-    left_x, left_y = role_glyph_anchor(
-        tick_x=tick_x,
-        bar_rect=bar_rect,
-        glyph_w=glyph_w,
-        glyph_h=glyph_h,
-        side="left",
-    )
-    assert right_x == tick_x + ROLE_GLYPH_TICK_GAP
-    assert left_x == tick_x - ROLE_GLYPH_TICK_GAP - glyph_w
-    assert right_y == left_y == bar_rect.bottom - glyph_h - ROLE_GLYPH_BOTTOM_PAD
-    assert right_y + glyph_h <= bar_rect.bottom
-    assert right_y >= bar_rect.top
-    assert ROLE_GLYPH_TICK_GAP >= SELECTED_CLIP_FLASH_TICK_WIDTH // 2
-
-
-def test_role_glyph_anchor_clamps_inside_bar() -> None:
-    pygame.init()
-    bar_rect = pygame.Rect(40, 10, 30, 16)
-    glyph_w, glyph_h = 20, 20
-    left_x, left_y = role_glyph_anchor(
-        tick_x=bar_rect.left + 2,
-        bar_rect=bar_rect,
-        glyph_w=glyph_w,
-        glyph_h=glyph_h,
-        side="left",
-    )
-    right_x, right_y = role_glyph_anchor(
-        tick_x=bar_rect.right - 2,
-        bar_rect=bar_rect,
-        glyph_w=glyph_w,
-        glyph_h=glyph_h,
-        side="right",
-    )
-    assert left_x == bar_rect.left
-    assert right_x == bar_rect.right - glyph_w
-    assert left_y == bar_rect.top
-    assert right_y == bar_rect.top
-
-
-def test_role_glyph_xor_drawn_late_on_upload_not_static() -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(
-        layer_z_order=["layer_1"],
-        defaults={"layer_1": 1.0},
-        lanes={
-            "layer_1": TimelineLane(
-                baseline=0.0,
-                cues=[SlotCue(t=25.0, level=1.0, role="lead")],
-            )
-        },
-        duration_sec=100.0,
-        focus_row=0,
-        position_sec=0.0,
-    )
-    composed = overlay.compose_panel(
-        state,
-        viewport_width=1280,
-        viewport_height=720,
-    )
-    assert composed is not None
-    static = overlay._cache.panel
-    assert static is not None
-    upload = composed.upload_surface
-    assert overlay.bar_layout is not None
-    bar_left, bar_width = overlay.bar_layout
-    tick_x = time_to_x(25.0, bar_left, bar_width, 0.0, 100.0)
-    row_h = overlay.row_layout[0][4]
-    row_y = overlay._padding
-    bar_rect = pygame.Rect(
-        bar_left,
-        row_y + timeline_ui_metrics().bar_vertical_inset,
-        bar_width,
-        max(1, row_h - timeline_ui_metrics().bar_vertical_inset * 2),
-    )
-    bold = overlay_font(timeline_ui_metrics().font_size, bold=True)
-    glyph_w, glyph_h = bold.size("L")
-    # On cue (baseline 0 -> level 1): glyph to the right of the tick, bar bottom.
-    glyph_x, glyph_y = role_glyph_anchor(
-        tick_x=tick_x,
-        bar_rect=bar_rect,
-        glyph_w=glyph_w,
-        glyph_h=glyph_h,
-        side="right",
-    )
-    assert role_glyph_side(previous_level=0.0, cue_level=1.0) == "right"
-    assert glyph_x > tick_x
-    assert glyph_y + glyph_h <= bar_rect.bottom
-    from cleave.viz.timeline_panel_cache import timeline_badge_reserve_px
-
-    upload_y = timeline_badge_reserve_px() + glyph_y
-    # Static panel omits glyphs (drawn late on the upload surface after playhead).
-    assert overlay._cache.last_glyph_rects
-    diff_found = False
-    for dy in range(glyph_h):
-        for dx in range(glyph_w):
-            static_px = static.get_at((glyph_x + dx, glyph_y + dy))[:3]
-            upload_px = upload.get_at((glyph_x + dx, upload_y + dy))[:3]
-            if static_px != upload_px:
-                diff_found = True
-                break
-        if diff_found:
-            break
-    assert diff_found
 
 
 def test_row_height_constant_across_layer_counts() -> None:
@@ -2000,7 +1804,7 @@ def test_incremental_compose_matches_full_rebuild(monkeypatch) -> None:
     _compose_bytes(overlay, state)
 
     steps = [
-        # The playhead crosses a role glyph, a marker, and the selected marker.
+        # The playhead crosses a marker and the selected marker.
         dict(position_sec=10.0),
         dict(position_sec=20.0),
         dict(position_sec=30.0),

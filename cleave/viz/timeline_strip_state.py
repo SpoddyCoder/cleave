@@ -311,23 +311,6 @@ def bar_tick_times_for_row(state: TimelineViewState, slot: str) -> list[float]:
     return [cue.t for cue in bar_cues_for_row(state, slot)]
 
 
-def glyph_lane_for_cue(
-    state: TimelineViewState,
-    slot: str,
-    cue_t: float,
-) -> tuple[TimelineLane, float]:
-    """Lane and inherit used for stepped previous-level at a drawn cue."""
-    inherit = inherit_for_view(state, slot)
-    if state.recording and slot in state.record_baseline:
-        record_start = state.record_slot_start_sec.get(slot, state.record_start_sec)
-        if record_start is None:
-            record_start = state.position_sec
-        effective_end = max(state.position_sec, state.record_high_water_mark or 0.0)
-        if record_start <= cue_t <= effective_end:
-            return recording_view_lane(state, slot), 1.0
-    return lane_for_view(state, slot), inherit
-
-
 def playback_bar_text(position_sec: float, downbeat_times: Sequence[float]) -> str:
     """1-based bar at the playhead. Empty grids show an em dash."""
     if not downbeat_times:

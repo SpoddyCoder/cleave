@@ -226,7 +226,6 @@ class TimelineOverlay:
             cache.panel_size = (panel_w, panel_h)
             cache.last_playhead_rect = None
             cache.last_flash_rects = ()
-            cache.last_glyph_rects = ()
             cache.last_live_signature = None
             incremental = False
         static = StaticLayers(
@@ -267,7 +266,6 @@ class TimelineOverlay:
         prev_playhead = cache.last_playhead_rect
         prev_transport = cache.last_transport_rect
         prev_flash = cache.last_flash_rects
-        prev_glyphs = cache.last_glyph_rects
         flash_dirty: list[tuple[int, int, int, int]] = []
         if not live_unchanged:
             flash_dirty = patch_live_overlay(
@@ -279,7 +277,6 @@ class TimelineOverlay:
                 playhead_px=playhead_px,
                 incremental=incremental,
                 font=overlay_font(self._font_size),
-                bold_font=overlay_font(self._font_size, bold=True),
             )
 
         upload_top_y = layout.panel_y - layout.badge_reserve
@@ -322,8 +319,6 @@ class TimelineOverlay:
             for rect in (
                 *prev_flash,
                 *flash_dirty,
-                *prev_glyphs,
-                *cache.last_glyph_rects,
                 prev_playhead,
                 cache.last_playhead_rect,
                 prev_transport,
