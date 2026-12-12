@@ -1,0 +1,77 @@
+"""Write Cleave's shipped per-test blacklists from a fully screened library.
+
+One curation backup per screening test, ``assets/preset-screening/default-<test>.json``:
+every preset that test failed, blacklisted with that test as the reason and its
+detail, plus every stored result for that test (passes included), so importing a
+file also counts as having run that test on those presets.
+
+Run it on a machine whose ``cleave.db`` has screened the whole library with every
+test, at the libprojectM build Cleave ships:
+
+    python scripts/build_default_blacklists.py [--db PATH]
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+
+from cleave.paths import library_db_path  # noqa: E402
+from cleave.preset_curation import Curation, count_curation, write_backup  # noqa: E402
+from cleave.preset_library import CurationEntry, PresetLibrary  # noqa: E402
+from cleave.preset_screening.checks import CHECK_LABEL, SCREENING_ORDER  # noqa: E402
+
+OUT_DIR = REPO / "assets" / "preset-screening"
+
+
+def file_name(check: str) -> str:
+    """Such as ``default-missing-textures.json`` for ``missing_texture``."""
+    return f"default-{CHECK_LABEL[check].lower().replace(' ', '-')}.json"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--db", type=Path, default=None, help="cleave.db to read")
+    args = parser.parse_args()
+    library = PresetLibrary.open(args.db or library_db_path())
+    names = {entry.hash: entry.name for entry in library.curation_entries()}
+    verdicts = library.check_verdicts()
+    for check in SCREENING_ORDER:
+        results = tuple(v for v in verdicts if v.check_id == check)
+        if not results:
+            print(f"{CHECK_LABEL[check]}: no results, skipped", file=sys.stderr)
+            continue
+        entries = tuple(
+            sorted(
+                (
+                    CurationEntry(
+                        hash=v.hash,
+                        name=names.get(v.hash, v.hash),
+                        favourite=False,
+                        blacklisted=True,
+                        role=None,
+                        tags=(),
+                        blacklist_reason=check,
+                        blacklist_detail=v.detail,
+                        check_exempt=False,
+                    )
+                    for v in results
+                    if not v.passed
+                ),
+                key=lambda entry: (entry.name.casefold(), entry.hash),
+            )
+        )
+        curation = Curation(entries=entries, results=results)
+        dest = OUT_DIR / file_name(check)
+        dest.unlink(missing_ok=True)
+        write_backup(curation, dest)
+        print(f"{dest.name}: {count_curation(curation).summary()}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

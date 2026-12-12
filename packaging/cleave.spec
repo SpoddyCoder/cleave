@@ -152,6 +152,10 @@ datas = [
     (str(REPO / "assets" / "cleave-logo-square.png"), "assets"),
     (str(REPO / "assets" / "preset-screening" / "preset-screening-audio.flac"), "assets/preset-screening"),
     (str(REPO / "assets" / "preset-screening" / "default-blacklist.txt"), "assets/preset-screening"),
+    *(
+        (str(path), "assets/preset-screening")
+        for path in sorted((REPO / "assets" / "preset-screening").glob("default-*.json"))
+    ),
     (str(REPO / "assets" / "splash"), "assets/splash"),
 ]
 datas += pkg_datas
