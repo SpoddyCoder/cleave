@@ -1875,6 +1875,24 @@ def test_generate_mostly_soft_keeps_projectm_hard_cuts() -> None:
     )
 
 
+def test_generate_by_song_marker_makes_projectm_switches_blend() -> None:
+    controls = _generate_with_switching("projectm")
+    session = controls.session
+    session.song_markers.times = [30.0, 90.0]
+    choose_modal_option(controls, "Cancel")
+    for layer in session.layers.values():
+        layer.hard_cut_enabled = True
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_form_field(controls, "preset switching", "projectM")
+    _set_form_field(controls, "cut type", "by song marker")
+    choose_modal_option(controls, "Generate")
+    fade_in = session.timeline.soft_cut_fades.fade_in
+    assert all(
+        (l.hard_cut_enabled, l.soft_cut_duration) == (False, fade_in)
+        for l in session.layers.values()
+    )
+
+
 def test_generate_offers_by_song_marker_only_with_song_markers() -> None:
     controls = _generate_with_switching("timeline")
     rows = {row.label: row for row in controls.modal_host.view_state().form_rows}

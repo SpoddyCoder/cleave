@@ -123,7 +123,7 @@ _SONG_MARKER_SNAP_HELP = (
 )
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
-    "all soft, mostly soft, and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
+    "Every cut type but none also sets how layers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -521,16 +521,16 @@ class TimelinePresetController:
     def _set_up_cuts(self, unlocked: Sequence[str]) -> None:
         """Make the layers' own preset changes follow the dialog's cut type.
 
-        all soft turns projectM's beat hard cuts off and gives a 0 s soft cut
-        length the Clip Cuts soft fade in, so projectM and timer switches and
-        touching each-clip presets blend. mostly soft does the same but turns
-        projectM's hard cuts on. all hard turns projectM's hard cuts on and
+        all soft and by song marker turn projectM's beat hard cuts off and
+        give a 0 s soft cut length the Clip Cuts soft fade in, so projectM and
+        timer switches and touching each-clip presets blend. mostly soft does
+        the same but turns projectM's hard cuts on. all hard turns projectM's hard cuts on and
         sets soft cut length to 0 s on projectM and timer layers, so every
         switch is instant.
         """
         session = self.session
         cuts = session.timeline.timeline_preset_timeline_cuts
-        if cuts not in ("all soft", "mostly soft", "all hard"):
+        if cuts == "none":
             return
         for slot in unlocked:
             layer = session.layers[slot]
