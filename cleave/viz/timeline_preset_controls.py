@@ -62,7 +62,6 @@ from cleave.timeline_presets.repopulate import (
     DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
     KEEP_LIST_REPOPULATES,
-    NEW_LIST_TIMELINE_PRESET_REPOPULATE,
     TIMELINE_PRESET_DIRECTORY_OPTIONS,
     TIMELINE_PRESET_REPOPULATE_OPTIONS,
     TimelinePresetDirectory,
@@ -144,20 +143,20 @@ _PRESET_LIST_HELP = (
     "The two use current list choices are offered only when a layer has presets in its list.",
 )
 _PRESET_LIST_OPTION_HELP = {
-    "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
-    "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
     "directory random": "a new list from the folder, shuffled.",
     "directory sequential": "a new list from the folder, in order.",
     "cue roles": "a new list with a preset picked for each clip's role; a timer or projectM layer gets a shuffled one from its folder.",
+    "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
+    "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
 }
 _DIRECTORY_HELP = (
     "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, an empty list, or clip roles on a timer or projectM layer. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
     "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
 )
 _DIRECTORY_OPTION_HELP = {
-    "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
     "library": "any folder in the whole library that holds presets, however deep.",
     "favourites": "All favourites or one of your favourite tags. Offered once you have a favourite.",
+    "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
 }
 _CONDUCTOR_HELP = (
     "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
@@ -328,14 +327,10 @@ class TimelinePresetController:
             return
         cut_options = self._cut_options()
         repopulate_options = self._repopulate_options()
-        repopulate_current = next(
-            option
-            for option in (
-                tl.timeline_preset_repopulate,
-                DEFAULT_TIMELINE_PRESET_REPOPULATE,
-                NEW_LIST_TIMELINE_PRESET_REPOPULATE,
-            )
-            if option in repopulate_options
+        repopulate_current = (
+            tl.timeline_preset_repopulate
+            if tl.timeline_preset_repopulate in repopulate_options
+            else DEFAULT_TIMELINE_PRESET_REPOPULATE
         )
         directory_options = self._directory_options()
         directory_current = (

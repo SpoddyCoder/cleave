@@ -1642,7 +1642,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("conductor", "on"),
         ("density", "normal"),
         ("opacity", "set to 100%"),
-        ("preset folder", "current directory"),
+        ("preset folder", "anywhere in the library"),
         ("preset list", "new, shuffled from folder"),
         ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
@@ -1704,12 +1704,12 @@ def test_generate_offers_the_current_list_only_when_a_layer_has_one() -> None:
     assert kinds["preset folder"] is ChoiceKind.COMBO
     assert kinds["preset list"] is ChoiceKind.COMBO
     options, chosen = rows()["preset list"]
-    assert options[:2] == ("use current list", "use current list, top up from folder")
-    assert chosen == "use current list"
+    assert options[-2:] == ("use current list", "use current list, top up from folder")
+    assert chosen == "new, shuffled from folder"
     # No favourites, so no my favourites.
     assert rows()["preset folder"][0] == (
-        "current directory",
         "anywhere in the library",
+        "current directory",
     )
 
 
@@ -2027,6 +2027,7 @@ def test_generate_keeps_and_loops_an_each_clip_layers_list(tmp_path: Path) -> No
     curated = list(layer.preset_list)
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_form_field(controls, "preset list", "use current list")
     choose_modal_option(controls, "Generate")
     held = clip_preset_list(controls.session, "layer_1", 240.0)
     assert len(held) > 2

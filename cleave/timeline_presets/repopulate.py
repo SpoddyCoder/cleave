@@ -11,23 +11,22 @@ from __future__ import annotations
 from typing import Literal
 
 TimelinePresetRepopulate = Literal[
-    "keep",
-    "top up",
     "directory random",
     "directory sequential",
     "cue roles",
+    "keep",
+    "top up",
 ]
 
-DEFAULT_TIMELINE_PRESET_REPOPULATE: TimelinePresetRepopulate = "keep"
-# The choice the dialog starts on when no layer has a list to keep.
-NEW_LIST_TIMELINE_PRESET_REPOPULATE: TimelinePresetRepopulate = "directory random"
+DEFAULT_TIMELINE_PRESET_REPOPULATE: TimelinePresetRepopulate = "directory random"
 
+# The new lists first, then the choices that build on the layer's own list.
 TIMELINE_PRESET_REPOPULATE_OPTIONS: tuple[TimelinePresetRepopulate, ...] = (
-    "keep",
-    "top up",
     "directory random",
     "directory sequential",
     "cue roles",
+    "keep",
+    "top up",
 )
 
 # Choices that build on the layer's own list, offered only when one has a list.
@@ -52,14 +51,14 @@ def timeline_preset_repopulate_display(
     return _DISPLAY.get(mode, _DISPLAY[DEFAULT_TIMELINE_PRESET_REPOPULATE])
 
 
-TimelinePresetDirectory = Literal["current", "library", "favourites"]
+TimelinePresetDirectory = Literal["library", "favourites", "current"]
 
-DEFAULT_TIMELINE_PRESET_DIRECTORY: TimelinePresetDirectory = "current"
+DEFAULT_TIMELINE_PRESET_DIRECTORY: TimelinePresetDirectory = "library"
 
 TIMELINE_PRESET_DIRECTORY_OPTIONS: tuple[TimelinePresetDirectory, ...] = (
-    "current",
     "library",
     "favourites",
+    "current",
 )
 
 _DIRECTORY_DISPLAY: dict[TimelinePresetDirectory, str] = {
