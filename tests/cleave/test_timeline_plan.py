@@ -12,6 +12,7 @@ from cleave.signals import Signals
 from cleave.song_markers import SongMarker, resolve_sections, section_at
 from cleave.timeline import lane_clips, lane_level_at, switching_clips
 from cleave.timeline_presets.lanes import compose_stack_timeline
+from cleave.timeline_presets.plan import song_phrase_starts
 from cleave.timeline_presets.shapes import (
     LEVELS,
     layer_bounds,
@@ -242,3 +243,15 @@ def test_conductor_never_shows_a_silent_stem() -> None:
         for a, _b, levels in _spans(lanes, slots):
             if a < 90.0:
                 assert levels["layer_3"] == 0.0, (seed, a)
+
+
+def test_song_phrase_starts_follow_each_section_type() -> None:
+    parts = section_parts(resolve_sections(_MARKERS, _DUR))
+    starts = [round(t, 1) for t in song_phrase_starts(parts, _BARS, _DUR)]
+    # Every marker starts a phrase.
+    assert {m.time for m in _MARKERS} <= set(starts)
+    # A verse's phrase is eight 2 s bars; a build's is four.
+    assert [t for t in starts if 32.4 <= t < 64.4] == [32.4, 48.4]
+    assert [t for t in starts if 64.4 <= t < 112.4] == [
+        64.4, 72.4, 80.4, 88.4, 96.4, 104.4
+    ]

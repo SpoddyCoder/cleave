@@ -21,6 +21,9 @@ from cleave.config_schema.layers import (
     preset_switching_mode_for_trigger,
 )
 from cleave.config_schema.timeline import DEFAULT_TIMELINE_SOFT_FADE_IN
+from cleave.song_markers import resolve_sections
+from cleave.timeline_presets.plan import song_phrase_starts
+from cleave.timeline_presets.shapes import section_parts
 from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.layer_setup import (
     FULL_OPACITY_PCT,
@@ -66,9 +69,10 @@ from cleave.timeline_presets.song_marker_snap import (
     timeline_preset_song_marker_snap_display,
 )
 from cleave.timeline_presets.timeline_cuts import (
-    TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS,
     TimelinePresetTimelineCuts,
+    timeline_cuts_current,
     timeline_cuts_given,
+    timeline_cuts_offered,
     timeline_preset_timeline_cuts_display,
 )
 from cleave.viz.modal import (
@@ -119,13 +123,14 @@ _SONG_MARKER_SNAP_HELP = (
 )
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
-    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
+    "all soft, mostly soft, and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
     "all soft": "every clip edge is a soft cut.",
+    "by song marker": "hard cuts on song markers, soft cuts elsewhere. Offered only when the song has song markers.",
+    "mostly soft": "hard cuts where the music moves on to a new phrase (every 4 or 8 bars, and on song markers), soft cuts elsewhere.",
     "all hard": "every clip edge is a hard cut.",
-    "by song marker": "hard cuts on song markers, soft cuts elsewhere.",
 }
 _PRESET_LIST_HELP = (
     "The layer's Preset List, on each layer whose presets switch after Generate. On a timeline clip layer it is dealt onto the new clips in order; on a timer or projectM layer the layer plays through it. Shown only when there is such a layer.",
@@ -277,10 +282,15 @@ class TimelinePresetController:
             if option != "cue roles"
         )
 
+    def _cut_options(self) -> tuple[TimelinePresetTimelineCuts, ...]:
+        """Cut types; by song marker only when the song has song markers."""
+        return timeline_cuts_offered(bool(self.session.song_markers.times))
+
     def prompt(self, duration_sec: float) -> None:
         tl = self.session.timeline
         if tl.locked or self._refuse_locked_layers():
             return
+        cut_options = self._cut_options()
         repopulate_options = self._repopulate_options()
         repopulate_current = (
             tl.timeline_preset_repopulate
@@ -366,8 +376,8 @@ class TimelinePresetController:
                     _choice_field(
                         "timeline_cuts",
                         "cut type",
-                        TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS,
-                        tl.timeline_preset_timeline_cuts,
+                        cut_options,
+                        timeline_cuts_current(tl.timeline_preset_timeline_cuts, cut_options),
                         timeline_preset_timeline_cuts_display,
                         help=_TIMELINE_CUTS_HELP,
                         option_help=_TIMELINE_CUTS_OPTION_HELP,
@@ -435,10 +445,7 @@ class TimelinePresetController:
 
     def _cuts_given(self, values: FormValues) -> tuple[CutType, ...]:
         """The fading cut types Generate would give clip edges."""
-        return timeline_cuts_given(
-            TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS[values["timeline_cuts"]],
-            has_song_markers=bool(self.session.song_markers.times),
-        )
+        return timeline_cuts_given(self._cut_options()[values["timeline_cuts"]])
 
     def _preset_list_used(self, values: FormValues) -> bool:
         """Whether any layer would switch presets from its list after Generate."""
@@ -516,13 +523,14 @@ class TimelinePresetController:
 
         all soft turns projectM's beat hard cuts off and gives a 0 s soft cut
         length the Clip Cuts soft fade in, so projectM and timer switches and
-        touching each-clip presets blend. all hard turns projectM's hard cuts
-        on and sets soft cut length to 0 s on projectM and timer layers, so
-        every switch is instant.
+        touching each-clip presets blend. mostly soft does the same but turns
+        projectM's hard cuts on. all hard turns projectM's hard cuts on and
+        sets soft cut length to 0 s on projectM and timer layers, so every
+        switch is instant.
         """
         session = self.session
         cuts = session.timeline.timeline_preset_timeline_cuts
-        if cuts not in ("all soft", "all hard"):
+        if cuts not in ("all soft", "mostly soft", "all hard"):
             return
         for slot in unlocked:
             layer = session.layers[slot]
@@ -538,7 +546,7 @@ class TimelinePresetController:
                     layer.soft_cut_duration = SOFT_CUT_DURATION_MIN
                 continue
             if trigger == "projectm":
-                layer.hard_cut_enabled = False
+                layer.hard_cut_enabled = cuts == "mostly soft"
             if trigger != "off" and layer.soft_cut_duration <= 0.0:
                 layer.soft_cut_duration = self._soft_cut_seconds()
 
@@ -571,9 +579,7 @@ class TimelinePresetController:
         tl.timeline_preset_song_marker_snap = TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS[
             values["song_marker_snap"]
         ]
-        tl.timeline_preset_timeline_cuts = TIMELINE_PRESET_TIMELINE_CUTS_OPTIONS[
-            values["timeline_cuts"]
-        ]
+        tl.timeline_preset_timeline_cuts = self._cut_options()[values["timeline_cuts"]]
         tl.timeline_preset_repopulate = repopulate_options[values["preset_list"]]
         tl.timeline_preset_conductor = _CONDUCTOR_OPTIONS[values["conductor"]]
         tl.timeline_preset_mode = TIMELINE_PRESET_MODE_OPTIONS[values["mode"]]
@@ -719,13 +725,19 @@ class TimelinePresetController:
         }
         self._apply_cue_snap(built, grid)
         self._apply_song_marker_snap(built, marker_times, slots)
-        self._apply_timeline_cuts(built, marker_times, tl.timeline_preset_timeline_cuts)
+        self._apply_timeline_cuts(
+            built,
+            marker_times,
+            tl.timeline_preset_timeline_cuts,
+            phrase_starts=lambda: song_phrase_starts(
+                section_parts(resolve_sections(markers, duration_sec)),
+                grid,
+                duration_sec,
+            ),
+        )
         turn_on_cut_fades(
             self.session,
-            timeline_cuts_given(
-                tl.timeline_preset_timeline_cuts,
-                has_song_markers=bool(marker_times),
-            ),
+            timeline_cuts_given(tl.timeline_preset_timeline_cuts),
         )
         self._clear_timeline_state()
         self._switch_timeline_on()
@@ -787,8 +799,18 @@ class TimelinePresetController:
         lanes: dict[str, TimelineLane],
         markers: Sequence[float],
         cuts: TimelinePresetTimelineCuts,
+        *,
+        phrase_starts: Callable[[], Sequence[float]],
     ) -> None:
         if cuts == "none":
+            return
+        if cuts == "mostly soft":
+            apply_cut_to_lanes(
+                lanes, "soft", song_marker_times=markers, scope="all"
+            )
+            apply_cut_to_lanes(
+                lanes, "hard", song_marker_times=phrase_starts(), scope="markers_only"
+            )
             return
         if cuts == "by song marker":
             apply_cut_to_lanes(

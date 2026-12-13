@@ -1860,6 +1860,47 @@ def test_generate_all_soft_blends_touching_each_clip_presets() -> None:
     )
 
 
+def test_generate_mostly_soft_keeps_projectm_hard_cuts() -> None:
+    controls = _generate_with_switching("projectm")
+    session = controls.session
+    for layer in session.layers.values():
+        layer.hard_cut_enabled = False
+    _set_form_field(controls, "preset switching", "projectM")
+    _set_form_field(controls, "cut type", "mostly soft")
+    choose_modal_option(controls, "Generate")
+    fade_in = session.timeline.soft_cut_fades.fade_in
+    assert all(
+        (l.hard_cut_enabled, l.soft_cut_duration) == (True, fade_in)
+        for l in session.layers.values()
+    )
+
+
+def test_generate_offers_by_song_marker_only_with_song_markers() -> None:
+    controls = _generate_with_switching("timeline")
+    rows = {row.label: row for row in controls.modal_host.view_state().form_rows}
+    assert rows["cut type"].options == ("none", "all soft", "mostly soft", "all hard")
+    choose_modal_option(controls, "Cancel")
+    controls.session.song_markers.times = [30.0, 90.0]
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    rows = {row.label: row for row in controls.modal_host.view_state().form_rows}
+    assert rows["cut type"].options == (
+        "none",
+        "all soft",
+        "by song marker",
+        "mostly soft",
+        "all hard",
+    )
+
+
+def test_generate_without_song_markers_starts_by_song_marker_on_mostly_soft() -> None:
+    controls = _generate_with_switching("timeline")
+    choose_modal_option(controls, "Cancel")
+    controls.session.timeline.timeline_preset_timeline_cuts = "by song marker"
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    choose_modal_option(controls, "Generate")
+    assert controls.session.timeline.timeline_preset_timeline_cuts == "mostly soft"
+
+
 def test_generate_cut_type_sets_timer_soft_cut_length() -> None:
     controls = _generate_with_switching("timer")
     session = controls.session
@@ -2010,6 +2051,31 @@ def test_timeline_presets_by_song_marker_cuts_assign_soft_or_hard() -> None:
     assert cuts
     assert cuts <= {"soft", "hard"}
     assert "soft" in cuts
+
+
+def test_timeline_presets_mostly_soft_cuts_hard_on_phrase_starts() -> None:
+    beats = tuple(float(i) for i in range(241))
+    bars = tuple(float(i) for i in range(0, 241, 4))
+    controls = make_controls(
+        ("layer_1", "layer_2", "layer_3", "layer_4"),
+        beat_times=beats,
+        bar_times=bars,
+        duration_sec=240.0,
+    )
+    tl = controls.session.timeline
+    tl.timeline_preset_conductor = False
+    tl.timeline_preset_timeline_cuts = "mostly soft"
+    tl.hard_cut_fades.enabled = False
+    tl.soft_cut_fades.enabled = False
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    # No song markers: one plain section, a phrase every eight 4 s bars.
+    phrases = {float(t) for t in range(0, 240, 32)}
+    cues = [cue for lane in tl.lanes.values() for cue in lane.cues]
+    assert {cue.cut for cue in cues} == {"soft", "hard"}
+    assert all((cue.cut == "hard") == (cue.t in phrases) for cue in cues)
+    assert tl.hard_cut_fades.enabled is True
+    assert tl.soft_cut_fades.enabled is True
 
 
 def _as_level(value):

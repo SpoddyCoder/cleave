@@ -96,6 +96,24 @@ def phrase_starts(
     return starts
 
 
+def song_phrase_starts(
+    parts: Sequence[Part], bars: Sequence[float], duration_sec: float
+) -> list[float]:
+    """Where every phrase of the song starts, as Generate plans them.
+
+    Each song marker starts a phrase, and so does every fourth or eighth bar
+    after it, as its section's type sets (a plain section's phrase is eight
+    bars, whatever its loudness).
+    """
+    grid = sorted(float(b) for b in bars if 0.0 <= float(b) < duration_sec)
+    bar_sec = bar_length(grid)
+    starts: list[float] = []
+    for part in parts:
+        shape = SHAPES.get(part.section.section_type) or plain_shape(0.5)
+        starts.extend(phrase_starts(part, shape, grid, bar_sec))
+    return sorted(set(starts))
+
+
 def _loudness(signals: Signals | None, t0: float, t1: float) -> float:
     if signals is None:
         return 0.0
