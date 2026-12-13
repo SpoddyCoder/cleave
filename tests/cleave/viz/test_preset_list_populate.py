@@ -450,6 +450,18 @@ def test_top_up_needs_no_folder_when_the_list_is_long_enough(tmp_path: Path) -> 
     assert repopulate_folder_slots(
         session, mode="directory random", duration_sec=60.0
     ) == ["layer_1"]
+    # Clip roles mean nothing off each clip, so a timer layer takes its folder.
+    assert repopulate_folder_slots(session, mode="cue roles", duration_sec=60.0) == [
+        "layer_1"
+    ]
+
+
+def test_an_empty_list_takes_presets_from_the_folder(tmp_path: Path) -> None:
+    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    for mode in ("keep", "top up"):
+        assert repopulate_folder_slots(session, mode=mode, duration_sec=60.0) == [
+            "layer_1"
+        ]
 
 
 def test_repopulate_leaves_a_locked_layers_list(tmp_path: Path) -> None:

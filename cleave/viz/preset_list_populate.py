@@ -264,9 +264,6 @@ def repopulate_preset_lists(
 RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
 """Per layer, its new list: entries it keeps, and new picks to copy in."""
 
-_FOLDER_MODES = frozenset({"top up", "directory random", "directory sequential"})
-
-
 def repopulate_slots(session: TuningSession) -> list[str]:
     """Layers whose lists Generate sets: unlocked, and switching presets."""
     return [
@@ -315,13 +312,30 @@ def repopulate_folder_slots(
     session: TuningSession, *, mode: str, duration_sec: float
 ) -> list[str]:
     """Layers that Generate gives new presets from their folder under *mode*
-    (a ``TimelinePresetRepopulate`` value), so directory from applies."""
-    if mode not in _FOLDER_MODES:
-        return []
-    slots = repopulate_slots(session)
-    if mode != "top up":
-        return slots
-    return [slot for slot in slots if top_up_count(session, slot, duration_sec) > 0]
+    (a ``TimelinePresetRepopulate`` value), so the preset folder applies.
+
+    As :func:`plan_repopulate` deals them: a new list from the folder, an
+    empty list under either current list choice, a short one under
+    ``"top up"``, and a layer off each clip under ``"cue roles"``.
+    """
+    return [
+        slot
+        for slot in repopulate_slots(session)
+        if _takes_folder_picks(session, slot, mode=mode, duration_sec=duration_sec)
+    ]
+
+
+def _takes_folder_picks(
+    session: TuningSession, slot: str, *, mode: str, duration_sec: float
+) -> bool:
+    layer = session.layers[slot]
+    if mode == "keep":
+        return not layer.preset_list
+    if mode == "top up":
+        return not layer.preset_list or top_up_count(session, slot, duration_sec) > 0
+    if mode == "cue roles":
+        return layer.preset_switching_trigger != "timeline"
+    return True
 
 
 def _plan_top_up(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from cleave.choice import ChoiceKind
 from cleave.viz.brand import logo_size
 from cleave.viz.text_edit import caret_index_for_line_column, caret_line_column
 from cleave.viz.icon_button import icon_gap
@@ -281,7 +282,7 @@ def form_control_width(measure: TextMeasure, row: FormRowView) -> int:
         return stepper_width(
             measure, row.options, side=form_row_height(measure.get_linesize())
         )
-    return choice_width(measure, row.options)
+    return choice_width(measure, row.options, combo=row.kind is ChoiceKind.COMBO)
 
 
 def form_value_offset(measure: TextMeasure, rows: tuple[FormRowView, ...]) -> int:

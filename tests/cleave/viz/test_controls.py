@@ -31,6 +31,7 @@ from tests.support.viz import (
 
 _MOVE_MODE_KEY = pygame.K_m
 
+from cleave.choice import ChoiceKind
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.editor import (
@@ -1643,8 +1644,8 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("opacity", "set to 100%"),
         ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
+        ("preset folder", "current directory"),
         ("preset list", "new, shuffled from folder"),
-        ("directory from", "current directory"),
         ("snap to grid", "beats"),
         ("snap to song markers", "none"),
     ]
@@ -1696,16 +1697,46 @@ def test_generate_offers_the_current_list_only_when_a_layer_has_one() -> None:
             for row in view.form_rows
         }
 
+    view = controls.modal_host.view_state()
+    assert view is not None
+    kinds = {row.label: row.kind for row in view.form_rows}
+    # Even three options are too long to sit side by side.
+    assert kinds["preset folder"] is ChoiceKind.COMBO
+    assert kinds["preset list"] is ChoiceKind.COMBO
     options, chosen = rows()["preset list"]
     assert options[:2] == ("use current list", "use current list, top up from folder")
     assert chosen == "use current list"
-    assert "directory from" not in rows()
-    _set_form_field(controls, "preset list", "use current list, top up from folder")
-    assert rows()["directory from"][0] == (
+    # No favourites, so no my favourites.
+    assert rows()["preset folder"][0] == (
         "current directory",
         "inside current directory",
         "anywhere in the library",
     )
+
+
+def test_generate_says_when_the_preset_folder_changes_nothing() -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].preset_list = [
+        PresetListEntry(path="/project/presets/a.milk")
+    ]
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_form_field(controls, "preset switching", "timeline clip")
+    _set_form_field(controls, "preset folder", "anywhere in the library")
+    note = "No layer takes new presets from the preset folder"
+
+    def info() -> str:
+        view = controls.modal_host.view_state()
+        assert view is not None
+        return view.form_info or ""
+
+    _set_form_field(controls, "preset list", "use current list")
+    assert note in info()
+    _set_form_field(controls, "preset list", "new, shuffled from folder")
+    assert note not in info()
+    _set_form_field(controls, "preset list", "use current list")
+    _set_form_field(controls, "preset folder", "current directory")
+    assert note not in info()
 
 
 def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
@@ -1718,15 +1749,16 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
         return [row.label for row in controls.modal_host.view_state().form_rows]
 
     assert "preset list" not in labels()
+    assert "preset folder" not in labels()
     _set_form_field(controls, "preset switching", "timeline clip")
-    assert labels()[labels().index("cut type") + 1] == "preset list"
+    assert labels()[labels().index("cut type") + 1 :][:2] == ["preset folder", "preset list"]
     choose_modal_option(controls, "Cancel")
 
     layer = controls.session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     _press_focused(controls, keydown(pygame.K_RETURN))
-    assert labels()[labels().index("cut type") + 1] == "preset list"
+    assert labels()[labels().index("cut type") + 1 :][:2] == ["preset folder", "preset list"]
 
 
 def test_generate_names_the_cues_it_replaces_under_the_title() -> None:

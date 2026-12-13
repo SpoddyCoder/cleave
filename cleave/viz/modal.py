@@ -57,7 +57,8 @@ FormValues = dict[str, int]
 class FormField:
     """One parameter of a form. ``value`` is an index into ``options``.
 
-    Up to three options show as segments, more as a combo (``choice_kind``).
+    Up to three options show as segments, more as a combo (``choice_kind``);
+    ``combo`` forces a combo for options too long to sit side by side.
     A ``vertical`` field lists its options as radio buttons, one per line
     right of its label; Up/Down move through them and leave the field at
     either end. A ``stepper`` field is a number shown as ``< value >`` instead; its options
@@ -84,6 +85,7 @@ class FormField:
     vertical: bool = False
     locked: bool = False
     checkbox: bool = False
+    combo: bool = False
 
 
 @dataclass(frozen=True)
@@ -206,7 +208,7 @@ def _form_field_kind(field: FormField) -> ChoiceKind | None:
     a locked field."""
     if field.stepper or field.vertical or field.locked or field.checkbox:
         return None
-    return choice_kind(len(field.options))
+    return choice_kind(len(field.options), combo=field.combo)
 
 
 def _form_row_views(
@@ -219,7 +221,7 @@ def _form_row_views(
         rows.append(
             FormRowView(
                 field.label,
-                choice_kind(len(field.options)),
+                choice_kind(len(field.options), combo=field.combo),
                 field.options,
                 form.values[field.id],
                 index == form.field_index,

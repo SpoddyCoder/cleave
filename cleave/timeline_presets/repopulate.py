@@ -2,7 +2,8 @@
 
 Applies to layers whose presets change on each clip: every generated clip
 needs a preset of its own, dealt from the layer's preset list. A choice that
-picks new presets from a folder also says which folder (``directory from``).
+picks new presets from a folder takes them from the preset folder Generate
+gives each layer (``TimelinePresetDirectory``).
 """
 
 from __future__ import annotations
@@ -32,10 +33,6 @@ TIMELINE_PRESET_REPOPULATE_OPTIONS: tuple[TimelinePresetRepopulate, ...] = (
 # Choices that build on the layer's own list, offered only when one has a list.
 KEEP_LIST_REPOPULATES: frozenset[TimelinePresetRepopulate] = frozenset(
     {"keep", "top up"}
-)
-# Choices that pick new presets from a folder, so directory from applies.
-FOLDER_REPOPULATES: frozenset[TimelinePresetRepopulate] = frozenset(
-    {"top up", "directory random", "directory sequential"}
 )
 
 
