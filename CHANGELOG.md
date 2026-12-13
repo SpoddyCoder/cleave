@@ -80,6 +80,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- A new project starts with hard cuts off on every layer, so projectM's preset switches all blend, and its opening and closing cards slide-fade in, the opening card from the left and the closing card from the right.
 - Builds made before a release now show the version they lead to, with a build number and commit, such as **v0.5.0-dev.404 (9b1f65f6)**, in Help > About Cleave, on the splash, and from `cleave --version`, instead of the last release's number. Their Windows installer and zip are named the same way, such as `cleave-0.5.0-dev.404-windows-x64-setup.exe`. Releases still show **v0.5.0**.
 - Main headings are bold: the menu bar's File, Edit, View, and the other menus, the inspector title, the title bar of every dialog, the file picker, the preset browser, and info panels such as About Cleave, and the section titles in the help column.
 - Generate timeline's **preset list** lists the new lists first and starts on **new, shuffled from folder**; the two **use current list** choices come last and are offered only when a layer has presets in its list. Locked layers keep their preset lists.

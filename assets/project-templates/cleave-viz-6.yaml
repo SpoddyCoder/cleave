@@ -59,7 +59,7 @@ render:
     opening-card:
       enabled: true
       animation:
-        type: fade
+        type: slide-fade
         slide-direction: left
         appear-at: 5
         display-time: 30
@@ -87,8 +87,8 @@ render:
     closing-card:
       enabled: true
       animation:
-        type: fade
-        slide-direction: left
+        type: slide-fade
+        slide-direction: right
         ends-at: end
         display-time: 30
       position: bottom-right
@@ -132,7 +132,7 @@ layers:
     preset_switching_trigger: projectm
     preset_duration: 23
     soft_cut_duration: 2.0
-    hard_cut_sensitivity: 0.7
+    hard_cut_enabled: false
 
   layer_2:
     stem: bass
@@ -144,7 +144,7 @@ layers:
     preset_switching_trigger: projectm
     preset_duration: 31
     soft_cut_duration: 5.0
-    hard_cut_sensitivity: 0.7
+    hard_cut_enabled: false
 
   layer_3:
     stem: vocals
