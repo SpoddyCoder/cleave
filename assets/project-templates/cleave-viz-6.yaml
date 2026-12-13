@@ -59,7 +59,7 @@ render:
     opening-card:
       enabled: true
       animation:
-        type: slide-fade
+        type: cascade
         slide-direction: left
         appear-at: 5
         display-time: 30

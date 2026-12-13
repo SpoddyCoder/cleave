@@ -1097,7 +1097,7 @@ Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card 
 
 Click a text row to edit it in place, or a colour swatch to pick a colour with a live preview. The body text can run over several lines.
 
-A new project's opening card slide-fades in from the left in the bottom left. Its closing card sits in the bottom right with the title Credits and slide-fades in from the right; change its text to suit.
+A new project's opening card sits in the bottom left and cascades in from the left, each part after the one before. Its closing card sits in the bottom right with the title Credits and slide-fades in from the right; change its text to suit.
 
 Cards normally appear only at their set times. Turn on **preview** (the icon on the Overlay row or in an Overlay page's title, or V on the Overlay page) to hold them on screen while you work.
 
