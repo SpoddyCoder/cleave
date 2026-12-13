@@ -3,9 +3,34 @@
 Aspirational ideas. Not scheduled; revisit when the core workflow feels solid.
 
 
+## Linux AppImage
+
+Ship the Windows product on Linux as an AppImage: one binary with CPU stem split plus play and render, attached to the tagged Release next to the Windows zip and setup exe. The source checkout in [README.md](../../README.md) stays the development path.
+
+- Build on the oldest Ubuntu LTS you intend to support, so a newer glibc does not strand users.
+- Reuse the relocatable Windows freeze ([windows-freeze.md](windows-freeze.md)): the same spec shape, libprojectM `.so` files beside the executable, and XDG data dirs ([cleave/paths.py](../../cleave/paths.py)). Do not add a third path scheme.
+- FFmpeg: bundle a sidecar, or depend on the distro package and fail clearly in the window when it is missing.
+- CI: a freeze job next to the Windows job in [release.yml](../../.github/workflows/release.yml) on `ubuntu-latest` (standard runner, no larger runners), uploading with `gh release upload`. Hosted runners cannot check compositing; keep a short manual GPU checklist.
+- Decide later: a `.deb` as well, and whether the CUDA extra applies on Linux.
+
+Done when a tag attaches the AppImage and the README has a short Linux install note.
+
+## macOS app
+
+A `.app` in a `.dmg`, Apple Silicon first (Intel only if users ask), with the same product as Windows and Linux. Expensive: notarization and code signing need an Apple Developer account, and OpenGL is deprecated on macOS (it still works, but a future macOS could drop it). Worth doing only when Mac users ask for it.
+
+- libprojectM `.dylib` files inside the bundle; FFmpeg bundled, or a clear failure in the window when missing.
+- Data in Application Support, following the same tree as the other platforms ([cleave/paths.py](../../cleave/paths.py)).
+- CI on `macos-latest` (standard runner), notarized in the job, uploaded to the Release.
+- Decide later: universal2 or separate builds, and a Homebrew cask.
+
+## Windows code signing
+
+The setup exe and `cleave.exe` are unsigned, so Windows SmartScreen warns on first run ("Windows protected your PC") and some antivirus tools flag the download. Sign both in the freeze job ([windows-freeze.yml](../../.github/workflows/windows-freeze.yml)) with `signtool` and a timestamp server. Options: an OV/EV certificate on a cloud HSM (a certificate's private key can no longer live in a plain file), Azure Trusted Signing, or SignPath's free plan for open-source projects. Keep secrets in repository secrets, sign only on tag builds, and add a step that checks the signature. Note in the README that a new certificate takes time to build SmartScreen reputation.
+
 ## Nuitka freeze
 
-Phase 2 Windows MVP ships PyInstaller ([structured-releases.md](structured-releases.md)). Revisit Nuitka after a working Windows zip exists, for possible faster startup and a tighter native binary. Same onedir layout, sidecars, and data dirs; not a reason to reopen the Phase 2 freezer choice.
+Windows ships with PyInstaller ([windows-freeze.md](windows-freeze.md)). Nuitka might give faster startup and a smaller native binary. Same onedir layout, sidecars, and data dirs; only worth trying if startup time becomes a complaint.
 
 ## Edit: Undo and Copy / Paste
 

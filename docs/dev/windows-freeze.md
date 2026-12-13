@@ -1,6 +1,6 @@
 # Windows freeze
 
-How Cleave locates files when frozen, how testers unpack a Windows onedir zip, and how to build libprojectM 4.2+ DLLs. Product decisions live in [structured-releases.md](structured-releases.md). This note is the implementation design for the freeze (paths, spec, FFmpeg, ctypes, libprojectM). One spec ([packaging/cleave.spec](../../packaging/cleave.spec)) and one CI job ([.github/workflows/windows-freeze.yml](../../.github/workflows/windows-freeze.yml)): CPU torch, CUDA binaries filtered, matplotlib excluded. The job zips `dist/cleave/` as `cleave-<version>-windows-x64.zip` and compiles the Phase 3.2 installer (`cleave-<version>-windows-x64-setup.exe`) from that same tree. Phase 3.3.3 adds an optional in-editor download of pinned PyTorch CUDA wheels from download.pytorch.org; see [CUDA extra](#cuda-extra-phase-333).
+How Cleave locates files when frozen, how testers unpack a Windows onedir zip, and how to build libprojectM 4.2+ DLLs. Release process and rules: [releases.md](releases.md). This note is the implementation design for the freeze (paths, spec, FFmpeg, ctypes, libprojectM). One spec ([packaging/cleave.spec](../../packaging/cleave.spec)) and one CI job ([.github/workflows/windows-freeze.yml](../../.github/workflows/windows-freeze.yml)): CPU torch, CUDA binaries filtered, matplotlib excluded. The job zips `dist/cleave/` as `cleave-<version>-windows-x64.zip` and compiles the Phase 3.2 installer (`cleave-<version>-windows-x64-setup.exe`) from that same tree. Phase 3.3.3 adds an optional in-editor download of pinned PyTorch CUDA wheels from download.pytorch.org; see [CUDA extra](#cuda-extra-phase-333).
 
 Do not cross-compile the GUI stack from WSL. Build on Windows, run [scripts/windows_stage_freeze.py](../../scripts/windows_stage_freeze.py), then zip `dist/cleave/` and compile [packaging/windows/cleave.iss](../../packaging/windows/cleave.iss). CI does that on `windows-latest`.
 
@@ -257,7 +257,7 @@ Manual GPU proof (met): install from the setup exe into Program Files; `cleave.e
 
 ## CUDA extra (Phase 3.3.3)
 
-Product decision: [structured-releases.md](structured-releases.md) 3.3.3. The setup exe and the zip are CPU-only. CUDA torch is an optional download in the editor's Welcome to Cleave step, on first launch and from File > Download packages. Cleave does not build or host a CUDA payload. The installer has no CUDA page and no `/CUDA=1`.
+The setup exe and the zip are CPU-only. CUDA torch is an optional download in the editor's Welcome to Cleave step, on first launch and from File > Download packages. Cleave does not build or host a CUDA payload. The installer has no CUDA page and no `/CUDA=1`.
 
 The extra is the PyTorch CUDA wheels in [requirements-torch-cu132.txt](../../requirements-torch-cu132.txt) (cu132), not NVIDIA's developer CUDA Toolkit from nvidia.com. Do not download that Toolkit. User-facing copy still says "CUDA Toolkit". Wheels come from `https://download.pytorch.org/whl/cu132/`. Match the freeze CPython (`cp314`, `win_amd64`).
 

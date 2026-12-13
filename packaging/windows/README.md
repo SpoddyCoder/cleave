@@ -8,7 +8,7 @@ maintainers.
 PyInstaller bundles Python and pygame/SDL into `dist/cleave/_internal/`; these
 files are copied **next to** `cleave.exe` after the freeze. See
 [docs/dev/windows-freeze.md](../../docs/dev/windows-freeze.md) and
-[docs/dev/structured-releases.md](../../docs/dev/structured-releases.md).
+[docs/dev/releases.md](../../docs/dev/releases.md).
 
 ## Repo layout
 

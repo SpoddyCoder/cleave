@@ -2,7 +2,7 @@
 
 How to move Cleave's Python version, Python packages, libprojectM, and FFmpeg to their latest versions on Linux and Windows. Do this on the pre-release branch before cutting a release, as its own change. The [update-dependencies skill](../../.claude/skills/update-dependencies/SKILL.md) walks through this page step by step. The [cut-release skill](../../.claude/skills/cut-release/SKILL.md) does not refresh pins; it only flags stale ones.
 
-Related: [windows-freeze.md](windows-freeze.md) (freeze design), [packaging/windows/README.md](../../packaging/windows/README.md) (committed DLLs), [structured-releases.md](structured-releases.md) (release process), [projectm-api-coverage.md](projectm-api-coverage.md) (projectM API in use).
+Related: [windows-freeze.md](windows-freeze.md) (freeze design), [packaging/windows/README.md](../../packaging/windows/README.md) (committed DLLs), [releases.md](releases.md) (release process), [projectm-api-coverage.md](projectm-api-coverage.md) (projectM API in use).
 
 Checklist:
 
@@ -73,7 +73,7 @@ Demucs weights are pinned separately: `_DEMUCS_HF_REPOS` in [cleave/model_weight
 
 Packages shared between files (pygame-ce, imgui-bundle, numpy, Pillow, soxr, moderngl, PyOpenGL, soundfile, PyYAML) must carry the same version in `requirements.txt` and `requirements-freeze.txt`.
 
-If PyTorch has moved to a newer CUDA build than cu132, rename `requirements-torch-cu132.txt` and change the index URL, every reference to the file, and the CUDA wording in [windows-freeze.md](windows-freeze.md) and [structured-releases.md](structured-releases.md) (driver minimum, "CUDA 13.2"). A new CUDA minor version raises the driver minimum: change `MIN_CUDA_DRIVER_VERSION` in [cleave/cuda_extra.py](../../cleave/cuda_extra.py) (`cuDriverGetVersion` value, such as 13020 for 13.2) and the driver wording in [README.md](../../README.md), [docs/user-guide/README.md](../user-guide/README.md) if it names one, and CHANGELOG.md. NVIDIA no longer publishes a Windows build number per CUDA release, only a driver branch (R595 for 13.2), so name the branch.
+If PyTorch has moved to a newer CUDA build than cu132, rename `requirements-torch-cu132.txt` and change the index URL, every reference to the file, and the CUDA wording in [windows-freeze.md](windows-freeze.md) (driver minimum, "CUDA 13.2"). A new CUDA minor version raises the driver minimum: change `MIN_CUDA_DRIVER_VERSION` in [cleave/cuda_extra.py](../../cleave/cuda_extra.py) (`cuDriverGetVersion` value, such as 13020 for 13.2) and the driver wording in [README.md](../../README.md), [docs/user-guide/README.md](../user-guide/README.md) if it names one, and CHANGELOG.md. NVIDIA no longer publishes a Windows build number per CUDA release, only a driver branch (R595 for 13.2), so name the branch.
 
 ## 2. CUDA extra wheels
 
@@ -170,7 +170,7 @@ Cleave requires libprojectM 4.2+. A newer projectM does not have to raise that. 
 
 1. Read the upstream changelog for removed or changed functions. Check them against [projectm-api-coverage.md](projectm-api-coverage.md).
 2. Add the new symbols to `_REQUIRED_SYMBOLS` in [cleave/projectm.py](../../cleave/projectm.py) and update the "need 4.2+" error text there.
-3. Update every "4.2+" mention: [README.md](../../README.md) requirements, [docs/user-guide/README.md](../user-guide/README.md), [structured-releases.md](structured-releases.md), [windows-freeze.md](windows-freeze.md), [packaging/windows/README.md](../../packaging/windows/README.md), and `NOTICE.txt`.
+3. Update every "4.2+" mention: [README.md](../../README.md) requirements, [docs/user-guide/README.md](../user-guide/README.md), [releases.md](releases.md), [windows-freeze.md](windows-freeze.md), [packaging/windows/README.md](../../packaging/windows/README.md), and `NOTICE.txt`.
 
 ## 8. Verify in CI
 

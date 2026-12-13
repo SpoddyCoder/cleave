@@ -97,6 +97,20 @@ Each needs tests, the changelog, the guide's Finishing touches (Post-FX) section
 
 ---
 
+## New version available
+
+Tell Windows users when a newer release is out, since the frozen editor has no other way to learn about one. Keep the check in a module outside viz (such as `cleave/update_check.py`): read `https://api.github.com/repos/SpoddyCoder/cleave/releases/latest` with a short timeout on a background thread, compare its `tag_name` with `cleave.__version__` as semver, and fail silently when offline or rate-limited. Reuse the urlopen helper style in [cleave/starter_packs.py](../../cleave/starter_packs.py).
+
+- **When.** Once on launch, after the Welcome to Cleave step, at most once a day (store the last check time and the last version offered in the global settings file). Add **Help > Check for updates** to check on demand and say "You're up to date" when nothing is newer.
+- **How it shows.** A dismissable notice in the window, not a modal that blocks work: the new version, a short line from the Release, and a button that opens the Release page in the browser. Dismissing it hides that version until the next one.
+- **Opt out.** A Settings switch (on by default) to turn off the launch check; Help > Check for updates still works.
+- **Dev builds.** Skip the launch check on a dev build ([cleave/build_version.py](../../cleave/build_version.py)); on-demand still works.
+- **About.** Help > About Cleave ([cleave/about.py](../../cleave/about.py)) can show the result of the last check.
+
+Needs tests for the version comparison and the once-a-day rule (no network in tests), the changelog, the README, the guide, and help.
+
+---
+
 ## Theme follow-ups
 
 Settings > UI > Theme picks the live `Palette` in [cleave/viz/theme.py](../../cleave/viz/theme.py). The built-ins are Ultraviolet (the default), Chocolate, Mint, and Daylight (light); user theme files in the data folder's `themes/` add more ([cleave/viz/user_themes.py](../../cleave/viz/user_themes.py)). Draw code reads `palette()` at draw time, and `palette_generation()` rebuilds caches that hold drawn pixels.

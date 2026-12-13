@@ -11,7 +11,7 @@ description: >-
 
 # Cut a release
 
-Prepare the tree for the next `vX.Y.Z` tag. Product SOP (tag, CI, freeze): [docs/dev/structured-releases.md](../../../docs/dev/structured-releases.md). Stance: [AGENTS.md](../../../AGENTS.md).
+Prepare the tree for the next `vX.Y.Z` tag. Product SOP (tag, CI, freeze): [docs/dev/releases.md](../../../docs/dev/releases.md). Stance: [AGENTS.md](../../../AGENTS.md).
 
 Copy this checklist and tick it as you go:
 
@@ -83,7 +83,7 @@ Cut on the pre-release branch, not on `main`: `main` only receives the finished 
 
 ## 3. Documentation
 
-Style: [documentation-style](../../rules/documentation-style.md). Living references stay in `docs/dev/`. Do not rewrite [docs/dev/structured-releases.md](../../../docs/dev/structured-releases.md) history; only fix sentences that the new tag makes false.
+Style: [documentation-style](../../rules/documentation-style.md). Living references stay in `docs/dev/`.
 
 Tree:
 
@@ -97,7 +97,7 @@ Tree:
 Read Unreleased (now the dated section) and check these for "until a tag", "next tagged release", "source-only", "no `__version__` bump", or "testers use Actions artifacts until then":
 
 - [README.md](../../../README.md) (Releases / Windows zip)
-- [docs/dev/structured-releases.md](../../../docs/dev/structured-releases.md) (lead, current product, remaining work)
+- [docs/dev/releases.md](../../../docs/dev/releases.md) (lead and release procedure)
 - [docs/dev/todos.md](../../../docs/dev/todos.md)
 - [docs/dev/windows-freeze.md](../../../docs/dev/windows-freeze.md) only if a user-facing sentence is now wrong
 
@@ -107,7 +107,7 @@ Leave `docs/dev/todos.md` items that are still open. Strike or remove only work 
 
 ### Completed plans
 
-Live design plans sit in `docs/dev/plans/`. Living references never move out of `docs/dev/`: `structured-releases.md`, `windows-freeze.md`, `dependency-updates.md`, `roadmap.md`, `todos.md`, `projectm-api-coverage.md`.
+Live design plans sit in `docs/dev/plans/`. Living references never move out of `docs/dev/`: `releases.md`, `windows-freeze.md`, `dependency-updates.md`, `roadmap.md`, `todos.md`, `projectm-api-coverage.md`.
 
 Move a plan to `docs/dev/plans-completed/` only when remaining work is shipped **or** explicitly parked in `todos.md` / `roadmap.md`. Mixed plans: extract shipped slices to `plans-completed/`; leave outstanding slices in `plans/`.
 
@@ -179,4 +179,4 @@ git push origin main
 git push origin vX.Y.Z
 ```
 
-`main` holds releases only, so it receives the cut by merge and the tag goes on that `main` commit. If `--ff-only` refuses, merge with a merge commit (the pre-commit hook keeps the release badge). Later work starts on a new pre-release branch from `main`. CI ([.github/workflows/release.yml](../../../.github/workflows/release.yml)) checks the tag against `__version__`, creates the GitHub Release from the changelog section, then attaches `cleave-<version>-windows-x64.zip` and `cleave-<version>-windows-x64-setup.exe`. If freeze fails, the source Release still exists and can be retried. Manual GPU proof stays a human checklist in structured-releases; do not treat CI green as compositor proof.
+`main` holds releases only, so it receives the cut by merge and the tag goes on that `main` commit. If `--ff-only` refuses, merge with a merge commit (the pre-commit hook keeps the release badge). Later work starts on a new pre-release branch from `main`. CI ([.github/workflows/release.yml](../../../.github/workflows/release.yml)) checks the tag against `__version__`, creates the GitHub Release from the changelog section, then attaches `cleave-<version>-windows-x64.zip` and `cleave-<version>-windows-x64-setup.exe`. If freeze fails, the source Release still exists and can be retried. Manual GPU proof stays the human spot-check in releases.md; do not treat CI green as compositor proof.
