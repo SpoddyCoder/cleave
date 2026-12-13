@@ -90,6 +90,32 @@ RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES: tuple[
 
 DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION: RenderOverlaySlideDirection = "left"
 
+# Seconds each entrance and exit takes (per part of the card for cascades).
+DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION = 0.8
+RENDER_OVERLAY_ANIMATION_DURATION_MIN = 0.05
+
+RenderOverlayAnimationEasing = Literal["linear", "smooth", "cubic", "expo", "back"]
+
+RENDER_OVERLAY_ANIMATION_EASINGS: tuple[RenderOverlayAnimationEasing, ...] = (
+    "linear",
+    "smooth",
+    "cubic",
+    "expo",
+    "back",
+)
+
+RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES: tuple[
+    tuple[RenderOverlayAnimationEasing, str], ...
+] = (
+    ("linear", "moves at one steady speed."),
+    ("smooth", "speeds up, then slows down."),
+    ("cubic", "starts fast and slows gently."),
+    ("expo", "starts fast and settles sharply."),
+    ("back", "overshoots a little, then settles."),
+)
+
+DEFAULT_RENDER_OVERLAY_ANIMATION_EASING: RenderOverlayAnimationEasing = "expo"
+
 DEFAULT_RENDER_OVERLAY_POSITION: RenderOverlayPosition = "bottom-left"
 DEFAULT_RENDER_OVERLAY_FONT = "monospace"
 DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE = 24
@@ -141,6 +167,28 @@ def _parse_render_overlay_slide_direction(
         allowed = ", ".join(f"'{item}'" for item in RENDER_OVERLAY_SLIDE_DIRECTIONS)
         raise ValueError(f"{label} must be one of: {allowed}")
     return value
+
+
+def _parse_render_overlay_animation_easing(
+    value: Any,
+    ctx: ParseCtx,
+    label: str = "render.overlays.animation.easing",
+) -> RenderOverlayAnimationEasing:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in RENDER_OVERLAY_ANIMATION_EASINGS:
+        allowed = ", ".join(f"'{item}'" for item in RENDER_OVERLAY_ANIMATION_EASINGS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value
+
+
+def _parse_render_overlay_animation_duration(
+    raw: Any, ctx: ParseCtx, label: str
+) -> float:
+    return max(
+        RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+        parse_non_negative_float(raw, ctx, label),
+    )
 
 
 def _parse_overlay_content(raw: Any, ctx: ParseCtx, label: str) -> str:
@@ -212,6 +260,8 @@ def _build_render_overlay_animation_config(parsed: dict[str, Any]) -> Any:
     return RenderOverlayAnimationConfig(
         type=parsed["type"],
         slide_direction=parsed["slide_direction"],
+        duration=parsed["duration"],
+        easing=parsed["easing"],
         appear_at=parsed["appear_at"],
         display_time=parsed["display_time"],
     )
@@ -223,6 +273,8 @@ def _build_render_overlay_closing_animation_config(parsed: dict[str, Any]) -> An
     return RenderOverlayClosingAnimationConfig(
         type=parsed["type"],
         slide_direction=parsed["slide_direction"],
+        duration=parsed["duration"],
+        easing=parsed["easing"],
         ends_at=parsed["ends_at"],
         display_time=parsed["display_time"],
     )
@@ -414,6 +466,18 @@ def _render_overlay_animation_shared_fields() -> tuple[FieldDescriptor, ...]:
             dump_scalar,
             attr_key="slide_direction",
         ),
+        FieldDescriptor(
+            "duration",
+            DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+            _parse_render_overlay_animation_duration,
+            dump_scalar,
+        ),
+        FieldDescriptor(
+            "easing",
+            DEFAULT_RENDER_OVERLAY_ANIMATION_EASING,
+            _parse_render_overlay_animation_easing,
+            dump_scalar,
+        ),
     )
 
 
@@ -574,6 +638,8 @@ def _overlay_card_persist_values(runtime: Any) -> dict[str, Any]:
     animation_values: dict[str, Any] = {
         "type": anim.type,
         "slide_direction": anim.slide_direction,
+        "duration": anim.duration,
+        "easing": anim.easing,
         "display_time": anim.display_time,
     }
     if hasattr(anim, "appear_at"):
@@ -626,6 +692,8 @@ def default_render_overlay_animation_runtime_values() -> dict[str, Any]:
     return {
         "type": DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
         "slide_direction": DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
+        "duration": DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+        "easing": DEFAULT_RENDER_OVERLAY_ANIMATION_EASING,
         "appear_at": DEFAULT_RENDER_OVERLAY_APPEAR_AT,
         "display_time": DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     }
@@ -635,6 +703,8 @@ def default_render_overlay_closing_animation_runtime_values() -> dict[str, Any]:
     return {
         "type": DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
         "slide_direction": DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
+        "duration": DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+        "easing": DEFAULT_RENDER_OVERLAY_ANIMATION_EASING,
         "ends_at": DEFAULT_RENDER_OVERLAY_ENDS_AT,
         "display_time": DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     }

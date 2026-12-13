@@ -438,6 +438,8 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         children=(
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_TYPE),
             SectionNode(conditional=slide_conditional),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_DURATION),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_EASING),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TIME),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_DISPLAY_TIME),
         ),

@@ -170,6 +170,7 @@ from cleave.config_schema.render import (
     RenderOverlaySlideDirection,
     parse_render_section,
 )
+from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_CROSSFADE,
@@ -288,6 +289,8 @@ class RenderOverlayBackgroundConfig:
 class RenderOverlayAnimationConfig:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
+    duration: float
+    easing: RenderOverlayAnimationEasing
     appear_at: float
     display_time: float
 
@@ -296,6 +299,8 @@ class RenderOverlayAnimationConfig:
 class RenderOverlayClosingAnimationConfig:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
+    duration: float
+    easing: RenderOverlayAnimationEasing
     ends_at: float | None
     display_time: float
 

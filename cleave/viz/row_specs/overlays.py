@@ -11,6 +11,11 @@ from cleave.config_schema.render import (
     RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
     RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
 )
+from cleave.config_schema.render.overlays import (
+    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
+    RENDER_OVERLAY_ANIMATION_EASINGS,
+)
 from cleave.viz.colour_parse import (
     parse_hex_colour_or_none,
     validate_hex_colour,
@@ -180,6 +185,16 @@ def _format_overlay_card_slide_direction(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
     return _overlay_card_block(state, desc).runtime.animation.slide_direction
+
+def _format_overlay_card_animation_duration(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_overlay_card_block(state, desc).runtime.animation.duration:.2f}s"
+
+def _format_overlay_card_easing(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _overlay_card_block(state, desc).runtime.animation.easing
 
 def _apply_overlay_card_position(
     controls: TuningControls,
@@ -400,6 +415,32 @@ def _apply_overlay_card_slide_direction(
 ) -> None:
     _overlay_card_controls(controls, desc).step_slide_direction(delta=1 if forward else -1)
 
+def _apply_overlay_card_animation_duration(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 0.25 if large else 0.05
+    delta = step if forward else -step
+    card = _overlay_card_block_session(controls, desc)
+    _overlay_card_controls(controls, desc).set_animation_duration(
+        card.animation.duration + delta
+    )
+
+def _apply_overlay_card_easing(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _overlay_card_controls(controls, desc).step_easing(delta=1 if forward else -1)
+
+def _jump_overlay_card_easing(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _overlay_card_controls(controls, desc).step_easing(delta=delta)
+
 def _toggle_overlays_preview(
     controls: TuningControls, _desc: RowDescriptor
 ) -> None:
@@ -563,6 +604,14 @@ _DISPLAY_TIME_ENTRY = NumericEntry(
     unit="s",
 )
 
+_ANIMATION_DURATION_ENTRY = NumericEntry(
+    read=lambda c, d: _overlay_card_block_session(c, d).animation.duration,
+    write=lambda c, d, v: _overlay_card_controls(c, d).set_animation_duration(v),
+    minimum=RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    decimals=2,
+    unit="s",
+)
+
 
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.OVERLAYS_HEADER: RowSpec(
@@ -672,6 +721,36 @@ SPECS: dict[RowKind, RowSpec] = {
             "The edge the card slides in from. It exits the same way.",
         ),
         help_mode_entries=RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.OVERLAY_CARD_ANIMATION_DURATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="duration",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_overlay_card_animation_duration,
+        apply_horizontal=_apply_overlay_card_animation_duration,
+        numeric=_ANIMATION_DURATION_ENTRY,
+        help_title="Animation Duration",
+        help_description=(
+            "How long the card takes to come on, and again to go off, in seconds. In a cascade each part of the card takes this long. Longer than half the display time is shortened to fit.",
+        ),
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.OVERLAY_CARD_ANIMATION_EASING: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="easing",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_overlay_card_easing,
+        apply_horizontal=_apply_overlay_card_easing,
+        choice=options_choice(RENDER_OVERLAY_ANIMATION_EASINGS, lambda s, d: _overlay_card_block(s, d).runtime.animation.easing, jump=_jump_overlay_card_easing),
+        help_title="Animation Easing",
+        help_entries=(("Left/Right", "choose easing"),),
+        help_description=(
+            "How the animation speeds up and slows down. In a cascade the title bar always overshoots a little.",
+        ),
+        help_mode_entries=RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
         repeatable=True,
         parent_group="overlay_animation",
     ),

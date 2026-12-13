@@ -61,6 +61,8 @@ render:
       animation:
         type: cascade
         slide-direction: left
+        duration: 0.8
+        easing: expo
         appear-at: 5
         display-time: 30
       position: bottom-left
@@ -89,6 +91,8 @@ render:
       animation:
         type: slide-fade
         slide-direction: right
+        duration: 0.8
+        easing: expo
         ends-at: end
         display-time: 30
       position: bottom-right

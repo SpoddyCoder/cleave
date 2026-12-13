@@ -13,6 +13,7 @@ from cleave.config import (
     RenderOverlaySlideDirection,
     TimelineFadeGroupConfig,
 )
+from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_MIX_BLEND_PCT,
@@ -154,6 +155,8 @@ from cleave.timeline_presets.timeline_cuts import (
 class OverlayAnimationRuntime:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
+    duration: float
+    easing: RenderOverlayAnimationEasing
     appear_at: float
     display_time: float
 
@@ -162,6 +165,8 @@ class OverlayAnimationRuntime:
 class OverlayClosingAnimationRuntime:
     type: RenderOverlayAnimationType
     slide_direction: RenderOverlaySlideDirection
+    duration: float
+    easing: RenderOverlayAnimationEasing
     ends_at: float | None
     display_time: float
 
@@ -692,6 +697,8 @@ def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
                 default_overlay_animation_runtime(),
                 type=anim.type,
                 slide_direction=anim.slide_direction,
+                duration=anim.duration,
+                easing=anim.easing,
                 appear_at=anim.appear_at,
                 display_time=anim.display_time,
             )
@@ -702,6 +709,8 @@ def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
             default_overlay_closing_animation_runtime(),
             type=anim.type,
             slide_direction=anim.slide_direction,
+            duration=anim.duration,
+            easing=anim.easing,
             ends_at=anim.ends_at,
             display_time=anim.display_time,
         )

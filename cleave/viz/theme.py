@@ -1174,5 +1174,3 @@ PROGRESS_BAR_BORDER_WIDTH: int = 2 * BORDER_WIDTH
 PROGRESS_BAR_FILL_GAP: int = 2
 # Marker bar width of a selected, focused, or lit row at shell scale 1.0.
 ROW_BAR_PX: float = 2.5
-
-FADE_DURATION_SEC: float = 2.0

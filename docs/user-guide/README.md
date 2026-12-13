@@ -1088,7 +1088,7 @@ Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card 
 
 - **position:** any of the four corners or the centre
 - **timing:** when it appears (opening card) or disappears (closing card), in seconds from the start of the song, and how long it stays. The closing card's **disappear at** starts at **end**, the last whole second of the song, so its animation is over before the music stops; step back from end to finish it earlier, or past the last second to return to end.
-- **animation:** fade, slide, wipe, and more
+- **animation:** fade, slide, wipe, and more, with a **duration** for how long the card takes to come on and go off (0.8 seconds unless you change it), and an **easing** for how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles)
 - **title and body:** each has its own text, colour, background, font, and size
 - **background:** the panel's colour, opacity, margin, and padding
 - **border:** its width and colour

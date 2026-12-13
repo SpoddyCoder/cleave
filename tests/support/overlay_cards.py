@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from cleave.config_schema.render.overlays import (
+    DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+)
 from cleave.config import (
     RenderOverlayAnimationConfig,
     RenderOverlayBackgroundConfig,
@@ -39,6 +42,8 @@ def opening_card_cfg(
     display_time: float = 30.0,
     animation_type: str = "fade",
     slide_direction: str = "left",
+    duration: float = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+    easing: str = "expo",
     position: str = "bottom-left",
     margin: int = 10,
     padding: int = 10,
@@ -59,6 +64,8 @@ def opening_card_cfg(
         animation=RenderOverlayAnimationConfig(
             type=animation_type,  # type: ignore[arg-type]
             slide_direction=slide_direction,  # type: ignore[arg-type]
+            duration=duration,
+            easing=easing,  # type: ignore[arg-type]
             appear_at=appear_at,
             display_time=display_time,
         ),
@@ -80,6 +87,8 @@ def closing_card_cfg(
     display_time: float = 30.0,
     animation_type: str = "fade",
     slide_direction: str = "left",
+    duration: float = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+    easing: str = "expo",
     position: str = "bottom-left",
 ) -> RenderOverlayCardConfig:
     return RenderOverlayCardConfig(
@@ -89,6 +98,8 @@ def closing_card_cfg(
         animation=RenderOverlayClosingAnimationConfig(
             type=animation_type,  # type: ignore[arg-type]
             slide_direction=slide_direction,  # type: ignore[arg-type]
+            duration=duration,
+            easing=easing,  # type: ignore[arg-type]
             ends_at=ends_at,
             display_time=display_time,
         ),

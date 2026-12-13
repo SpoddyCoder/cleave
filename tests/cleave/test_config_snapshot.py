@@ -671,6 +671,8 @@ def _overlay_card_cfg(
         ) = RenderOverlayClosingAnimationConfig(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             ends_at=None,
             display_time=30.0,
         )
@@ -678,6 +680,8 @@ def _overlay_card_cfg(
         animation = RenderOverlayAnimationConfig(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             appear_at=10.0,
             display_time=30.0,
         )
@@ -856,6 +860,8 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
         animation=OverlayAnimationRuntime(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             appear_at=20.0,
             display_time=40.0,
         ),

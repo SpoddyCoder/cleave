@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import pygame
@@ -13,19 +14,33 @@ from cleave.config import (
 )
 from cleave.easing import (
     ease_out_back,
+    ease_out_cubic,
     ease_out_expo,
-    fade_alpha,
+    linear,
+    smoothstep,
 )
 from cleave.gl_compositor import GlCompositor
 from cleave.viz.session import OverlayCardRuntime
-from cleave.viz.theme import FADE_DURATION_SEC
 
 LINE_GAP = 3
 _ALPHA_EPSILON = 0.01
 
-OVERLAY_MOTION_DURATION_SEC = 0.35
-OVERLAY_MOTION_STAGGER_SEC = 0.07
+# Each cascade part starts this fraction of the animation duration after the one before.
+OVERLAY_STAGGER_FRACTION = 0.2
 OVERLAY_BACK_OVERSHOOT = 1.525
+
+
+def _ease_back(u: float) -> float:
+    return ease_out_back(u, overshoot=OVERLAY_BACK_OVERSHOOT)
+
+
+OVERLAY_EASING_FNS: dict[str, Callable[[float], float]] = {
+    "linear": linear,
+    "smooth": smoothstep,
+    "cubic": ease_out_cubic,
+    "expo": ease_out_expo,
+    "back": _ease_back,
+}
 
 OVERLAY_LAYER_ORDER = ("background", "title_bar", "title", "body")
 
@@ -132,6 +147,8 @@ def build_live_overlay_config(
         ) = RenderOverlayClosingAnimationConfig(
             type=anim.type,
             slide_direction=anim.slide_direction,
+            duration=anim.duration,
+            easing=anim.easing,
             ends_at=anim.ends_at,
             display_time=anim.display_time,
         )
@@ -139,6 +156,8 @@ def build_live_overlay_config(
         animation = RenderOverlayAnimationConfig(
             type=anim.type,
             slide_direction=anim.slide_direction,
+            duration=anim.duration,
+            easing=anim.easing,
             appear_at=anim.appear_at,
             display_time=anim.display_time,
         )
@@ -227,6 +246,8 @@ def _overlay_window_alpha(
     start: float,
     display_time: float,
     animation_type: str,
+    duration: float,
+    easing: str,
 ) -> float:
     if not enabled:
         return 0.0
@@ -234,13 +255,30 @@ def _overlay_window_alpha(
     if local_t < 0.0 or local_t > display_time:
         return 0.0
     if animation_type == "fade":
-        return fade_alpha(
-            local_t,
-            display_time,
-            FADE_DURATION_SEC,
-            FADE_DURATION_SEC,
-        )
+        return _fade_alpha(local_t, display_time, duration, easing)
     return 1.0
+
+
+def _fit_duration(duration: float, display_time: float, *, parts: int = 1) -> float:
+    """Shorten *duration* so entrance and exit (with cascade stagger) fit the window."""
+    span_factor = 1.0 + OVERLAY_STAGGER_FRACTION * max(0, parts - 1)
+    room = display_time / 2.0
+    if room <= 0.0:
+        return duration
+    return min(duration, room / span_factor)
+
+
+def _fade_alpha(
+    local_t: float, display_time: float, duration: float, easing: str
+) -> float:
+    fade = _fit_duration(duration, display_time)
+    if fade <= 0.0:
+        return 1.0
+    ease = OVERLAY_EASING_FNS[easing]
+    phase_t = min(local_t, display_time - local_t)
+    if phase_t >= fade:
+        return 1.0
+    return max(0.0, min(1.0, ease(phase_t / fade)))
 
 
 def live_overlay_alpha(
@@ -272,6 +310,8 @@ def overlay_visible_alpha(t_sec: float, cfg: RenderOverlayCardConfig) -> float:
         start=float(getattr(anim, "appear_at", 0.0)),
         display_time=anim.display_time,
         animation_type=anim.type,
+        duration=anim.duration,
+        easing=anim.easing,
     )
 
 
@@ -291,6 +331,8 @@ def closing_overlay_visible_alpha(
         start=start,
         display_time=anim.display_time,
         animation_type=anim.type,
+        duration=anim.duration,
+        easing=anim.easing,
     )
 
 
@@ -368,30 +410,24 @@ def _wipe_source_rect(
     return pygame.Rect(0, layer_h - h, layer_w, h)
 
 
-def _motion_span(layer_count: int, *, staggered: bool) -> float:
+def _motion_span(duration: float, layer_count: int, *, staggered: bool) -> float:
     if not staggered or layer_count <= 1:
-        return OVERLAY_MOTION_DURATION_SEC
-    return (
-        OVERLAY_MOTION_DURATION_SEC
-        + OVERLAY_MOTION_STAGGER_SEC * (layer_count - 1)
-    )
+        return duration
+    return duration * (1.0 + OVERLAY_STAGGER_FRACTION * (layer_count - 1))
 
 
 def _layer_unit(
     phase_t: float,
     layer_index: int,
     *,
-    staggered: bool,
-    use_back: bool,
+    duration: float,
+    ease: Callable[[float], float],
 ) -> float:
-    start = (OVERLAY_MOTION_STAGGER_SEC * layer_index) if staggered else 0.0
+    start = OVERLAY_STAGGER_FRACTION * duration * layer_index
     local = phase_t - start
     if local <= 0.0:
         return 0.0
-    u = min(1.0, local / OVERLAY_MOTION_DURATION_SEC)
-    if use_back:
-        return ease_out_back(u, overshoot=OVERLAY_BACK_OVERSHOOT)
-    return ease_out_expo(u)
+    return ease(min(1.0, local / duration))
 
 
 def overlay_animation_state(
@@ -420,9 +456,13 @@ def overlay_animation_state(
         return invisible
 
     staggered = anim_type in ("cascade", "cascade-wipe")
-    span = _motion_span(len(layer_names), staggered=staggered)
-    if anim_type == "fade":
-        span = FADE_DURATION_SEC
+    duration = _fit_duration(
+        anim.duration,
+        display_time,
+        parts=len(layer_names) if staggered else 1,
+    )
+    ease = OVERLAY_EASING_FNS[anim.easing]
+    span = _motion_span(duration, len(layer_names), staggered=staggered)
 
     settled_layers = {name: LayerAnimState() for name in layer_names}
     settled = OverlayAnimationState(
@@ -435,7 +475,7 @@ def overlay_animation_state(
     )
 
     if anim_type == "fade":
-        alpha = fade_alpha(local_t, display_time, FADE_DURATION_SEC, FADE_DURATION_SEC)
+        alpha = _fade_alpha(local_t, display_time, anim.duration, anim.easing)
         return OverlayAnimationState(
             visible=alpha > _ALPHA_EPSILON,
             settled=alpha >= 1.0 - _ALPHA_EPSILON,
@@ -456,9 +496,9 @@ def overlay_animation_state(
         phase_t = display_time - local_t
 
     if anim_type in ("slide", "slide-fade"):
-        u = ease_out_expo(min(1.0, phase_t / OVERLAY_MOTION_DURATION_SEC))
+        u = ease(min(1.0, phase_t / duration))
         ox, oy = _slide_delta(direction, panel_w, panel_h, u)
-        panel_alpha = u if anim_type == "slide-fade" else 1.0
+        panel_alpha = max(0.0, min(1.0, u)) if anim_type == "slide-fade" else 1.0
         return OverlayAnimationState(
             visible=True,
             settled=False,
@@ -469,8 +509,8 @@ def overlay_animation_state(
         )
 
     if anim_type == "wipe":
-        u = ease_out_expo(min(1.0, phase_t / OVERLAY_MOTION_DURATION_SEC))
-        progress = u
+        u = ease(min(1.0, phase_t / duration))
+        progress = max(0.0, min(1.0, u))
         layers = {
             name: LayerAnimState(wipe_progress=progress) for name in layer_names
         }
@@ -486,10 +526,10 @@ def overlay_animation_state(
     # cascade / cascade-wipe
     layers: dict[str, LayerAnimState] = {}
     for index, name in enumerate(layer_names):
-        use_back = name == "title_bar"
-        u = _layer_unit(phase_t, index, staggered=True, use_back=use_back)
+        layer_ease = _ease_back if name == "title_bar" else ease
+        u = _layer_unit(phase_t, index, duration=duration, ease=layer_ease)
         if anim_type == "cascade-wipe":
-            layers[name] = LayerAnimState(wipe_progress=u)
+            layers[name] = LayerAnimState(wipe_progress=max(0.0, min(1.0, u)))
         else:
             ox, oy = _slide_delta(direction, panel_w, panel_h, u)
             layers[name] = LayerAnimState(offset_x=ox, offset_y=oy, alpha=1.0)

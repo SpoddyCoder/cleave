@@ -11,6 +11,10 @@ from cleave.config import (
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
 )
 from cleave.choice import step_choice
+from cleave.config_schema.render.overlays import (
+    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    RENDER_OVERLAY_ANIMATION_EASINGS,
+)
 from cleave.viz.fonts import step_overlay_font
 from cleave.viz.overlay_cards import (
     closing_card_end_time,
@@ -67,6 +71,17 @@ class OverlayCardControls:
         anim = self._card().animation
         anim.slide_direction = step_choice(
             RENDER_OVERLAY_SLIDE_DIRECTIONS, anim.slide_direction, delta
+        )
+
+    def set_animation_duration(self, duration: float) -> None:
+        self._card().animation.duration = round(
+            max(RENDER_OVERLAY_ANIMATION_DURATION_MIN, duration), 2
+        )
+
+    def step_easing(self, *, delta: int) -> None:
+        anim = self._card().animation
+        anim.easing = step_choice(
+            RENDER_OVERLAY_ANIMATION_EASINGS, anim.easing, delta
         )
 
     def set_title_font_size(self, size: int) -> None:

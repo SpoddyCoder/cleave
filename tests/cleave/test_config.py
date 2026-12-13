@@ -788,6 +788,8 @@ def _expected_opening_card() -> RenderOverlayCardConfig:
         animation=RenderOverlayAnimationConfig(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             appear_at=10.0,
             display_time=30.0,
         ),
@@ -812,6 +814,8 @@ def test_parse_overlay_full_template() -> None:
     assert overlays.closing_card.animation == RenderOverlayClosingAnimationConfig(
         type="fade",
         slide_direction="left",
+        duration=0.8,
+        easing="expo",
         ends_at=None,
         display_time=30.0,
     )

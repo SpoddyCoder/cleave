@@ -19,10 +19,12 @@ from cleave.config import (
     RenderOverlaysConfig,
     RenderOverlayTextBlockConfig,
 )
-from cleave.easing import ease_out_expo, smoothstep
+from cleave.config_schema.render.overlays import (
+    DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+)
+from cleave.easing import ease_out_cubic, ease_out_expo, linear, smoothstep
 from cleave.viz.overlay_cards import (
-    OVERLAY_MOTION_DURATION_SEC,
-    OVERLAY_MOTION_STAGGER_SEC,
+    OVERLAY_STAGGER_FRACTION,
     _background_pixel_alpha,
     build_live_overlay_config,
     build_panel_surface,
@@ -45,7 +47,6 @@ from cleave.viz.session import (
     default_overlay_card_runtime,
 )
 from cleave.viz.overlay_controls import OverlayCardControls
-from cleave.viz.theme import FADE_DURATION_SEC
 from tests.support.overlay_cards import (
     closing_card_cfg,
     opening_card_cfg,
@@ -60,9 +61,11 @@ def test_overlay_visible_alpha_before_start() -> None:
 
 def test_overlay_visible_alpha_fade_in() -> None:
     cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
-    fade = FADE_DURATION_SEC
+    fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
     assert overlay_visible_alpha(10.0, cfg) == 0.0
-    assert overlay_visible_alpha(10.0 + fade * 0.5, cfg) == smoothstep(0.5)
+    assert overlay_visible_alpha(10.0 + fade * 0.5, cfg) == pytest.approx(
+        ease_out_expo(0.5)
+    )
     assert overlay_visible_alpha(10.0 + fade, cfg) == 1.0
 
 
@@ -73,10 +76,12 @@ def test_overlay_visible_alpha_mid_hold() -> None:
 
 def test_overlay_visible_alpha_fade_out() -> None:
     cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
-    fade = FADE_DURATION_SEC
+    fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
     end = 10.0 + 30.0
-    assert overlay_visible_alpha(end - fade, cfg) == 1.0
-    assert overlay_visible_alpha(end - fade * 0.5, cfg) == smoothstep(0.5)
+    assert overlay_visible_alpha(end - fade, cfg) == pytest.approx(1.0, abs=1e-2)
+    assert overlay_visible_alpha(end - fade * 0.5, cfg) == pytest.approx(
+        ease_out_expo(0.5)
+    )
     assert overlay_visible_alpha(end, cfg) == 0.0
 
 
@@ -140,6 +145,8 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
         animation=OverlayAnimationRuntime(
             type="slide",
             slide_direction="right",
+            duration=0.8,
+            easing="expo",
             appear_at=20.0,
             display_time=40.0,
         ),
@@ -366,6 +373,8 @@ def test_text_line_backgrounds_are_tight_to_glyphs() -> None:
         animation=RenderOverlayAnimationConfig(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             appear_at=10.0,
             display_time=30.0,
         ),
@@ -413,6 +422,8 @@ def test_text_line_without_background_skips_tight_rect() -> None:
         animation=RenderOverlayAnimationConfig(
             type="fade",
             slide_direction="left",
+            duration=0.8,
+            easing="expo",
             appear_at=10.0,
             display_time=30.0,
         ),
@@ -588,7 +599,7 @@ def test_panel_surface_key_ignores_position() -> None:
 def test_slide_animation_offset_mid_entrance() -> None:
     cfg = opening_card_cfg(animation_type="slide", slide_direction="left", appear_at=0.0)
     panel_w, panel_h = 200, 100
-    mid = OVERLAY_MOTION_DURATION_SEC * 0.5
+    mid = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION * 0.5
     state = overlay_animation_state(mid, cfg, panel_w=panel_w, panel_h=panel_h)
     expected_progress = ease_out_expo(0.5)
     assert state.visible is True
@@ -599,7 +610,7 @@ def test_slide_animation_offset_mid_entrance() -> None:
 
 def test_wipe_animation_clip_progress() -> None:
     cfg = opening_card_cfg(animation_type="wipe", slide_direction="left", appear_at=0.0)
-    mid = OVERLAY_MOTION_DURATION_SEC * 0.5
+    mid = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION * 0.5
     state = overlay_animation_state(mid, cfg, panel_w=200, panel_h=100)
     expected = ease_out_expo(0.5)
     assert state.layers["background"].wipe_progress == pytest.approx(expected)
@@ -610,12 +621,14 @@ def test_cascade_stagger_phases() -> None:
     cfg = opening_card_cfg(
         animation_type="cascade",
         slide_direction="left",
+        duration=0.8,
+        easing="expo",
         appear_at=0.0,
         title_background_colour=(10, 20, 30),
     )
     layer_names = ("background", "title_bar", "title", "body")
     # Just after first layer starts, second still at rest.
-    t = OVERLAY_MOTION_STAGGER_SEC * 0.5
+    t = OVERLAY_STAGGER_FRACTION * DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION * 0.5
     state = overlay_animation_state(
         t, cfg, panel_w=200, panel_h=100, layer_names=layer_names
     )
@@ -654,8 +667,10 @@ def test_closing_overlay_visible_alpha_window() -> None:
     song_duration = 100.0
     # Visible from 70..100
     assert closing_overlay_visible_alpha(69.9, cfg, song_duration) == 0.0
-    fade = FADE_DURATION_SEC
-    assert closing_overlay_visible_alpha(70.0 + fade, cfg, song_duration) == 1.0
+    fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
+    assert closing_overlay_visible_alpha(70.0 + fade, cfg, song_duration) == pytest.approx(
+        1.0, abs=1e-2
+    )
     assert closing_overlay_visible_alpha(85.0, cfg, song_duration) == 1.0
     assert closing_overlay_visible_alpha(100.0, cfg, song_duration) == 0.0
     assert closing_overlay_visible_alpha(100.1, cfg, song_duration) == 0.0
@@ -709,3 +724,56 @@ def test_closing_card_controls_floor_typed_seconds() -> None:
     assert controls._card().animation.ends_at == 100.0
     controls.set_ends_at(-5.0)
     assert controls._card().animation.ends_at == 0.0
+
+
+@pytest.mark.parametrize(
+    ("easing", "fn"),
+    [("linear", linear), ("smooth", smoothstep), ("cubic", ease_out_cubic)],
+)
+def test_slide_uses_chosen_easing_and_duration(easing, fn) -> None:
+    cfg = opening_card_cfg(
+        animation_type="slide", appear_at=0.0, duration=2.0, easing=easing
+    )
+    state = overlay_animation_state(0.5, cfg, panel_w=200, panel_h=100)
+    assert state.panel_offset_x == pytest.approx(-200.0 * (1.0 - fn(0.25)))
+    settled = overlay_animation_state(2.0, cfg, panel_w=200, panel_h=100)
+    assert settled.settled is True
+
+
+def test_fade_uses_chosen_easing_and_duration() -> None:
+    cfg = opening_card_cfg(appear_at=0.0, duration=4.0, easing="linear")
+    assert overlay_visible_alpha(1.0, cfg) == pytest.approx(0.25)
+    assert overlay_visible_alpha(29.0, cfg) == pytest.approx(0.25)
+
+
+def test_duration_shortens_to_fit_display_time() -> None:
+    cfg = opening_card_cfg(
+        animation_type="slide",
+        appear_at=0.0,
+        display_time=2.0,
+        duration=5.0,
+        easing="linear",
+    )
+    # Entrance fits in half the window: halfway through it at 0.5s.
+    state = overlay_animation_state(0.5, cfg, panel_w=200, panel_h=100)
+    assert state.panel_offset_x == pytest.approx(-100.0)
+
+
+def test_controls_set_duration_and_step_easing() -> None:
+    from cleave.config_schema.render.overlays import (
+        RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    )
+
+    session = MagicMock()
+    session.overlays.opening_card = default_overlay_card_runtime(closing=False)
+    overlays = session.overlays
+    controls = OverlayCardControls(session, "opening_card", 100.0)
+    controls.set_animation_duration(0.0)
+    assert overlays.opening_card.animation.duration == RENDER_OVERLAY_ANIMATION_DURATION_MIN
+    controls.set_animation_duration(1.234)
+    assert overlays.opening_card.animation.duration == 1.23
+    assert overlays.opening_card.animation.easing == "expo"
+    controls.step_easing(delta=1)
+    assert overlays.opening_card.animation.easing == "back"
+    controls.step_easing(delta=1)
+    assert overlays.opening_card.animation.easing == "back"
