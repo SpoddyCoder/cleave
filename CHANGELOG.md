@@ -80,6 +80,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Main headings are bold: the menu bar's File, Edit, View, and the other menus, the inspector title, the title bar of every dialog, the file picker, the preset browser, and info panels such as About Cleave, and the section titles in the help column.
 - Generate timeline's **preset list** lists the new lists first and starts on **new, shuffled from folder**; the two **use current list** choices come last and are offered only when a layer has presets in its list. Locked layers keep their preset lists.
 - Presets on a timer now blend from one to the next over the layer's **soft cut length**, which now shows under preset duration on the Milkdrop Preset page for timer layers. At 0s, the default, they still cut straight to the next preset.
 - The Generate timeline dialog starts with the conductor on, opacity set to 100%, preset switching on timeline clip, cut type all soft, and snap to grid on beats, so a first Generate shows its plan in full.

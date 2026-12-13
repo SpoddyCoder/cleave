@@ -26,7 +26,7 @@ from cleave.viz.imgui_icon_button import (
     icon_button,
     tab_button,
 )
-from cleave.viz.imgui_theme import row_band, row_band_side
+from cleave.viz.imgui_theme import heading_font, row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
     build_navigator,
@@ -407,31 +407,32 @@ def draw_inspector_title(
             imgui.ImVec2(start.x + title_room, bar_y1),
             True,
         )
-        title_xy = imgui.ImVec2(start.x - offset, text_y)
-        try:
-            draw.add_text(title_xy, packed_color(palette().value), title)
-            if fill is not None:
-                # The part of the title over the swipe is in on_accent.
-                fill_x, fill_w = fill
-                draw.push_clip_rect(
-                    imgui.ImVec2(bar_x0 + fill_x, bar_y0),
-                    imgui.ImVec2(bar_x0 + fill_x + fill_w, bar_y1),
-                    True,
-                )
-                try:
-                    draw.add_text(title_xy, packed_color(palette().on_accent), title)
-                finally:
-                    draw.pop_clip_rect()
-            if crumb_hover is not None:
-                # The hovered crumb sits on the lit fill, so it takes on_hover.
-                x, y, w, h = crumb_hover
-                draw.push_clip_rect(imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), True)
-                try:
-                    draw.add_text(title_xy, packed_color(palette().on_hover), title)
-                finally:
-                    draw.pop_clip_rect()
-        finally:
-            draw.pop_clip_rect()
+        with heading_font():
+            title_xy = imgui.ImVec2(start.x - offset, text_y)
+            try:
+                draw.add_text(title_xy, packed_color(palette().value), title)
+                if fill is not None:
+                    # The part of the title over the swipe is in on_accent.
+                    fill_x, fill_w = fill
+                    draw.push_clip_rect(
+                        imgui.ImVec2(bar_x0 + fill_x, bar_y0),
+                        imgui.ImVec2(bar_x0 + fill_x + fill_w, bar_y1),
+                        True,
+                    )
+                    try:
+                        draw.add_text(title_xy, packed_color(palette().on_accent), title)
+                    finally:
+                        draw.pop_clip_rect()
+                if crumb_hover is not None:
+                    # The hovered crumb sits on the lit fill, so it takes on_hover.
+                    x, y, w, h = crumb_hover
+                    draw.push_clip_rect(imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), True)
+                    try:
+                        draw.add_text(title_xy, packed_color(palette().on_hover), title)
+                    finally:
+                        draw.pop_clip_rect()
+            finally:
+                draw.pop_clip_rect()
         heading_y = text_y + side + line_gap
         if subtitle:
             draw.add_text(

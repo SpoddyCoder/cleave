@@ -34,7 +34,11 @@ from imgui_bundle.python_backends.opengl_backend_programmable import (
 
 from cleave.gl_state import restore_gl_state, save_gl_state
 from cleave.viz.brand import enable_logo_textures, release_logo_textures
-from cleave.viz.imgui_theme import apply_imgui_style_scale, apply_imgui_theme
+from cleave.viz.imgui_theme import (
+    apply_imgui_style_scale,
+    apply_imgui_theme,
+    set_heading_font,
+)
 from cleave.viz.overlay_primitives import overlay_font_path
 from cleave.viz.navigator import TWISTY_EXPANDED
 from cleave.viz.pointer_cursor import PointerCursors, requested_pointer
@@ -225,7 +229,8 @@ def _shell_font_size() -> float:
 
 
 def _load_shell_fonts() -> None:
-    """Replace the atlas fonts with the shell font and its merged icons.
+    """Replace the atlas fonts with the shell font, its bold heading face, and
+    merged icons in each.
 
     Dear ImGui 1.92 loads glyphs on demand at any size, so the ellipsis,
     disclosure triangles, transport marks, and menu check need no glyph ranges.
@@ -236,6 +241,9 @@ def _load_shell_fonts() -> None:
     font = io.fonts.add_font_from_file_ttf(str(overlay_font_path()), font_size)
     io.font_default = font
     _merge_icon_font(io.fonts, font_size)
+    heading = io.fonts.add_font_from_file_ttf(str(overlay_font_path(bold=True)), font_size)
+    _merge_icon_font(io.fonts, font_size)
+    set_heading_font(heading)
     _apply_shell_font_size()
 
 

@@ -228,15 +228,18 @@ class PresetBrowserSurface:
             float(back_x - icon_gap()),
             float(bar_bottom),
         )
-        draw_text(
-            draw,
-            content_x,
-            y,
-            fit_text_to_width(
-                measure, view.title, max(1, int(back_x - 2 * icon_gap()) - content_x)
-            ),
-            palette().on_accent,
-        )
+        from cleave.viz.imgui_theme import heading_font
+
+        with heading_font():
+            draw_text(
+                draw,
+                content_x,
+                y,
+                fit_text_to_width(
+                    measure, view.title, max(1, int(back_x - 2 * icon_gap()) - content_x)
+                ),
+                palette().on_accent,
+            )
         y = bar_bottom + metrics.line_gap + form_row_pad_y()
         divider_h = max(1, int(line_h * DIVIDER_LINES))
         rule_y = y + step + divider_h // 2

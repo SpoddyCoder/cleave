@@ -13,7 +13,7 @@ from typing import Protocol
 
 from imgui_bundle import imgui
 
-from cleave.viz.imgui_theme import floating_surface, rgba
+from cleave.viz.imgui_theme import floating_surface, heading_font, rgba
 from cleave.viz.info_panel import InfoPanelViewState
 from cleave.viz.theme import palette
 from cleave.viz.title_bar import paint_title_bar
@@ -133,7 +133,8 @@ def _draw_title(lines: tuple[str, ...]) -> None:
         )
     finally:
         draw.pop_clip_rect()
-    _draw_lines(lines, palette().on_accent)
+    with heading_font():
+        _draw_lines(lines, palette().on_accent)
     imgui.dummy(imgui.ImVec2(0.0, max(0.0, pad_y - border)))
 
 

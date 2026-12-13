@@ -13,7 +13,7 @@ from cleave.viz.help_content import (
     HelpSection,
     control_groups,
 )
-from cleave.viz.imgui_theme import padded_row_spacing_y, rgba
+from cleave.viz.imgui_theme import heading_font, padded_row_spacing_y, rgba
 from cleave.viz.theme import palette
 from cleave.viz.title_bar import paint_title_bar
 
@@ -119,7 +119,8 @@ def _draw_heading(text: str, wrap_x: float) -> None:
         origin.x + width + pad_x,
         origin.y + text_h + pad_y,
     )
-    _draw_wrapped(text, palette().on_accent, wrap_x)
+    with heading_font():
+        _draw_wrapped(text, palette().on_accent, wrap_x)
     imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() + pad_y)
 
 

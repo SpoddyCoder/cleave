@@ -24,7 +24,7 @@ from cleave.viz.choice_widgets import (
 )
 from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import paint_box
-from cleave.viz.imgui_theme import floating_surface, rgba
+from cleave.viz.imgui_theme import floating_surface, heading_font, rgba
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.progress_bar import draw_progress_bar, progress_bar_height
@@ -379,11 +379,12 @@ def _draw_title_bar(
         float(ox + panel_w - BORDER_WIDTH),
         float(bottom),
     )
-    if clip_w is None:
-        _draw_line_block(draw, x, y, lines, palette().on_accent, line_h, line_gap)
-    else:
-        with _clipped(draw, (x, y, clip_w, bottom - y)):
+    with heading_font():
+        if clip_w is None:
             _draw_line_block(draw, x, y, lines, palette().on_accent, line_h, line_gap)
+        else:
+            with _clipped(draw, (x, y, clip_w, bottom - y)):
+                _draw_line_block(draw, x, y, lines, palette().on_accent, line_h, line_gap)
     return bottom
 
 

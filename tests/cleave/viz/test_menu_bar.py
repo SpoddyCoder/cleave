@@ -834,7 +834,7 @@ def _underline_gap(draw_list: object, ink: int) -> float:
         if int(vtx.col) != ink:
             continue
         x = float(vtx.pos.x)
-        if not 4.0 <= x <= 70.0:
+        if not 4.0 <= x <= 120.0:
             continue
         y = round(float(vtx.pos.y), 1)
         bands.setdefault(y, []).append(x)

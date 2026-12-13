@@ -108,6 +108,8 @@ Accent gradient:
     and the inspector title's new-page swipe
   Title bars (title_bar.py) fill help column section titles and modal titles
     with the full accent gradient, the title in on_accent
+  Main headings (title bars, the inspector title, menu bar titles) draw in
+    the bold shell font through imgui_theme.heading_font()
 
 Shell fills (not text roles):
   background - the side panels, help column, timeline strip, and the space

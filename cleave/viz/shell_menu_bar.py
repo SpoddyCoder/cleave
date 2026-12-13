@@ -11,7 +11,7 @@ from imgui_bundle import imgui
 
 from cleave.viz.brand import Logo, draw_logo, logo_size
 from cleave.viz.commands import Command, CommandContext, MenuSeparator, MenuSubmenu
-from cleave.viz.imgui_theme import rgba
+from cleave.viz.imgui_theme import heading_font, rgba
 from cleave.viz.menu_bar import MenuBarState, menus_for_session
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.menu_rows import (
@@ -216,12 +216,13 @@ class MenuBarPanel:
                             imgui.push_style_color(imgui.Col_.text, rgba(palette().on_hover))
                         # Drawn for its look only. The click is the hit
                         # area's, which is taller than the selectable's rect.
-                        imgui.selectable(
-                            menu.label,
-                            active,
-                            0,
-                            imgui.ImVec2(width, 0.0),
-                        )
+                        with heading_font():
+                            imgui.selectable(
+                                menu.label,
+                                active,
+                                0,
+                                imgui.ImVec2(width, 0.0),
+                            )
                         mark_band(
                             imgui.get_item_rect_min().x,
                             _title_band_span(bar_top, rule_y),
@@ -230,7 +231,8 @@ class MenuBarPanel:
                             imgui.pop_style_color()
                     label_y = selectable_label_origin()[1]
                     underline = palette().on_hover if lit else palette().label
-                    _draw_mnemonic_underline(menu, underline)
+                    with heading_font():
+                        _draw_mnemonic_underline(menu, underline)
                     # The dropdown's top border sits on the rule row. The
                     # title's item rect ends a few pixels above the bar
                     # bottom, so anchoring there doubled the top border

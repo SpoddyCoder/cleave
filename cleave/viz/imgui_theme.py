@@ -94,6 +94,34 @@ def floating_surface() -> Iterator[None]:
         imgui.pop_style_color(3)
 
 
+_heading_font: imgui.ImFont | None = None
+
+
+def set_heading_font(font: imgui.ImFont | None) -> None:
+    """Register the bold face main headings draw in; ``ImGuiHost`` loads it."""
+    global _heading_font
+    _heading_font = font
+
+
+@contextmanager
+def heading_font() -> Iterator[None]:
+    """Draw a main heading in the bold shell font, at the current size.
+
+    Main headings: menu bar titles, the inspector title, title bars (dialogs,
+    the file picker, the preset browser, info panels, help sections). The
+    bold face is monospaced at the regular face's advance, so measuring in
+    either gives the same widths. Without a loaded bold face it does nothing.
+    """
+    if _heading_font is None:
+        yield
+        return
+    imgui.push_font(_heading_font, 0.0)
+    try:
+        yield
+    finally:
+        imgui.pop_font()
+
+
 # The sizes ``ImGuiStyle::ScaleAllSizes`` scales, as imgui-bundle attributes,
 # except border widths, which stay as the theme sets them.
 _STYLE_SIZE_FIELDS = (

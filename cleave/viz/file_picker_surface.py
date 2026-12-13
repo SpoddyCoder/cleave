@@ -586,6 +586,7 @@ class FilePickerSurface:
         title_lines = wrap_text_to_width(measure, view.title, content_w) or [
             view.title
         ]
+        from cleave.viz.imgui_theme import heading_font
         from cleave.viz.title_bar import paint_title_bar
 
         bar_bottom = title_bar_bottom(
@@ -598,9 +599,10 @@ class FilePickerSurface:
             float(ox + panel_w - BORDER_WIDTH),
             float(bar_bottom),
         )
-        for line in title_lines:
-            draw_text(draw, content_x, y, fit_text_to_width(measure, line, content_w), palette().on_accent)
-            y += step
+        with heading_font():
+            for line in title_lines:
+                draw_text(draw, content_x, y, fit_text_to_width(measure, line, content_w), palette().on_accent)
+                y += step
         y = bar_bottom + line_gap
 
         # Room for the chip highlight's top padding under the title.
