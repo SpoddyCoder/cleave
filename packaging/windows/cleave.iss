@@ -1,12 +1,19 @@
 ; Inno Setup 6 installer for the staged Windows onedir tree.
 ; Mechanics: docs/dev/releases/windows-freeze.md
 ; Compile on Windows after staging dist\cleave\:
-;   iscc /DAppVersion=X.Y.Z packaging\windows\cleave.iss
-; AppVersion is injected from cleave.__version__; never hardcode it here.
+;   iscc /DAppVersion=X.Y.Z /DFileVersion=X.Y.Z.N packaging\windows\cleave.iss
+; Both come from cleave.build_version (artifact_version, file_version); never
+; hardcode them here. AppVersion is 0.5.0 for a release, 0.5.0-dev.404 for a dev
+; build. FileVersion is numeric: 0.5.0.65535 for a release, 0.5.0.404 for a dev
+; build, so a release sorts above every dev build of the same version.
 ; CI installs current Inno via choco install innosetup.
 
 #ifndef AppVersion
-  #error AppVersion must be defined: iscc /DAppVersion=X.Y.Z
+  #error AppVersion must be defined: iscc /DAppVersion=X.Y.Z /DFileVersion=X.Y.Z.N
+#endif
+
+#ifndef FileVersion
+  #error FileVersion must be defined: iscc /DAppVersion=X.Y.Z /DFileVersion=X.Y.Z.N
 #endif
 
 #ifndef DistDir
@@ -18,7 +25,7 @@
 AppId={{caf89057-3432-458e-a1de-1dba1176a4ba}
 AppName=Cleave
 AppVersion={#AppVersion}
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#FileVersion}
 AppPublisher=SpoddyCoder
 AppPublisherURL=https://github.com/SpoddyCoder/cleave
 UninstallDisplayName=Cleave

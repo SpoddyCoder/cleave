@@ -82,7 +82,7 @@ def start_crash_log(user_config: Path | None = None) -> Path | None:
     global _log_file
     if _log_file is not None:
         return crash_log_path(user_config)
-    from cleave import __version__
+    from cleave.build_version import display_version
     from cleave.user_config import load_user_config
 
     try:
@@ -99,7 +99,7 @@ def start_crash_log(user_config: Path | None = None) -> Path | None:
     except OSError:
         return None
     stamp = datetime.now().isoformat(timespec="seconds")
-    log.write(f"=== Cleave {__version__} started {stamp} pid {os.getpid()}\n")
+    log.write(f"=== Cleave {display_version()} started {stamp} pid {os.getpid()}\n")
     log.flush()
     faulthandler.enable(file=log, all_threads=True)
     _log_file = log

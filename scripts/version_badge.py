@@ -1,10 +1,15 @@
 """Write the README version badge for the commit about to be made.
 
-A release commit (``main``, or a cut whose ``v{__version__}`` tag does not
-exist yet) shows the release, such as ``v0.3.0``. Any other commit is on a
+A release commit (``main``, or the cut, whose ``__version__`` has no ``.dev``
+suffix) shows the release, such as ``v0.5.0``. Any other commit is on a
 pre-release branch and shows the dev build the About dialog reports, without
-the hash, which a commit cannot know about itself: ``v0.3.0-13 (dev build)``
-for the 13th commit past the tag.
+the hash, which a commit cannot know about itself: ``v0.5.0-dev.13`` for the
+13th commit past the last release tag.
+
+It also refuses a commit whose ``__version__`` does not fit its branch: a dev
+version on ``main``, a version that is already tagged on a pre-release branch
+(the next branch was not bumped to ``X.Y.Z.dev0``), or a dev target that is
+not newer than the last release.
 
 Run before every commit (the ``scripts/git-hooks/pre-commit`` hook does this).
 The badge line is rewritten in the working tree and in the index, so other
@@ -13,7 +18,8 @@ unstaged README edits stay unstaged.
     python scripts/version_badge.py           # update for the next commit
     python scripts/version_badge.py --check   # exit 1 if the index is stale
 
-Standard library only, so the hook runs without the project environment.
+Standard library only (``cleave.build_version`` is too), so the hook runs
+without the project environment.
 """
 
 from __future__ import annotations
@@ -26,6 +32,10 @@ from pathlib import Path
 from urllib.parse import quote
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+
+from cleave.build_version import is_dev_version, target_version  # noqa: E402
+
 README = "README.md"
 GITHUB = "https://github.com/SpoddyCoder/cleave"
 BADGE_RE = re.compile(r"^\[!\[Version\]\([^)]*\)\]\([^)]*\) ?", re.MULTILINE)
@@ -45,6 +55,38 @@ def current_version() -> str:
     return match.group(1)
 
 
+def last_release_tag() -> str | None:
+    result = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD", check=False)
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() or None
+
+
+def _numbers(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def version_problem(version: str, on_branch: str, last_tag: str | None) -> str | None:
+    """Why ``version`` cannot be committed on ``on_branch``, or None."""
+    dev = is_dev_version(version)
+    target = target_version(version)
+    if on_branch == "main" and dev:
+        return f"main holds releases only, but __version__ is {version}"
+    if on_branch != "main" and not dev and tag_exists(f"v{target}"):
+        return (
+            f"v{target} is already released; set __version__ to the next version's "
+            f"dev build, such as {next_minor(target)}.dev0"
+        )
+    if dev and last_tag is not None and _numbers(target) <= _numbers(last_tag[1:]):
+        return f"__version__ {version} is not newer than the last release {last_tag}"
+    return None
+
+
+def next_minor(version: str) -> str:
+    major, minor, _patch = _numbers(version)
+    return f"{major}.{minor + 1}.0"
+
+
 def tag_exists(tag: str) -> bool:
     return git("rev-parse", "-q", "--verify", f"refs/tags/{tag}", check=False).returncode == 0
 
@@ -59,16 +101,25 @@ def _shield(text: str) -> str:
 
 def badge_for_next_commit() -> tuple[str, str]:
     """(badge markdown, label) for the commit about to be made."""
-    tag = f"v{current_version()}"
-    if branch() == "main" or not tag_exists(tag):
+    version = current_version()
+    on_branch = branch()
+    last_tag = last_release_tag()
+    problem = version_problem(version, on_branch, last_tag)
+    if problem is not None:
+        sys.exit(f"version_badge: {problem}")
+    target = target_version(version)
+    if not is_dev_version(version):
+        tag = f"v{target}"
         label = tag
         url = f"https://img.shields.io/badge/version-{_shield(label)}-blue"
         link = f"{GITHUB}/releases/tag/{tag}"
     else:
-        ahead = int(git("rev-list", "--count", f"{tag}..HEAD").stdout.strip()) + 1
-        label = f"{tag}-{ahead} (dev build)"
+        since = f"{last_tag}..HEAD" if last_tag else "HEAD"
+        ahead = int(git("rev-list", "--count", since).stdout.strip()) + 1
+        label = f"v{target}-dev.{ahead}"
         url = f"https://img.shields.io/badge/version-{_shield(label)}-orange"
-        link = f"{GITHUB}/compare/{tag}...{branch()}"
+        base = last_tag or "main"
+        link = f"{GITHUB}/compare/{base}...{on_branch}"
     return f"[![Version]({url})]({link}) ", label
 
 

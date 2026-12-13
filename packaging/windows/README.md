@@ -128,12 +128,15 @@ Updating libprojectM (and the other dependencies) for a release:
 ## Installer
 
 [cleave.iss](cleave.iss) is the Inno Setup 6 script. Compile it on Windows after
-staging `dist\cleave\` (same tree as the zip; no second freeze layout). Version
-comes from `cleave.__version__`; do not hardcode it in the `.iss`.
+staging `dist\cleave\` (same tree as the zip; no second freeze layout). Both
+versions come from [cleave/build_version.py](../../cleave/build_version.py)
+(`artifact_version` and `file_version`); do not hardcode them in the `.iss`.
 
 ```
-iscc /DAppVersion=X.Y.Z packaging\windows\cleave.iss
+iscc /DAppVersion=0.5.0-dev.404 /DFileVersion=0.5.0.404 packaging\windows\cleave.iss
 ```
+
+A release uses `/DAppVersion=0.5.0 /DFileVersion=0.5.0.65535`.
 
 Output at the repo root: `cleave-<version>-windows-x64-setup.exe`. CI runs this
 after the zip step in

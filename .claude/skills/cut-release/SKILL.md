@@ -2,11 +2,13 @@
 name: cut-release
 description: >-
   Prepare Cleave's next versioned GitHub Release from Unreleased changelog
-  notes: bump cleave.__version__, date a Keep a Changelog section, leave
-  empty Added/Changed/Fixed headings, fix doc drift, and move finished
-  plans to docs/dev/plans-completed/. Use when asked to cut a release, ship
-  the next full release, bump the version, or move Unreleased into a dated
-  X.Y.Z section. Suggests a commit message. Does not commit, tag, or publish.
+  notes: drop the .dev0 suffix from cleave.__version__, date a Keep a
+  Changelog section, leave empty Added/Changed/Fixed headings, fix doc drift,
+  and move finished plans to docs/dev/plans-completed/. Use when asked to cut
+  a release, ship the next full release, or move Unreleased into a dated
+  X.Y.Z section. Suggests a commit message. Does not commit, tag, or publish
+  the cut; once the user has pushed it, offers to start the next version's
+  pre-release branch.
 ---
 
 # Cut a release
@@ -22,11 +24,12 @@ Cut progress:
 - [ ] Docs drift + completed plans
 - [ ] Tests + release-notes preview
 - [ ] Suggest commit message (do not commit)
+- [ ] After the user pushes: offer the next pre-release branch
 ```
 
 ## Hard stops
 
-Do **not** `git commit`, `git tag`, `git push`, or `gh release create`. Leave that to the user after review.
+Do **not** `git commit`, `git tag`, `git push`, or `gh release create` for the cut. Leave that to the user after review. The only commit this skill makes is the next branch's version bump in section 6, and only after the user says yes.
 
 Do **not** bump `cleave.__version__` or add a dated changelog section unless this skill is the task (user asked to cut / ship / version a release).
 
@@ -36,15 +39,9 @@ If `[Unreleased]` has no bullets, stop and say there is nothing to ship.
 
 ## 1. Choose the version
 
-Single source of truth: `cleave.__version__` in [cleave/__init__.py](../../../cleave/__init__.py). Tags are `vX.Y.Z` and must match. [pyproject.toml](../../../pyproject.toml) is `{attr = "cleave.__version__"}`; [packaging/windows/cleave.iss](../../../packaging/windows/cleave.iss) injects `AppVersion` at freeze time. Do not hardcode the version in those files.
+Single source of truth: `cleave.__version__` in [cleave/__init__.py](../../../cleave/__init__.py). On a pre-release branch it is the target with a dev suffix, such as `0.5.0.dev0`; the cut drops the suffix. Tags are `vX.Y.Z` and must match. [pyproject.toml](../../../pyproject.toml) is `{attr = "cleave.__version__"}`; [packaging/windows/cleave.iss](../../../packaging/windows/cleave.iss) gets `AppVersion` and `FileVersion` from [cleave/build_version.py](../../../cleave/build_version.py) at freeze time. Do not hardcode the version in those files.
 
-If the user named a version, use it. Otherwise infer from current `__version__` and Unreleased (pre-1.0: breaking changes are allowed on minor bumps):
-
-| Unreleased content | Next version |
-| --- | --- |
-| Any `Added` or `Changed` (a "full" release) | bump minor (`0.1.0` -> `0.2.0`) |
-| Only `Fixed` | bump patch (`0.1.0` -> `0.1.1`) |
-| User asked for a named `X.Y.Z` | that version |
+The target is already in `__version__` (`0.5.0.dev0` ships as `0.5.0`), and the pre-release branch is usually named after it. Use it unless the user named another version. If Unreleased has only `Fixed` bullets and the target is a minor bump, point out that a patch (`0.4.1`) would also fit and ask which; pre-1.0, breaking changes are allowed on minor bumps.
 
 State the chosen version in the handoff. Date is today's `YYYY-MM-DD`.
 
@@ -56,8 +53,8 @@ Cut on the pre-release branch, not on `main`: `main` only receives the finished 
 
 1. Move every Unreleased bullet into a new `## [X.Y.Z] - YYYY-MM-DD` block, keeping `### Added` / `Changed` / `Fixed` / `Removed` that have bullets. Drop empty groups from the dated section.
 2. Keep bullet wording. You may collapse extra blank lines inside a group. Do not add, drop, or rewrite notes during the cut. Do not edit older dated sections.
-3. Set `__version__` in `cleave/__init__.py` to `X.Y.Z`.
-4. Run `scripts/version_badge.py`. With `vX.Y.Z` not yet tagged, it sets the README badge to the release (`vX.Y.Z`), which is what the cut commit and `main` must show.
+3. Set `__version__` in `cleave/__init__.py` to `X.Y.Z` (drop the `.dev0` suffix).
+4. Run `scripts/version_badge.py`. With no dev suffix and `vX.Y.Z` not yet tagged, it sets the README badge to the release (`vX.Y.Z`), which is what the cut commit and `main` must show.
 5. Do not edit [LICENSE](../../../LICENSE). It is Apache License 2.0 with Commons Clause and is not versioned per release.
 6. Leave this empty Unreleased block (headings present, no bullets). Omit `### Removed` unless the user asks:
 
@@ -139,7 +136,7 @@ Repo Python: `/home/fernpa/anaconda3/envs/cleave/bin/python`.
 /home/fernpa/anaconda3/envs/cleave/bin/python scripts/changelog_section.py X.Y.Z
 ```
 
-The extract must print the dated section body (starts with `### `) and must not be empty. `test_changelog_has_section_for_current_version` fails if `__version__` has no dated section.
+The extract must print the dated section body (starts with `### `) and must not be empty. `test_changelog_has_section_for_current_version` fails if a release `__version__` has no dated section.
 
 Also:
 
@@ -164,7 +161,7 @@ In the reply:
 ```
 Cut X.Y.Z.
 
-Move Unreleased notes into a dated changelog section and set cleave.__version__.
+Move Unreleased notes into a dated changelog section and drop the dev suffix from cleave.__version__.
 ```
 
 Tune the second line if docs moves or README drift dominated.
@@ -179,4 +176,33 @@ git push origin main
 git push origin vX.Y.Z
 ```
 
-`main` holds releases only, so it receives the cut by merge and the tag goes on that `main` commit. If `--ff-only` refuses, merge with a merge commit (the pre-commit hook keeps the release badge). Later work starts on a new pre-release branch from `main`. CI ([.github/workflows/release.yml](../../../.github/workflows/release.yml)) checks the tag against `__version__`, creates the GitHub Release from the changelog section, then attaches `cleave-<version>-windows-x64.zip` and `cleave-<version>-windows-x64-setup.exe`. If freeze fails, the source Release still exists and can be retried. Manual GPU proof stays the human spot-check in docs/dev/releases/README.md; do not treat CI green as compositor proof.
+`main` holds releases only, so it receives the cut by merge and the tag goes on that `main` commit. If `--ff-only` refuses, merge with a merge commit (the pre-commit hook keeps the release badge). Later work starts on a new pre-release branch from `main` (section 6). CI ([.github/workflows/release.yml](../../../.github/workflows/release.yml)) checks the tag against `__version__`, creates the GitHub Release from the changelog section, then attaches `cleave-<version>-windows-x64.zip` and `cleave-<version>-windows-x64-setup.exe`. If freeze fails, the source Release still exists and can be retried. Manual GPU proof stays the human spot-check in docs/dev/releases/README.md; do not treat CI green as compositor proof.
+
+6. Tell the user to come back once they have committed, merged, tagged, and pushed, and you will offer to start the next version's branch.
+
+## 6. Start the next version
+
+When the user says the cut is pushed (or this skill resumes after they did it), check before offering anything:
+
+```bash
+git fetch origin --tags
+git rev-parse vX.Y.Z origin/main
+git status --short
+```
+
+The tag must exist and point at `origin/main`, and the tree must be clean. If not, say what is missing and stop.
+
+Then ask with `AskUserQuestion` whether to create the next pre-release branch. Offer the next minor (`X.(Y+1).0`) first, then the next patch (`X.Y.(Z+1)`), and let the user type another. On yes:
+
+```bash
+git checkout main
+git pull --ff-only origin main
+git checkout -b <A.B.C>
+```
+
+1. Set `__version__` in `cleave/__init__.py` to `A.B.C.dev0`.
+2. Run `/home/fernpa/anaconda3/envs/cleave/bin/python scripts/version_badge.py`; it must print `version badge: vA.B.C-dev.1`.
+3. Commit only those two files, with message `Start A.B.C.` and the attribution lines the session asks for.
+4. Ask before pushing; if they agree, `git push -u origin <A.B.C>`.
+
+Branch from `main` after the tag, never from the old pre-release branch: dev builds count commits from the last release tag `git describe` can reach, and a branch cut before the tag keeps counting from the release before it. Do not change the CHANGELOG; the empty Unreleased block from the cut is already there.

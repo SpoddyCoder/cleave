@@ -1,4 +1,4 @@
-"""Write cleave/_build_version.py from ``git describe`` before a freeze.
+"""Write cleave/_build_version.py from ``git describe --long`` before a freeze.
 
 Run from the repo root on a full clone (tags fetched). Fails when git cannot
 describe the checkout, so a build never ships without knowing what it is.

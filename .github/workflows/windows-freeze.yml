@@ -190,10 +190,11 @@ jobs:
           from pathlib import Path
 
           sys.path.insert(0, ".")
-          import cleave
+          from cleave.build_version import artifact_version, build_describe
 
           dist = Path("dist") / "cleave"
-          zip_name = f"cleave-{cleave.__version__}-windows-x64.zip"
+          version = artifact_version(build_describe())
+          zip_name = f"cleave-{version}-windows-x64.zip"
           zip_path = Path(zip_name)
           with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
               for path in dist.rglob("*"):
@@ -217,15 +218,26 @@ jobs:
           from pathlib import Path
 
           sys.path.insert(0, ".")
-          import cleave
+          from cleave.build_version import (
+              artifact_version,
+              build_describe,
+              file_version,
+          )
 
-          version = cleave.__version__
+          describe = build_describe()
+          version = artifact_version(describe)
+          numeric = file_version(describe)
           iscc = Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
           if not iscc.is_file():
               raise SystemExit(f"missing {iscc}")
 
           iss = Path("packaging") / "windows" / "cleave.iss"
-          cmd = [str(iscc), f"/DAppVersion={version}", str(iss)]
+          cmd = [
+              str(iscc),
+              f"/DAppVersion={version}",
+              f"/DFileVersion={numeric}",
+              str(iss),
+          ]
           print("running", cmd)
           built = subprocess.run(cmd, check=False)
           if built.returncode != 0:

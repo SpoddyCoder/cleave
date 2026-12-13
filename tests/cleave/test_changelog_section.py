@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from cleave import __version__
+from cleave.build_version import is_dev_version
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = REPO_ROOT / "scripts" / "changelog_section.py"
@@ -92,5 +93,8 @@ def test_main_errors_on_unknown_version(
 
 def test_changelog_has_section_for_current_version() -> None:
     text = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if is_dev_version(__version__):
+        assert "\n## [Unreleased]\n" in text
+        return
     body = changelog_section.extract_section(text, __version__)
     assert body.startswith("### ")

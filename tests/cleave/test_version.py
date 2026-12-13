@@ -8,11 +8,11 @@ from pathlib import Path
 from cleave import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-_SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+_VERSION = re.compile(r"^\d+\.\d+\.\d+(\.dev0)?$")
 
 
-def test_version_is_three_part_semver() -> None:
-    assert _SEMVER.fullmatch(__version__), __version__
+def test_version_is_a_release_or_its_dev0_build() -> None:
+    assert _VERSION.fullmatch(__version__), __version__
 
 
 def test_pyproject_version_attr_points_at_cleave() -> None:

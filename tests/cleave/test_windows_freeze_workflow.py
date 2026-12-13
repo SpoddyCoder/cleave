@@ -74,8 +74,10 @@ def test_freeze_job_is_cpu_separate_product() -> None:
     assert "name: cleave-windows-x64" in freeze
     assert "name: cleave-windows-x64-setup" in freeze
     assert "cleave-windows-x64-separate" not in freeze
-    assert 'f"cleave-{cleave.__version__}-windows-x64.zip"' in freeze
+    assert 'f"cleave-{version}-windows-x64.zip"' in freeze
     assert 'f"cleave-{version}-windows-x64-setup.exe"' in freeze
+    assert "artifact_version(" in freeze
+    assert 'f"/DFileVersion={numeric}"' in freeze
     assert "innosetup" in freeze.lower() or "Inno Setup" in freeze
     assert "pip install -r requirements.txt" not in freeze
     assert "runs-on: windows-latest" in freeze

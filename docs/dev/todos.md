@@ -99,7 +99,7 @@ Each needs tests, the changelog, the guide's Finishing touches (Post-FX) section
 
 ## New version available
 
-Tell Windows users when a newer release is out, since the frozen editor has no other way to learn about one. Keep the check in a module outside viz (such as `cleave/update_check.py`): read `https://api.github.com/repos/SpoddyCoder/cleave/releases/latest` with a short timeout on a background thread, compare its `tag_name` with `cleave.__version__` as semver, and fail silently when offline or rate-limited. Reuse the urlopen helper style in [cleave/starter_packs.py](../../cleave/starter_packs.py).
+Tell Windows users when a newer release is out, since the frozen editor has no other way to learn about one. Keep the check in a module outside viz (such as `cleave/update_check.py`): read `https://api.github.com/repos/SpoddyCoder/cleave/releases/latest` with a short timeout on a background thread, compare its `tag_name` with the target version (`target_version()` in [cleave/build_version.py](../../cleave/build_version.py)) as semver, and fail silently when offline or rate-limited. Reuse the urlopen helper style in [cleave/starter_packs.py](../../cleave/starter_packs.py).
 
 - **When.** Once on launch, after the Welcome to Cleave step, at most once a day (store the last check time and the last version offered in the global settings file). Add **Help > Check for updates** to check on demand and say "You're up to date" when nothing is newer.
 - **How it shows.** A dismissable notice in the window, not a modal that blocks work: the new version, a short line from the Release, and a button that opens the Release page in the browser. Dismissing it hides that version until the next one.
