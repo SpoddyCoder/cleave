@@ -283,7 +283,7 @@ class PresetRandomizeController:
                 help=(
                     "Gives the chosen layers a random preset directory, random presets, or both. "
                     "A layer that never switches gets a new preset; a switching layer gets a new "
-                    "list, and on each timeline clip every clip gets a new preset. No two layers "
+                    "list, and on timeline clip every clip gets a new preset. No two layers "
                     "get the same preset while the directory has others. Ctrl+Z undoes it all.",
                 ),
             )

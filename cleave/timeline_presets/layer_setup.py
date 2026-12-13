@@ -32,8 +32,8 @@ TIMELINE_PRESET_SWITCHING_OPTIONS: tuple[TimelinePresetSwitching, ...] = (
 )
 
 _SWITCHING_DISPLAY: dict[TimelinePresetSwitching, str] = {
-    "timeline": "each timeline clip",
-    "projectm": "projectM decides",
+    "timeline": "timeline clip",
+    "projectm": "projectM",
     "timer": "timer",
     "keep": "keep current",
 }

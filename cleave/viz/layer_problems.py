@@ -183,7 +183,7 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
             if not session.timeline.enabled:
                 problems.append(
                     LayerProblem(
-                        "Preset switching is set to each timeline clip, but the timeline is off",
+                        "Preset switching is set to timeline clip, but the timeline is off",
                         ProblemPage.MILKDROP_PRESET,
                         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
                     )

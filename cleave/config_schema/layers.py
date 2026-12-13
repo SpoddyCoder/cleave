@@ -49,7 +49,7 @@ PRESET_SWITCHING_TRIGGER_HELP_ENTRIES: tuple[
     ),
     (
         "timeline",
-        "every timeline clip holds its own preset. Choosing it turns the timeline on; from on a timer, the row is cut into clips where the presets change.",
+        "every timeline clip holds its own preset. Choosing it turns the timeline on; from timer, the row is cut into clips where the presets change.",
     ),
 )
 DEFAULT_PRESET_SWITCHING: PresetSwitchingMode = "off"
@@ -184,10 +184,10 @@ def preset_switching_trigger_display(trigger: PresetSwitchingTrigger) -> str:
     if trigger == "off":
         return "never"
     if trigger == "projectm":
-        return "projectM decides"
+        return "projectM"
     if trigger == "timeline":
-        return "each timeline clip"
-    return "on a timer"
+        return "timeline clip"
+    return "timer"
 
 
 def _resolve_preset(preset: str | Path, preset_root: Path) -> Path:

@@ -1325,7 +1325,7 @@ class TuningControls:
             return
         number = panel_layer_number(self.session.layer_z_order, slot)
         self._modal_host.prompt_confirm(
-            f"Switch layer {number} to each timeline clip?",
+            f"Switch layer {number} to timeline clip?",
             "Switch",
             apply,
             body=change.summary(),
@@ -1334,9 +1334,9 @@ class TuningControls:
     def browse_clip_preset(self, slot: str) -> None:
         """Open the preset browser to replace what plays during the selected clip.
 
-        Each clip: the clip's own preset. On a timer: the list entry the timer
-        plays as the clip starts. Switching off: the layer's own preset.
-        projectM decides has nothing to replace.
+        Timeline clip: the clip's own preset. Timer: the list entry the timer
+        plays as the clip starts. Never: the layer's own preset.
+        projectM has nothing to replace.
         """
         clip = self.clip_editor.selected(slot)
         if clip is None:

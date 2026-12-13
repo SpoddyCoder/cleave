@@ -1640,7 +1640,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("conductor", "on"),
         ("density", "normal"),
         ("opacity", "set to 100%"),
-        ("preset switching", "each timeline clip"),
+        ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
         ("preset list", "use current list"),
         ("snap to grid", "beats"),
@@ -1665,7 +1665,7 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
     controls.session.timeline.timeline_preset_repopulate = "cue roles"
     _focus_timeline_presets(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
-    _set_form_field(controls, "preset switching", "each timeline clip")
+    _set_form_field(controls, "preset switching", "timeline clip")
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     refill = next(
@@ -1685,7 +1685,7 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
         return [row.label for row in controls.modal_host.view_state().form_rows]
 
     assert "preset list" not in labels()
-    _set_form_field(controls, "preset switching", "each timeline clip")
+    _set_form_field(controls, "preset switching", "timeline clip")
     assert labels()[labels().index("cut type") + 1] == "preset list"
     choose_modal_option(controls, "Cancel")
 
@@ -1724,7 +1724,7 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "opacity", "set to 100%")
-    _set_form_field(controls, "preset switching", "each timeline clip")
+    _set_form_field(controls, "preset switching", "timeline clip")
     _set_form_field(controls, "cut type", "none")
     assert controls.modal_host.view_state().form_info is None
     choose_modal_option(controls, "Generate")
@@ -1764,8 +1764,8 @@ def test_generate_lists_preset_switching_with_each_clip_first() -> None:
     controls = _generate_with_switching("timeline")
     rows = {row.label: row for row in controls.modal_host.view_state().form_rows}
     assert rows["preset switching"].options == (
-        "each timeline clip",
-        "projectM decides",
+        "timeline clip",
+        "projectM",
         "timer",
         "keep current",
     )
@@ -1789,7 +1789,7 @@ def test_generate_on_timers_gives_each_layer_whole_bars() -> None:
 
 def test_generate_under_projectm_plans_no_preset_changes() -> None:
     controls = _generate_with_switching("projectm")
-    _set_form_field(controls, "preset switching", "projectM decides")
+    _set_form_field(controls, "preset switching", "projectM")
     choose_modal_option(controls, "Generate")
     assert all(
         layer.preset_switching_trigger == "projectm"
@@ -1820,7 +1820,7 @@ def test_generate_all_soft_makes_projectm_switches_blend() -> None:
         slot: (l.hard_cut_enabled, l.soft_cut_duration)
         for slot, l in session.layers.items()
     }
-    _set_form_field(controls, "preset switching", "projectM decides")
+    _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
     fade_in = session.timeline.soft_cut_fades.fade_in
@@ -1841,7 +1841,7 @@ def test_generate_all_hard_makes_projectm_switches_instant() -> None:
     for layer in session.layers.values():
         layer.hard_cut_enabled = False
         layer.soft_cut_duration = 3.0
-    _set_form_field(controls, "preset switching", "projectM decides")
+    _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "all hard")
     choose_modal_option(controls, "Generate")
     assert all(

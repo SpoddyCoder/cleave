@@ -971,7 +971,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Preset List Entry",
         help_description=(
             "A preset in this layer's switching list. The highlighted entry is the one scheduled for this point in the song.",
-            "On a timer, the time is when the entry first plays. On each clip, it is when its clip starts; a spare is on no clip.",
+            "Timer: the time is when the entry first plays. Timeline clip: it is when its clip starts; a spare is on no clip.",
             "Right-click for more ways to edit the list.",
             "Markers after the name show its curation status and role; hover over one for a reminder (a favourite's lists its tags):",
         ),
@@ -1006,8 +1006,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
             "Length of the blend from one preset into the next, in seconds. Longer values give slower, smoother morphs.",
-            "On a timer, every switch blends in this way; 0 cuts straight to the next preset.",
-            "With each timeline clip, a clip whose cut in is soft blends in this way when it touches the clip before it; other clips cut straight to their preset.",
+            "Timer: every switch blends in this way; 0 cuts straight to the next preset.",
+            "Timeline clip: a clip whose cut in is soft blends in this way when it touches the clip before it; other clips cut straight to their preset.",
         ),
         repeatable=True,
         parent_group="track",

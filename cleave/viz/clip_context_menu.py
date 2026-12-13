@@ -4,7 +4,7 @@ On a layer whose presets change on each clip, a Preset submenu chooses the
 clip's preset in the browser, picks another, gives it one of the spares, or
 sets whether the clip starts
 a new preset or continues the one before. On a timer layer, Replace preset
-changes the list entry that plays at the clicked time, and Convert to each
+changes the list entry that plays at the clicked time, and Convert to timeline
 clip makes the timer's presets clips. Go to the clip's start, split it from a Split submenu (at the playhead or at
 the right-clicked time), set its cut in, cut out, and role from submenus, and
 delete it. Each
@@ -342,7 +342,7 @@ def timer_preset_entries(
         ),
         ContextMenuItem(
             id="timeline.clip.convert_to_each_clip",
-            label="Convert to each timeline clip",
+            label="Convert to timeline clip",
             run=convert_to_each_clip,
             enabled=convert_hint is None,
             hint=convert_hint,

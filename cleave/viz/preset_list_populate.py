@@ -266,8 +266,8 @@ def plan_repopulate(
     """What Generate timeline gives the preset lists of layers that switch.
 
     ``mode`` is a ``TimelinePresetRepopulate`` value. On each-clip layers
-    ``"keep"`` loops the layer's own list over its clips; on a timer or under
-    projectM decides it leaves the list as it is. A layer with an empty list
+    ``"keep"`` loops the layer's own list over its clips; on timer or
+    projectM it leaves the list as it is. A layer with an empty list
     gets a shuffled one from its folder instead. Clip roles mean nothing to a
     layer whose presets do not follow its clips, so those layers get a
     shuffled list for ``"cue roles"``, as many presets as the song needs.

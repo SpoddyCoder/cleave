@@ -344,9 +344,9 @@ A layer can move through presets on its own. Two settings work together here: th
 | Preset switching | What happens |
 | --- | --- |
 | never | The layer keeps its own preset. |
-| on a timer | The next preset in the list starts after a fixed number of seconds (**preset duration**), blending in over **soft cut length**; at 0s it cuts straight to it. |
-| projectM decides | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use on a timer or each timeline clip when the order and timing must be the same every time. |
-| each timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
+| timer | The next preset in the list starts after a fixed number of seconds (**preset duration**), blending in over **soft cut length**; at 0s it cuts straight to it. |
+| projectM | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use timer or timeline clip when the order and timing must be the same every time. |
+| timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
 
 While the timeline is on, the timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
@@ -366,8 +366,8 @@ Picking a preset yourself while switching is on, in the preset browser or by cli
 
 Editing the list or the preset switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Milkdrop Preset page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
 
-- **on a timer and each timeline clip:** the entry for the current song position, so your clips play their chosen presets.
-- **projectM decides:** the entry that was playing when the preview started, since projectM's own timing can't be worked out ahead of time.
+- **timer and timeline clip:** the entry for the current song position, so your clips play their chosen presets.
+- **projectM:** the entry that was playing when the preview started, since projectM's own timing can't be worked out ahead of time.
 
 ### The preset list
 
@@ -377,7 +377,7 @@ A new project starts with each layer's list already filled: enough presets to la
 
 The page opens on the layer's preset directory row, the same row as on the Milkdrop Preset page: it shows the folder (or collection) **Populate list** fills the list from, and works the same way: its arrows and clickable folders change folder, and Enter or a double-click (in a folder with no subfolders) or right-click > **Browse presets** opens the preset browser.
 
-Under it, **preset switching** shows how the layer changes presets: **on a timer** or **projectM decides**, each with its preset duration (for example **on a timer (43s)**), or **each timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row.
+Under it, **preset switching** shows how the layer changes presets: **timer** or **projectM**, each with its preset duration (for example **timer (43s)**), or **timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row.
 
 - The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The page's **List** tab, under its title, opens the Preset List page.
 - **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset, and once at least one preset in your library has a role you can also choose **clip roles**, which picks each clip's preset by that clip's role.
@@ -428,7 +428,7 @@ The dialog has two groups: **Options**, for what each layer gets, then **Layers*
 | **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
 | **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 
-What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One on a timer or projectM decides gets a new list, as long as Populate list would make it. One set to each timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, the dialog lists each ticked layer with what it will get, and updates as you change them.
+What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One set to timer or projectM gets a new list, as long as Populate list would make it. One set to timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, the dialog lists each ticked layer with what it will get, and updates as you change them.
 
 No two layers get the same preset while the folder has others to choose from, and screening as you go checks the new presets as it does for Populate list (see [Screening presets for problems](#screening-presets-for-problems)). A layer you were previewing goes back to switching. Ctrl+Z puts every layer's folder, preset, and list back in one step.
 
@@ -440,7 +440,7 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | --- | --- |
 | Preset switching is on, but the preset list is empty. | Add presets to the list, or use Populate list. |
 | Some or all of the presets in the list can't load. | Replace or remove the entries marked in the list. |
-| Preset switching is set to each timeline clip, but the timeline is off, or the layer has no clips. | Turn the timeline on, add clips to the layer, or choose another preset switching setting. |
+| Preset switching is set to timeline clip, but the timeline is off, or the layer has no clips. | Turn the timeline on, add clips to the layer, or choose another preset switching setting. |
 | Presets change on each clip, but some clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
 | The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
@@ -667,23 +667,23 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 
 **Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
 
-**Presets and cuts** sets what happens at each clip edge: how layers change preset (**preset switching**), which presets they play (**preset list**), and how layers move from one clip to the next (**cut type**: **none**, **all soft**, **all hard**, or **by song marker**, with hard cuts on song markers and soft cuts elsewhere; the default is **all soft**). On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play. **all soft** and **all hard** also set how layers change preset by themselves, on their Milkdrop Preset page. With **all soft**, layers set to projectM decides get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). With **all hard**, layers set to projectM decides get hard cuts on, and layers set to projectM decides or on a timer get a soft cut length of 0s, so every switch is instant.
+**Presets and cuts** sets what happens at each clip edge: how layers change preset (**preset switching**), which presets they play (**preset list**), and how layers move from one clip to the next (**cut type**: **none**, **all soft**, **all hard**, or **by song marker**, with hard cuts on song markers and soft cuts elsewhere; the default is **all soft**). On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play. **all soft** and **all hard** also set how layers change preset by themselves, on their Milkdrop Preset page. With **all soft**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
 
 **Timing** lines the clip edges up with the beat grid (**snap to grid**, beats by default) and your song markers (**snap to song markers**, none by default).
 
-Opacity, preset switching, and preset list change that setting on every unlocked layer, so the plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Opacity starts on set to 100% and preset switching on each timeline clip, so a first Generate shows its plan in full; choose keep current to leave the layer's own setting in place. Preset list starts on use current list:
+Opacity, preset switching, and preset list change that setting on every unlocked layer, so the plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Opacity starts on set to 100% and preset switching on timeline clip, so a first Generate shows its plan in full; choose keep current to leave the layer's own setting in place. Preset list starts on use current list:
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
 | **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
-| **preset switching** | Milkdrop Preset > preset switching | **each timeline clip** plans a new preset at song markers and every few bars. **projectM decides** lets projectM switch on its own, so no preset changes are planned. **timer** gives each layer its own timer, a whole number of bars long and picked at random so the layers seldom switch on the same bar (denser timelines get shorter timers); no preset changes are planned. **keep current** leaves each layer's switching and timer as they are, and plans preset changes only on layers already set to each timeline clip. |
-| **preset list** | Preset List | use current list (the default) deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one. The other choices build a new list: shuffled or in order from the layer's folder, or by clip roles (offered once at least one preset in your library has a role). On a layer on a timer or projectM decides, use current list keeps the list as it is, the new lists hold as many presets as the song needs, and by clip roles gives a shuffled list from the folder. Shown only when some layer switches presets. |
+| **preset switching** | Milkdrop Preset > preset switching | **timeline clip** plans a new preset at song markers and every few bars. **projectM** lets projectM switch on its own, so no preset changes are planned. **timer** gives each layer its own timer, a whole number of bars long and picked at random so the layers seldom switch on the same bar (denser timelines get shorter timers); no preset changes are planned. **keep current** leaves each layer's switching and timer as they are, and plans preset changes only on layers already set to timeline clip. |
+| **preset list** | Preset List | use current list (the default) deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one. The other choices build a new list: shuffled or in order from the layer's folder, or by clip roles (offered once at least one preset in your library has a role). On a layer set to timer or projectM, use current list keeps the list as it is, the new lists hold as many presets as the song needs, and by clip roles gives a shuffled list from the folder. Shown only when some layer switches presets. |
 
 The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity and presets. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) and [assign roles to your presets](#curating-your-presets) first.
 
-In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on each timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
+In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
-If the timeline is off, Generate (and Reset timeline) turns it on and opens the strip. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers on a timer or projectM decides too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
+If the timeline is off, Generate (and Reset timeline) turns it on and opens the strip. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
 
 #### Split mode
 
@@ -795,11 +795,11 @@ While the timeline is on, every row shows what its layer's presets do, depending
 | Preset switching | What the row shows |
 | --- | --- |
 | never | The layer's preset on the first clip, and a hooked arrow (the preset continues) on the others. |
-| on a timer | Each preset at the time it plays, with a faint line inside a clip where the preset changes. A clip that opens partway through a preset already shown has the hooked arrow. The names follow the list, the preset duration, and your clips as you change them; your clips are never cut. |
-| projectM decides | "projectM decides" on the first clip, and the hooked arrow on the others. projectM's own timing can't be worked out ahead of time. |
-| each timeline clip | The preset each clip holds. |
+| timer | Each preset at the time it plays, with a faint line inside a clip where the preset changes. A clip that opens partway through a preset already shown has the hooked arrow. The names follow the list, the preset duration, and your clips as you change them; your clips are never cut. |
+| projectM | "projectM" on the first clip, and the hooked arrow on the others. projectM's own timing can't be worked out ahead of time. |
+| timeline clip | The preset each clip holds. |
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Hover over a clip to see the full name. With the timeline off, only each timeline clip layers show names on the strip.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Hover over a clip to see the full name. With the timeline off, only timeline clip layers show names on the strip.
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide on the **Timeline** page. The lines between presets stay, and hovering over a clip still shows its preset.
 
@@ -808,17 +808,17 @@ Select a clip and the inspector's **preset** row shows what plays during it, on 
 | Preset switching | The clip's preset row | Replacing it |
 | --- | --- | --- |
 | never | The layer's own preset, and its place in its folder. Left/Right steps through the folder. | Changes the layer's preset, so every clip plays the new one. |
-| on a timer | The preset playing as the clip starts. | Replaces that preset list entry, wherever the timer plays it. |
-| projectM decides | projectM decides. | Nothing to replace: projectM picks from the preset list as it plays. Double-click or Enter opens the layer's Milkdrop Preset page instead, to change its preset switching or preset list. |
-| each timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
+| timer | The preset playing as the clip starts. | Replaces that preset list entry, wherever the timer plays it. |
+| projectM | projectM. | Nothing to replace: projectM picks from the preset list as it plays. Double-click or Enter opens the layer's Milkdrop Preset page instead, to change its preset switching or preset list. |
+| timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
 
-Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on an each timeline clip layer, **Replace preset** and **Convert to each timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, **Blacklist**, and **Role**. F, T, B, and C on the highlighted row do the same as on the Milkdrop Preset page's preset row.
+Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on a timeline clip layer, **Replace preset** and **Convert to timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, **Blacklist**, and **Role**. F, T, B, and C on the highlighted row do the same as on the Milkdrop Preset page's preset row.
 
-The timer follows the song, including while the layer is off, so a preset whose time falls wholly in a gap is not seen, and a short list starts again from the top. Right-click a timer layer's clip to **Replace preset** (the list entry that plays where you clicked) or **Convert to each timeline clip** (below).
+The timer follows the song, including while the layer is off, so a preset whose time falls wholly in a gap is not seen, and a short list starts again from the top. Right-click a timer layer's clip to **Replace preset** (the list entry that plays where you clicked) or **Convert to timeline clip** (below).
 
 #### Choosing a preset for each clip
 
-With **each timeline clip**, a clip either starts a new preset or continues the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
+With **timeline clip**, a clip either starts a new preset or continues the preset of the clip it touches before it. A clip after a gap always starts a new one. Splitting a clip gives the second part the first spare preset. With no spares, the two parts share one preset: the second shows a hooked arrow instead of a name, and the join between them is drawn fainter. Where clips start a new preset, the join is drawn solid.
 
 Select a clip to edit its preset in the inspector:
 
@@ -838,11 +838,11 @@ The clips and the layer's Preset List page stay in step:
 
 Populate list and Generate timeline give every clip a preset.
 
-Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a layer to each timeline clip, are refused. While a layer is locked, timeline edits that would free or take one of its presets (such as deleting a clip) are refused and the layer cannot be armed for recording, but you can still move and trim its clips. A message says which lock to open.
+Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a layer to timeline clip, are refused. While a layer is locked, timeline edits that would free or take one of its presets (such as deleting a clip) are refused and the layer cannot be armed for recording, but you can still move and trim its clips. A message says which lock to open.
 
-When you choose **each timeline clip** on a layer set to **on a timer** (or choose **Convert to each timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM decides**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to each timeline clip without editing the list, keep what they hold. Changing to or from each timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick each timeline clip from the row's list. Choosing it while the timeline is off turns the timeline on.
+When you choose **timeline clip** on a layer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick timeline clip from the row's list. Choosing it while the timeline is off turns the timeline on.
 
-When choosing each timeline clip would cut clips, replace presets your clips already hold, or turn the timeline on, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
+When choosing timeline clip would cut clips, replace presets your clips already hold, or turn the timeline on, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
 
 A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Reset timeline.
 

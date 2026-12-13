@@ -64,7 +64,7 @@ class EditSnapshot:
     timeline_enabled: bool
     bar_phase_offset: int
     preset_lists: dict[str, list[PresetListEntry]]
-    # Each layer's switching trigger: entering or leaving "each timeline clip" moves
+    # Each layer's switching trigger: entering or leaving "timeline clip" moves
     # presets between the list and the clips in the same step.
     triggers: dict[str, str]
     layout: tuple[str, str, int, float]

@@ -119,7 +119,7 @@ _SONG_MARKER_SNAP_HELP = (
 )
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
-    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM decides, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
+    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -128,13 +128,13 @@ _TIMELINE_CUTS_OPTION_HELP = {
     "by song marker": "hard cuts on song markers, soft cuts elsewhere.",
 }
 _PRESET_LIST_HELP = (
-    "The layer's Preset List, on each layer whose presets switch after Generate. On a layer whose presets change on each clip it is dealt onto the new clips in order; on a timer or under projectM decides the layer plays through it. Shown only when there is such a layer.",
+    "The layer's Preset List, on each layer whose presets switch after Generate. On a timeline clip layer it is dealt onto the new clips in order; on a timer or projectM layer the layer plays through it. Shown only when there is such a layer.",
 )
 _PRESET_LIST_OPTION_HELP = {
     "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
     "directory random": "a new list from the layer's preset folder, shuffled.",
     "directory sequential": "a new list from the layer's preset folder, in order.",
-    "cue roles": "a new list with a preset picked for each clip's role; a layer on a timer or under projectM decides gets a shuffled one from its folder.",
+    "cue roles": "a new list with a preset picked for each clip's role; a timer or projectM layer gets a shuffled one from its folder.",
 }
 _CONDUCTOR_HELP = (
     "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
@@ -181,13 +181,13 @@ _OPACITY_OPTION_HELP = {
     False: "layers below 100% look dimmer than planned.",
 }
 _PRESET_SWITCHING_HELP = (
-    "The layer's Milkdrop Preset > preset switching. With each timeline clip, Generate plans a new preset at song markers and every few bars.",
+    "The layer's Milkdrop Preset > preset switching. With timeline clip, Generate plans a new preset at song markers and every few bars.",
 )
 _PRESET_SWITCHING_OPTION_HELP: dict[TimelinePresetSwitching, str] = {
     "timeline": "every layer plays the planned preset changes.",
     "projectm": "projectM switches every layer's presets with its own timing, so no preset changes are planned.",
     "timer": "every layer switches on its own timer, a whole number of bars long, so the layers seldom switch together. Denser timelines get shorter timers.",
-    "keep": "each layer keeps its switching and its timer; only layers already set to each timeline clip get planned preset changes.",
+    "keep": "each layer keeps its switching and its timer; only layers already set to timeline clip get planned preset changes.",
 }
 _RESET_HELP = ("Removes every clip on the timeline.",)
 _RESET_LAYERS_HELP = ("What every layer does for the whole song after the reset.",)

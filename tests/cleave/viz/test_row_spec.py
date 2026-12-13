@@ -645,7 +645,7 @@ def test_format_row_value_track_and_render() -> None:
     slot_desc = RowDescriptor(RowKind.TRACK_MIXER_NOTE, slot="layer_1")
     assert format_row_value(state, slot_desc).startswith("add, ")
     mode_desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1")
-    assert format_row_value(state, mode_desc) == "on a timer"
+    assert format_row_value(state, mode_desc) == "timer"
     duration_desc = RowDescriptor(RowKind.TRACK_PRESET_DURATION, slot="layer_1")
     assert format_row_value(state, duration_desc) == "45s"
     assert format_row_value(
@@ -1413,9 +1413,9 @@ def test_library_overview_blacklisted_rows_read_zero_when_empty() -> None:
 @pytest.mark.parametrize(
     ("trigger", "expected"),
     [
-        ("timer", "on a timer (43s)"),
-        ("projectm", "projectM decides (43s)"),
-        ("timeline", "each timeline clip"),
+        ("timer", "timer (43s)"),
+        ("projectm", "projectM (43s)"),
+        ("timeline", "timeline clip"),
     ],
 )
 def test_preset_list_page_names_the_switching_in_use(trigger: str, expected: str) -> None:

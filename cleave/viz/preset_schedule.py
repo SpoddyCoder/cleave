@@ -5,7 +5,7 @@ part of its clips. Slices are never stored: they follow the clips, the preset
 list, and the preset duration. ``row_labels`` gives the parts a row names, for
 every way a layer can change presets, so the strip and its tooltips agree.
 ``bake_timer_slices`` turns the slices into clips when a timer layer moves to
-"each timeline clip".
+"timeline clip".
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ from cleave.viz.clip_presets import (
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip
 
-PROJECTM_LABEL = "projectM decides"
+PROJECTM_LABEL = "projectM"
 
 
 @dataclass(frozen=True)
@@ -295,7 +295,7 @@ class ClipPresetRow:
     ``trigger`` is the layer's switching trigger (``"off"`` while switching is
     off). ``text`` is the row value. ``file``
     is the preset playing at the clip's start, for curation markers; None when
-    projectM decides or there is none. ``list_index`` is the timer's preset
+    projectM or there is none. ``list_index`` is the timer's preset
     list entry at the clip's start. ``position`` is where the preset sits in
     the layer's preset list (empty while switching is off: the row then shows
     its place in the folder). Markers, tags, and blacklist come from the
@@ -470,7 +470,7 @@ def bake_timer_slices(
 def enter_each_clip(
     session: TuningSession, slot: str, previous: str, duration_sec: float
 ) -> None:
-    """Give the row's clips presets as the layer moves to "each timeline clip".
+    """Give the row's clips presets as the layer moves to "timeline clip".
 
     From the timer, the row is cut where the timer changes preset. Otherwise
     the clips stay and take the list's presets in order, unless they already
@@ -488,7 +488,7 @@ def enter_each_clip(
 
 @dataclass(frozen=True)
 class EachClipChange:
-    """What moving a layer to "each timeline clip" would do to what the user has made."""
+    """What moving a layer to "timeline clip" would do to what the user has made."""
 
     turns_timeline_on: bool
     clips_before: int
@@ -548,7 +548,7 @@ def _count(count: int, noun: str) -> str:
 def each_clip_change(
     session: TuningSession, slot: str, duration_sec: float
 ) -> EachClipChange:
-    """Try moving the layer to "each timeline clip", and put everything back."""
+    """Try moving the layer to "timeline clip", and put everything back."""
     layer = session.layers[slot]
     timeline = session.timeline
     lanes, entries = timeline.lanes, list(layer.preset_list)
