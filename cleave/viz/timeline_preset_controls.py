@@ -59,9 +59,16 @@ from cleave.timeline_presets.density import (
     timeline_preset_density_display,
 )
 from cleave.timeline_presets.repopulate import (
+    DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
+    FOLDER_REPOPULATES,
+    KEEP_LIST_REPOPULATES,
+    NEW_LIST_TIMELINE_PRESET_REPOPULATE,
+    TIMELINE_PRESET_DIRECTORY_OPTIONS,
     TIMELINE_PRESET_REPOPULATE_OPTIONS,
+    TimelinePresetDirectory,
     TimelinePresetRepopulate,
+    timeline_preset_directory_display,
     timeline_preset_repopulate_display,
 )
 from cleave.timeline_presets.song_marker_snap import (
@@ -107,7 +114,7 @@ _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets and cuts what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
-    "opacity, preset switching, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
+    "opacity, preset switching, preset list, and directory from change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
 )
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
@@ -134,12 +141,23 @@ _TIMELINE_CUTS_OPTION_HELP = {
 }
 _PRESET_LIST_HELP = (
     "The layer's Preset List, on each layer whose presets switch after Generate. On a timeline clip layer it is dealt onto the new clips in order; on a timer or projectM layer the layer plays through it. Shown only when there is such a layer.",
+    "The two use current list choices are offered only when a layer has presets in its list.",
 )
 _PRESET_LIST_OPTION_HELP = {
     "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
-    "directory random": "a new list from the layer's preset folder, shuffled.",
-    "directory sequential": "a new list from the layer's preset folder, in order.",
+    "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
+    "directory random": "a new list from the folder, shuffled.",
+    "directory sequential": "a new list from the folder, in order.",
     "cue roles": "a new list with a preset picked for each clip's role; a timer or projectM layer gets a shuffled one from its folder.",
+}
+_DIRECTORY_HELP = (
+    "The folder each layer's new presets come from. Every layer gets its own, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. Shown when preset list picks from a folder.",
+)
+_DIRECTORY_OPTION_HELP = {
+    "current": "the folder (or collection) each layer uses now.",
+    "inside": "any folder below the one the layer uses now that holds presets. A layer with none below keeps its folder.",
+    "library": "any folder in the whole library that holds presets, however deep.",
+    "favourites": "All favourites or one of your favourite tags. Offered once you have a favourite.",
 }
 _CONDUCTOR_HELP = (
     "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
@@ -256,6 +274,7 @@ class TimelinePresetController:
         ]
         | None = None,
         has_role_presets: Callable[[], bool] | None = None,
+        has_favourites: Callable[[], bool] | None = None,
         history: EditHistory | None = None,
         on_timeline_on: Callable[[], None] | None = None,
     ) -> None:
@@ -268,18 +287,33 @@ class TimelinePresetController:
         self._on_notification = on_notification
         self._on_repopulate = on_repopulate
         self._has_role_presets = has_role_presets
+        self._has_favourites = has_favourites
         self._on_timeline_on = on_timeline_on
         # Reset's last "layers after reset" choice, for this session.
         self._last_reset_layers = 0
 
     def _repopulate_options(self) -> tuple[TimelinePresetRepopulate, ...]:
-        """Refill choices; clip roles only when the library tags any preset with a role."""
-        if self._has_role_presets is not None and self._has_role_presets():
-            return TIMELINE_PRESET_REPOPULATE_OPTIONS
+        """Refill choices: the current list ones only when an unlocked layer
+        has a list, clip roles only when the library gives any preset a role."""
+        has_roles = self._has_role_presets is not None and self._has_role_presets()
+        has_list = any(
+            layer.preset_list and not layer.locked
+            for layer in self.session.layers.values()
+        )
         return tuple(
             option
             for option in TIMELINE_PRESET_REPOPULATE_OPTIONS
-            if option != "cue roles"
+            if (has_roles or option != "cue roles")
+            and (has_list or option not in KEEP_LIST_REPOPULATES)
+        )
+
+    def _directory_options(self) -> tuple[TimelinePresetDirectory, ...]:
+        """Folder sources; my favourites only once there is a favourite."""
+        has_favourites = self._has_favourites is not None and self._has_favourites()
+        return tuple(
+            option
+            for option in TIMELINE_PRESET_DIRECTORY_OPTIONS
+            if has_favourites or option != "favourites"
         )
 
     def _cut_options(self) -> tuple[TimelinePresetTimelineCuts, ...]:
@@ -292,11 +326,28 @@ class TimelinePresetController:
             return
         cut_options = self._cut_options()
         repopulate_options = self._repopulate_options()
-        repopulate_current = (
-            tl.timeline_preset_repopulate
-            if tl.timeline_preset_repopulate in repopulate_options
-            else DEFAULT_TIMELINE_PRESET_REPOPULATE
+        repopulate_current = next(
+            option
+            for option in (
+                tl.timeline_preset_repopulate,
+                DEFAULT_TIMELINE_PRESET_REPOPULATE,
+                NEW_LIST_TIMELINE_PRESET_REPOPULATE,
+            )
+            if option in repopulate_options
         )
+        directory_options = self._directory_options()
+        directory_current = (
+            tl.timeline_preset_directory
+            if tl.timeline_preset_directory in directory_options
+            else DEFAULT_TIMELINE_PRESET_DIRECTORY
+        )
+
+        def picks_from_folder(values: FormValues) -> bool:
+            return (
+                self._preset_list_used(values)
+                and repopulate_options[values["preset_list"]] in FOLDER_REPOPULATES
+            )
+
         self._modal.prompt_form(
             FormSpec(
                 title=_GENERATE_TITLE,
@@ -396,6 +447,18 @@ class TimelinePresetController:
                         vertical=True,
                     ),
                     _choice_field(
+                        "preset_directory",
+                        "directory from",
+                        directory_options,
+                        directory_current,
+                        timeline_preset_directory_display,
+                        help=_DIRECTORY_HELP,
+                        option_help=_DIRECTORY_OPTION_HELP,
+                        section=_PRESETS_AND_CUTS_SECTION,
+                        visible=picks_from_folder,
+                        vertical=True,
+                    ),
+                    _choice_field(
                         "cue_snap",
                         "snap to grid",
                         TIMELINE_PRESET_CUE_SNAP_OPTIONS,
@@ -417,7 +480,7 @@ class TimelinePresetController:
                 ),
                 confirm_label="Generate",
                 on_confirm=lambda values: self._confirm_generate(
-                    values, duration_sec, repopulate_options
+                    values, duration_sec, repopulate_options, directory_options
                 ),
                 info=lambda values: self._generate_info(values, duration_sec),
                 help=_GENERATE_HELP,
@@ -568,6 +631,7 @@ class TimelinePresetController:
         values: FormValues,
         duration_sec: float,
         repopulate_options: Sequence[TimelinePresetRepopulate],
+        directory_options: Sequence[TimelinePresetDirectory],
     ) -> None:
         if self._refuse_locked_layers():
             return
@@ -581,6 +645,7 @@ class TimelinePresetController:
         ]
         tl.timeline_preset_timeline_cuts = self._cut_options()[values["timeline_cuts"]]
         tl.timeline_preset_repopulate = repopulate_options[values["preset_list"]]
+        tl.timeline_preset_directory = directory_options[values["preset_directory"]]
         tl.timeline_preset_conductor = _CONDUCTOR_OPTIONS[values["conductor"]]
         tl.timeline_preset_mode = TIMELINE_PRESET_MODE_OPTIONS[values["mode"]]
         tl.timeline_preset_mask_pattern = TIMELINE_PRESET_MASK_PATTERN_OPTIONS[
@@ -595,7 +660,12 @@ class TimelinePresetController:
         tl.timeline_preset_switching = TIMELINE_PRESET_SWITCHING_OPTIONS[
             values["preset_switching"]
         ]
-        before = self._history.begin("Generate timeline")
+        # A new folder for each layer puts the old ones back on undo.
+        before = self._history.begin(
+            "Generate timeline",
+            restores_browse=tl.timeline_preset_directory != "current"
+            and tl.timeline_preset_repopulate in FOLDER_REPOPULATES,
+        )
         try:
             message = self._apply(duration_sec)
             if message is None:

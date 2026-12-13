@@ -31,6 +31,7 @@ from tests.support.viz import (
 
 _MOVE_MODE_KEY = pygame.K_m
 
+from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.editor import (
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
@@ -1642,7 +1643,8 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("opacity", "set to 100%"),
         ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
-        ("preset list", "use current list"),
+        ("preset list", "new, shuffled from folder"),
+        ("directory from", "current directory"),
         ("snap to grid", "beats"),
         ("snap to song markers", "none"),
     ]
@@ -1652,6 +1654,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         "Layer density",
         None,
         "Presets and cuts",
+        None,
         None,
         None,
         "Timing",
@@ -1672,7 +1675,37 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
         row for row in modal_view.form_rows if row.label == "preset list"
     )
     assert "new, by clip roles" not in refill.options
-    assert refill.options[refill.value] == "use current list"
+    assert "use current list" not in refill.options
+    assert refill.options[refill.value] == "new, shuffled from folder"
+
+
+def test_generate_offers_the_current_list_only_when_a_layer_has_one() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.session.layers["layer_2"].preset_list = [
+        PresetListEntry(path="/project/presets/a.milk")
+    ]
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_form_field(controls, "preset switching", "timeline clip")
+
+    def rows() -> dict[str, tuple[tuple[str, ...], str]]:
+        view = controls.modal_host.view_state()
+        assert view is not None
+        return {
+            row.label: (tuple(row.options), row.options[row.value])
+            for row in view.form_rows
+        }
+
+    options, chosen = rows()["preset list"]
+    assert options[:2] == ("use current list", "use current list, top up from folder")
+    assert chosen == "use current list"
+    assert "directory from" not in rows()
+    _set_form_field(controls, "preset list", "use current list, top up from folder")
+    assert rows()["directory from"][0] == (
+        "current directory",
+        "inside current directory",
+        "anywhere in the library",
+    )
 
 
 def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:

@@ -17,6 +17,7 @@ from cleave.preset_screening.vet import Pick
 from cleave.preset_library import PresetCatalog
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
+from cleave.preset_randomize import PresetSource
 from cleave.timeline import (
     SlotCue,
     TimelineFadeGroup,
@@ -97,6 +98,15 @@ def browse_pool(playlist: PresetPlaylist) -> tuple[Path, ...]:
     if playlist.collection is not None:
         return playlist.catalog.collection_paths(playlist.collection)
     return playlist.catalog.visible(milk_files_in_dir(playlist.current_dir))
+
+
+def browse_source(playlist: PresetPlaylist) -> PresetSource:
+    """Where the layer browses now, with its presets (blacklist excluded)."""
+    return PresetSource(
+        tuple(browse_pool(playlist)),
+        folder=None if playlist.collection is not None else playlist.current_dir,
+        collection=playlist.collection,
+    )
 
 
 def catalog_has_role_presets(catalog: PresetCatalog) -> bool:
@@ -251,8 +261,97 @@ def repopulate_preset_lists(
     apply_repopulate(session, plan, project_dir=project_dir)
 
 
-RepopulatePlan = dict[str, list[Pick] | list[PresetListEntry]]
-"""Per layer: new picks, or the layer's own list kept (``"keep"`` mode)."""
+RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
+"""Per layer, its new list: entries it keeps, and new picks to copy in."""
+
+_FOLDER_MODES = frozenset({"top up", "directory random", "directory sequential"})
+
+
+def repopulate_slots(session: TuningSession) -> list[str]:
+    """Layers whose lists Generate sets: unlocked, and switching presets."""
+    return [
+        slot
+        for slot in session.layer_z_order
+        if (layer := session.layers.get(slot)) is not None
+        and not layer.locked
+        and layer.preset_switching == "on"
+        and layer.preset_switching_trigger != "off"
+    ]
+
+
+def _unique(entries: Sequence[PresetListEntry]) -> list[PresetListEntry]:
+    unique: list[PresetListEntry] = []
+    for entry in entries:
+        if entry not in unique:
+            unique.append(entry)
+    return unique
+
+
+def _list_size(session: TuningSession, slot: str, duration_sec: float) -> int:
+    """How many presets the layer's list holds after Generate: one per clip
+    on each clip, else as many as the song needs."""
+    layer = session.layers[slot]
+    if layer.preset_switching_trigger == "timeline":
+        return on_segment_populate_count(session, slot)
+    return needed_preset_count(
+        song_duration_sec=duration_sec,
+        preset_duration=layer.preset_duration,
+        trigger=layer.preset_switching_trigger,
+    )
+
+
+def top_up_count(session: TuningSession, slot: str, duration_sec: float) -> int:
+    """How many new presets ``"top up"`` adds to the layer's list."""
+    layer = session.layers[slot]
+    held = (
+        len(_unique(layer.preset_list))
+        if layer.preset_switching_trigger == "timeline"
+        else len(layer.preset_list)
+    )
+    return max(0, _list_size(session, slot, duration_sec) - held)
+
+
+def repopulate_folder_slots(
+    session: TuningSession, *, mode: str, duration_sec: float
+) -> list[str]:
+    """Layers that Generate gives new presets from their folder under *mode*
+    (a ``TimelinePresetRepopulate`` value), so directory from applies."""
+    if mode not in _FOLDER_MODES:
+        return []
+    slots = repopulate_slots(session)
+    if mode != "top up":
+        return slots
+    return [slot for slot in slots if top_up_count(session, slot, duration_sec) > 0]
+
+
+def _plan_top_up(
+    session: TuningSession, slot: str, *, duration_sec: float, rng: random.Random
+) -> list[Pick | PresetListEntry]:
+    """The layer's own list, then new presets from its folder to fill it.
+
+    On each clip, the list's presets once each, then a new one for each
+    clip left over (cycling a small folder); otherwise the list as it is,
+    then as many new presets as the song still needs, while the folder has
+    presets the list does not hold.
+    """
+    layer = session.layers[slot]
+    each_clip = layer.preset_switching_trigger == "timeline"
+    kept: list[PresetListEntry] = (
+        _unique(layer.preset_list) if each_clip else list(layer.preset_list)
+    )
+    need = top_up_count(session, slot, duration_sec)
+    pool = tuple(browse_pool(layer.playlist))
+    if need == 0 or not pool:
+        return list(kept)
+    held = {Path(entry.source) for entry in kept if entry.source is not None}
+    fresh = [path for path in pool if path not in held]
+    rng.shuffle(fresh)
+    if each_clip:
+        cycle = fresh or list(pool)
+        sources = [cycle[i % len(cycle)] for i in range(need)]
+    else:
+        sources = fresh[:need]
+    return [*kept, *(Pick(source, pool) for source in sources)]
 
 
 def plan_repopulate(
@@ -267,52 +366,50 @@ def plan_repopulate(
 
     ``mode`` is a ``TimelinePresetRepopulate`` value. On each-clip layers
     ``"keep"`` loops the layer's own list over its clips; on timer or
-    projectM it leaves the list as it is. A layer with an empty list
-    gets a shuffled one from its folder instead. Clip roles mean nothing to a
-    layer whose presets do not follow its clips, so those layers get a
-    shuffled list for ``"cue roles"``, as many presets as the song needs.
+    projectM it leaves the list as it is. ``"top up"`` keeps the list and
+    adds new presets from the folder where it runs short. A layer with an
+    empty list gets a shuffled one from its folder under either. Clip roles
+    mean nothing to a layer whose presets do not follow its clips, so those
+    layers get a shuffled list for ``"cue roles"``, as many presets as the
+    song needs. Locked layers keep their lists.
     """
     rng = rng or random.Random()
     plan: RepopulatePlan = {}
-    for slot in session.layer_z_order:
-        runtime = session.layers.get(slot)
-        if runtime is None or runtime.preset_switching != "on":
-            continue
+    for slot in repopulate_slots(session):
+        runtime = session.layers[slot]
         trigger = runtime.preset_switching_trigger
-        if trigger == "off":
-            continue
         each_clip = trigger == "timeline"
-        if mode == "keep":
-            kept = (
-                kept_list_for_clips(
-                    runtime.preset_list, on_segment_populate_count(session, slot)
+        if mode in ("keep", "top up") and runtime.preset_list:
+            if mode == "top up":
+                plan[slot] = _plan_top_up(
+                    session, slot, duration_sec=duration_sec, rng=rng
                 )
-                if each_clip
-                else list(runtime.preset_list)
-            )
-            if kept:
-                plan[slot] = kept
-                continue
-            mode_for_slot = "directory random"
-        elif mode == "cue roles" and not each_clip:
+            elif each_clip:
+                plan[slot] = list(
+                    kept_list_for_clips(
+                        runtime.preset_list, on_segment_populate_count(session, slot)
+                    )
+                )
+            else:
+                plan[slot] = list(runtime.preset_list)
+            continue
+        if mode in ("keep", "top up") or (mode == "cue roles" and not each_clip):
             mode_for_slot = "directory random"
         else:
             mode_for_slot = mode
         if mode_for_slot == "cue roles":
-            plan[slot] = plan_from_cue_marker_roles(session, slot, catalog=catalog, rng=rng)
+            plan[slot] = list(
+                plan_from_cue_marker_roles(session, slot, catalog=catalog, rng=rng)
+            )
             continue
-        plan[slot] = plan_from_directory(
-            session,
-            slot,
-            max_count=None
-            if each_clip
-            else needed_preset_count(
-                song_duration_sec=duration_sec,
-                preset_duration=runtime.preset_duration,
-                trigger=trigger,
-            ),
-            order="sequential" if mode_for_slot == "directory sequential" else "random",
-            rng=rng,
+        plan[slot] = list(
+            plan_from_directory(
+                session,
+                slot,
+                max_count=None if each_clip else _list_size(session, slot, duration_sec),
+                order="sequential" if mode_for_slot == "directory sequential" else "random",
+                rng=rng,
+            )
         )
     return plan
 
@@ -328,22 +425,31 @@ def with_vetted_picks(
     """*plan* with its picks replaced by *vetted*, one entry per
     :func:`repopulate_picks` pick; None drops that pick."""
     out: RepopulatePlan = {}
-    remaining = list(vetted)
+    remaining = iter(vetted)
     for slot, entries in plan.items():
-        if entries and not isinstance(entries[0], Pick):
-            out[slot] = entries
-            continue
-        count = len(entries)
-        out[slot] = [Pick(source) for source in remaining[:count] if source is not None]
-        remaining = remaining[count:]
+        items: list[Pick | PresetListEntry] = []
+        for item in entries:
+            if not isinstance(item, Pick):
+                items.append(item)
+                continue
+            source = next(remaining, None)
+            if source is not None:
+                items.append(Pick(source))
+        out[slot] = items
     return out
 
 
 def apply_repopulate(
     session: TuningSession, plan: RepopulatePlan, *, project_dir: Path
 ) -> None:
+    """Give each layer in *plan* its list, copying new picks into the project."""
     for slot, entries in plan.items():
-        if entries and not isinstance(entries[0], Pick):
-            session.layers[slot].preset_list = list(entries)  # type: ignore[arg-type]
-            continue
-        apply_picks(session, slot, project_dir=project_dir, picks=entries)  # type: ignore[arg-type]
+        picks = [item.source for item in entries if isinstance(item, Pick)]
+        copies = iter(copy_into_user_presets(project_dir, picks))
+        listed: list[PresetListEntry] = []
+        for item in entries:
+            if not isinstance(item, Pick):
+                listed.append(item)
+            elif item.source.is_file():
+                listed.append(next(copies))
+        session.layers[slot].preset_list = listed

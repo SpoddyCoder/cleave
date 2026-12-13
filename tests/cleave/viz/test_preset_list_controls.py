@@ -663,3 +663,26 @@ def test_add_current_from_the_project_folder_keeps_no_source() -> None:
         session.layers["layer_1"].auto_preset_path = entry.file
         controller.add_current("layer_1")
         assert session.layers["layer_1"].preset_list == [PresetListEntry(entry.path)]
+
+
+def test_generate_repopulate_moves_each_layer_to_a_new_folder() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "presets"
+        _write(root / "pack" / "demo.milk", "milk")
+        deep = root / "other" / "nested" / "deeper"
+        _write(deep / "x.milk", "milk")
+        controller, session, _modal = _make_controller(
+            preset_root=root, project_dir=Path(tmp) / "project"
+        )
+        layer = session.layers["layer_1"]
+        layer.preset_switching_trigger = "timer"
+        session.timeline.timeline_preset_repopulate = "directory random"
+        session.timeline.timeline_preset_directory = "library"
+        controller.repopulate()
+        assert layer.playlist.current_dir == deep.resolve()
+        assert [Path(e.source).name for e in layer.preset_list] == ["x.milk"]
+
+        # Under current directory the layer stays where it is.
+        session.timeline.timeline_preset_directory = "current"
+        controller.repopulate()
+        assert layer.playlist.current_dir == deep.resolve()

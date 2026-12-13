@@ -11,11 +11,15 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_list_entry import PresetListEntry
+from cleave.preset_screening.vet import Pick
 from cleave.viz.preset_list_populate import (
     kept_list_for_clips,
+    on_segment_populate_count,
     populate_from_cue_marker_roles,
     populate_from_directory,
+    repopulate_folder_slots,
     repopulate_preset_lists,
+    with_vetted_picks,
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 
@@ -373,3 +377,105 @@ def test_repopulate_keep_fills_an_empty_list_from_the_folder(tmp_path: Path) -> 
             rng=random.Random(0),
         )
     assert [Path(e).name for e in session.layers["layer_1"].preset_list] == ["a.milk"]
+
+
+def _fake_copy():
+    return patch(
+        "cleave.viz.preset_list_populate.copy_with_dedup",
+        side_effect=lambda dest, src: PresetListEntry(str(dest / src.name), str(src)),
+    )
+
+
+def test_top_up_adds_what_a_timer_layer_still_needs(tmp_path: Path) -> None:
+    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    layer = session.layers["layer_1"]
+    layer.preset_duration = 20.0
+    browse = layer.playlist.current_dir
+    for name in "abcdef":
+        (browse / f"{name}.milk").write_text("MILK")
+    kept = PresetListEntry("/project/presets/a.milk", str(browse / "a.milk"))
+    layer.preset_list = [kept]
+    with _fake_copy():
+        repopulate_preset_lists(
+            session,
+            mode="top up",
+            project_dir=tmp_path,
+            catalog=UNFILTERED_CATALOG,
+            duration_sec=60.0,
+            rng=random.Random(0),
+        )
+    listed = layer.preset_list
+    # 60 s at 20 s a preset: the kept one, then two new ones it does not hold.
+    assert listed[0] == kept
+    assert len(listed) == 3
+    assert "a.milk" not in {Path(e.path).name for e in listed[1:]}
+
+
+def test_top_up_gives_each_clip_left_over_a_new_preset(tmp_path: Path) -> None:
+    cues = tuple(
+        SlotCue(t=float(t + offset), level=level, cut="hard")
+        for t in range(0, 40, 10)
+        for offset, level in ((0, 1.0), (8, 0.0))
+    )
+    session = _session(tmp_path, trigger="timeline", timeline_enabled=True, cues=cues)
+    layer = session.layers["layer_1"]
+    browse = layer.playlist.current_dir
+    (browse / "c.milk").write_text("MILK")
+    a, b = PresetListEntry("a.milk"), PresetListEntry("b.milk")
+    layer.preset_list = [a, b, a]
+    clips = on_segment_populate_count(session, "layer_1")
+    assert clips > 2
+    with _fake_copy():
+        repopulate_preset_lists(
+            session,
+            mode="top up",
+            project_dir=tmp_path,
+            catalog=UNFILTERED_CATALOG,
+            duration_sec=60.0,
+            rng=random.Random(0),
+        )
+    listed = layer.preset_list
+    assert listed[:2] == [a, b]
+    # A one-preset folder cycles to fill every clip left over.
+    assert [Path(e.path).name for e in listed[2:]] == ["c.milk"] * (clips - 2)
+
+
+def test_top_up_needs_no_folder_when_the_list_is_long_enough(tmp_path: Path) -> None:
+    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    layer = session.layers["layer_1"]
+    layer.preset_duration = 30.0
+    layer.preset_list = [PresetListEntry("a.milk"), PresetListEntry("b.milk")]
+    assert repopulate_folder_slots(session, mode="top up", duration_sec=60.0) == []
+    assert repopulate_folder_slots(session, mode="keep", duration_sec=60.0) == []
+    assert repopulate_folder_slots(
+        session, mode="directory random", duration_sec=60.0
+    ) == ["layer_1"]
+
+
+def test_repopulate_leaves_a_locked_layers_list(tmp_path: Path) -> None:
+    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    layer = session.layers["layer_1"]
+    (layer.playlist.current_dir / "b.milk").write_text("MILK")
+    kept = [PresetListEntry("a.milk")]
+    layer.preset_list = list(kept)
+    layer.locked = True
+    with _fake_copy():
+        repopulate_preset_lists(
+            session,
+            mode="directory random",
+            project_dir=tmp_path,
+            catalog=UNFILTERED_CATALOG,
+            duration_sec=60.0,
+        )
+    assert layer.preset_list == kept
+    assert repopulate_folder_slots(
+        session, mode="directory random", duration_sec=60.0
+    ) == []
+
+
+def test_vetted_picks_keep_listed_entries_in_place() -> None:
+    a = PresetListEntry("a.milk")
+    plan = {"layer_1": [a, Pick(Path("x.milk")), Pick(Path("y.milk"))]}
+    out = with_vetted_picks(plan, [None, Path("z.milk")])
+    assert out["layer_1"][0] == a
+    assert [item.source for item in out["layer_1"][1:]] == [Path("z.milk")]

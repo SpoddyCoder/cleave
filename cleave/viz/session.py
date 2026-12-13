@@ -139,7 +139,9 @@ from cleave.timeline_presets.layer_setup import (
     TimelinePresetSwitching,
 )
 from cleave.timeline_presets.repopulate import (
+    DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
+    TimelinePresetDirectory,
     TimelinePresetRepopulate,
 )
 from cleave.timeline_presets.song_marker_snap import (
@@ -470,6 +472,9 @@ class TimelineRuntime:
     )
     timeline_preset_repopulate: TimelinePresetRepopulate = (
         DEFAULT_TIMELINE_PRESET_REPOPULATE
+    )
+    timeline_preset_directory: TimelinePresetDirectory = (
+        DEFAULT_TIMELINE_PRESET_DIRECTORY
     )
     timeline_preset_conductor: bool = DEFAULT_TIMELINE_PRESET_CONDUCTOR
     timeline_preset_full_opacity: bool = DEFAULT_TIMELINE_PRESET_FULL_OPACITY

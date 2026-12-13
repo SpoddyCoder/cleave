@@ -15,6 +15,16 @@ from pathlib import Path
 from cleave.preset_screening.vet import Pick, VetResult, vet_notification
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog
 from cleave.preset_list_entry import PresetListEntry
+from cleave.preset_randomize import (
+    LayerRequest,
+    favourite_sources,
+    library_preset_folders,
+    plan_randomize,
+)
+from cleave.timeline_presets.repopulate import (
+    TimelinePresetDirectory,
+    TimelinePresetRepopulate,
+)
 from cleave.preset_playlist import scan_preset_playlist
 from cleave.viz.edit_history import EditHistory, EditOutcome, preset_list_scope
 from cleave.viz.layer import StemLayer
@@ -28,8 +38,10 @@ from cleave.viz.clip_presets import (
     deal_list_onto_clips,
     is_each_clip,
 )
+from cleave.viz.layer_mutations import move_layer_browse
 from cleave.viz.preset_list_populate import (
     browse_pool,
+    browse_source,
     catalog_has_role_presets,
     on_segment_populate_count,
     apply_picks,
@@ -37,6 +49,7 @@ from cleave.viz.preset_list_populate import (
     plan_from_cue_marker_roles,
     plan_from_directory,
     plan_repopulate,
+    repopulate_folder_slots,
     repopulate_picks,
     with_vetted_picks,
 )
@@ -222,9 +235,11 @@ class PresetListController:
             on_done(None)
             return
         project_dir = self.project_dir
+        tl = self.session.timeline
+        self._move_generate_folders(tl.timeline_preset_repopulate, tl.timeline_preset_directory)
         plan = plan_repopulate(
             self.session,
-            mode=self.session.timeline.timeline_preset_repopulate,
+            mode=tl.timeline_preset_repopulate,
             catalog=self._catalog,
             duration_sec=self.duration_sec,
         )
@@ -249,6 +264,55 @@ class PresetListController:
             on_done(vet_notification(result))
 
         self._vet(picks, apply)
+
+    def has_favourites(self) -> bool:
+        """Whether any favourite collection holds a preset to pick from."""
+        return bool(favourite_sources(self._catalog))
+
+    def _move_generate_folders(
+        self, mode: TimelinePresetRepopulate, directory: TimelinePresetDirectory
+    ) -> None:
+        """Give each layer Generate fills from its folder a new folder from
+        *directory*, chosen at random for each layer. Small folders are as
+        likely as big ones; a layer with nowhere to go keeps its folder."""
+        if directory == "current":
+            return
+        slots = repopulate_folder_slots(
+            self.session, mode=mode, duration_sec=self.duration_sec
+        )
+        if not slots:
+            return
+        plans = plan_randomize(
+            [
+                LayerRequest(slot, 1, browse_source(self.session.layers[slot].playlist))
+                for slot in slots
+            ],
+            what="directory",
+            source=directory,
+            same_directory=False,
+            folders=(
+                library_preset_folders(self._catalog, self.preset_root)
+                if directory != "favourites"
+                else {}
+            ),
+            favourites=favourite_sources(self._catalog) if directory == "favourites" else (),
+            prefer_roomy=False,
+        )
+        for layer_plan in plans:
+            source = layer_plan.source
+            if source is None:
+                continue
+            layer = self.session.layers[layer_plan.slot]
+            if self._layer_bindings is not None and layer.switching_paused:
+                # A preview's end would put the old folder back.
+                self._layer_bindings.on_switching_resume(layer_plan.slot)
+            move_layer_browse(
+                self.session,
+                self.preset_root,
+                layer_plan.slot,
+                folder=source.folder,
+                collection=source.collection,
+            )
 
     def _refuse_whole_list(self, slot: str) -> bool:
         """Name the lock that keeps the layer's clips as they are. True when one does."""

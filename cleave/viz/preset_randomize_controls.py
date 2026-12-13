@@ -38,7 +38,12 @@ from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import FormField, FormSpec, FormValues, InfoTable, ModalHost
 from cleave.viz.navigator import layer_tab_label
 from cleave.viz.pick_vet_controls import PickVetController
-from cleave.viz.preset_list_populate import apply_picks, browse_pool, on_segment_populate_count
+from cleave.viz.preset_list_populate import (
+    apply_picks,
+    browse_pool,
+    browse_source,
+    on_segment_populate_count,
+)
 from cleave.viz.preset_switching import layer_notification
 from cleave.viz.session import TuningSession
 
@@ -371,16 +376,11 @@ class PresetRandomizeController:
     def _request(self, slot: str) -> LayerRequest:
         layer = self.session.layers[slot]
         playlist = layer.playlist
-        current = PresetSource(
-            tuple(browse_pool(playlist)),
-            folder=None if playlist.collection is not None else playlist.current_dir,
-            collection=playlist.collection,
-        )
         trigger = layer.preset_switching_trigger
         return LayerRequest(
             slot,
             self._count(slot),
-            current,
+            browse_source(playlist),
             repeat=trigger == "timeline",
             avoid=playlist.current if trigger == "off" else None,
         )

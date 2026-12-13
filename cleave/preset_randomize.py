@@ -117,13 +117,15 @@ def _choose_source(
     count: int,
     current: PresetSource | None,
     rng: random.Random,
+    prefer_roomy: bool = True,
 ) -> PresetSource | None:
     """A random candidate, preferring one other than *current* that holds
-    *count* presets, then any other than *current*, then any."""
+    *count* presets (only with *prefer_roomy*), then any other than
+    *current*, then any."""
     if not candidates:
         return None
     others = [c for c in candidates if current is None or not _same_source(c, current)]
-    roomy = [c for c in others if len(c.presets) >= count]
+    roomy = [c for c in others if len(c.presets) >= count] if prefer_roomy else []
     for pool in (roomy, others, list(candidates)):
         if pool:
             return rng.choice(pool)
@@ -163,6 +165,7 @@ def plan_randomize(
     folders: Mapping[Path, tuple[Path, ...]],
     favourites: Sequence[PresetSource] = (),
     rng: random.Random | None = None,
+    prefer_roomy: bool = True,
 ) -> list[LayerPlan]:
     """A plan per request, in order.
 
@@ -172,6 +175,8 @@ def plan_randomize(
     favourites collection (``"favourites"``). ``same_directory`` gives every
     layer one source (not for ``"inside"``). With the presets randomized,
     each layer is dealt presets from its new or current source.
+    ``prefer_roomy`` favours folders that hold each layer's ``count``
+    presets; without it a small folder is as likely as any.
     """
     rng = rng or random.Random()
     used: set[Path] = set()
@@ -184,6 +189,7 @@ def plan_randomize(
             count=max((r.count for r in requests), default=1),
             current=requests[0].current if len(requests) == 1 else None,
             rng=rng,
+            prefer_roomy=prefer_roomy,
         )
     plans: list[LayerPlan] = []
     for request in requests:
@@ -204,7 +210,11 @@ def plan_randomize(
                 else:
                     candidates = library
                 new_source = _choose_source(
-                    candidates, count=request.count, current=request.current, rng=rng
+                    candidates,
+                    count=request.count,
+                    current=request.current,
+                    rng=rng,
+                    prefer_roomy=prefer_roomy,
                 )
         presets: tuple[Path, ...] = ()
         if what != "directory":

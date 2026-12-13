@@ -359,6 +359,7 @@ class TuningControls:
             on_notification=self.show_notification,
             on_repopulate=self.preset_list.repopulate,
             has_role_presets=self.preset_list.has_role_presets,
+            has_favourites=self.preset_list.has_favourites,
             history=self.edit_history,
             on_timeline_on=lambda: self._show_timeline_enabled(True),
         )

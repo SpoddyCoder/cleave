@@ -41,6 +41,31 @@ from cleave.viz.session import BrowseSnapshot, TuningSession, set_layer_stem
 
 
 
+def move_layer_browse(
+    session: TuningSession,
+    preset_root: Path,
+    slot: str,
+    *,
+    folder: Path | None = None,
+    collection: PresetCollection | None = None,
+) -> None:
+    """Have the layer browse *folder* or *collection* from now on, without
+    playing it, so a switching layer keeps playing its list."""
+    layer = session.layers[slot]
+    playlist = layer.playlist
+    if collection is not None:
+        target = playlist_at_collection(
+            collection, current_dir=playlist.current_dir, catalog=playlist.catalog
+        )
+    elif folder is not None:
+        resolved = folder.resolve()
+        target = playlist_at_dir(resolved, catalog=playlist.catalog)
+        layer.browse_floor = preset_browse_floor(resolved, preset_root)
+    else:
+        return
+    playlist.replace_with(target)
+
+
 class LayerMutations:
     """Layer, preset, and solo mutations used by the panel field manifest."""
 
@@ -186,19 +211,9 @@ class LayerMutations:
     ) -> None:
         """Browse *folder* or *collection* from now on, without playing it, so
         a switching layer keeps playing its list."""
-        layer = self.session.layers[slot]
-        playlist = layer.playlist
-        if collection is not None:
-            target = playlist_at_collection(
-                collection, current_dir=playlist.current_dir, catalog=playlist.catalog
-            )
-        elif folder is not None:
-            resolved = folder.resolve()
-            target = playlist_at_dir(resolved, catalog=playlist.catalog)
-            layer.browse_floor = preset_browse_floor(resolved, self.preset_root)
-        else:
-            return
-        playlist.replace_with(target)
+        move_layer_browse(
+            self.session, self.preset_root, slot, folder=folder, collection=collection
+        )
 
     def step_preset(self, slot: str, *, forward: bool, large: bool) -> None:
         layer = self.session.layers[slot]

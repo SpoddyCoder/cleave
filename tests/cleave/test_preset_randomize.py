@@ -217,3 +217,21 @@ def test_favourites_pick_a_collection() -> None:
     )
     assert plan.source == tagged
     assert plan.presets == tagged.presets
+
+
+def test_without_prefer_roomy_a_small_folder_is_picked_too() -> None:
+    current, small, big = _folder("current", 4), _folder("small", 1), _folder("big", 8)
+    picked = set()
+    for seed in range(30):
+        (plan,) = plan_randomize(
+            [_request("layer_1", 8, current)],
+            what="directory",
+            source="library",
+            same_directory=False,
+            folders=dict([current, small, big]),
+            rng=random.Random(seed),
+            prefer_roomy=False,
+        )
+        assert plan.source is not None
+        picked.add(plan.source.folder)
+    assert picked == {small[0], big[0]}
