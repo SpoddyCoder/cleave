@@ -70,7 +70,7 @@ Include blockers, trade-offs, commands the user needs, and warnings. Scale lengt
 
 ## Versioned releases
 
-`main` holds releases only: every commit on `main` is a tagged release (`vX.Y.Z`, including patch cuts such as `v0.3.1`). All work before a release happens on a pre-release branch (for example `ui-refactor`), which merges into `main` only when a release is cut. Process: [docs/dev/releases.md](docs/dev/releases.md). When asked to cut a release, follow the `cut-release` skill ([.claude/skills/cut-release/SKILL.md](.claude/skills/cut-release/SKILL.md)) (prepare changelog, version, and docs; do not commit, merge, or tag unless the user asks).
+`main` holds releases only: every commit on `main` is a tagged release (`vX.Y.Z`, including patch cuts such as `v0.3.1`). All work before a release happens on a pre-release branch (for example `ui-refactor`), which merges into `main` only when a release is cut. Process: [docs/dev/releases/README.md](docs/dev/releases/README.md). When asked to cut a release, follow the `cut-release` skill ([.claude/skills/cut-release/SKILL.md](.claude/skills/cut-release/SKILL.md)) (prepare changelog, version, and docs; do not commit, merge, or tag unless the user asks).
 
 - Commit work to the current pre-release branch. Never commit work straight to `main`; if HEAD is `main` and there is no pre-release branch, ask which branch to create. Unreleased bullets: "Cleave" above.
 - Do not bump `cleave.__version__`, add a dated `## [X.Y.Z]` section, tag, merge into `main`, or create a GitHub Release unless asked to cut a release. `__version__` is last-shipped until a cut.

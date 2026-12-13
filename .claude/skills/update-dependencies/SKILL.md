@@ -13,7 +13,7 @@ description: >-
 
 # Update dependencies
 
-Guided, interactive run of [docs/dev/dependency-updates.md](../../../docs/dev/dependency-updates.md). That doc is the procedure and the list of files; this skill is how to walk the user through it. Read the doc in full before starting. Do not copy its file lists into replies from memory; re-read the relevant section at each step.
+Guided, interactive run of [docs/dev/releases/dependency-updates.md](../../../docs/dev/releases/dependency-updates.md). That doc is the procedure and the list of files; this skill is how to walk the user through it. Read the doc in full before starting. Do not copy its file lists into replies from memory; re-read the relevant section at each step.
 
 ## Hard stops
 
@@ -66,7 +66,7 @@ Re-post the checklist with ticks at the start of each step, so the user always s
 Skip if torch, torchaudio, torchcodec, the CUDA build, and the Python version did not change.
 
 1. From the PyTorch CUDA index page, read the `win_amd64` wheel filenames for the freeze CPython. If a wheel is `py3-none` rather than `cpXY-cpXY`, change the filename logic in `cuda_extra.py` to match. The SHA-256 is in each link's `#sha256=` fragment. Get each size from the `Content-Length` of a HEAD request. Do not download the wheels.
-2. Edit `CUDA_WHEELS` and `CUDA_EXTRA_KEY` in [cleave/cuda_extra.py](../../../cleave/cuda_extra.py), then the wheel list and totals (bytes and MiB) in [docs/dev/windows-freeze.md](../../../docs/dev/windows-freeze.md).
+2. Edit `CUDA_WHEELS` and `CUDA_EXTRA_KEY` in [cleave/cuda_extra.py](../../../cleave/cuda_extra.py), then the wheel list and totals (bytes and MiB) in [docs/dev/releases/windows-freeze.md](../../../docs/dev/releases/windows-freeze.md).
 3. If the agent cannot reach the index or the fragment has no hash, give the user the commands to fetch them and wait.
 4. Tell the user step 2 of section 2 means existing CUDA installs will re-download.
 
@@ -74,7 +74,7 @@ Skip if torch, torchaudio, torchcodec, the CUDA build, and the Python version di
 
 1. Find the latest GyanD/codexffmpeg GitHub release and its essentials zip asset. Show current and new versions.
 2. Get the SHA-256: use the published checksum if the release has one; otherwise download the zip into its own new, empty directory in the scratchpad and hash it there. Do not extract or run anything from it.
-3. Edit `FFMPEG_URL` and `FFMPEG_SHA256` in [scripts/windows_stage_freeze.py](../../../scripts/windows_stage_freeze.py) and the pinned-build line in [docs/dev/windows-freeze.md](../../../docs/dev/windows-freeze.md).
+3. Edit `FFMPEG_URL` and `FFMPEG_SHA256` in [scripts/windows_stage_freeze.py](../../../scripts/windows_stage_freeze.py) and the pinned-build line in [docs/dev/releases/windows-freeze.md](../../../docs/dev/releases/windows-freeze.md).
 4. Remind the user to delete `.cache/ffmpeg-windows.zip` on any machine that freezes locally.
 
 ## 4. GitHub Actions versions (agent)
@@ -120,5 +120,5 @@ Compare the upstream changelog between the old and new projectM versions against
 ## 9. Changelog and wrap-up (agent)
 
 1. Add one `### Changed` bullet under `## [Unreleased]` in [CHANGELOG.md](../../../CHANGELOG.md) naming the user-visible upgrades (libprojectM, FFmpeg, PyTorch, CUDA build). Skip it if only invisible Python pins moved.
-2. If anything in the procedure turned out wrong or missing, update [docs/dev/dependency-updates.md](../../../docs/dev/dependency-updates.md) so next time is accurate.
+2. If anything in the procedure turned out wrong or missing, update [docs/dev/releases/dependency-updates.md](../../../docs/dev/releases/dependency-updates.md) so next time is accurate.
 3. Final reply: the ticked checklist, a table of old and new versions, files changed, anything skipped or still pending on the user's side, and a suggested commit message. Run `scripts/version_badge.py` before any commit the user asks for.

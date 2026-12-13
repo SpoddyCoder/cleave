@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--402%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
+[![Version](https://img.shields.io/badge/version-v0.4.0--403%20%28dev%20build%29-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -200,7 +200,7 @@ A project directory contains:
 * `signals.json` - the beats, bars, and other audio analysis that drive effects and the timeline
 * The original audio file, plus `stems/`, `renders/`, `captures/` (Grab still pictures), and `presets/` (copies of the presets in each layer's preset list)
 
-For the Windows build process see [docs/dev/windows-freeze.md](docs/dev/windows-freeze.md).
+For the Windows build process see [docs/dev/releases/windows-freeze.md](docs/dev/releases/windows-freeze.md).
 
 ---
 

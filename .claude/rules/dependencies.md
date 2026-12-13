@@ -18,7 +18,7 @@ A package that is installed in the dev env is not necessarily in the Windows fre
 When code in `cleave/` imports a third-party package that is not already pinned:
 
 - **Pin it directly.** Add it to [requirements.txt](../../requirements.txt) at the version in the dev env. Never rely on a package arriving through another one: Pillow came only through matplotlib, and the frozen editor crashed on launch.
-- **Editor, play, or render code:** pin the same version in `requirements-freeze.txt` too, and add it to the shared-pins list in [docs/dev/dependency-updates.md](../../docs/dev/dependency-updates.md).
+- **Editor, play, or render code:** pin the same version in `requirements-freeze.txt` too, and add it to the shared-pins list in [docs/dev/releases/dependency-updates.md](../../docs/dev/releases/dependency-updates.md).
 - **Analyse-only code:** also add it to the analyse `pip install` line in each place `dependency-updates.md` lists.
 - **Imports PyInstaller cannot see** (`importlib`, pickle, plugins) go in `EXTRA_HIDDENIMPORTS` in the spec. Packages that carry native libraries or data files go in `COLLECT_PACKAGES`.
 

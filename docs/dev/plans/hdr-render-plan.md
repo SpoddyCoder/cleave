@@ -61,7 +61,7 @@ All of this is offline only. Live play and stills are unchanged: the window stay
 
 - Built in step 1 as `cleave/render_formats.py`: choice controls cannot grey out one option, so the format row and the dialog list only `offered_render_formats()` (encoder present and in `PIPELINE_RENDER_FORMATS`, which grows as steps 2 and 3 land). SDR (H.264) is always offered.
 - A project whose saved format the machine cannot render keeps the saved value in `project.yaml`; the Render dialog opens on the first offered format, and `cleave render` refuses the saved one with the reason (`render_format_unavailable_reason`).
-- Checked in step 2: the Windows FFmpeg sidecar (gyan.dev essentials, `docs/dev/windows-freeze.md`) ships `libx265`, and `prores_ks` is built into FFmpeg.
+- Checked in step 2: the Windows FFmpeg sidecar (gyan.dev essentials, `docs/dev/releases/windows-freeze.md`) ships `libx265`, and `prores_ks` is built into FFmpeg.
 
 ## Output path
 

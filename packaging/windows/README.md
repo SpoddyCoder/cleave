@@ -1,4 +1,4 @@
-# Windows freeze sidecars (Phase 3.1)
+# Windows freeze sidecars
 
 Prebuilt native binaries and license trees for the Cleave Windows onedir zip
 and installer. End users run `cleave.exe` as in [README.md](../../README.md)
@@ -7,14 +7,14 @@ maintainers.
 
 PyInstaller bundles Python and pygame/SDL into `dist/cleave/_internal/`; these
 files are copied **next to** `cleave.exe` after the freeze. See
-[docs/dev/windows-freeze.md](../../docs/dev/windows-freeze.md) and
-[docs/dev/releases.md](../../docs/dev/releases.md).
+[docs/dev/releases/windows-freeze.md](../../docs/dev/releases/windows-freeze.md) and
+[docs/dev/releases/README.md](../../docs/dev/releases/README.md).
 
 ## Repo layout
 
 ```
 packaging/windows/
-  cleave.iss                     # Inno Setup 6 installer (Phase 3.2)
+  cleave.iss                     # Inno Setup 6 installer
   projectM-4.dll                 # libprojectM core (committed)
   projectM-4-playlist.dll        # libprojectM playlist (committed)
   licenses/
@@ -107,7 +107,7 @@ runs one `freeze` job on standard `windows-latest` (`workflow_dispatch` and
 freeze-tree, or torch-wheel cache. Headless smoke (`cleave.exe --version` /
 `--help`, then `cleave.exe separate` on
 [tests/fixtures/smoke-separate.wav](../../tests/fixtures/smoke-separate.wav)).
-No GPU compositing. See [docs/dev/windows-freeze.md](../../docs/dev/windows-freeze.md).
+No GPU compositing. See [docs/dev/releases/windows-freeze.md](../../docs/dev/releases/windows-freeze.md).
 
 1. Install [requirements-freeze.txt](../../requirements-freeze.txt), then
    [requirements-torch-cpu.txt](../../requirements-torch-cpu.txt), then the
@@ -123,7 +123,7 @@ No GPU compositing. See [docs/dev/windows-freeze.md](../../docs/dev/windows-free
    for both and does not retain a workflow artifact.
 
 Updating libprojectM (and the other dependencies) for a release:
-[docs/dev/dependency-updates.md](../../docs/dev/dependency-updates.md).
+[docs/dev/releases/dependency-updates.md](../../docs/dev/releases/dependency-updates.md).
 
 ## Installer
 
@@ -141,4 +141,4 @@ after the zip step in
 Dispatch uploads a 5-day `cleave-windows-x64-setup` artifact; a non-empty
 `release_tag` uses `gh release upload` for the setup exe next to the zip.
 
-GPU proof from the setup exe is met. Full installer details: [docs/dev/windows-freeze.md](../../docs/dev/windows-freeze.md). The setup exe is CPU-only; the optional CUDA torch download lives in the editor's Welcome to Cleave step. CI does not build or attach a CUDA payload.
+Full installer details: [docs/dev/releases/windows-freeze.md](../../docs/dev/releases/windows-freeze.md). The setup exe is CPU-only; the optional CUDA torch download lives in the editor's Welcome to Cleave step. CI does not build or attach a CUDA payload.

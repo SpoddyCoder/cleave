@@ -104,7 +104,7 @@ Rough contract; names are illustrative.
 - **`compose_timeline`:** expose generator params (profile, density, seed) matching Apply in the panel.
 - **`render_preview`:** `t0`, `t1`, few frames or a contact sheet; return image paths or bytes for the client.
 
-Transport: MCP over stdio for dev; document frozen-Windows constraints ([win_console.py](../../../cleave/win_console.py), [windows-freeze.md](../windows-freeze.md)) -- may need a console helper exe or HTTP MCP for windowed `cleave.exe`.
+Transport: MCP over stdio for dev; document frozen-Windows constraints ([win_console.py](../../../cleave/win_console.py), [windows-freeze.md](../releases/windows-freeze.md)) -- may need a console helper exe or HTTP MCP for windowed `cleave.exe`.
 
 ---
 

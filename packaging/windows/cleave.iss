@@ -1,5 +1,5 @@
 ; Inno Setup 6 installer for the staged Windows onedir tree.
-; Mechanics: docs/dev/windows-freeze.md
+; Mechanics: docs/dev/releases/windows-freeze.md
 ; Compile on Windows after staging dist\cleave\:
 ;   iscc /DAppVersion=X.Y.Z packaging\windows\cleave.iss
 ; AppVersion is injected from cleave.__version__; never hardcode it here.
