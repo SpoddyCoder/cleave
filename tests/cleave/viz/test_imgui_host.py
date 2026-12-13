@@ -185,3 +185,46 @@ def test_frames_use_the_pushed_display_size_not_the_pygame_surface() -> None:
         assert (size.x, size.y) == (1234.0, 567.0)
     finally:
         host.destroy()
+
+
+def _press(host, down: bool) -> None:
+    event_type = pygame.MOUSEBUTTONDOWN if down else pygame.MOUSEBUTTONUP
+    host.process_mouse_event(pygame.event.Event(event_type, button=1, pos=(5, 5)))
+
+
+def _frame_clicked(host) -> bool:
+    from imgui_bundle import imgui
+
+    host.begin_frame(1.0 / 60.0)
+    clicked = bool(imgui.get_io().mouse_clicked[0])
+    host.end_frame()
+    return clicked
+
+
+def test_first_click_after_a_screen_opened_on_a_press_registers() -> None:
+    """The picker opens a project on a press and its release is never fed.
+
+    Without ``release_pointer`` ImGui still holds the button, so it drops the
+    editor's first press as a repeat and only the second click works.
+    """
+    from cleave.viz import imgui_host
+    from cleave.viz.imgui_host import ImGuiHost
+
+    pygame.init()
+    with patch.object(imgui_host, "_gl_context_current", return_value=False):
+        host = ImGuiHost.create()
+    try:
+        _press(host, True)
+        assert _frame_clicked(host)
+        _frame_clicked(host)
+        # The release arrives while the project loads and goes nowhere.
+        _press(host, True)
+        assert not _frame_clicked(host), "the stale hold swallows a press"
+        _frame_clicked(host)
+
+        host.release_pointer()
+        _frame_clicked(host)
+        _press(host, True)
+        assert _frame_clicked(host)
+    finally:
+        host.destroy()

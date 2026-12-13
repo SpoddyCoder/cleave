@@ -397,8 +397,16 @@ class ImGuiHost:
         self.pointer.apply(requested_pointer())
         self._render_draw_data()
 
-    def discard_input(self) -> None:
-        self._buttons.clear()
+    def release_pointer(self) -> None:
+        """Drop queued input and release every button on the next frame.
+
+        Call when a new screen takes over the host. A screen that opens on a
+        press (the picker's double-click) leaves its release to a loop that
+        does not feed ImGui, so ImGui would still hold the button and drop the
+        next press as a repeat. ImGui ignores a release of a button it does
+        not hold.
+        """
+        self._buttons = [(button, False) for button in sorted(_IMGUI_BUTTON.values())]
         self._held.clear()
         self._wheel_x = 0.0
         self._wheel_y = 0.0

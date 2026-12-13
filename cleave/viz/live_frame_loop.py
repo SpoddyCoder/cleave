@@ -81,6 +81,8 @@ def build_shell(
 ) -> ShellHost:
     """The editor shell over the window's ImGui context."""
     assert window.imgui is not None
+    # The picker opened the project on a press; its release never reached ImGui.
+    window.imgui.release_pointer()
     return ShellHost(
         window.imgui,
         rt.menu_bar,
