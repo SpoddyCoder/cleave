@@ -13,7 +13,6 @@ from cleave.timeline import (
     empty_lane,
     shift_bars_by_beats,
     snap_lane_to_beats,
-    snap_lanes_to_song_markers,
 )
 from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MAX,
@@ -69,10 +68,6 @@ from cleave.timeline_presets.repopulate import (
     timeline_preset_directory_display,
     timeline_preset_repopulate_display,
 )
-from cleave.timeline_presets.song_marker_snap import (
-    TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS,
-    timeline_preset_song_marker_snap_display,
-)
 from cleave.timeline_presets.timeline_cuts import (
     TimelinePresetTimelineCuts,
     timeline_cuts_current,
@@ -107,7 +102,7 @@ _ARRANGEMENT_SECTION = "Arrangement"
 _LAYER_DENSITY_SECTION = "Layer density"
 _PRESETS_SECTION = "Presets"
 _SWITCHING_SECTION = "Switching"
-_TIMING_SECTION = "Timing"
+_CLIP_TIMING_SECTION = "Clip timing"
 
 _GENERATE_HELP = (
     "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
@@ -124,9 +119,6 @@ _CUE_SNAP_OPTION_HELP = {
     "beats": "move each clip edge to the nearest beat.",
     "bars": "move each clip edge to the nearest bar.",
 }
-_SONG_MARKER_SNAP_HELP = (
-    "Pulls the nearest clip edge on each layer onto each song marker, if it is within this distance. none leaves the clips where they are.",
-)
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
     "Every cut type but none also sets how layers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
@@ -457,16 +449,7 @@ class TimelinePresetController:
                         timeline_preset_cue_snap_display,
                         help=_CUE_SNAP_HELP,
                         option_help=_CUE_SNAP_OPTION_HELP,
-                        section=_TIMING_SECTION,
-                    ),
-                    _choice_field(
-                        "song_marker_snap",
-                        "snap to song markers",
-                        TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS,
-                        tl.timeline_preset_song_marker_snap,
-                        timeline_preset_song_marker_snap_display,
-                        help=_SONG_MARKER_SNAP_HELP,
-                        section=_TIMING_SECTION,
+                        section=_CLIP_TIMING_SECTION,
                     ),
                 ),
                 confirm_label="Generate",
@@ -665,9 +648,6 @@ class TimelinePresetController:
         tl.timeline_preset_cue_snap = TIMELINE_PRESET_CUE_SNAP_OPTIONS[
             values["cue_snap"]
         ]
-        tl.timeline_preset_song_marker_snap = TIMELINE_PRESET_SONG_MARKER_SNAP_OPTIONS[
-            values["song_marker_snap"]
-        ]
         tl.timeline_preset_timeline_cuts = self._cut_options()[values["timeline_cuts"]]
         tl.timeline_preset_repopulate = repopulate_options[values["preset_list"]]
         tl.timeline_preset_directory = directory_options[values["preset_directory"]]
@@ -818,7 +798,6 @@ class TimelinePresetController:
             slot: copy_lane(built.get(slot, empty_lane())) for slot in slots
         }
         self._apply_cue_snap(built, grid)
-        self._apply_song_marker_snap(built, marker_times, slots)
         self._apply_timeline_cuts(
             built,
             marker_times,
@@ -867,26 +846,6 @@ class TimelinePresetController:
             return
         for slot in list(lanes):
             lanes[slot] = snap_lane_to_beats(lanes[slot], grid)
-
-    def _apply_song_marker_snap(
-        self,
-        lanes: dict[str, TimelineLane],
-        markers: Sequence[float],
-        slots: Sequence[str],
-    ) -> None:
-        proximity = self.session.timeline.timeline_preset_song_marker_snap
-        if proximity is None:
-            return
-        updated, _moved = snap_lanes_to_song_markers(
-            lanes,
-            markers,
-            proximity=float(proximity),
-            layer_z_order=slots,
-            slots=slots,
-            mode="each_layer",
-        )
-        for slot in slots:
-            lanes[slot] = updated[slot]
 
     def _apply_timeline_cuts(
         self,

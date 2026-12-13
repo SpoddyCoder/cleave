@@ -144,10 +144,6 @@ from cleave.timeline_presets.repopulate import (
     TimelinePresetDirectory,
     TimelinePresetRepopulate,
 )
-from cleave.timeline_presets.song_marker_snap import (
-    DEFAULT_TIMELINE_PRESET_SONG_MARKER_SNAP,
-    TimelinePresetSongMarkerSnap,
-)
 from cleave.timeline_presets.timeline_cuts import (
     DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS,
     TimelinePresetTimelineCuts,
@@ -464,9 +460,6 @@ class TimelineRuntime:
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
     timeline_preset_density: TimelinePresetDensity = DEFAULT_TIMELINE_PRESET_DENSITY
     timeline_preset_cue_snap: TimelinePresetCueSnap = DEFAULT_TIMELINE_PRESET_CUE_SNAP
-    timeline_preset_song_marker_snap: TimelinePresetSongMarkerSnap = (
-        DEFAULT_TIMELINE_PRESET_SONG_MARKER_SNAP
-    )
     timeline_preset_timeline_cuts: TimelinePresetTimelineCuts = (
         DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS
     )

@@ -11,10 +11,6 @@ from cleave.timeline import (
     snap_lane_to_beats,
     snap_lanes_to_song_markers,
 )
-from cleave.timeline_presets.song_marker_snap import (
-    SONG_MARKER_SNAP_PROXIMITY_OPTIONS,
-    song_marker_snap_proximity_label,
-)
 from cleave.viz.modal import (
     FormField,
     FormSpec,
@@ -24,6 +20,15 @@ from cleave.viz.modal import (
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory
 
+SONG_MARKER_SNAP_PROXIMITY_OPTIONS: tuple[float, ...] = (
+    0.5,
+    1.0,
+    2.0,
+    5.0,
+    10.0,
+    15.0,
+    30.0,
+)
 SONG_MARKER_SNAP_SCOPE_EACH_LAYER = "each_layer"
 SONG_MARKER_SNAP_SCOPE_CLOSEST_WINS = "closest_wins"
 _ALL_CLOSEST_LABEL = "Closest Wins"
@@ -61,6 +66,10 @@ def _scope_option_help(scope: str, layer_z_order: Sequence[str]) -> str:
     if text is not None:
         return text
     return f"only layer {layer_z_order.index(scope) + 1}'s closest clip edge moves."
+
+
+def song_marker_snap_proximity_label(proximity: float) -> str:
+    return f"{proximity:.1f}s"
 
 
 def song_marker_snap_scope_options(layer_z_order: Sequence[str]) -> tuple[str, ...]:

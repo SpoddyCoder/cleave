@@ -1647,7 +1647,6 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         ("preset switching", "timeline clip"),
         ("cut type", "all soft"),
         ("snap to grid", "beats"),
-        ("snap to song markers", "none"),
     ]
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
@@ -1658,8 +1657,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         None,
         "Switching",
         None,
-        "Timing",
-        None,
+        "Clip timing",
     ]
     assert all(row.indented for row in modal_view.form_rows)
 
