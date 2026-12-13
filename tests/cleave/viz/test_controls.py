@@ -1812,6 +1812,65 @@ def test_generate_keeping_switching_plans_changes_only_on_each_clip_layers() -> 
     assert session.layers["layer_3"].preset_switching_trigger == "off"
 
 
+def test_generate_all_soft_makes_projectm_switches_blend() -> None:
+    controls = _generate_with_switching("projectm")
+    session = controls.session
+    session.layers["layer_2"].soft_cut_duration = 5.0
+    before = {
+        slot: (l.hard_cut_enabled, l.soft_cut_duration)
+        for slot, l in session.layers.items()
+    }
+    _set_form_field(controls, "preset switching", "projectM decides")
+    _set_form_field(controls, "cut type", "all soft")
+    choose_modal_option(controls, "Generate")
+    fade_in = session.timeline.soft_cut_fades.fade_in
+    assert all(not l.hard_cut_enabled for l in session.layers.values())
+    assert session.layers["layer_1"].soft_cut_duration == fade_in
+    # A soft cut length already set is the user's own.
+    assert session.layers["layer_2"].soft_cut_duration == 5.0
+    controls.edit_history.undo()
+    assert {
+        slot: (l.hard_cut_enabled, l.soft_cut_duration)
+        for slot, l in session.layers.items()
+    } == before
+
+
+def test_generate_all_hard_makes_projectm_switches_instant() -> None:
+    controls = _generate_with_switching("projectm")
+    session = controls.session
+    for layer in session.layers.values():
+        layer.hard_cut_enabled = False
+        layer.soft_cut_duration = 3.0
+    _set_form_field(controls, "preset switching", "projectM decides")
+    _set_form_field(controls, "cut type", "all hard")
+    choose_modal_option(controls, "Generate")
+    assert all(
+        (l.hard_cut_enabled, l.soft_cut_duration) == (True, 0.0)
+        for l in session.layers.values()
+    )
+
+
+def test_generate_all_soft_blends_touching_each_clip_presets() -> None:
+    controls = _generate_with_switching("timeline")
+    _set_form_field(controls, "cut type", "all soft")
+    choose_modal_option(controls, "Generate")
+    fade_in = controls.session.timeline.soft_cut_fades.fade_in
+    assert all(
+        l.soft_cut_duration == fade_in for l in controls.session.layers.values()
+    )
+
+
+def test_generate_undo_restores_timer_lengths() -> None:
+    controls = _generate_with_switching("timer")
+    session = controls.session
+    before = {slot: l.preset_duration for slot, l in session.layers.items()}
+    _set_form_field(controls, "preset switching", "timer")
+    choose_modal_option(controls, "Generate")
+    assert {slot: l.preset_duration for slot, l in session.layers.items()} != before
+    controls.edit_history.undo()
+    assert {slot: l.preset_duration for slot, l in session.layers.items()} == before
+
+
 def test_generate_keeps_and_loops_an_each_clip_layers_list(tmp_path: Path) -> None:
     from cleave.viz.clip_presets import clip_preset_list
 

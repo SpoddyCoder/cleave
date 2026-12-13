@@ -15,7 +15,12 @@ from cleave.timeline import (
     snap_lane_to_beats,
     snap_lanes_to_song_markers,
 )
-from cleave.config_schema.layers import preset_switching_mode_for_trigger
+from cleave.config_schema.layers import (
+    SOFT_CUT_DURATION_MAX,
+    SOFT_CUT_DURATION_MIN,
+    preset_switching_mode_for_trigger,
+)
+from cleave.config_schema.timeline import DEFAULT_TIMELINE_SOFT_FADE_IN
 from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.layer_setup import (
     FULL_OPACITY_PCT,
@@ -114,6 +119,7 @@ _SONG_MARKER_SNAP_HELP = (
 )
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
+    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM decides, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM switches and touching clips blend. all hard turns projectM's hard cuts on and its soft cut length to 0s. Timer switches are always instant.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -463,7 +469,7 @@ class TimelinePresetController:
         }
 
     def _set_up_layers(self, bar_grid: Sequence[float], rng: random.Random) -> None:
-        """Apply the dialog's layer opacity and preset switching choices."""
+        """Apply the dialog's layer opacity, preset switching, and cut type choices."""
         session = self.session
         tl = session.timeline
         unlocked = [
@@ -474,8 +480,20 @@ class TimelinePresetController:
             if tl.timeline_preset_full_opacity and tl.timeline_preset_mode == "stack":
                 session.layers[slot].opacity_pct = FULL_OPACITY_PCT
         choice = tl.timeline_preset_switching
-        if choice == KEEP_SWITCHING:
-            return
+        if choice != KEEP_SWITCHING:
+            self._set_up_switching(unlocked, choice, bar_grid, rng)
+        self._set_up_cuts(unlocked)
+
+    def _set_up_switching(
+        self,
+        unlocked: Sequence[str],
+        choice: TimelinePresetSwitching,
+        bar_grid: Sequence[float],
+        rng: random.Random,
+    ) -> None:
+        """Give every unlocked layer the dialog's preset switching."""
+        session = self.session
+        tl = session.timeline
         for slot in unlocked:
             layer = session.layers[slot]
             if layer.preset_switching == "off" or layer.preset_switching_trigger == "off":
@@ -492,6 +510,41 @@ class TimelinePresetController:
             )
             for slot, seconds in durations.items():
                 session.layers[slot].preset_duration = seconds
+
+    def _set_up_cuts(self, unlocked: Sequence[str]) -> None:
+        """Make the layers' own preset changes follow the dialog's cut type.
+
+        all soft turns projectM's beat hard cuts off and gives a 0 s soft cut
+        length the Clip Cuts soft fade in, so projectM switches and touching
+        each-clip presets blend. all hard turns projectM's hard cuts on and
+        its soft cut length to 0 s, so every projectM switch is instant.
+        """
+        session = self.session
+        cuts = session.timeline.timeline_preset_timeline_cuts
+        if cuts not in ("all soft", "all hard"):
+            return
+        for slot in unlocked:
+            layer = session.layers[slot]
+            trigger = (
+                layer.preset_switching_trigger
+                if layer.preset_switching == "on"
+                else "off"
+            )
+            if cuts == "all hard":
+                if trigger == "projectm":
+                    layer.hard_cut_enabled = True
+                    layer.soft_cut_duration = SOFT_CUT_DURATION_MIN
+                continue
+            if trigger == "projectm":
+                layer.hard_cut_enabled = False
+            if trigger in ("projectm", "timeline") and layer.soft_cut_duration <= 0.0:
+                layer.soft_cut_duration = self._soft_cut_seconds()
+
+    def _soft_cut_seconds(self) -> float:
+        """The soft cut length Generate gives a layer: the Clip Cuts soft fade in."""
+        fade_in = self.session.timeline.soft_cut_fades.fade_in
+        seconds = fade_in if fade_in > 0.0 else DEFAULT_TIMELINE_SOFT_FADE_IN
+        return max(SOFT_CUT_DURATION_MIN, min(SOFT_CUT_DURATION_MAX, seconds))
 
     def _clip_count(self, duration_sec: float) -> int:
         return sum(

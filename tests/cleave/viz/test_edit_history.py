@@ -31,6 +31,9 @@ def _session() -> SimpleNamespace:
                 preset_list=entries("a.milk"),
                 preset_switching_trigger="off",
                 opacity_pct=50,
+                preset_duration=30.0,
+                soft_cut_duration=0.0,
+                hard_cut_enabled=True,
                 layer_preset=None,
                 browse_snapshot=lambda: None,
             )

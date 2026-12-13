@@ -71,6 +71,9 @@ class EditSnapshot:
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
     opacities: dict[str, int]
+    # Each layer's switch timing, which Generate timeline may set: preset
+    # duration, soft cut length, and projectM hard cuts. Restored like opacity.
+    switch_timing: dict[str, tuple[float, float, bool]]
     # Timeline > Clip Cuts hard and soft switches, which Generate timeline and
     # Set cut type on clips turn on for the cuts they give clip edges.
     cut_fades_enabled: tuple[bool, bool]
@@ -89,6 +92,7 @@ class EditSnapshot:
             and self.triggers == other.triggers
             and self.layout == other.layout
             and self.opacities == other.opacities
+            and self.switch_timing == other.switch_timing
             and self.cut_fades_enabled == other.cut_fades_enabled
         )
 
@@ -405,6 +409,14 @@ class EditHistory:
             },
             layout=(layout.mode, layout.pattern, layout.feather_pct, layout.transition),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
+            switch_timing={
+                slot: (
+                    layer.preset_duration,
+                    layer.soft_cut_duration,
+                    layer.hard_cut_enabled,
+                )
+                for slot, layer in session.layers.items()
+            },
             cut_fades_enabled=(
                 bool(session.timeline.hard_cut_fades.enabled),
                 bool(session.timeline.soft_cut_fades.enabled),
@@ -431,6 +443,22 @@ class EditHistory:
         for slot, opacity in snapshot.opacities.items():
             if slot in session.layers:
                 session.layers[slot].opacity_pct = opacity
+        retimed: set[str] = set()
+        for slot, timing in snapshot.switch_timing.items():
+            layer = session.layers.get(slot)
+            if layer is None:
+                continue
+            if (
+                layer.preset_duration,
+                layer.soft_cut_duration,
+                layer.hard_cut_enabled,
+            ) != timing:
+                (
+                    layer.preset_duration,
+                    layer.soft_cut_duration,
+                    layer.hard_cut_enabled,
+                ) = timing
+                retimed.add(slot)
         (
             session.timeline.hard_cut_fades.enabled,
             session.timeline.soft_cut_fades.enabled,
@@ -442,6 +470,9 @@ class EditHistory:
                 layer.preset_list == preset_list
                 and layer.preset_switching_trigger == trigger
             ):
+                if slot in retimed and self._on_preset_list_change is not None:
+                    # Same list and trigger: the live layer still needs its timing.
+                    self._on_preset_list_change(slot)
                 continue
             previous = layer.preset_switching_trigger
             layer.preset_list[:] = preset_list
