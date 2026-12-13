@@ -138,7 +138,9 @@ def apply_preset_switching(
         # Timer and timeline index the list from song time (timer by
         # duration; timeline by on-transitions when the timeline is enabled).
         # An existing rotation keeps its index: the per-frame advance tracks
-        # song time, including while paused.
+        # song time, including while paused. Their soft switches blend over
+        # the layer's soft cut length.
+        pm.set_soft_cut_duration(soft_cut_duration)
         if layer.preset_rotation is not None:
             rebuild_list_rotation_preserving_index(
                 layer,
@@ -418,6 +420,13 @@ def _advance_timer_indexed(
         count = int(math.floor(max(0.0, t_sec) / duration))
         if count == layer.list_switch_index:
             continue
+        # The switch blends over the soft cut length, unless the playhead
+        # landed past where the blend would have finished (a seek).
+        smooth = (
+            count > 0
+            and 0.0 <= max(0.0, t_sec) - count * duration
+            < float(runtime.soft_cut_duration)
+        )
         path = rotation.path_for(count)
         layer.list_switch_index = count
         if layer.switching_paused or path is None:
@@ -431,6 +440,7 @@ def _advance_timer_indexed(
             layer,
             path,
             preset_start_clean=runtime.preset_start_clean,
+            smooth=smooth,
         )
 
 

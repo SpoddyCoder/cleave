@@ -106,7 +106,7 @@ def test_preset_switching_conditional_rows_when_predicates_pass() -> None:
     assert RowKind.TRACK_PRESET_DURATION in timer_kinds
     assert RowKind.TRACK_PRESET_START_CLEAN in timer_kinds
     assert RowKind.TRACK_PRESET_LIST not in timer_kinds
-    assert RowKind.TRACK_SOFT_CUT_DURATION not in timer_kinds
+    assert RowKind.TRACK_SOFT_CUT_DURATION in timer_kinds
     assert RowKind.TRACK_HARD_CUT_ENABLED not in timer_kinds
 
     timeline_kinds = _switching_kinds(preset_switching_trigger="timeline")
@@ -164,6 +164,7 @@ def test_start_clean_sits_under_switching_and_timing_rows_are_ruled_off() -> Non
         "TRACK_PRESET_START_CLEAN",
         "-",
         "TRACK_PRESET_DURATION",
+        "TRACK_SOFT_CUT_DURATION",
     ]
     assert _rows_after_switching("timeline") == [
         "TRACK_PRESET_SWITCHING_TRIGGER",

@@ -548,6 +548,53 @@ def test_switching_list_index_follows_timer_while_paused() -> None:
     assert switching_list_index(layer) == 2
 
 
+def _timer_layer(soft_cut: float) -> tuple[StemLayer, TuningSession]:
+    layer = _stem_layer()
+    session = _session(trigger="timer", duration=10.0)
+    session.layers["layer_1"].soft_cut_duration = soft_cut
+    apply_preset_switching(
+        layer,
+        mode="on",
+        trigger="timer",
+        preset_list=_LIST,
+        preset_duration=10.0,
+        soft_cut_duration=soft_cut,
+    )
+    layer.pm.load_preset.reset_mock()
+    return layer, session
+
+
+def test_timer_switches_blend_over_the_soft_cut_length() -> None:
+    layer, session = _timer_layer(3.0)
+    layer.pm.set_soft_cut_duration.assert_called_with(3.0)
+    advance_preset_switching(session, {"layer_1": layer}, 10.5)
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=True)
+
+
+def test_timer_switches_cut_with_no_soft_cut_length() -> None:
+    layer, session = _timer_layer(0.0)
+    advance_preset_switching(session, {"layer_1": layer}, 10.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=False)
+
+
+def test_seeking_past_a_timer_blend_loads_at_once() -> None:
+    layer, session = _timer_layer(3.0)
+    advance_preset_switching(session, {"layer_1": layer}, 24.0)
+    layer.pm.load_preset.assert_called_once_with(_MILK[2], smooth=False)
+
+
+def test_each_clip_blends_use_the_layers_soft_cut_length() -> None:
+    layer = _stem_layer()
+    apply_preset_switching(
+        layer,
+        mode="on",
+        trigger="timeline",
+        preset_list=_LIST,
+        soft_cut_duration=4.0,
+    )
+    layer.pm.set_soft_cut_duration.assert_called_with(4.0)
+
+
 def _butted_layer(cut: str | None) -> tuple[StemLayer, TuningSession]:
     """Two touching clips, the second cutting in with ``cut``, then a gap."""
     layer = _stem_layer()

@@ -454,6 +454,7 @@ def _bind_live_layer(
     pm.load_preset = MagicMock()
     pm.set_preset_start_clean = MagicMock()
     pm.set_hard_cut_enabled = MagicMock()
+    pm.set_soft_cut_duration = MagicMock()
     stem = StemLayer(
         slot="layer_1",
         pm=pm,

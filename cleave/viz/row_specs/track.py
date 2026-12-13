@@ -1006,6 +1006,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "adjust value"),),
         help_description=(
             "Length of the blend from one preset into the next, in seconds. Longer values give slower, smoother morphs.",
+            "On a timer, every switch blends in this way; 0 cuts straight to the next preset.",
             "With each timeline clip, a clip whose cut in is soft blends in this way when it touches the clip before it; other clips cut straight to their preset.",
         ),
         repeatable=True,

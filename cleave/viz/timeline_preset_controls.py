@@ -119,7 +119,7 @@ _SONG_MARKER_SNAP_HELP = (
 )
 _TIMELINE_CUTS_HELP = (
     "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
-    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM decides, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM switches and touching clips blend. all hard turns projectM's hard cuts on and its soft cut length to 0s. Timer switches are always instant.",
+    "all soft and all hard also set how layers change preset by themselves. all soft turns projectM's hard cuts off on layers set to projectM decides, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
     "none": "keep the cut each clip edge was made with.",
@@ -515,9 +515,10 @@ class TimelinePresetController:
         """Make the layers' own preset changes follow the dialog's cut type.
 
         all soft turns projectM's beat hard cuts off and gives a 0 s soft cut
-        length the Clip Cuts soft fade in, so projectM switches and touching
-        each-clip presets blend. all hard turns projectM's hard cuts on and
-        its soft cut length to 0 s, so every projectM switch is instant.
+        length the Clip Cuts soft fade in, so projectM and timer switches and
+        touching each-clip presets blend. all hard turns projectM's hard cuts
+        on and sets soft cut length to 0 s on projectM and timer layers, so
+        every switch is instant.
         """
         session = self.session
         cuts = session.timeline.timeline_preset_timeline_cuts
@@ -533,11 +534,12 @@ class TimelinePresetController:
             if cuts == "all hard":
                 if trigger == "projectm":
                     layer.hard_cut_enabled = True
+                if trigger in ("projectm", "timer"):
                     layer.soft_cut_duration = SOFT_CUT_DURATION_MIN
                 continue
             if trigger == "projectm":
                 layer.hard_cut_enabled = False
-            if trigger in ("projectm", "timeline") and layer.soft_cut_duration <= 0.0:
+            if trigger != "off" and layer.soft_cut_duration <= 0.0:
                 layer.soft_cut_duration = self._soft_cut_seconds()
 
     def _soft_cut_seconds(self) -> float:

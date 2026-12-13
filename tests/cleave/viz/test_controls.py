@@ -1860,6 +1860,21 @@ def test_generate_all_soft_blends_touching_each_clip_presets() -> None:
     )
 
 
+def test_generate_cut_type_sets_timer_soft_cut_length() -> None:
+    controls = _generate_with_switching("timer")
+    session = controls.session
+    _set_form_field(controls, "preset switching", "timer")
+    _set_form_field(controls, "cut type", "all soft")
+    choose_modal_option(controls, "Generate")
+    fade_in = session.timeline.soft_cut_fades.fade_in
+    assert all(l.soft_cut_duration == fade_in for l in session.layers.values())
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    _set_form_field(controls, "preset switching", "timer")
+    _set_form_field(controls, "cut type", "all hard")
+    choose_modal_option(controls, "Generate")
+    assert all(l.soft_cut_duration == 0.0 for l in session.layers.values())
+
+
 def test_generate_undo_restores_timer_lengths() -> None:
     controls = _generate_with_switching("timer")
     session = controls.session

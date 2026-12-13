@@ -945,6 +945,21 @@ def _preset_switching_timeline_trigger(
     return state.tracks[desc.slot].runtime.preset_switching_trigger == "timeline"
 
 
+def _preset_switching_timer_trigger(
+    state: TuningViewState, desc: RowDescriptor
+) -> bool:
+    if desc.slot is None:
+        return False
+    return state.tracks[desc.slot].runtime.preset_switching_trigger == "timer"
+
+
+PRESET_SWITCHING_TIMER_TRIGGER = ConditionalRowsDef(
+    name="preset_switching_timer_trigger",
+    predicate=_preset_switching_timer_trigger,
+    # Each timer switch blends over this length, under its preset duration.
+    children=(SectionNode(leaf_kind=RowKind.TRACK_SOFT_CUT_DURATION),),
+)
+
 PRESET_SWITCHING_TIMELINE_TRIGGER = ConditionalRowsDef(
     name="preset_switching_timeline_trigger",
     predicate=_preset_switching_timeline_trigger,
@@ -975,6 +990,7 @@ PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
         SectionNode(conditional=PRESET_SWITCHING_USES_DURATION),
         SectionNode(conditional=PRESET_SWITCHING_PROJECTM_TRIGGER),
+        SectionNode(conditional=PRESET_SWITCHING_TIMER_TRIGGER),
         SectionNode(conditional=PRESET_SWITCHING_TIMELINE_TRIGGER),
     ),
 )
