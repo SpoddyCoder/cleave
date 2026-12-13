@@ -273,10 +273,10 @@ class PresetListController:
         self, mode: TimelinePresetRepopulate, directory: TimelinePresetDirectory
     ) -> None:
         """Give each layer Generate fills from its folder a new folder from
-        *directory*, chosen at random for each layer. Small folders are as
-        likely as big ones; a layer with nowhere to go keeps its folder."""
-        if directory == "current":
-            return
+        *directory*, chosen at random for each layer: for current directory,
+        its own folder or any folder below it that holds presets. Small
+        folders are as likely as big ones; a layer with nowhere to go, or
+        browsing a collection under current directory, keeps its source."""
         slots = repopulate_folder_slots(
             self.session, mode=mode, duration_sec=self.duration_sec
         )
@@ -288,7 +288,7 @@ class PresetListController:
                 for slot in slots
             ],
             what="directory",
-            source=directory,
+            source="within" if directory == "current" else directory,
             same_directory=False,
             folders=(
                 library_preset_folders(self._catalog, self.preset_root)

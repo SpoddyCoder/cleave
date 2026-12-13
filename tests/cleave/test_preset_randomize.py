@@ -188,6 +188,38 @@ def test_inside_keeps_the_folder_when_nothing_is_below() -> None:
     assert set(plan.presets) <= set(leaf[1])
 
 
+def test_within_picks_the_layers_folder_or_one_below() -> None:
+    parent = _folder("pack", 4)
+    child = (ROOT / "pack" / "deep", (ROOT / "pack" / "deep" / "d.milk",))
+    elsewhere = _folder("elsewhere", 9)
+    picked = {
+        plan_randomize(
+            [_request("layer_1", 1, parent)],
+            what="directory",
+            source="within",
+            same_directory=False,
+            folders=dict([parent, child, elsewhere]),
+            rng=random.Random(seed),
+        )[0].source.folder
+        for seed in range(30)
+    }
+    assert picked == {parent[0], child[0]}
+
+
+def test_within_picks_below_a_folder_with_no_presets_of_its_own() -> None:
+    child = (ROOT / "pack" / "deep", (ROOT / "pack" / "deep" / "d.milk",))
+    empty = PresetSource((), folder=ROOT / "pack")
+    (plan,) = plan_randomize(
+        [LayerRequest("layer_1", 1, empty)],
+        what="directory",
+        source="within",
+        same_directory=False,
+        folders=dict([child, _folder("elsewhere", 4)]),
+        rng=random.Random(8),
+    )
+    assert plan.source is not None and plan.source.folder == child[0]
+
+
 def test_same_directory_gives_every_layer_one_folder() -> None:
     folders = dict(_folder(f"f{i}", 8) for i in range(6))
     current = _folder("f0", 8)

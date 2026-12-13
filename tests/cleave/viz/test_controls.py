@@ -1700,7 +1700,7 @@ def test_generate_offers_the_current_list_only_when_a_layer_has_one() -> None:
     view = controls.modal_host.view_state()
     assert view is not None
     kinds = {row.label: row.kind for row in view.form_rows}
-    # Even three options are too long to sit side by side.
+    # Even two options are too long to sit side by side.
     assert kinds["preset folder"] is ChoiceKind.COMBO
     assert kinds["preset list"] is ChoiceKind.COMBO
     options, chosen = rows()["preset list"]
@@ -1709,7 +1709,6 @@ def test_generate_offers_the_current_list_only_when_a_layer_has_one() -> None:
     # No favourites, so no my favourites.
     assert rows()["preset folder"][0] == (
         "current directory",
-        "inside current directory",
         "anywhere in the library",
     )
 

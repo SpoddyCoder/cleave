@@ -8,6 +8,7 @@ from pathlib import Path
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog, PresetLibrary
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.edit_history import EditHistory
+from cleave.viz.layer_mutations import move_layer_browse
 from cleave.viz.modal import ModalHost
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -682,7 +683,26 @@ def test_generate_repopulate_moves_each_layer_to_a_new_folder() -> None:
         assert layer.playlist.current_dir == deep.resolve()
         assert [Path(e.source).name for e in layer.preset_list] == ["x.milk"]
 
-        # Under current directory the layer stays where it is.
+        # Under current directory a leaf folder stays where it is.
         session.timeline.timeline_preset_directory = "current"
         controller.repopulate()
         assert layer.playlist.current_dir == deep.resolve()
+
+
+def test_generate_current_directory_picks_below_a_folder_of_subfolders() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "presets"
+        child = root / "pack" / "child"
+        _write(child / "c.milk", "milk")
+        _write(root / "elsewhere" / "e.milk", "milk")
+        controller, session, _modal = _make_controller(
+            preset_root=root, project_dir=Path(tmp) / "project"
+        )
+        layer = session.layers["layer_1"]
+        layer.preset_switching_trigger = "timer"
+        session.timeline.timeline_preset_repopulate = "directory random"
+        move_layer_browse(session, root, "layer_1", folder=(root / "pack").resolve())
+        session.timeline.timeline_preset_directory = "current"
+        controller.repopulate()
+        assert layer.playlist.current_dir == child.resolve()
+        assert [Path(e.source).name for e in layer.preset_list] == ["c.milk"]

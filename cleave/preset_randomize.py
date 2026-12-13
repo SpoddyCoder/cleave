@@ -18,7 +18,7 @@ from typing import Literal
 from cleave.preset_library import PresetCatalog, PresetCollection
 
 RandomizeWhat = Literal["both", "presets", "directory"]
-DirectorySource = Literal["library", "inside", "favourites"]
+DirectorySource = Literal["library", "inside", "within", "favourites"]
 
 RANDOMIZE_WHATS: tuple[RandomizeWhat, ...] = ("both", "presets", "directory")
 DIRECTORY_SOURCES: tuple[DirectorySource, ...] = ("library", "inside", "favourites")
@@ -171,9 +171,12 @@ def plan_randomize(
 
     With the directory randomized, each layer gets a random folder from
     *folders* (``"library"``), from the folders inside its own
-    (``"inside"``; it keeps its folder when it has none), or a random
-    favourites collection (``"favourites"``). ``same_directory`` gives every
-    layer one source (not for ``"inside"``). With the presets randomized,
+    (``"inside"``; it keeps its folder when it has none), from its own
+    folder and every folder below it, each as likely as the others, its own
+    included (``"within"``; a collection, or a folder with no presets in or
+    below it, keeps its source), or a random favourites collection
+    (``"favourites"``). ``same_directory`` gives every layer one source (not
+    for ``"inside"`` or ``"within"``). With the presets randomized,
     each layer is dealt presets from its new or current source.
     ``prefer_roomy`` favours folders that hold each layer's ``count``
     presets; without it a small folder is as likely as any.
@@ -182,7 +185,7 @@ def plan_randomize(
     used: set[Path] = set()
     library = [PresetSource(presets, folder=folder) for folder, presets in folders.items()]
     shared: PresetSource | None = None
-    if what != "presets" and same_directory and source != "inside":
+    if what != "presets" and same_directory and source not in ("inside", "within"):
         pool = list(favourites) if source == "favourites" else library
         shared = _choose_source(
             pool,
@@ -197,6 +200,19 @@ def plan_randomize(
         if what != "presets":
             if shared is not None:
                 new_source = shared
+            elif source == "within":
+                parent = request.current.folder
+                within = (
+                    []
+                    if parent is None or request.current.collection is not None
+                    else [
+                        c
+                        for c in library
+                        if c.folder is not None
+                        and (c.folder == parent or _is_inside(c.folder, parent))
+                    ]
+                )
+                new_source = rng.choice(within) if within else None
             else:
                 if source == "favourites":
                     candidates: Sequence[PresetSource] = favourites

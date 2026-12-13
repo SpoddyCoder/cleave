@@ -155,8 +155,7 @@ _DIRECTORY_HELP = (
     "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
 )
 _DIRECTORY_OPTION_HELP = {
-    "current": "the folder (or collection) each layer uses now.",
-    "inside": "any folder below the one the layer uses now that holds presets. A layer with none below keeps its folder.",
+    "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
     "library": "any folder in the whole library that holds presets, however deep.",
     "favourites": "All favourites or one of your favourite tags. Offered once you have a favourite.",
 }
@@ -694,7 +693,7 @@ class TimelinePresetController:
         # A new folder for each layer puts the old ones back on undo.
         before = self._history.begin(
             "Generate timeline",
-            restores_browse=tl.timeline_preset_directory != "current",
+            restores_browse=True,
         )
         try:
             message = self._apply(duration_sec)

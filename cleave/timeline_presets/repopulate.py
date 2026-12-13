@@ -52,20 +52,18 @@ def timeline_preset_repopulate_display(
     return _DISPLAY.get(mode, _DISPLAY[DEFAULT_TIMELINE_PRESET_REPOPULATE])
 
 
-TimelinePresetDirectory = Literal["current", "inside", "library", "favourites"]
+TimelinePresetDirectory = Literal["current", "library", "favourites"]
 
 DEFAULT_TIMELINE_PRESET_DIRECTORY: TimelinePresetDirectory = "current"
 
 TIMELINE_PRESET_DIRECTORY_OPTIONS: tuple[TimelinePresetDirectory, ...] = (
     "current",
-    "inside",
     "library",
     "favourites",
 )
 
 _DIRECTORY_DISPLAY: dict[TimelinePresetDirectory, str] = {
     "current": "current directory",
-    "inside": "inside current directory",
     "library": "anywhere in the library",
     "favourites": "my favourites",
 }
