@@ -106,11 +106,12 @@ _RESET_LAYER_OPTIONS = ("off", "on")
 # tidied, then which layer settings it overrides.
 _ARRANGEMENT_SECTION = "Arrangement"
 _LAYER_DENSITY_SECTION = "Layer density"
-_PRESETS_AND_CUTS_SECTION = "Presets and cuts"
+_PRESETS_SECTION = "Presets"
+_SWITCHING_SECTION = "Switching"
 _TIMING_SECTION = "Timing"
 
 _GENERATE_HELP = (
-    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets and cuts what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
+    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
@@ -411,26 +412,6 @@ class TimelinePresetController:
                         visible=lambda values: not _split_mode(values),
                     ),
                     _choice_field(
-                        "preset_switching",
-                        "preset switching",
-                        TIMELINE_PRESET_SWITCHING_OPTIONS,
-                        tl.timeline_preset_switching,
-                        preset_switching_display,
-                        help=_PRESET_SWITCHING_HELP,
-                        option_help=_PRESET_SWITCHING_OPTION_HELP,
-                        section=_PRESETS_AND_CUTS_SECTION,
-                    ),
-                    _choice_field(
-                        "timeline_cuts",
-                        "cut type",
-                        cut_options,
-                        timeline_cuts_current(tl.timeline_preset_timeline_cuts, cut_options),
-                        timeline_preset_timeline_cuts_display,
-                        help=_TIMELINE_CUTS_HELP,
-                        option_help=_TIMELINE_CUTS_OPTION_HELP,
-                        section=_PRESETS_AND_CUTS_SECTION,
-                    ),
-                    _choice_field(
                         "preset_directory",
                         "preset folder",
                         directory_options,
@@ -438,7 +419,7 @@ class TimelinePresetController:
                         timeline_preset_directory_display,
                         help=_DIRECTORY_HELP,
                         option_help=_DIRECTORY_OPTION_HELP,
-                        section=_PRESETS_AND_CUTS_SECTION,
+                        section=_PRESETS_SECTION,
                         visible=self._preset_list_used,
                         combo=True,
                     ),
@@ -450,9 +431,29 @@ class TimelinePresetController:
                         timeline_preset_repopulate_display,
                         help=_PRESET_LIST_HELP,
                         option_help=_PRESET_LIST_OPTION_HELP,
-                        section=_PRESETS_AND_CUTS_SECTION,
+                        section=_PRESETS_SECTION,
                         visible=self._preset_list_used,
                         combo=True,
+                    ),
+                    _choice_field(
+                        "preset_switching",
+                        "preset switching",
+                        TIMELINE_PRESET_SWITCHING_OPTIONS,
+                        tl.timeline_preset_switching,
+                        preset_switching_display,
+                        help=_PRESET_SWITCHING_HELP,
+                        option_help=_PRESET_SWITCHING_OPTION_HELP,
+                        section=_SWITCHING_SECTION,
+                    ),
+                    _choice_field(
+                        "timeline_cuts",
+                        "cut type",
+                        cut_options,
+                        timeline_cuts_current(tl.timeline_preset_timeline_cuts, cut_options),
+                        timeline_preset_timeline_cuts_display,
+                        help=_TIMELINE_CUTS_HELP,
+                        option_help=_TIMELINE_CUTS_OPTION_HELP,
+                        section=_SWITCHING_SECTION,
                     ),
                     _choice_field(
                         "cue_snap",

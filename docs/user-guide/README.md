@@ -658,7 +658,7 @@ In the screenshot at the top of this guide, the strip (number 7) has a clip on l
 
 ### Generate a whole timeline
 
-The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page. The dialog groups its settings under four headings.
+The fastest way to get started is to let Cleave build an arrangement. Choose **Generate timeline** on the Timeline page. The dialog groups its settings under five headings.
 
 **Arrangement** decides which layers play when:
 
@@ -667,7 +667,9 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 
 **Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
 
-**Presets and cuts** sets what happens at each clip edge: how layers change preset (**preset switching**), where new presets come from (**preset folder**), which presets they play (**preset list**), and how layers move from one clip to the next (**cut type**; the default is **all soft**):
+**Presets** sets where new presets come from (**preset folder**) and which presets the layers play (**preset list**).
+
+**Switching** sets what happens at each clip edge: how layers change preset (**preset switching**) and how layers move from one clip to the next (**cut type**; the default is **all soft**):
 
 - **none** keeps the cut each clip edge was made with.
 - **all soft** makes every clip edge a soft cut.
