@@ -52,7 +52,7 @@ See [Phases](#phases) for Phase 1 (`ai_tools` implementation) and Phase 3/4 brea
 | --- | --- |
 | `signals.json` | Beats, bars, per-stem envelopes and onsets at 100 Hz ([cleave/analyse.py](../../../cleave/analyse.py)) |
 | `project.yaml` | Song markers, mix metadata |
-| Project viz YAML | Layers, timeline lanes, effects, post-FX, overlays ([assets/cleave-viz.yaml](../../../assets/cleave-viz.yaml), [cleave/config_schema/](../../../cleave/config_schema/)) |
+| Project viz YAML | Layers, timeline lanes, effects, post-FX, overlays ([assets/project-templates/cleave-viz.yaml](../../../assets/project-templates/cleave-viz.yaml), [cleave/config_schema/](../../../cleave/config_schema/)) |
 | `compose_timeline` | Deterministic generator from profile, density, bars, markers, signals ([cleave/timeline_presets/arrange.py](../../../cleave/timeline_presets/arrange.py)) |
 | Validators | Reject invalid patches before persist ([cleave/config_schema/validators.py](../../../cleave/config_schema/validators.py)) |
 | `cleave render` | Offline frames for visual feedback (needs GL; verify headless on CI / WSL) |

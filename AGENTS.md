@@ -8,7 +8,7 @@ Live Milkdrop/libprojectM editor. Windows app is the product; CLI is for checkou
 
 - Entry: `python -m cleave play`. Commands: `separate`, `play`, `render`, `backup`, `restore`.
 - Layers: up to eight, default four. Live at display rate; offline fps from `render.fps`.
-- Data: `projects/<slug>/`. Override with `CLEAVE_DATA`. Config: `cleave/config_schema/`. Template: `assets/cleave-viz.yaml`.
+- Data: `projects/<slug>/`. Override with `CLEAVE_DATA`. Config: `cleave/config_schema/`. Templates: `assets/project-templates/`.
 - Stem PCM stays native mono/stereo for projectM; mix playback is stereo; analysis is mono.
 - Work list: [docs/dev/todos.md](docs/dev/todos.md).
 - User-visible change: same-edit bullet under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) (`### Added` / `Changed` / `Fixed` / `Removed`). Skip refactors, tests, and docs. Do not bump `cleave.__version__` or cut a tag unless asked.

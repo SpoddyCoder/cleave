@@ -1,6 +1,6 @@
 """Cleave logo artwork: the files, a theme-matched ink, GL textures, and drawing.
 
-Two logos ship in ``assets/``: the full wordmark (``Logo.FULL``) and the C mark
+Two logos ship in ``assets/branding/``: the full wordmark (``Logo.FULL``) and the C mark
 (``Logo.MARK``). Each draws at exactly the pixel size asked for: the artwork is
 resampled once per size and kept as a texture, so the GPU never has to shrink
 a 1500 px image and edges stay crisp. On a backdrop where the brand navy would
@@ -33,7 +33,7 @@ RGB = tuple[int, int, int]
 
 
 class Logo(Enum):
-    """A logo file in ``assets/``."""
+    """A logo file in ``assets/branding/``."""
 
     FULL = "cleave-logo-full.png"
     MARK = "cleave-logo-square.png"
@@ -64,7 +64,7 @@ _WINDOW_ICON_PX = 256
 
 
 def logo_path(logo: Logo) -> Path:
-    return resource_dir() / "assets" / logo.value
+    return resource_dir() / "assets" / "branding" / logo.value
 
 
 @functools.cache

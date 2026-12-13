@@ -145,11 +145,10 @@ pkg_datas, pkg_binaries, pkg_hidden = _collect_packages(COLLECT_PACKAGES)
 pkg_binaries = [entry for entry in pkg_binaries if not _is_cuda_binary(entry)]
 
 datas = [
-    (str(REPO / "assets" / "cleave-viz.yaml"), "assets"),
-    (str(REPO / "assets" / "cleave-viz-6.yaml"), "assets"),
+    (str(REPO / "assets" / "project-templates"), "assets/project-templates"),
     (str(REPO / "assets" / "fonts"), "assets/fonts"),
-    (str(REPO / "assets" / "cleave-logo-full.png"), "assets"),
-    (str(REPO / "assets" / "cleave-logo-square.png"), "assets"),
+    (str(REPO / "assets" / "branding" / "cleave-logo-full.png"), "assets/branding"),
+    (str(REPO / "assets" / "branding" / "cleave-logo-square.png"), "assets/branding"),
     (str(REPO / "assets" / "preset-screening" / "preset-screening-audio.flac"), "assets/preset-screening"),
     (str(REPO / "assets" / "preset-screening" / "default-blacklist.txt"), "assets/preset-screening"),
     *(

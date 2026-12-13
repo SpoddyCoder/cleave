@@ -425,7 +425,7 @@ def test_load_config_missing_project_config_raises(tmp_path: Path) -> None:
 
 def test_bundled_template_is_not_repo_root() -> None:
     template = bundled_viz_template_path()
-    assert template == (repo_root() / "assets" / VIZ_CONFIG_FILENAME).resolve()
+    assert template == (repo_root() / "assets" / "project-templates" / VIZ_CONFIG_FILENAME).resolve()
     assert template.is_file()
     assert not (repo_root() / VIZ_CONFIG_FILENAME).is_file()
 

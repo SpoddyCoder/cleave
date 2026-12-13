@@ -203,7 +203,7 @@ def bundled_viz_template_path(stem_count: StemCount = DEFAULT_STEM_COUNT) -> Pat
     piano layers. Neither is ever an active session.
     """
     name = _SIX_STEM_TEMPLATE_FILENAME if stem_count == 6 else VIZ_CONFIG_FILENAME
-    return resource_dir() / "assets" / name
+    return resource_dir() / "assets" / "project-templates" / name
 
 
 @dataclass(frozen=True)
