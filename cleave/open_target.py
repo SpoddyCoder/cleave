@@ -57,8 +57,7 @@ class OpenTarget:
 
     ``path`` is suitable for :func:`cleave.separate.resolve_separate_target`.
     ``stem_count`` is the split to make: set for ``RESEPARATE``, and for
-    ``AUDIO`` once chosen (None asks in the window). ``high_quality`` is the
-    choice made in the window; None uses the command line's ``-hq``.
+    ``AUDIO`` once chosen (None asks in the window).
     ``restore_slug`` names the project a ``PROJECT_ARCHIVE`` unpacks to; None
     keeps the backup's own name, replacing a project already there.
     """
@@ -66,7 +65,6 @@ class OpenTarget:
     path: Path
     kind: OpenTargetKind
     stem_count: StemCount | None = None
-    high_quality: bool | None = None
     restore_slug: str | None = None
 
 

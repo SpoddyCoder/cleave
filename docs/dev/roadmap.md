@@ -233,7 +233,7 @@ Cleave splits into four stems (drums, bass, vocals, other) or, per project, six 
 
 | Capability | How | Cleave use |
 | --- | --- | --- |
-| Four-stem split | `htdemucs` (fast) or `htdemucs_ft` (higher quality) | Default; one Milkdrop layer per stem |
+| Four-stem split | `htdemucs` | Default; one Milkdrop layer per stem |
 | Six-stem split | `htdemucs_6s` model adds **guitar** and **piano** | Shipped: per-project choice, six default layers |
 | Two-stem mode | `--two-stems=vocals` (or drums, etc.) | Quick vocal isolation pass; less useful when running a full multi-layer stack |
 | Re-run on a stem | Separate `drums.wav` again with a different model | Experimental; quality varies; not a built-in kick/snare/hihat mode |
@@ -242,7 +242,7 @@ Cleave splits into four stems (drums, bass, vocals, other) or, per project, six 
 
 **Other directions worth knowing about:**
 
-- **Fine-tuned models** (`htdemucs_ft`): better bleed control on dense mixes; already exposed as `--high-quality` on `separate`.
+- **Fine-tuned models** (`htdemucs_ft`): somewhat less bleed on dense mixes at about four times the separation time. Not offered: projectM reacts to band energy and beats, which the bleed barely moves.
 - **GPU batching**: faster turnaround when separating many tracks before a visual session.
 - **Shorter clips**: Demucs on full albums is slow; chunking or stem caching (already partially there via skip-if-exists) scales better for catalogue work.
 - **Live-ish separation**: sliding-window Demucs on a ring buffer (high latency, heavy CPU/GPU) could feed stems to Cleave in near real time; see also MIDI out for lower-latency drum triggers without full re-separation.

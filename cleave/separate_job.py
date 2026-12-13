@@ -52,7 +52,6 @@ def parse_event(line: str) -> dict[str, Any] | None:
 def separate_worker_argv(
     target: Path | str,
     *,
-    high_quality: bool,
     force: bool,
     stem_count: StemCount | None,
     beat_detection_stem: StemSource | None,
@@ -63,8 +62,6 @@ def separate_worker_argv(
     use_frozen = is_frozen() if frozen is None else frozen
     cmd = [exe] if use_frozen else [exe, "-m", "cleave"]
     cmd.extend(["separate", os.fspath(target), "--worker"])
-    if high_quality:
-        cmd.append("--high-quality")
     if force:
         cmd.append("--force")
     if stem_count is not None:
@@ -77,7 +74,6 @@ def separate_worker_argv(
 def run_worker(
     target: Path | str,
     *,
-    high_quality: bool,
     force: bool,
     stem_count: StemCount | None,
     beat_detection_stem: StemSource | None,
@@ -97,7 +93,6 @@ def run_worker(
     try:
         project_dir = run_separate(
             target,
-            high_quality=high_quality,
             force=force,
             stem_count=stem_count,
             beat_detection_stem=beat_detection_stem,
@@ -134,7 +129,6 @@ def _popen_kwargs() -> dict[str, Any]:
 def run_separate_in_child(
     target: Path | str,
     *,
-    high_quality: bool = False,
     force: bool = False,
     stem_count: StemCount | None = None,
     beat_detection_stem: StemSource | None = None,
@@ -147,7 +141,6 @@ def run_separate_in_child(
     """
     argv = separate_worker_argv(
         target,
-        high_quality=high_quality,
         force=force,
         stem_count=stem_count,
         beat_detection_stem=beat_detection_stem,

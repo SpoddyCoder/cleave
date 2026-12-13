@@ -43,7 +43,7 @@ PRESETS = _item(FirstRunItemId.MILKDROP_ORIGINAL)
 REQUIRED = _item(FirstRunItemId.MILKDROP_TEXTURES, required=True)
 CLASSIC = _item(FirstRunItemId.PROJECTM_CLASSIC, default_on=False)
 DEMUCS = _item(FirstRunItemId.DEMUCS)
-HQ = _item(FirstRunItemId.DEMUCS_HQ, default_on=False)
+SIX = _item(FirstRunItemId.DEMUCS_6S, default_on=False)
 
 
 @pytest.mark.parametrize(
@@ -57,8 +57,8 @@ HQ = _item(FirstRunItemId.DEMUCS_HQ, default_on=False)
         ((CLASSIC,), False, False, False),
         ((DEMUCS,), False, False, True),
         ((DEMUCS,), True, False, False),
-        ((HQ,), False, False, False),
-        ((HQ, PRESETS), True, True, True),
+        ((SIX,), False, False, False),
+        ((SIX, PRESETS), True, True, True),
         ((REQUIRED,), True, False, True),
     ],
 )

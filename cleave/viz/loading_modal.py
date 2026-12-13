@@ -14,7 +14,7 @@ from cleave.viz.loading import LoadingWindow, present_frame
 from cleave.viz.modal import ModalHost
 
 if TYPE_CHECKING:
-    from cleave.viz.stem_count_prompt import SplitChoice
+    from cleave.stems import StemCount
 
 _TICK_FPS = 60
 _MOUSE_EVENTS = (
@@ -97,14 +97,14 @@ def show_notice(window: LoadingWindow, title: str, message: str) -> bool:
     return run_modal(window, host)
 
 
-def choose_split(window: LoadingWindow, default: SplitChoice) -> SplitChoice | None:
-    """Ask how to split a new project, starting on *default*.
+def choose_split(window: LoadingWindow, default: StemCount) -> StemCount | None:
+    """Ask how many stems to split a new project into, starting on *default*.
 
     None on Cancel or a closed window.
     """
     from cleave.viz.stem_count_prompt import NEW_PROJECT_STEMS_TITLE, prompt_split
 
-    picked: list[SplitChoice] = []
+    picked: list[StemCount] = []
     host = ModalHost()
     prompt_split(host, NEW_PROJECT_STEMS_TITLE, picked.append, default=default)
     if not run_modal(window, host) or not picked:

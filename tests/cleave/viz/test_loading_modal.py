@@ -80,13 +80,9 @@ def test_mouse_events_reach_imgui() -> None:
 
 def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
     from cleave.viz.modal import ModalHost
-    from cleave.viz.stem_count_prompt import (
-        NEW_PROJECT_STEMS_TITLE,
-        SplitChoice,
-        prompt_split,
-    )
+    from cleave.viz.stem_count_prompt import NEW_PROJECT_STEMS_TITLE, prompt_split
 
-    picked: list[SplitChoice] = []
+    picked: list[int] = []
     cancelled: list[bool] = []
     host = ModalHost()
 
@@ -101,18 +97,16 @@ def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
     ask()
     view = host.view_state()
     assert view is not None
-    assert view.options == ("4 stems", "4 stems HQ", "6 stems", "Cancel")
+    assert view.options == ("4 stems", "6 stems", "Cancel")
     assert view.focus_index == 0
-    key(pygame.K_RIGHT)
     key(pygame.K_RETURN)
-    assert picked == [SplitChoice(4, high_quality=True)]
+    assert picked == [4]
     assert not host.active
 
     ask()
     key(pygame.K_RIGHT)
-    key(pygame.K_RIGHT)
     key(pygame.K_RETURN)
-    assert picked[-1] == SplitChoice(6)
+    assert picked[-1] == 6
 
     ask()
     key(pygame.K_ESCAPE)
@@ -120,30 +114,11 @@ def test_split_prompt_starts_on_four_and_reports_the_pick() -> None:
     assert len(picked) == 2
 
 
-def test_project_split_reads_the_manifest(tmp_path) -> None:
-    from cleave.project import write_manifest
-    from cleave.viz.stem_count_prompt import SplitChoice, project_split
-
-    def split_with(model: str) -> SplitChoice:
-        write_manifest(
-            tmp_path,
-            slug="song",
-            mix_filename="song.wav",
-            original_path=tmp_path / "song.wav",
-            demucs_model=model,
-        )
-        return project_split(tmp_path)
-
-    assert split_with("htdemucs") == SplitChoice(4)
-    assert split_with("htdemucs_ft") == SplitChoice(4, high_quality=True)
-    assert split_with("htdemucs_6s") == SplitChoice(6)
-
-
 def test_split_prompt_starts_on_the_given_default() -> None:
     from cleave.viz.modal import ModalHost
-    from cleave.viz.stem_count_prompt import SplitChoice, prompt_split
+    from cleave.viz.stem_count_prompt import prompt_split
 
     host = ModalHost()
-    prompt_split(host, "t", lambda _c: None, default=SplitChoice(4, high_quality=True))
+    prompt_split(host, "t", lambda _c: None, default=6)
     view = host.view_state()
     assert view is not None and view.focus_index == 1

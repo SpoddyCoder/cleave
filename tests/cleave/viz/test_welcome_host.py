@@ -106,7 +106,7 @@ def test_download_runs_ticked_items_only(persist: MagicMock) -> None:
     flow, host = _start(
         (
             _item(FirstRunItemId.MILKDROP_ORIGINAL, _recording(log, "presets")),
-            _item(FirstRunItemId.DEMUCS_HQ, _recording(log, "hq"), default_on=False),
+            _item(FirstRunItemId.DEMUCS_6S, _recording(log, "6s"), default_on=False),
         )
     )
     host.handle_keydown(_keydown(pygame.K_RETURN))

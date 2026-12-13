@@ -11,7 +11,6 @@ import pytest
 from cleave.open_target import OpenTarget, OpenTargetKind
 from cleave.viz.file_picker import PickerMode
 from cleave.viz.session_loop import NEW_PROJECT_TITLE, run_editor_sessions
-from cleave.viz.stem_count_prompt import SplitChoice
 
 
 def _window() -> MagicMock:
@@ -53,7 +52,6 @@ def test_switch_relaunches_without_closing_between_sessions() -> None:
     def separate(path: Path, **kwargs: object) -> Path:
         assert window.close.call_count == 0
         assert path == audio.path
-        assert kwargs["high_quality"] is True
         assert kwargs["beat_detection_stem"] == "vocals"
         assert threading.current_thread() is not threading.main_thread()
         kwargs["on_progress"]("Separating stems…", 0.5)
@@ -78,7 +76,6 @@ def test_switch_relaunches_without_closing_between_sessions() -> None:
             window,
             audio,
             config=Path("viz.yaml"),
-            high_quality=True,
             beat_detection_stem="vocals",
         )
 
@@ -215,27 +212,7 @@ def test_new_project_asks_stem_count_and_splits_with_it(
 ) -> None:
     window = _window()
     monkeypatch.setattr(
-        "cleave.viz.loading_modal.choose_split", lambda _w, _default: SplitChoice(6)
-    )
-
-    with (
-        patch("cleave.separate_job.run_separate_in_child", return_value=Path("/projects/song")) as run_separate,
-        patch("cleave.viz.continue_launch", return_value=None),
-    ):
-        run_editor_sessions(window, _audio(), config=None, high_quality=True)
-
-    assert run_separate.call_args.kwargs["stem_count"] == 6
-    assert run_separate.call_args.kwargs["high_quality"] is False
-    assert run_separate.call_args.kwargs["force"] is False
-
-
-def test_new_project_four_stems_hq_splits_with_high_quality(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    window = _window()
-    monkeypatch.setattr(
-        "cleave.viz.loading_modal.choose_split",
-        lambda _w, _default: SplitChoice(4, high_quality=True),
+        "cleave.viz.loading_modal.choose_split", lambda _w, _default: 6
     )
 
     with (
@@ -244,8 +221,8 @@ def test_new_project_four_stems_hq_splits_with_high_quality(
     ):
         run_editor_sessions(window, _audio(), config=None)
 
-    assert run_separate.call_args.kwargs["stem_count"] == 4
-    assert run_separate.call_args.kwargs["high_quality"] is True
+    assert run_separate.call_args.kwargs["stem_count"] == 6
+    assert run_separate.call_args.kwargs["force"] is False
 
 
 def test_stem_count_cancel_returns_to_new_project_picker(
@@ -278,10 +255,9 @@ def test_audio_with_stem_count_skips_the_prompt(
         patch("cleave.separate_job.run_separate_in_child", return_value=Path("/projects/song")) as run_separate,
         patch("cleave.viz.continue_launch", return_value=None),
     ):
-        run_editor_sessions(window, target, config=None, high_quality=True)
+        run_editor_sessions(window, target, config=None)
 
     assert run_separate.call_args.kwargs["stem_count"] == 4
-    assert run_separate.call_args.kwargs["high_quality"] is True
 
 
 def test_reseparate_splits_with_force_then_reopens_the_project() -> None:

@@ -341,7 +341,6 @@ def test_separate_parser_uses_target_arg() -> None:
     parser = build_parser()
     args = parser.parse_args(["separate", "my-track.flac"])
     assert args.target == "my-track.flac"
-    assert not args.high_quality
     assert not args.force
     assert args.beat_detection_stem is None
 
@@ -415,7 +414,6 @@ def test_cmd_separate_does_not_noop_when_beat_stem_differs(
 
     run_separate.assert_called_once_with(
         Path("song"),
-        high_quality=False,
         force=False,
         stem_count=None,
         beat_detection_stem="drums",
@@ -446,7 +444,6 @@ def test_cmd_separate_analyse_only_message(
     out = capsys.readouterr().out
     assert f"Wrote signals to {signals_path}" in out
     assert "my-track.flac audio separated and analysed, in" in out
-    assert "high-quality mode" not in out
 
 
 def test_cmd_separate_force_message(
@@ -479,7 +476,6 @@ def test_play_parser_uses_target_arg() -> None:
     parser = build_parser()
     args = parser.parse_args(["play", "my-track.flac"])
     assert args.target == "my-track.flac"
-    assert not args.high_quality
     assert args.config is None
 
 
@@ -610,7 +606,6 @@ def test_bare_file_runs_play(
 
     run_separate.assert_called_once_with(
         Path(str(audio)),
-        high_quality=False,
         force=False,
         stem_count=4,
         beat_detection_stem=None,
@@ -673,30 +668,6 @@ def test_cmd_play_missing_torch_on_raw_audio(
     assert "not in this Windows build" in show_error.call_args.args[1]
     continue_launch.assert_not_called()
     window.close.assert_called_once()
-
-
-def test_cmd_separate_high_quality_completion_message(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
-    project = tmp_path / "projects" / "song"
-    project.mkdir(parents=True)
-    _write_stub_stems(project)
-    mix = project / "song.flac"
-    mix.write_bytes(b"mix")
-    write_manifest(
-        project,
-        slug="song",
-        mix_filename="song.flac",
-        original_path=tmp_path / "song.flac",
-        demucs_model="htdemucs",
-    )
-
-    with patch("cleave.separate.run_separate", return_value=project.resolve()):
-        cmd_separate(build_parser().parse_args(["separate", "song", "-hq"]))
-
-    out = capsys.readouterr().out
-    assert "song.flac audio separated and analysed, in high-quality mode, in" in out
 
 
 def test_cmd_render_high_quality_completion_message(
@@ -938,32 +909,6 @@ def test_cmd_play_existing_project_skips_separate(
     continue_launch.assert_called_once_with(window, project.resolve(), config=None)
 
 
-def test_cmd_play_forwards_high_quality_to_run_separate(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
-    project = _complete_project(tmp_path)
-    audio = tmp_path / "song.flac"
-    audio.write_bytes(b"audio")
-    window = _mock_loading_window()
-
-    with (
-        patch("cleave.separate.run_separate", return_value=project.resolve()) as run_separate,
-        patch("cleave.viz.open_loading_window", return_value=window),
-        patch("cleave.viz.continue_launch"),
-    ):
-        cmd_play(build_parser().parse_args(["play", str(audio), "--high-quality"]))
-
-    run_separate.assert_called_once_with(
-        audio,
-        high_quality=True,
-        force=False,
-        stem_count=4,
-        beat_detection_stem=None,
-        on_progress=ANY,
-    )
-
-
 def test_cmd_play_forwards_beat_detection_stem(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -984,7 +929,6 @@ def test_cmd_play_forwards_beat_detection_stem(
 
     run_separate.assert_called_once_with(
         audio,
-        high_quality=False,
         force=False,
         stem_count=4,
         beat_detection_stem="vocals",
@@ -1118,9 +1062,7 @@ def test_cmd_restore_calls_restore_project(
 
 def test_shortcut_flags() -> None:
     parser = build_parser()
-    assert parser.parse_args(["separate", "song", "-hq", "-f"]).high_quality
-    assert parser.parse_args(["separate", "song", "-hq", "-f"]).force
-    assert parser.parse_args(["play", "song", "-hq"]).high_quality
+    assert parser.parse_args(["separate", "song", "-f"]).force
     assert parser.parse_args(["play", "song", "-c", "cfg.yaml"]).config == Path(
         "cfg.yaml"
     )
@@ -1135,6 +1077,12 @@ def test_shortcut_flags() -> None:
     assert render_args.output == Path("out.mp4")
     assert render_args.start == 5
     assert render_args.end is None
+
+
+@pytest.mark.parametrize("command", ["separate", "play"])
+def test_separate_and_play_reject_high_quality(command: str) -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args([command, "song", "-hq"])
 
 
 def test_module_help_lists_subcommands() -> None:
@@ -1167,7 +1115,7 @@ def test_module_help_lists_subcommands() -> None:
         env=env,
     )
     assert play.stdout.startswith(
-        "usage: cleave play [-h] [-hq] [--stems {4,6}] "
+        "usage: cleave play [-h] [--stems {4,6}] "
         "[-bds {drums,full-mix,bass,vocals,guitar,piano,other}]"
     )
 

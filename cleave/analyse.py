@@ -62,7 +62,6 @@ def _report_analyse(
 def run_analyse(
     project_dir: Path,
     *,
-    high_quality: bool,
     beat_detection_stem: StemSource = "full_mix",
     on_progress: Callable[[str, float | None], None] | None = None,
 ) -> Path:
@@ -82,7 +81,7 @@ def run_analyse(
     _report_analyse(on_progress, _ANALYSE_FRAC_BASS)
     bass = extract_bass(paths["bass"])
     _report_analyse(on_progress, _ANALYSE_FRAC_VOCALS)
-    vocals = extract_vocals(paths["vocals"], high_quality=high_quality)
+    vocals = extract_vocals(paths["vocals"])
     # Guitar and piano (6-stem projects) are tonal like ``other``.
     tonal: dict[str, dict] = {}
     for name, fraction in (

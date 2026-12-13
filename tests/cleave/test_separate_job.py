@@ -37,7 +37,6 @@ def test_parse_event_ignores_other_lines(line: str) -> None:
 def test_worker_argv_carries_every_option() -> None:
     argv = separate_worker_argv(
         Path("/music/song.wav"),
-        high_quality=True,
         force=True,
         stem_count=6,
         beat_detection_stem="drums",
@@ -46,14 +45,13 @@ def test_worker_argv_carries_every_option() -> None:
     )
     assert argv == [
         "python", "-m", "cleave", "separate", "/music/song.wav", "--worker",
-        "--high-quality", "--force", "--stems", "6", "--beat-detection-stem", "drums",
+        "--force", "--stems", "6", "--beat-detection-stem", "drums",
     ]  # fmt: skip
 
 
 def test_frozen_worker_argv_runs_the_exe() -> None:
     argv = separate_worker_argv(
         "song",
-        high_quality=False,
         force=False,
         stem_count=None,
         beat_detection_stem=None,
@@ -76,7 +74,6 @@ def _worker(side_effect: object) -> tuple[int, list[dict[str, object]]]:
     with patch("cleave.separate.run_separate", side_effect=side_effect):
         code = run_worker(
             "song",
-            high_quality=False,
             force=False,
             stem_count=None,
             beat_detection_stem=None,

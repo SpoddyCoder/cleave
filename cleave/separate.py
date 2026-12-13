@@ -692,7 +692,6 @@ def _run_demucs(
     audio_path: Path,
     project_dir: Path,
     *,
-    high_quality: bool,
     force: bool,
     stem_count: StemCount,
     on_progress: Callable[[str, float | None], None] | None = None,
@@ -706,7 +705,7 @@ def _run_demucs(
     else:
         slug = project_slug(audio_path)
 
-    model = demucs_model_for(stem_count, high_quality=high_quality)
+    model = demucs_model_for(stem_count)
 
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "renders").mkdir(exist_ok=True)
@@ -757,7 +756,6 @@ def _remove_stale_stems(project_dir: Path, kept: Mapping[str, Path]) -> None:
 def run_separate(
     target: Path | str,
     *,
-    high_quality: bool = False,
     force: bool = False,
     stem_count: StemCount | None = None,
     beat_detection_stem: StemSource | None = None,
@@ -807,7 +805,6 @@ def run_separate(
         _run_demucs(
             audio_path,
             project_dir,
-            high_quality=high_quality,
             force=force,
             stem_count=count,
             on_progress=on_progress,
@@ -827,7 +824,6 @@ def run_separate(
             )
         run_analyse(
             project_dir,
-            high_quality=high_quality,
             beat_detection_stem=source,
             on_progress=on_progress,
         )

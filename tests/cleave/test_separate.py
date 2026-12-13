@@ -273,7 +273,6 @@ def test_run_separate_analyse_only_when_stems_exist_stale_signals(
     run_demucs.assert_not_called()
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="full_mix",
         on_progress=None,
     )
@@ -305,7 +304,6 @@ def test_run_separate_analyse_only_when_stems_exist_no_signals(
     run_demucs.assert_not_called()
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="full_mix",
         on_progress=None,
     )
@@ -469,7 +467,6 @@ def test_run_separate_reanalyses_on_explicit_beat_stem_mismatch(
     run_demucs.assert_not_called()
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="drums",
         on_progress=None,
     )
@@ -541,7 +538,7 @@ def test_run_demucs_skips_copy_when_mix_in_project(
     )
 
     with _mock_demucs_writes_stems() as mocks:
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
     mocks["load_bag"].assert_called_once_with("htdemucs")
     mocks["set_dir"].assert_called_once_with(str(model_cache_dir()))
@@ -552,24 +549,6 @@ def test_run_demucs_skips_copy_when_mix_in_project(
     assert mocks["decode_mix"].call_args.args[0] == mix
     for name in FOUR_STEM_NAMES:
         assert (stems_dir(project) / f"{name}.wav").is_file()
-
-
-def test_run_demucs_high_quality_loads_htdemucs_ft(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
-    project = tmp_path / "projects" / "my-track"
-    project.mkdir(parents=True)
-    mix = project / "my-track.wav"
-    mix.write_bytes(b"mix")
-
-    with _mock_demucs_writes_stems() as mocks:
-        _run_demucs(mix, project, high_quality=True, force=True, stem_count=4)
-
-    mocks["load_bag"].assert_called_once_with("htdemucs_ft")
-    mocks["ensure"].assert_called_once()
-    assert mocks["ensure"].call_args.args[0].label == "Demucs htdemucs_ft"
-    assert load_manifest(project).demucs_model == "htdemucs_ft"
 
 
 def test_run_demucs_wraps_model_load_failure(
@@ -590,7 +569,7 @@ def test_run_demucs_wraps_model_load_failure(
         patch("demucs.apply.apply_model"),
         pytest.raises(RuntimeError, match="demucs failed"),
     ):
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
 
 def test_run_demucs_propagates_weight_download_error(
@@ -613,7 +592,7 @@ def test_run_demucs_propagates_weight_download_error(
         patch("cleave.separate._load_demucs_bag"),
         pytest.raises(WeightDownloadError, match="network connection is required"),
     ):
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
 
 def test_run_demucs_raises_when_stems_not_written(
@@ -637,7 +616,7 @@ def test_run_demucs_raises_when_stems_not_written(
         patch("cleave.separate._save_stem_wav"),
         pytest.raises(RuntimeError, match="missing stem files"),
     ):
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
 
 def test_run_separate_force_runs_demucs_and_analyse(
@@ -667,14 +646,12 @@ def test_run_separate_force_runs_demucs_and_analyse(
     run_demucs.assert_called_once_with(
         mix.resolve(),
         project.resolve(),
-        high_quality=False,
         force=True,
         stem_count=4,
         on_progress=None,
     )
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="full_mix",
         on_progress=None,
     )
@@ -709,7 +686,6 @@ def test_run_separate_force_uses_stored_beat_detection_stem(
     run_demucs.assert_called_once()
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="drums",
         on_progress=None,
     )
@@ -746,7 +722,6 @@ def test_run_separate_force_explicit_beat_stem_overrides_stored(
     run_demucs.assert_called_once()
     run_analyse.assert_called_once_with(
         project.resolve(),
-        high_quality=False,
         beat_detection_stem="bass",
         on_progress=None,
     )
@@ -901,7 +876,7 @@ def test_run_demucs_frozen_missing_ffmpeg_names_sidecar(
     mix.write_bytes(b"RIFF")
     project = tmp_path / "projects" / "song"
     with pytest.raises(FileNotFoundError, match=r"ffmpeg\.exe"):
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
 
 def test_write_demucs_stems_frozen_decodes_with_the_sidecar(
@@ -1191,7 +1166,7 @@ def test_run_demucs_rejects_unsupported_before_ffmpeg(
         patch("cleave.separate.subprocess.run") as run,
         pytest.raises(ValueError, match="unsupported audio format: song.wma"),
     ):
-        _run_demucs(audio, project, high_quality=False, force=False, stem_count=4)
+        _run_demucs(audio, project, force=False, stem_count=4)
     run.assert_not_called()
     assert not (project / "song.wav").exists()
 
@@ -1215,7 +1190,7 @@ def test_ffmpeg_failure_removes_partial_and_keeps_existing_mix(
         patch("cleave.separate.subprocess.run", side_effect=fake_run),
         pytest.raises(RuntimeError, match="ffmpeg failed to convert") as caught,
     ):
-        _run_demucs(audio, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(audio, project, force=True, stem_count=4)
 
     message = str(caught.value)
     assert str(audio.resolve()) in message
@@ -1244,7 +1219,7 @@ def test_wav_copy_failure_removes_partial(
         patch("cleave.separate.shutil.copy2", side_effect=fake_copy),
         pytest.raises(OSError, match="disk full"),
     ):
-        _run_demucs(audio, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(audio, project, force=True, stem_count=4)
 
     assert (project / "song.wav").read_bytes() == b"old"
     assert not (project / ".song.ingest.wav").exists()
@@ -1313,7 +1288,7 @@ def test_run_demucs_six_stems_loads_htdemucs_6s_and_writes_six_wavs(
 
     with _mock_demucs_writes_stems() as mocks:
         mocks["model"].sources = _SIX_SOURCES
-        _run_demucs(mix, project, high_quality=True, force=True, stem_count=6)
+        _run_demucs(mix, project, force=True, stem_count=6)
 
     mocks["load_bag"].assert_called_once_with("htdemucs_6s")
     assert load_manifest(project).demucs_model == "htdemucs_6s"
@@ -1332,7 +1307,7 @@ def test_run_demucs_four_stems_removes_guitar_and_piano(
         (base / f"{name}.wav").write_bytes(b"wav")
 
     with _mock_demucs_writes_stems():
-        _run_demucs(mix, project, high_quality=False, force=True, stem_count=4)
+        _run_demucs(mix, project, force=True, stem_count=4)
 
     written = sorted(p.stem for p in base.glob("*.wav"))
     assert written == sorted(FOUR_STEM_NAMES)

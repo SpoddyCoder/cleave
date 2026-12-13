@@ -78,7 +78,7 @@ def test_run_analyse_writes_version_4_full_mix(
     project = tmp_path / "project"
     _write_project(project)
 
-    signals_path = run_analyse(project, high_quality=False)
+    signals_path = run_analyse(project)
     data = json.loads(signals_path.read_text(encoding="utf-8"))
 
     assert data["version"] == 4
@@ -122,7 +122,7 @@ def test_run_analyse_uses_beat_detection_stem_path(
     _write_project(project)
 
     signals_path = run_analyse(
-        project, high_quality=False, beat_detection_stem="drums"
+        project, beat_detection_stem="drums"
     )
     data = json.loads(signals_path.read_text(encoding="utf-8"))
 
@@ -158,7 +158,7 @@ def test_run_analyse_empty_beats_warns_and_persists_empty(
     project = tmp_path / "project"
     _write_project(project)
 
-    signals_path = run_analyse(project, high_quality=False)
+    signals_path = run_analyse(project)
     data = json.loads(signals_path.read_text(encoding="utf-8"))
 
     assert data["beat_times"] == []
@@ -199,7 +199,7 @@ def test_run_analyse_reports_progress_fraction(
     def on_progress(message: str, fraction: float | None) -> None:
         reports.append((message, fraction))
 
-    run_analyse(project, high_quality=False, on_progress=on_progress)
+    run_analyse(project, on_progress=on_progress)
 
     msg = "Extracting signals…"
     fracs = [f for m, f in reports if m == msg and f is not None]
@@ -265,7 +265,7 @@ def test_run_analyse_six_stem_project_writes_guitar_and_piano(
         demucs_model="htdemucs_6s",
     )
 
-    data = json.loads(run_analyse(project, high_quality=False).read_text())
+    data = json.loads(run_analyse(project).read_text())
 
     for name in ("guitar", "piano", "other"):
         assert set(data[name]) == {"spectral_centroid", "rms"}

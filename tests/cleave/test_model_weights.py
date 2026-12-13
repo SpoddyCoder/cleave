@@ -82,19 +82,6 @@ def test_demucs_htdemucs_spec_is_pinned_hugging_face_safetensors() -> None:
     )
 
 
-def test_demucs_htdemucs_ft_spec_is_four_file_bag() -> None:
-    spec = demucs_weight_spec("htdemucs_ft")
-    assert spec.label == "Demucs htdemucs_ft"
-    assert spec.size_hint == "~320 MB"
-    assert [item.filename for item in spec.files] == [
-        "demucs-f7e0c4bc.safetensors",
-        "demucs-d12395a8.safetensors",
-        "demucs-92cfc3b6.safetensors",
-        "demucs-04573f0d.safetensors",
-    ]
-    assert all(len(item.hash_prefix or "") == 64 for item in spec.files)
-
-
 def test_demucs_htdemucs_6s_spec_is_pinned_single_file() -> None:
     spec = demucs_weight_spec("htdemucs_6s")
     assert spec.label == "Demucs htdemucs_6s"
@@ -107,10 +94,8 @@ def test_demucs_htdemucs_6s_spec_is_pinned_single_file() -> None:
 
 
 def test_demucs_model_for_stem_count() -> None:
-    assert demucs_model_for(4, high_quality=False) == "htdemucs"
-    assert demucs_model_for(4, high_quality=True) == "htdemucs_ft"
-    assert demucs_model_for(6, high_quality=False) == "htdemucs_6s"
-    assert demucs_model_for(6, high_quality=True) == "htdemucs_6s"
+    assert demucs_model_for(4) == "htdemucs"
+    assert demucs_model_for(6) == "htdemucs_6s"
 
 
 def test_stem_count_for_model() -> None:
@@ -122,10 +107,9 @@ def test_stem_count_for_model() -> None:
 
 
 def test_demucs_bag_reads_the_installed_bag_definition() -> None:
-    bag = demucs_bag("htdemucs_ft")
-    assert bag.signatures == ("f7e0c4bc", "d12395a8", "92cfc3b6", "04573f0d")
-    assert bag.weights is not None and len(bag.weights) == 4
-    assert demucs_bag("htdemucs").weights is None
+    bag = demucs_bag("htdemucs")
+    assert bag.signatures == ("955717e8",)
+    assert bag.weights is None
 
 
 def test_unknown_demucs_model_is_rejected() -> None:

@@ -206,7 +206,6 @@ def cmd_separate(args: argparse.Namespace) -> None:
         raise SystemExit(
             run_worker(
                 target,
-                high_quality=args.high_quality,
                 force=args.force,
                 stem_count=stem_count,
                 beat_detection_stem=beat_stem,
@@ -239,7 +238,6 @@ def cmd_separate(args: argparse.Namespace) -> None:
     try:
         result = run_separate(
             target,
-            high_quality=args.high_quality,
             force=args.force,
             stem_count=stem_count,
             beat_detection_stem=beat_stem,
@@ -256,10 +254,7 @@ def cmd_separate(args: argparse.Namespace) -> None:
     else:
         print(f"Wrote project to {result}")
 
-    print(
-        f"{track_name} audio separated and analysed"
-        f"{_high_quality_clause(args.high_quality)}, in {elapsed}"
-    )
+    print(f"{track_name} audio separated and analysed, in {elapsed}")
 
 
 def cmd_play(args: argparse.Namespace) -> None:
@@ -322,7 +317,6 @@ def cmd_play(args: argparse.Namespace) -> None:
         window,
         play_target,
         config=args.config,
-        high_quality=bool(args.high_quality),
         beat_detection_stem=_optional_beat_detection_stem(args),
     )
 
@@ -777,8 +771,8 @@ def _add_stems_arg(parser: argparse.ArgumentParser, *, editor: bool) -> None:
         default=None,
         help=(
             "Stem count: 4 (drums, bass, vocals, other) or 6 (adds guitar "
-            "and piano; one model, so --high-quality only changes vocal "
-            f"pitch). A different count re-separates (default: {default_help})"
+            "and piano). A different count re-separates "
+            f"(default: {default_help})"
         ),
     )
 
@@ -809,12 +803,6 @@ def build_parser() -> argparse.ArgumentParser:
         help=_TARGET_HELP,
     )
     separate.add_argument(
-        "-hq",
-        "--high-quality",
-        action="store_true",
-        help="htdemucs_ft for separation; pyin for vocal pitch (slower)",
-    )
-    separate.add_argument(
         "-f",
         "--force",
         action="store_true",
@@ -834,12 +822,6 @@ def build_parser() -> argparse.ArgumentParser:
         "target",
         nargs="?",
         help=_PLAY_TARGET_HELP,
-    )
-    play.add_argument(
-        "-hq",
-        "--high-quality",
-        action="store_true",
-        help="htdemucs_ft for separation; pyin for vocal pitch (slower)",
     )
     _add_stems_arg(play, editor=True)
     _add_beat_detection_stem_arg(play)

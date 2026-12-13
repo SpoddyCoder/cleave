@@ -292,9 +292,9 @@ def _run_reseparate(controls: TuningControls) -> None:
     from cleave.viz.stem_count_prompt import (
         RESEPARATE_BODY,
         RESEPARATE_TITLE,
-        project_split,
         prompt_split,
     )
+    from cleave.stems import project_stem_count
 
     project_dir = controls.project_dir
     if project_dir is None or controls.modal_host.active:
@@ -302,8 +302,8 @@ def _run_reseparate(controls: TuningControls) -> None:
     prompt_split(
         controls.modal_host,
         RESEPARATE_TITLE,
-        lambda choice: controls.project_switch.request_reseparate(project_dir, choice),
-        current=project_split(project_dir),
+        lambda count: controls.project_switch.request_reseparate(project_dir, count),
+        current=project_stem_count(project_dir),
         body=RESEPARATE_BODY,
     )
 

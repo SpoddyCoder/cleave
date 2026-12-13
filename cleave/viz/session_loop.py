@@ -11,11 +11,10 @@ from dataclasses import replace
 from pathlib import Path
 
 from cleave.open_target import OpenTarget, OpenTargetKind
-from cleave.stems import StemSource
+from cleave.stems import DEFAULT_STEM_COUNT, StemCount, StemSource
 from cleave.viz.file_picker import PickerMode
 from cleave.viz.loading import LoadingWindow
 from cleave.viz.loading_job import run_loading_job
-from cleave.viz.stem_count_prompt import SplitChoice
 
 NEW_PROJECT_TITLE = "Creating project"
 """Progress dialog title while a new project's stems are split."""
@@ -30,7 +29,6 @@ def run_editor_sessions(
     target: OpenTarget | None,
     *,
     config: Path | None = None,
-    high_quality: bool = False,
     beat_detection_stem: StemSource | None = None,
 ) -> None:
     """Separate when needed, launch, and repeat when the session switches project.
@@ -44,7 +42,6 @@ def run_editor_sessions(
             window,
             target,
             config=config,
-            high_quality=high_quality,
             beat_detection_stem=beat_detection_stem,
         )
     finally:
@@ -57,7 +54,6 @@ def _run_sessions(
     target: OpenTarget | None,
     *,
     config: Path | None,
-    high_quality: bool,
     beat_detection_stem: StemSource | None,
 ) -> None:
     from cleave.viz import continue_launch
@@ -71,23 +67,18 @@ def _run_sessions(
             if current is None or window.quit_requested:
                 return
         if current.kind is OpenTargetKind.AUDIO and current.stem_count is None:
-            chosen = _ask_split(window, high_quality=high_quality)
+            chosen = _ask_split(window)
             if window.quit_requested:
                 return
             if chosen is None:
                 picker_mode = PickerMode.NEW_PROJECT
                 current = None
                 continue
-            current = replace(
-                current,
-                stem_count=chosen.stem_count,
-                high_quality=chosen.high_quality,
-            )
+            current = replace(current, stem_count=chosen)
         try:
             project_dir = _project_dir_for(
                 window,
                 current,
-                high_quality=high_quality,
                 beat_detection_stem=beat_detection_stem,
             )
             if project_dir is None:
@@ -113,7 +104,6 @@ def _project_dir_for(
     window: LoadingWindow,
     target: OpenTarget,
     *,
-    high_quality: bool,
     beat_detection_stem: StemSource | None,
 ) -> Path | None:
     """Return the project directory, or None when the user closed the window."""
@@ -126,8 +116,6 @@ def _project_dir_for(
 
     reseparate = target.kind is OpenTargetKind.RESEPARATE
     title = RESEPARATE_PROGRESS_TITLE if reseparate else NEW_PROJECT_TITLE
-    if target.high_quality is not None:
-        high_quality = target.high_quality
     path = target.path
     stem_count = target.stem_count
     # The split runs in a child process, so its long GIL-holding stretches
@@ -138,7 +126,6 @@ def _project_dir_for(
         title,
         lambda progress: run_separate_in_child(
             path,
-            high_quality=high_quality,
             force=reseparate,
             stem_count=stem_count,
             beat_detection_stem=beat_detection_stem,
@@ -183,18 +170,16 @@ def _restore_archive(window: LoadingWindow, target: OpenTarget) -> Path | None:
     return project_dir
 
 
-def _ask_split(window: LoadingWindow, *, high_quality: bool) -> SplitChoice | None:
-    """How to split a new project, or None when the user cancelled.
+def _ask_split(window: LoadingWindow) -> StemCount | None:
+    """How many stems to split a new project into, or None when the user cancelled.
 
-    The dialog starts on 4 stems, or 4 stems HQ after ``play -hq``. Without
-    stem split installed there is nothing to choose; the split reports that
-    itself, so the default goes through.
+    The dialog starts on 4 stems. Without stem split installed there is nothing
+    to choose; the split reports that itself, so the default goes through.
     """
     from cleave.separate import stem_split_available
     from cleave.viz.loading_modal import choose_split
-    from cleave.viz.stem_count_prompt import SplitChoice
 
-    default = SplitChoice(4, high_quality=high_quality)
+    default = DEFAULT_STEM_COUNT
     if not stem_split_available():
         return default
     window.ensure_imgui()

@@ -139,7 +139,7 @@ def extract_bass(path: Path | str) -> BassSignals:
     }
 
 
-def extract_vocals(path: Path | str, *, high_quality: bool = False) -> VocalSignals:
+def extract_vocals(path: Path | str) -> VocalSignals:
     """RMS envelope and pitch (Hz); unvoiced frames are NaN."""
     y, sr = _load(path)
     rms = _rms_envelope(y, sr, HOP_LENGTH)
@@ -147,19 +147,14 @@ def extract_vocals(path: Path | str, *, high_quality: bool = False) -> VocalSign
     fmin = librosa.note_to_hz("C2")
     fmax = librosa.note_to_hz("C7")
 
-    if high_quality:
-        f0, voiced_flag, _ = librosa.pyin(
-            y,
-            fmin=fmin,
-            fmax=fmax,
-            sr=sr,
-            hop_length=HOP_LENGTH,
-        )
-        pitch = np.where(voiced_flag, f0, np.nan)
-    else:
-        f0 = librosa.yin(y, fmin=fmin, fmax=fmax, sr=sr, hop_length=HOP_LENGTH)
-        pitch = f0.astype(np.float64)
-        pitch[(pitch <= 0) | (pitch < fmin) | (pitch > fmax)] = np.nan
+    f0, voiced_flag, _ = librosa.pyin(
+        y,
+        fmin=fmin,
+        fmax=fmax,
+        sr=sr,
+        hop_length=HOP_LENGTH,
+    )
+    pitch = np.where(voiced_flag, f0, np.nan)
 
     times = _frame_times(len(pitch), sr, HOP_LENGTH)
     return {

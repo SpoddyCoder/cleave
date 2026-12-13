@@ -86,7 +86,6 @@ On first start, the **Welcome to Cleave** step lists the downloads Cleave needs 
 | CUDA Toolkit | Windows with an NVIDIA GPU only. Speeds up stem separation considerably (about 2 GB). | No |
 | Demucs | The model that separates a song into stems. | Yes |
 | BeatThis! | The model that detects beats and downbeats. | Yes |
-| Demucs HQ | A slower, higher-quality separation model. | No |
 | Demucs 6-stem | The model for 6-stem projects, which adds guitar and piano stems. | No |
 
 The five preset packs are grouped under **projectM curated preset packs**, one line each, so you can pick just the ones you want. Milkdrop Original and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed. Later, **File > Download packages** fetches the AI models and the CUDA Toolkit, and **Presets > Download preset packs** fetches the preset packs.
@@ -125,10 +124,9 @@ Each song becomes a **project**: a folder holding the stems, your settings, and 
 | Choice | Stems |
 | --- | --- |
 | 4 stems (the default) | drums, bass, vocals, other |
-| 4 stems HQ | The same four stems, separated more cleanly but more slowly, with more accurate vocal pitch. |
 | 6 stems | drums, bass, vocals, guitar, piano, other |
 
-4 stems HQ uses the Demucs HQ model, which downloads the first time you choose it (about 320 MB) if you skipped it at first launch. Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other. There is no HQ version of 6 stems.
+Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
 
 Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter and to automatic layer visibility while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
 

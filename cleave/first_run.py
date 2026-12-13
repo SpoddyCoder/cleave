@@ -37,7 +37,6 @@ class FirstRunItemId(Enum):
     PROJECTM_CLASSIC = "projectm_classic"
     EN_D = "en_d"
     DEMUCS = "demucs"
-    DEMUCS_HQ = "demucs_hq"
     DEMUCS_6S = "demucs_6s"
     BEAT_THIS = "beat_this"
     CUDA = "cuda"
@@ -235,7 +234,6 @@ def first_run_items() -> tuple[FirstRunItem, ...]:
     """
     from cleave.model_weights import (
         DEMUCS_6S_MODEL,
-        DEMUCS_HQ_MODEL,
         DEMUCS_MODEL,
         beat_this_weight_spec,
         demucs_weight_spec,
@@ -250,13 +248,6 @@ def first_run_items() -> tuple[FirstRunItem, ...]:
             name="Demucs",
             purpose="stem separation AI model by Meta",
             default_on=True,
-        ),
-        _weight_item(
-            FirstRunItemId.DEMUCS_HQ,
-            lambda: demucs_weight_spec(DEMUCS_HQ_MODEL),
-            name="Demucs HQ",
-            purpose="higher quality but slower stem separation",
-            default_on=False,
         ),
         _weight_item(
             FirstRunItemId.DEMUCS_6S,

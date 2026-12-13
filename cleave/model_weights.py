@@ -57,16 +57,6 @@ _DEMUCS_HF_REPOS = {
             ("955717e8", "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd"),
         ),
     ),
-    "htdemucs_ft": _DemucsHfRepo(
-        repo="HTDemucs-ft",
-        revision="d74ac89c3a1e874fc78f152555cf4d8533f06cd4",
-        sha256=(
-            ("f7e0c4bc", "2c85ab3c62dd6edd8e0b965e38b16fd1cdde357cc25de6b6bc9ce7c83f60925f"),
-            ("d12395a8", "5b01a97567ae9a3178a6236fb520251045c03eb8834bc8c24a4eec11d6c8fb56"),
-            ("92cfc3b6", "a241863551f30d01c42bd7b97da40839922ead3acb0f1fcab25682f55b4eeb59"),
-            ("04573f0d", "68854b0d7c2b3274723b5761f6fd9f5aec5f1bcd3f0de7c1669546fdb7871b7c"),
-        ),
-    ),
     "htdemucs_6s": _DemucsHfRepo(
         repo="HTDemucs-6s",
         revision="3c5ee475be622df764938de97e4281a7b07ffa58",
@@ -111,23 +101,21 @@ _PROGRESS_MIN_INTERVAL_SEC = 0.1
 _PROGRESS_MIN_DELTA = 0.01
 
 BEAT_THIS_CHECKPOINT = "final0"
-# Demucs bags Cleave separates with: 4-stem default and High Quality
-# (``-hq``), and 6-stem (adds guitar and piano; no High Quality variant).
+# Demucs bags Cleave separates with: 4-stem, and 6-stem (adds guitar and piano).
 DEMUCS_MODEL = "htdemucs"
-DEMUCS_HQ_MODEL = "htdemucs_ft"
 DEMUCS_6S_MODEL = "htdemucs_6s"
+# Stem count per bag a project's manifest can name. ``htdemucs_ft`` is a
+# 4-stem bag some existing projects were split with.
 _MODEL_STEM_COUNTS: dict[str, StemCount] = {
     DEMUCS_MODEL: 4,
-    DEMUCS_HQ_MODEL: 4,
+    "htdemucs_ft": 4,
     DEMUCS_6S_MODEL: 6,
 }
 
 
-def demucs_model_for(stem_count: StemCount, *, high_quality: bool) -> str:
-    """Demucs bag for a *stem_count* split. 6 stems has one model only."""
-    if stem_count == 6:
-        return DEMUCS_6S_MODEL
-    return DEMUCS_HQ_MODEL if high_quality else DEMUCS_MODEL
+def demucs_model_for(stem_count: StemCount) -> str:
+    """Demucs bag for a *stem_count* split."""
+    return DEMUCS_6S_MODEL if stem_count == 6 else DEMUCS_MODEL
 
 
 def stem_count_for_model(model: str) -> StemCount:
@@ -246,8 +234,7 @@ def demucs_checkpoint_name(signature: str) -> str:
 def demucs_weight_spec(model: str) -> WeightSpec:
     """Hugging Face safetensors for Demucs bag *model*, one per model in the bag.
 
-    Cleave uses ``htdemucs`` and ``htdemucs_6s`` (one file each) and
-    ``htdemucs_ft`` (four-file bag).
+    Cleave uses ``htdemucs`` and ``htdemucs_6s`` (one file each).
     """
     pinned = _DEMUCS_HF_REPOS.get(model)
     if pinned is None:
