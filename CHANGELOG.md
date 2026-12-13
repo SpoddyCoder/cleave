@@ -221,7 +221,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Highlight rolloff's **desaturation** setting, which drained colour from highlights. Rolloff now keeps colour on its own; a project that sets it opens without it.
 - The role letter (B, P, L, or A) drawn at the start of each timeline clip, which clashed with the preset name on the clip. A clip's role still shows in the inspector.
 - Seek here and Play from here are gone from the timeline right-click menus. Click the time ruler to move the playhead there, and press Space to play.
-- **4 stems HQ**, the **Demucs HQ** download, and `-hq` on `cleave separate` and `cleave play`. The slower model separated a little more cleanly, but that made no visible difference to the visuals. Vocal pitch now always uses the more accurate detection HQ turned on, so Hue holds still between sung phrases. A project split with HQ keeps its stems. `cleave render -hq` is unchanged.
+- **4 stems HQ**, the **Demucs HQ** download, and `-hq` on `cleave separate` and `cleave play`. The slower model separated a little more cleanly, but that made no visible difference to the visuals. Vocal pitch ignores quiet stretches of the vocal stem, such as breaths and bleed between phrases, so Hue holds still there. A project split with HQ keeps its stems. `cleave render -hq` is unchanged.
 
 ### Fixed
 - The help column is no longer blank when the inspector has focus but no row is highlighted, such as after clicking an empty part of the inspector or a Mixer card and then opening **Help > Help**. It describes the open page instead, or lists the global keys when the page has nothing to describe.

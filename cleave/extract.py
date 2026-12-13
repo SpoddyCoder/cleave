@@ -13,6 +13,13 @@ HOP_LENGTH = 512
 BASS_RMS_HOP_MS = 0.02
 BASS_SPLIT_HZ = 120.0
 N_FFT = 2048
+# Vocal pitch counts only where the vocal stem is within this many dB of its
+# loud passages (95th percentile RMS). Quieter frames are breaths, bleed, or
+# silence, where yin still guesses a pitch.
+VOCAL_GATE_DB = -30.0
+VOCAL_GATE_PERCENTILE = 95.0
+# A stem whose loud passages are below this RMS (about -80 dBFS) has no vocal.
+VOCAL_SILENT_RMS = 1e-4
 
 
 class BassSignals(TypedDict):
@@ -139,22 +146,37 @@ def extract_bass(path: Path | str) -> BassSignals:
     }
 
 
+def gate_quiet_pitch(pitch: np.ndarray, rms: np.ndarray) -> np.ndarray:
+    """*pitch* with frames well below the stem's loud passages set to NaN.
+
+    *rms* is the stem's RMS envelope on the same frames as *pitch*.
+    """
+    gated = pitch.astype(np.float64, copy=True)
+    n = min(len(gated), len(rms))
+    if n == 0:
+        return gated
+    gated[n:] = np.nan
+    loud = float(np.percentile(rms[:n], VOCAL_GATE_PERCENTILE))
+    if loud < VOCAL_SILENT_RMS:
+        gated[:] = np.nan
+        return gated
+    floor = loud * 10.0 ** (VOCAL_GATE_DB / 20.0)
+    gated[:n][rms[:n] < floor] = np.nan
+    return gated
+
+
 def extract_vocals(path: Path | str) -> VocalSignals:
-    """RMS envelope and pitch (Hz); unvoiced frames are NaN."""
+    """RMS envelope and pitch (Hz); unvoiced and quiet frames are NaN."""
     y, sr = _load(path)
     rms = _rms_envelope(y, sr, HOP_LENGTH)
 
     fmin = librosa.note_to_hz("C2")
     fmax = librosa.note_to_hz("C7")
 
-    f0, voiced_flag, _ = librosa.pyin(
-        y,
-        fmin=fmin,
-        fmax=fmax,
-        sr=sr,
-        hop_length=HOP_LENGTH,
-    )
-    pitch = np.where(voiced_flag, f0, np.nan)
+    f0 = librosa.yin(y, fmin=fmin, fmax=fmax, sr=sr, hop_length=HOP_LENGTH)
+    pitch = f0.astype(np.float64)
+    pitch[(pitch <= 0) | (pitch < fmin) | (pitch > fmax)] = np.nan
+    pitch = gate_quiet_pitch(pitch, rms[0])
 
     times = _frame_times(len(pitch), sr, HOP_LENGTH)
     return {
