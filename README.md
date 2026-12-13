@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.5.0--dev.411-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml) [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)
+[![Version](https://img.shields.io/badge/version-v0.5.0--dev.412-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml) [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -76,7 +76,7 @@ Use `--help` on any command for more options.
 
 The installer (`cleave-<version>-windows-x64-setup.exe`) defaults to `Program Files\Cleave`. Uninstall removes only the program folder; it does not delete your data or settings. The zip (`cleave-<version>-windows-x64.zip`) is the same thing without an installer - unpack and run from that folder.
 
-Launch from the Start Menu or double-click `cleave.exe` to open the editor. You can also drop a music file (wav, mp3, flac, m4a, aac, ogg, aiff, or aif) onto `cleave.exe`, or run from the command line:
+The installer's last page has a **Launch Cleave** box, ticked by default, that opens the editor when you click Finish. After that, launch from the Start Menu or double-click `cleave.exe` to open the editor. You can also drop a music file (wav, mp3, flac, m4a, aac, ogg, aiff, or aif) onto `cleave.exe`, or run from the command line:
 
 ```
 cleave.exe play

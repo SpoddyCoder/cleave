@@ -60,6 +60,11 @@ Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 Name: "{autoprograms}\Cleave"; Filename: "{app}\cleave.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\Cleave"; Filename: "{app}\cleave.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
+[Run]
+; Finish-page checkbox, ticked by default. Inno 6 runs postinstall entries as
+; the original (non-elevated) user.
+Filename: "{app}\cleave.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Cleave}"; Flags: postinstall nowait skipifsilent
+
 [Messages]
 FinishedLabel=Setup has finished installing [name] on your computer.%n%nUninstall removes only the program folder. Projects in Documents\Cleave\ and settings in %%APPDATA%%\Cleave\ are left in place.
 UninstalledAllLabel=[name] was successfully removed from your computer.%n%nProjects in Documents\Cleave\ and settings in %%APPDATA%%\Cleave\ were left in place.
