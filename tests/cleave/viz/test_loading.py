@@ -193,7 +193,8 @@ def test_update_draws_progress_dialog(
 @patch("cleave.viz.loading.present_frame")
 @patch("cleave.viz.loading.GlCompositor")
 @patch("cleave.viz.loading.pygame.display.set_caption")
-@patch("cleave.viz.loading.sdl_window.usable_display_size", return_value=(1920, 1032))
+@patch("cleave.viz.loading._place_window")
+@patch("cleave.viz.loading._usable_area", return_value=(0, 0, 1920, 1032))
 @patch("cleave.viz.loading._desktop_size", return_value=(3840, 2160))
 @patch("cleave.viz.loading._maximise")
 @patch("cleave.viz.loading.pygame.display.set_mode")
@@ -202,6 +203,7 @@ def test_open_loading_window_uses_first_launch_geometry(
     mock_maximise: MagicMock,
     _mock_desktop: MagicMock,
     _mock_usable: MagicMock,
+    mock_place: MagicMock,
     mock_set_caption: MagicMock,
     mock_gl: MagicMock,
     mock_draw: MagicMock,
@@ -219,9 +221,10 @@ def test_open_loading_window_uses_first_launch_geometry(
     mock_imgui_create.return_value = host
     pygame.init()
     window = open_loading_window()
-    geometry = _first_launch_geometry(DEFAULT_INSPECTOR_WIDTH)
+    geometry = _first_launch_geometry(DEFAULT_INSPECTOR_WIDTH, (1920, 1032))
     width, height = geometry.width, geometry.height
     assert width < 1920 and height < 1032
+    mock_place.assert_called_once_with((0, 0, 1920, 1032), width, height)
     mock_maximise.assert_not_called()
     mock_set_mode.assert_called_once_with(
         (width, height), pygame.OPENGL | pygame.DOUBLEBUF | pygame.RESIZABLE
@@ -414,6 +417,7 @@ def test_set_gl_mode_raises_launch_error(
 @patch("cleave.viz.loading.present_frame")
 @patch("cleave.viz.loading.GlCompositor")
 @patch("cleave.viz.loading.pygame.display.set_caption")
+@patch("cleave.viz.loading._usable_area", return_value=(0, 0, 1366, 768))
 @patch("cleave.viz.loading._desktop_size", return_value=(1366, 768))
 @patch("cleave.viz.loading._maximise")
 @patch("cleave.viz.loading.sdl_window.set_minimum_size")
@@ -423,6 +427,7 @@ def test_open_loading_window_fits_saved_size_to_desktop_and_maximises(
     mock_min_size: MagicMock,
     mock_maximise: MagicMock,
     _mock_desktop: MagicMock,
+    _mock_usable: MagicMock,
     _mock_caption: MagicMock,
     _mock_gl: MagicMock,
     _mock_draw: MagicMock,

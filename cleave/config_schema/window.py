@@ -30,6 +30,16 @@ DEFAULT_WINDOW_MAXIMISED = False
 # area the taskbar leaves), and at most this share of its usable width.
 FIRST_LAUNCH_HEIGHT_FRACTION = 0.9
 FIRST_LAUNCH_WIDTH_FRACTION = 0.95
+# Taskbar kept clear when the usable area is the whole display, which is how
+# SDL reports a desktop whose taskbar it cannot see (WSL).
+ASSUMED_TASKBAR_PX = 48
+# Title bar allowed for when the window frame is not known yet.
+ASSUMED_TITLE_BAR_PX = 32
+
+# (x, y, w, h) in desktop pixels.
+DesktopRect = tuple[int, int, int, int]
+# Window frame (top, left, bottom, right) around the content area.
+FrameBorders = tuple[int, int, int, int]
 # Smallest window at 100% UI scale. Scaled with the UI and capped at the desktop.
 WINDOW_MIN_WIDTH = 1024
 WINDOW_MIN_HEIGHT = 600
@@ -113,9 +123,9 @@ def fit_window_to_desktop(
     geometry: WindowGeometry,
     desktop: tuple[int, int] | None,
 ) -> WindowGeometry:
-    """Shrink a saved size that does not fit the desktop, and open it maximised.
+    """Shrink a saved size that does not fit the *desktop* area, and open it maximised.
 
-    No desktop size (headless) keeps the saved geometry.
+    *desktop* is the usable area's size. None (headless) keeps the saved geometry.
     """
     if desktop is None:
         return geometry
@@ -162,6 +172,47 @@ def first_launch_geometry(
         height=clamp_window_height(height),
         maximised=False,
     )
+
+
+def usable_desktop_area(
+    usable: DesktopRect | None,
+    display: DesktopRect | None,
+) -> DesktopRect | None:
+    """Desktop area a window may use: *usable* less a taskbar SDL cannot see.
+
+    A *usable* area equal to the whole *display* has had no taskbar taken off,
+    so ASSUMED_TASKBAR_PX is kept clear along its bottom. A missing *usable*
+    area falls back to *display*. None when neither is known (headless).
+    """
+    area = usable or display
+    if area is None:
+        return None
+    x, y, w, h = area
+    if display is not None and area == display:
+        h = max(1, h - ASSUMED_TASKBAR_PX)
+    return (x, y, w, h)
+
+
+def centred_window_position(
+    area: DesktopRect,
+    size: tuple[int, int],
+    borders: FrameBorders | None,
+) -> tuple[int, int]:
+    """Content-area position that centres the framed window in *area*.
+
+    *borders* is the frame around the content; None or all zero (a frame
+    not drawn yet) allows ASSUMED_TITLE_BAR_PX on top. A frame bigger than
+    *area* keeps its top-left corner (the title bar) inside it.
+    """
+    if borders is None or not any(borders):
+        borders = (ASSUMED_TITLE_BAR_PX, 0, 0, 0)
+    top, left, bottom, right = borders
+    ax, ay, aw, ah = area
+    frame_w = int(size[0]) + left + right
+    frame_h = int(size[1]) + top + bottom
+    frame_x = ax + max(0, (aw - frame_w) // 2)
+    frame_y = ay + max(0, (ah - frame_h) // 2)
+    return (frame_x + left, frame_y + top)
 
 
 def window_minimum_size(

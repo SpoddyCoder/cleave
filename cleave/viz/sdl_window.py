@@ -1,4 +1,4 @@
-"""SDL window calls pygame 2 does not expose: minimum size, window flags, usable display size.
+"""SDL window calls pygame 2 does not expose: minimum size, flags, display bounds, frame, position.
 
 Binds through ctypes to the SDL2 library pygame already loaded. On Windows
 ``SDL2.dll`` is already in the process, so loading it by name returns that
@@ -86,6 +86,10 @@ def set_minimum_size(width: int, height: int) -> bool:
     return True
 
 
+# (x, y, w, h) in desktop pixels.
+DisplayRect = tuple[int, int, int, int]
+
+
 class _SdlRect(ctypes.Structure):
     _fields_ = [
         ("x", ctypes.c_int),
@@ -95,26 +99,78 @@ class _SdlRect(ctypes.Structure):
     ]
 
 
-def usable_display_size(display_index: int = 0) -> tuple[int, int] | None:
-    """Size of *display_index* less the taskbar and docks, or None when unavailable.
-
-    Needs the SDL video subsystem started (``pygame.init``), not a window.
-    """
+def _bound(name: str, restype, argtypes: list) -> object | None:
+    """*name* from the SDL library with its signature set, or None when missing."""
     lib = _sdl()
     if lib is None:
         return None
     try:
-        get_bounds = lib.SDL_GetDisplayUsableBounds
+        func = getattr(lib, name)
     except AttributeError:
         return None
-    get_bounds.restype = ctypes.c_int
-    get_bounds.argtypes = [ctypes.c_int, ctypes.POINTER(_SdlRect)]
+    func.restype = restype
+    func.argtypes = argtypes
+    return func
+
+
+def _display_rect(name: str, display_index: int) -> DisplayRect | None:
+    get_bounds = _bound(name, ctypes.c_int, [ctypes.c_int, ctypes.POINTER(_SdlRect)])
+    if get_bounds is None:
+        return None
     rect = _SdlRect()
     if get_bounds(int(display_index), ctypes.byref(rect)) != 0:
         return None
     if rect.w <= 0 or rect.h <= 0:
         return None
-    return (int(rect.w), int(rect.h))
+    return (int(rect.x), int(rect.y), int(rect.w), int(rect.h))
+
+
+def display_bounds(display_index: int = 0) -> DisplayRect | None:
+    """(x, y, w, h) of the whole of *display_index*, or None when unavailable.
+
+    Needs the SDL video subsystem started (``pygame.init``), not a window.
+    """
+    return _display_rect("SDL_GetDisplayBounds", display_index)
+
+
+def usable_display_bounds(display_index: int = 0) -> DisplayRect | None:
+    """(x, y, w, h) of *display_index* less the taskbar and docks, or None.
+
+    Needs the SDL video subsystem started (``pygame.init``), not a window.
+    Equals ``display_bounds`` where SDL cannot see the taskbar (WSL).
+    """
+    return _display_rect("SDL_GetDisplayUsableBounds", display_index)
+
+
+def window_borders() -> tuple[int, int, int, int] | None:
+    """Frame (top, left, bottom, right) around the GL window, or None when unknown."""
+    found = _current_window()
+    get_borders = _bound(
+        "SDL_GetWindowBordersSize",
+        ctypes.c_int,
+        [ctypes.c_void_p, *([ctypes.POINTER(ctypes.c_int)] * 4)],
+    )
+    if found is None or get_borders is None:
+        return None
+    _lib, window = found
+    sides = [ctypes.c_int(0) for _ in range(4)]
+    if get_borders(window, *(ctypes.byref(side) for side in sides)) != 0:
+        return None
+    top, left, bottom, right = (max(0, int(side.value)) for side in sides)
+    return (top, left, bottom, right)
+
+
+def set_window_position(x: int, y: int) -> bool:
+    """Move the GL window's content area to (*x*, *y*). False when unavailable."""
+    found = _current_window()
+    set_position = _bound(
+        "SDL_SetWindowPosition", None, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    )
+    if found is None or set_position is None:
+        return False
+    _lib, window = found
+    set_position(window, int(x), int(y))
+    return True
 
 
 def window_flags() -> int | None:

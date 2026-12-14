@@ -34,9 +34,12 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_WIDTH,
 )
 from cleave.config_schema.window import (
+    DesktopRect,
     WindowGeometry,
+    centred_window_position,
     first_launch_geometry,
     fit_window_to_desktop,
+    usable_desktop_area,
     window_minimum_size,
 )
 from cleave.gl_color_format import RGBA8
@@ -649,18 +652,28 @@ def _persist_geometry(geometry: WindowGeometry) -> None:
         return
 
 
-def _first_launch_geometry(side_width: int) -> WindowGeometry:
+def _usable_area() -> DesktopRect | None:
+    """The main display less its taskbar (``usable_desktop_area``), or None headless."""
+    display = sdl_window.display_bounds()
+    if display is None:
+        size = _desktop_size()
+        display = None if size is None else (0, 0, size[0], size[1])
+    return usable_desktop_area(sdl_window.usable_display_bounds(), display)
+
+
+def _first_launch_geometry(
+    side_width: int, usable: tuple[int, int] | None
+) -> WindowGeometry:
     """Window that opens a new project with a default-resolution preview.
 
     Sized for the menu bar, transport bar, and a four-stem timeline at the
-    live UI scale, beside a *side_width* navigator column. No desktop size
-    (headless) gives the default geometry.
+    live UI scale, beside a *side_width* navigator column, in the *usable*
+    desktop area. None (headless) gives the default geometry.
     """
     from cleave.stems import DEFAULT_STEM_COUNT
     from cleave.viz.shell_menu_bar import menu_bar_height_px
     from cleave.viz.timeline_strip_layout import timeline_band_height_px
 
-    usable = sdl_window.usable_display_size() or _desktop_size()
     if usable is None:
         return WindowGeometry()
     # The transport bar is as tall as the menu bar.
@@ -685,6 +698,12 @@ def _set_window_icon() -> None:
         return
 
 
+def _place_window(area: DesktopRect, width: int, height: int) -> None:
+    """Centre the open window, frame included, in the usable *area*."""
+    x, y = centred_window_position(area, (width, height), sdl_window.window_borders())
+    sdl_window.set_window_position(x, y)
+
+
 def _maximise() -> None:
     from pygame._sdl2.video import Window
 
@@ -697,9 +716,11 @@ def _maximise() -> None:
 def open_loading_window() -> LoadingWindow:
     """Open the GL window at the saved size and draw ``Loading...``.
 
-    The window opens centred. With nothing saved it takes its first-launch
-    size (``_first_launch_geometry``). A saved maximised state, or a saved
-    size bigger than the desktop, opens maximised. Does not import torch.
+    The window opens centred in the desktop area the taskbar leaves
+    (``_usable_area``), title bar included. With nothing saved it takes its
+    first-launch size (``_first_launch_geometry``). A saved maximised state,
+    or a saved size bigger than that area, opens maximised. Does not import
+    torch.
     """
     from cleave.user_config import saved_editor_settings, saved_window_geometry
     from cleave.viz.imgui_host import ImGuiHost
@@ -709,12 +730,16 @@ def open_loading_window() -> LoadingWindow:
     _set_window_icon()
     editor = saved_editor_settings()
     set_ui_scale_percent(editor.ui_scale)
+    area = _usable_area()
+    area_size = None if area is None else (area[2], area[3])
     saved = saved_window_geometry()
     if saved is None:
-        saved = _first_launch_geometry(editor.inspector_width)
-    geometry = fit_window_to_desktop(saved, _desktop_size())
+        saved = _first_launch_geometry(editor.inspector_width, area_size)
+    geometry = fit_window_to_desktop(saved, area_size)
     width, height = geometry.width, geometry.height
     _set_gl_mode(width, height)
+    if area is not None and not geometry.maximised:
+        _place_window(area, width, height)
     pygame.display.set_caption(_LOADING_CAPTION)
     compositor = GlCompositor(
         width,

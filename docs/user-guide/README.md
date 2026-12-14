@@ -165,7 +165,7 @@ The numbers below refer to the screenshot at the top of this guide.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
 7. **Timeline strip:** visible while the timeline is on. See [The timeline](#the-timeline).
 
-The first time Cleave opens, the window is sized to your screen so that a new project's preview is 16:9 beside the navigator and inspector column and above the timeline, centred on the screen. On an ultrawide monitor it keeps that shape, with the desktop showing either side. After that, Cleave opens at the size you left it, maximised if you left it maximised.
+The first time Cleave opens, the window is sized to your screen so that a new project's preview is 16:9 beside the navigator and inspector column and above the timeline, centred in the space the taskbar leaves. On an ultrawide monitor it keeps that shape, with the desktop showing either side. After that, Cleave opens at the size you left it, maximised if you left it maximised.
 
 ![The menu bar with the Project menu open](images/menu-bar.png)
 
