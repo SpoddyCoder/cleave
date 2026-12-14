@@ -67,7 +67,7 @@ def test_default_places_the_navigator_on_the_right() -> None:
     assert layout.transport == (0, menu_h, 1280, transport_h)
     assert layout.timeline == (0, 720, 1280, 0)
     _assert_stack(layout, 1280, columns_y, columns_h)
-    assert layout.navigator[2] == INSPECTOR_WIDTH == 495
+    assert layout.navigator[2] == INSPECTOR_WIDTH == 600
     assert layout.inspector[2] == INSPECTOR_WIDTH
     assert layout.navigator[3] == row
     assert layout.inspector[3] == columns_h - row
@@ -123,9 +123,9 @@ def test_omitted_width_uses_the_nominal_stack() -> None:
     layout = ShellLayout.compute(
         1280, 720, 0, 0, 0, insp_width=None, navigator_side="left"
     )
-    assert layout.navigator[2] == INSPECTOR_WIDTH == 495
+    assert layout.navigator[2] == INSPECTOR_WIDTH == 600
     assert layout.inspector[2] == INSPECTOR_WIDTH
-    assert layout.visualiser[2] == 1280 - 495
+    assert layout.visualiser[2] == 1280 - 600
     assert layout.navigator[0] == 0
     assert layout.visualiser[0] == INSPECTOR_WIDTH
 
@@ -358,22 +358,22 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
         assert layout.help[3] == 200
 
     assert default.navigator[0] == 0
-    assert default.navigator[2] == 51
+    assert default.navigator[2] == 56
     assert default.inspector[0] == 0
-    assert default.inspector[2] == 51
-    assert default.visualiser == (51, 0, MIN_VISUALISER_WIDTH, 200)
-    assert default.help == (151, 0, 49, 200)
+    assert default.inspector[2] == 56
+    assert default.visualiser == (56, 0, MIN_VISUALISER_WIDTH, 200)
+    assert default.help == (156, 0, 44, 200)
 
     assert both_right.visualiser == (0, 0, MIN_VISUALISER_WIDTH, 200)
-    assert both_right.navigator[2] == 51
+    assert both_right.navigator[2] == 56
     assert both_right.navigator[0] == 100
     assert both_right.inspector == (
         100,
         both_right.navigator[3],
-        51,
+        56,
         200 - both_right.navigator[3],
     )
-    assert both_right.help == (151, 0, 49, 200)
+    assert both_right.help == (156, 0, 44, 200)
 
 
 def test_closed_help_matches_open_column_geometry() -> None:
@@ -718,3 +718,72 @@ def test_column_drag_floor_wins_in_a_window_too_narrow_for_it() -> None:
     )
     floor, ceiling = splitter_width_bounds(layout, "help")
     assert floor == ceiling == MIN_HELP_WIDTH
+
+
+def _first_launch_preview(
+    usable: tuple[int, int], percent: int
+) -> tuple[tuple[int, int], tuple[int, int, int, int]]:
+    """First-launch window size and its preview rect with a four-stem timeline."""
+    from cleave.config_schema.editor import default_inspector_width
+    from cleave.config_schema.window import first_launch_geometry
+    from cleave.viz.shell_menu_bar import menu_bar_height_px
+    from cleave.viz.theme import set_ui_scale_percent
+    from cleave.viz.timeline_strip_layout import timeline_band_height_px
+
+    set_ui_scale_percent(percent)
+    bar_h = menu_bar_height_px()
+    timeline_h = timeline_band_height_px(4)
+    side = default_inspector_width(percent)
+    geometry = first_launch_geometry(
+        usable,
+        chrome_height=bar_h * 2 + timeline_h,
+        side_width=side,
+        preview_aspect=16 / 9,
+    )
+    assert not geometry.maximised
+    layout = ShellLayout.compute(
+        geometry.width, geometry.height, bar_h, bar_h, timeline_h, insp_width=side
+    )
+    return (geometry.width, geometry.height), layout.visualiser
+
+
+def test_first_launch_window_opens_a_16_9_preview_inside_the_desktop() -> None:
+    from cleave.config_schema.editor import DEFAULT_UI_SCALE
+    from cleave.viz.theme import set_ui_scale_percent
+
+    try:
+        for usable in ((1920, 1032), (2560, 1392), (3840, 2112)):
+            for percent in (100, 150):
+                (width, height), preview = _first_launch_preview(usable, percent)
+                assert width < usable[0]
+                assert height < usable[1]
+                assert abs(preview[2] - preview[3] * 16 / 9) <= 1
+    finally:
+        set_ui_scale_percent(DEFAULT_UI_SCALE)
+
+
+def test_first_launch_window_ignores_extra_ultrawide_width() -> None:
+    from cleave.config_schema.editor import DEFAULT_UI_SCALE
+    from cleave.viz.theme import set_ui_scale_percent
+
+    try:
+        size, _preview = _first_launch_preview((2560, 1392), 100)
+        assert _first_launch_preview((3440, 1392), 100)[0] == size
+        assert _first_launch_preview((5120, 1392), 100)[0] == size
+    finally:
+        set_ui_scale_percent(DEFAULT_UI_SCALE)
+
+
+def test_first_launch_window_narrows_on_a_tall_desktop_and_keeps_the_shape() -> None:
+    from cleave.config_schema.editor import DEFAULT_UI_SCALE
+    from cleave.config_schema.window import FIRST_LAUNCH_WIDTH_FRACTION
+    from cleave.viz.theme import set_ui_scale_percent
+
+    try:
+        usable = (1600, 1500)
+        (width, height), preview = _first_launch_preview(usable, 100)
+        assert width == int(usable[0] * FIRST_LAUNCH_WIDTH_FRACTION)
+        assert height < usable[1]
+        assert abs(preview[2] - preview[3] * 16 / 9) <= 1
+    finally:
+        set_ui_scale_percent(DEFAULT_UI_SCALE)

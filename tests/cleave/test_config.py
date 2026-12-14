@@ -217,7 +217,7 @@ def test_editor_config_from_settings_defaults() -> None:
     assert not hasattr(cfg, "upscale")
     assert cfg.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
     assert cfg.notification_display_sec == DEFAULT_NOTIFICATION_DISPLAY_SEC
-    assert cfg.inspector_width == DEFAULT_INSPECTOR_WIDTH == 495
+    assert cfg.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
     assert cfg.help_width == DEFAULT_HELP_WIDTH == 460
     assert cfg.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert cfg.help_side == DEFAULT_HELP_SIDE == "right"

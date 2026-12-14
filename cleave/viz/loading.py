@@ -29,8 +29,13 @@ from OpenGL.GL import (
 )
 
 from cleave.config_schema.editor import SplashPreset
+from cleave.config_schema.project_resolution import (
+    DEFAULT_RESOLUTION_HEIGHT,
+    DEFAULT_RESOLUTION_WIDTH,
+)
 from cleave.config_schema.window import (
     WindowGeometry,
+    first_launch_geometry,
     fit_window_to_desktop,
     window_minimum_size,
 )
@@ -644,6 +649,32 @@ def _persist_geometry(geometry: WindowGeometry) -> None:
         return
 
 
+def _first_launch_geometry(side_width: int) -> WindowGeometry:
+    """Window that opens a new project with a default-resolution preview.
+
+    Sized for the menu bar, transport bar, and a four-stem timeline at the
+    live UI scale, beside a *side_width* navigator column. No desktop size
+    (headless) gives the default geometry.
+    """
+    from cleave.stems import DEFAULT_STEM_COUNT
+    from cleave.viz.shell_menu_bar import menu_bar_height_px
+    from cleave.viz.timeline_strip_layout import timeline_band_height_px
+
+    usable = sdl_window.usable_display_size() or _desktop_size()
+    if usable is None:
+        return WindowGeometry()
+    # The transport bar is as tall as the menu bar.
+    chrome_height = menu_bar_height_px() * 2 + timeline_band_height_px(
+        DEFAULT_STEM_COUNT
+    )
+    return first_launch_geometry(
+        usable,
+        chrome_height=chrome_height,
+        side_width=side_width,
+        preview_aspect=DEFAULT_RESOLUTION_WIDTH / DEFAULT_RESOLUTION_HEIGHT,
+    )
+
+
 def _set_window_icon() -> None:
     """The C mark on the title bar and taskbar. Set before the window opens."""
     from cleave.viz.brand import window_icon
@@ -666,8 +697,9 @@ def _maximise() -> None:
 def open_loading_window() -> LoadingWindow:
     """Open the GL window at the saved size and draw ``Loading...``.
 
-    The window opens centred. A saved maximised state, or a saved size bigger
-    than the desktop, opens maximised. Does not import torch.
+    The window opens centred. With nothing saved it takes its first-launch
+    size (``_first_launch_geometry``). A saved maximised state, or a saved
+    size bigger than the desktop, opens maximised. Does not import torch.
     """
     from cleave.user_config import saved_editor_settings, saved_window_geometry
     from cleave.viz.imgui_host import ImGuiHost
@@ -675,7 +707,12 @@ def open_loading_window() -> LoadingWindow:
     os.environ.setdefault("SDL_VIDEO_CENTERED", "1")
     pygame.init()
     _set_window_icon()
-    geometry = fit_window_to_desktop(saved_window_geometry(), _desktop_size())
+    editor = saved_editor_settings()
+    set_ui_scale_percent(editor.ui_scale)
+    saved = saved_window_geometry()
+    if saved is None:
+        saved = _first_launch_geometry(editor.inspector_width)
+    geometry = fit_window_to_desktop(saved, _desktop_size())
     width, height = geometry.width, geometry.height
     _set_gl_mode(width, height)
     pygame.display.set_caption(_LOADING_CAPTION)
@@ -687,8 +724,6 @@ def open_loading_window() -> LoadingWindow:
         color_format=RGBA8,
     )
     compositor.init()
-    editor = saved_editor_settings()
-    set_ui_scale_percent(editor.ui_scale)
     install_user_themes(themes_dir())
     set_palette(palette_for_theme(editor.theme))
     imgui_host = ImGuiHost.create()

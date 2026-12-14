@@ -193,21 +193,25 @@ def test_update_draws_progress_dialog(
 @patch("cleave.viz.loading.present_frame")
 @patch("cleave.viz.loading.GlCompositor")
 @patch("cleave.viz.loading.pygame.display.set_caption")
+@patch("cleave.viz.loading.sdl_window.usable_display_size", return_value=(1920, 1032))
 @patch("cleave.viz.loading._desktop_size", return_value=(3840, 2160))
 @patch("cleave.viz.loading._maximise")
 @patch("cleave.viz.loading.pygame.display.set_mode")
-def test_open_loading_window_uses_default_window_geometry(
+def test_open_loading_window_uses_first_launch_geometry(
     mock_set_mode: MagicMock,
     mock_maximise: MagicMock,
     _mock_desktop: MagicMock,
+    _mock_usable: MagicMock,
     mock_set_caption: MagicMock,
     mock_gl: MagicMock,
     mock_draw: MagicMock,
     mock_imgui_create: MagicMock,
 ) -> None:
+    from cleave.config_schema.editor import DEFAULT_INSPECTOR_WIDTH
     from cleave.config_schema.window import WindowGeometry
     from cleave.gl_color_format import RGBA8
     from cleave.user_config import saved_window_geometry
+    from cleave.viz.loading import _first_launch_geometry
 
     compositor = MagicMock()
     mock_gl.return_value = compositor
@@ -215,7 +219,9 @@ def test_open_loading_window_uses_default_window_geometry(
     mock_imgui_create.return_value = host
     pygame.init()
     window = open_loading_window()
-    width, height = WindowGeometry().width, WindowGeometry().height
+    geometry = _first_launch_geometry(DEFAULT_INSPECTOR_WIDTH)
+    width, height = geometry.width, geometry.height
+    assert width < 1920 and height < 1032
     mock_maximise.assert_not_called()
     mock_set_mode.assert_called_once_with(
         (width, height), pygame.OPENGL | pygame.DOUBLEBUF | pygame.RESIZABLE

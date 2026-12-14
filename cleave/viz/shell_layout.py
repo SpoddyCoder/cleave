@@ -493,7 +493,7 @@ class ShellLayout:
     ) -> ShellLayout:
         """Column rects for one frame.
 
-        The navigator column is *insp_width* wide (nominal 495 when omitted).
+        The navigator column is *insp_width* wide (nominal DEFAULT_INSPECTOR_WIDTH when omitted).
         The navigator is the top of that column. A positive
         *navigator_height* sets it, clamped so each side keeps one row.
         Otherwise it is *nav_content_h* tall after the half-band clamp, and

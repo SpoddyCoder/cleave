@@ -22,9 +22,14 @@ from cleave.config_schema.descriptors import (
 
 WINDOW_SECTION_KEY = "window"
 
+# Size used when the desktop is unknown (headless) or a saved section lacks a value.
 DEFAULT_WINDOW_WIDTH = 1920
 DEFAULT_WINDOW_HEIGHT = 1080
 DEFAULT_WINDOW_MAXIMISED = False
+# First launch: the window is this share of the desktop's usable height (the
+# area the taskbar leaves), and at most this share of its usable width.
+FIRST_LAUNCH_HEIGHT_FRACTION = 0.9
+FIRST_LAUNCH_WIDTH_FRACTION = 0.95
 # Smallest window at 100% UI scale. Scaled with the UI and capped at the desktop.
 WINDOW_MIN_WIDTH = 1024
 WINDOW_MIN_HEIGHT = 600
@@ -123,6 +128,39 @@ def fit_window_to_desktop(
         width=min(geometry.width, max_w),
         height=min(geometry.height, max_h),
         maximised=True,
+    )
+
+
+def first_launch_geometry(
+    usable: tuple[int, int],
+    *,
+    chrome_height: int,
+    side_width: int,
+    preview_aspect: float,
+) -> WindowGeometry:
+    """Window that opens with a *preview_aspect* preview, sized to the desktop.
+
+    *usable* is the desktop area the taskbar leaves. The height is
+    FIRST_LAUNCH_HEIGHT_FRACTION of it. *chrome_height* (menu bar, transport,
+    and timeline) comes off the height, and *side_width* (the navigator and
+    inspector column) is added to the preview's width. A window wider than
+    FIRST_LAUNCH_WIDTH_FRACTION of the usable width is narrowed to it, and
+    its height follows so the preview keeps its shape. Never maximised.
+    """
+    usable_w, usable_h = (max(1, int(usable[0])), max(1, int(usable[1])))
+    chrome_height = max(0, int(chrome_height))
+    side_width = max(0, int(side_width))
+    aspect = preview_aspect if preview_aspect > 0 else 16 / 9
+    height = int(usable_h * FIRST_LAUNCH_HEIGHT_FRACTION)
+    width = side_width + round(max(1, height - chrome_height) * aspect)
+    max_width = int(usable_w * FIRST_LAUNCH_WIDTH_FRACTION)
+    if width > max_width:
+        width = max_width
+        height = chrome_height + round(max(1, width - side_width) / aspect)
+    return WindowGeometry(
+        width=clamp_window_width(width),
+        height=clamp_window_height(height),
+        maximised=False,
     )
 
 

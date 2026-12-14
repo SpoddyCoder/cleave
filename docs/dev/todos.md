@@ -12,6 +12,12 @@ Outstanding bugs and issues.
 
 ---
 
+## Windows display scaling (high DPI)
+
+Cleave does not declare itself DPI aware, so at Windows display scaling above 100% (125-150% is the default on most 1080p laptops and 4K monitors) Windows stretches the whole window as a bitmap and the editor looks soft. SDL also reports the scaled-down desktop (1536 x 864 for 1080p at 125%), so the first-launch window size (`cleave/config_schema/window.py`, `first_launch_geometry`) and the minimum window size are worked out for a smaller screen than the user has. Declare per-monitor DPI awareness (SDL hint or the application manifest in `packaging/`), size the window and the GL framebuffer in physical pixels, and set the default UI scale from the display's scale on first launch. Check moving the window between monitors with different scaling, and the frozen build.
+
+---
+
 ## Performance review and remediations
 
 Profile the editor at large and maximised window sizes and fix what grows with window area. On Windows, record F3 sections at 1920x1080 and maximised 5120x1440 on the same project, then, if `flip()` dominates, add borderless fullscreen and an explicit vsync setting, and if the ImGui build grows with window height, cache fitted row text and skip rows scrolled out of view (phases 3 and 4 of [plans-completed/large-window-performance-plan.md](plans-completed/large-window-performance-plan.md)). Target: the maximised window within about 1-2 fps of 1920x1080. Include the PyInstaller freeze smoke test of the shell (menus, context menus, Menu key, high DPI, UI scale 200%).

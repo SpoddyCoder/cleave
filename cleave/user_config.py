@@ -257,22 +257,23 @@ def write_user_config(editor: EditorSettings, path: Path) -> None:
     _write_user_config_section(path, "editor", dump_editor_section(editor))
 
 
-def saved_window_geometry(path: Path | None = None) -> WindowGeometry:
+def saved_window_geometry(path: Path | None = None) -> WindowGeometry | None:
     """The saved window size and maximised state, before any project loads.
 
-    A missing or unreadable user config gives the default geometry.
+    None when nothing is saved yet (first launch) or the user config or its
+    ``window:`` section is unreadable, so the window takes its first-launch size.
     """
     resolved = (path or user_config_path()).resolve()
     try:
         if not resolved.is_file():
-            return WindowGeometry()
+            return None
         with resolved.open(encoding="utf-8") as fh:
             data = yaml.safe_load(fh)
-        if not isinstance(data, dict):
-            return WindowGeometry()
+        if not isinstance(data, dict) or WINDOW_SECTION_KEY not in data:
+            return None
         return parse_window_section(data)
     except (OSError, ValueError, yaml.YAMLError):
-        return WindowGeometry()
+        return None
 
 
 def persist_window_geometry(

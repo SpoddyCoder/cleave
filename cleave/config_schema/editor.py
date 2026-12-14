@@ -57,9 +57,9 @@ MAX_TAP_LATENCY_MS = 750
 DEFAULT_NOTIFICATION_DISPLAY_SEC = 10
 NOTIFICATION_DISPLAY_MAX_SEC = 20
 
-# Half again the design mock's 330px column, so labels and stepped values fit.
+# Wide enough for labels and stepped values, with room to spare at 100% UI scale.
 # The navigator and the inspector share this stack width.
-DEFAULT_INSPECTOR_WIDTH = 495
+DEFAULT_INSPECTOR_WIDTH = 600
 DEFAULT_HELP_WIDTH = 460
 # Navigator height in the shared stack. 0 fits the navigator to its rows.
 DEFAULT_NAVIGATOR_HEIGHT = 0

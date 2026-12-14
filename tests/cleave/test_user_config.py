@@ -45,7 +45,7 @@ def test_load_user_config_missing_file_returns_defaults(tmp_path: Path) -> None:
     assert cfg.editor.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
     assert cfg.editor.notification_display_sec == DEFAULT_NOTIFICATION_DISPLAY_SEC
     assert cfg.editor.audio_latency_ms == DEFAULT_AUDIO_LATENCY_MS
-    assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 495
+    assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
     assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == 460
     assert cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert cfg.editor.help_side == DEFAULT_HELP_SIDE == "right"
@@ -56,7 +56,7 @@ def test_default_editor_settings_matches_schema_defaults() -> None:
     assert editor.preview_quality == DEFAULT_EDITOR_PREVIEW_QUALITY
     assert editor.notification_display_sec == DEFAULT_NOTIFICATION_DISPLAY_SEC
     assert editor.audio_latency_ms == DEFAULT_AUDIO_LATENCY_MS
-    assert editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 495
+    assert editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
     assert editor.help_width == DEFAULT_HELP_WIDTH == 460
     assert editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert editor.help_side == DEFAULT_HELP_SIDE == "right"
@@ -231,7 +231,7 @@ def test_shell_column_settings_absent_keys_use_defaults(tmp_path: Path) -> None:
     )
 
     cfg = load_user_config(config_path)
-    assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 495
+    assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
     assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == 460
     assert cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert cfg.editor.help_side == DEFAULT_HELP_SIDE == "right"
@@ -343,17 +343,19 @@ def test_user_config_path_windows_without_appdata(
     assert user_config_path() == expected
 
 
-def test_window_geometry_defaults_when_missing_or_unreadable(tmp_path: Path) -> None:
-    from cleave.config_schema.window import WindowGeometry
+def test_window_geometry_is_none_when_unsaved_or_unreadable(tmp_path: Path) -> None:
     from cleave.user_config import saved_window_geometry
 
-    assert saved_window_geometry(tmp_path / "missing.yaml") == WindowGeometry()
+    assert saved_window_geometry(tmp_path / "missing.yaml") is None
+    editor_only = tmp_path / "editor_only.yaml"
+    write_user_config(default_editor_settings(), editor_only)
+    assert saved_window_geometry(editor_only) is None
     broken = tmp_path / "broken.yaml"
     broken.write_text("window: [not, a, mapping]\n", encoding="utf-8")
-    assert saved_window_geometry(broken) == WindowGeometry()
+    assert saved_window_geometry(broken) is None
     bad_yaml = tmp_path / "bad.yaml"
     bad_yaml.write_text("window: {width: [\n", encoding="utf-8")
-    assert saved_window_geometry(bad_yaml) == WindowGeometry()
+    assert saved_window_geometry(bad_yaml) is None
 
 
 def test_window_geometry_round_trip_keeps_other_sections(tmp_path: Path) -> None:
@@ -372,7 +374,8 @@ def test_window_geometry_round_trip_keeps_other_sections(tmp_path: Path) -> None
     )
     # A later settings write keeps the window section.
     write_user_config(default_editor_settings(), config_path)
-    assert saved_window_geometry(config_path).width == 1600
+    saved = saved_window_geometry(config_path)
+    assert saved is not None and saved.width == 1600
     data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert data["window"] == {"width": 1600, "height": 900, "maximised": True}
     assert "width" not in data["editor"]
@@ -590,7 +593,9 @@ def test_first_run_state_round_trip_keeps_other_sections(tmp_path: Path) -> None
     persist_first_run_state(state, config_path)
 
     assert saved_first_run_state(config_path) == state
-    assert saved_window_geometry(config_path).width == 1600
+    assert saved_window_geometry(config_path) == WindowGeometry(
+        width=1600, height=900
+    )
     assert load_user_config(config_path).editor.ui_scale == 150
     write_user_config(default_editor_settings(), config_path)
     assert saved_first_run_state(config_path) == state

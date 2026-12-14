@@ -82,6 +82,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The first time Cleave opens, its window is sized to your screen so a new project's preview is 16:9 beside the navigator and inspector column and above a four-layer timeline, centred and never maximised: about 1790 x 930 on a 1920 x 1080 screen, and the same shape on an ultrawide, with the desktop showing either side. It follows the UI scale. After that it opens at the size you left it, as before.
+- The navigator and inspector column is wider by default: 600 pixels at 100% UI scale, up from 495. Double-click its border or choose **View > Reset panel layout** to take the new width.
 - A new project starts with hard cuts off on every layer, so projectM's preset switches all blend. Its opening card cascades in from the left, each part after the one before, and its closing card slide-fades in from the right.
 - Builds made before a release now show the version they lead to, with a build number and commit, such as **v0.5.0-dev.404 (9b1f65f6)**, in Help > About Cleave, on the splash, and from `cleave --version`, instead of the last release's number. Their Windows installer and zip are named the same way, such as `cleave-0.5.0-dev.404-windows-x64-setup.exe`. Releases still show **v0.5.0**.
 - Main headings are bold: the menu bar's File, Edit, View, and the other menus, the inspector title, the title bar of every dialog, the file picker, the preset browser, and info panels such as About Cleave, and the section titles in the help column.

@@ -1,4 +1,4 @@
-"""SDL window calls pygame 2 does not expose: minimum size and window flags.
+"""SDL window calls pygame 2 does not expose: minimum size, window flags, usable display size.
 
 Binds through ctypes to the SDL2 library pygame already loaded. On Windows
 ``SDL2.dll`` is already in the process, so loading it by name returns that
@@ -84,6 +84,37 @@ def set_minimum_size(width: int, height: int) -> bool:
     lib, window = found
     lib.SDL_SetWindowMinimumSize(window, max(1, int(width)), max(1, int(height)))
     return True
+
+
+class _SdlRect(ctypes.Structure):
+    _fields_ = [
+        ("x", ctypes.c_int),
+        ("y", ctypes.c_int),
+        ("w", ctypes.c_int),
+        ("h", ctypes.c_int),
+    ]
+
+
+def usable_display_size(display_index: int = 0) -> tuple[int, int] | None:
+    """Size of *display_index* less the taskbar and docks, or None when unavailable.
+
+    Needs the SDL video subsystem started (``pygame.init``), not a window.
+    """
+    lib = _sdl()
+    if lib is None:
+        return None
+    try:
+        get_bounds = lib.SDL_GetDisplayUsableBounds
+    except AttributeError:
+        return None
+    get_bounds.restype = ctypes.c_int
+    get_bounds.argtypes = [ctypes.c_int, ctypes.POINTER(_SdlRect)]
+    rect = _SdlRect()
+    if get_bounds(int(display_index), ctypes.byref(rect)) != 0:
+        return None
+    if rect.w <= 0 or rect.h <= 0:
+        return None
+    return (int(rect.w), int(rect.h))
 
 
 def window_flags() -> int | None:
