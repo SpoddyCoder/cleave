@@ -144,6 +144,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import VisualiserResolutionSync
 from cleave.viz.still_capture import StillCaptureController
+from cleave.viz.user_guide_controls import UserGuideLink
 
 if TYPE_CHECKING:
     from cleave.first_run import FirstRunItem
@@ -341,6 +342,9 @@ class TuningControls:
             layer_bindings,
             self.library,
             on_notification=self.show_notification,
+        )
+        self.user_guide = UserGuideLink(
+            self._modal_host, on_notification=self.show_notification
         )
         self.clip_editor = ClipEditor(
             session,

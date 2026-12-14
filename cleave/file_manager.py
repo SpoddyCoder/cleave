@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 
-def _is_wsl() -> bool:
+def is_wsl() -> bool:
+    """True when running under Windows Subsystem for Linux."""
     try:
         return "microsoft" in Path("/proc/version").read_text(encoding="utf-8").lower()
     except OSError:
@@ -35,7 +36,7 @@ def open_folder(folder: Path) -> None:
             stderr=subprocess.DEVNULL,
         )
         return
-    if _is_wsl() and shutil.which("explorer.exe") and shutil.which("wslpath"):
+    if is_wsl() and shutil.which("explorer.exe") and shutil.which("wslpath"):
         try:
             windows_path = subprocess.run(
                 ["wslpath", "-w", str(folder)],

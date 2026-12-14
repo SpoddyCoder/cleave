@@ -521,6 +521,10 @@ def _run_about(controls: TuningControls) -> None:
     controls.prompt_about()
 
 
+def _run_user_guide(controls: TuningControls) -> None:
+    controls.user_guide.prompt()
+
+
 def _help_checked(ctx: CommandContext) -> bool:
     return ctx.help_visible
 
@@ -843,6 +847,13 @@ _QUIT = Command(
     shortcut="Ctrl+Q",
     enabled=_enabled,
     run=_run_quit,
+)
+_USER_GUIDE = Command(
+    id="help.user_guide",
+    label="User guide…",
+    kind="command",
+    enabled=_enabled,
+    run=_run_user_guide,
 )
 _ABOUT = Command(
     id="help.about",
@@ -1497,7 +1508,7 @@ def build_menus(
                     _DEV_TOOLS_PAGE,
                 ),
             ),
-            Menu("Help", (_HELP_OVERLAY, SEPARATOR, _ABOUT)),
+            Menu("Help", (_HELP_OVERLAY, _USER_GUIDE, SEPARATOR, _ABOUT)),
         ),
         tuple(layer_slots),
     )

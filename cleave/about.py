@@ -12,6 +12,8 @@ ABOUT_SUMMARY = "Stem-driven music visualizer and video editor"
 ABOUT_TAGLINE = f"{ABOUT_SUMMARY}, powered by projectM"
 ABOUT_AUTHOR = "P. Fernihough"
 ABOUT_URL = "https://github.com/SpoddyCoder/cleave"
+USER_GUIDE_URL = f"{ABOUT_URL}/blob/main/docs/user-guide/README.md"
+"""The user guide on GitHub, as of the latest release."""
 
 
 def about_credit(today: date | None = None) -> str:
