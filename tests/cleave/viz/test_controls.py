@@ -44,6 +44,7 @@ from cleave.config_schema.editor import (
     MIN_HELP_WIDTH,
     MIN_INSPECTOR_WIDTH,
     DEFAULT_UI_SCALE,
+    default_help_width,
     default_inspector_width,
 )
 from cleave.config_schema.layers import (
@@ -4917,6 +4918,33 @@ def test_default_inspector_width_grows_only_above_100_percent() -> None:
     assert default_inspector_width(100) == DEFAULT_INSPECTOR_WIDTH
     assert default_inspector_width(150) == round(DEFAULT_INSPECTOR_WIDTH * 1.5)
     assert default_inspector_width(200) == DEFAULT_INSPECTOR_WIDTH * 2
+
+
+def test_default_help_width_matches_stack_at_every_scale() -> None:
+    assert DEFAULT_HELP_WIDTH == DEFAULT_INSPECTOR_WIDTH
+    for percent in (80, 100, 130, 150, 200):
+        assert default_help_width(percent) == default_inspector_width(percent)
+
+
+def test_help_resets_follow_scaled_stack_default(tmp_path: Path) -> None:
+    controls = make_controls(("layer_1",))
+    controls.cfg.user_config_path = tmp_path / "user.yaml"
+    settings = controls.settings
+    try:
+        settings.set_ui_scale(150)
+        assert controls.cfg.editor.help_width == default_inspector_width(150)
+        settings.set_shell_column_widths(700, 400)
+        settings.reset_splitter("help")
+        assert controls.cfg.editor.help_width == default_inspector_width(150)
+        settings.set_shell_column_widths(700, 400)
+        settings.reset_panel_layout()
+        assert (
+            controls.cfg.editor.help_width
+            == controls.cfg.editor.inspector_width
+            == default_inspector_width(150)
+        )
+    finally:
+        set_ui_scale_percent(DEFAULT_UI_SCALE)
 
 
 def test_ui_scale_change_resets_stack_width_to_scaled_default(

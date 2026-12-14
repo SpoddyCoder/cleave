@@ -25,7 +25,6 @@ from cleave.config_schema.preset_screening import (
 from cleave.config_schema.editor import (
     COLUMN_SIDES,
     HIGH_PRECISION_RENDERINGS,
-    DEFAULT_HELP_WIDTH,
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
     NAVIGATOR_EXPAND_CLICKS,
@@ -38,6 +37,7 @@ from cleave.config_schema.editor import (
     clamp_help_width,
     clamp_inspector_width,
     clamp_notification_display_sec,
+    default_help_width,
     default_inspector_width,
 )
 from cleave.user_config import persist_editor_settings
@@ -351,7 +351,8 @@ class SettingsControls:
             )
         elif which == "help":
             self.set_shell_column_widths(
-                self.cfg.editor.inspector_width, DEFAULT_HELP_WIDTH
+                self.cfg.editor.inspector_width,
+                default_help_width(self.cfg.editor.ui_scale),
             )
 
     def reset_panel_layout(self) -> None:
@@ -359,7 +360,7 @@ class SettingsControls:
         self.cfg.editor = replace(
             self.cfg.editor,
             inspector_width=default_inspector_width(self.cfg.editor.ui_scale),
-            help_width=DEFAULT_HELP_WIDTH,
+            help_width=default_help_width(self.cfg.editor.ui_scale),
             navigator_height=DEFAULT_NAVIGATOR_HEIGHT,
             timeline_height=DEFAULT_TIMELINE_HEIGHT,
         )
@@ -387,6 +388,7 @@ class SettingsControls:
             self.cfg.editor,
             ui_scale=new_value,
             inspector_width=default_inspector_width(new_value),
+            help_width=default_help_width(new_value),
         )
         set_ui_scale_percent(new_value)
         persist_editor_settings(self.cfg)

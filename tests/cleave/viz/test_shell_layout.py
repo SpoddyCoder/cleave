@@ -27,6 +27,9 @@ from cleave.viz.shell_layout import (
 )
 
 
+# A help request that fits beside the default stack in a 1280 px window.
+HELP_REQUEST_WIDTH = 460
+
 def _assert_stack(layout: ShellLayout, display_w: int, columns_y: int, columns_h: int) -> None:
     nav = layout.navigator
     insp = layout.inspector
@@ -279,7 +282,7 @@ def test_splitter_resizes_the_stack_not_a_navigator_column() -> None:
 def test_column_sides_keep_the_navigator_against_the_visualiser() -> None:
     menu_h = 23
     transport_h = 23
-    help_w = DEFAULT_HELP_WIDTH
+    help_w = HELP_REQUEST_WIDTH
     display_w = 1280
     columns_y = menu_h + transport_h
     columns_h = 720 - columns_y
@@ -333,7 +336,7 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
         0,
         0,
         0,
-        help_width=DEFAULT_HELP_WIDTH,
+        help_width=HELP_REQUEST_WIDTH,
         navigator_side="left",
         help_side="right",
     )
@@ -343,7 +346,7 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
         0,
         0,
         0,
-        help_width=DEFAULT_HELP_WIDTH,
+        help_width=HELP_REQUEST_WIDTH,
         navigator_side="right",
         help_side="right",
     )
@@ -447,7 +450,7 @@ def test_help_splitter_hit_and_request_width() -> None:
     menu_h = 23
     transport_h = 23
     y = menu_h + transport_h + 10
-    help_w = DEFAULT_HELP_WIDTH
+    help_w = HELP_REQUEST_WIDTH
     help_right = ShellLayout.compute(
         1280,
         720,

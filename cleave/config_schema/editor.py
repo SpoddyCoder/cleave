@@ -60,7 +60,8 @@ NOTIFICATION_DISPLAY_MAX_SEC = 20
 # Wide enough for labels and stepped values, with room to spare at 100% UI scale.
 # The navigator and the inspector share this stack width.
 DEFAULT_INSPECTOR_WIDTH = 600
-DEFAULT_HELP_WIDTH = 460
+# The help column opens as wide as the navigator and inspector stack.
+DEFAULT_HELP_WIDTH = DEFAULT_INSPECTOR_WIDTH
 # Navigator height in the shared stack. 0 fits the navigator to its rows.
 DEFAULT_NAVIGATOR_HEIGHT = 0
 # Timeline band height. 0 fits the band to its rows.
@@ -201,6 +202,11 @@ def default_inspector_width(ui_scale: int) -> int:
     """
     percent = max(DEFAULT_UI_SCALE, clamp_ui_scale(ui_scale))
     return int(round(DEFAULT_INSPECTOR_WIDTH * percent / DEFAULT_UI_SCALE))
+
+
+def default_help_width(ui_scale: int) -> int:
+    """Default help column width at *ui_scale* percent: the stack's default."""
+    return default_inspector_width(ui_scale)
 
 
 def ui_scale_label(percent: int) -> str:

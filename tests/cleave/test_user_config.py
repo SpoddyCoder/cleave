@@ -46,7 +46,7 @@ def test_load_user_config_missing_file_returns_defaults(tmp_path: Path) -> None:
     assert cfg.editor.notification_display_sec == DEFAULT_NOTIFICATION_DISPLAY_SEC
     assert cfg.editor.audio_latency_ms == DEFAULT_AUDIO_LATENCY_MS
     assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
-    assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == 460
+    assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == DEFAULT_INSPECTOR_WIDTH
     assert cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert cfg.editor.help_side == DEFAULT_HELP_SIDE == "right"
 
@@ -57,7 +57,7 @@ def test_default_editor_settings_matches_schema_defaults() -> None:
     assert editor.notification_display_sec == DEFAULT_NOTIFICATION_DISPLAY_SEC
     assert editor.audio_latency_ms == DEFAULT_AUDIO_LATENCY_MS
     assert editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
-    assert editor.help_width == DEFAULT_HELP_WIDTH == 460
+    assert editor.help_width == DEFAULT_HELP_WIDTH == DEFAULT_INSPECTOR_WIDTH
     assert editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert editor.help_side == DEFAULT_HELP_SIDE == "right"
 
@@ -232,7 +232,7 @@ def test_shell_column_settings_absent_keys_use_defaults(tmp_path: Path) -> None:
 
     cfg = load_user_config(config_path)
     assert cfg.editor.inspector_width == DEFAULT_INSPECTOR_WIDTH == 600
-    assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == 460
+    assert cfg.editor.help_width == DEFAULT_HELP_WIDTH == DEFAULT_INSPECTOR_WIDTH
     assert cfg.editor.navigator_side == DEFAULT_NAVIGATOR_SIDE == "right"
     assert cfg.editor.help_side == DEFAULT_HELP_SIDE == "right"
 

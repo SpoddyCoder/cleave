@@ -570,7 +570,7 @@ def test_splitter_presses_far_apart_do_not_reset() -> None:
 def test_help_splitter_drag_persists_requested_width() -> None:
     with _host() as host:
         layout = ShellLayout.compute(
-            1280, 720, 23, 23, 0, help_width=DEFAULT_HELP_WIDTH
+            1920, 1080, 23, 23, 0, help_width=DEFAULT_HELP_WIDTH
         )
         host.set_layout(layout)
         edge = layout.help[0]
