@@ -35,6 +35,7 @@ from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.gl_post_process import GlPostProcess
 from cleave.preset_library import PresetLibrary
 from cleave.preset_playlist import PresetPlaylist
+from cleave.simulated_screen import launched_simulated_screen, simulated_screen_notice
 from cleave.signals import Signals
 from cleave.song_tempo import song_tempo_from_signals
 from cleave.pcm_io import load_mix_pcm
@@ -62,7 +63,7 @@ from cleave.viz.layer_visibility import apply_layer_visibility, build_timeline_v
 from cleave.viz.preset_switching import advance_preset_switching
 from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_draw import OverlayDrawer
-from cleave.viz.loading import LoadingWindow, open_loading_window
+from cleave.viz.loading import LoadingWindow, open_loading_window, usable_area
 from cleave.viz.loading_job import run_loading_job
 from cleave.viz.theme import palette_for_theme, set_palette, set_ui_scale_percent
 from cleave.viz.user_themes import install_user_themes
@@ -377,6 +378,11 @@ def init_gl_resources_heavy(
     if fallback_notice is not None:
         controls.show_notification(fallback_notice)
         mark_high_precision_fallback_noticed()
+    simulated_screen = launched_simulated_screen()
+    if simulated_screen is not None:
+        controls.show_notification(
+            simulated_screen_notice(simulated_screen, usable_area())
+        )
     if offer_preview_quality:
         controls.preview_quality_setup.request()
     if not saved_first_run_state().latency_setup_done:

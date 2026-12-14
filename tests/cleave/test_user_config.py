@@ -698,3 +698,96 @@ def test_old_residual_latency_key_is_ignored(tmp_path: Path) -> None:
     editor = load_user_config(config_path).editor
     assert editor.audio_latency_ms == 0
     assert editor.tap_latency_ms == 0
+
+
+def test_simulated_screen_defaults_off_round_trips_and_rejects_unknown(
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "config.yaml"
+    assert load_user_config(config_path).editor.simulated_screen == "off"
+    write_user_config(
+        replace(default_editor_settings(), simulated_screen="2560x1440"), config_path
+    )
+    assert load_user_config(config_path).editor.simulated_screen == "2560x1440"
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"simulated_screen": "800x600"}}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="editor.simulated_screen must be one of"):
+        load_user_config(config_path)
+
+
+def test_fresh_install_request_backs_up_then_resets_on_the_next_start(
+    tmp_path: Path,
+) -> None:
+    from cleave.config_schema.window import WindowGeometry
+    from cleave.user_config import (
+        apply_pending_fresh_install,
+        fresh_install_pending,
+        persist_window_geometry,
+        request_fresh_install,
+        saved_first_run_state,
+        saved_window_geometry,
+    )
+
+    config_path = tmp_path / "config.yaml"
+    backups = tmp_path / "backups"
+    write_user_config(
+        replace(default_editor_settings(), ui_scale=150, simulated_screen="3440x1440"),
+        config_path,
+    )
+    persist_window_geometry(WindowGeometry(width=1500, height=900), config_path)
+    data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    data["paths"] = {"preset_root": str(tmp_path / "presets")}
+    data["first_run"] = {"latency_setup_done": True}
+    config_path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    before = config_path.read_text(encoding="utf-8")
+
+    backup = request_fresh_install(backups, config_path)
+    assert backup is not None and backup.parent == backups
+    assert backup.read_text(encoding="utf-8") == before
+    assert fresh_install_pending(config_path)
+
+    # Closing the editor writes its settings and window size again.
+    write_user_config(
+        replace(default_editor_settings(), ui_scale=150, simulated_screen="3440x1440"),
+        config_path,
+    )
+    persist_window_geometry(WindowGeometry(width=1600, height=900), config_path)
+    assert fresh_install_pending(config_path)
+
+    assert apply_pending_fresh_install(config_path) is True
+    assert not fresh_install_pending(config_path)
+    assert saved_window_geometry(config_path) is None
+    assert saved_first_run_state(config_path).latency_setup_done is False
+    loaded = load_user_config(config_path)
+    assert loaded.editor == replace(
+        default_editor_settings(), simulated_screen="3440x1440"
+    )
+    assert loaded.preset_root == (tmp_path / "presets").resolve()
+    assert apply_pending_fresh_install(config_path) is False
+
+
+def test_fresh_install_cancel_keeps_the_settings(tmp_path: Path) -> None:
+    from cleave.user_config import (
+        apply_pending_fresh_install,
+        cancel_fresh_install,
+        fresh_install_pending,
+        request_fresh_install,
+    )
+
+    config_path = tmp_path / "config.yaml"
+    write_user_config(replace(default_editor_settings(), ui_scale=150), config_path)
+    request_fresh_install(tmp_path / "backups", config_path)
+    cancel_fresh_install(config_path)
+    assert not fresh_install_pending(config_path)
+    assert apply_pending_fresh_install(config_path) is False
+    assert load_user_config(config_path).editor.ui_scale == 150
+
+
+def test_fresh_install_without_a_config_has_no_backup(tmp_path: Path) -> None:
+    from cleave.user_config import apply_pending_fresh_install, request_fresh_install
+
+    config_path = tmp_path / "config.yaml"
+    assert request_fresh_install(tmp_path / "backups", config_path) is None
+    assert apply_pending_fresh_install(config_path) is True
+    assert not config_path.exists()

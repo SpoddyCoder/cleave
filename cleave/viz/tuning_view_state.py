@@ -30,6 +30,7 @@ from cleave.config_schema.editor import (
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
+    DEFAULT_SIMULATED_SCREEN,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     DEFAULT_THEME,
     DEFAULT_UI_SCALE,
@@ -722,6 +723,7 @@ class SettingsBlock:
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: str = DEFAULT_HIGH_PRECISION_RENDERING
+    simulated_screen: str = DEFAULT_SIMULATED_SCREEN
     vet_load_errors: bool = DEFAULT_VET_LOAD_ERRORS
     vet_compile_errors: bool = DEFAULT_VET_COMPILE_ERRORS
     vet_shader_errors: bool = DEFAULT_VET_SHADER_ERRORS
@@ -762,6 +764,7 @@ class SettingsBlock:
             crash_log=editor.crash_log,
             hold_splash=editor.hold_splash,
             high_precision_rendering=editor.high_precision_rendering,
+            simulated_screen=editor.simulated_screen,
             vet_load_errors=checks.vet_load_errors,
             vet_compile_errors=checks.vet_compile_errors,
             vet_shader_errors=checks.vet_shader_errors,

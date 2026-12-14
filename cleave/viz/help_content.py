@@ -245,6 +245,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "timeline.set_cut_type": RowKind.TIMELINE_SET_CUT_TYPE,
     "settings.open_crash_log_folder": RowKind.SETTINGS_DEV_TOOLS_OPEN_CRASH_LOG_FOLDER,
     "settings.reset_blacklists": RowKind.SETTINGS_DEV_TOOLS_RESET_BLACKLISTS,
+    "settings.reset_fresh_install": RowKind.SETTINGS_DEV_TOOLS_FRESH_INSTALL,
     "settings.open_themes_folder": RowKind.SETTINGS_UI_OPEN_THEMES_FOLDER,
     "settings.reload_themes": RowKind.SETTINGS_UI_RELOAD_THEMES,
     "settings.measure_latency": RowKind.SETTINGS_MEASURE_AUDIO_LATENCY,

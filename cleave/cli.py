@@ -257,8 +257,44 @@ def cmd_separate(args: argparse.Namespace) -> None:
     print(f"{track_name} audio separated and analysed, in {elapsed}")
 
 
+def _apply_play_dev_flags(args: argparse.Namespace) -> None:
+    """``--simulated-screen`` and ``--fresh-install``, then a reset the last session asked for."""
+    import yaml
+
+    from cleave.paths import backups_dir
+    from cleave.simulated_screen import SIMULATED_SCREEN_ENV, format_screen_size
+    from cleave.user_config import (
+        apply_pending_fresh_install,
+        back_up_user_config,
+        reset_to_fresh_install,
+    )
+
+    if args.simulated_screen is not None:
+        os.environ[SIMULATED_SCREEN_ENV] = format_screen_size(args.simulated_screen)
+    if args.fresh_install:
+        try:
+            backup = back_up_user_config(backups_dir())
+            reset_to_fresh_install()
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            _exit_error(f"error: could not reset to a fresh install: {e}")
+            return
+        if backup is not None:
+            print(f"Previous settings saved as {backup}", file=sys.stderr)
+    apply_pending_fresh_install()
+
+
+def _screen_size_arg(text: str) -> tuple[int, int]:
+    from cleave.simulated_screen import parse_screen_size
+
+    try:
+        return parse_screen_size(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from e
+
+
 def cmd_play(args: argparse.Namespace) -> None:
     os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+    _apply_play_dev_flags(args)
     from cleave.crash_log import start_crash_log
 
     start_crash_log()
@@ -830,6 +866,23 @@ def build_parser() -> argparse.ArgumentParser:
         "--config",
         type=Path,
         help=f"Config path (default: <project>/{VIZ_CONFIG_FILENAME})",
+    )
+    play.add_argument(
+        "--simulated-screen",
+        type=_screen_size_arg,
+        metavar="WxH",
+        help=(
+            "Open the editor as though the screen were this size, such as "
+            "2560x1440 (dev tool; overrides Settings > Dev Tools)"
+        ),
+    )
+    play.add_argument(
+        "--fresh-install",
+        action="store_true",
+        help=(
+            "Reset Cleave's settings to a new install's before opening, after "
+            "backing them up (dev tool; projects and presets are kept)"
+        ),
     )
     play.set_defaults(func=cmd_play)
 

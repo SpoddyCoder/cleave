@@ -283,7 +283,11 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH),
         SectionNode(divider=True),
-        SectionNode(commands=("settings.reset_blacklists",)),
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN),
+        SectionNode(divider=True),
+        SectionNode(
+            commands=("settings.reset_fresh_install", "settings.reset_blacklists")
+        ),
     ),
     commands_in_place=True,
 )

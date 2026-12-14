@@ -7,7 +7,7 @@
 
 # Cleave - stem-driven music visualizer and video editor
 
-[![Version](https://img.shields.io/badge/version-v0.5.0--dev.417-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml) [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)
+[![Version](https://img.shields.io/badge/version-v0.5.0--dev.418-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.4.0...0.5.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml) [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -49,7 +49,7 @@ The editor is the main way to use Cleave. The command line is for scripts, autom
 
 Available commands:
 
-* `play` - open a song in the editor. Accepts a source audio file or project slug/path. Omit the target to browse from the editor window. `--stems 4` or `--stems 6` picks the stem count without asking.
+* `play` - open a song in the editor. Accepts a source audio file or project slug/path. Omit the target to browse from the editor window. `--stems 4` or `--stems 6` picks the stem count without asking. For testing, `--simulated-screen 2560x1440` opens the editor as though the screen were that size, and `--fresh-install` resets Cleave's settings to a new install's first (backed up to the `backups` folder), the same as Settings > Dev Tools > simulated screen and Reset to fresh install.
 * `separate` - run stem separation without opening the editor. Add `--stems 6` for guitar and piano stems (a different count splits an existing project again), or `--force` to split again.
 * `render` - render a project to video. Accepts a project slug or path.
 * `backup` - archive a project directory to a `.cleave-tar.gz` file, the same as Project > Back up in the editor. With `--presets`, it saves your preset curation (favourites and their tags, blacklist, roles, and screening results) to a `.json` file instead, the same as Presets > Back up preset curation in the editor. It goes in the `backups` folder unless you name a file or folder.

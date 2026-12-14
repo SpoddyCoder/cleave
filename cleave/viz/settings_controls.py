@@ -28,6 +28,7 @@ from cleave.config_schema.editor import (
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
     NAVIGATOR_EXPAND_CLICKS,
+    SIMULATED_SCREENS,
     SPLASH_PRESETS,
     clamp_audio_latency_ms,
     clamp_tap_latency_ms,
@@ -306,6 +307,15 @@ class SettingsControls:
         if self.cfg.editor.hold_splash == on:
             return
         self.cfg.editor = replace(self.cfg.editor, hold_splash=on)
+        persist_editor_settings(self.cfg)
+
+    def step_simulated_screen(self, *, forward: bool) -> None:
+        """Save the simulated screen. The window reads it the next time Cleave starts."""
+        current = self.cfg.editor.simulated_screen
+        new_screen = step_choice(SIMULATED_SCREENS, current, 1 if forward else -1)
+        if new_screen == current:
+            return
+        self.cfg.editor = replace(self.cfg.editor, simulated_screen=new_screen)
         persist_editor_settings(self.cfg)
 
     def _step_column_side(self, field: str, *, forward: bool) -> None:

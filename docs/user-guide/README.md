@@ -1276,7 +1276,7 @@ The **Settings** menu holds preferences that apply to every project:
 
 - **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column and the help column back at their width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash) and whether it plays the preset that comes with Cleave or a random one from your packs (splash preset), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
-- **Dev Tools:** tools for tracking down problems, kept out of the way: **high precision rendering** (see [Rendering precision](#rendering-precision)), then, under a divider, the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **hold splash**, which keeps the splash on screen at start-up and plays another random preset behind it each time you press Space (any other key or a click moves on), then, under a divider, **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Dev Tools:** tools for tracking down problems, kept out of the way: **high precision rendering** (see [Rendering precision](#rendering-precision)), then, under a divider, the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **hold splash**, which keeps the splash on screen at start-up and plays another random preset behind it each time you press Space (any other key or a click moves on), then, under a divider, **simulated screen**, then, under a divider, the reset buttons: **Reset to fresh install** (see [Testing other screens and a fresh install](#testing-other-screens-and-a-fresh-install)) and **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
 The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
 
@@ -1370,6 +1370,18 @@ Many thousands of Milkdrop presets are available online. Copy preset folders int
 When you add a new pack folder, Cleave picks it up the next time you open a project, showing "New Milkdrop presets found, re-indexing" while it reads the folder. A very large collection can take a while, but only the first time.
 
 Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Presets > Check for new presets** for those, and your favourites, roles, blacklist, and collections will include them. Cleave asks first; choose **Check** to go ahead (the help column explains it in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
+
+### Testing other screens and a fresh install
+
+Two tools in **Settings > Dev Tools** help check how Cleave first opens, on your own screen or on one you do not have.
+
+**Reset to fresh install** asks first, then copies your settings file to the `backups` folder and names the copy. The next time Cleave starts, its settings are as a new install has them: the window opens at its first-launch size, every setting returns to its default, and the welcome, latency, and preview quality steps run again. Your projects, presets, preset curation, downloads, presets folder, and simulated screen are kept. To cancel before you restart, choose **Reset to fresh install** again and pick **Cancel reset**.
+
+**simulated screen** opens Cleave as though your screen were **1920x1080**, **2560x1440**, **3440x1440**, **3840x2160**, or **5120x1440**. The window takes the size it would there and sits in the middle of that screen, less room for a taskbar. It takes effect the next time Cleave starts. While a screen is simulated, Cleave does not save the window size, and a reminder shows when a project opens. A simulated screen bigger than yours can run off its edge; the reminder says so. Set it back to **off** to finish.
+
+To see a first launch on another screen, choose the screen, then **Reset to fresh install**, then restart Cleave.
+
+From a terminal, `cleave play --simulated-screen 2560x1440 --fresh-install` does both for one run, with any size; the `CLEAVE_SIMULATED_SCREEN` environment variable does the same as `--simulated-screen`.
 
 ### Reporting a crash
 

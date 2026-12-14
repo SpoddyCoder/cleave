@@ -122,6 +122,22 @@ HIGH_PRECISION_RENDERING_LABELS: dict[HighPrecisionRendering, str] = {
 }
 DEFAULT_HIGH_PRECISION_RENDERING: HighPrecisionRendering = "auto"
 
+# Open the editor as though the display were this size (width x height), to
+# check first-launch sizing and layout on one monitor. Read at editor start.
+SimulatedScreen = Literal[
+    "off", "1920x1080", "2560x1440", "3440x1440", "3840x2160", "5120x1440"
+]
+
+SIMULATED_SCREENS: tuple[SimulatedScreen, ...] = (
+    "off",
+    "1920x1080",
+    "2560x1440",
+    "3440x1440",
+    "3840x2160",
+    "5120x1440",
+)
+DEFAULT_SIMULATED_SCREEN: SimulatedScreen = "off"
+
 # What a click on an expandable navigator row's label does. The twisty
 # button always opens or closes the row with one click.
 NavigatorExpandClick = Literal[
@@ -292,6 +308,17 @@ def _parse_high_precision_rendering(
     return value
 
 
+def _parse_simulated_screen(
+    value: Any, _ctx: ParseCtx, label: str
+) -> SimulatedScreen:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in SIMULATED_SCREENS:
+        allowed = ", ".join(f"'{mode}'" for mode in SIMULATED_SCREENS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value
+
+
 def _parse_splash_preset(value: Any, _ctx: ParseCtx, label: str) -> SplashPreset:
     if not isinstance(value, str):
         raise ValueError(f"{label} must be a string")
@@ -447,6 +474,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         _parse_high_precision_rendering,
         dump_scalar,
     ),
+    FieldDescriptor(
+        "simulated_screen",
+        DEFAULT_SIMULATED_SCREEN,
+        _parse_simulated_screen,
+        dump_scalar,
+    ),
 )
 
 
@@ -479,6 +512,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         crash_log=parsed["crash_log"],
         hold_splash=parsed["hold_splash"],
         high_precision_rendering=parsed["high_precision_rendering"],
+        simulated_screen=parsed["simulated_screen"],
     )
 
 
@@ -504,6 +538,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "crash_log": editor.crash_log,
         "hold_splash": editor.hold_splash,
         "high_precision_rendering": editor.high_precision_rendering,
+        "simulated_screen": editor.simulated_screen,
     }
     ctx = PersistCtx(cfg=None, session=None)
     return dump_fields(EDITOR_FIELDS, values, ctx)
@@ -537,4 +572,5 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         crash_log=editor.crash_log,
         hold_splash=editor.hold_splash,
         high_precision_rendering=editor.high_precision_rendering,
+        simulated_screen=editor.simulated_screen,
     )

@@ -27,6 +27,8 @@ from cleave.config_schema.editor import (
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
+    DEFAULT_SIMULATED_SCREEN,
+    SimulatedScreen,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     HighPrecisionRendering,
     SplashPreset,
@@ -104,6 +106,7 @@ class EditorSettings:
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
+    simulated_screen: SimulatedScreen = DEFAULT_SIMULATED_SCREEN
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,7 @@ def default_editor_settings() -> EditorSettings:
         crash_log=DEFAULT_CRASH_LOG,
         hold_splash=DEFAULT_HOLD_SPLASH,
         high_precision_rendering=DEFAULT_HIGH_PRECISION_RENDERING,
+        simulated_screen=DEFAULT_SIMULATED_SCREEN,
     )
 
 
@@ -226,6 +230,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         crash_log=cfg.crash_log,
         hold_splash=cfg.hold_splash,
         high_precision_rendering=cfg.high_precision_rendering,
+        simulated_screen=cfg.simulated_screen,
     )
 
 
@@ -334,3 +339,119 @@ def persist_screening_settings(
     _write_user_config_section(
         resolved, SCREENING_SECTION_KEY, dump_screening_section(settings)
     )
+
+
+# Top-level key marking a requested reset to a fresh install. The reset runs
+# at the next start-up, so the settings Cleave writes as it closes are wiped too.
+FRESH_INSTALL_KEY = "fresh_install_next_start"
+# Sections a fresh install keeps: where the presets and textures live.
+_FRESH_INSTALL_KEEP_SECTIONS = ("paths",)
+FRESH_INSTALL_BACKUP_PREFIX = "config-"
+
+
+def _read_user_config_mapping(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    with path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ValueError(f"user config root must be a mapping: {path}")
+    return data
+
+
+def back_up_user_config(backups: Path, path: Path | None = None) -> Path | None:
+    """Copy the user config into *backups* as ``config-<time>.yaml``.
+
+    None when there is no user config to copy.
+    """
+    import shutil
+    from datetime import datetime
+
+    resolved = (path or user_config_path()).resolve()
+    if not resolved.is_file():
+        return None
+    backups.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    target = backups / f"{FRESH_INSTALL_BACKUP_PREFIX}{stamp}.yaml"
+    suffix = 1
+    while target.exists():
+        suffix += 1
+        target = backups / f"{FRESH_INSTALL_BACKUP_PREFIX}{stamp}-{suffix}.yaml"
+    shutil.copy2(resolved, target)
+    return target
+
+
+def fresh_install_pending(path: Path | None = None) -> bool:
+    """True when a reset to a fresh install waits for the next start-up."""
+    resolved = (path or user_config_path()).resolve()
+    try:
+        return _read_user_config_mapping(resolved).get(FRESH_INSTALL_KEY) is True
+    except (OSError, ValueError, yaml.YAMLError):
+        return False
+
+
+def request_fresh_install(backups: Path, path: Path | None = None) -> Path | None:
+    """Back up the user config, then mark it to reset at the next start-up.
+
+    Returns the backup, or None when there was no config to copy.
+    """
+    resolved = (path or user_config_path()).resolve()
+    backup = back_up_user_config(backups, resolved)
+    data = _read_user_config_mapping(resolved)
+    data[FRESH_INSTALL_KEY] = True
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    with resolved.open("w", encoding="utf-8") as fh:
+        dump_yaml(data, fh)
+    return backup
+
+
+def cancel_fresh_install(path: Path | None = None) -> None:
+    """Drop a pending reset to a fresh install."""
+    resolved = (path or user_config_path()).resolve()
+    data = _read_user_config_mapping(resolved)
+    if data.pop(FRESH_INSTALL_KEY, None) is None:
+        return
+    with resolved.open("w", encoding="utf-8") as fh:
+        dump_yaml(data, fh)
+
+
+def reset_to_fresh_install(path: Path | None = None) -> None:
+    """Put the user config back to a new install's.
+
+    Drops the saved window size, the editor settings, the first-run steps,
+    and the preset check settings. Keeps ``paths:`` and the simulated screen
+    (``editor.simulated_screen``), so a simulated first launch can follow.
+    Projects, presets, curation, and downloads are not in this file.
+    """
+    resolved = (path or user_config_path()).resolve()
+    data = _read_user_config_mapping(resolved)
+    kept: dict[str, Any] = {
+        key: data[key] for key in _FRESH_INSTALL_KEEP_SECTIONS if key in data
+    }
+    editor = data.get("editor")
+    if isinstance(editor, dict) and "simulated_screen" in editor:
+        kept["editor"] = {"simulated_screen": editor["simulated_screen"]}
+    if not kept:
+        if resolved.is_file():
+            resolved.unlink()
+        return
+    with resolved.open("w", encoding="utf-8") as fh:
+        dump_yaml(kept, fh)
+
+
+def apply_pending_fresh_install(path: Path | None = None) -> bool:
+    """Run a reset to a fresh install that the last session asked for.
+
+    Call before anything reads the user config. True when it reset.
+    An unreadable config is left for the config load to report.
+    """
+    resolved = (path or user_config_path()).resolve()
+    if not fresh_install_pending(resolved):
+        return False
+    try:
+        reset_to_fresh_install(resolved)
+    except (OSError, ValueError, yaml.YAMLError):
+        return False
+    return True

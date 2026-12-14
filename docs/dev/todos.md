@@ -12,15 +12,6 @@ Outstanding bugs and issues.
 
 ---
 
-## Dev tools for testing first launch and screen sizes
-
-Testing the first-launch window size meant hand-editing the user config, and only on the developer's own monitor. Two tools:
-
-- **Reset to a fresh install.** Put the user config (`cleave/user_config.py`, `user_config_path()`: `~/.config/cleave/config.yaml` on Linux, `%APPDATA%\Cleave\config.yaml` on Windows) back to defaults so the next launch behaves like a new install: no saved window size, default editor settings (column widths, UI scale, theme), and the first-run steps (`first_run:` section: welcome downloads, latency setup, preview quality detection) not done. Copy the config into the backups folder first and say where. Leave projects, presets, curation, and downloaded models alone, or offer them as separate ticks. Editor path first: a **Settings > Dev Tools** command (with a confirm, `destructive=True`) that applies after a restart. Writing on quit must not put the old values back: Cleave saves the window size and editor settings when it closes, so the reset has to happen at the next start-up (a marker in the config) or skip that save. A CLI flag for scripts is fine alongside it.
-- **Launch as if on another screen.** Open the editor as though the display were another size, such as 1920x1080, 2560x1440, 3440x1440, 5120x1440, or 3840x2160, so the first-launch size, the placement, and the layout can be checked on one monitor. Override the display and usable areas that `cleave/viz/loading.py` reads (`_usable_area`, `_desktop_size`, and `window_minimum_size` in `cleave/config_schema/window.py`) and place the window inside the simulated area. A simulated screen bigger than the real one cannot show whole; scale it down or say so. Pair it with the fresh-install reset so first-launch sizing runs. Offer it as a **Settings > Dev Tools** choice (applies next launch) and a launch flag or `CLEAVE_` environment variable. Simulating Windows display scaling (125%, 150%) belongs with [Windows display scaling](roadmap.md#windows-display-scaling-high-dpi) in the roadmap.
-
----
-
 ## Performance review and remediations
 
 Profile the editor at large and maximised window sizes and fix what grows with window area. On Windows, record F3 sections at 1920x1080 and maximised 5120x1440 on the same project, then, if `flip()` dominates, add borderless fullscreen and an explicit vsync setting, and if the ImGui build grows with window height, cache fitted row text and skip rows scrolled out of view (phases 3 and 4 of [plans-completed/large-window-performance-plan.md](plans-completed/large-window-performance-plan.md)). Target: the maximised window within about 1-2 fps of 1920x1080. Include the PyInstaller freeze smoke test of the shell (menus, context menus, Menu key, high DPI, UI scale 200%).

@@ -356,7 +356,13 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
         "divider",
         (RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH, (), 0),
         "divider",
-        (None, ("settings.reset_blacklists",), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN, (), 0),
+        "divider",
+        (
+            None,
+            ("settings.reset_fresh_install", "settings.reset_blacklists"),
+            0,
+        ),
     ]
 
 

@@ -128,8 +128,10 @@ def launch(
     from cleave.open_target import OpenTarget, OpenTargetKind
     from cleave.viz.session_loop import run_editor_sessions
 
+    from cleave.user_config import apply_pending_fresh_install
     from cleave.viz.loading import show_splash
 
+    apply_pending_fresh_install()
     window = open_loading_window()
     show_splash(window)
     if window.quit_requested:

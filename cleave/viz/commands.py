@@ -444,6 +444,71 @@ def _run_open_crash_log_folder(controls: TuningControls) -> None:
         controls.show_notification(f"Could not open the crash log folder: {exc}")
 
 
+FRESH_INSTALL_TITLE = "Reset to fresh install"
+FRESH_INSTALL_LABEL = "Reset"
+FRESH_INSTALL_BODY = (
+    "The next time Cleave starts, its settings return to a new install's. "
+    "Projects, presets, and curation are kept. Your settings file is "
+    "backed up first."
+)
+FRESH_INSTALL_PENDING_TITLE = "Fresh install reset pending"
+FRESH_INSTALL_PENDING_LABEL = "Cancel reset"
+FRESH_INSTALL_PENDING_BODY = (
+    "Cleave resets its settings the next time it starts. Cancel the reset "
+    "to keep them."
+)
+
+
+def _run_reset_fresh_install(controls: TuningControls) -> None:
+    import yaml
+
+    from cleave.paths import backups_dir
+    from cleave.user_config import (
+        cancel_fresh_install,
+        fresh_install_pending,
+        request_fresh_install,
+    )
+
+    path = controls.cfg.user_config_path
+
+    if fresh_install_pending(path):
+
+        def cancel() -> None:
+            try:
+                cancel_fresh_install(path)
+            except (OSError, ValueError, yaml.YAMLError) as exc:
+                controls.show_notification(f"Could not cancel the reset: {exc}")
+                return
+            controls.show_notification("Fresh install reset cancelled")
+
+        controls.modal_host.prompt_confirm(
+            FRESH_INSTALL_PENDING_TITLE,
+            FRESH_INSTALL_PENDING_LABEL,
+            cancel,
+            body=FRESH_INSTALL_PENDING_BODY,
+        )
+        return
+
+    def reset() -> None:
+        try:
+            backup = request_fresh_install(backups_dir(), path)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            controls.show_notification(f"Could not reset to a fresh install: {exc}")
+            return
+        message = "Settings reset to a fresh install on the next start"
+        if backup is not None:
+            message += f". Previous settings saved as {backup}"
+        controls.show_notification(message)
+
+    controls.modal_host.prompt_confirm(
+        FRESH_INSTALL_TITLE,
+        FRESH_INSTALL_LABEL,
+        reset,
+        body=FRESH_INSTALL_BODY,
+        destructive=True,
+    )
+
+
 def _run_open_themes_folder(controls: TuningControls) -> None:
     controls.theme_files.open_folder()
 
@@ -1082,6 +1147,14 @@ _RESET_BLACKLISTS = Command(
     run=_run_reset_blacklists,
 )
 
+_RESET_FRESH_INSTALL = Command(
+    id="settings.reset_fresh_install",
+    label="Reset to fresh install…",
+    kind="command",
+    enabled=_enabled,
+    run=_run_reset_fresh_install,
+)
+
 _DOWNLOAD_PACKAGES = Command(
     id="file.download_packages",
     label="Download packages…",
@@ -1452,6 +1525,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _RESET_SCREENING,
     _OPEN_CRASH_LOG_FOLDER,
     _RESET_BLACKLISTS,
+    _RESET_FRESH_INSTALL,
     _OPEN_THEMES_FOLDER,
     _RELOAD_THEMES,
 )

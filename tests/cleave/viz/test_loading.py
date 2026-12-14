@@ -194,7 +194,7 @@ def test_update_draws_progress_dialog(
 @patch("cleave.viz.loading.GlCompositor")
 @patch("cleave.viz.loading.pygame.display.set_caption")
 @patch("cleave.viz.loading._place_window")
-@patch("cleave.viz.loading._usable_area", return_value=(0, 0, 1920, 1032))
+@patch("cleave.viz.loading.usable_area", return_value=(0, 0, 1920, 1032))
 @patch("cleave.viz.loading._desktop_size", return_value=(3840, 2160))
 @patch("cleave.viz.loading._maximise")
 @patch("cleave.viz.loading.pygame.display.set_mode")
@@ -417,7 +417,7 @@ def test_set_gl_mode_raises_launch_error(
 @patch("cleave.viz.loading.present_frame")
 @patch("cleave.viz.loading.GlCompositor")
 @patch("cleave.viz.loading.pygame.display.set_caption")
-@patch("cleave.viz.loading._usable_area", return_value=(0, 0, 1366, 768))
+@patch("cleave.viz.loading.usable_area", return_value=(0, 0, 1366, 768))
 @patch("cleave.viz.loading._desktop_size", return_value=(1366, 768))
 @patch("cleave.viz.loading._maximise")
 @patch("cleave.viz.loading.sdl_window.set_minimum_size")
@@ -671,3 +671,59 @@ def test_splash_draw_runs_in_an_imgui_frame() -> None:
         _SplashDraw("tagline", "credit © 2031", "v1.0.0", 0.5)()
         assert imgui.get_font_size() == base
         host.end_frame()
+
+
+@patch("cleave.viz.imgui_host.ImGuiHost.create")
+@patch("cleave.viz.loading.present_frame")
+@patch("cleave.viz.loading.GlCompositor")
+@patch("cleave.viz.loading.pygame.display.set_caption")
+@patch("cleave.viz.loading._place_window")
+@patch("cleave.viz.loading.usable_area", return_value=(0, 0, 3840, 2112))
+@patch("cleave.viz.loading._desktop_size", return_value=(3840, 2160))
+@patch("cleave.viz.loading._maximise")
+@patch("cleave.viz.loading.sdl_window.set_minimum_size")
+@patch("cleave.viz.loading._persist_geometry")
+@patch("cleave.viz.loading.pygame.display.set_mode")
+def test_open_loading_window_sizes_for_a_simulated_screen(
+    mock_set_mode: MagicMock,
+    mock_persist: MagicMock,
+    mock_min_size: MagicMock,
+    mock_maximise: MagicMock,
+    _mock_desktop: MagicMock,
+    _mock_usable: MagicMock,
+    mock_place: MagicMock,
+    _mock_caption: MagicMock,
+    _mock_gl: MagicMock,
+    _mock_draw: MagicMock,
+    _mock_imgui: MagicMock,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from cleave.config_schema.editor import DEFAULT_INSPECTOR_WIDTH
+    from cleave.config_schema.window import ASSUMED_TASKBAR_PX
+    from cleave.simulated_screen import (
+        SIMULATED_SCREEN_ENV,
+        launched_simulated_screen,
+        note_launched_simulated_screen,
+    )
+    from cleave.viz.loading import _first_launch_geometry
+
+    monkeypatch.setenv(SIMULATED_SCREEN_ENV, "1366x768")
+    pygame.init()
+    try:
+        window = open_loading_window()
+        # Centred in the real 3840x2112 area, less an assumed taskbar.
+        area = (1237, 672, 1366, 768 - ASSUMED_TASKBAR_PX)
+        geometry = _first_launch_geometry(DEFAULT_INSPECTOR_WIDTH, (area[2], area[3]))
+        size = (geometry.width, geometry.height)
+        mock_set_mode.assert_called_once()
+        assert mock_set_mode.call_args.args[0] == size
+        mock_place.assert_called_once_with(area, *size)
+        mock_maximise.assert_not_called()
+        mock_min_size.assert_called_once_with(1024, 600)
+        assert window.simulated_screen == (1366, 768)
+        assert launched_simulated_screen() == (1366, 768)
+        with patch("cleave.viz.loading.pygame.quit"):
+            window.close()
+        mock_persist.assert_not_called()
+    finally:
+        note_launched_simulated_screen(None)

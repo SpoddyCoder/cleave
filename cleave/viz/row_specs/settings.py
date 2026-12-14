@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from cleave.config_schema.editor import (
     HIGH_PRECISION_RENDERINGS,
     NAVIGATOR_EXPAND_CLICKS,
+    SIMULATED_SCREENS,
     SPLASH_PRESETS,
     high_precision_rendering_label,
     navigator_expand_click_label,
@@ -31,6 +32,12 @@ from cleave.config_schema.preset_screening import (
     dark_level_label,
 )
 from cleave.crash_log import crash_log_active
+from cleave.simulated_screen import (
+    SIMULATED_SCREEN_ENV,
+    environment_simulated_screen,
+    format_screen_size,
+    launched_simulated_screen,
+)
 from cleave.gl_color_format import probed_high_precision_support
 from cleave.preset_screening.checks import (
     CHECK_FINDS,
@@ -471,6 +478,24 @@ def _apply_settings_dev_tools_hold_splash(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_hold_splash(forward)
+
+def _format_settings_dev_tools_simulated_screen(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    from_env = environment_simulated_screen()
+    if from_env is not None:
+        return f"{format_screen_size(from_env)} ({SIMULATED_SCREEN_ENV})"
+    setting = state.settings.simulated_screen
+    launched = launched_simulated_screen()
+    launched_text = "off" if launched is None else format_screen_size(launched)
+    if setting != launched_text:
+        return f"{setting} (next start)"
+    return setting
+
+def _apply_settings_dev_tools_simulated_screen(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_simulated_screen(forward=forward)
 
 def _apply_settings_ui_open_themes_folder(
     controls: TuningControls, _desc: RowDescriptor
@@ -1417,6 +1442,43 @@ SPECS: dict[RowKind, RowSpec] = {
             "Space plays another random preset. Any other key or a click goes on to the file picker.",
             "Handy for previewing presets on the splash.",
             "Takes effect the next time Cleave starts.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="simulated screen",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_dev_tools_simulated_screen,
+        apply_horizontal=_apply_settings_dev_tools_simulated_screen,
+        choice=options_choice(
+            SIMULATED_SCREENS,
+            lambda s, _d: s.settings.simulated_screen,
+        ),
+        help_title="Simulated Screen",
+        help_entries=(("Left/Right", "off / a screen size"),),
+        help_description=(
+            "Opens Cleave as though your screen were another size, to check how the window first opens and how the editor lays out on screens you do not have.",
+            "The window sizes and centres itself within the simulated screen, less room for a taskbar. A simulated screen bigger than yours can run off its edge.",
+            "While a screen is simulated, Cleave does not save the window size, and shows a reminder when a project opens.",
+            "Pair it with Reset to fresh install to see the first launch. Takes effect the next time Cleave starts.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_FRESH_INSTALL: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Reset to fresh install",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("settings.reset_fresh_install"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Fresh Install Reset",
+        help_entries=(("Enter", "reset settings on the next start"),),
+        help_description=(
+            "Puts Cleave's settings back as a new install has them, the next time Cleave starts: the window opens at its first-launch size, every setting returns to its default, and the welcome, latency, and preview quality steps run again.",
+            "Your projects, presets, preset curation, and downloads are kept, as are your presets folder and the simulated screen.",
+            "Your current settings file is copied to the backups folder first. Choose it again before restarting to cancel.",
         ),
         is_pinned=True,
         parent_group="settings_dev_tools",

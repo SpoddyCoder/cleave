@@ -62,6 +62,8 @@ from cleave.config_schema.editor import (
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
+    DEFAULT_SIMULATED_SCREEN,
+    SimulatedScreen,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
     HighPrecisionRendering,
     SplashPreset,
@@ -258,6 +260,7 @@ class EditorConfig:
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
+    simulated_screen: SimulatedScreen = DEFAULT_SIMULATED_SCREEN
 
 
 @dataclass(frozen=True)

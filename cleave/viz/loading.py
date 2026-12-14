@@ -34,6 +34,7 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_WIDTH,
 )
 from cleave.config_schema.window import (
+    ASSUMED_TITLE_BAR_PX,
     DesktopRect,
     WindowGeometry,
     centred_window_position,
@@ -45,6 +46,12 @@ from cleave.config_schema.window import (
 from cleave.gl_color_format import RGBA8
 from cleave.gl_compositor import GlCompositor
 from cleave.paths import themes_dir
+from cleave.simulated_screen import (
+    ScreenSize,
+    note_launched_simulated_screen,
+    requested_simulated_screen,
+    simulated_display_area,
+)
 from cleave.viz.launch_backdrop import LaunchBackdrop
 from cleave.viz.theme import (
     palette,
@@ -443,6 +450,8 @@ class LoadingWindow:
     fullscreen: bool = False
     # UI scale percent the minimum window size was last set for.
     minimum_size_scale: int | None = None
+    # Display size this run simulates (Settings > Dev Tools); None uses the real one.
+    simulated_screen: ScreenSize | None = None
 
     def note_event(self, event: pygame.event.Event) -> None:
         """Track window size and maximised state. The last size in a burst wins."""
@@ -490,7 +499,8 @@ class LoadingWindow:
         if percent == self.minimum_size_scale:
             return
         self.minimum_size_scale = percent
-        width, height = window_minimum_size(percent / 100.0, _desktop_size())
+        desktop = self.simulated_screen or _desktop_size()
+        width, height = window_minimum_size(percent / 100.0, desktop)
         sdl_window.set_minimum_size(width, height)
 
     def toggle_fullscreen(self) -> None:
@@ -618,7 +628,8 @@ class LoadingWindow:
         self.imgui.set_display_size(self.display_width, self.display_height)
 
     def close(self) -> None:
-        if not self.video_quit:
+        # A simulated screen's size would not fit the real one next time.
+        if not self.video_quit and self.simulated_screen is None:
             _persist_geometry(self.geometry())
         self.release_backdrop()
         self.release_imgui()
@@ -652,13 +663,24 @@ def _persist_geometry(geometry: WindowGeometry) -> None:
         return
 
 
-def _usable_area() -> DesktopRect | None:
-    """The main display less its taskbar (``usable_desktop_area``), or None headless."""
+def usable_area() -> DesktopRect | None:
+    """The real main display less its taskbar (``usable_desktop_area``), or None headless.
+
+    Ignores a simulated screen.
+    """
     display = sdl_window.display_bounds()
     if display is None:
         size = _desktop_size()
         display = None if size is None else (0, 0, size[0], size[1])
     return usable_desktop_area(sdl_window.usable_display_bounds(), display)
+
+
+def _simulated_usable_area(size: ScreenSize) -> DesktopRect:
+    """A *size* display less its taskbar, centred in the real usable area."""
+    display = simulated_display_area(usable_area(), size)
+    area = usable_desktop_area(None, display)
+    assert area is not None
+    return area
 
 
 def _first_launch_geometry(
@@ -717,7 +739,7 @@ def open_loading_window() -> LoadingWindow:
     """Open the GL window at the saved size and draw ``Loading...``.
 
     The window opens centred in the desktop area the taskbar leaves
-    (``_usable_area``), title bar included. With nothing saved it takes its
+    (``usable_area``), title bar included. With nothing saved it takes its
     first-launch size (``_first_launch_geometry``). A saved maximised state,
     or a saved size bigger than that area, opens maximised. Does not import
     torch.
@@ -730,12 +752,21 @@ def open_loading_window() -> LoadingWindow:
     _set_window_icon()
     editor = saved_editor_settings()
     set_ui_scale_percent(editor.ui_scale)
-    area = _usable_area()
+    simulated = requested_simulated_screen(editor.simulated_screen)
+    note_launched_simulated_screen(simulated)
+    area = usable_area() if simulated is None else _simulated_usable_area(simulated)
     area_size = None if area is None else (area[2], area[3])
     saved = saved_window_geometry()
     if saved is None:
         saved = _first_launch_geometry(editor.inspector_width, area_size)
     geometry = fit_window_to_desktop(saved, area_size)
+    if simulated is not None and geometry.maximised and area is not None:
+        # Maximising would fill the real display: fill the simulated one instead.
+        geometry = WindowGeometry(
+            width=area[2],
+            height=max(1, area[3] - ASSUMED_TITLE_BAR_PX),
+            maximised=False,
+        )
     width, height = geometry.width, geometry.height
     _set_gl_mode(width, height)
     if area is not None and not geometry.maximised:
@@ -761,6 +792,7 @@ def open_loading_window() -> LoadingWindow:
         overlay_surface=overlay_surface,
         imgui=imgui_host,
         restored_size=(width, height),
+        simulated_screen=simulated,
     )
     window.set_animated_splash(editor.animated_splash, editor.splash_preset)
     window.hold_splash = editor.hold_splash
