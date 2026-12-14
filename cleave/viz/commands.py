@@ -77,6 +77,8 @@ class CommandContext:
     render_busy: bool = False
     # A project backup is being written.
     project_backup_busy: bool = False
+    # Help > Check for updates is waiting for GitHub.
+    update_check_busy: bool = False
     # A check for new presets or a screening is running.
     preset_jobs_busy: bool = False
     selected_slot: str | None = None
@@ -184,6 +186,10 @@ def command_context(controls: TuningControls) -> CommandContext:
         config_dirty=bool(controls.config_dirty),
         render_busy=bool(controls.project_render.busy),
         project_backup_busy=bool(controls.project_backup.busy),
+        # Command fakes without an update notice read as idle.
+        update_check_busy=bool(
+            getattr(getattr(controls, "updates", None), "checking", False)
+        ),
         preset_jobs_busy=bool(getattr(controls, "preset_jobs_busy", False)),
         selected_slot=selected_slot,
         can_add_layer=lifecycle.can_add(),
@@ -525,6 +531,14 @@ def _run_user_guide(controls: TuningControls) -> None:
     controls.user_guide.prompt()
 
 
+def _run_check_for_updates(controls: TuningControls) -> None:
+    controls.updates.check_now()
+
+
+def _check_for_updates_enabled(ctx: CommandContext) -> bool:
+    return not ctx.update_check_busy
+
+
 def _help_checked(ctx: CommandContext) -> bool:
     return ctx.help_visible
 
@@ -854,6 +868,13 @@ _USER_GUIDE = Command(
     kind="command",
     enabled=_enabled,
     run=_run_user_guide,
+)
+_CHECK_FOR_UPDATES = Command(
+    id="help.check_for_updates",
+    label="Check for updates",
+    kind="command",
+    enabled=_check_for_updates_enabled,
+    run=_run_check_for_updates,
 )
 _ABOUT = Command(
     id="help.about",
@@ -1508,7 +1529,10 @@ def build_menus(
                     _DEV_TOOLS_PAGE,
                 ),
             ),
-            Menu("Help", (_HELP_OVERLAY, _USER_GUIDE, SEPARATOR, _ABOUT)),
+            Menu(
+                "Help",
+                (_HELP_OVERLAY, _USER_GUIDE, _CHECK_FOR_UPDATES, SEPARATOR, _ABOUT),
+            ),
         ),
         tuple(layer_slots),
     )

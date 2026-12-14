@@ -159,7 +159,7 @@ From the command line, `cleave backup <project> <folder>` saves a backup and `cl
 
 The numbers below refer to the screenshot at the top of this guide.
 
-1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Presets, Settings, and Help, with the open project's name on the right. Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
+1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Presets, Settings, and Help, with the open project's name on the right. When a newer release of Cleave is out, **Update available** shows in yellow after Help (see [Updating Cleave](#updating-cleave)). Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** the rewind, play / pause, and forward buttons, current time, and current bar. The play / pause button reads PLAYING (lit blue) or PAUSED; click it to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward; Shift+click moves 2 seconds and Ctrl+click 30 seconds, like Shift+Left/Right and Ctrl+Left/Right. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Hover over play / pause, rewind, or forward to see its keyboard shortcuts. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show in the middle of the bar; a long one scrolls to show the rest. Click a warning to dismiss it.
 3. **Navigator:** the structure of your show, in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on, and the inspector shows Layout > [Mixer](#mixer).
 4. **Inspector:** the settings for the page selected in the navigator. The navigator and inspector share a column on the right of the window, beside the help column; to move them to the left, set **Settings > UI > navigator side** to **left**.
@@ -1276,7 +1276,7 @@ The **Presets** menu looks after your preset library, which every project shares
 
 The **Settings** menu holds preferences that apply to every project:
 
-- **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column and the help column back at their width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash) and whether it plays the preset that comes with Cleave or a random one from your packs (splash preset), and more.
+- **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column and the help column back at their width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash) and whether it plays the preset that comes with Cleave or a random one from your packs (splash preset), whether Cleave looks for a newer release when it opens (check for updates, see [Updating Cleave](#updating-cleave)), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
 - **Dev Tools:** tools for tracking down problems, kept out of the way: **high precision rendering** (see [Rendering precision](#rendering-precision)), then, under a divider, the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **hold splash**, which keeps the splash on screen at start-up and plays another random preset behind it each time you press Space (any other key or a click moves on), then, under a divider, **simulated screen**, then, under a divider, the reset buttons: **Reset to fresh install** (see [Testing other screens and a fresh install](#testing-other-screens-and-a-fresh-install)) and **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 
@@ -1384,6 +1384,20 @@ Two tools in **Settings > Dev Tools** help check how Cleave first opens, on your
 To see a first launch on another screen, choose the screen, then **Reset to fresh install**, then restart Cleave.
 
 From a terminal, `cleave play --simulated-screen 2560x1440 --fresh-install` does both for one run, with any size; the `CLEAVE_SIMULATED_SCREEN` environment variable does the same as `--simulated-screen`.
+
+### Updating Cleave
+
+Once a day when it opens, Cleave asks GitHub whether a newer release is out. It checks in the background, so nothing waits on it, and says nothing when you are offline. When there is a newer release, a message names it and **Update available** shows in yellow in the menu bar, after Help. Click it to see the new version, a line about what it brings, and the version you have:
+
+| Button | What it does |
+| --- | --- |
+| **Open release page** | Opens the release on GitHub in your web browser, with its notes and the installer to download. If Cleave cannot open your browser, it offers **Copy link** instead. |
+| **Later** | Closes the dialog. Update available stays in the menu bar. |
+| **Skip this version** | Hides Update available until a newer release than this one is out. |
+
+To check at any time, choose **Help > Check for updates**. It tells you when you are up to date, shows the dialog above when there is a newer release (even one you skipped), and says so if it could not reach GitHub. **Help > About Cleave** shows what the last check found and when it ran.
+
+To stop the check when Cleave opens, turn off **Settings > UI > check for updates**; Help > Check for updates still works. Development builds never check when they open.
 
 ### Reporting a crash
 

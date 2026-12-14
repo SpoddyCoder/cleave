@@ -106,6 +106,8 @@ SplashPreset = Literal["default", "random"]
 
 SPLASH_PRESETS: tuple[SplashPreset, ...] = ("default", "random")
 DEFAULT_SPLASH_PRESET: SplashPreset = "random"
+# Ask GitHub for a newer release when the editor starts, at most once a day.
+DEFAULT_CHECK_FOR_UPDATES = True
 # Write Python tracebacks to crash.log on a hard crash. Read at editor start.
 DEFAULT_CRASH_LOG = False
 # Hold the splash until a key or click, Space playing another preset.
@@ -457,6 +459,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "check_for_updates",
+        DEFAULT_CHECK_FOR_UPDATES,
+        _parse_bool,
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "crash_log",
         DEFAULT_CRASH_LOG,
         _parse_bool,
@@ -509,6 +517,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         show_tooltips=parsed["show_tooltips"],
         animated_splash=parsed["animated_splash"],
         splash_preset=parsed["splash_preset"],
+        check_for_updates=parsed["check_for_updates"],
         crash_log=parsed["crash_log"],
         hold_splash=parsed["hold_splash"],
         high_precision_rendering=parsed["high_precision_rendering"],
@@ -535,6 +544,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "show_tooltips": editor.show_tooltips,
         "animated_splash": editor.animated_splash,
         "splash_preset": editor.splash_preset,
+        "check_for_updates": editor.check_for_updates,
         "crash_log": editor.crash_log,
         "hold_splash": editor.hold_splash,
         "high_precision_rendering": editor.high_precision_rendering,
@@ -569,6 +579,7 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         show_tooltips=editor.show_tooltips,
         animated_splash=editor.animated_splash,
         splash_preset=editor.splash_preset,
+        check_for_updates=editor.check_for_updates,
         crash_log=editor.crash_log,
         hold_splash=editor.hold_splash,
         high_precision_rendering=editor.high_precision_rendering,

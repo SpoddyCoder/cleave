@@ -27,6 +27,7 @@ from cleave.config_schema.editor import (
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_SPLASH_PRESET,
+    DEFAULT_CHECK_FOR_UPDATES,
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
@@ -720,6 +721,7 @@ class SettingsBlock:
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     splash_preset: str = DEFAULT_SPLASH_PRESET
+    check_for_updates: bool = DEFAULT_CHECK_FOR_UPDATES
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: str = DEFAULT_HIGH_PRECISION_RENDERING
@@ -761,6 +763,7 @@ class SettingsBlock:
             show_tooltips=editor.show_tooltips,
             animated_splash=editor.animated_splash,
             splash_preset=editor.splash_preset,
+            check_for_updates=editor.check_for_updates,
             crash_log=editor.crash_log,
             hold_splash=editor.hold_splash,
             high_precision_rendering=editor.high_precision_rendering,

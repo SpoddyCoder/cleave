@@ -22,15 +22,9 @@ def about_credit(today: date | None = None) -> str:
     return f"Created by {ABOUT_AUTHOR} \u00a9 {year}"
 
 
-def about_body(today: date | None = None) -> str:
-    """Lines under the About title."""
-    return "\n".join(
-        (
-            ABOUT_TAGLINE,
-            "",
-            about_credit(today),
-            ABOUT_URL,
-            "",
-            display_version(),
-        )
-    )
+def about_body(today: date | None = None, update_line: str | None = None) -> str:
+    """Lines under the About title. *update_line* is the last update check's result."""
+    lines = [ABOUT_TAGLINE, "", about_credit(today), ABOUT_URL, "", display_version()]
+    if update_line:
+        lines.append(update_line)
+    return "\n".join(lines)

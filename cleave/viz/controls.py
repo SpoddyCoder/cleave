@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
+from cleave.build_version import running_release_build
 from cleave.config import CleaveConfig
 from cleave.file_manager import open_folder
 from cleave.paths import backups_dir
@@ -144,6 +145,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import VisualiserResolutionSync
 from cleave.viz.still_capture import StillCaptureController
+from cleave.viz.update_controls import UpdateNotice
 from cleave.viz.user_guide_controls import UserGuideLink
 
 if TYPE_CHECKING:
@@ -345,6 +347,12 @@ class TuningControls:
         )
         self.user_guide = UserGuideLink(
             self._modal_host, on_notification=self.show_notification
+        )
+        self.updates = UpdateNotice(
+            self._modal_host,
+            on_notification=self.show_notification,
+            launch_check_enabled=lambda: self.cfg.editor.check_for_updates,
+            release_build=running_release_build(),
         )
         self.clip_editor = ClipEditor(
             session,
@@ -889,7 +897,9 @@ class TuningControls:
         from cleave.viz.brand import Logo
 
         self._modal_host.prompt_notice(
-            ABOUT_TITLE, body=about_body(), banner=Logo.FULL
+            ABOUT_TITLE,
+            body=about_body(update_line=self.updates.about_line()),
+            banner=Logo.FULL,
         )
 
     def prompt_save_config(self) -> None:
@@ -976,6 +986,7 @@ class TuningControls:
         self.pick_vet.tick()
         self.preview_quality_setup.tick()
         self.latency_setup.tick()
+        self.updates.tick()
         # The layout mode can change from its row, Generate, or Undo; per-layer
         # rolloff follows it here (a no-op when nothing changed).
         self.layout.reconcile()

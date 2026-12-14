@@ -24,6 +24,7 @@ from cleave.viz.menu_rows import (
 )
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_widgets import selectable_label_origin
+from cleave.viz.update_controls import UPDATE_AVAILABLE_LABEL
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.theme import palette, tuning_ui_metrics, ui_chrome_px
 
@@ -245,6 +246,9 @@ class MenuBarPanel:
                     if hovered:
                         hovered_now = index
                 if menus:
+                    self._draw_update_available(
+                        bar_top, rule_y, pointer_free, spacing_x
+                    )
                     self._draw_bar_project_label(label_y, command_ctx.config_dirty)
         finally:
             if bar_open:
@@ -253,6 +257,48 @@ class MenuBarPanel:
             imgui.pop_style_var()
             imgui.pop_style_color()
         return rule_y, anchors, menus
+
+    def _draw_update_available(
+        self, bar_top: float, rule_y: float, pointer_free: bool, spacing_x: float
+    ) -> None:
+        """Update available, after the menu titles while a newer release is offered.
+
+        Yellow, as a signal; lit like a title under the pointer. A click opens
+        the release dialog.
+        """
+        updates = getattr(self._ctx.controls, "updates", None)
+        if updates is None or updates.offered is None:
+            return
+        pad_x = imgui.get_style().frame_padding.x
+        with heading_font():
+            label_w = imgui.calc_text_size(UPDATE_AVAILABLE_LABEL).x
+        # A wider gap than between titles sets it apart from Help.
+        imgui.dummy(imgui.ImVec2(spacing_x + pad_x, 0.0))
+        width = label_w + pad_x * 2.0
+        cursor_x = imgui.get_cursor_screen_pos().x
+        bar_bottom = rule_y + 1.0
+        mouse = imgui.get_mouse_pos()
+        hovered = (
+            pointer_free
+            and cursor_x <= mouse.x < cursor_x + width
+            and bar_top <= mouse.y < bar_bottom
+        )
+        role = palette().on_hover if hovered else palette().highlight
+        with row_band(RowState.LIT if hovered else None, bar=False) as mark_band:
+            imgui.push_style_color(imgui.Col_.text, rgba(role))
+            with heading_font():
+                imgui.selectable(
+                    f"{UPDATE_AVAILABLE_LABEL}##cleave-update",
+                    False,
+                    0,
+                    imgui.ImVec2(width, 0.0),
+                )
+            mark_band(imgui.get_item_rect_min().x, _title_band_span(bar_top, rule_y))
+            imgui.pop_style_color()
+        if hovered:
+            request_pointer(PointerShape.HAND)
+            if imgui.is_mouse_clicked(0):
+                updates.prompt_release()
 
     def _draw_mark(self, pad_x: float) -> None:
         """The C mark at the bar's left end. A click opens About Cleave."""

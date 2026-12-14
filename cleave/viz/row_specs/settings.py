@@ -271,6 +271,16 @@ def _apply_settings_ui_show_tooltips(
 ) -> None:
     controls.settings.set_show_tooltips(forward)
 
+def _format_settings_ui_check_for_updates(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.check_for_updates)
+
+def _apply_settings_ui_check_for_updates(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_check_for_updates(forward)
+
 def _format_settings_ui_animated_splash(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -785,6 +795,21 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Shows short tips when hovering over icons and strip labels, and explains why a greyed-out menu item is unavailable.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_UI_CHECK_FOR_UPDATES: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="check for updates",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_ui_check_for_updates,
+        apply_horizontal=_apply_settings_ui_check_for_updates,
+        choice=bool_choice(lambda s, _d: s.settings.check_for_updates),
+        help_title="Check For Updates",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "When Cleave opens, asks GitHub once a day whether a newer release is out, and if one is, shows Update available in the menu bar. Off stops the check when Cleave opens; Help > Check for updates still asks whenever you choose it. Development builds never check when they open.",
         ),
         is_pinned=True,
         parent_group="settings_ui",

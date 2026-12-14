@@ -24,6 +24,7 @@ from cleave.config_schema.editor import (
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_SPLASH_PRESET,
+    DEFAULT_CHECK_FOR_UPDATES,
     DEFAULT_CRASH_LOG,
     DEFAULT_HOLD_SPLASH,
     DEFAULT_HIGH_PRECISION_RENDERING,
@@ -54,6 +55,12 @@ from cleave.config_schema.preset_screening import (
     ScreeningSettings,
     dump_screening_section,
     parse_screening_section,
+)
+from cleave.config_schema.update_check import (
+    UPDATE_CHECK_SECTION_KEY,
+    UpdateCheckState,
+    dump_update_check_section,
+    parse_update_check_section,
 )
 from cleave.config_schema.window import (
     WINDOW_SECTION_KEY,
@@ -103,6 +110,7 @@ class EditorSettings:
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     splash_preset: SplashPreset = DEFAULT_SPLASH_PRESET
+    check_for_updates: bool = DEFAULT_CHECK_FOR_UPDATES
     crash_log: bool = DEFAULT_CRASH_LOG
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: HighPrecisionRendering = DEFAULT_HIGH_PRECISION_RENDERING
@@ -136,6 +144,7 @@ def default_editor_settings() -> EditorSettings:
         show_tooltips=DEFAULT_SHOW_TOOLTIPS,
         animated_splash=DEFAULT_ANIMATED_SPLASH,
         splash_preset=DEFAULT_SPLASH_PRESET,
+        check_for_updates=DEFAULT_CHECK_FOR_UPDATES,
         crash_log=DEFAULT_CRASH_LOG,
         hold_splash=DEFAULT_HOLD_SPLASH,
         high_precision_rendering=DEFAULT_HIGH_PRECISION_RENDERING,
@@ -227,6 +236,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         show_tooltips=cfg.show_tooltips,
         animated_splash=cfg.animated_splash,
         splash_preset=cfg.splash_preset,
+        check_for_updates=cfg.check_for_updates,
         crash_log=cfg.crash_log,
         hold_splash=cfg.hold_splash,
         high_precision_rendering=cfg.high_precision_rendering,
@@ -313,6 +323,31 @@ def persist_first_run_state(
     resolved = (path or user_config_path()).resolve()
     _write_user_config_section(
         resolved, FIRST_RUN_SECTION_KEY, dump_first_run_section(state)
+    )
+
+
+def saved_update_check_state(path: Path | None = None) -> UpdateCheckState:
+    """The last update check. A missing or unreadable user config gives the default."""
+    resolved = (path or user_config_path()).resolve()
+    try:
+        if not resolved.is_file():
+            return UpdateCheckState()
+        with resolved.open(encoding="utf-8") as fh:
+            data = yaml.safe_load(fh)
+        if not isinstance(data, dict):
+            return UpdateCheckState()
+        return parse_update_check_section(data)
+    except (OSError, ValueError, yaml.YAMLError):
+        return UpdateCheckState()
+
+
+def persist_update_check_state(
+    state: UpdateCheckState, path: Path | None = None
+) -> None:
+    """Write only the ``update_check:`` section of the user config."""
+    resolved = (path or user_config_path()).resolve()
+    _write_user_config_section(
+        resolved, UPDATE_CHECK_SECTION_KEY, dump_update_check_section(state)
     )
 
 
@@ -421,7 +456,7 @@ def reset_to_fresh_install(path: Path | None = None) -> None:
     """Put the user config back to a new install's.
 
     Drops the saved window size, the editor settings, the first-run steps,
-    and the preset check settings. Keeps ``paths:`` and the simulated screen
+    the last update check, and the preset check settings. Keeps ``paths:`` and the simulated screen
     (``editor.simulated_screen``), so a simulated first launch can follow.
     Projects, presets, curation, and downloads are not in this file.
     """

@@ -94,6 +94,7 @@ _STATIC_IDS = (
     *_SETTINGS_PAGE_IDS,
     "help.overlay",
     "help.user_guide",
+    "help.check_for_updates",
     "help.about",
 )
 
@@ -191,6 +192,7 @@ def _fake_controls(
         default_blacklists=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
         user_guide=SimpleNamespace(prompt=MagicMock()),
+        updates=SimpleNamespace(check_now=MagicMock(), checking=False),
         editor_mode=SimpleNamespace(toggle_editor_mode=MagicMock()),
         tap_sync=SimpleNamespace(prompt_start=MagicMock()),
         av_sync=SimpleNamespace(prompt_start=MagicMock()),
@@ -290,7 +292,13 @@ def test_menus_list_taxonomy_ids_once() -> None:
         None,
         "page.settings.dev_tools",
     ]
-    assert _row_ids(menus[6]) == ["help.overlay", "help.user_guide", None, "help.about"]
+    assert _row_ids(menus[6]) == [
+        "help.overlay",
+        "help.user_guide",
+        "help.check_for_updates",
+        None,
+        "help.about",
+    ]
     ids = [command.id for command in iter_commands(menus)]
     assert len(ids) == len(set(ids))
     assert set(ids) == set(_STATIC_IDS)
@@ -527,6 +535,8 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.download_packs", menus).run(controls)
     command_by_id("help.about", menus).run(controls)
     command_by_id("help.user_guide", menus).run(controls)
+    command_by_id("help.check_for_updates", menus).run(controls)
+    controls.updates.check_now.assert_called_once_with()
     controls.prompt_save_config.assert_called_once_with()
     controls.request_quit.assert_called_once_with()
     controls.project_render.prompt.assert_called_once_with()

@@ -387,6 +387,7 @@ def init_gl_resources_heavy(
         controls.preview_quality_setup.request()
     if not saved_first_run_state().latency_setup_done:
         controls.latency_setup.request()
+    controls.updates.start_launch_check()
 
     runtime = LiveVisualizerRuntime(
         seed=seed,

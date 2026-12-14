@@ -170,3 +170,9 @@ def format_version(describe: str | None, version: str = __version__) -> str:
 def display_version() -> str:
     """Version line for About, the splash and ``--version``."""
     return format_version(build_describe())
+
+
+@lru_cache(maxsize=1)
+def running_release_build() -> bool:
+    """True when this build is a release, not a dev build."""
+    return is_release_build(build_describe())
