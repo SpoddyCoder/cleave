@@ -45,7 +45,7 @@ jobs:
           PY
 
       - name: Extract changelog notes
-        run: python scripts/changelog_section.py "$GITHUB_REF_NAME" > release-notes.md
+        run: python scripts/changelog_section.py --release-notes "$GITHUB_REF_NAME" > release-notes.md
 
       - name: Create GitHub Release
         env:

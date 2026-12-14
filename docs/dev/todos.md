@@ -9,6 +9,7 @@ Must-do items for Cleave. Everything else is iterative enhancements or listed in
 Outstanding bugs and issues.
 
 - **Help column squeezes option descriptions.** In the Randomize presets dialog, the help column's option table sizes its key column to the longest option name (such as *directory only (keep presets)*), so the descriptions wrap a few letters per line. Cap the key column (or move long keys onto their own line, with the description under them) in the help column's two-column layout, and check other dialogs and pages with long option names.
+- **Dialogs cover the help column.** Since help opens as wide as the navigator column, a dialog centred on the window overlaps the help column's left edge: at 1800 x 1080 Generate timeline and Screen presets hide the first few letters of its text, and Randomize presets hides most of it. Centre dialogs in the space left of the help column while help is open (`ModalPlacement` and `ModalSurface.draw` in `cleave/viz/modal_surface.py`), then retake the guide's dialog screenshots.
 
 ---
 

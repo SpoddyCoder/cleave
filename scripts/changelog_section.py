@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Print a CHANGELOG.md section body for a given version."""
+"""Print a CHANGELOG.md section body, or a version's GitHub Release notes.
+
+A dated section opens with a summary: one sentence, then a few highlight
+bullets, before its first ``### `` group. The release notes are that summary
+plus a link to the full section in CHANGELOG.md at the release tag.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ CHANGELOG_PATH = REPO_ROOT / "CHANGELOG.md"
 
 _HEADING_RE = re.compile(r"^## \[([^\]]+)\](?:\s+-.*)?\s*$", re.MULTILINE)
 _LINK_REF_RE = re.compile(r"^\[[^\]]+\]:\s+\S+")
+_GROUP_RE = re.compile(r"^### ", re.MULTILINE)
 
 
 class ChangelogSectionError(LookupError):
@@ -26,12 +32,8 @@ def normalize_version(version: str) -> str:
     return version
 
 
-def extract_section(text: str, version: str) -> str:
-    """Return the body under ``## [version]`` (heading excluded).
-
-    ``version`` may be ``0.1.0`` or ``v0.1.0``. Raises
-    ``ChangelogSectionError`` if the section is missing or empty.
-    """
+def _find_section(text: str, version: str) -> tuple[str, str]:
+    """The heading text and body of ``## [version]``."""
     wanted = normalize_version(version)
     matches = list(_HEADING_RE.finditer(text))
     for i, match in enumerate(matches):
@@ -42,8 +44,64 @@ def extract_section(text: str, version: str) -> str:
         body = _strip_link_refs(text[start:end])
         if not body:
             raise ChangelogSectionError(f"changelog section [{wanted}] is empty")
-        return body
+        return match.group(0).strip()[3:], body
     raise ChangelogSectionError(f"changelog section [{wanted}] not found")
+
+
+def extract_section(text: str, version: str) -> str:
+    """Return the body under ``## [version]`` (heading excluded).
+
+    ``version`` may be ``0.1.0`` or ``v0.1.0``. Raises
+    ``ChangelogSectionError`` if the section is missing or empty.
+    """
+    return _find_section(text, version)[1]
+
+
+def extract_summary(text: str, version: str) -> str:
+    """Return the summary above the first ``### `` group of ``## [version]``.
+
+    Raises ``ChangelogSectionError`` if the section has no summary.
+    """
+    body = extract_section(text, version)
+    group = _GROUP_RE.search(body)
+    summary = (body[: group.start()] if group else body).strip()
+    if not summary or summary.startswith("- "):
+        raise ChangelogSectionError(
+            f"changelog section [{normalize_version(version)}] has no summary "
+            "sentence before its first ### group"
+        )
+    return summary
+
+
+def github_anchor(heading: str) -> str:
+    """The anchor GitHub gives a Markdown heading's text."""
+    slug = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return slug.replace(" ", "-")
+
+
+def repo_url(text: str, version: str) -> str:
+    """The GitHub repository URL from the version's link reference."""
+    wanted = re.escape(normalize_version(version))
+    match = re.search(
+        rf"^\[{wanted}\]:\s+(https://github\.com/[^/\s]+/[^/\s]+)/releases/tag/",
+        text,
+        re.MULTILINE,
+    )
+    if match is None:
+        raise ChangelogSectionError(
+            f"no [{normalize_version(version)}]: .../releases/tag/ link at the "
+            "foot of the changelog"
+        )
+    return match.group(1)
+
+
+def release_notes(text: str, version: str) -> str:
+    """The GitHub Release body: the summary, then a link to the full section."""
+    wanted = normalize_version(version)
+    heading, _body = _find_section(text, wanted)
+    summary = extract_summary(text, wanted)
+    url = f"{repo_url(text, wanted)}/blob/v{wanted}/CHANGELOG.md#{github_anchor(heading)}"
+    return f"{summary}\n\nFull list of changes: [CHANGELOG.md]({url})"
 
 
 def _strip_link_refs(block: str) -> str:
@@ -68,10 +126,19 @@ def main(argv: list[str] | None = None) -> int:
         default=CHANGELOG_PATH,
         help="Changelog path (default: repo-root CHANGELOG.md)",
     )
+    parser.add_argument(
+        "--release-notes",
+        action="store_true",
+        help="Print the GitHub Release body: the section's summary and a link "
+        "to the full section",
+    )
     args = parser.parse_args(argv)
     try:
         text = args.file.read_text(encoding="utf-8")
-        print(extract_section(text, args.version))
+        if args.release_notes:
+            print(release_notes(text, args.version))
+        else:
+            print(extract_section(text, args.version))
     except ChangelogSectionError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1

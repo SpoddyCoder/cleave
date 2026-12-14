@@ -23,21 +23,21 @@ CROPS = {
     "editor-overview": ("overview", None),
     "menu-bar": ("menu_project", (0, 0, 900, 230)),
     "help-follows-focus": ("help_focus", None),
-    "help-in-dialog": ("gen_dialog", (610, 80, 1800, 1080)),
+    "help-in-dialog": ("gen_dialog", (570, 80, 1800, 1080)),
     "cleave-effects": ("effects", None),
     "preset-browser": ("browser", None),
     "preset-list-menu": ("preset_list_menu", None),
     "randomize-presets": ("randomize_dialog", (505, 195, 1295, 885)),
     "preset-curation": ("curation", None),
-    "screen-presets": ("screen_dialog", (530, 80, 1800, 880)),
+    "screen-presets": ("screen_dialog", (540, 80, 1800, 880)),
     "timeline-clip-menu": ("clip_menu", (0, 500, 1800, 1080)),
     "song-markers": ("song_markers", None),
-    "mixer": ("mixer", (0, 460, 1800, 1080)),
+    "mixer": ("mixer", (600, 460, 1800, 1080)),
     "overlay-card": ("overlay_card", None),
-    "preview-menu": ("preview_menu", (495, 250, 1340, 830)),
-    "render-dialog": ("render_dialog", (660, 80, 1800, 760)),
+    "preview-menu": ("preview_menu", (0, 300, 700, 720)),
+    "render-dialog": ("render_dialog", (680, 80, 1800, 800)),
 }
-BADGES = [(1, 620, 20), (2, 560, 59), (3, 300, 270), (4, 250, 875), (5, 920, 170), (6, 1745, 100), (7, 1395, 918)]
+BADGES = [(1, 620, 20), (2, 560, 59), (3, 950, 240), (4, 850, 700), (5, 300, 200), (6, 1745, 100), (7, 1528, 918)]
 
 
 def badge(im: Image.Image) -> None:

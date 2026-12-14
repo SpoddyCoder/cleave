@@ -3,7 +3,8 @@ name: cut-release
 description: >-
   Prepare Cleave's next versioned GitHub Release from Unreleased changelog
   notes: drop the .dev0 suffix from cleave.__version__, date a Keep a
-  Changelog section, leave empty Added/Changed/Fixed headings, fix doc drift,
+  Changelog section, draft its summary and highlights (the GitHub Release
+  body), leave empty Added/Changed/Fixed headings, fix doc drift,
   and move finished plans to docs/dev/plans-completed/. Use when asked to cut
   a release, ship the next full release, or move Unreleased into a dated
   X.Y.Z section. Suggests a commit message. Does not commit, tag, or publish
@@ -21,6 +22,7 @@ Copy this checklist and tick it as you go:
 Cut progress:
 - [ ] Choose X.Y.Z
 - [ ] Changelog + version
+- [ ] Summary + highlights (draft for the user to edit)
 - [ ] Docs drift + completed plans
 - [ ] Tests + release-notes preview
 - [ ] Suggest commit message (do not commit)
@@ -49,10 +51,10 @@ Cut on the pre-release branch, not on `main`: `main` only receives the finished 
 
 ## 2. Changelog and version
 
-[CHANGELOG.md](../../../CHANGELOG.md) is Keep a Changelog. GitHub Release body is that version's section, extracted by [scripts/changelog_section.py](../../../scripts/changelog_section.py).
+[CHANGELOG.md](../../../CHANGELOG.md) is Keep a Changelog. It keeps every bullet. The GitHub Release body is short: the dated section's summary and highlights, then a link to the full section in CHANGELOG.md at the tag, built by `scripts/changelog_section.py --release-notes` ([scripts/changelog_section.py](../../../scripts/changelog_section.py)). The in-app update dialog shows the summary sentence as its one-line description of the release.
 
 1. Move every Unreleased bullet into a new `## [X.Y.Z] - YYYY-MM-DD` block, keeping `### Added` / `Changed` / `Fixed` / `Removed` that have bullets. Drop empty groups from the dated section.
-2. Keep bullet wording. You may collapse extra blank lines inside a group. Do not add, drop, or rewrite notes during the cut. Do not edit older dated sections.
+2. Keep bullet wording. You may collapse extra blank lines inside a group. Do not add, drop, or rewrite the bullets during the cut; the summary below is the only new text. Do not edit older dated sections.
 3. Set `__version__` in `cleave/__init__.py` to `X.Y.Z` (drop the `.dev0` suffix).
 4. Run `scripts/version_badge.py`. With no dev suffix and `vX.Y.Z` not yet tagged, it sets the README badge to the release (`vX.Y.Z`), which is what the cut commit and `main` must show.
 5. Do not edit [LICENSE](../../../LICENSE). It is Apache License 2.0 with Commons Clause and is not versioned per release.
@@ -77,6 +79,26 @@ Cut on the pre-release branch, not on `main`: `main` only receives the finished 
 ```
 
 `[unreleased]` must compare from the new tag, not the previous one.
+
+### Summary and highlights
+
+Write the release's pitch between the dated heading and its first `### ` group, then hand it to the user to edit in the handoff. Read the whole dated section first, and compare it with the previous release's section so a highlight never claims something that shipped before.
+
+```markdown
+## [X.Y.Z] - YYYY-MM-DD
+
+One sentence naming the release's biggest changes, in plain words.
+
+- **Feature or area.** What it lets you do, in a sentence or two.
+- ...
+
+### Added
+```
+
+- **Summary sentence:** one line, at most 140 characters (`SUMMARY_MAX_CHARS` in [cleave/update_check.py](../../../cleave/update_check.py)), since the update dialog shows it as the release's description and cuts anything longer. Lead with what a user can now do, not with fixes or internals.
+- **Highlights:** five to eight bullets, most important first, grouping related bullets into one area (Mixer, timeline, presets, rendering). End-user language and ASCII, per [documentation-style](../../rules/documentation-style.md); bold the feature or menu path, as the bullets do. Leave out fixes unless one is the headline, and leave out CLI-only and dev-tool items.
+- A patch release with only fixes still gets a summary sentence; one or two highlight bullets, or none, is fine.
+- `test_changelog_has_section_for_current_version` fails on a release `__version__` whose section has no summary, and `changelog_section.py --release-notes` refuses one, so the release workflow cannot publish without it.
 
 ## 3. Documentation
 
@@ -133,10 +155,10 @@ Repo Python: `/home/fernpa/anaconda3/envs/cleave/bin/python`.
 
 ```bash
 /home/fernpa/anaconda3/envs/cleave/bin/python tests/run_unit_tests.py -k "changelog_section or test_version"
-/home/fernpa/anaconda3/envs/cleave/bin/python scripts/changelog_section.py X.Y.Z
+/home/fernpa/anaconda3/envs/cleave/bin/python scripts/changelog_section.py --release-notes X.Y.Z
 ```
 
-The extract must print the dated section body (starts with `### `) and must not be empty. `test_changelog_has_section_for_current_version` fails if a release `__version__` has no dated section.
+The release notes must print the summary sentence, the highlights, and a `Full list of changes` link to `blob/vX.Y.Z/CHANGELOG.md#` and the section's anchor, and nothing from the `### ` groups. `test_changelog_has_section_for_current_version` fails if a release `__version__` has no dated section.
 
 Also:
 
@@ -155,7 +177,7 @@ In the reply:
 
 1. Version, date, and a one-line summary of what this cut ships.
 2. Files changed (changelog, `__init__.py`, docs, moved plans).
-3. Preview of the GitHub Release body (`scripts/changelog_section.py` output).
+3. Preview of the GitHub Release body (`scripts/changelog_section.py --release-notes` output), and ask the user to review and edit the summary and highlights before they commit.
 4. A suggested commit message. Do not run `git commit`. Prefer:
 
 ```

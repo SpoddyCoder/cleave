@@ -181,7 +181,7 @@ Presets can look very different at different render sizes (see [.claude/rules/pr
 
 ### HDR output
 
-Plan: [plans/hdr-render-plan.md](plans/hdr-render-plan.md). Part 1: a render output format (SDR H.264, SDR 10-bit HEVC, HDR10, HLG, ProRes 422 HQ) with peak brightness and SDR white settings, an HDR display transform and PQ/HLG encode pass, a 10-bit dither, 16-bit readback, and an FFmpeg encoder check. Part 2, later: an HDR window in Play fullscreen through DXGI interop, after a spike.
+An HDR window in Play fullscreen through DXGI interop, Windows only, after a spike that tests the interop on NVIDIA, AMD, and Intel. Design: part 2 of [plans-completed/hdr-render-plan.md](plans-completed/hdr-render-plan.md), whose part 1 is the render output formats.
 
 ### Post-FX effects
 

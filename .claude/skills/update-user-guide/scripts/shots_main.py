@@ -10,7 +10,7 @@ STEPS = setup(100.0) + opened("timeline") + [
     ("call", click_clip(VOCALS, 185.0)), ("wait", 40), ("click", *TOAST), ("wait", 10), ("shot", "overview"),
     ("call", click_clip(VOCALS, 185.0, button=3)), ("wait", 12), ("shot", "clip_menu"), *ESC,
     *menu("project"), ("shot", "menu_project"), *ESC,
-    ("click", 900, 420, 3), ("wait", 12), ("shot", "preview_menu"), *ESC,
+    ("click", 300, 490, 3), ("wait", 12), ("shot", "preview_menu"), *ESC,
     ("call", run("project.render")), ("wait", 20), ("shot", "render_dialog"), *ESC,
     ("call", run("presets.screen")), ("wait", 20), ("shot", "screen_dialog"), *ESC,
     *opened("layers"), ("call", run("layers.randomize_presets")), ("wait", 20), ("shot", "randomize_dialog"), *ESC,

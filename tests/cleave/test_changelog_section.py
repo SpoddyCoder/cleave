@@ -31,6 +31,10 @@ _SAMPLE = """# Changelog
 
 ## [0.2.0] - 2026-09-01
 
+Two arrives.
+
+- **Two**, the highlight.
+
 ### Added
 
 - Two.
@@ -41,15 +45,16 @@ _SAMPLE = """# Changelog
 
 - One.
 
-[unreleased]: https://example.com/compare/v0.2.0...HEAD
-[0.2.0]: https://example.com/releases/tag/v0.2.0
-[0.1.0]: https://example.com/releases/tag/v0.1.0
+[unreleased]: https://github.com/org/repo/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/org/repo/releases/tag/v0.2.0
+[0.1.0]: https://github.com/org/repo/releases/tag/v0.1.0
 """
 
 
 def test_extract_section_returns_body_without_heading() -> None:
     body = changelog_section.extract_section(_SAMPLE, "0.2.0")
-    assert body.startswith("### Added")
+    assert body.startswith("Two arrives.")
+    assert "### Added" in body
     assert "- Two." in body
     assert "0.2.0" not in body
     assert "One." not in body
@@ -97,4 +102,52 @@ def test_changelog_has_section_for_current_version() -> None:
         assert "\n## [Unreleased]\n" in text
         return
     body = changelog_section.extract_section(text, __version__)
-    assert body.startswith("### ")
+    assert "\n### " in body
+    # A release section opens with the summary its GitHub Release shows.
+    assert changelog_section.extract_summary(text, __version__)
+    assert changelog_section.release_notes(text, __version__)
+
+
+def test_extract_summary_stops_at_first_group() -> None:
+    summary = changelog_section.extract_summary(_SAMPLE, "0.2.0")
+    assert summary == "Two arrives.\n\n- **Two**, the highlight."
+
+
+def test_extract_summary_without_summary_raises() -> None:
+    with pytest.raises(changelog_section.ChangelogSectionError, match="no summary"):
+        changelog_section.extract_summary(_SAMPLE, "0.1.0")
+
+
+def test_github_anchor_matches_dated_heading() -> None:
+    assert changelog_section.github_anchor("[0.5.0] - 2026-12-14") == "050---2026-12-14"
+
+
+def test_release_notes_are_summary_and_link() -> None:
+    notes = changelog_section.release_notes(_SAMPLE, "v0.2.0")
+    assert notes.startswith("Two arrives.")
+    assert "- **Two**, the highlight." in notes
+    assert "### Added" not in notes
+    assert notes.endswith(
+        "Full list of changes: [CHANGELOG.md]"
+        "(https://github.com/org/repo/blob/v0.2.0/CHANGELOG.md#020---2026-09-01)"
+    )
+
+
+def test_main_prints_release_notes(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text(_SAMPLE, encoding="utf-8")
+    assert changelog_section.main(["--release-notes", "0.2.0", "-f", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("Two arrives.")
+    assert "Full list of changes" in out
+
+
+def test_main_release_notes_error_without_summary(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text(_SAMPLE, encoding="utf-8")
+    assert changelog_section.main(["--release-notes", "0.1.0", "-f", str(path)]) == 1
+    assert "no summary" in capsys.readouterr().err

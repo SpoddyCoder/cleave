@@ -9,6 +9,25 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.5.0] - 2026-12-14
+
+Balance layers on the new Mixer, edit and copy timeline clips, screen and browse presets, split songs into 6 stems, and render HDR video.
+
+- **Layout > Mixer** puts every layer's blend mode, opacity, and audio and light meters on one page, with an Output card for the finished frame. A new **colour** blend mode keeps stacked layers vivid, and **Washout Guards** keep the mix from turning grey.
+- **Layers that follow their stems.** With the timeline off, each layer comes in while its stem plays and drops out when it goes quiet.
+- **Timeline editing.** Select several clips at once, on one layer or across layers, cut, copy, paste, and duplicate them, and give each clip its own preset. Song markers carry a section type and intensity, and **Generate timeline** arranges around them, with its settings regrouped and new cut types.
+- **Presets.** A preset browser for each layer, **Randomize presets**, tags for favourites, preset list editing, and **preset screening**, which finds broken, too dark, washed-out, and faded presets and blacklists them. Cleave's own blacklists can be imported in one go.
+- **6 stems.** Split a song into drums, bass, vocals, guitar, piano, and other, and re-separate an existing project.
+- **Post-FX** adds **Colour** grading, **Bloom**, and **Mirror**.
+- **16-bit rendering and HDR video.** Render to 10-bit HEVC, HDR10, HLG, or ProRes 422 HQ, set per project on **Project > Settings**.
+- **Around the editor.** Page tabs, Back and Forward, text boxes with selection and the clipboard, **Project > Back up** and **Restore**, **Help > User guide**, and a daily check for new releases.
+
+### Added
+
 - **New version available.** Once a day when it opens, Cleave asks GitHub whether a newer release is out, and if one is, shows **Update available** in the menu bar. Click it to see the new version and a line about it, then **Open release page** to download it, **Later**, or **Skip this version** to hide it until the next one. **Help > Check for updates** asks at any time and says when you are up to date, and **Help > About Cleave** shows what the last check found. Turn off the daily check with **Settings > UI > check for updates**. Development builds never check when they open.
 - **Help > User guide** shows the link to the Cleave user guide on GitHub, with **Open in browser** to read it in your web browser and **Copy link** to paste it anywhere. If Cleave cannot open a browser, it says so and offers Copy link.
 - **Settings > Dev Tools > Reset to fresh install** puts Cleave's settings back as a new install has them the next time it starts: the window opens at its first-launch size, every setting returns to its default, and the welcome, latency, and preview quality steps run again. Projects, presets, preset curation, downloads, your presets folder, and the simulated screen are kept. Your settings file is copied to the backups folder first, and the notification names the copy. Choose it again before restarting to cancel. `cleave play --fresh-install` does the same straight away.
@@ -495,7 +514,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Project backup and restore (`.cleave-tar.gz`).
 - XDG user-data and config directories (`~/.local/share/cleave/`, `~/.config/cleave/`), with `CLEAVE_DATA` override.
 
-[unreleased]: https://github.com/SpoddyCoder/cleave/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/SpoddyCoder/cleave/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SpoddyCoder/cleave/releases/tag/v0.5.0
 [0.4.0]: https://github.com/SpoddyCoder/cleave/releases/tag/v0.4.0
 [0.3.0]: https://github.com/SpoddyCoder/cleave/releases/tag/v0.3.0
 [0.2.0]: https://github.com/SpoddyCoder/cleave/releases/tag/v0.2.0
