@@ -15,6 +15,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- **Split layout**: with the **strips**, **bars**, and **radial** patterns, a layer coming in to an empty frame, or the last layer going out, now wipes from or to black. Another layer's preset used to show in the empty part of the frame.
 - **Split layout**: playback no longer hitches at the end of a layer transition, or at the start of one with the checker and plasma patterns. The pause was longest with **Feather** above 0%.
 - **Split layout**: the **radial** pattern now gives every slice the same area, whatever the shape of the video. On a widescreen frame the slices to the left and right were much bigger than those above and below. Projects that use radial will look different.
 - **Split layout**: the **checker** pattern now gives every layer the same number of tiles, whatever the shape of the video. At low **density** some layers had twice the space of others, and with five or more layers some never appeared. Projects that use checker will look different.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import numpy as np
@@ -380,6 +380,10 @@ def generate_radial_mask(
 
 _HARD_LAYOUT_1D_TYPES = frozenset({"strips", "bars", "radial"})
 
+# Owner of an interval that no layer fills; it draws as black. Past any layer
+# index, and the largest value a uint8 mask can hold.
+EMPTY_LAYER = 255
+
 
 @dataclass(frozen=True)
 class HardLayout1D:
@@ -387,7 +391,8 @@ class HardLayout1D:
 
     *cuts* is monotonic and includes 0 and 1. *layers[i]* owns
     ``[cuts[i], cuts[i + 1])``. Zero-width intervals are kept (arriving or
-    departing) and receive no pixels when rasterized. *rotation* is the
+    departing) and receive no pixels when rasterized. ``EMPTY_LAYER`` owns
+    space that no layer fills, so it draws as black. *rotation* is the
     radial offset in turns around the frame; strips and bars store 0.0.
     """
 
@@ -401,7 +406,7 @@ class HardLayout1D:
         return frozenset(
             int(layer)
             for index, layer in enumerate(self.layers)
-            if self.cuts[index + 1] > self.cuts[index]
+            if layer != EMPTY_LAYER and self.cuts[index + 1] > self.cuts[index]
         )
 
 
@@ -413,7 +418,7 @@ def _hard_1d_layer_sequence(
     flags = _resolve_active_flags(len(active_flags), active_flags)
     active = _active_layer_indices(flags)
     if not active:
-        return [0]
+        return [EMPTY_LAYER]
     n_active = len(active)
     count = _subdivision_count(n_active, density)
     sequence = np.asarray(
@@ -507,7 +512,7 @@ def hard_layout_1d(
 
     Layer indices match ``generate_strips_mask`` / ``generate_bars_mask`` /
     ``generate_radial_mask`` (invert is applied here). All-inactive flags
-    yield one full-width interval of layer 0. Radial rotation matches those
+    yield one full-width interval of ``EMPTY_LAYER``. Radial rotation matches those
     generators for the same segment count; strips and bars store 0.0.
     """
     if mask_type not in _HARD_LAYOUT_1D_TYPES:
@@ -559,7 +564,7 @@ def lerp_hard_layout_1d(
     if not aligned:
         return HardLayout1D(
             cuts=(0.0, 1.0),
-            layers=(0,),
+            layers=(EMPTY_LAYER,),
             rotation=(1.0 - amount) * old.rotation + amount * new.rotation,
             mask_type=old.mask_type,
         )
@@ -669,8 +674,17 @@ def rasterize_soft_layout_1d(
     total mass take the hard winner from *cuts*. Strips are a 1-row
     broadcast. Bars are a 1-column broadcast. Radial uses the
     position around the frame and wraps in [0, 1). Equal-width layouts match
-    ``generate_soft_weight_fields`` for the same feather.
+    ``generate_soft_weight_fields`` for the same feather. ``EMPTY_LAYER``
+    intervals have no channel, so their share is missing from the total.
     """
+    if EMPTY_LAYER in layout.layers:
+        spare = int(layer_count)
+        layers = tuple(
+            spare if layer == EMPTY_LAYER else layer for layer in layout.layers
+        )
+        return rasterize_soft_layout_1d(
+            replace(layout, layers=layers), width, height, spare + 1, feather_pct
+        )[:spare]
     if layout.mask_type not in _HARD_LAYOUT_1D_TYPES:
         raise ValueError(
             f"soft 1D layout requires strips, bars, or radial, got {layout.mask_type!r}"

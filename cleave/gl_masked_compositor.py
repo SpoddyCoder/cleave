@@ -48,6 +48,7 @@ from cleave.split_transition import (
     uses_hard_layout_morph,
 )
 from cleave.split_mask import (
+    EMPTY_LAYER,
     HardLayout1D,
     SplitMaskParams,
     checker_grid_dims,
@@ -145,7 +146,11 @@ out vec4 fragColor;
 void main() {
     float r = texture(mask, uv).r;
     int idx = int(r * 255.0 + 0.5);
-    idx = clamp(idx, 0, max(layer_count - 1, 0));
+    // No layer owns this pixel (split_mask.EMPTY_LAYER).
+    if (idx >= layer_count) {
+        fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
     vec4 color = texture(layers, vec3(uv, float(idx)));
     float opacity = opacities[idx];
     // Feather 0% vs cleared black: blend modes are identity; scale by opacity.
@@ -330,7 +335,8 @@ void main() {
 )
 
 
-_MAX_LAYOUT_INTERVALS = MAX_LAYER_COUNT * int(SPLIT_DENSITY_MAX)
+# One more than the layers can fill, for the empty space they wipe in from.
+_MAX_LAYOUT_INTERVALS = MAX_LAYER_COUNT * int(SPLIT_DENSITY_MAX) + 1
 
 _SOFT_TRANSITION_FRAG = """
 #version 330
@@ -646,10 +652,15 @@ def normalised_shares(weights: np.ndarray) -> tuple[float, ...]:
 
 
 def hard_layout_shares(layout: HardLayout1D) -> tuple[float, ...]:
-    """Each layer's share of a hard 1D layout: the width of its intervals."""
-    count = max(layout.layers, default=-1) + 1
+    """Each layer's share of a hard 1D layout: the width of its intervals.
+
+    Empty space belongs to no layer, so the shares ignore it.
+    """
+    count = max((n for n in layout.layers if n != EMPTY_LAYER), default=-1) + 1
     widths = np.zeros(count, dtype=np.float64)
     for index, layer in enumerate(layout.layers):
+        if layer == EMPTY_LAYER:
+            continue
         widths[int(layer)] += max(0.0, layout.cuts[index + 1] - layout.cuts[index])
     return normalised_shares(widths)
 
