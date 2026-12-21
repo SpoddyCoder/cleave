@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -291,3 +293,26 @@ def test_moving_to_another_page_closes_the_preset_browser() -> None:
         controls.preset_browser = browser
         move()
         assert browser.cancelled == 1
+
+
+def test_follow_link_opens_a_navigator_page_and_a_config_page() -> None:
+    controls = make_controls(("layer_1",))
+    focus = controls.shell_focus
+    page = f"{layer_node_id('layer_1')}:milkdrop_preset"
+    controls.navigator.follow_link(page)
+    assert focus.selected_id == page
+    assert focus.region is ShellRegion.INSPECTOR
+    controls.navigator.follow_link("settings.ui")
+    assert focus.selected_id == "settings.ui"
+    assert focus.region is ShellRegion.INSPECTOR
+
+
+@pytest.mark.parametrize("page_id", ["settings.latency", "timeline.row:layer_1"])
+def test_follow_link_to_the_open_page_stays_on_it(page_id: str) -> None:
+    controls = make_controls(("layer_1",))
+    focus = controls.shell_focus
+    focus.selected_id = page_id
+    expanded = set(focus.nav_expanded)
+    controls.navigator.follow_link(page_id)
+    assert focus.selected_id == page_id
+    assert focus.nav_expanded == expanded

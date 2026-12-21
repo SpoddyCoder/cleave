@@ -710,7 +710,7 @@ class InspectorPanel:
         line_gap = inspector_title_line_gap(rule_y)
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
-        crumb_targets = title_crumb_targets(focus.selected_id)
+        crumb_targets = title_crumb_targets(focus.selected_id, title)
         pressed = draw_inspector_title(
             title,
             elapsed,
@@ -738,9 +738,7 @@ class InspectorPanel:
         elif pressed is not None and (
             pressed in crumb_targets or any(tab.page_id == pressed for tab in tabs)
         ):
-            navigator = self._ctx.controls.navigator
-            navigator.select(pressed)
-            navigator.activate()
+            self._ctx.controls.navigator.follow_link(pressed)
         title_rule_y = _divider_rule_y(imgui.get_cursor_screen_pos().y)
         _draw_inspector_divider()
         cursor = imgui.get_cursor_screen_pos()

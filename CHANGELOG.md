@@ -11,6 +11,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 
 ### Fixed

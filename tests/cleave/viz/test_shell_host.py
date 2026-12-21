@@ -8,6 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 
 
+import pytest
+
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.stems import StemSource
@@ -713,27 +715,41 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
     assert inspector_title_bar_progress(math.inf) == 1.0
 
 
-def test_title_first_crumb_opens_the_root_from_pages_under_it() -> None:
-    assert title_crumb_targets("layout.mixer") == ("layout", None)
-    assert title_crumb_targets("layer:layer_1") == ("layers", None)
-    assert title_crumb_targets("timeline.row:layer_1") == ("timeline", None)
-
-
-def test_title_second_crumb_opens_the_layer_from_its_pages() -> None:
-    assert title_crumb_targets("layer:layer_1:milkdrop_preset") == (
-        "layers",
-        "layer:layer_1",
-    )
-    assert title_crumb_targets("layer:layer_1:preset_list") == (
-        "layers",
-        "layer:layer_1",
-    )
-
-
-def test_title_crumbs_are_inert_on_a_root_or_config_page() -> None:
-    assert title_crumb_targets("layout") == (None, None)
-    assert title_crumb_targets("settings.ui") == ()
-    assert title_crumb_targets("presets.library") == ()
+@pytest.mark.parametrize(
+    ("page_id", "title", "targets"),
+    [
+        ("layout", "Layout", ("layout",)),
+        ("layout.mixer", "Layout > Mixer", ("layout", "layout.mixer")),
+        ("layer:layer_1", "Layers > 1  Drums", ("layers", "layer:layer_1")),
+        (
+            "layer:layer_1:preset_list",
+            "Layers > 1  Drums > Milkdrop Preset > Preset List",
+            (
+                "layers",
+                "layer:layer_1",
+                "layer:layer_1:milkdrop_preset",
+                "layer:layer_1:preset_list",
+            ),
+        ),
+        (
+            "timeline.row:layer_1",
+            "Timeline > 1  Drums > Clip",
+            ("timeline", "layer:layer_1", "timeline.row:layer_1"),
+        ),
+        (
+            "timeline.row:layer_1",
+            "Timeline > 6 clips on 3 layers",
+            ("timeline", "timeline.row:layer_1"),
+        ),
+        ("settings.latency", "Settings > Latency", ("settings.ui", "settings.latency")),
+        ("project.settings", "Project > Settings", ("project.settings",) * 2),
+    ],
+)
+def test_every_title_crumb_opens_a_page(
+    page_id: str, title: str, targets: tuple[str, ...]
+) -> None:
+    assert title_crumb_targets(page_id, title) == targets
+    assert len(targets) == len(title.split(" > "))
 
 
 def test_title_crumb_box_pads_the_crumb_and_cuts_it_to_the_title() -> None:

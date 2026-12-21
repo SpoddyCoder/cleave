@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 
-from cleave.viz.config_pages import available_config_page_ids
+from cleave.viz.config_pages import available_config_page_ids, is_config_page
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
 from cleave.viz.navigator import (
     NavNode,
@@ -135,6 +135,20 @@ class NavigatorControls:
         focus.selected_id = page_id
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         self._enter_inspector(page_id)
+
+    def follow_link(self, page_id: str) -> None:
+        """Open *page_id* from a breadcrumb or tab on the inspector title.
+
+        The open page's own link stays on the page and moves focus to its
+        first row.
+        """
+        if page_id == self._controls.shell_focus.selected_id:
+            self._enter_inspector(page_id)
+        elif is_config_page(page_id):
+            self.open_page(page_id)
+        else:
+            self.select(page_id)
+            self.activate()
 
     def page_filter(self) -> Callable[[str], bool]:
         """Test for a page id that history may still show.

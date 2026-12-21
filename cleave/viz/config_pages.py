@@ -38,6 +38,12 @@ def is_config_page(node_id: str) -> bool:
     return node_id in _BY_ID
 
 
+def first_config_page_id(page_id: str) -> str:
+    """The first page of the menu that opens *page_id*, a config page."""
+    menu = _BY_ID[page_id].menu
+    return next(page.id for page in CONFIG_PAGES if page.menu == menu)
+
+
 def config_page_title(page_id: str) -> str:
     """Breadcrumb such as ``Project > Resolution``. Unknown ids return as given."""
     page = _BY_ID.get(page_id)

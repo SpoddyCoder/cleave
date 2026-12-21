@@ -9,7 +9,11 @@ from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
 
-from cleave.viz.config_pages import config_page_title, is_config_page
+from cleave.viz.config_pages import (
+    config_page_title,
+    first_config_page_id,
+    is_config_page,
+)
 from cleave.viz.icon_button import (
     Band,
     FRect,
@@ -32,10 +36,8 @@ from cleave.viz.navigator import (
     build_navigator,
     preset_preview_tooltip,
     layer_node_id,
-    layer_page_of,
-    layer_slot_of,
     owned_toggle_tooltip,
-    root_id,
+    parent_id_of,
     NavNode,
     PageStatus,
     PageTab,
@@ -91,25 +93,27 @@ def inspector_title(nodes: Sequence[NavNode], selected_id: str) -> str:
     return BREADCRUMB_SEPARATOR.join(labels)
 
 
-def title_crumb_targets(page_id: str) -> tuple[str | None, ...]:
-    """The page each of the title's breadcrumbs opens, by position; None
-    where a breadcrumb opens nothing.
+def title_crumb_targets(page_id: str, title: str) -> tuple[str, ...]:
+    """The page each breadcrumb of *title* opens, by position; the last is
+    the open page itself.
 
-    The first opens the page's root, and on a layer's page the second opens
-    the layer. The open page's own breadcrumb, the rest of the title, and a
-    Settings, Project, or Presets page (whose first breadcrumb is a menu,
-    not a page) open nothing.
+    A Settings, Project, or Presets page's first breadcrumb is a menu, not a
+    page, so it opens the menu's first page. A clip page's middle breadcrumb,
+    which a selection across layers leaves out, opens the layer.
     """
     if is_config_page(page_id):
-        return ()
-    root = root_id(page_id)
-    slot = layer_slot_of(page_id)
-    layer = (
-        layer_node_id(slot)
-        if slot is not None and layer_page_of(page_id) is not None
-        else None
-    )
-    return (None if root == page_id else root, layer)
+        return first_config_page_id(page_id), page_id
+    slot = timeline_row_slot_of(page_id)
+    if slot is not None:
+        if title.count(BREADCRUMB_SEPARATOR) < 2:
+            return "timeline", page_id
+        return "timeline", layer_node_id(slot), page_id
+    targets = [page_id]
+    parent = parent_id_of(page_id)
+    while parent is not None:
+        targets.insert(0, parent)
+        parent = parent_id_of(parent)
+    return tuple(targets)
 
 
 def title_crumb_box(
@@ -300,7 +304,7 @@ def draw_inspector_title(
     line_gap: float = 0.0,
     button_rects: dict[str, FRect] | None = None,
     subtitle: str | None = None,
-    crumb_targets: Sequence[str | None] = (),
+    crumb_targets: Sequence[str] = (),
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
     swipe behind it, then an icon line.
@@ -310,10 +314,10 @@ def draw_inspector_title(
     of them by an icon gap, level with the icon below. *buttons* sit flush right on the icon
     line; *tabs* sit at its left, in order, an icon gap apart.
     *subtitle*, if any, starts the icon line in the value colour. Each
-    breadcrumb with a page in *crumb_targets* (``title_crumb_targets``) is
+    breadcrumb opens its page in *crumb_targets* (``title_crumb_targets``), as
     a link: it takes the hand pointer and, under it, the lit row's solid
     fill with its text in ``on_hover``, and a press returns its page id. The
-    rest of the title is inert. *line_gap*
+    separators are inert. *line_gap*
     (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
@@ -459,13 +463,13 @@ def draw_inspector_title(
 
 def _draw_crumb_links(
     title: str,
-    targets: Sequence[str | None],
+    targets: Sequence[str],
     text_x: float,
     space_w: float,
     clip: tuple[float, float],
     band: Band,
 ) -> tuple[str | None, FRect | None]:
-    """The title's breadcrumbs that open a page, as links: the hand pointer
+    """The title's breadcrumbs, as links: the hand pointer
     over each one's visible part, and under the pointer the lit row's solid
     button-hover fill (``RowState.LIT``, no bar). Returns the page id of a
     pressed one, and the hovered box, for its text in ``on_hover``."""
@@ -473,8 +477,6 @@ def _draw_crumb_links(
     pressed: str | None = None
     hovered: FRect | None = None
     for index, (crumb, target) in enumerate(zip(crumbs, targets)):
-        if target is None:
-            continue
         lead = "".join(part + BREADCRUMB_SEPARATOR for part in crumbs[:index])
         crumb_x = text_x + imgui.calc_text_size(lead).x
         box = title_crumb_box(crumb_x, imgui.calc_text_size(crumb).x, space_w, clip, band)

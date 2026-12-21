@@ -219,9 +219,11 @@ Pasting into a box that takes one line turns line breaks into spaces.
 
 The two arrow buttons at the right end of the inspector title step through your page history, as in a web browser. Alt+Left / Alt+Right, the mouse's back and forward buttons, and **View > Back** / **View > Forward** do the same.
 
-### Going back to the top-level page
+### Title links
 
-On any page under Layout, Layers, Timeline, Post-FX, or Overlay, the first part of the inspector title (such as **Layout** in Layout > Mixer) is a link: it lights up when you point at it, and clicking it opens that top-level page. On a layer's Milkdrop Preset, Preset List, or Effects page, the second part (such as **1  Drums** in Layers > 1  Drums > Effects) is a link too, back to the layer's own page. The rest of the title is just a label.
+Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > 1  Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **1  Drums** the layer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
+
+On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > UI. On a timeline clip's page, the layer's name opens the layer's page.
 
 ### Page tabs
 
