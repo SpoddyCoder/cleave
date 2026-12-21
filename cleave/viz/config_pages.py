@@ -19,6 +19,7 @@ class ConfigPage:
 
 
 CONFIG_PAGES: tuple[ConfigPage, ...] = (
+    ConfigPage("settings.general", "Settings", "General"),
     ConfigPage("settings.ui", "Settings", "UI"),
     ConfigPage("settings.latency", "Settings", "Latency"),
     ConfigPage("settings.dev_tools", "Settings", "Dev Tools"),

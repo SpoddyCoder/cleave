@@ -104,7 +104,7 @@ def test_pipeline_writes_every_format() -> None:
 
 def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
     encoders = parse_encoder_names(_LISTING)
-    reason = "high precision rendering is off in Settings > Dev Tools"
+    reason = "high precision rendering is off in Settings > General"
     assert render_format_unavailable_reason(
         "sdr", encoders, eight_bit_reason=reason
     ) is None
@@ -112,7 +112,7 @@ def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
         "sdr10", encoders, eight_bit_reason=reason
     ) == (
         "SDR 10-bit (HEVC) needs 16-bit rendering, and high precision "
-        "rendering is off in Settings > Dev Tools."
+        "rendering is off in Settings > General."
     )
     assert offered_render_formats(lambda: encoders, lambda: reason) == ("sdr",)
     assert offered_render_formats(lambda: encoders, lambda: None) == (
@@ -122,7 +122,7 @@ def test_10bit_formats_are_refused_on_8bit_rendering() -> None:
         "hdr10", encoders, eight_bit_reason=reason
     ) == (
         "HDR10 (HEVC) needs 16-bit rendering, and high precision "
-        "rendering is off in Settings > Dev Tools."
+        "rendering is off in Settings > General."
     )
 
 

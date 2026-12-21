@@ -1,4 +1,4 @@
-"""Tests for Settings > Dev Tools > Reset blacklists."""
+"""Tests for Presets > Library > Reset blacklists."""
 
 from __future__ import annotations
 

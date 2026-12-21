@@ -250,9 +250,6 @@ def test_settings_pages() -> None:
         RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY,
         RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE,
         RowKind.SETTINGS_UI_SHOW_TOOLTIPS,
-        RowKind.SETTINGS_UI_ANIMATED_SPLASH,
-        RowKind.SETTINGS_UI_SPLASH_PRESET,
-        RowKind.SETTINGS_UI_CHECK_FOR_UPDATES,
         RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK,
         RowKind.SETTINGS_NAVIGATOR_SIDE,
         RowKind.SETTINGS_HELP_SIDE,
@@ -286,6 +283,17 @@ def _page_layout(node_id: str) -> list[object]:
     ]
 
 
+def test_settings_general_page_groups_rendering_splash_and_updates() -> None:
+    assert _page_layout("settings.general") == [
+        (RowKind.SETTINGS_GENERAL_HIGH_PRECISION, ()),
+        "divider",
+        (RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH, ()),
+        (RowKind.SETTINGS_GENERAL_SPLASH_PRESET, ()),
+        "divider",
+        (RowKind.SETTINGS_GENERAL_CHECK_FOR_UPDATES, ()),
+    ]
+
+
 def test_presets_library_page_heads_each_block_with_its_count() -> None:
     assert _page_layout("presets.library") == [
         (RowKind.PRESETS_LIBRARY_PRESETS_HEADER, ()),
@@ -303,7 +311,10 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
         (RowKind.PRESETS_BLACKLISTED_FADED, ()),
         "divider",
-        (None, ("presets.import_default_blacklists",)),
+        (
+            None,
+            ("presets.import_default_blacklists", "presets.reset_blacklists"),
+        ),
     ]
 
 
@@ -337,7 +348,7 @@ def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> No
     ]
 
 
-def test_dev_tools_page_rules_off_reset_blacklists() -> None:
+def test_dev_tools_page_rules_off_each_tool() -> None:
     rows = build_inspector_rows(_view_state(), "settings.dev_tools")
     layout = [
         "divider"
@@ -350,8 +361,6 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
         for row in rows
     ]
     assert layout == [
-        (RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION, (), 0),
-        "divider",
         (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 0),
         (None, ("settings.open_crash_log_folder",), 0),
         "divider",
@@ -359,11 +368,7 @@ def test_dev_tools_page_rules_off_reset_blacklists() -> None:
         "divider",
         (RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN, (), 0),
         "divider",
-        (
-            None,
-            ("settings.reset_fresh_install", "settings.reset_blacklists"),
-            0,
-        ),
+        (None, ("settings.reset_fresh_install",), 0),
     ]
 
 
@@ -420,6 +425,7 @@ def test_layout_stack_page_holds_the_stack_guards() -> None:
 def test_page_header_is_never_a_row() -> None:
     state = _layer_view(("layer_1",))
     for node_id, header in (
+        ("settings.general", RowKind.SETTINGS_GENERAL_HEADER),
         ("settings.ui", RowKind.SETTINGS_UI_HEADER),
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
         ("layout", RowKind.LAYOUT_HEADER),

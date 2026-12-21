@@ -1172,7 +1172,7 @@ _RESTORE_CURATION = Command(
 )
 
 _RESET_BLACKLISTS = Command(
-    id="settings.reset_blacklists",
+    id="presets.reset_blacklists",
     label="Reset blacklists…",
     kind="command",
     enabled=_preset_jobs_idle,

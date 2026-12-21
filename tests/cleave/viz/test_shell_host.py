@@ -741,7 +741,7 @@ def test_inspector_title_bar_is_in_at_once_with_highlight_off() -> None:
             "Timeline > 6 clips on 3 layers",
             ("timeline", "timeline.row:layer_1"),
         ),
-        ("settings.latency", "Settings > Latency", ("settings.ui", "settings.latency")),
+        ("settings.latency", "Settings > Latency", ("settings.general", "settings.latency")),
         ("project.settings", "Project > Settings", ("project.settings",) * 2),
     ],
 )

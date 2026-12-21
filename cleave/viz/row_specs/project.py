@@ -232,7 +232,7 @@ _SDR_WHITE_NITS_ENTRY = NumericEntry(
 )
 
 RENDER_FORMAT_HELP_DESCRIPTION = (
-    "The kind of video file the render writes. Only the formats this machine can render are listed; the 10-bit ones need high precision rendering (Settings > Dev Tools).",
+    "The kind of video file the render writes. Only the formats this machine can render are listed; the 10-bit ones need high precision rendering (Settings > General).",
 )
 
 RENDER_FORMAT_HELP_ENTRIES = tuple(

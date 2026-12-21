@@ -271,32 +271,32 @@ def _apply_settings_ui_show_tooltips(
 ) -> None:
     controls.settings.set_show_tooltips(forward)
 
-def _format_settings_ui_check_for_updates(
+def _format_settings_general_check_for_updates(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.check_for_updates)
 
-def _apply_settings_ui_check_for_updates(
+def _apply_settings_general_check_for_updates(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_check_for_updates(forward)
 
-def _format_settings_ui_animated_splash(
+def _format_settings_general_animated_splash(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return on_off_text(state.settings.animated_splash)
 
-def _apply_settings_ui_animated_splash(
+def _apply_settings_general_animated_splash(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.set_animated_splash(forward)
 
-def _format_settings_ui_splash_preset(
+def _format_settings_general_splash_preset(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return state.settings.splash_preset
 
-def _apply_settings_ui_splash_preset(
+def _apply_settings_general_splash_preset(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.step_splash_preset(forward=forward)
@@ -451,7 +451,7 @@ def _run_command(
 
     return apply
 
-def _format_settings_dev_tools_high_precision(
+def _format_settings_general_high_precision(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     mode = state.settings.high_precision_rendering
@@ -461,7 +461,7 @@ def _format_settings_dev_tools_high_precision(
         return f"{text} (8-bit)"
     return text
 
-def _apply_settings_dev_tools_high_precision(
+def _apply_settings_general_high_precision(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.step_high_precision_rendering(forward=forward)
@@ -738,6 +738,91 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="settings_ui",
     ),
+    RowKind.SETTINGS_GENERAL_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="General",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="General",
+        help_description=(
+            "Rendering precision, the splash, and the check for new releases.",
+        ),
+        is_pinned=True,
+        parent_group="settings",
+    ),
+    RowKind.SETTINGS_GENERAL_HIGH_PRECISION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="high precision rendering",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_general_high_precision,
+        apply_horizontal=_apply_settings_general_high_precision,
+        choice=options_choice(
+            HIGH_PRECISION_RENDERINGS,
+            lambda s, _d: s.settings.high_precision_rendering,
+            high_precision_rendering_label,
+        ),
+        help_title="High Precision Rendering",
+        help_entries=(("Left/Right", "off / auto"),),
+        help_description=(
+            "Auto draws every layer, the mix, and Post-FX at 16 bits per channel, in the preview and the render, on a graphics card that can. Presets then draw their trails at 10 bits, for smooth gradients and clean fades to black, and bright layers keep their detail past white instead of clipping. The output is still 8-bit video, finished with a fine grain so gradients do not band.",
+            "Off draws everything at 8 bits. It is lighter on weak integrated graphics, at the cost of banding and harder clipping.",
+            "Without a graphics card, or on one without 16-bit buffers, auto draws at 8 bits and shows auto (8-bit).",
+            "Applies to this computer, not the project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
+    RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="animated splash",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_general_animated_splash,
+        apply_horizontal=_apply_settings_general_animated_splash,
+        choice=bool_choice(lambda s, _d: s.settings.animated_splash),
+        help_title="Animated Splash",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Plays a faint Milkdrop preset behind the splash, the file picker, and the progress boxes before the editor opens; splash preset picks which. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
+    RowKind.SETTINGS_GENERAL_SPLASH_PRESET: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="splash preset",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_general_splash_preset,
+        apply_horizontal=_apply_settings_general_splash_preset,
+        choice=options_choice(
+            SPLASH_PRESETS,
+            lambda s, _d: s.settings.splash_preset,
+        ),
+        help_title="Splash Preset",
+        help_entries=(("Left/Right", "default / random"),),
+        help_description=(
+            "Which preset the animated splash plays.",
+            "Default: the preset that comes with Cleave.",
+            "Random: a different one from your packs each time, your favourites first and never a blacklisted one. Until you have preset packs, it plays the default.",
+            "Takes effect the next time Cleave starts or opens a project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
+    RowKind.SETTINGS_GENERAL_CHECK_FOR_UPDATES: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="check for updates at launch",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_general_check_for_updates,
+        apply_horizontal=_apply_settings_general_check_for_updates,
+        choice=bool_choice(lambda s, _d: s.settings.check_for_updates),
+        help_title="Check For Updates At Launch",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "When Cleave opens, asks GitHub once a day whether a newer release is out, and if one is, shows Update available in the menu bar. Off stops the check when Cleave opens; Help > Check for updates still asks whenever you choose it. Development builds never check when they open.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
     RowKind.SETTINGS_UI_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="UI",
@@ -795,57 +880,6 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Shows short tips when hovering over icons and strip labels, and explains why a greyed-out menu item is unavailable.",
-        ),
-        is_pinned=True,
-        parent_group="settings_ui",
-    ),
-    RowKind.SETTINGS_UI_CHECK_FOR_UPDATES: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="check for updates",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_ui_check_for_updates,
-        apply_horizontal=_apply_settings_ui_check_for_updates,
-        choice=bool_choice(lambda s, _d: s.settings.check_for_updates),
-        help_title="Check For Updates",
-        help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "When Cleave opens, asks GitHub once a day whether a newer release is out, and if one is, shows Update available in the menu bar. Off stops the check when Cleave opens; Help > Check for updates still asks whenever you choose it. Development builds never check when they open.",
-        ),
-        is_pinned=True,
-        parent_group="settings_ui",
-    ),
-    RowKind.SETTINGS_UI_ANIMATED_SPLASH: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="animated splash",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_ui_animated_splash,
-        apply_horizontal=_apply_settings_ui_animated_splash,
-        choice=bool_choice(lambda s, _d: s.settings.animated_splash),
-        help_title="Animated Splash",
-        help_entries=(("Left/Right", "off / on"),),
-        help_description=(
-            "Plays a faint Milkdrop preset behind the splash, the file picker, and the progress boxes before the editor opens; splash preset picks which. Off shows them on the plain background. Takes effect the next time Cleave starts or opens a project.",
-        ),
-        is_pinned=True,
-        parent_group="settings_ui",
-    ),
-    RowKind.SETTINGS_UI_SPLASH_PRESET: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="splash preset",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_ui_splash_preset,
-        apply_horizontal=_apply_settings_ui_splash_preset,
-        choice=options_choice(
-            SPLASH_PRESETS,
-            lambda s, _d: s.settings.splash_preset,
-        ),
-        help_title="Splash Preset",
-        help_entries=(("Left/Right", "default / random"),),
-        help_description=(
-            "Which preset the animated splash plays.",
-            "Default: the preset that comes with Cleave.",
-            "Random: a different one from your packs each time, your favourites first and never a blacklisted one. Until you have preset packs, it plays the default.",
-            "Takes effect the next time Cleave starts or opens a project.",
         ),
         is_pinned=True,
         parent_group="settings_ui",
@@ -928,8 +962,8 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out whenever it picks presets for you. The "
             "number beside the heading is the total; the rows under it say why: "
             "blacklisted by you, or found by a screening test.",
-            "To start a reason over, use Reset blacklists on Settings > Dev "
-            "Tools.",
+            "To start a reason over, use Reset blacklists at the foot of the "
+            "page.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -976,6 +1010,24 @@ SPECS: dict[RowKind, RowSpec] = {
             "Each list brings its test's results too, so Screen presets skips "
             "the presets it covers. Your preset curation is saved to the "
             "backups folder first.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_RESET_BLACKLISTS: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Reset blacklists",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("presets.reset_blacklists"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Reset Blacklists",
+        help_entries=(("Enter", "choose which blacklists to reset"),),
+        help_description=(
+            "Takes presets off the blacklist by why they are there: blacklisted "
+            "by you, or by each screening test. Resetting a test's list also "
+            "forgets its results, so the next screening looks at every preset again.",
+            "Your preset curation is saved to the backups folder first, so "
+            "Restore preset curation can bring the marks back.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -1399,28 +1451,6 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
-    RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="high precision rendering",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_settings_dev_tools_high_precision,
-        apply_horizontal=_apply_settings_dev_tools_high_precision,
-        choice=options_choice(
-            HIGH_PRECISION_RENDERINGS,
-            lambda s, _d: s.settings.high_precision_rendering,
-            high_precision_rendering_label,
-        ),
-        help_title="High Precision Rendering",
-        help_entries=(("Left/Right", "off / auto"),),
-        help_description=(
-            "Auto draws every layer, the mix, and Post-FX at 16 bits per channel, in the preview and the render, on a graphics card that can. Presets then draw their trails at 10 bits, for smooth gradients and clean fades to black, and bright layers keep their detail past white instead of clipping. The output is still 8-bit video, finished with a fine grain so gradients do not band.",
-            "Off draws everything at 8 bits. It is lighter on weak integrated graphics, at the cost of banding and harder clipping.",
-            "Without a graphics card, or on one without 16-bit buffers, auto draws at 8 bits and shows auto (8-bit).",
-            "Applies to this computer, not the project.",
-        ),
-        is_pinned=True,
-        parent_group="settings_dev_tools",
-    ),
     RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="crash log",
@@ -1504,24 +1534,6 @@ SPECS: dict[RowKind, RowSpec] = {
             "Puts Cleave's settings back as a new install has them, the next time Cleave starts: the window opens at its first-launch size, every setting returns to its default, and the welcome, latency, and preview quality steps run again.",
             "Your projects, presets, preset curation, and downloads are kept, as are your presets folder and the simulated screen.",
             "Your current settings file is copied to the backups folder first. Choose it again before restarting to cancel.",
-        ),
-        is_pinned=True,
-        parent_group="settings_dev_tools",
-    ),
-    RowKind.SETTINGS_DEV_TOOLS_RESET_BLACKLISTS: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Reset blacklists",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("settings.reset_blacklists"),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Reset Blacklists",
-        help_entries=(("Enter", "choose which blacklists to reset"),),
-        help_description=(
-            "Takes presets off the blacklist by why they are there: blacklisted "
-            "by you, or by each screening test. Resetting a test's list also "
-            "forgets its results, so the next screening looks at every preset again.",
-            "Your preset curation is saved to the backups folder first, so "
-            "Restore preset curation can bring the marks back.",
         ),
         is_pinned=True,
         parent_group="settings_dev_tools",

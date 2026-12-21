@@ -135,6 +135,19 @@ def _append_song_marker_rows(
         )
 
 
+SETTINGS_GENERAL_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_GENERAL_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_HIGH_PRECISION),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH),
+        SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_SPLASH_PRESET),
+        SectionNode(divider=True),
+        SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_CHECK_FOR_UPDATES),
+    ),
+)
+
 SETTINGS_LATENCY_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_LATENCY_HEADER,
     context="global",
@@ -157,11 +170,6 @@ SETTINGS_UI_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY),
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE),
         SectionNode(leaf_kind=RowKind.SETTINGS_UI_SHOW_TOOLTIPS),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_ANIMATED_SPLASH),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_SPLASH_PRESET),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_CHECK_FOR_UPDATES),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SIDE),
@@ -207,7 +215,9 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     children=(
         SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
         SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
-        SectionNode(commands=("presets.import_default_blacklists",)),
+        SectionNode(
+            commands=("presets.import_default_blacklists", "presets.reset_blacklists")
+        ),
     ),
 )
 
@@ -278,8 +288,6 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
         SectionNode(commands=("settings.open_crash_log_folder",)),
         SectionNode(divider=True),
@@ -287,9 +295,7 @@ SETTINGS_DEV_TOOLS_SECTION = SectionDef(
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN),
         SectionNode(divider=True),
-        SectionNode(
-            commands=("settings.reset_fresh_install", "settings.reset_blacklists")
-        ),
+        SectionNode(commands=("settings.reset_fresh_install",)),
     ),
     commands_in_place=True,
 )

@@ -23,7 +23,7 @@ def high_precision_fallback_notice(
         return None
     return (
         f"Rendering at 8 bits per channel: {support.reason}. "
-        "See Settings > Dev Tools"
+        "See Settings > General"
     )
 
 

@@ -45,6 +45,7 @@ _PROJECT_PAGE_IDS = (
     "page.project.settings",
 )
 _SETTINGS_PAGE_IDS = (
+    "page.settings.general",
     "page.settings.ui",
     "page.settings.latency",
     "page.settings.dev_tools",
@@ -100,7 +101,7 @@ _STATIC_IDS = (
 
 _OFF_MENU_IDS = (
     "presets.screen",
-    "settings.reset_blacklists",
+    "presets.reset_blacklists",
     "settings.measure_latency",
     "settings.calibrate_tap_timing",
     "project.settings",
@@ -287,6 +288,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "presets.restore_curation",
     ]
     assert _row_ids(menus[5]) == [
+        "page.settings.general",
         "page.settings.ui",
         "page.settings.latency",
         None,
@@ -529,7 +531,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.check_new", menus).run(controls)
     command_by_id("presets.back_up_curation", menus).run(controls)
     command_by_id("presets.restore_curation", menus).run(controls)
-    command_by_id("settings.reset_blacklists", menus).run(controls)
+    command_by_id("presets.reset_blacklists", menus).run(controls)
     command_by_id("presets.import_default_blacklists", menus).run(controls)
     command_by_id("file.download_packages", menus).run(controls)
     command_by_id("presets.download_packs", menus).run(controls)

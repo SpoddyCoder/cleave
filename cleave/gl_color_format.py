@@ -132,7 +132,7 @@ def render_color_format(setting: str) -> GlColorFormat:
 
 
 HIGH_PRECISION_OFF_REASON = (
-    "high precision rendering is off in Settings > Dev Tools"
+    "high precision rendering is off in Settings > General"
 )
 
 
@@ -159,7 +159,7 @@ def applied_eight_bit_reason() -> str | None:
 
 HIGH_PRECISION_UNSUPPORTED_MESSAGE = (
     "16-bit rendering needs RGBA16F framebuffer support; "
-    "set Settings > Dev Tools > high precision rendering to off"
+    "set Settings > General > high precision rendering to off"
 )
 
 

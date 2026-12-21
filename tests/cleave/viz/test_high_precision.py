@@ -1,4 +1,4 @@
-"""High precision rendering: the Settings > Dev Tools row, live format, and notice."""
+"""High precision rendering: the Settings > General row, live format, and notice."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import format_row_value
 from tests.support.viz import keydown, make_controls, press_main_row
 
-ROW = RowDescriptor(RowKind.SETTINGS_DEV_TOOLS_HIGH_PRECISION)
+ROW = RowDescriptor(RowKind.SETTINGS_GENERAL_HIGH_PRECISION)
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_fallback_notice_only_for_auto_without_support() -> None:
     text = high_precision_fallback_notice("auto", fallback, noticed=False)
     assert text is not None
     assert NO_RGBA16F_REASON in text
-    assert "Settings > Dev Tools" in text
+    assert "Settings > General" in text
     assert high_precision_fallback_notice("auto", fallback, noticed=True) is None
     assert high_precision_fallback_notice("off", fallback, noticed=False) is None
     assert (

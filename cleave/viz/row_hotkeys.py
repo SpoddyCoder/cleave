@@ -44,6 +44,7 @@ if TYPE_CHECKING:
 
 
 _NODE_HEADER_KINDS: dict[str, RowKind] = {
+    "settings.general": RowKind.SETTINGS_GENERAL_HEADER,
     "settings.ui": RowKind.SETTINGS_UI_HEADER,
     "settings.latency": RowKind.SETTINGS_LATENCY_HEADER,
     "presets.library": RowKind.PRESETS_LIBRARY_HEADER,

@@ -72,8 +72,8 @@ Until the editor opens, a Milkdrop preset plays faintly behind the splash, the W
 
 | To do this | Change this |
 | --- | --- |
-| Always play the preset that comes with Cleave | Set **Settings > UI > splash preset** to **default**. |
-| Show the screens on a plain background | Turn off **Settings > UI > animated splash**. |
+| Always play the preset that comes with Cleave | Set **Settings > General > splash preset** to **default**. |
+| Show the screens on a plain background | Turn off **Settings > General > animated splash**. |
 | Look through presets at the splash | Turn on **Settings > Dev Tools > hold splash**. The next time Cleave starts, the splash stays until you press a key or click, and Space plays another random preset behind it. |
 
 On first start, the **Welcome to Cleave** step lists the downloads Cleave needs and what each one is for:
@@ -223,7 +223,7 @@ The two arrow buttons at the right end of the inspector title step through your 
 
 Every part of the inspector title is a link: it lights up when you point at it, and clicking it opens that page. In Layers > 1  Drums > Milkdrop Preset > Preset List, for example, **Layers** opens the top-level page, **1  Drums** the layer's own page, and **Milkdrop Preset** the page above the list. The last part is the page you are on, so clicking it keeps you there.
 
-On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > UI. On a timeline clip's page, the layer's name opens the layer's page.
+On a Settings, Project, or Presets page the first part opens the first page in that menu, such as Settings > General. On a timeline clip's page, the layer's name opens the layer's page.
 
 ### Page tabs
 
@@ -591,7 +591,7 @@ Each imported preset sits in its test's folder under **Blacklisted**, as if you 
 
 ### Starting the blacklist over
 
-If the blacklist no longer fits, for instance after an update to projectM fixes presets that used to fail, choose **Settings > Dev Tools > Reset blacklists**. The dialog lists each blacklist with how many presets it holds; set each to **Include** to reset it or **Exclude** to leave it alone:
+If the blacklist no longer fits, for instance after an update to projectM fixes presets that used to fail, choose **Reset blacklists** at the foot of the **Presets > Library** page. The dialog lists each blacklist with how many presets it holds; set each to **Include** to reset it or **Exclude** to leave it alone:
 
 | List | What resetting it does |
 |------|------------------------|
@@ -1222,7 +1222,7 @@ Milkdrop presets can look different at different sizes. Many draw dots, sprites,
 
 Cleave draws every layer, the mix, the Washout Guards, and Post-FX at 16 bits per colour channel, in the preview and the render alike. Presets draw their trails at 10 bits, so gradients stay smooth and fades reach black cleanly, and bright stacked layers keep their detail past white instead of clipping. A gentle rolloff then fits the finished picture to the screen, and a fine grain, too faint to see as grain, keeps gradients from banding in the 8-bit video.
 
-This needs a graphics card. Without one, or on one that cannot draw 16-bit buffers, Cleave draws at 8 bits and tells you once. **Settings > Dev Tools > high precision rendering** shows **auto (8-bit)** then. On weak integrated graphics that stutters, set it to **off** to draw at 8 bits, at the cost of some banding and harder clipping. It applies to this computer, takes effect at once, and is not saved with the project.
+This needs a graphics card. Without one, or on one that cannot draw 16-bit buffers, Cleave draws at 8 bits and tells you once. **Settings > General > high precision rendering** shows **auto (8-bit)** then. On weak integrated graphics that stutters, set it to **off** to draw at 8 bits, at the cost of some banding and harder clipping. It applies to this computer, takes effect at once, and is not saved with the project.
 
 ---
 
@@ -1264,7 +1264,7 @@ A **Render project** dialog tracks progress and tells you when the render is don
 
 The **Presets** menu looks after your preset library, which every project shares:
 
-- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import default blacklists** button. **Presets** gives how many presets your library holds, then how many are **favourites**, how many **tags** you have, and how many presets have a role (**with a role**). **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **with a role** at the top of your presets folder on the first role folder, since each role has its own folder, and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back. The **Import default blacklists** button at the foot of the page opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
+- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import default blacklists** and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites**, how many **tags** you have, and how many presets have a role (**with a role**). **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **with a role** at the top of your presets folder on the first role folder, since each role has its own folder, and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back. The **Import default blacklists** button at the foot of the page opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
 - **Screening:** two buttons at the top, then five groups. **Screen errors as you go** (**load errors**, **shader errors**, **missing textures**, **compile errors**) and **Screen visuals as you go** (**too dark**, **whiteout**, **faded**) have a switch for each test, which runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the top of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Import default blacklists:** imports the blacklists Cleave ships for the four preset packs projectM hosts, one per screening test, merged with your own or in their place (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
@@ -1278,9 +1278,10 @@ The **Presets** menu looks after your preset library, which every project shares
 
 The **Settings** menu holds preferences that apply to every project:
 
-- **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column and the help column back at their width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), whether projectM plays behind the splash and the screens before the editor opens (animated splash) and whether it plays the preset that comes with Cleave or a random one from your packs (splash preset), whether Cleave looks for a newer release when it opens (check for updates, see [Updating Cleave](#updating-cleave)), and more.
+- **General:** **high precision rendering** (see [Rendering precision](#rendering-precision)), then, under a divider, whether a preset plays behind the splash and the screens before the editor opens (**animated splash**) and whether it is the one that comes with Cleave or a random one from your packs (**splash preset**), then, under a divider, whether Cleave looks for a newer release when it opens (**check for updates at launch**, see [Updating Cleave](#updating-cleave)).
+- **UI:** the editor theme (Ultraviolet, Mint, Chocolate, or the light Daylight) and [custom themes](custom-themes.md), UI scale (first on the page; changing it puts the navigator and inspector column and the help column back at their width for that scale, which is wider above 100%), panel sides, tooltips, notification timing, what a click on a navigator row with pages under it does (navigator expand), whether the coloured bar behind the inspector title swipes in when a new page opens and a long title scrolls to its end and back, or the bar is there at once and the title holds still (highlight new page), and more.
 - **Latency:** audio latency, with the **Measure audio latency** button under it (see [The visuals are out of time with the music](#the-visuals-are-out-of-time-with-the-music)), and tap latency, with the **Calibrate tap timing** button under it (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). After a test, Cleave opens this page on the value it set.
-- **Dev Tools:** tools for tracking down problems, kept out of the way: **high precision rendering** (see [Rendering precision](#rendering-precision)), then, under a divider, the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **hold splash**, which keeps the splash on screen at start-up and plays another random preset behind it each time you press Space (any other key or a click moves on), then, under a divider, **simulated screen**, then, under a divider, the reset buttons: **Reset to fresh install** (see [Testing other screens and a fresh install](#testing-other-screens-and-a-fresh-install)) and **Reset blacklists**, which takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Dev Tools:** tools for tracking down problems, kept out of the way: the crash log switch, with **Open crash log folder** under it (see [Reporting a crash](#reporting-a-crash)), then, under a divider, **hold splash**, which keeps the splash on screen at start-up and plays another random preset behind it each time you press Space (any other key or a click moves on), then, under a divider, **simulated screen**, then, under a divider, the **Reset to fresh install** button (see [Testing other screens and a fresh install](#testing-other-screens-and-a-fresh-install)).
 
 The **File** menu also holds **Download packages**, which fetches the AI models (and, on Windows with an NVIDIA GPU, the CUDA Toolkit) you skipped on first launch. Preset packs are in **Presets > Download preset packs**.
 
@@ -1399,7 +1400,7 @@ Once a day when it opens, Cleave asks GitHub whether a newer release is out. It 
 
 To check at any time, choose **Help > Check for updates**. It tells you when you are up to date, shows the dialog above when there is a newer release (even one you skipped), and says so if it could not reach GitHub. **Help > About Cleave** shows what the last check found and when it ran.
 
-To stop the check when Cleave opens, turn off **Settings > UI > check for updates**; Help > Check for updates still works. Development builds never check when they open.
+To stop the check when Cleave opens, turn off **Settings > General > check for updates at launch**; Help > Check for updates still works. Development builds never check when they open.
 
 ### Reporting a crash
 

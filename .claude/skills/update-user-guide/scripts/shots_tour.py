@@ -10,7 +10,7 @@ PAGES = [
     "overlay", "overlay.opening_card", "overlay.closing_card",
 ]
 CONFIG = ["page.project.settings", "page.presets.library", "page.presets.screening",
-          "page.settings.ui", "page.settings.latency", "page.settings.dev_tools"]
+          "page.settings.general", "page.settings.ui", "page.settings.latency", "page.settings.dev_tools"]
 STEPS = setup()
 for p in PAGES:
     STEPS += opened(p) + [("shot", "tour_" + p.replace(":", "_").replace(".", "_"))]

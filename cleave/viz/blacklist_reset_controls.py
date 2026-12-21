@@ -1,4 +1,4 @@
-"""Settings > Dev Tools > Reset blacklists: clear blacklist marks by reason.
+"""Presets > Library > Reset blacklists: clear blacklist marks by reason.
 
 One exclude/include field per blacklist reason (yours, and each check's) plus the
 presets screening skips. Reset saves the current curation to the backups folder,
