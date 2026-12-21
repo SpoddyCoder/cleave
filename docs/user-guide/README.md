@@ -1072,8 +1072,8 @@ None of these run while the Layout is split. Each pixel of a split is a mix of t
 
 While the Layout is split, its **Regions** page holds the shape of the split:
 
-- **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma.
-- **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region.
+- **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every layer the same number of tiles.
+- **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Checker may use more tiles than that, to keep them close to square.
 - **invert:** reverses the order in which layers are given regions.
 - **seed** (plasma only): pick a different plasma shape.
 - **feather:** how soft the edges between regions are, from hard lines at 0% to the most overlap at 100%. A new project starts at 40%.

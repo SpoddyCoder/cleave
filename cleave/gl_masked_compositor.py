@@ -51,6 +51,7 @@ from cleave.split_mask import (
     HardLayout1D,
     SplitMaskParams,
     checker_grid_dims,
+    checker_row_step,
     generate_hard_mask,
     generate_soft_weight_fields,
     hard_layout_1d,
@@ -378,9 +379,15 @@ uniform int is_bars;
 
 float layout_coord() {
     if (is_radial != 0) {
-        vec2 p = gl_FragCoord.xy - 0.5 * resolution;
-        float angle = atan(p.y, p.x);
-        return mod((angle + 3.141592653589793 + rotation) * 0.15915494309189535, 1.0);
+        // Position around the frame's edge, so equal intervals cover equal
+        // areas at any aspect ratio. Matches split_mask._radial_position.
+        vec2 p = gl_FragCoord.xy / resolution * 2.0 - 1.0;
+        vec2 reach = abs(p);
+        vec2 edge = p / max(max(reach.x, reach.y), 1e-6);
+        float eighths = reach.x >= reach.y
+            ? (p.x < 0.0 ? -edge.y : 4.0 + edge.y)
+            : (p.y < 0.0 ? 2.0 + edge.x : 6.0 - edge.x);
+        return mod(eighths / 8.0 + rotation, 1.0);
     }
     if (is_bars != 0) {
         return gl_FragCoord.y / resolution.y;
@@ -481,6 +488,7 @@ _CHECKER_WEIGHT_FRAG = """
 #version 330
 uniform vec2 resolution;
 uniform ivec2 grid;
+uniform int row_step;
 uniform int active_count;
 uniform int active_layers[8];
 uniform int output_layer;
@@ -489,7 +497,7 @@ uniform int hard;
 out vec4 fragColor;
 
 int tile_layer(ivec2 tile) {
-    return active_layers[(tile.x + tile.y) % active_count];
+    return active_layers[(tile.x + tile.y * row_step) % active_count];
 }
 
 void main() {
@@ -1239,12 +1247,12 @@ class GlMaskedCompositor:
         width, height, layer_count = target.size
         active = _active_channels(active_slots, layer_count, params.invert)
         prog["resolution"].value = (float(width), float(height))
-        prog["grid"].value = checker_grid_dims(
-            self.content_width,
-            self.content_height,
-            max(1, len(active)),
-            params.density,
+        tile_layers = max(1, len(active))
+        cols, rows = checker_grid_dims(
+            self.content_width, self.content_height, tile_layers, params.density
         )
+        prog["grid"].value = (cols, rows)
+        prog["row_step"].value = checker_row_step(cols, tile_layers)
         prog["active_count"].value = len(active)
         prog["active_layers"].value = active + [0] * (MAX_LAYER_COUNT - len(active))
         prog["feather_half"].value = split_feather_half_width(params.feather_pct)
@@ -1274,7 +1282,7 @@ class GlMaskedCompositor:
         """Fill the content-sized hard mask from *layout*.
 
         Strips and bars repeat one row or column, which is cheap on the CPU.
-        Radial needs an angle per pixel, so the GPU draws it.
+        Radial needs a position per pixel, so the GPU draws it.
         """
         width, height = self.content_width, self.content_height
         if layout.mask_type != "radial":

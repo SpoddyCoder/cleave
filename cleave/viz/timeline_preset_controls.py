@@ -175,7 +175,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "keep": "the pattern the Regions page has now.",
     "strips": "vertical strips that slide to make room.",
     "bars": "horizontal bars that slide to make room.",
-    "radial": "slices of a circle that turn to make room.",
+    "radial": "equal slices around the centre that turn to make room.",
     "checker": "a checkerboard that dissolves from one layout to the next.",
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }

@@ -33,6 +33,7 @@ from cleave.config_schema.render import (
 from cleave.split_mask import (
     generate_bars_mask,
     generate_bars_weights,
+    checker_grid_dims,
     generate_checker_mask,
     generate_checker_weights,
     generate_hard_mask,
@@ -241,7 +242,7 @@ def _radial_sample(mask: np.ndarray, *, dx: float, dy: float) -> int:
 
 
 def test_generate_radial_two_wedges_are_diagonal() -> None:
-    """Two wedges use a 45 deg default rotation (not a flat top/bottom split)."""
+    """Two wedges split on a diagonal (not a flat top/bottom split)."""
     mask = generate_radial_mask(128, 128, layer_count=2, density=1.0)
     r = 40.0
     up = _radial_sample(mask, dx=0.0, dy=r)
@@ -254,14 +255,14 @@ def test_generate_radial_two_wedges_are_diagonal() -> None:
 
 
 def test_generate_radial_four_wedges_are_diagonal() -> None:
-    """Four wedges use a 45 deg default rotation (diamond, not axis-aligned plus)."""
+    """Four wedges split on the diagonals (diamond, not axis-aligned plus)."""
     mask = generate_radial_mask(128, 128, layer_count=4, density=1.0)
     r = 40.0
     up = _radial_sample(mask, dx=0.0, dy=r)
     down = _radial_sample(mask, dx=0.0, dy=-r)
     left = _radial_sample(mask, dx=-r, dy=0.0)
     right = _radial_sample(mask, dx=r, dy=0.0)
-    # Cardinals are wedge centers after 45 deg rotation; each owns a distinct layer.
+    # Cardinals are wedge centers after the default rotation; each owns a distinct layer.
     assert len({up, down, left, right}) == 4
     # Near-45 deg sample sits on the boundary between up and right.
     ne = _radial_sample(
@@ -270,57 +271,77 @@ def test_generate_radial_four_wedges_are_diagonal() -> None:
     assert ne in (up, right)
 
 
-def test_generate_radial_screen_angles_aspect_invariant() -> None:
-    """Same screen-space ray maps to the same wedge on square and widescreen."""
-    for wedge_count in (3, 5):
-        square = generate_radial_mask(512, 512, layer_count=wedge_count, density=1.0)
-        wide = generate_radial_mask(1280, 720, layer_count=wedge_count, density=1.0)
-        for deg in range(5, 360, 10):
-            rad = math.radians(deg)
-            sq = _radial_sample(
-                square, dx=180.0 * math.cos(rad), dy=180.0 * math.sin(rad)
-            )
-            wd = _radial_sample(
-                wide, dx=280.0 * math.cos(rad), dy=280.0 * math.sin(rad)
-            )
-            assert sq == wd, f"n={wedge_count} deg={deg}: square={sq} wide={wd}"
+_FRAME_SIZES = ((960, 540), (1260, 540), (720, 720), (540, 960))
 
 
-def test_generate_radial_wedge_spans_equal_on_widescreen() -> None:
-    """Each wedge spans ~360/n degrees in screen space on a 16:9 frame."""
-    width, height = 1280, 720
-    for wedge_count in (3, 5):
-        mask = generate_radial_mask(
-            width, height, layer_count=wedge_count, density=1.0
-        )
-        radius = min(width, height) * 0.4
-        labels = [
-            _radial_sample(
-                mask,
-                dx=radius * math.cos(math.radians(deg)),
-                dy=radius * math.sin(math.radians(deg)),
-            )
-            for deg in range(360)
-        ]
-        transitions = [
-            i for i in range(360) if labels[i] != labels[(i - 1) % 360]
-        ]
-        assert len(transitions) == wedge_count, (
-            f"n={wedge_count} transitions={transitions}"
-        )
-        spans = [
-            (transitions[(i + 1) % wedge_count] - transitions[i]) % 360
-            for i in range(wedge_count)
-        ]
-        expected = 360 / wedge_count
-        for span in spans:
-            assert abs(span - expected) <= 2, f"n={wedge_count} spans={spans}"
+@pytest.mark.parametrize("size", _FRAME_SIZES)
+@pytest.mark.parametrize("wedge_count", range(2, 9))
+def test_generate_radial_wedges_cover_equal_areas(
+    size: tuple[int, int], wedge_count: int
+) -> None:
+    """Every layer gets the same share of the frame at any aspect ratio."""
+    width, height = size
+    mask = generate_radial_mask(width, height, layer_count=wedge_count, density=1.0)
+    shares = np.bincount(mask.ravel(), minlength=wedge_count) / mask.size
+    assert shares == pytest.approx([1.0 / wedge_count] * wedge_count, abs=0.005)
+
+
+@pytest.mark.parametrize("size", _FRAME_SIZES)
+def test_generate_radial_four_wedges_meet_the_corners(size: tuple[int, int]) -> None:
+    """Four wedges cut corner to corner, so each owns one whole side."""
+    width, height = size
+    mask = generate_radial_mask(width, height, layer_count=4, density=1.0)
+    sides = [mask[0, 2:-2], mask[-1, 2:-2], mask[2:-2, 0], mask[2:-2, -1]]
+    owners = [set(int(v) for v in np.unique(side)) for side in sides]
+    assert all(len(owner) == 1 for owner in owners)
+    assert len(set.union(*owners)) == 4
+
+
+def test_generate_radial_odd_frame_centre_is_covered() -> None:
+    weights = generate_radial_weights(33, 17, layer_count=3, density=1.0)
+    assert int(weights[8, 16].sum()) == 255
 
 
 def test_generate_checker_mask_shape_and_bounds() -> None:
     mask = generate_checker_mask(80, 60, layer_count=4, density=2.0, invert=False)
     _assert_valid_hard_mask(mask, height=60, width=80, layer_count=4)
     assert len(np.unique(mask)) == 4
+
+
+@pytest.mark.parametrize("size", _FRAME_SIZES)
+@pytest.mark.parametrize("layer_count", range(2, 9))
+def test_checker_shares_tiles_evenly(size: tuple[int, int], layer_count: int) -> None:
+    """Every layer gets the same number of tiles, and never touches itself."""
+    width, height = size
+    tile_counts = []
+    for density in (1.0, 1.5, 2.0, 3.0, 5.0, 10.0):
+        cols, rows = checker_grid_dims(width, height, layer_count, density)
+        tile_counts.append(cols * rows)
+        # One pixel per tile reads the assignment without rounding at edges.
+        mask = generate_checker_mask(
+            width, height, layer_count=layer_count, density=density
+        )
+        xs = ((np.arange(cols) + 0.5) * width / cols).astype(int)
+        ys = ((np.arange(rows) + 0.5) * height / rows).astype(int)
+        tiles = mask[np.ix_(ys, xs)]
+        counts = np.bincount(tiles.ravel(), minlength=layer_count)
+        assert set(counts.tolist()) == {cols * rows // layer_count}
+        assert np.all(tiles[:, 1:] != tiles[:, :-1])
+        assert np.all(tiles[1:] != tiles[:-1])
+        if layer_count > 2:
+            assert min(cols, rows) >= 2
+        tile_aspect = (width / cols) / (height / rows)
+        assert 0.35 < tile_aspect < 2.9
+    assert tile_counts == sorted(tile_counts)
+    assert tile_counts[-1] > tile_counts[0]
+
+
+def test_checker_grid_ignores_preview_rounding() -> None:
+    """A preview a pixel off the project's shape draws the rendered grid."""
+    for layer_count in range(2, 9):
+        square = checker_grid_dims(1080, 1080, layer_count, 1.0)
+        assert checker_grid_dims(719, 720, layer_count, 1.0) == square
+        assert checker_grid_dims(720, 719, layer_count, 1.0) == square
 
 
 def test_generate_checker_mask_density_adds_tiles() -> None:

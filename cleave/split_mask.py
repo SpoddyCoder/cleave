@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 from OpenGL.GL import (
@@ -125,20 +126,73 @@ def _subdivision_count(layer_count: int, density: float) -> int:
     return max(layer_count, int(round(layer_count * density)))
 
 
+# Weighs a checker grid's drift from the density's tile count against how far
+# its tiles are from square: 1.0 weighs both alike, lower favours square tiles.
+_CHECKER_COUNT_WEIGHT = 0.8
+# Largest tile count tried, as a multiple of the density's target.
+_CHECKER_MAX_TILE_FACTOR = 4
+
+
 def checker_grid_dims(
     width: int, height: int, layer_count: int, density: float
 ) -> tuple[int, int]:
-    """Column and row tile counts for checker patterns at *width* x *height*."""
-    tile_count = _subdivision_count(layer_count, density)
-    aspect = float(width) / float(height)
-    cols = max(1, int(round(math.sqrt(tile_count * aspect))))
-    rows = max(1, int(math.ceil(tile_count / cols)))
-    return cols, rows
+    """Column and row tile counts for checker patterns at *width* x *height*.
+
+    The tile count is always a multiple of *layer_count*, so every layer gets
+    the same number of tiles. Among those grids, picks the best balance of
+    square tiles and a count near ``layer_count * density``. Three or more
+    layers always get at least two rows and columns, so they never form
+    plain strips or bars.
+    """
+    # Rounded so a preview a pixel off the project's shape picks the same grid.
+    log_aspect = round(math.log(float(width) / float(height)), 2)
+    return _checker_grid(
+        log_aspect, int(layer_count), _subdivision_count(layer_count, density)
+    )
 
 
-def _checker_tile_layer(row: int, col: int, layer_count: int) -> int:
-    """Layer index for a checker tile; alternates in 2D (not row-major striping)."""
-    return (int(row) + int(col)) % int(layer_count)
+@lru_cache(maxsize=256)
+def _checker_grid(
+    log_aspect: float, layer_count: int, target: int
+) -> tuple[int, int]:
+    best: tuple[float, int, int] | None = None
+    grid = (layer_count, 1)
+    for tiles in range(
+        layer_count, target * _CHECKER_MAX_TILE_FACTOR + 1, layer_count
+    ):
+        drift = math.log(tiles / target)
+        for cols in range(1, tiles + 1):
+            if tiles % cols:
+                continue
+            rows = tiles // cols
+            if layer_count > 2 and min(cols, rows) < 2:
+                continue
+            stretch = log_aspect + math.log(rows / cols)
+            # Squared, so a little stretch is cheap and density keeps its effect.
+            cost = stretch**2 + _CHECKER_COUNT_WEIGHT * drift**2
+            # Ties go to fewer tiles, then to more columns.
+            rank = (round(cost, 9), tiles, -cols)
+            if best is None or rank < best:
+                best = rank
+                grid = (cols, rows)
+    return grid
+
+
+def checker_row_step(cols: int, layer_count: int) -> int:
+    """Layers the checker cycle advances from one row to the next.
+
+    Tiles are dealt to layers in reading order, which shares them out evenly.
+    When a row holds whole cycles that would stack each layer in a column, so
+    each row shifts by one instead.
+    """
+    return int(cols) % int(layer_count) or 1
+
+
+def _checker_tile_layer(
+    row: np.ndarray, col: np.ndarray, cols: int, layer_count: int
+) -> np.ndarray:
+    """Layer index for checker tiles; neighbours across and down differ."""
+    return (col + row * checker_row_step(cols, layer_count)) % layer_count
 
 
 def _apply_invert(region: np.ndarray, layer_count: int, invert: bool) -> np.ndarray:
@@ -245,42 +299,47 @@ def generate_bars_mask(
     return np.broadcast_to(col[:, None], (height, width)).copy()
 
 
-def _radial_default_rotation_radians(wedge_count: int) -> float:
-    """Sensible default rotation so wedges avoid flat axis-aligned splits.
+def _radial_default_rotation(wedge_count: int) -> float:
+    """Default rotation, in turns, so wedges avoid flat axis-aligned splits.
 
     Without an offset, 2 wedges are a horizontal split and 4 form a plus.
-    ``pi / max(n, 4)`` yields 45 deg for n <= 4 and half a wedge thereafter,
-    keeping boundaries off the cardinal axes for typical densities.
+    An eighth of a turn for n <= 4 puts the cuts of 2 and 4 wedges on the
+    frame's corners; half a wedge thereafter centres one wedge on the left.
     """
-    return math.pi / max(int(wedge_count), 4)
+    return 0.5 / max(int(wedge_count), 4)
 
 
-def _radial_screen_angle(width: int, height: int, rotation: float) -> np.ndarray:
-    """Return (H, W) angle in [0, 1) from screen-space atan2 plus *rotation*.
+def _radial_position(width: int, height: int, rotation: float) -> np.ndarray:
+    """Return (H, W) position around the frame in [0, 1), plus *rotation* turns.
 
-    Coordinates use equal pixel units on X and Y so wedge angles are true on
-    any aspect ratio (not skewed by normalizing each axis independently).
-    Row 0 is the GL bottom edge.
+    A pixel's position is how far round the frame's edge the ray from the
+    centre through it lands, with each side counting as a quarter. Equal
+    intervals of position cover equal areas at any aspect ratio, where equal
+    angles would favour the frame's longer axis. Starts mid-left and runs
+    through the bottom edge. Row 0 is the GL bottom edge.
     """
-    xs = (np.arange(width, dtype=np.float64) + 0.5) - width * 0.5
-    ys = (np.arange(height, dtype=np.float64) + 0.5) - height * 0.5
+    xs = (np.arange(width, dtype=np.float64) + 0.5) / width * 2.0 - 1.0
+    ys = (np.arange(height, dtype=np.float64) + 0.5) / height * 2.0 - 1.0
     xx, yy = np.meshgrid(xs, ys)
-    # atan2 range (-pi, pi]; shift, rotate, wrap into [0, 1).
-    return np.mod(
-        (np.arctan2(yy, xx) + math.pi + float(rotation)) / (2.0 * math.pi),
-        1.0,
+    # Project onto the edge of the [-1, 1] square; the exact centre stays 0.
+    reach = np.maximum(np.maximum(np.abs(xx), np.abs(yy)), 1e-12)
+    u = xx / reach
+    v = yy / reach
+    eighths = np.where(
+        np.abs(xx) >= np.abs(yy),
+        np.where(xx < 0.0, -v, 4.0 + v),
+        np.where(yy < 0.0, 2.0 + u, 6.0 - u),
     )
+    return np.mod(eighths / 8.0 + float(rotation), 1.0)
 
 
-def _radial_normalized_angle(
+def _radial_default_position(
     width: int,
     height: int,
     wedge_count: int,
 ) -> np.ndarray:
-    """Return (H, W) angle in [0, 1) from screen-space atan2 plus default rotation."""
-    return _radial_screen_angle(
-        width, height, _radial_default_rotation_radians(wedge_count)
-    )
+    """Return (H, W) position around the frame with the default rotation."""
+    return _radial_position(width, height, _radial_default_rotation(wedge_count))
 
 
 def generate_radial_mask(
@@ -291,12 +350,12 @@ def generate_radial_mask(
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
-    """Return a (H, W) uint8 mask of angular wedges from the frame center.
+    """Return a (H, W) uint8 mask of equal-area wedges from the frame center.
 
     Density is a multiplier of wedges per active layer (1.0x = one wedge per
-    active layer). Inactive slots are omitted and neighbors widen. Wedge
-    angles are computed in screen pixel space (aspect-correct) with a default
-    rotation so low segment counts are diagonal rather than flat splits.
+    active layer). Inactive slots are omitted and neighbors widen. Every
+    wedge covers the same area at any aspect ratio, with a default rotation
+    so low segment counts are diagonal rather than flat splits.
     Row 0 is the GL bottom edge (uv.y = 0).
     """
     _validate_mask_dims(width, height, layer_count)
@@ -309,9 +368,9 @@ def generate_radial_mask(
         return np.zeros((height, width), dtype=np.uint8)
     n_active = len(active)
     wedge_count = _subdivision_count(n_active, density)
-    angle = _radial_normalized_angle(width, height, wedge_count)
+    position = _radial_default_position(width, height, wedge_count)
     wedge_index = np.minimum(
-        (angle * wedge_count).astype(np.int64),
+        (position * wedge_count).astype(np.int64),
         wedge_count - 1,
     )
     active_arr = np.asarray(active, dtype=np.uint8)
@@ -329,7 +388,7 @@ class HardLayout1D:
     *cuts* is monotonic and includes 0 and 1. *layers[i]* owns
     ``[cuts[i], cuts[i + 1])``. Zero-width intervals are kept (arriving or
     departing) and receive no pixels when rasterized. *rotation* is the
-    radial screen-space offset in radians; strips and bars store 0.0.
+    radial offset in turns around the frame; strips and bars store 0.0.
     """
 
     cuts: tuple[float, ...]
@@ -462,7 +521,7 @@ def hard_layout_1d(
     cuts = _equal_width_cuts(len(layers))
     rotation = 0.0
     if mask_type == "radial" and any(flags):
-        rotation = _radial_default_rotation_radians(len(layers))
+        rotation = _radial_default_rotation(len(layers))
     return HardLayout1D(
         cuts=cuts,
         layers=layers,
@@ -527,8 +586,8 @@ def rasterize_hard_layout_1d(
 
     Strips are a 1-row broadcast (pixel *x* uses the left edge *x / width*).
     Bars are a 1-column broadcast (pixel *y* uses the bottom edge *y / height*).
-    Radial compares screen-space atan2 against *layout.cuts* using
-    *layout.rotation*. Zero-width intervals receive no pixels.
+    Radial compares the position around the frame, offset by
+    *layout.rotation*, against *layout.cuts*. Zero-width intervals receive no pixels.
     """
     if mask_type not in _HARD_LAYOUT_1D_TYPES:
         raise ValueError(
@@ -558,8 +617,8 @@ def rasterize_hard_layout_1d(
         col = _assign_hard_layout_layers(layout, ys / float(height))
         return np.broadcast_to(col[:, None], (height, width)).copy()
     else:
-        angle = _radial_screen_angle(width, height, layout.rotation)
-        return _assign_hard_layout_layers(layout, angle)
+        position = _radial_position(width, height, layout.rotation)
+        return _assign_hard_layout_layers(layout, position)
 
 
 def _assign_hard_layout_layers(
@@ -608,8 +667,8 @@ def rasterize_soft_layout_1d(
     ``w * split_feather_half_width(feather_pct)``. Zero-width
     arriving or departing intervals contribute no mass. Pixels with zero
     total mass take the hard winner from *cuts*. Strips are a 1-row
-    broadcast. Bars are a 1-column broadcast. Radial uses screen-space
-    atan2 and wraps in [0, 1). Equal-width layouts match
+    broadcast. Bars are a 1-column broadcast. Radial uses the
+    position around the frame and wraps in [0, 1). Equal-width layouts match
     ``generate_soft_weight_fields`` for the same feather.
     """
     if layout.mask_type not in _HARD_LAYOUT_1D_TYPES:
@@ -651,11 +710,11 @@ def rasterize_soft_layout_1d(
         )
         return _cover_zero_mass(fields, winner)
     else:
-        angle = _radial_screen_angle(width, height, layout.rotation)
+        position = _radial_position(width, height, layout.rotation)
         fields = _soft_layout_interval_fields(
-            layout, angle, layer_count, feather_pct, wrap=True
+            layout, position, layer_count, feather_pct, wrap=True
         )
-        winner = _assign_hard_layout_layers(layout, angle)
+        winner = _assign_hard_layout_layers(layout, position)
         return _cover_zero_mass(fields, winner)
 
 
@@ -667,9 +726,10 @@ def generate_checker_mask(
     invert: bool = False,
     active_flags: tuple[bool, ...] | None = None,
 ) -> np.ndarray:
-    """Return a (H, W) uint8 mask of grid tiles cycling layers row-major.
+    """Return a (H, W) uint8 mask of grid tiles shared evenly by layers.
 
-    Density is a multiplier of tiles per layer (1.0x = one tile per layer).
+    Density is a multiplier of tiles per layer; the count is approximate, so
+    tiles stay close to square, but every layer gets the same number.
     Inactive slots keep a channel index of 0 weight after soft renormalize;
     hard mode maps tiles onto active slots only. Row 0 is the GL bottom edge.
     """
@@ -685,10 +745,15 @@ def generate_checker_mask(
     cols, rows = checker_grid_dims(width, height, n_active, density)
     xs = np.arange(width, dtype=np.int64)
     ys = np.arange(height, dtype=np.int64)
-    col = np.minimum((xs * cols) // width, cols - 1)
-    row = np.minimum((ys * rows) // height, rows - 1)
+    # Sampled at pixel centres, like the weight fields and the shader.
+    col = ((2 * xs + 1) * cols) // (2 * width)
+    row = ((2 * ys + 1) * rows) // (2 * height)
     active_arr = np.asarray(active, dtype=np.uint8)
-    tiles = active_arr[(np.arange(rows)[:, None] + np.arange(cols)) % n_active]
+    tiles = active_arr[
+        _checker_tile_layer(
+            np.arange(rows)[:, None], np.arange(cols), cols, n_active
+        )
+    ]
     region = tiles[:, col][row]
     return _apply_invert(region, layer_count, invert)
 
@@ -915,14 +980,14 @@ def _radial_weight_fields(
     n_active = len(active)
     wedge_count = _subdivision_count(n_active, density)
     half_width = split_feather_half_width(feather_pct)
-    angle = _radial_normalized_angle(width, height, wedge_count) * wedge_count
+    position = _radial_default_position(width, height, wedge_count) * wedge_count
     for wedge in range(wedge_count):
         layer = active[wedge % n_active]
         center = wedge + 0.5
-        delta = np.abs(angle - center)
+        delta = np.abs(position - center)
         delta = np.minimum(delta, float(wedge_count) - delta)
         fields[layer] += np.maximum(0.0, 1.0 - delta / half_width)
-    wedge_index = np.minimum(angle.astype(np.int64), wedge_count - 1)
+    wedge_index = np.minimum(position.astype(np.int64), wedge_count - 1)
     active_arr = np.asarray(active, dtype=np.int64)
     winner = active_arr[wedge_index % n_active]
     return _cover_zero_mass(fields, winner)
@@ -949,7 +1014,7 @@ def _checker_weight_fields(
     xx, yy = np.meshgrid(xs, ys)
     for row in range(rows):
         for col in range(cols):
-            layer = active[_checker_tile_layer(row, col, n_active)]
+            layer = active[_checker_tile_layer(row, col, cols, n_active)]
             dx = np.abs(xx - (col + 0.5))
             dy = np.abs(yy - (row + 0.5))
             fields[layer] += np.maximum(
@@ -958,7 +1023,7 @@ def _checker_weight_fields(
     col_i = np.minimum(xx.astype(np.int64), cols - 1)
     row_i = np.minimum(yy.astype(np.int64), rows - 1)
     active_arr = np.asarray(active, dtype=np.int64)
-    winner = active_arr[(row_i + col_i) % n_active]
+    winner = active_arr[_checker_tile_layer(row_i, col_i, cols, n_active)]
     return _cover_zero_mass(fields, winner)
 
 
