@@ -811,21 +811,25 @@ def test_page_tabs_name_each_roots_pages() -> None:
     session = _session()
 
     assert _tabs(session, "layout") == [
+        ("layout", "Main", True),
         ("layout.mixer", "Mixer", False),
         ("layout.washout_guards", "Guards", False),
     ]
     assert _tabs(session, "timeline") == [
+        ("timeline", "Main", True),
         ("timeline.grid", "Grid", False),
         ("timeline.clip_cuts", "Cuts", False),
         ("timeline.song_markers", "Markers", False),
     ]
     assert _tabs(session, "post_fx") == [
+        ("post_fx", "Main", True),
         ("post_fx.fade", "Fade", False),
         ("post_fx.colour", "Colour", False),
         ("post_fx.bloom", "Bloom", False),
         ("post_fx.mirror", "Mirror", False),
     ]
     assert _tabs(session, "overlay") == [
+        ("overlay", "Main", True),
         ("overlay.opening_card", "Opening", False),
         ("overlay.closing_card", "Closing", False),
     ]
@@ -847,10 +851,12 @@ def test_page_tabs_stay_on_child_pages_with_the_open_one_active() -> None:
     session = _session()
 
     assert _tabs(session, "layout.mixer") == [
+        ("layout", "Main", False),
         ("layout.mixer", "Mixer", True),
         ("layout.washout_guards", "Guards", False),
     ]
     assert [tab.active for tab in page_tabs(session, "timeline.song_markers")] == [
+        False,
         False,
         False,
         True,
@@ -862,6 +868,7 @@ def test_page_tabs_follow_the_layout_mode() -> None:
     session.layout.mode = "split"
 
     assert _tabs(session, "layout.regions") == [
+        ("layout", "Main", False),
         ("layout.mixer", "Mixer", False),
         ("layout.regions", "Regions", True),
     ]
@@ -876,16 +883,23 @@ def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
     effects = layer_page_node_id("layer_1", "effects")
 
     assert page_tabs(session, layer) == (
+        PageTab(layer, "Main", True, compact=""),
         PageTab(preset, "Preset", False),
         PageTab(effects, "Effects", False),
     )
     session.layers["layer_1"].preset_switching_trigger = "timer"
     assert page_tabs(session, preset_list) == (
+        PageTab(layer, "Main", False, compact=""),
         PageTab(preset, "Preset", False),
         PageTab(preset_list, "List", True),
         PageTab(effects, "Effects", False),
     )
-    assert [tab.active for tab in page_tabs(session, effects)] == [False, False, True]
+    assert [tab.active for tab in page_tabs(session, effects)] == [
+        False,
+        False,
+        False,
+        True,
+    ]
 
 
 def test_strip_row_and_config_pages_have_no_tabs() -> None:

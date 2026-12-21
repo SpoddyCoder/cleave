@@ -554,15 +554,16 @@ def tab_labels(
     gap: float,
 ) -> tuple[str, ...]:
     """Each tab's label: the full labels when they fit in *room*, otherwise
-    every tab's compact label (its full one when it has none)."""
+    every tab's compact label (its full one when it has none). An empty
+    label is a tab to leave out."""
     labels = tuple(tab.label for tab in tabs)
-    if not any(tab.compact for tab in tabs):
+    if all(tab.compact is None for tab in tabs):
         return labels
     width = sum(text_w(label) + 2.0 * space_w for label in labels)
     width += gap * max(0, len(labels) - 1)
     if width <= room:
         return labels
-    return tuple(tab.compact or tab.label for tab in tabs)
+    return tuple(tab.label if tab.compact is None else tab.compact for tab in tabs)
 
 
 def _draw_title_tabs(
@@ -577,6 +578,8 @@ def _draw_title_tabs(
         tabs, room, lambda text: imgui.calc_text_size(text).x, space_w, icon_gap()
     )
     for tab, label in zip(tabs, labels):
+        if not label:
+            continue
         box = tab_box(x, imgui.calc_text_size(label).x, space_w, band)
         item_id = f"##inspector-title-tab-{tab.page_id}"
         if tab_button(item_id, label, box, active=tab.active).pressed:

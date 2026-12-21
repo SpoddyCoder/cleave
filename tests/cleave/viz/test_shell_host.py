@@ -761,6 +761,13 @@ def test_title_crumb_box_pads_the_crumb_and_cuts_it_to_the_title() -> None:
     assert title_crumb_box(20.0, 50.0, 8.0, (90.0, 400.0), band) is None
 
 
+def test_tab_labels_drop_only_the_tab_with_an_empty_compact_label() -> None:
+    tabs = (PageTab("a", "Main", False, compact=""), PageTab("b", "Mixer", True))
+    # Main is 6 wide with its spaces, Mixer 7, and the gap 2.
+    assert tab_labels(tabs, 15.0, len, 1.0, 2.0) == ("Main", "Mixer")
+    assert tab_labels(tabs, 14.0, len, 1.0, 2.0) == ("", "Mixer")
+
+
 def test_tab_labels_fall_back_to_compact_when_full_labels_do_not_fit() -> None:
     tabs = (
         PageTab("a", "1 Drums", True, compact="1"),

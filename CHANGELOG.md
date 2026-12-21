@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
+
 ### Changed
 
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.

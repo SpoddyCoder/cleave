@@ -170,6 +170,9 @@ _PAGE_TAB_LABELS: dict[str, str] = {
     LAYER_PAGE_EFFECTS: "Effects",
 }
 
+# The first page tab: the root or layer page the other tabs sit under.
+_MAIN_TAB_LABEL = "Main"
+
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(node.id for node in _TOP_LEVEL)
 
 _HIDDEN_IN_CURATION = frozenset({"overlay", "post_fx", "layout", "timeline"})
@@ -772,7 +775,7 @@ class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
     group, its short *label*, and whether it is the open page. *compact*,
     when set, is a shorter label the title line falls back to, for every
-    tab at once, when the labels do not fit."""
+    tab at once, when the labels do not fit. An empty one drops the tab."""
 
     page_id: str
     label: str
@@ -781,16 +784,15 @@ class PageTab:
 
 
 def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
-    """Tabs for the pages under *node_id*'s root or layer, shown on that root
-    or layer page and on every page under it.
+    """Tabs for *node_id*'s root or layer and the pages under it, shown on
+    that root or layer page and on every page under it.
 
-    A root lists its child pages the navigator shows (Layout's Mixer, then
-    Guards in stack or Regions in split). Layers lists one tab per layer,
+    The first tab, Main, is the root or layer page itself. A root then lists its child pages the navigator shows (Layout's Mixer, then
+    Guards in stack or Regions in split). Layers has no Main and lists one tab per layer,
     its number in the stack and its stem (1 Drums), with the number alone as
     the compact label. A layer lists its Milkdrop Preset
     page, its Preset List while preset switching is on, then its Effects
-    page. The open page's tab is active; on the root or layer page itself
-    none is. Timeline strip rows, Settings, Project, and Presets
+    page. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets
     pages, and every page in preset curation, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
@@ -799,6 +801,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     if slot is not None:
         if slot not in session.layers:
             return ()
+        main_id = layer_node_id(slot)
         pages = tuple(
             (layer_page_node_id(slot, page), _PAGE_TAB_LABELS[page])
             for page in (
@@ -813,12 +816,20 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     elif node_id == "layers":
         return _layers_tabs(session)
     else:
+        main_id = root_id(node_id)
         pages = tuple(
             (child_id, _PAGE_TAB_LABELS[child_id])
-            for child_id, _label in _STATIC_CHILDREN.get(root_id(node_id), ())
+            for child_id, _label in _STATIC_CHILDREN.get(main_id, ())
             if _static_child_visible(session, child_id)
         )
-    return tuple(PageTab(page_id, label, page_id == node_id) for page_id, label in pages)
+    if not pages:
+        return ()
+    # A narrow inspector drops Main, whose page the breadcrumb also opens.
+    main = PageTab(main_id, _MAIN_TAB_LABEL, main_id == node_id, compact="")
+    return (
+        main,
+        *(PageTab(page_id, label, page_id == node_id) for page_id, label in pages),
+    )
 
 
 def layer_tab_label(session: TuningSession, slot: str) -> str:
