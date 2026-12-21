@@ -642,6 +642,18 @@ def test_parse_split_accepts_all_types() -> None:
         assert render.layout.pattern == mask_type
 
 
+def test_parse_split_density_defaults_by_pattern() -> None:
+    def density(layout: dict[str, object]) -> float:
+        render = parse_render_section({"render": {"layout": layout}})
+        assert render is not None
+        assert render.layout is not None
+        return render.layout.density
+
+    assert density({"pattern": "plasma"}) == 5.0
+    assert density({"pattern": "checker"}) == 1.0
+    assert density({"pattern": "plasma", "density": 1.0}) == 1.0
+
+
 def test_parse_split_rejects_unknown_type() -> None:
     with pytest.raises(ValueError, match="layout.pattern"):
         parse_render_section({"render": {"layout": {"pattern": "spiral"}}})

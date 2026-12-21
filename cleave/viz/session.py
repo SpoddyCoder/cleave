@@ -58,6 +58,7 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_LOCKED,
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
+    default_split_density,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
     DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
     DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
@@ -392,6 +393,12 @@ class LayoutRuntime:
     def guards_live(self) -> bool:
         """Whether the Washout Guards may run: stack, with their switch on."""
         return self.washout_guards and not self.split
+
+    def change_pattern(self, pattern: SplitPattern) -> None:
+        """Switch to *pattern*; density follows its default unless hand-set."""
+        if self.density == default_split_density(self.pattern):
+            self.density = default_split_density(pattern)
+        self.pattern = pattern
 
 
 def default_layout_runtime() -> LayoutRuntime:

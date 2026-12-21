@@ -161,3 +161,19 @@ def test_stack_guard_setters_write_the_layout() -> None:
     assert layout.limiter.enabled is False
     assert layout.highlight_rolloff.threshold_pct == 50
     assert layout.highlight_rolloff.ceiling_pct == 50
+
+
+def test_density_follows_the_pattern_default_until_set() -> None:
+    controls = _controls()
+    layout = controls.session.layout
+    controls.set_pattern("strips")
+    controls.set_density(1.0)
+    controls.set_pattern("plasma")
+    assert layout.density == 5.0
+    controls.step_pattern(delta=-1)
+    assert (layout.pattern, layout.density) == ("checker", 1.0)
+    controls.set_density(2.5)
+    controls.set_pattern("plasma")
+    assert layout.density == 2.5
+    controls.set_pattern("radial")
+    assert layout.density == 2.5

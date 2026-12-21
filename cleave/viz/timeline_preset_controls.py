@@ -827,7 +827,7 @@ class TimelinePresetController:
         layout = self.session.layout
         layout.mode = "split"
         if tl.timeline_preset_mask_pattern != KEEP:
-            layout.pattern = tl.timeline_preset_mask_pattern
+            layout.change_pattern(tl.timeline_preset_mask_pattern)
 
     def _cue_snap_grid(self, bar_grid: Sequence[float]) -> Sequence[float]:
         """The grid clip edges snap to; empty when snap to grid is off."""

@@ -541,6 +541,19 @@ def test_apply_split_calls_builder_and_splits_the_layout() -> None:
     assert notes == []
 
 
+def test_apply_split_gives_plasma_its_default_density() -> None:
+    slots = ("layer_1", "layer_2", "layer_3")
+    session = _session(slots, mode="split")
+    session.timeline.timeline_preset_mask_pattern = "plasma"
+    controller, _notes = _controller(session)
+    with patch(
+        "cleave.viz.timeline_preset_controls.compose_split_timeline",
+        return_value={slot: TimelineLane(baseline=0.0, cues=[]) for slot in slots},
+    ):
+        controller._apply(_DUR)
+    assert (session.layout.pattern, session.layout.density) == ("plasma", 5.0)
+
+
 def test_apply_split_sets_the_pattern_and_keeps_the_transition() -> None:
     slots = ("layer_1", "layer_2", "layer_3")
     session = _session(slots, mode="split")
@@ -554,6 +567,7 @@ def test_apply_split_sets_the_pattern_and_keeps_the_transition() -> None:
     ) as mock_pm:
         controller._apply(_DUR)
     assert session.layout.pattern == "checker"
+    assert session.layout.density == 1.0
     assert (session.layout.transition_unit, session.layout.transition) == ("bars", 1.0)
     assert mock_pm.call_args.kwargs["transition_duration"] == _BAR_SEC
 

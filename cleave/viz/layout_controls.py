@@ -183,12 +183,12 @@ class LayoutControls:
 
     def step_pattern(self, *, delta: int) -> None:
         layout = self.session.layout
-        layout.pattern = step_choice(SPLIT_PATTERNS, layout.pattern, delta)
+        layout.change_pattern(step_choice(SPLIT_PATTERNS, layout.pattern, delta))
 
     def set_pattern(self, pattern: SplitPattern) -> None:
         if pattern not in SPLIT_PATTERNS:
             raise ValueError(f"unknown split pattern: {pattern!r}")
-        self.session.layout.pattern = pattern
+        self.session.layout.change_pattern(pattern)
 
     def set_feather_pct(self, feather_pct: int) -> None:
         self.session.layout.feather_pct = clamp_split_feather_pct(

@@ -39,7 +39,7 @@ def _session() -> SimpleNamespace:
             )
         },
         layout=SimpleNamespace(
-            mode="stack", pattern="stripes", feather_pct=5, transition=2.0
+            mode="stack", pattern="stripes", density=3.0, feather_pct=5, transition=2.0
         ),
     )
 
@@ -95,6 +95,7 @@ def test_undo_restores_everything_generate_touches() -> None:
         session.layers["layer_1"].preset_list[:] = entries("b.milk")
         session.layout.mode = "split"
         session.layout.pattern = "strips"
+        session.layout.density = 1.0
         session.layout.feather_pct = 0
         session.layout.transition = 1.0
         session.layers["layer_1"].opacity_pct = 100
@@ -104,9 +105,16 @@ def test_undo_restores_everything_generate_touches() -> None:
     assert session.layers["layer_1"].preset_list == entries("a.milk")
     assert changed == ["layer_1"]
     mask = session.layout
-    assert (mask.mode, mask.pattern, mask.feather_pct, mask.transition) == (
+    assert (
+        mask.mode,
+        mask.pattern,
+        mask.density,
+        mask.feather_pct,
+        mask.transition,
+    ) == (
         "stack",
         "stripes",
+        3.0,
         5,
         2.0,
     )

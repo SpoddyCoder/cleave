@@ -35,7 +35,7 @@ from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import TimelineLane, copy_lane
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.session import BrowseSnapshot, TuningSession
+from cleave.viz.session import BrowseSnapshot, LayoutRuntime, TuningSession
 
 _MAX_ENTRIES = 20
 _MERGE_WINDOW_SEC = 1.0
@@ -67,7 +67,7 @@ class EditSnapshot:
     # Each layer's switching trigger: entering or leaving "timeline clip" moves
     # presets between the list and the clips in the same step.
     triggers: dict[str, str]
-    layout: tuple[str, str, int, float]
+    layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
     opacities: dict[str, int]
@@ -128,6 +128,17 @@ class _Pending:
     merge_key: Hashable | None
     scope: EditScope
     restores_browse: bool = False
+
+
+def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
+    """The Layout settings Generate timeline may set, as snapshots hold them."""
+    return (
+        layout.mode,
+        layout.pattern,
+        layout.density,
+        layout.feather_pct,
+        layout.transition,
+    )
 
 
 class EditHistory:
@@ -382,7 +393,7 @@ class EditHistory:
             session.timeline.lanes == snapshot.lanes
             and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
-            and (layout.mode, layout.pattern, layout.feather_pct, layout.transition)
+            and _layout_state(layout)
             == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
             and all(
@@ -407,7 +418,7 @@ class EditHistory:
                 slot: layer.preset_switching_trigger
                 for slot, layer in session.layers.items()
             },
-            layout=(layout.mode, layout.pattern, layout.feather_pct, layout.transition),
+            layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
             switch_timing={
                 slot: (
@@ -437,9 +448,13 @@ class EditHistory:
         session.timeline.bar_phase_offset = snapshot.bar_phase_offset
         session.timeline.clip_selection = snapshot.clip_selection
         layout = session.layout
-        layout.mode, layout.pattern, layout.feather_pct, layout.transition = (
-            snapshot.layout
-        )
+        (
+            layout.mode,
+            layout.pattern,
+            layout.density,
+            layout.feather_pct,
+            layout.transition,
+        ) = snapshot.layout
         for slot, opacity in snapshot.opacities.items():
             if slot in session.layers:
                 session.layers[slot].opacity_pct = opacity

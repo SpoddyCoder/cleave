@@ -455,7 +455,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_DENSITY_ENTRY,
         help_title="Density",
         help_description=(
-            "How many times the pattern repeats across the frame. At 1.0x each layer gets a single region.",
+            "How many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Plasma starts at 5.0x; a density you have set stays when the pattern changes.",
         ),
         repeatable=True,
         parent_group="layout",

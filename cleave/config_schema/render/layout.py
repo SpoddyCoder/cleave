@@ -62,6 +62,8 @@ DEFAULT_RENDER_LAYOUT_MODE: LayoutMode = "stack"
 DEFAULT_RENDER_LAYOUT_PATTERN: SplitPattern = "strips"
 DEFAULT_RENDER_LAYOUT_FEATHER_PCT = 40
 DEFAULT_RENDER_LAYOUT_DENSITY = 1.0
+# Plasma has no region per layer to start from, and is only a few blobs at 1.0x.
+DEFAULT_RENDER_LAYOUT_PLASMA_DENSITY = 5.0
 DEFAULT_RENDER_LAYOUT_INVERT = False
 DEFAULT_RENDER_LAYOUT_SEED = 0
 SPLIT_SEED_MAX = 2_147_483_647
@@ -107,6 +109,13 @@ def clamp_split_density(value: float) -> float:
         max(SPLIT_DENSITY_MIN, min(SPLIT_DENSITY_MAX, float(value))),
         1,
     )
+
+
+def default_split_density(pattern: SplitPattern) -> float:
+    """The density *pattern* starts at."""
+    if pattern == "plasma":
+        return DEFAULT_RENDER_LAYOUT_PLASMA_DENSITY
+    return DEFAULT_RENDER_LAYOUT_DENSITY
 
 
 def layout_transition_steps(
@@ -335,6 +344,8 @@ def parse_render_layout_section(layout_map: dict[str, Any]) -> Any:
         ParseCtx(),
         "render.layout",
     )
+    if layout_map.get("density") is None:
+        parsed["density"] = default_split_density(parsed["pattern"])
     return _build_render_layout_config(parsed)
 
 
@@ -384,7 +395,7 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
     return {
         "mode": DEFAULT_RENDER_LAYOUT_MODE,
         "pattern": DEFAULT_RENDER_LAYOUT_PATTERN,
-        "density": DEFAULT_RENDER_LAYOUT_DENSITY,
+        "density": default_split_density(DEFAULT_RENDER_LAYOUT_PATTERN),
         "feather_pct": DEFAULT_RENDER_LAYOUT_FEATHER_PCT,
         "invert": DEFAULT_RENDER_LAYOUT_INVERT,
         "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,

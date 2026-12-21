@@ -11,6 +11,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
+
 ### Fixed
 
 - **Split layout**: playback no longer hitches at the end of a layer transition, or at the start of one with the checker and plasma patterns. The pause was longest with **Feather** above 0%.
