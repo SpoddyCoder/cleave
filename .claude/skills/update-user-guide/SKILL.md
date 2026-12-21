@@ -37,7 +37,7 @@ Run it with `run_in_background: true`. Exit 0 with a `done N frames` line is suc
 ## Steps
 
 1. **Find what changed.** `git log --oneline <last guide screenshot commit>..HEAD` (find it with `git log -3 -- docs/user-guide/images`), and the `## [Unreleased]` section of [CHANGELOG.md](../../../CHANGELOG.md). The guide text is kept current with each change (AGENTS.md), so expect mostly stale screenshots plus some drift; do not rewrite accurate sections.
-2. **Set up the workspace**: `bash $SK/setup_capture.sh <work> buttercup-24`. It copies the project and makes a config with the default layout, an 1800 x 1080 window, and first-run steps done.
+2. **Set up the workspace**: `bash $SK/setup_capture.sh <work> buttercup-24`. It copies the project, puts the copy in stack layout with song markers if it has none, and makes a config with the default layout, an 1800 x 1080 window, and first-run steps done.
 3. **Tour the editor.** Run `shots_tour.py`, then `python $SK/sheet.py 'tour_*' 'menu_*'` (with `CAPTURE_DIR` set) and read the sheets. Compare each page, tab, menu, and help column with the guide, and note anything the guide gets wrong.
 4. **Capture.** Run `shots_main.py`, `shots_pages.py`, and `shots_curation.py`, one after another, each in the background under its own `timeout 120`. Review them with `sheet.py`. For curation, copy the best of `curation0` to `curation3` to `out/curation.png`.
 5. **Fix and rerun.** Coordinates in [scripts/common.py](scripts/common.py) and the step scripts assume the current layout; when a shot misses (wrong row, menu closed, nothing selected), take a probe shot, read the new position from it, and rerun only that script. Add a step script for a new screenshot rather than lengthening one past 2 minutes.

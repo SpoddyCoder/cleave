@@ -51,4 +51,32 @@ cfg.setdefault("first_run", {}).update(
 cfg["window"] = {"width": 1800, "height": 1080, "maximised": False}
 yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
 EOF
+# The guide shows a stack layout and a marked-up song, whatever state the
+# project was left in. Only the copy changes.
+"$PY" - "$D/project.yaml" "$D/cleave-viz.yaml" <<'EOF'
+import sys
+import yaml
+
+project, viz = sys.argv[1:]
+data = yaml.safe_load(open(viz))
+data["render"]["layout"]["mode"] = "stack"
+yaml.safe_dump(data, open(viz, "w"), sort_keys=False)
+data = yaml.safe_load(open(project))
+if not data.get("song-markers"):
+    data["song-markers"] = [
+        {"time": time, "type": kind, "intensity": intensity}
+        for time, kind, intensity in (
+            (0.0, "intro", "calm"),
+            (38.5, "verse", "normal"),
+            (77.0, "build", "normal"),
+            (96.2, "chorus", "intense"),
+            (134.7, "verse", "normal"),
+            (173.2, "build", "intense"),
+            (192.4, "drop", "very intense"),
+            (211.7, "breakdown", "calm"),
+            (240.5, "outro", "calm"),
+        )
+    ]
+    yaml.safe_dump(data, open(project, "w"), sort_keys=False)
+EOF
 echo "capture workspace ready: $WORK ($SLUG)"
