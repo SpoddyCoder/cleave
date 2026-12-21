@@ -50,10 +50,10 @@ from cleave.split_transition import (
 from cleave.split_mask import (
     HardLayout1D,
     SplitMaskParams,
+    checker_grid_dims,
     generate_hard_mask,
     generate_soft_weight_fields,
     hard_layout_1d,
-    hard_mask_from_weight_fields,
     lerp_hard_layout_1d,
     one_hot_weight_fields,
     split_feather_half_width,
@@ -100,6 +100,10 @@ except ImportError:  # pragma: no cover - PyOpenGL without VAO entry points
 # a stutter on the first frame.  GPU LINEAR filtering upscales transparently.
 _TRANSITION_GEN_DIVISOR: int = 4
 
+# Region shares only need each layer's mean weight, so the fields behind them
+# are generated at 1/N of content resolution.
+_SHARE_GEN_DIVISOR: int = 8
+
 _QUAD_VERT = """
 #version 330
 in vec2 in_vert;
@@ -111,10 +115,10 @@ void main() {
 }
 """
 
-# Plasma samples gl_FragCoord only. A dedicated VS keeps in_uv out of the
+# Mask generators sample gl_FragCoord only. A dedicated VS keeps in_uv out of the
 # linked program so NVIDIA cannot strip it and Mesa cannot keep an unused UV
 # slot. Shared quad buffer is still (x, y, u, v); VAO skips UV with 2x4.
-_PLASMA_VERT = """
+_POSITION_VERT = """
 #version 330
 in vec2 in_vert;
 void main() {
@@ -350,17 +354,9 @@ void main() {
 """
 
 
-_LAYOUT_SOFT_FRAG = """
+_LAYOUT_COMMON = """
 #version 330
 const int MAX_INTERVALS = %(max_intervals)d;
-uniform sampler2D layer_tex;
-uniform int layer_index;
-uniform float layer_opacity;
-uniform vec3 hue_rgb;
-uniform float hue_mix;
-uniform int flash_only;
-uniform vec3 flash_rgb;
-uniform float flash_alpha;
 uniform vec2 resolution;
 uniform float cuts[%(cuts)d];
 uniform int layers[%(max_intervals)d];
@@ -369,8 +365,6 @@ uniform float feather_half;
 uniform float rotation;
 uniform int is_radial;
 uniform int is_bars;
-in vec2 uv;
-out vec4 fragColor;
 
 float layout_coord() {
     if (is_radial != 0) {
@@ -384,38 +378,64 @@ float layout_coord() {
     return gl_FragCoord.x / resolution.x;
 }
 
-void main() {
-    vec4 color = texture(layer_tex, uv);
-    float coord = layout_coord();
-    float my_mass = 0.0;
-    float total = 0.0;
+int layout_winner(float coord) {
     int winner = 0;
-    for (int i = 0; i < MAX_INTERVALS; i++) {
-        if (i >= interval_count) {
-            break;
-        }
-        float left = cuts[i];
-        if (left <= coord) {
+    for (int i = 0; i < interval_count; i++) {
+        if (cuts[i] <= coord) {
             winner = layers[i];
         }
+    }
+    return winner;
+}
+
+float layout_weight(int index) {
+    float coord = layout_coord();
+    float mine = 0.0;
+    float total = 0.0;
+    for (int i = 0; i < interval_count; i++) {
+        float left = cuts[i];
         float w = cuts[i + 1] - left;
         if (w <= 0.0) {
             continue;
         }
         float center = left + 0.5 * w;
-        float tent_half = w * feather_half;
         float delta = abs(coord - center);
         if (is_radial != 0) {
             delta = min(delta, 1.0 - delta);
         }
-        float tent = max(0.0, 1.0 - delta / tent_half);
+        float tent = max(0.0, 1.0 - delta / (w * feather_half));
         total += tent;
-        if (layers[i] == layer_index) {
-            my_mass += tent;
+        if (layers[i] == index) {
+            mine += tent;
         }
     }
-    float weight = total > 0.0 ? my_mass / total
-        : (winner == layer_index ? 1.0 : 0.0);
+    if (total > 0.0) {
+        return mine / total;
+    }
+    return layout_winner(coord) == index ? 1.0 : 0.0;
+}
+""" % {
+    "max_intervals": _MAX_LAYOUT_INTERVALS,
+    "cuts": _MAX_LAYOUT_INTERVALS + 1,
+}
+
+_LAYOUT_SOFT_FRAG = (
+    _LAYOUT_COMMON
+    + """
+uniform sampler2D layer_tex;
+uniform int layer_index;
+uniform float layer_opacity;
+uniform vec3 hue_rgb;
+uniform float hue_mix;
+uniform int flash_only;
+uniform vec3 flash_rgb;
+uniform float flash_alpha;
+in vec2 uv;
+out vec4 fragColor;
+
+void main() {
+    vec4 color = texture(layer_tex, uv);
+    float weight = layout_weight(layer_index);
     if (flash_only != 0) {
         fragColor = vec4(flash_rgb, flash_alpha * weight);
         return;
@@ -425,10 +445,67 @@ void main() {
     float op = layer_opacity * weight;
     fragColor = vec4(tinted * op, op);
 }
-""" % {
-    "max_intervals": _MAX_LAYOUT_INTERVALS,
-    "cuts": _MAX_LAYOUT_INTERVALS + 1,
+"""
+)
+
+# Strips, bars, and radial mask: one layer's weight, or the winning layer index.
+_LAYOUT_MASK_FRAG = (
+    _LAYOUT_COMMON
+    + """
+uniform int hard;
+uniform int output_layer;
+out vec4 fragColor;
+
+void main() {
+    float value = hard != 0
+        ? float(layout_winner(layout_coord())) / 255.0
+        : layout_weight(output_layer);
+    fragColor = vec4(value, 0.0, 0.0, 1.0);
 }
+"""
+)
+
+# Tents reach at most one tile from their centre, so only the 3x3 tiles around
+# a pixel can weigh on it.
+_CHECKER_WEIGHT_FRAG = """
+#version 330
+uniform vec2 resolution;
+uniform ivec2 grid;
+uniform int active_count;
+uniform int active_layers[8];
+uniform int output_layer;
+uniform float feather_half;
+out vec4 fragColor;
+
+int tile_layer(ivec2 tile) {
+    return active_layers[(tile.x + tile.y) % active_count];
+}
+
+void main() {
+    vec2 p = gl_FragCoord.xy / resolution * vec2(grid);
+    ivec2 cell = min(ivec2(p), grid - 1);
+    float mine = 0.0;
+    float total = 0.0;
+    for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+            ivec2 tile = cell + ivec2(dx, dy);
+            if (any(lessThan(tile, ivec2(0)))
+                || any(greaterThanEqual(tile, grid))) {
+                continue;
+            }
+            vec2 delta = abs(p - (vec2(tile) + 0.5));
+            float tent = max(0.0, 1.0 - max(delta.x, delta.y) / feather_half);
+            total += tent;
+            if (tile_layer(tile) == output_layer) {
+                mine += tent;
+            }
+        }
+    }
+    float weight = total > 0.0 ? mine / total
+        : (tile_layer(cell) == output_layer ? 1.0 : 0.0);
+    fragColor = vec4(weight, 0.0, 0.0, 1.0);
+}
+"""
 
 
 def _ensure_moderngl_draw_state() -> None:
@@ -552,7 +629,7 @@ class GlMaskedCompositor:
         self._weight_width: int = 0
         self._weight_height: int = 0
         self._weight_layer_count: int = 0
-        self._plasma_hard_fbo: moderngl.Framebuffer | None = None
+        self._mask_fbo: moderngl.Framebuffer | None = None
         self._plasma_soft_slice_tex: moderngl.Texture | None = None
         self._plasma_soft_slice_fbo: moderngl.Framebuffer | None = None
         self._plasma_soft_slice_width: int = 0
@@ -576,6 +653,11 @@ class GlMaskedCompositor:
         self._soft_transition_vao: moderngl.VertexArray | None = None
         self._layout_soft_prog: moderngl.Program | None = None
         self._layout_soft_vao: moderngl.VertexArray | None = None
+        self._layout_mask_prog: moderngl.Program | None = None
+        self._layout_mask_vao: moderngl.VertexArray | None = None
+        self._checker_weight_prog: moderngl.Program | None = None
+        self._checker_weight_vao: moderngl.VertexArray | None = None
+        self._weight_slice_fbo_id: int = 0
         self._transition_old_tex: moderngl.TextureArray | None = None
         self._transition_target_tex: moderngl.TextureArray | None = None
         self._transition_gpu_ready: bool = False
@@ -605,7 +687,7 @@ class GlMaskedCompositor:
         self._release_layer_tex_cache()
         self._release_mask_texture()
         self._release_weight_array()
-        self._release_plasma_gen_targets()
+        self._release_mask_gen_targets()
         self._mask_cache_key = None
         self._clear_transition_state()
         self._current_weight_fields = None
@@ -730,11 +812,11 @@ class GlMaskedCompositor:
             fragment_shader=_SOFT_FRAG,
         )
         self._plasma_hard_prog = self._ctx.program(
-            vertex_shader=_PLASMA_VERT,
+            vertex_shader=_POSITION_VERT,
             fragment_shader=_PLASMA_HARD_FRAG,
         )
         self._plasma_soft_prog = self._ctx.program(
-            vertex_shader=_PLASMA_VERT,
+            vertex_shader=_POSITION_VERT,
             fragment_shader=_PLASMA_SOFT_FRAG,
         )
         # Binary float32 quad: (x, y, u, v) per vertex covering NDC [-1,1] x [-1,1].
@@ -780,6 +862,22 @@ class GlMaskedCompositor:
         self._layout_soft_vao = self._ctx.vertex_array(
             self._layout_soft_prog,
             [(self._quad_buffer, _QUAD_UV_VAO, "in_vert", "in_uv")],
+        )
+        self._layout_mask_prog = self._ctx.program(
+            vertex_shader=_POSITION_VERT,
+            fragment_shader=_LAYOUT_MASK_FRAG,
+        )
+        self._layout_mask_vao = self._ctx.vertex_array(
+            self._layout_mask_prog,
+            [(self._quad_buffer, _QUAD_POS_VAO, "in_vert")],
+        )
+        self._checker_weight_prog = self._ctx.program(
+            vertex_shader=_POSITION_VERT,
+            fragment_shader=_CHECKER_WEIGHT_FRAG,
+        )
+        self._checker_weight_vao = self._ctx.vertex_array(
+            self._checker_weight_prog,
+            [(self._quad_buffer, _QUAD_POS_VAO, "in_vert")],
         )
         self._ensure_layer_array()
 
@@ -841,6 +939,9 @@ class GlMaskedCompositor:
         self._mask_owned = False
 
     def _release_weight_array(self) -> None:
+        if self._weight_slice_fbo_id:
+            glDeleteFramebuffers(1, [self._weight_slice_fbo_id])
+            self._weight_slice_fbo_id = 0
         if self._weight_array_mgl is not None:
             self._weight_array_mgl.release()
             self._weight_array_mgl = None
@@ -848,10 +949,10 @@ class GlMaskedCompositor:
         self._weight_height = 0
         self._weight_layer_count = 0
 
-    def _release_plasma_gen_targets(self) -> None:
-        if self._plasma_hard_fbo is not None:
-            self._plasma_hard_fbo.release()
-            self._plasma_hard_fbo = None
+    def _release_mask_gen_targets(self) -> None:
+        if self._mask_fbo is not None:
+            self._mask_fbo.release()
+            self._mask_fbo = None
         if self._plasma_soft_slice_fbo is not None:
             self._plasma_soft_slice_fbo.release()
             self._plasma_soft_slice_fbo = None
@@ -899,23 +1000,46 @@ class GlMaskedCompositor:
         arr.filter = (moderngl.LINEAR, moderngl.LINEAR)
         arr.repeat_x = False
         arr.repeat_y = False
-        arr.write(np.zeros((layer_count, height, width), dtype=np.uint8).tobytes())
         self._weight_array_mgl = arr
         self._weight_width = width
         self._weight_height = height
         self._weight_layer_count = layer_count
-        self._release_plasma_gen_targets()
 
-    def _upload_weight_array_cpu(self, weights: np.ndarray) -> None:
-        height, width, layer_count = (
-            int(weights.shape[0]),
-            int(weights.shape[1]),
-            int(weights.shape[2]),
-        )
+    def _render_weight_slices(
+        self,
+        program: moderngl.Program,
+        vao: moderngl.VertexArray,
+        width: int,
+        height: int,
+        layer_count: int,
+    ) -> None:
+        """Draw each layer's weights straight into its weight-array slice.
+
+        *program* takes the slice as ``output_layer``; its other uniforms are
+        already set.
+        """
         self._ensure_weight_array(width, height, layer_count)
         assert self._weight_array_mgl is not None
-        data = np.ascontiguousarray(np.transpose(weights, (2, 0, 1)))
-        self._weight_array_mgl.write(data.tobytes())
+        saved = save_gl_state()
+        try:
+            _ensure_moderngl_draw_state()
+            # moderngl 5.x has no framebuffer(layer=), so attach slices by hand.
+            if not self._weight_slice_fbo_id:
+                self._weight_slice_fbo_id = _gl_name(glGenFramebuffers)
+            glBindFramebuffer(GL_FRAMEBUFFER, self._weight_slice_fbo_id)
+            glViewport(0, 0, width, height)
+            for index in range(layer_count):
+                glFramebufferTextureLayer(
+                    GL_FRAMEBUFFER,
+                    GL_COLOR_ATTACHMENT0,
+                    int(self._weight_array_mgl.glo),
+                    0,
+                    index,
+                )
+                program["output_layer"].value = index
+                vao.render(moderngl.TRIANGLE_STRIP)
+        finally:
+            restore_gl_state(saved, self._ctx)
 
     def _bind_mask_mgl(self, *, linear_filter: bool = False) -> moderngl.Texture:
         self._ensure_init()
@@ -975,25 +1099,25 @@ class GlMaskedCompositor:
         self._layer_tex_mgl[layer.texture_id] = tex
         return tex
 
-    def _ensure_plasma_hard_target(self, width: int, height: int) -> moderngl.Framebuffer:
+    def _ensure_mask_target(self, width: int, height: int) -> moderngl.Framebuffer:
         self._ensure_init()
         assert self._ctx is not None
         self._ensure_mask_texture(width, height)
         if (
-            self._plasma_hard_fbo is not None
+            self._mask_fbo is not None
             and self._mask_width == width
             and self._mask_height == height
         ):
-            return self._plasma_hard_fbo
-        self._release_plasma_gen_targets()
+            return self._mask_fbo
+        self._release_mask_gen_targets()
         mask_tex = self._bind_mask_mgl()
-        self._plasma_hard_fbo = self._ctx.framebuffer(color_attachments=[mask_tex])
-        return self._plasma_hard_fbo
+        self._mask_fbo = self._ctx.framebuffer(color_attachments=[mask_tex])
+        return self._mask_fbo
 
     def _ensure_plasma_soft_slice_target(
         self, width: int, height: int
     ) -> tuple[moderngl.Framebuffer, moderngl.Texture]:
-        """Reusable 2D R8 target; moderngl 5.x has no framebuffer(layer=)."""
+        """Reusable 2D R8 target for weights read back to the CPU."""
         self._ensure_init()
         assert self._ctx is not None
         if (
@@ -1054,7 +1178,7 @@ class GlMaskedCompositor:
         assert self._ctx is not None
         assert self._plasma_hard_prog is not None
         assert self._plasma_hard_vao is not None
-        fbo = self._ensure_plasma_hard_target(gen_width, gen_height)
+        fbo = self._ensure_mask_target(gen_width, gen_height)
         saved = save_gl_state()
         try:
             _ensure_moderngl_draw_state()
@@ -1085,36 +1209,24 @@ class GlMaskedCompositor:
         assert self._ctx is not None
         assert self._plasma_soft_prog is not None
         assert self._plasma_soft_vao is not None
-        self._ensure_weight_array(gen_width, gen_height, layer_count)
-        assert self._weight_array_mgl is not None
-        slice_fbo, slice_tex = self._ensure_plasma_soft_slice_target(
-            gen_width, gen_height
+        self._set_plasma_uniforms(
+            self._plasma_soft_prog,
+            gen_width=gen_width,
+            gen_height=gen_height,
+            layer_count=layer_count,
+            params=params,
+            active_flags=active_flags,
         )
-        saved = save_gl_state()
-        try:
-            _ensure_moderngl_draw_state()
-            self._ctx.viewport = (0, 0, gen_width, gen_height)
-            self._set_plasma_uniforms(
-                self._plasma_soft_prog,
-                gen_width=gen_width,
-                gen_height=gen_height,
-                layer_count=layer_count,
-                params=params,
-                active_flags=active_flags,
-            )
-            self._plasma_soft_prog["feather_power"].value = (
-                split_plasma_power(params.feather_pct)
-            )
-            for index in range(layer_count):
-                slice_fbo.use()
-                self._plasma_soft_prog["output_layer"].value = index
-                self._plasma_soft_vao.render(moderngl.TRIANGLE_STRIP)
-                self._weight_array_mgl.write(
-                    slice_tex.read(alignment=1),
-                    viewport=(0, 0, index, gen_width, gen_height, 1),
-                )
-        finally:
-            restore_gl_state(saved, self._ctx)
+        self._plasma_soft_prog["feather_power"].value = split_plasma_power(
+            params.feather_pct
+        )
+        self._render_weight_slices(
+            self._plasma_soft_prog,
+            self._plasma_soft_vao,
+            gen_width,
+            gen_height,
+            layer_count,
+        )
 
     def _generate_plasma_fields_gpu(
         self,
@@ -1162,82 +1274,138 @@ class GlMaskedCompositor:
             restore_gl_state(saved, self._ctx)
         return fields
 
-    def _generate_mask_cpu(
+    def _generate_layout_soft_gpu(
+        self, layout: HardLayout1D, layer_count: int, feather_pct: int
+    ) -> None:
+        """Render feathered strips, bars, or radial weights at content size."""
+        self._ensure_init()
+        assert self._layout_mask_prog is not None
+        assert self._layout_mask_vao is not None
+        self._set_layout_uniforms(self._layout_mask_prog, layout, feather_pct)
+        self._layout_mask_prog["hard"].value = 0
+        self._render_weight_slices(
+            self._layout_mask_prog,
+            self._layout_mask_vao,
+            self.content_width,
+            self.content_height,
+            layer_count,
+        )
+
+    def _generate_checker_soft_gpu(
         self,
-        *,
-        gen_width: int,
-        gen_height: int,
         layer_count: int,
         params: SplitMaskParams,
         active_slots: tuple[bool, ...],
-    ) -> np.ndarray:
-        """Generate and upload mask textures; return (N, H, W) float weight fields."""
-        fields = generate_soft_weight_fields(
-            params.mask_type,
-            gen_width,
-            gen_height,
-            layer_count,
-            density=params.density,
-            invert=params.invert,
-            seed=params.seed,
-            active_flags=active_slots,
-            feather_pct=params.feather_pct,
+    ) -> None:
+        """Render feathered checker weights at content size."""
+        self._ensure_init()
+        prog = self._checker_weight_prog
+        assert prog is not None
+        assert self._checker_weight_vao is not None
+        active = [
+            layer_count - 1 - index if params.invert else index
+            for index, flag in enumerate(active_slots)
+            if flag
+        ]
+        # With no active slot nothing is drawn; keep the shader's modulo valid.
+        active = active or [0]
+        width, height = self.content_width, self.content_height
+        prog["resolution"].value = (float(width), float(height))
+        prog["grid"].value = checker_grid_dims(
+            width, height, len(active), params.density
         )
-        self._upload_weight_fields(fields, params.feather_pct)
-        return fields
+        prog["active_count"].value = len(active)
+        prog["active_layers"].value = active + [0] * (MAX_LAYER_COUNT - len(active))
+        prog["feather_half"].value = split_feather_half_width(params.feather_pct)
+        self._render_weight_slices(
+            prog, self._checker_weight_vao, width, height, layer_count
+        )
 
-    def _upload_weight_fields(self, fields: np.ndarray, feather_pct: int) -> None:
-        if feather_pct > 0:
-            self._upload_weight_array_cpu(u8_weights_from_fields(fields))
+    def _upload_hard_mask(self, mask: np.ndarray) -> None:
+        self._ensure_mask_texture(int(mask.shape[1]), int(mask.shape[0]))
+        upload_mask_r8_texture(mask, texture_id=self._mask_texture_id)
+        if self._mask_mgl is not None:
+            self._mask_mgl.release()
+            self._mask_mgl = None
+
+    def _generate_layout_hard(self, layout: HardLayout1D) -> None:
+        """Fill the content-sized hard mask from *layout*.
+
+        Strips and bars repeat one row or column, which is cheap on the CPU.
+        Radial needs an angle per pixel, so the GPU draws it.
+        """
+        width, height = self.content_width, self.content_height
+        if layout.mask_type != "radial":
+            self._upload_hard_mask(
+                rasterize_hard_layout_1d(layout, width, height, layout.mask_type)
+            )
             return
-        mask = hard_mask_from_weight_fields(fields)
-        height, width = int(mask.shape[0]), int(mask.shape[1])
-        self._ensure_mask_texture(width, height)
-        upload_mask_r8_texture(mask, texture_id=self._mask_texture_id)
-        if self._mask_mgl is not None:
-            self._mask_mgl.release()
-            self._mask_mgl = None
+        self._ensure_init()
+        assert self._ctx is not None
+        assert self._layout_mask_prog is not None
+        assert self._layout_mask_vao is not None
+        saved = save_gl_state()
+        try:
+            fbo = self._ensure_mask_target(width, height)
+            _ensure_moderngl_draw_state()
+            fbo.use()
+            self._ctx.viewport = (0, 0, width, height)
+            self._set_layout_uniforms(self._layout_mask_prog, layout, 0)
+            self._layout_mask_prog["hard"].value = 1
+            self._layout_mask_vao.render(moderngl.TRIANGLE_STRIP)
+        finally:
+            restore_gl_state(saved, self._ctx)
 
-    def _generate_mask_cpu_hard_direct(
+    def _generate_static_masks(
         self,
-        *,
-        gen_width: int,
-        gen_height: int,
         layer_count: int,
         params: SplitMaskParams,
         active_slots: tuple[bool, ...],
-    ) -> np.ndarray:
-        """CPU hard mask via pattern generators; also return soft fields for cache."""
-        fields = generate_soft_weight_fields(
-            params.mask_type,
-            gen_width,
-            gen_height,
-            layer_count,
-            density=params.density,
-            invert=params.invert,
-            seed=params.seed,
-            active_flags=active_slots,
-            feather_pct=params.feather_pct,
-        )
-        mask = generate_hard_mask(
-            params.mask_type,
-            gen_width,
-            gen_height,
-            layer_count,
-            density=params.density,
-            invert=params.invert,
-            seed=params.seed,
-            active_flags=active_slots,
-        )
-        self._ensure_mask_texture(gen_width, gen_height)
-        upload_mask_r8_texture(mask, texture_id=self._mask_texture_id)
-        if self._mask_mgl is not None:
-            self._mask_mgl.release()
-            self._mask_mgl = None
-        return fields
+    ) -> None:
+        """Build the full-size masks for a settled layout.
 
-    def _all_slots_active(self, active_slots: tuple[bool, ...]) -> bool:
-        return bool(active_slots) and all(active_slots)
+        This runs on the frame a wipe ends, so it must stay well inside one
+        frame: no full-size weight fields on the CPU and no readback.
+        """
+        soft = int(params.feather_pct) > 0
+        if uses_hard_layout_morph(params.mask_type):
+            layout = hard_layout_1d(
+                params.mask_type, active_slots, params.density, params.invert
+            )
+            if soft:
+                self._generate_layout_soft_gpu(
+                    layout, layer_count, params.feather_pct
+                )
+            else:
+                self._generate_layout_hard(layout)
+        elif params.mask_type == "plasma":
+            generate = (
+                self._generate_plasma_soft_gpu
+                if soft
+                else self._generate_plasma_hard_gpu
+            )
+            generate(
+                gen_width=self.content_width,
+                gen_height=self.content_height,
+                layer_count=layer_count,
+                params=params,
+                active_flags=active_slots,
+            )
+        elif soft:
+            self._generate_checker_soft_gpu(layer_count, params, active_slots)
+        else:
+            self._upload_hard_mask(
+                generate_hard_mask(
+                    params.mask_type,
+                    self.content_width,
+                    self.content_height,
+                    layer_count,
+                    density=params.density,
+                    invert=params.invert,
+                    seed=params.seed,
+                    active_flags=active_slots,
+                )
+            )
 
     def _weight_fields_for_slots(
         self,
@@ -1357,22 +1525,16 @@ class GlMaskedCompositor:
         self._mask_cache_key = None
         self._upload_transition_textures(old_fields, target_fields)
 
-    def _upload_lerped_hard_mask(self, song_time_sec: float) -> None:
+    def _generate_lerped_hard_mask(self, song_time_sec: float) -> None:
         assert self._transition_old_layout is not None
         assert self._transition_target_layout is not None
-        layout = lerp_hard_layout_1d(
-            self._transition_old_layout,
-            self._transition_target_layout,
-            self._transition_amount(song_time_sec),
+        self._generate_layout_hard(
+            lerp_hard_layout_1d(
+                self._transition_old_layout,
+                self._transition_target_layout,
+                self._transition_amount(song_time_sec),
+            )
         )
-        width = self.content_width
-        height = self.content_height
-        mask = rasterize_hard_layout_1d(layout, width, height, layout.mask_type)
-        self._ensure_mask_texture(width, height)
-        upload_mask_r8_texture(mask, texture_id=self._mask_texture_id)
-        if self._mask_mgl is not None:
-            self._mask_mgl.release()
-            self._mask_mgl = None
 
     def _ensure_mask_textures(
         self,
@@ -1420,58 +1582,20 @@ class GlMaskedCompositor:
 
         if self._transition_in_progress(song_time_sec):
             if self._has_hard_layout_transition() and int(params.feather_pct) == 0:
-                self._upload_lerped_hard_mask(song_time_sec)
+                self._generate_lerped_hard_mask(song_time_sec)
             self._mask_cache_key = None
             return
 
+        fields: np.ndarray | None = None
         if self._has_weight_field_transition() or self._has_hard_layout_transition():
-            if params.mask_type == "plasma":
-                fields = self._generate_plasma_fields_gpu(
-                    gen_width=gen_width,
-                    gen_height=gen_height,
-                    layer_count=layer_count,
-                    params=params,
-                    active_flags=active_slots,
-                )
-                if params.feather_pct > 0:
-                    self._generate_plasma_soft_gpu(
-                        gen_width=gen_width,
-                        gen_height=gen_height,
-                        layer_count=layer_count,
-                        params=params,
-                        active_flags=active_slots,
-                    )
-                else:
-                    self._generate_plasma_hard_gpu(
-                        gen_width=gen_width,
-                        gen_height=gen_height,
-                        layer_count=layer_count,
-                        params=params,
-                        active_flags=active_slots,
-                    )
-            else:
-                fields = generate_soft_weight_fields(
-                    params.mask_type,
-                    gen_width,
-                    gen_height,
-                    layer_count,
-                    density=params.density,
-                    invert=params.invert,
-                    seed=params.seed,
-                    active_flags=active_slots,
-                    feather_pct=params.feather_pct,
-                )
-                self._upload_weight_fields(fields, params.feather_pct)
-            self._current_weight_fields = fields
+            if (
+                self._has_weight_field_transition()
+                and self._transition_matches_params(params)
+                and self._transition_active_slots == active_slots
+            ):
+                fields = self._transition_target_weights
             self._clear_transition_state()
-            self._mask_cache_key = _mask_cache_key(
-                params,
-                gen_width=gen_width,
-                gen_height=gen_height,
-                layer_count=layer_count,
-                active_slots=active_slots,
-            )
-            return
+            self._mask_cache_key = None
 
         cache_key = _mask_cache_key(
             params,
@@ -1483,46 +1607,14 @@ class GlMaskedCompositor:
         if self._mask_cache_key == cache_key and self._current_weight_fields is not None:
             return
 
-        use_gpu_plasma = params.mask_type == "plasma"
-        if use_gpu_plasma:
-            if params.feather_pct > 0:
-                self._generate_plasma_soft_gpu(
-                    gen_width=gen_width,
-                    gen_height=gen_height,
-                    layer_count=layer_count,
-                    params=params,
-                    active_flags=active_slots,
-                )
-            else:
-                self._generate_plasma_hard_gpu(
-                    gen_width=gen_width,
-                    gen_height=gen_height,
-                    layer_count=layer_count,
-                    params=params,
-                    active_flags=active_slots,
-                )
-            fields = self._generate_plasma_fields_gpu(
-                gen_width=gen_width,
-                gen_height=gen_height,
+        self._generate_static_masks(layer_count, params, active_slots)
+        if fields is None:
+            fields = self._weight_fields_for_slots(
+                gen_width=max(1, gen_width // _SHARE_GEN_DIVISOR),
+                gen_height=max(1, gen_height // _SHARE_GEN_DIVISOR),
                 layer_count=layer_count,
                 params=params,
                 active_flags=active_slots,
-            )
-        elif params.feather_pct == 0 and params.mask_type != "plasma":
-            fields = self._generate_mask_cpu_hard_direct(
-                gen_width=gen_width,
-                gen_height=gen_height,
-                layer_count=layer_count,
-                params=params,
-                active_slots=active_slots,
-            )
-        else:
-            fields = self._generate_mask_cpu(
-                gen_width=gen_width,
-                gen_height=gen_height,
-                layer_count=layer_count,
-                params=params,
-                active_slots=active_slots,
             )
         self._current_weight_fields = fields
         self._mask_cache_key = cache_key
@@ -1866,19 +1958,12 @@ class GlMaskedCompositor:
             restore_gl_state(saved, self._ctx)
             _prepare_fixed_function_gl()
 
-    def _set_layout_soft_uniforms(
+    def _set_layout_uniforms(
         self,
         program: moderngl.Program,
-        params: SplitMaskParams,
-        song_time_sec: float,
+        layout: HardLayout1D,
+        feather_pct: int,
     ) -> None:
-        assert self._transition_old_layout is not None
-        assert self._transition_target_layout is not None
-        layout = lerp_hard_layout_1d(
-            self._transition_old_layout,
-            self._transition_target_layout,
-            self._transition_amount(song_time_sec),
-        )
         cuts = [0.0] * (_MAX_LAYOUT_INTERVALS + 1)
         layer_ids = [0] * _MAX_LAYOUT_INTERVALS
         interval_count = min(len(layout.layers), _MAX_LAYOUT_INTERVALS)
@@ -1889,9 +1974,7 @@ class GlMaskedCompositor:
         program["cuts"].value = tuple(cuts)
         program["layers"].value = tuple(layer_ids)
         program["interval_count"].value = interval_count
-        program["feather_half"].value = split_feather_half_width(
-            params.feather_pct
-        )
+        program["feather_half"].value = split_feather_half_width(feather_pct)
         program["rotation"].value = float(layout.rotation)
         program["is_radial"].value = 1 if layout.mask_type == "radial" else 0
         program["is_bars"].value = 1 if layout.mask_type == "bars" else 0
@@ -1915,7 +1998,14 @@ class GlMaskedCompositor:
             vao = self._layout_soft_vao
             assert prog is not None and vao is not None
             assert params is not None
-            self._set_layout_soft_uniforms(prog, params, song_time_sec)
+            assert self._transition_old_layout is not None
+            assert self._transition_target_layout is not None
+            layout = lerp_hard_layout_1d(
+                self._transition_old_layout,
+                self._transition_target_layout,
+                self._transition_amount(song_time_sec),
+            )
+            self._set_layout_uniforms(prog, layout, params.feather_pct)
             prog["layer_tex"].value = 0
         elif transitioning:
             prog = self._soft_transition_prog
@@ -1975,11 +2065,13 @@ class GlMaskedCompositor:
         self._dest_fbos.clear()
         self._release_mask_texture()
         self._release_weight_array()
-        self._release_plasma_gen_targets()
+        self._release_mask_gen_targets()
         self._release_transition_textures()
         self._release_layer_tex_cache()
         self._release_layer_array()
         for attr in (
+            "_checker_weight_vao",
+            "_layout_mask_vao",
             "_layout_soft_vao",
             "_soft_transition_vao",
             "_plasma_soft_vao",
@@ -1995,6 +2087,8 @@ class GlMaskedCompositor:
             self._quad_buffer.release()
             self._quad_buffer = None
         for attr in (
+            "_checker_weight_prog",
+            "_layout_mask_prog",
             "_layout_soft_prog",
             "_soft_transition_prog",
             "_plasma_soft_prog",

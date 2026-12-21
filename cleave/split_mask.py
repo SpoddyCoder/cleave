@@ -125,7 +125,7 @@ def _subdivision_count(layer_count: int, density: float) -> int:
     return max(layer_count, int(round(layer_count * density)))
 
 
-def _checker_grid_dims(
+def checker_grid_dims(
     width: int, height: int, layer_count: int, density: float
 ) -> tuple[int, int]:
     """Column and row tile counts for checker patterns at *width* x *height*."""
@@ -682,14 +682,14 @@ def generate_checker_mask(
     if not active:
         return np.zeros((height, width), dtype=np.uint8)
     n_active = len(active)
-    cols, rows = _checker_grid_dims(width, height, n_active, density)
+    cols, rows = checker_grid_dims(width, height, n_active, density)
     xs = np.arange(width, dtype=np.int64)
     ys = np.arange(height, dtype=np.int64)
     col = np.minimum((xs * cols) // width, cols - 1)
     row = np.minimum((ys * rows) // height, rows - 1)
-    xx, yy = np.meshgrid(col, row)
     active_arr = np.asarray(active, dtype=np.uint8)
-    region = active_arr[((yy + xx) % n_active)]
+    tiles = active_arr[(np.arange(rows)[:, None] + np.arange(cols)) % n_active]
+    region = tiles[:, col][row]
     return _apply_invert(region, layer_count, invert)
 
 
@@ -942,7 +942,7 @@ def _checker_weight_fields(
     if not active:
         return fields
     n_active = len(active)
-    cols, rows = _checker_grid_dims(width, height, n_active, density)
+    cols, rows = checker_grid_dims(width, height, n_active, density)
     half_width = split_feather_half_width(feather_pct)
     xs = (np.arange(width, dtype=np.float64) + 0.5) / width * cols
     ys = (np.arange(height, dtype=np.float64) + 0.5) / height * rows
@@ -1134,15 +1134,6 @@ def generate_soft_weight_fields(
     if invert:
         fields = fields[::-1].copy()
     return fields
-
-
-def hard_mask_from_weight_fields(fields: np.ndarray) -> np.ndarray:
-    """Derive a (H, W) uint8 hard mask via argmax over (N, H, W) *fields*."""
-    if fields.ndim != 3:
-        raise ValueError("fields must be (N, H, W)")
-    if fields.shape[0] <= 0:
-        raise ValueError("layer_count must be positive")
-    return np.argmax(fields, axis=0).astype(np.uint8)
 
 
 def one_hot_weight_fields(fields: np.ndarray) -> np.ndarray:

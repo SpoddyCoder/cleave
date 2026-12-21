@@ -45,7 +45,6 @@ from cleave.split_mask import (
     generate_strips_mask,
     generate_strips_weights,
     hard_layout_1d,
-    hard_mask_from_weight_fields,
     lerp_hard_layout_1d,
     rasterize_hard_layout_1d,
     rasterize_soft_layout_1d,
@@ -207,7 +206,7 @@ def test_plasma_active_flags_zero_inactive_before_argmax() -> None:
     )
     assert fields.shape == (3, 24, 32)
     assert float(fields[1].max()) == 0.0
-    mask = hard_mask_from_weight_fields(fields)
+    mask = np.argmax(fields, axis=0)
     assert set(int(v) for v in np.unique(mask)).issubset({0, 2})
 
 
@@ -421,10 +420,10 @@ def test_checker_subdivision_follows_n_active_not_layer_count() -> None:
         active_flags=two_flags,
         feather_pct=0,
     )
-    assert np.array_equal(hard_mask_from_weight_fields(fields_two), two)
-    assert np.array_equal(hard_mask_from_weight_fields(fields_three), three)
-    assert np.array_equal(hard_mask_from_weight_fields(fields_two_again), two)
-    assert _checker_owner_set(hard_mask_from_weight_fields(fields_three)) == {0, 1, 2}
+    assert np.array_equal(np.argmax(fields_two, axis=0), two)
+    assert np.array_equal(np.argmax(fields_three, axis=0), three)
+    assert np.array_equal(np.argmax(fields_two_again, axis=0), two)
+    assert _checker_owner_set(np.argmax(fields_three, axis=0)) == {0, 1, 2}
 
 
 def test_generate_plasma_mask_shape_bounds_and_seed() -> None:

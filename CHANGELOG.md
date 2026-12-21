@@ -13,6 +13,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- **Split layout**: playback no longer hitches at the end of a layer transition. The pause was longest with **Feather** above 0%.
+
 ## [0.5.0] - 2026-12-14
 
 Balance layers on the new Mixer, edit and copy timeline clips, screen and browse presets, split songs into 6 stems, and render HDR video.
