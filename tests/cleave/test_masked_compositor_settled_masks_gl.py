@@ -137,3 +137,118 @@ def test_last_wipe_frame_builds_no_full_size_weight_fields(
     shares = masked.region_shares(2.0)
     assert shares is not None and sum(shares) == pytest.approx(1.0)
     assert [share > 0.0 for share in shares] == list(_TO)
+
+
+def _read_weights(tex) -> np.ndarray:
+    width, height, count = tex.size
+    raw = np.frombuffer(tex.read(alignment=1), dtype=np.uint8)
+    return raw.reshape(count, height, width).astype(int)
+
+
+def _composite(comp, masked, layers, params, active, t_sec, from_slots=None) -> None:
+    transition = None
+    if from_slots is not None:
+        transition = MaskTransition(
+            kind="weight_field", start_sec=t_sec, duration=1.0, from_slots=from_slots
+        )
+    masked.composite(
+        LayerCompositeRequest(
+            target_fbo_id=comp.content_fbo_id,
+            layers=layers,
+            color_format=comp.color_format,
+            mask=params,
+            active_slots=active,
+            song_time_sec=t_sec,
+            transition=transition,
+        )
+    )
+
+
+def _layers(comp, count: int = 4) -> list:
+    return [
+        comp.create_layer_fbo(f"l{i}", W, H, opacity=1.0, blend_mode="screen")
+        for i in range(count)
+    ]
+
+
+@pytest.mark.parametrize("invert", [False, True])
+@pytest.mark.parametrize("feather_pct", [0, 50])
+def test_first_checker_wipe_frame_draws_both_ends(
+    gl_context, feather_pct, invert
+) -> None:
+    comp, masked = gl_context
+    params = _params("checker", feather_pct, invert)
+    _composite(comp, masked, _layers(comp), params, _TO, 1.0, _FROM)
+    for tex, slots in (
+        (masked._transition_old_tex, _FROM),
+        (masked._transition_target_tex, _TO),
+    ):
+        drawn = _read_weights(tex)
+        height, width = drawn.shape[1:]
+        kwargs = dict(density=2.0, invert=invert, active_flags=slots)
+        if feather_pct == 0:
+            winner = generate_hard_mask("checker", width, height, 4, **kwargs)
+            assert set(np.unique(drawn)) == {0, 255}
+            assert np.mean(np.argmax(drawn, axis=0) != winner) < 0.1
+        else:
+            expected = generate_soft_weights(
+                "checker", width, height, 4, feather_pct=feather_pct, **kwargs
+            ).transpose(2, 0, 1)
+            assert np.abs(drawn - expected.astype(int)).max() <= 2
+
+
+@pytest.mark.parametrize("feather_pct", [0, 50])
+@pytest.mark.parametrize("mask_type", ["checker", "plasma"])
+def test_first_wipe_frame_builds_only_small_fields(
+    gl_context, monkeypatch, mask_type, feather_pct
+) -> None:
+    comp, masked = gl_context
+    seen: list[tuple[int, int]] = []
+    real = gl_masked_compositor.generate_soft_weight_fields
+
+    def spy(mask_type, width, height, *args, **kwargs):
+        seen.append((width, height))
+        return real(mask_type, width, height, *args, **kwargs)
+
+    monkeypatch.setattr(gl_masked_compositor, "generate_soft_weight_fields", spy)
+    layers = _layers(comp)
+    params = _params(mask_type, feather_pct)
+    _composite(comp, masked, layers, params, _FROM, 0.0)
+    _composite(comp, masked, layers, params, _TO, 1.0, _FROM)
+    # One per slot set: the settled fields are reused as the wipe's start.
+    assert len(seen) == 2
+    assert all(width * 8 <= W and height * 8 <= H for width, height in seen)
+    assert masked.live_slots(_TO, 1.5) == (True, True, True, True)
+
+
+@pytest.mark.parametrize("mask_type", ["checker", "plasma"])
+def test_interrupted_wipe_starts_from_the_weights_it_reached(
+    gl_context, mask_type
+) -> None:
+    comp, masked = gl_context
+    layers = _layers(comp)
+    params = _params(mask_type, 50)
+    _composite(comp, masked, layers, params, _TO, 1.0, _FROM)
+    old = _read_weights(masked._transition_old_tex)
+    target = _read_weights(masked._transition_target_tex)
+    _composite(comp, masked, layers, params, (True,) * 4, 1.25, _TO)
+    reached = _read_weights(masked._transition_old_tex)
+    assert np.abs(reached - (old * 0.75 + target * 0.25)).max() <= 1.5
+
+
+@pytest.mark.parametrize("mask_type", ["checker", "plasma"])
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_wipe_survives_a_change_in_layer_count(
+    gl_context, mask_type, interrupted
+) -> None:
+    comp, masked = gl_context
+    layers = _layers(comp, 5)
+    params = _params(mask_type, 50)
+    if interrupted:
+        _composite(comp, masked, layers[:4], params, _TO, 1.0, _FROM)
+    else:
+        _composite(comp, masked, layers[:4], params, _TO, 1.0)
+    _composite(comp, masked, layers, params, (*_TO, True), 1.5, _TO)
+    assert not _read_weights(masked._transition_old_tex)[4].any()
+    _composite(comp, masked, layers[:3], params, _TO[:3], 1.75, (*_TO, True))
+    assert masked._transition_old_tex.layers == 3

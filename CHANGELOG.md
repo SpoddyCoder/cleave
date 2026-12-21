@@ -13,7 +13,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
-- **Split layout**: playback no longer hitches at the end of a layer transition. The pause was longest with **Feather** above 0%.
+- **Split layout**: playback no longer hitches at the end of a layer transition, or at the start of one with the checker and plasma patterns. The pause was longest with **Feather** above 0%.
 
 ## [0.5.0] - 2026-12-14
 

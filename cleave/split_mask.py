@@ -1150,11 +1150,6 @@ def one_hot_weight_fields(fields: np.ndarray) -> np.ndarray:
     return out
 
 
-def u8_weights_from_fields(fields: np.ndarray) -> np.ndarray:
-    """Normalize (N, H, W) fields to (H, W, N) uint8 soft weights."""
-    return _fields_to_u8_weights(fields)
-
-
 def generate_hard_mask(
     mask_type: str,
     width: int,

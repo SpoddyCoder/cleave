@@ -85,7 +85,7 @@ def test_quad_vao_layouts_skip_uv_only_for_mask_generators() -> None:
     source = inspect.getsource(GlMaskedCompositor.init)
     assert '_QUAD_POS_VAO, "in_vert"' in source
     assert source.count("_QUAD_POS_VAO") == 4
-    assert source.count("_QUAD_UV_VAO") == 4
+    assert source.count("_QUAD_UV_VAO") == 5
     assert '_QUAD_UV_VAO, "in_vert", "in_uv"' in source
     assert "_quad_vao_content" not in source
     assert "in_uv" not in source.split("_plasma_hard_vao")[1].split("_soft_transition_prog")[0]

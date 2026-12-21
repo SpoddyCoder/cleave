@@ -690,8 +690,14 @@ def _assert_hard_weight_field_mid_morph(
     )
     assert masked._transition_old_weights is not None
     assert masked._transition_target_weights is not None
-    old_winners = np.argmax(masked._transition_old_weights, axis=0)
-    new_winners = np.argmax(masked._transition_target_weights, axis=0)
+
+    def winners(tex):
+        width, height, count = tex.size
+        raw = np.frombuffer(tex.read(alignment=1), dtype=np.uint8)
+        return np.argmax(raw.reshape(count, height, width), axis=0)
+
+    old_winners = winners(masked._transition_old_tex)
+    new_winners = winners(masked._transition_target_tex)
     ys, xs = np.nonzero(old_winners != new_winners)
     assert ys.size > 0, f"{mask_type} old and target fields are identical"
     field_y = int(ys[ys.size // 2])
@@ -710,8 +716,6 @@ def _assert_hard_weight_field_mid_morph(
         **common,
     )
     assert masked._transition_in_progress(0.25)
-    blended = masked._blended_transition_weights(0.25)
-    assert not np.array_equal(blended, masked._transition_target_weights)
     mid_px = _read_content_pixel(comp, sample_x, sample_y)
     _run(
         masked,
