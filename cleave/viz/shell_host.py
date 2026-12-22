@@ -566,7 +566,7 @@ class ShellHost:
         self.context.command_ctx = command_ctx
         if self.context.input_blocked():
             self.context.controls.disarm_value_nudge()
-        rule_y, anchors, menus = self.menu_bar.draw(menu_state, command_ctx)
+        rule_y, anchors, menus = self.menu_bar.draw(menu_state)
         if menu_state.dropdown_open:
             # Opening a context menu blurs the bar, so both open together
             # only when the bar just opened. The dropdown wins.
@@ -721,7 +721,6 @@ class ShellHost:
                     active=stop is CycleStop.NAVIGATOR,
                     idle_border=palette().panel_edge,
                     body=lambda: self.navigator.draw(frame),
-                    scrollable=True,
                 )
                 draw_fixed_window(
                     "##shell-inspector",

@@ -59,9 +59,9 @@ from cleave.viz.shell_inspector_title import (
     page_toggle_buttons,
     tab_labels,
 )
-from cleave.viz.shell_menu_bar import menu_bar_project_label
 from cleave.viz.shell_navigator import (
     navigator_height_for_rows,
+    navigator_title,
     navigator_lock_mark,
     navigator_toggle_color,
     navigator_toggle_fill,
@@ -506,12 +506,16 @@ def test_marker_token_spans_follow_the_fitted_text() -> None:
     assert marker_token_spans("[F] [L]", "[F") == [(0, 2, "[F]")]
 
 
-def test_menu_bar_project_label_names_project() -> None:
-    assert menu_bar_project_label("my-song", False) == ("Project: ", "my-song")
+def test_navigator_title_names_project() -> None:
+    assert navigator_title("my-song", False, curating=False) == ("my-song", "")
 
 
-def test_menu_bar_project_label_marks_unsaved_changes() -> None:
-    assert menu_bar_project_label("my-song", True) == ("Project: ", "my-song*")
+def test_navigator_title_marks_unsaved_changes() -> None:
+    assert navigator_title("my-song", True, curating=False) == ("my-song", "*")
+
+
+def test_navigator_title_names_preset_curation() -> None:
+    assert navigator_title("my-song", True, curating=True) == ("Preset curation", "")
 
 
 def test_page_toggle_buttons_draw_like_navigator_icons() -> None:

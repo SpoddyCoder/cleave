@@ -653,11 +653,55 @@ def test_navigator_end_row_bands_stay_inside_the_clipped_margins() -> None:
             bounds.append((pos_y, imgui.get_style().window_padding.y))
             return real(left_x)
 
-        with patch.object(shell_navigator, "drawn_row_rect", record):
+        panels: list[tuple[float, float]] = []
+        real_title = shell_navigator._draw_navigator_title
+
+        def title(*args):
+            pos = imgui.get_window_pos()
+            panels.append((pos.x, pos.y))
+            real_title(*args)
+
+        with (
+            patch.object(shell_navigator, "drawn_row_rect", record),
+            patch.object(shell_navigator, "_draw_navigator_title", title),
+        ):
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
-        window_top, pad = bounds[0]
-        assert spans[0][0] == window_top + pad
-        assert spans[-1][1] == window_top + host.nav_content_height_px - pad
+        # The rows scroll in a child, so its top is where the first band starts.
+        rows_top, pad = bounds[0]
+        assert spans[0][0] == rows_top
+        assert spans[-1][1] == panels[0][1] + host.nav_content_height_px - pad
+
+
+def test_navigator_title_bar_sits_like_the_inspectors() -> None:
+    from cleave.viz import shell_inspector_title, shell_navigator
+    from cleave.viz.commands import command_context
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = make_controls(("layer_1",))
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        nav: list[tuple[float, ...]] = []
+        insp: list[tuple[float, ...]] = []
+        real_bar = shell_navigator.paint_title_bar
+        real_crumbs = shell_inspector_title._draw_crumb_links
+
+        def bar(draw, x0, y0, x1, y1):
+            pos = imgui.get_window_pos()
+            nav.append((x0 - pos.x, y0 - pos.y, y1 - pos.y))
+            real_bar(draw, x0, y0, x1, y1)
+
+        def crumbs(title, targets, text_x, space_w, clip, band):
+            pos = imgui.get_window_pos()
+            insp.append((clip[0] - pos.x, band[0] - pos.y, band[1] - pos.y))
+            return real_crumbs(title, targets, text_x, space_w, clip, band)
+
+        with (
+            patch.object(shell_navigator, "paint_title_bar", bar),
+            patch.object(shell_inspector_title, "_draw_crumb_links", crumbs),
+        ):
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        assert nav and nav == insp
 
 
 def test_navigator_height_follows_rows_opened_before_the_next_draw() -> None:
@@ -688,7 +732,8 @@ def test_curation_navigator_fits_back_to_editor_under_the_rows() -> None:
     with _host() as host:
         host.context.controls = controls
         host.imgui.display_size = (1280, 720)
-        buttons: list[tuple[str, float, float, float]] = []
+        buttons: list[tuple[str, float, float]] = []
+        tops: list[float] = []
         real = shell_navigator.draw_button
 
         def record(label, **kwargs):
@@ -697,20 +742,28 @@ def test_curation_navigator_fits_back_to_editor_under_the_rows() -> None:
                 (
                     label,
                     imgui.get_item_rect_max().y,
-                    imgui.get_window_pos().y,
                     imgui.get_style().window_padding.y,
                 )
             )
             return pressed
 
-        with patch.object(shell_navigator, "draw_button", record):
+        real_title = shell_navigator._draw_navigator_title
+
+        def title(*args):
+            tops.append(imgui.get_window_pos().y)
+            real_title(*args)
+
+        with (
+            patch.object(shell_navigator, "draw_button", record),
+            patch.object(shell_navigator, "_draw_navigator_title", title),
+        ):
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
             measured = host.nav_content_height_px
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
         assert host.nav_content_height_px == measured
-        label, bottom, window_top, pad = buttons[-1]
+        label, bottom, pad = buttons[-1]
         assert label.startswith("Back to editor##")
-        assert abs(bottom - (window_top + measured - pad)) <= 1.0
+        assert abs(bottom - (tops[-1] + measured - pad)) <= 1.0
 
 
 def test_navigator_has_no_back_to_editor_outside_curation() -> None:

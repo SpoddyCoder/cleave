@@ -1,4 +1,4 @@
-"""The shell's navigator tree."""
+"""The shell's navigator: its title bar and tree."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.imgui_theme import (
+    heading_font,
     padded_row_spacing_y,
     padded_rows,
     rgba,
@@ -67,15 +68,22 @@ from cleave.viz.shell_widgets import (
     draw_aligned_parts,
     draw_button,
     drawn_row_rect,
+    ImguiTextSizer,
+    packed_color,
+    PANEL_BORDER_PX,
     rect_has_point,
     row_text_y,
     RowDrag,
     space_lead,
     drag_glyph_lead,
 )
+from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
+from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
 _NAV_LOCK_MARK = "[lock]"
+_NAVIGATOR_ROWS = "##navigator-rows"
+_CURATION_TITLE = "Preset curation"
 # The button under the layer list in preset curation mode.
 _BACK_TO_EDITOR = "view.back_to_editor"
 # Fixed columns, so a row without solo keeps its icons under the rows that have it.
@@ -307,24 +315,69 @@ def selection_after_nav_collapse(
     return toggled_id
 
 
-def _navigator_content_height_px() -> int:
-    """Outer height of the navigator list just drawn in the current window.
+def navigator_title(project_slug: str, dirty: bool, *, curating: bool) -> tuple[str, str]:
+    """The navigator's title and its unsaved mark: the project whose parts the
+    rows list, with ``*`` while it has unsaved changes. Preset curation works
+    outside the project, so it names the mode."""
+    if curating:
+        return _CURATION_TITLE, ""
+    return project_slug, "*" if dirty else ""
 
-    The cursor sits one item-spacing past the end of the list. Adding the bottom
-    padding matches the window size that fits the rows. The top border sits
-    inside the top padding, so the bottom border sits inside the bottom
-    padding too and the rows centre between the two. Scroll is
-    already included in the cursor, so a clipped list still reports its full
-    height for the next frame.
+
+def _rows_top_px() -> float:
+    """Where the first row's band starts, down from the panel's top edge: the
+    border, then the title bar with an equal gap above and below it."""
+    return PANEL_BORDER_PX + 2.0 * title_bar_gap() + row_band_side()
+
+
+def _draw_navigator_title(name: str, mark: str) -> None:
+    """The title on an accent bar one padded row tall, placed as the inspector's.
+
+    The bar is inset from the panel's sides by the space above it. A name
+    wider than its room is shortened, and keeps the unsaved *mark*.
+    """
+    pos = imgui.get_window_pos()
+    pad_x = imgui.get_style().window_padding.x
+    side = row_band_side()
+    inset = PANEL_BORDER_PX + title_bar_gap()
+    x1 = pos.x + imgui.get_window_width() - inset
+    y0 = pos.y + inset
+    draw = imgui.get_window_draw_list()
+    paint_title_bar(draw, pos.x + inset, y0, x1, y0 + side)
+    text_x = pos.x + pad_x
+    with heading_font():
+        room = x1 - text_x - imgui.calc_text_size(f"{mark} ").x
+        draw.add_text(
+            imgui.ImVec2(text_x, y0 + (side - imgui.get_text_line_height()) * 0.5),
+            packed_color(palette().on_accent),
+            fit_text_to_width(ImguiTextSizer(), name, int(room)) + mark,
+        )
+
+
+def _begin_navigator_rows() -> bool:
+    """Open the scrolling child that holds the rows, under the title bar.
+
+    It spans the panel inside its border and stops at the bottom padding, so
+    overflowing rows never touch the border. Returns False when no part of it
+    shows. Call ``end_child`` either way.
     """
     style = imgui.get_style()
-    cursor_y = float(imgui.get_cursor_pos().y)
-    spacing_y = float(style.item_spacing.y)
-    content_bottom = cursor_y - spacing_y
-    if content_bottom < 0.0:
-        content_bottom = cursor_y
-    outer = content_bottom + float(style.window_padding.y)
-    return max(1, int(round(outer)))
+    pos = imgui.get_window_pos()
+    pad_x = max(0.0, style.window_padding.x - PANEL_BORDER_PX)
+    top = _rows_top_px()
+    height = imgui.get_window_height() - top - style.window_padding.y
+    imgui.set_cursor_screen_pos(imgui.ImVec2(pos.x + PANEL_BORDER_PX, pos.y + top))
+    imgui.push_style_var(imgui.StyleVar_.window_padding, imgui.ImVec2(pad_x, 0.0))
+    try:
+        return imgui.begin_child(
+            _NAVIGATOR_ROWS,
+            imgui.ImVec2(
+                imgui.get_window_width() - 2.0 * PANEL_BORDER_PX, max(1.0, height)
+            ),
+            imgui.ChildFlags_.always_use_window_padding,
+        )
+    finally:
+        imgui.pop_style_var()
 
 
 def _footer_height_px() -> float:
@@ -456,7 +509,7 @@ def _draw_nav_lock_mark(text_pos: imgui.ImVec2, label: str, mark: str) -> None:
 
 
 class NavigatorPanel:
-    """The navigator tree: rows, twisties, toggles, and the layer drag."""
+    """The navigator: title bar, rows, twisties, toggles, and the layer drag."""
 
     def __init__(self, context: ShellContext, row_drag: RowDrag) -> None:
         self._ctx = context
@@ -465,6 +518,8 @@ class NavigatorPanel:
         self._content_height_px = 0
         self._measured_rows = 0
         self._follow = ScrollFollow()
+        # False on the first frame, when the panel does not have its height yet.
+        self._sized = False
         # Navigator row rects from the last draw, for right-click and Shift+F10.
         self.row_rects: dict[str, tuple[int, int, int, int]] = {}
         # Label-click state for ``navigator_label_click``.
@@ -483,12 +538,13 @@ class NavigatorPanel:
         """
         if self._content_height_px <= 0:
             return 0
-        style = imgui.get_style()
         rows_px = navigator_height_for_rows(
             self._content_height_px,
             self._measured_rows,
             len(self.visible_nodes()),
-            chrome_px=2.0 * float(style.window_padding.y) + padded_row_spacing_y(),
+            chrome_px=self._content_height_px
+            - self._measured_rows * row_band_side()
+            + padded_row_spacing_y(),
             spacing_px=padded_row_spacing_y(),
         )
         if not self._shows_back_to_editor():
@@ -513,13 +569,41 @@ class NavigatorPanel:
     def draw(self, frame: ShellFrame) -> None:
         nodes = frame.nav_nodes
         self._view_state = frame.view_state
+        self.row_rects = {}
+        _draw_navigator_title(
+            *navigator_title(
+                self._ctx.controls.cfg.project_slug,
+                frame.command_ctx.config_dirty,
+                curating=self._shows_back_to_editor(),
+            )
+        )
+        self._sized = self._content_height_px > 0
+        # The rows alone: ``content_height_px`` adds the button below. Rows are
+        # one band tall, so this holds even while the panel is too short to
+        # show any, as on the first frame.
+        self._content_height_px = int(
+            math.ceil(
+                _rows_top_px()
+                + len(nodes) * row_band_side()
+                + imgui.get_style().window_padding.y
+            )
+        )
+        self._measured_rows = len(nodes)
+        # Only the rows scroll, so the title bar stays in view.
+        visible = _begin_navigator_rows()
+        try:
+            if visible:
+                self._draw_rows(nodes)
+            self._row_drag.finish(DRAG_LAYER)
+        finally:
+            imgui.end_child()
+
+    def _draw_rows(self, nodes: Sequence[NavNode]) -> None:
         imgui.push_style_color(imgui.Col_.text, rgba(palette().label))
         try:
             with padded_rows():
-                self.row_rects = {}
-                # A row's band reaches half the spacing past its text, and the
-                # list is clipped at the window padding, so the first and last
-                # rows are kept that far inside it.
+                # A row's band reaches half the spacing past its text, so the
+                # first and last rows are kept that far inside the child.
                 half = 0.5 * padded_row_spacing_y()
                 imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() + half)
                 for node, rails in zip(nodes, navigator_tree_rails(nodes)):
@@ -527,14 +611,10 @@ class NavigatorPanel:
                 imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - half)
                 # An empty item, so the space below the last row scrolls into view.
                 imgui.dummy(imgui.ImVec2(0.0, 0.0))
-                # The rows alone: ``content_height_px`` adds the button below.
-                self._content_height_px = _navigator_content_height_px()
                 if self._shows_back_to_editor():
                     self._draw_back_to_editor()
         finally:
             imgui.pop_style_color()
-        self._row_drag.finish(DRAG_LAYER)
-        self._measured_rows = len(nodes)
 
     def _draw_back_to_editor(self) -> None:
         """The Back to editor button, one row gap under the last row."""
@@ -612,7 +692,7 @@ class NavigatorPanel:
                     self._record_row_rect(node.id, left_x)
                     if node.label_value:
                         _draw_nav_label_value(text_pos, node)
-                    if selected:
+                    if selected and self._sized:
                         self._follow.follow(node.id)
                 finally:
                     if bright:

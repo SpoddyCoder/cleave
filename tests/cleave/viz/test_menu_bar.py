@@ -294,8 +294,8 @@ def test_mouse_switches_and_closes_an_open_top_menu() -> None:
     anchors: dict[int, tuple[float, float]] = {}
     draw_bar = host.menu_bar.draw_bar
 
-    def remember(state: MenuBarState, ctx: CommandContext):
-        rule_y, found, menus = draw_bar(state, ctx)
+    def remember(state: MenuBarState):
+        rule_y, found, menus = draw_bar(state)
         anchors.clear()
         anchors.update(found)
         return rule_y, found, menus
@@ -1057,8 +1057,12 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
             lists = _paint_shell(host, menu, CommandContext(), frames=1)
             active_rings = list(rings)
             content = _content_lists(lists)
-            names = [draw_list._owner_name for draw_list in content]
-            nav = content[names.index("##shell-navigator")]
+            # The rows scroll in a child window, which has its own draw list.
+            nav = next(
+                draw_list
+                for draw_list in content
+                if "##navigator-rows" in draw_list._owner_name
+            )
             colors = {int(vtx.col) for vtx in nav.vtx_buffer}
             band = _color_u32_alpha(palette().row_select_tint, palette().row_focused_alpha[0])
             has_band = band in colors

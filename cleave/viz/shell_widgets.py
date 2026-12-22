@@ -201,6 +201,20 @@ def stroke_h_gradient_rule(
     )
 
 
+# Height of an inspector divider, as a fraction of the text line.
+_DIVIDER_LINES = 0.5
+
+
+def divider_height() -> float:
+    """Height of a divider between rows, shorter than a row."""
+    return imgui.get_text_line_height() * _DIVIDER_LINES
+
+
+def divider_rule_y(top_y: float) -> float:
+    """Pixel row of the rule in a divider whose space starts at *top_y*."""
+    return float(int(top_y + divider_height() * 0.5))
+
+
 def stroke_h_rule(
     x0: float,
     x1: float,

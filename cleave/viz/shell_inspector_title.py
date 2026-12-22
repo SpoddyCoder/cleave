@@ -68,6 +68,7 @@ from cleave.viz.shell_navigator import (
 )
 from cleave.viz.shell_widgets import packed_color, PANEL_BORDER_PX, swipe_fill
 from cleave.viz.theme import palette
+from cleave.viz.title_bar import title_block_height
 
 if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
@@ -171,28 +172,6 @@ def inspector_title_history_xs(
     span = boxes * side + max(0, boxes - 1) * gap
     between = (span - count * width) / (count - 1) if count > 1 else 0.0
     return icon_columns(right_x, count, width, between)
-
-
-def inspector_title_line_gap(rule_y: float) -> float:
-    """Gap between the title bar and the icon line: the margin a title block
-    with no gap would leave above the bar and below the icon line, between
-    the panel's top border and the divider rule on pixel row *rule_y*.
-
-    Call inside the inspector window. Reserve it on top of
-    ``inspector_title_height`` and move the rule down by it, so all three
-    gaps match.
-    """
-    free_y = imgui.get_window_pos().y + PANEL_BORDER_PX
-    return float(max(0, math.floor((rule_y - free_y - 2.0 * row_band_side()) * 0.5)))
-
-
-def inspector_title_height() -> float:
-    """Layout height the title block reserves: one text line plus a row band.
-
-    With the item spacing after it, that leaves room for the icon line and
-    the title line, one row band each.
-    """
-    return imgui.get_text_line_height() + row_band_side()
 
 
 @dataclass(frozen=True)
@@ -318,7 +297,7 @@ def draw_inspector_title(
     a link: it takes the hand pointer and, under it, the lit row's solid
     fill with its text in ``on_hover``, and a press returns its page id. The
     separators are inert. *line_gap*
-    (``inspector_title_line_gap``) separates the bar from the icon line. Each line is one padded row
+    (``title_bar_gap``) separates the bar from the icon line. Each line is one padded row
     tall; together they centre between the panel's top border and the
     divider rule on pixel row *rule_y*. The title line starts and ends inset
     from the panel edge by the gap above the bar, and the icons end where
@@ -336,7 +315,7 @@ def draw_inspector_title(
     line_h = imgui.get_text_line_height()
     space_w = imgui.calc_text_size(" ").x
     side = row_band_side()
-    imgui.dummy(imgui.ImVec2(avail, inspector_title_height() + line_gap))
+    imgui.dummy(imgui.ImVec2(avail, title_block_height() + line_gap))
     win_pos = imgui.get_window_pos()
     win_size = imgui.get_window_size()
     # Each line is a row's highlight band, so the icons match the rows'.

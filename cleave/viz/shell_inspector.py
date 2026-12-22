@@ -82,8 +82,6 @@ from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
-    inspector_title_height,
-    inspector_title_line_gap,
     inspector_title,
     page_history_tooltip,
     page_title,
@@ -97,6 +95,8 @@ from cleave.viz.row_paint import RowState, paint_look, row_band, row_look
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.shell_widgets import (
     cluster_widths,
+    divider_height,
+    divider_rule_y,
     PANEL_BORDER_PX,
     drag_handle_lead,
     draw_aligned_parts,
@@ -113,6 +113,7 @@ from cleave.viz.shell_widgets import (
 )
 from cleave.viz.text_fit import fit_path_or_name_to_width, fit_text_to_width
 from cleave.viz.theme import palette, ui_chrome_px
+from cleave.viz.title_bar import title_bar_gap, title_block_height
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.value_nudge import nudge_cluster_origin_x, value_parts
 
@@ -123,8 +124,6 @@ if TYPE_CHECKING:
     from cleave.viz.tuning_view_state import TuningViewState
 
 _INSPECTOR_ROWS = "##inspector-rows"
-# Height of an inspector divider, as a fraction of the text line.
-_INSPECTOR_DIVIDER_LINES = 0.5
 # Distance from one rule of a double divider to the next, in shell pixels at a
 # factor of 1.0: close, so the pair reads as one mark.
 _DOUBLE_RULE_STEP_PX = 6.0
@@ -412,15 +411,6 @@ def inspector_row_stepped(state: object, desc: RowDescriptor) -> bool:
     )
 
 
-def _divider_height() -> float:
-    return imgui.get_text_line_height() * _INSPECTOR_DIVIDER_LINES
-
-
-def _divider_rule_y(top_y: float) -> float:
-    """Pixel row of the rule in a divider whose space starts at *top_y*."""
-    return float(int(top_y + _divider_height() * 0.5))
-
-
 def _draw_inspector_divider(*, double: bool = False) -> None:
     """Thin rule across the inspector, shorter than a row; takes no input.
 
@@ -434,10 +424,10 @@ def _draw_inspector_divider(*, double: bool = False) -> None:
     # Full strength at the left, fading toward the right edge.
     left = rgba(colour)
     right = rgba(colour, DIVIDER_FADE_ALPHA)
-    rule_y = _divider_rule_y(origin.y)
+    rule_y = divider_rule_y(origin.y)
     step = float(round(ui_chrome_px(_DOUBLE_RULE_STEP_PX))) if double else 0.0
     stroke_h_gradient_rule(origin.x, x1, rule_y + step, left, right, thickness=step + 1.0)
-    imgui.dummy(imgui.ImVec2(0.0, _divider_height() + step))
+    imgui.dummy(imgui.ImVec2(0.0, divider_height() + step))
 
 
 def _button_text_role(
@@ -589,8 +579,8 @@ def _draw_column_headings(
     # A divider's space runs on past its rule as far as it runs above it.
     rows_y = (
         below_rule_y
-        + _divider_height()
-        - math.floor(_divider_height() * 0.5)
+        + divider_height()
+        - math.floor(divider_height() * 0.5)
         + ui_chrome_px(_TITLE_RULE_GAP_PX)
     )
     imgui.set_cursor_screen_pos(imgui.ImVec2(origin.x, rows_y))
@@ -703,11 +693,11 @@ class InspectorPanel:
         )
         # The title block takes its reserved height, then the divider's space starts.
         title_y = imgui.get_cursor_screen_pos().y
-        rule_y = _divider_rule_y(
-            title_y + inspector_title_height() + imgui.get_style().item_spacing.y
+        rule_y = divider_rule_y(
+            title_y + title_block_height() + imgui.get_style().item_spacing.y
         )
         # The gap under the title bar pushes the divider down by as much.
-        line_gap = inspector_title_line_gap(rule_y)
+        line_gap = title_bar_gap()
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
         crumb_targets = title_crumb_targets(focus.selected_id, title)
@@ -739,7 +729,7 @@ class InspectorPanel:
             pressed in crumb_targets or any(tab.page_id == pressed for tab in tabs)
         ):
             self._ctx.controls.navigator.follow_link(pressed)
-        title_rule_y = _divider_rule_y(imgui.get_cursor_screen_pos().y)
+        title_rule_y = divider_rule_y(imgui.get_cursor_screen_pos().y)
         _draw_inspector_divider()
         cursor = imgui.get_cursor_screen_pos()
         imgui.set_cursor_screen_pos(

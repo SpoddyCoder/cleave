@@ -144,12 +144,12 @@ def _assert_in_view(rings: list[tuple[float, float, float, float]]) -> None:
 def _window_scroll(host: ShellHost, panel_name: str) -> list[float]:
     """Record the scroll of the window *panel_name* draws its rows into.
 
-    The navigator's rows scroll its own window; the inspector's scroll a child
-    under the title, so the scroll is read from inside a row draw.
+    Both panels' rows scroll a child under the title, so the scroll is read
+    from inside a row draw.
     """
     seen: list[float] = []
     panel = getattr(host, panel_name)
-    method = "draw_row" if panel_name == "inspector" else "draw"
+    method = "draw_row" if panel_name == "inspector" else "_draw_rows"
     real = getattr(panel, method)
 
     def spy(*args) -> None:
@@ -188,6 +188,38 @@ def test_navigator_scrolls_to_keep_the_selected_row_in_view() -> None:
             controls.navigator.handle_keydown(keydown(pygame.K_DOWN))
             _assert_in_view(_focused_rows(host))
         assert scroll[-1] > 0.0
+
+
+def test_navigator_opens_at_the_top_when_the_selected_row_is_in_view() -> None:
+    controls = make_controls(_SLOTS)
+    controls.shell_focus.nav_expanded |= set(TOP_LEVEL_IDS)
+    controls.navigator.select("layout.mixer")
+    with _shell(controls) as host:
+        scroll = _window_scroll(host, "navigator")
+        _focused_rows(host, frames=3)
+        assert scroll[-1] == 0.0
+
+
+def test_navigator_title_stays_put_while_its_rows_scroll() -> None:
+    controls = make_controls(_SLOTS)
+    controls.shell_focus.nav_expanded |= set(TOP_LEVEL_IDS)
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    with _shell(controls) as host:
+        rows = _window_scroll(host, "navigator")
+        title: list[float] = []
+        real = host.navigator.draw
+
+        def spy(*args) -> None:
+            real(*args)
+            title.append(float(imgui.get_scroll_y()))
+
+        host.navigator.draw = spy
+        _focused_rows(host)
+        for _ in range(30):
+            controls.navigator.handle_keydown(keydown(pygame.K_DOWN))
+        _focused_rows(host)
+        assert rows[-1] > 0.0
+        assert set(title) == {0.0}
 
 
 def test_inspector_scrolls_to_keep_the_focused_row_in_view() -> None:

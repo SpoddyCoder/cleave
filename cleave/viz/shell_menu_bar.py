@@ -1,4 +1,4 @@
-"""The shell's menu bar: titles, project label, and the open dropdown."""
+"""The shell's menu bar: titles and the open dropdown."""
 
 from __future__ import annotations
 
@@ -50,11 +50,6 @@ def menu_bar_height_px() -> int:
     """
     font_size = float(tuning_ui_metrics().font_size)
     return max(1, int(round(font_size + _menu_bar_pad_y() * 2.0)))
-
-
-def menu_bar_project_label(project_slug: str, dirty: bool) -> tuple[str, str]:
-    """Prefix and name at the right end of the menu bar; ``*`` marks unsaved changes."""
-    return "Project: ", f"{project_slug}*" if dirty else project_slug
 
 
 def _menu_bar_pad_y() -> float:
@@ -137,7 +132,7 @@ def submenu_row_view(submenu: MenuSubmenu) -> MenuRowView:
 
 
 class MenuBarPanel:
-    """The menu titles, the project label, and the open dropdown."""
+    """The menu titles and the open dropdown."""
 
     def __init__(self, context: ShellContext, bar_height: int) -> None:
         self._ctx = context
@@ -164,15 +159,15 @@ class MenuBarPanel:
         return self._bar_hover_index is not None
 
     def draw(
-        self, menu_state: MenuBarState, command_ctx: CommandContext
+        self, menu_state: MenuBarState
     ) -> tuple[float | None, dict[int, tuple[float, float]], tuple[Menu, ...]]:
         """Draw the bar. Returns the rule row, each title's dropdown anchor, and the menus."""
         with _menu_bar_frame_padding():
             self.height_px = max(1, int(round(imgui.get_frame_height())))
-            return self.draw_bar(menu_state, command_ctx)
+            return self.draw_bar(menu_state)
 
     def draw_bar(
-        self, menu_state: MenuBarState, command_ctx: CommandContext
+        self, menu_state: MenuBarState
     ) -> tuple[float | None, dict[int, tuple[float, float]], tuple[Menu, ...]]:
         menus = menus_for_session(self._ctx.controls.session)
         anchors: dict[int, tuple[float, float]] = {}
@@ -230,7 +225,6 @@ class MenuBarPanel:
                         )
                         if lit:
                             imgui.pop_style_color()
-                    label_y = selectable_label_origin()[1]
                     underline = palette().on_hover if lit else palette().label
                     with heading_font():
                         _draw_mnemonic_underline(menu, underline)
@@ -249,7 +243,6 @@ class MenuBarPanel:
                     self._draw_update_available(
                         bar_top, rule_y, pointer_free, spacing_x
                     )
-                    self._draw_bar_project_label(label_y, command_ctx.config_dirty)
         finally:
             if bar_open:
                 imgui.end_main_menu_bar()
@@ -322,38 +315,6 @@ class MenuBarPanel:
                 mark_h,
             ),
             backdrop=palette().bar_bg,
-        )
-
-    def _draw_bar_project_label(self, label_y: float, dirty: bool) -> None:
-        """Right-aligned project name on the menu titles' text line.
-
-        Painted on the bar's draw list, not laid out as an item, so the menu
-        bar's horizontal layout cannot shift or wrap it. Dropped when it would
-        overlap the last menu title.
-        """
-        prefix, name = menu_bar_project_label(
-            self._ctx.controls.cfg.project_slug, dirty
-        )
-        style = imgui.get_style()
-        left = imgui.get_item_rect_max().x + style.frame_padding.x
-        # Same inset as the transport bar's FPS readout below it.
-        right = (
-            imgui.get_window_pos().x
-            + imgui.get_window_width()
-            - style.window_padding.x
-        )
-        prefix_w = imgui.calc_text_size(prefix).x
-        x = right - prefix_w - imgui.calc_text_size(name).x
-        if x < left:
-            return
-        draw = imgui.get_window_draw_list()
-        draw.add_text(
-            imgui.ImVec2(x, label_y), imgui.get_color_u32(rgba(palette().label)), prefix
-        )
-        draw.add_text(
-            imgui.ImVec2(x + prefix_w, label_y),
-            imgui.get_color_u32(rgba(palette().value)),
-            name,
         )
 
     def draw_dropdown(
