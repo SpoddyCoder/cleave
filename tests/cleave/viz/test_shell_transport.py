@@ -25,7 +25,7 @@ from cleave.viz.shell_transport import (
     transport_tooltip,
 )
 from cleave.viz.shell_windows import panel_border_overlap_px
-from cleave.viz.theme import palette
+from cleave.viz.theme import palette, set_ui_scale_percent, ui_scale_percent
 from cleave.viz.transport_controls import TransportField
 from tests.support.shell import headless_shell_host
 
@@ -178,6 +178,30 @@ def test_transport_holds_still_as_the_song_plays() -> None:
             )
         }
         assert len(rects) == 1
+
+
+@pytest.mark.parametrize("percent", [95, 100, 125, 150, 175])
+def test_buttons_are_evenly_spaced_at_every_ui_scale(monkeypatch, percent: int) -> None:
+    boxes = []
+
+    def spy(*args):
+        boxes.append(transport_button_box(*args))
+        return boxes[-1]
+
+    monkeypatch.setattr("cleave.viz.shell_transport.transport_button_box", spy)
+    before = ui_scale_percent()
+    set_ui_scale_percent(percent)
+    try:
+        with headless_shell_host() as host:
+            boxes.clear()
+            _draw(host, TransportReadout(True, 1.0, 200.0, "1", None))
+    finally:
+        set_ui_scale_percent(before)
+    # One draw makes several passes; the last is what shows.
+    rewind, play, forward = boxes[-3:]
+    left = play[0] - (rewind[0] + rewind[2])
+    assert left > 0
+    assert forward[0] - (play[0] + play[2]) == left
 
 
 def test_menus_and_transport_fit_the_smallest_window() -> None:

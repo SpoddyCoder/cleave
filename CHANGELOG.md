@@ -29,6 +29,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- The gaps either side of the transport's play / pause button are now the same width.
 - Typing a time or bar in the transport bar: the text box now has room above and below the value, and its border shows on every side.
 - **Split layout**: with the **strips**, **bars**, and **radial** patterns, a layer coming in to an empty frame, or the last layer going out, now wipes from or to black. Another layer's preset used to show in the empty part of the frame.
 - **Split layout**: playback no longer hitches at the end of a layer transition, or at the start of one with the checker and plasma patterns. The pause was longest with **Feather** above 0%.

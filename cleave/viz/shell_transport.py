@@ -125,11 +125,15 @@ def _is_button(part: TransportPart) -> bool:
 
 
 def _part_gap(previous: TransportPart, part: TransportPart) -> float:
-    """Space between two neighbouring parts."""
+    """Space between two neighbouring parts, in whole pixels.
+
+    A fractional gap would add up along the row, and the buttons, each drawn
+    on a whole pixel, would sit unevenly.
+    """
     if part.gap:
-        return ui_chrome_px(_TRANSPORT_GAP)
+        return float(round(ui_chrome_px(_TRANSPORT_GAP)))
     if _is_button(previous) and _is_button(part):
-        return ui_chrome_px(_BUTTON_GAP)
+        return float(round(ui_chrome_px(_BUTTON_GAP)))
     return 0.0
 
 
