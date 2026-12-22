@@ -9,7 +9,7 @@ that refuses a press: darker and recessed at rest so its text stays readable,
 and lit like a plain button under the pointer. OFF_CHOSEN is the chosen segment
 of such a control. Text on a lit or strong fill takes the fill's own role from
 ``button_text_role``. ``button_look`` is pure colour; ``paint_button`` draws it
-with ImGui.
+with ImGui, and ``ui_tint.blit_button`` on the pygame timeline strip.
 """
 
 from __future__ import annotations
@@ -151,6 +151,11 @@ def paint_button(
     paint_look(draw, rect, button_look(tone, state))
 
 
+def gloss_strength(state: ButtonState) -> float:
+    """How strong the shine of an unpressed glossy button is in *state*."""
+    return palette().button_gloss * (1.35 if state is ButtonState.HOVER else 1.0)
+
+
 def paint_gloss(draw: imgui.ImDrawList, rect: Rect, state: ButtonState) -> None:
     """Glassy shine over a button already painted on *rect*.
 
@@ -170,7 +175,7 @@ def paint_gloss(draw: imgui.ImDrawList, rect: Rect, state: ButtonState) -> None:
             _u32((0, 0, 0), 0.45),
         )
         return
-    gloss = palette().button_gloss * (1.35 if state is ButtonState.HOVER else 1.0)
+    gloss = gloss_strength(state)
     top, mid = _u32(white, min(1.0, gloss)), _u32(white, gloss * 0.15)
     half = y + 1.0 + (h - 2.0) * 0.5
     draw.add_rect_filled_multi_color(

@@ -185,7 +185,8 @@ def transport_button_rects(
 ) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
     """Play and record button rects in the corner above the row headers.
 
-    Play sits over the row labels (layer number and stem). Record starts at
+    Play sits over the row labels (layer number and stem), the icon gap short
+    of record so their frames read apart. Record starts at
     the arm buttons and runs over the other row buttons, stopping *padding*
     short of the ruler like the row buttons stop short of the bars. It holds
     the record glyph plus ``REC``. Rects are in upload coordinates (top of the
@@ -193,7 +194,7 @@ def transport_button_rects(
     """
     y = TRANSPORT_BUTTON_DROP_PX
     h = max(1, corner_h - gap)
-    play = (padding, y, label_width, h)
+    play = (padding, y, max(1, label_width - int(icon_gap())), h)
     record_x = padding + label_width
     record = (record_x, y, max(1, bar_left - padding - record_x), h)
     return play, record

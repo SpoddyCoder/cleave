@@ -743,7 +743,7 @@ Each row's header holds:
 - **solo**, to isolate the layer
 - the **eye**, which shows whether the layer is visible right now
 
-Play and REC buttons sit in the top-left corner.
+Play / pause and REC buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and REC flashes red while you record.
 
 To move around the strip:
 

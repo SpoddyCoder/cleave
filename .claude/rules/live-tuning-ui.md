@@ -75,7 +75,7 @@ Every icon or arrow a press acts on goes through one button: geometry in `icon_b
 
 ## Framed buttons
 
-Every framed button, segment, combo box, and dialog button paints through `button_paint.py`: `button_look(ButtonTone, ButtonState)` gives the gradient, border, and glow from the `button_*` palette roles, and `paint_button` draws it. A control on a switched-off or locked page, or one that refuses a press, rests in `ButtonTone.OFF` (darker, recessed, lit like plain under the pointer) with `off_control_text` / `off_control_muted` text, and its chosen segment fills `button_off_chosen_bg`; never put `disabled` text on a normal button fill. Panel buttons use `shell_widgets.draw_button`, dialog buttons `modal_surface.draw_modal_button`, and choice controls `choice_widgets.py`. Do not fill a button rect by hand.
+Every framed button, segment, combo box, and dialog button paints through `button_paint.py`: `button_look(ButtonTone, ButtonState)` gives the gradient, border, and glow from the `button_*` palette roles, and `paint_button` draws it. A control on a switched-off or locked page, or one that refuses a press, rests in `ButtonTone.OFF` (darker, recessed, lit like plain under the pointer) with `off_control_text` / `off_control_muted` text, and its chosen segment fills `button_off_chosen_bg`; never put `disabled` text on a normal button fill. Panel buttons use `shell_widgets.draw_button`, dialog buttons `modal_surface.draw_modal_button`, and choice controls `choice_widgets.py`. The timeline strip's play and REC buttons draw the same looks on pygame with `ui_tint.blit_button`; its row header buttons are icon buttons (above). Do not fill a button rect by hand.
 
 ## Rows and surfaces
 

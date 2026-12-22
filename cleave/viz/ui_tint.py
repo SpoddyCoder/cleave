@@ -1,9 +1,10 @@
-"""Shared tint, hover, and row band drawing on pygame surfaces (the timeline strip)."""
+"""Shared tint, hover, button, and row band drawing on pygame surfaces (the timeline strip)."""
 
 from __future__ import annotations
 
 import pygame
 
+from cleave.viz.button_paint import ButtonLook
 from cleave.viz.row_paint import RowLook
 from cleave.viz.theme import palette
 
@@ -34,6 +35,49 @@ def blit_hover(
     r = pygame.Rect(rect)
     if r.w > 0 and r.h > 0:
         pygame.draw.rect(surface, palette().icon_hover_edge, r, 1)
+
+
+def blit_button(
+    surface: pygame.Surface,
+    rect: tuple[int, int, int, int] | pygame.Rect,
+    look: ButtonLook,
+    *,
+    gloss: float = 0.0,
+) -> None:
+    """A framed button on the strip: *look*'s gradient and border, as
+    ``button_paint.paint_look`` draws them.
+
+    The outer glow is left out: the strip redraws only the buttons' own rects.
+    *gloss* is the strength of ``paint_gloss``'s shine down the upper half.
+    """
+    r = pygame.Rect(rect)
+    if r.w <= 0 or r.h <= 0:
+        return
+    _blit_ramp(surface, r, (*look.top, 255), (*look.bottom, 255))
+    if gloss > 0 and r.w > 2 and r.h > 2:
+        white = (255, 255, 255)
+        shine = pygame.Rect(r.x + 1, r.y + 1, r.w - 2, max(1, (r.h - 2) // 2))
+        _blit_ramp(surface, shine, _rgba8((white, gloss)), _rgba8((white, gloss * 0.15)))
+        blit_tint(
+            surface,
+            (shine.x, shine.y, shine.w, 1),
+            white,
+            alpha=_rgba8((white, gloss * 2.2))[3],
+        )
+    pygame.draw.rect(surface, look.border, r, 1)
+
+
+def _blit_ramp(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    top: tuple[int, int, int, int],
+    bottom: tuple[int, int, int, int],
+) -> None:
+    """A vertical gradient from *top* to *bottom* over *rect*."""
+    ramp = pygame.Surface((1, 2), pygame.SRCALPHA)
+    ramp.set_at((0, 0), top)
+    ramp.set_at((0, 1), bottom)
+    surface.blit(pygame.transform.smoothscale(ramp, rect.size), rect.topleft)
 
 
 def _rgba8(color: tuple[tuple[int, int, int], float]) -> tuple[int, int, int, int]:

@@ -537,6 +537,31 @@ def test_hovered_buttons_draw_a_wash() -> None:
         )
 
 
+def test_only_the_corner_buttons_are_framed_at_rest() -> None:
+    pygame.init()
+    state = strip_view_state(focus_row=1)
+    state.paused = True
+    surface, overlay = _header_snapshot(state)
+    panel, layout = overlay.panel_rect, overlay.layout
+    assert panel is not None and layout is not None
+    border = palette().button_border
+    for x, y, w, h in layout.transport_rects():
+        y += panel[1] - layout.badge_reserve
+        assert surface.get_at((panel[0] + x, y))[:3] == border
+        assert surface.get_at((panel[0] + x + w - 1, y + h - 1))[:3] == border
+    for target in ("arm", "solo", "eye"):
+        x, y, _, _ = layout.header_button_rect(target, layout.row_y(0))
+        assert surface.get_at((panel[0] + x, panel[1] + y))[:3] != border
+
+
+def test_play_and_record_frames_do_not_touch() -> None:
+    pygame.init()
+    _, overlay = _header_snapshot(strip_view_state())
+    assert overlay.layout is not None
+    play, record = overlay.layout.transport_rects()
+    assert record[0] - (play[0] + play[2]) == int(icon_gap())
+
+
 def test_solo_row_lights_its_solo_button() -> None:
     pygame.init()
     overlay = TimelineOverlay()

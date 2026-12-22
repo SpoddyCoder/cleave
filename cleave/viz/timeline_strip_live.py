@@ -10,6 +10,15 @@ from __future__ import annotations
 
 import pygame
 
+from cleave.viz.button_paint import (
+    ButtonLook,
+    ButtonState,
+    ButtonTone,
+    button_look,
+    button_text_role,
+    colour_look,
+    gloss_strength,
+)
 from cleave.viz.material_icons import (
     PAUSE_GLYPH,
     PLAY_GLYPH,
@@ -44,7 +53,7 @@ from cleave.viz.timeline_strip_state import (
     view_window,
 )
 from cleave.viz.timeline_strip_static import StaticLayers
-from cleave.viz.ui_tint import blit_hover
+from cleave.viz.ui_tint import blit_button
 
 Rect = tuple[int, int, int, int]
 
@@ -57,15 +66,6 @@ SELECTED_CLIP_FLASH_TICK_WIDTH: int = 7
 SONG_MARKER_WIDTH: int = 3
 SONG_MARKER_SELECTED_WIDTH: int = 5
 REC_BUTTON_TEXT: str = "REC"
-# The flashing red REC fill stops this far short of the button's top and bottom.
-REC_FILL_INSET_Y_PX: int = 2
-
-
-def rec_fill_rect(rect: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
-    """*rect* inset top and bottom by ``REC_FILL_INSET_Y_PX``."""
-    x, y, w, h = rect
-    inset = min(REC_FILL_INSET_Y_PX, max(0, (h - 1) // 2))
-    return (x, y + inset, w, h - inset * 2)
 
 
 def transport_live_signature(state: TimelineViewState, ticks_ms: int) -> tuple:
@@ -127,7 +127,7 @@ def patch_live_overlay(
 
     if incremental:
         # Put back what the last live pass drew before drawing again: the
-        # transport tint does not survive being drawn twice.
+        # button text edges do not survive being drawn twice.
         for rect in (
             cache.last_playhead_rect,
             cache.last_transport_rect,
@@ -235,38 +235,55 @@ def live_flash_signature(state: TimelineViewState) -> tuple:
     return tuple(parts)
 
 
+def _blit_transport_button(
+    surface: pygame.Surface, rect: Rect, look: ButtonLook, state: ButtonState
+) -> None:
+    """A corner button's frame, glossy like the shell transport's."""
+    blit_button(surface, rect, look, gloss=gloss_strength(state))
+
+
 def _draw_transport_buttons(
     surface: pygame.Surface,
     state: TimelineViewState,
     layout: StripLayout,
     font: pygame.font.Font,
 ) -> Rect:
-    """Play/pause and record glyphs in the corner (upload coordinates)."""
+    """Play/pause and record buttons in the corner (upload coordinates)."""
     play_rect, record_rect = layout.transport_rects()
+    # Lit in the primary blue while playing, like the transport's play button.
+    play_tone = ButtonTone.PLAIN if state.paused else ButtonTone.PRIMARY
+    play_state = ButtonState.HOVER if state.hover_button == "play" else ButtonState.REST
+    play_color = button_text_role(play_tone, play_state) or palette().value
+    _blit_transport_button(surface, play_rect, button_look(play_tone, play_state), play_state)
+
+    # Recording wins over hover, so a click on record flashes at once.
+    record_state = (
+        ButtonState.HOVER
+        if state.hover_button == "record" and not state.recording
+        else ButtonState.REST
+    )
+    record_tone = (
+        ButtonTone.OFF if state.locked and not state.recording else ButtonTone.PLAIN
+    )
+    record_look = button_look(record_tone, record_state)
     rec_text_color = palette().value
     if state.recording:
-        # Flash: red fill with an on_lit_icon glyph and text, then a red
-        # glyph on no fill.
+        # Flash: a red button with an on_lit_icon glyph and text, then a red
+        # glyph on a plain one.
         if rec_flash_visible():
-            pygame.draw.rect(surface, palette().rec_bg, rec_fill_rect(record_rect))
+            record_look = colour_look(palette().rec_bg, record_state)
             record_color = rec_text_color = palette().on_lit_icon
         else:
             record_color = palette().rec_bg
+    elif record_state is ButtonState.HOVER:
+        record_color = rec_text_color = palette().on_hover
     elif state.locked:
-        record_color = palette().muted
+        record_color = rec_text_color = palette().off_control_muted
     elif state.armed_slots:
         record_color = palette().armed_bg
     else:
         record_color = palette().value
-    play_color = palette().value
-    # Shell hover: violet wash behind, hover yellow on glyph and text.
-    if state.hover_button == "play":
-        blit_hover(surface, play_rect)
-        play_color = palette().icon_hover_fg
-    # Recording wins over hover, so a click on record flashes at once.
-    if state.hover_button == "record" and not state.recording:
-        blit_hover(surface, record_rect)
-        record_color = rec_text_color = palette().icon_hover_fg
+    _blit_transport_button(surface, record_rect, record_look, record_state)
 
     icon_size = layout.transport_icon_size()
     icon_font = material_font(icon_size)
