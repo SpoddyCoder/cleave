@@ -19,7 +19,7 @@ from cleave.timeline import (
     lane_level_segments,
     stem_abbreviation,
 )
-from cleave.viz.icon_button import icon_gap
+from cleave.viz.icon_button import icon_gap, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.overlay_primitives import overlay_font
 from cleave.viz.row_present_renderers import render_visibility_icon
@@ -554,12 +554,12 @@ def test_only_the_corner_buttons_are_framed_at_rest() -> None:
         assert surface.get_at((panel[0] + x, panel[1] + y))[:3] != border
 
 
-def test_play_and_record_frames_do_not_touch() -> None:
+def test_play_and_record_sit_the_transport_gap_apart() -> None:
     pygame.init()
     _, overlay = _header_snapshot(strip_view_state())
     assert overlay.layout is not None
     play, record = overlay.layout.transport_rects()
-    assert record[0] - (play[0] + play[2]) == int(icon_gap())
+    assert record[0] - (play[0] + play[2]) == transport_button_gap()
 
 
 def test_solo_row_lights_its_solo_button() -> None:

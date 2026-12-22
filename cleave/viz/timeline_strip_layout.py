@@ -8,7 +8,7 @@ from typing import Literal
 import pygame
 
 from cleave.timeline import TimelineClip, stem_abbreviation
-from cleave.viz.icon_button import icon_gap, icon_row
+from cleave.viz.icon_button import icon_gap, icon_row, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
 from cleave.viz.timeline_panel_cache import timeline_badge_reserve_px, timeline_bar_lane_px
@@ -185,16 +185,16 @@ def transport_button_rects(
 ) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
     """Play and record button rects in the corner above the row headers.
 
-    Play sits over the row labels (layer number and stem), the icon gap short
-    of record so their frames read apart. Record starts at
-    the arm buttons and runs over the other row buttons, stopping *padding*
+    Play sits over the row labels (layer number and stem), stopping the
+    transport's button gap short of record. Record starts at the arm buttons
+    and runs over the other row buttons, stopping *padding*
     short of the ruler like the row buttons stop short of the bars. It holds
     the record glyph plus ``REC``. Rects are in upload coordinates (top of the
     badge row is y=0).
     """
     y = TRANSPORT_BUTTON_DROP_PX
     h = max(1, corner_h - gap)
-    play = (padding, y, max(1, label_width - int(icon_gap())), h)
+    play = (padding, y, max(1, label_width - int(transport_button_gap())), h)
     record_x = padding + label_width
     record = (record_x, y, max(1, bar_left - padding - record_x), h)
     return play, record

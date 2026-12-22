@@ -24,6 +24,10 @@ FRect = tuple[float, float, float, float]
 # at a shell scale of 1.0.
 ICON_GAP_PX = 2.0
 
+# Gap between neighbouring framed play controls: the transport's buttons, and
+# play and REC on the timeline strip. Base pixels at a shell scale of 1.0.
+TRANSPORT_BUTTON_GAP_PX = 3.0
+
 
 # Thickness of the underline under the active page tab. Base pixels at a
 # shell scale of 1.0.
@@ -45,6 +49,15 @@ def history_button_width(side: float) -> float:
 def icon_gap() -> float:
     """Gap between neighbouring icon boxes at the live UI scale."""
     return float(round(ui_chrome_px(ICON_GAP_PX)))
+
+
+def transport_button_gap() -> float:
+    """Gap between neighbouring play controls at the live UI scale.
+
+    Whole pixels: a fractional gap would add up along the row, and the buttons,
+    each drawn on a whole pixel, would sit unevenly.
+    """
+    return float(round(ui_chrome_px(TRANSPORT_BUTTON_GAP_PX)))
 
 
 def band_side(band: Band) -> float:

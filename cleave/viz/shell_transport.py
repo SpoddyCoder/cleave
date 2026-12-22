@@ -17,7 +17,7 @@ from cleave.viz.button_paint import (
     paint_gloss,
 )
 from cleave.viz.controls import SEEK_LONG, SEEK_TINY
-from cleave.viz.icon_button import FRect, glyph_x, text_box
+from cleave.viz.icon_button import FRect, glyph_x, text_box, transport_button_gap
 from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_hover, text_top
 from cleave.viz.imgui_theme import rgba, row_band
 from cleave.viz.key_repeat import mod_ctrl, mod_shift
@@ -44,8 +44,7 @@ if TYPE_CHECKING:
     from cleave.viz.inline_edit import InlineTextView
 
 _TRANSPORT_GAP = 16.0
-# Space between neighbouring transport buttons, and above and below each one.
-_BUTTON_GAP = 3.0
+# Space above and below each transport button.
 _BUTTON_INSET = 2.0
 _BAR_PREFIX = "BAR "
 # Room kept for the bar number, so the buttons do not move as it grows.
@@ -125,15 +124,11 @@ def _is_button(part: TransportPart) -> bool:
 
 
 def _part_gap(previous: TransportPart, part: TransportPart) -> float:
-    """Space between two neighbouring parts, in whole pixels.
-
-    A fractional gap would add up along the row, and the buttons, each drawn
-    on a whole pixel, would sit unevenly.
-    """
+    """Space between two neighbouring parts, in whole pixels."""
     if part.gap:
         return float(round(ui_chrome_px(_TRANSPORT_GAP)))
     if _is_button(previous) and _is_button(part):
-        return float(round(ui_chrome_px(_BUTTON_GAP)))
+        return transport_button_gap()
     return 0.0
 
 
