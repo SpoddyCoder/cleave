@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
 from cleave.stems import StemSource
 from cleave.preset_playlist import PresetPlaylist
@@ -504,6 +505,19 @@ def _controller(
         on_notification=notes.append,
     )
     return controller, notes
+
+
+@pytest.mark.parametrize("layout_mode", ["stack", "split"])
+def test_dialog_mode_starts_on_the_projects_layout(layout_mode: str) -> None:
+    # The last Generate used the other mode; the layout has changed since.
+    other = "split" if layout_mode == "stack" else "stack"
+    session = _session(("layer_1", "layer_2"), mode=other)
+    session.layout.mode = layout_mode  # type: ignore[assignment]
+    controller, _notes = _controller(session)
+    with patch.object(controller._modal, "prompt_form") as prompt_form:
+        controller.prompt(_DUR)
+    field = next(f for f in prompt_form.call_args.args[0].fields if f.id == "mode")
+    assert field.options[field.value] == layout_mode
 
 
 def test_apply_split_calls_builder_and_splits_the_layout() -> None:

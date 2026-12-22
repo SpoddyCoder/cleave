@@ -339,7 +339,7 @@ class TimelinePresetController:
                         "mode",
                         "mode",
                         TIMELINE_PRESET_MODE_OPTIONS,
-                        tl.timeline_preset_mode,
+                        self.session.layout.mode,
                         timeline_preset_mode_display,
                         help=_MODE_HELP,
                         option_help=_MODE_OPTION_HELP,

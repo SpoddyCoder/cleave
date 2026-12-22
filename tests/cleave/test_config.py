@@ -586,6 +586,18 @@ def test_load_config_repo_template() -> None:
         assert layer.preset_switching in ("off", "on")
 
 
+@pytest.mark.parametrize("stem_count", [4, 6])
+def test_new_projects_start_in_the_split_layout(stem_count: int) -> None:
+    template = bundled_viz_template_path(stem_count)
+    data = yaml.safe_load(template.read_text(encoding="utf-8"))
+    assert data["render"]["layout"]["mode"] == "split"
+
+
+def test_split_template_mode_loads() -> None:
+    cfg = load_config(config_path=bundled_viz_template_path())
+    assert cfg.render.layout.mode == "split"
+
+
 def test_ensure_project_viz_config_copies_template_without_editor(
     tmp_path: Path,
 ) -> None:

@@ -35,6 +35,7 @@ render:
       midtones_pct: 0
       highlights_pct: 0
   layout:
+    mode: split
     washout_guards: true
     highlight_rolloff:
       enabled: true

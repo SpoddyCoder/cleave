@@ -666,7 +666,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 
 **Arrangement** decides which layers play when:
 
-- **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. Generate sets the [Layout](#layout-stack-or-split) to match.
+- **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. It starts on the project's current [Layout](#layout-stack-or-split), and Generate sets the layout to match your choice.
 - **conductor:** (on by default) lets the stems' audio decide which layers are on, which one leads each phrase, and what role each layer plays. A layer whose stem is silent in a phrase stays off, even if the section asks for more layers than are playing, so a vocal layer waits for the vocals to come in. Busier stems come in first and quieter ones go out first. Its clips use the colour blend mode. It needs the song's audio analysis and is skipped without it. With it off, layers take turns and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
 
 **Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
@@ -963,10 +963,10 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
-- **stack** (the default): layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split**: the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **stack**: layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
+- **split** (how a new project starts): the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
-Layout sits at the top of the navigator, with its current mode after its name, as **Layout: STACK**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
+Layout sits at the top of the navigator, with its current mode after its name, such as **Layout: SPLIT**. To switch mode, click the icon left of its lock (stacked sheets while stack, side-by-side panels while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
 Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 

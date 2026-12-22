@@ -16,6 +16,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.
 - **Settings > General** is a new page, first in the Settings menu. It holds **high precision rendering**, which was on Dev Tools, and **animated splash**, **splash preset**, and **check for updates at launch** (was **check for updates**), which were on UI. Your settings are kept.
 - **Reset blacklists** has moved from Settings > Dev Tools to **Presets > Library**, beside Import default blacklists.
+- New projects start in the **split** layout instead of stack. Existing projects keep their layout.
+- **Generate timeline** opens with **mode** on the project's current layout, instead of always starting on stack. Generating used to switch a split project to stack unless you changed it.
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 
 ### Fixed
