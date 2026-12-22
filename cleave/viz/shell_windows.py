@@ -53,7 +53,7 @@ class ShellSurface(Enum):
 
     # Side panels and help: background, with the panel glow at the top.
     PANEL = "panel"
-    # The transport: bar_bg, one band with the menu bar.
+    # The transport: bar_bg, one row with the menu bar.
     BAR = "bar"
 
 
@@ -130,7 +130,7 @@ def _draw_padded_scroll_body(body: Callable[[], None]) -> None:
 def panel_border_overlap_px(border_size: float) -> int:
     """Pixels to pull a panel up so its top border shares the rule above.
 
-    The transport rule fills the bar's last *border_size* rows, and a panel
+    The menu rule fills the bar's last *border_size* rows, and a panel
     border fills its first *border_size* rows, so overlapping by the border
     width puts the two strokes on the same rows.
     """

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal
 import pygame
 
 from cleave.config_schema.editor import (
+    DEFAULT_SHOW_FPS,
     EDITOR_PREVIEW_QUALITIES,
     EDITOR_PREVIEW_QUALITY_LABELS,
     EditorPreviewQuality,
@@ -114,6 +115,7 @@ class CommandContext:
     # An open project and stem split (PyTorch, Demucs) installed.
     can_reseparate: bool = False
     preview_quality: EditorPreviewQuality = "full-quality"
+    show_fps: bool = DEFAULT_SHOW_FPS
 
 
 def _disabled(_ctx: CommandContext) -> bool:
@@ -224,6 +226,7 @@ def command_context(controls: TuningControls) -> CommandContext:
             and stem_split_installed()
         ),
         preview_quality=controls.cfg.editor.preview_quality,
+        show_fps=controls.cfg.editor.show_fps,
     )
 
 
@@ -1303,6 +1306,20 @@ _PREVIEW_QUALITY = MenuSubmenu(
     items=PREVIEW_QUALITY_COMMANDS,
 )
 
+
+def _toggle_show_fps(controls: TuningControls) -> None:
+    controls.settings.set_show_fps(not controls.cfg.editor.show_fps)
+
+
+_SHOW_FPS = Command(
+    id="view.show_fps",
+    label="Show FPS",
+    kind="check",
+    enabled=_enabled,
+    run=_toggle_show_fps,
+    checked=lambda ctx: ctx.show_fps,
+)
+
 _RESET_PANEL_LAYOUT = Command(
     id="view.reset_panel_layout",
     label="Reset panel layout",
@@ -1487,6 +1504,7 @@ def build_menus(
                     _PLAY_FULLSCREEN,
                     _FULLSCREEN_EDITOR,
                     _PREVIEW_QUALITY,
+                    _SHOW_FPS,
                     SEPARATOR,
                     _RESET_PANEL_LAYOUT,
                 ),

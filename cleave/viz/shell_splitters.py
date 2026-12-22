@@ -161,7 +161,7 @@ class SplitterDrag:
         fit_h = timeline_band_height_px(
             rows, bar_lane=self._ctx.controls.bar_lane_shown
         )
-        top_h = layout.menu[3] + layout.transport[3]
+        top_h = layout.menu[3]
         display_h = layout.timeline[1] + layout.timeline[3]
         height = clamp_timeline_band_height(
             requested, fit_h, display_h=display_h, top_h=top_h

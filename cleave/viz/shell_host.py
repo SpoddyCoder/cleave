@@ -64,6 +64,7 @@ from cleave.viz.shell_layout import (
 from cleave.viz.shell_inspector import InspectorPanel
 from cleave.viz.shell_menu_bar import MenuBarPanel
 from cleave.viz.shell_navigator import NavigatorPanel
+from cleave.viz.shell_preview_status import PreviewStatus
 from cleave.viz.shell_splitters import SplitterDrag
 from cleave.viz.shell_strip import StripPointerRouter
 from cleave.viz.shell_transport import (
@@ -126,10 +127,13 @@ class ShellHost:
         self._row_drag = RowDrag(self.context)
         self.menu_bar = MenuBarPanel(self.context, bar_height)
         self.transport = TransportBar(self.context, self._inline)
+        self.preview_status = PreviewStatus()
         self.navigator = NavigatorPanel(self.context, self._row_drag)
         self.inspector = InspectorPanel(self.context, self._row_drag, self._inline)
         self.splitters = SplitterDrag(self.context)
         self.strip = StripPointerRouter(self.context, strip_pointer)
+        # The transport drawn last, at the right of the top row.
+        self.transport_rect = (0, 0, 0, 0)
         self._context_surface = ContextMenuSurface(
             lambda: self.context.controls.context_menu
         )
@@ -146,16 +150,16 @@ class ShellHost:
         return self.navigator.content_height_px
 
     @property
-    def transport_notice_clicked(self) -> bool:
-        """True on the frame a click landed on a timed toast."""
-        return self.transport.notice_clicked
+    def toast_clicked(self) -> bool:
+        """True on the frame a click landed on the toast."""
+        return self.preview_status.toast_clicked
 
     @property
     def layout(self) -> ShellLayout | None:
         return self.context.layout
 
     def set_layout(self, layout: ShellLayout) -> None:
-        """Remember the frame's shell rects for the transport, navigator, and inspector."""
+        """Remember the frame's shell rects for the navigator, inspector, and preview."""
         self.context.layout = layout
 
     @property
@@ -218,9 +222,7 @@ class ShellHost:
             if down:
                 x = float(event.pos[0])
                 y = float(event.pos[1])
-                captured = self.top_layer.captures_pointer(
-                    x, y
-                ) or self.inspector.values.colour_picker_contains(x, y)
+                captured = self._floating_contains(x, y)
                 context_menu = self.context.controls.context_menu
                 if context_menu.is_open and not captured:
                     # A press outside an open menu only closes it. A
@@ -261,6 +263,14 @@ class ShellHost:
         if event.type == pygame.MOUSEWHEEL:
             if not self.strip.wheel(event, self.imgui.mouse_pos):
                 imgui_host.process_mouse_event(event)
+
+    def _floating_contains(self, x: float, y: float) -> bool:
+        """True on a surface over the panels, which takes the press."""
+        return (
+            self.top_layer.captures_pointer(x, y)
+            or self.inspector.values.colour_picker_contains(x, y)
+            or self.preview_status.captures_pointer(x, y)
+        )
 
     def _page_history_button(self, event: pygame.event.Event) -> bool:
         """Mouse back and forward buttons step the page history on press.
@@ -558,7 +568,7 @@ class ShellHost:
         readout: TransportReadout | None = None,
         notice: PanelNotificationActive | None = None,
     ) -> float | None:
-        """Menu bar, transport, navigator, inspector, and the open dropdown.
+        """The top row, navigator, inspector, preview status, and the open dropdown.
 
         The caller owns the ImGui frame and the fade. Returns the menu-rule
         row, or None when the bar did not open.
@@ -566,12 +576,22 @@ class ShellHost:
         self.context.command_ctx = command_ctx
         if self.context.input_blocked():
             self.context.controls.disarm_value_nudge()
-        rule_y, anchors, menus = self.menu_bar.draw(menu_state)
+        if readout is None:
+            readout = TransportReadout(False, 0.0, 0.0, "—", None)
+        display_w = float(imgui.get_io().display_size.x)
+        transport_w = min(display_w, self.transport.width(readout))
+        rule_y, anchors, menus = self.menu_bar.draw(menu_state, display_w - transport_w)
         if menu_state.dropdown_open:
             # Opening a context menu blurs the bar, so both open together
             # only when the bar just opened. The dropdown wins.
             self.context.controls.context_menu.close()
         if self.context.layout is not None:
+            self.transport_rect = (
+                int(display_w - transport_w),
+                0,
+                int(transport_w),
+                self.menu_bar.height_px,
+            )
             self._draw_shell(menu_state, readout, notice)
         popup_hovered = self.menu_bar.draw_dropdown(
             menu_state, command_ctx, menus, anchors
@@ -621,7 +641,7 @@ class ShellHost:
     def _hot_splitter(self) -> str | None:
         """Splitter being dragged, else the one under the free pointer.
 
-        None while a modal, a top-layer surface, the colour picker, or a
+        None while a modal, a top-layer surface, the colour picker, a toast, or a
         context menu has the pointer, since a press there does not reach the
         splitters.
         """
@@ -629,8 +649,7 @@ class ShellHost:
         x, y = float(mouse.x), float(mouse.y)
         if (
             self.context.modal_has_pointer()
-            or self.top_layer.captures_pointer(x, y)
-            or self.inspector.values.colour_picker_contains(x, y)
+            or self._floating_contains(x, y)
         ):
             return None
         if self.context.controls.context_menu.is_open:
@@ -648,7 +667,7 @@ class ShellHost:
         layout = self.context.layout
         if layout is None:
             return False
-        rects = [layout.transport, layout.navigator, layout.inspector]
+        rects = [layout.navigator, layout.inspector]
         if layout.help[2] > 0 and layout.help[3] > 0:
             rects.append(layout.help)
         return any(rect_has_point(rect, x, y) for rect in rects)
@@ -664,14 +683,12 @@ class ShellHost:
     def _draw_shell(
         self,
         menu_state: MenuBarState,
-        readout: TransportReadout | None,
+        readout: TransportReadout,
         notice: PanelNotificationActive | None,
     ) -> None:
         layout = self.context.layout
         if layout is None:
             return
-        if readout is None:
-            readout = TransportReadout(False, 0.0, 0.0, "—", None)
         state = self.context.controls.build_view_state(
             paused=readout.paused,
             position_sec=readout.position_sec,
@@ -687,15 +704,15 @@ class ShellHost:
         self._inline.reset()
         self._filter_field.reset()
         style = imgui.get_style()
-        # Default WindowMinSize is 32px, taller than this one-line bar, so the
-        # transport was painted through its own text and over the side panels.
+        # Default WindowMinSize is 32px, taller than the one-line transport and
+        # the preview's toast and frame rate.
         saved_min_x = float(style.window_min_size.x)
         saved_min_y = float(style.window_min_size.y)
         style.window_min_size = imgui.ImVec2(1.0, 1.0)
         overlap = panel_border_overlap_px(PANEL_BORDER_PX)
         try:
             pad_y = transport_content_pad_y(
-                layout.transport[3], imgui.get_text_line_height(), PANEL_BORDER_PX
+                self.transport_rect[3], imgui.get_text_line_height(), PANEL_BORDER_PX
             )
             imgui.push_style_var(
                 imgui.StyleVar_.window_padding,
@@ -704,10 +721,10 @@ class ShellHost:
             try:
                 draw_fixed_window(
                     "##shell-transport",
-                    layout.transport,
+                    self.transport_rect,
                     active=False,
                     surface=ShellSurface.BAR,
-                    body=lambda: self.transport.draw(readout, notice),
+                    body=lambda: self.transport.draw(readout),
                 )
             finally:
                 imgui.pop_style_var()
@@ -745,14 +762,23 @@ class ShellHost:
                     else rgba(palette().panel_edge),
                 )
             if stop is CycleStop.NAVIGATOR and not browsing:
-                draw_panel_border(navigator, rgba(palette().panel_focus_edge))
+                # The menu rule covers a top edge pulled up onto it, so the focus
+                # outline of a panel under the top row starts below the rule.
+                draw_panel_border(
+                    layout.navigator, rgba(palette().panel_focus_edge)
+                )
             elif stop is CycleStop.INSPECTOR and not browsing:
                 draw_panel_border(inspector, rgba(palette().panel_focus_edge))
             elif stop is CycleStop.PREVIEW:
                 draw_panel_border(
-                    overlap_panel(layout.visualiser, overlap),
-                    rgba(palette().panel_focus_edge),
+                    layout.visualiser, rgba(palette().panel_focus_edge)
                 )
+            self.preview_status.draw(
+                layout.visualiser,
+                fps=readout.fps,
+                show_fps=frame.command_ctx.show_fps,
+                notice=notice,
+            )
         finally:
             style.window_min_size = imgui.ImVec2(saved_min_x, saved_min_y)
         inline = self.context.controls.inline_edit
@@ -871,7 +897,7 @@ def draw_shell_frame(
 
     The menu, navigator, and inspector stay visible.
     """
-    shell.transport.notice_clicked = False
+    shell.preview_status.toast_clicked = False
     shell.imgui.begin_frame(dt)
     try:
         rule_y = shell.draw_windows(

@@ -281,6 +281,16 @@ def _apply_settings_general_check_for_updates(
 ) -> None:
     controls.settings.set_check_for_updates(forward)
 
+def _format_settings_general_show_fps(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.show_fps)
+
+def _apply_settings_general_show_fps(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_show_fps(forward)
+
 def _format_settings_general_animated_splash(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -768,6 +778,21 @@ SPECS: dict[RowKind, RowSpec] = {
             "Off draws everything at 8 bits. It is lighter on weak integrated graphics, at the cost of banding and harder clipping.",
             "Without a graphics card, or on one without 16-bit buffers, auto draws at 8 bits and shows auto (8-bit).",
             "Applies to this computer, not the project.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
+    RowKind.SETTINGS_GENERAL_SHOW_FPS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="show FPS",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_general_show_fps,
+        apply_horizontal=_apply_settings_general_show_fps,
+        choice=bool_choice(lambda s, _d: s.settings.show_fps),
+        help_title="Show FPS",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Shows how many frames per second the editor is drawing, in the top right corner of the preview. If it is low, try a lower View > Preview quality. It is never part of a render or a grabbed still. View > Show FPS is the same setting.",
         ),
         is_pinned=True,
         parent_group="settings_general",

@@ -58,16 +58,14 @@ def _assert_stack(layout: ShellLayout, display_w: int, columns_y: int, columns_h
 
 def test_default_places_the_navigator_on_the_right() -> None:
     menu_h = 23
-    transport_h = 23
     row = navigator_row_px()
-    layout = ShellLayout.compute(1280, 720, menu_h, transport_h, 0)
-    columns_y = menu_h + transport_h
+    layout = ShellLayout.compute(1280, 720, menu_h, 0)
+    columns_y = menu_h
     columns_h = 720 - columns_y
 
     assert layout.navigator_side == "right"
     assert layout.help_side == "right"
     assert layout.menu == (0, 0, 1280, menu_h)
-    assert layout.transport == (0, menu_h, 1280, transport_h)
     assert layout.timeline == (0, 720, 1280, 0)
     _assert_stack(layout, 1280, columns_y, columns_h)
     assert layout.navigator[2] == INSPECTOR_WIDTH == 600
@@ -86,8 +84,8 @@ def test_default_places_the_navigator_on_the_right() -> None:
 
 def test_timeline_band_shrinks_the_column_band() -> None:
     timeline_h = 100
-    layout = ShellLayout.compute(1280, 720, 20, 20, timeline_h)
-    columns_h = 720 - 40 - timeline_h
+    layout = ShellLayout.compute(1280, 720, 20, timeline_h)
+    columns_h = 720 - 20 - timeline_h
 
     assert layout.visualiser[3] == columns_h
     assert layout.navigator[3] + layout.inspector[3] == columns_h
@@ -97,7 +95,7 @@ def test_timeline_band_shrinks_the_column_band() -> None:
 
 
 def test_narrow_display_keeps_widths_non_negative() -> None:
-    layout = ShellLayout.compute(400, 300, 10, 10, 20, navigator_side="left")
+    layout = ShellLayout.compute(400, 300, 10, 20, navigator_side="left")
     stack_w = layout.navigator[2]
     viz_w = layout.visualiser[2]
 
@@ -108,14 +106,14 @@ def test_narrow_display_keeps_widths_non_negative() -> None:
     assert stack_w < INSPECTOR_WIDTH
     assert stack_w == 300
     assert viz_w == MIN_VISUALISER_WIDTH
-    assert layout.visualiser[3] == 300 - 20 - 20
+    assert layout.visualiser[3] == 300 - 10 - 20
     assert layout.timeline[2] == 400
     assert layout.navigator[0] == 0
     assert layout.visualiser[0] == stack_w
 
 
 def test_stack_shrinks_to_leave_the_minimum_visualiser() -> None:
-    layout = ShellLayout.compute(INSPECTOR_WIDTH, 200, 0, 0, 0)
+    layout = ShellLayout.compute(INSPECTOR_WIDTH, 200, 0, 0)
     assert layout.visualiser[2] == MIN_VISUALISER_WIDTH
     assert layout.navigator[2] + layout.visualiser[2] == INSPECTOR_WIDTH
     assert layout.navigator[2] == layout.inspector[2]
@@ -124,7 +122,7 @@ def test_stack_shrinks_to_leave_the_minimum_visualiser() -> None:
 
 def test_omitted_width_uses_the_nominal_stack() -> None:
     layout = ShellLayout.compute(
-        1280, 720, 0, 0, 0, insp_width=None, navigator_side="left"
+        1280, 720, 0, 0, insp_width=None, navigator_side="left"
     )
     assert layout.navigator[2] == INSPECTOR_WIDTH == 600
     assert layout.inspector[2] == INSPECTOR_WIDTH
@@ -135,7 +133,7 @@ def test_omitted_width_uses_the_nominal_stack() -> None:
 
 def test_narrow_override_lifts_to_the_column_minimum() -> None:
     layout = ShellLayout.compute(
-        1280, 720, 0, 0, 0, insp_width=10, navigator_side="left"
+        1280, 720, 0, 0, insp_width=10, navigator_side="left"
     )
     assert layout.navigator[2] == MIN_COLUMN_WIDTH
     assert layout.inspector[2] == MIN_COLUMN_WIDTH
@@ -151,13 +149,13 @@ def test_narrow_override_lifts_to_the_column_minimum() -> None:
 def test_content_height_clamps_so_the_inspector_keeps_half() -> None:
     columns_h = 200
     layout = ShellLayout.compute(
-        1280, columns_h, 0, 0, 0, nav_content_h=10_000
+        1280, columns_h, 0, 0, nav_content_h=10_000
     )
     assert layout.navigator[3] == columns_h // 2
     assert layout.inspector[3] == columns_h - columns_h // 2
     assert layout.inspector[3] >= columns_h / 2
 
-    odd = ShellLayout.compute(1280, 201, 0, 0, 0, nav_content_h=10_000)
+    odd = ShellLayout.compute(1280, 201, 0, 0, nav_content_h=10_000)
     assert odd.navigator[3] == 100
     assert odd.inspector[3] == 101
 
@@ -168,7 +166,7 @@ def test_short_content_leaves_the_rest_of_the_stack_to_the_inspector() -> None:
     columns_h = 400
     assert content < columns_h // 2
     layout = ShellLayout.compute(
-        1280, columns_h, 0, 0, 0, nav_content_h=content
+        1280, columns_h, 0, 0, nav_content_h=content
     )
     assert layout.navigator[3] == content
     assert layout.inspector[3] == columns_h - content
@@ -179,7 +177,7 @@ def test_missing_content_height_is_one_row() -> None:
     row = navigator_row_px()
     for content in (None, 0, -5):
         layout = ShellLayout.compute(
-            1280, 720, 0, 0, 0, nav_content_h=content
+            1280, 720, 0, 0, nav_content_h=content
         )
         assert layout.navigator[3] == row
         assert layout.inspector[3] == 720 - row
@@ -190,7 +188,7 @@ def test_short_band_gives_the_navigator_one_row() -> None:
     row = navigator_row_px()
     band = row * 2 - 1
     layout = ShellLayout.compute(
-        1280, band, 0, 0, 0, nav_content_h=10_000
+        1280, band, 0, 0, nav_content_h=10_000
     )
     assert layout.navigator[3] == row
     assert layout.inspector[3] == band - row
@@ -198,7 +196,7 @@ def test_short_band_gives_the_navigator_one_row() -> None:
 
     tiny = max(1, row // 2)
     squeezed = ShellLayout.compute(
-        1280, tiny, 0, 0, 0, nav_content_h=10_000
+        1280, tiny, 0, 0, nav_content_h=10_000
     )
     assert squeezed.navigator[3] == tiny
     assert squeezed.inspector[3] == 0
@@ -217,7 +215,7 @@ def test_width_override_sets_the_stack_rects() -> None:
     stack_w = 180
     row = navigator_row_px()
     layout = ShellLayout.compute(
-        1280, 720, 0, 0, 0, insp_width=stack_w, navigator_side="left"
+        1280, 720, 0, 0, insp_width=stack_w, navigator_side="left"
     )
     assert layout.navigator == (0, 0, stack_w, row)
     assert layout.inspector == (0, row, stack_w, 720 - row)
@@ -226,13 +224,11 @@ def test_width_override_sets_the_stack_rects() -> None:
 
 def test_splitter_resizes_the_stack_not_a_navigator_column() -> None:
     menu_h = 23
-    transport_h = 23
     content = 80
     left = ShellLayout.compute(
         1280,
         720,
         menu_h,
-        transport_h,
         0,
         nav_content_h=content,
         navigator_side="left",
@@ -241,7 +237,6 @@ def test_splitter_resizes_the_stack_not_a_navigator_column() -> None:
         1280,
         720,
         menu_h,
-        transport_h,
         0,
         nav_content_h=content,
         navigator_side="right",
@@ -281,10 +276,9 @@ def test_splitter_resizes_the_stack_not_a_navigator_column() -> None:
 
 def test_column_sides_keep_the_navigator_against_the_visualiser() -> None:
     menu_h = 23
-    transport_h = 23
     help_w = HELP_REQUEST_WIDTH
     display_w = 1280
-    columns_y = menu_h + transport_h
+    columns_y = menu_h
     columns_h = 720 - columns_y
     stack_w = INSPECTOR_WIDTH
     row = navigator_row_px()
@@ -295,7 +289,6 @@ def test_column_sides_keep_the_navigator_against_the_visualiser() -> None:
             display_w,
             720,
             menu_h,
-            transport_h,
             0,
             help_width=help_w,
             navigator_side=navigator_side,
@@ -335,7 +328,6 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
         200,
         0,
         0,
-        0,
         help_width=HELP_REQUEST_WIDTH,
         navigator_side="left",
         help_side="right",
@@ -343,7 +335,6 @@ def test_narrow_display_keeps_open_help_in_the_column_row() -> None:
     both_right = ShellLayout.compute(
         display_w,
         200,
-        0,
         0,
         0,
         help_width=HELP_REQUEST_WIDTH,
@@ -390,7 +381,6 @@ def test_closed_help_matches_open_column_geometry() -> None:
             1280,
             720,
             23,
-            23,
             0,
             navigator_side=navigator_side,
             help_side=help_side,
@@ -399,7 +389,6 @@ def test_closed_help_matches_open_column_geometry() -> None:
             closed = ShellLayout.compute(
                 1280,
                 720,
-                23,
                 23,
                 0,
                 help_width=help_width,
@@ -421,7 +410,7 @@ def test_closed_help_matches_open_column_geometry() -> None:
 
 def test_closed_help_does_not_take_a_minimum_slot() -> None:
     closed = ShellLayout.compute(
-        161, 100, 0, 0, 0, insp_width=60, help_width=0, navigator_side="left"
+        161, 100, 0, 0, insp_width=60, help_width=0, navigator_side="left"
     )
     assert (closed.navigator[2], closed.visualiser[2], closed.inspector[2]) == (
         60,
@@ -433,7 +422,7 @@ def test_closed_help_does_not_take_a_minimum_slot() -> None:
     assert closed.visualiser[0] == closed.navigator[2]
 
     opened = ShellLayout.compute(
-        121, 100, 0, 0, 0, insp_width=60, help_width=1
+        121, 100, 0, 0, insp_width=60, help_width=1
     )
     assert opened.help[2] > 0
     assert opened.visualiser[2] >= 0
@@ -448,14 +437,12 @@ def test_closed_help_does_not_take_a_minimum_slot() -> None:
 
 def test_help_splitter_hit_and_request_width() -> None:
     menu_h = 23
-    transport_h = 23
-    y = menu_h + transport_h + 10
+    y = menu_h + 10
     help_w = HELP_REQUEST_WIDTH
     help_right = ShellLayout.compute(
         1280,
         720,
         menu_h,
-        transport_h,
         0,
         help_width=help_w,
         navigator_side="left",
@@ -465,14 +452,13 @@ def test_help_splitter_hit_and_request_width() -> None:
         1280,
         720,
         menu_h,
-        transport_h,
         0,
         help_width=help_w,
         navigator_side="right",
         help_side="left",
     )
     closed = ShellLayout.compute(
-        1280, 720, menu_h, transport_h, 0, help_width=0, navigator_side="left"
+        1280, 720, menu_h, 0, help_width=0, navigator_side="left"
     )
 
     right_edge = help_right.help[0]
@@ -509,7 +495,7 @@ def test_navigator_height_overrides_the_row_fit() -> None:
     row = navigator_row_px()
     columns_h = 600
     layout = ShellLayout.compute(
-        1280, columns_h, 0, 0, 0, nav_content_h=row * 2, navigator_height=450
+        1280, columns_h, 0, 0, nav_content_h=row * 2, navigator_height=450
     )
     assert layout.navigator[3] == 450
     assert layout.inspector[1] == 450
@@ -518,32 +504,32 @@ def test_navigator_height_overrides_the_row_fit() -> None:
 
 def test_navigator_height_leaves_each_side_the_minimum_pane() -> None:
     columns_h = 600
-    tall = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=10_000)
+    tall = ShellLayout.compute(1280, columns_h, 0, 0, navigator_height=10_000)
     assert tall.navigator[3] == columns_h - MIN_PANE_HEIGHT
     assert tall.inspector[3] == MIN_PANE_HEIGHT
-    short = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=1)
+    short = ShellLayout.compute(1280, columns_h, 0, 0, navigator_height=1)
     assert short.navigator[3] == MIN_PANE_HEIGHT
 
 
 def test_navigator_height_in_a_short_stack_leaves_each_side_one_row() -> None:
     row = navigator_row_px()
     columns_h = MIN_PANE_HEIGHT * 2 - 1
-    tall = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=10_000)
+    tall = ShellLayout.compute(1280, columns_h, 0, 0, navigator_height=10_000)
     assert tall.inspector[3] == row
-    short = ShellLayout.compute(1280, columns_h, 0, 0, 0, navigator_height=1)
+    short = ShellLayout.compute(1280, columns_h, 0, 0, navigator_height=1)
     assert short.navigator[3] == row
 
 
 def test_zero_navigator_height_fits_rows() -> None:
     content = navigator_row_px() * 3
     layout = ShellLayout.compute(
-        1280, 600, 0, 0, 0, nav_content_h=content, navigator_height=0
+        1280, 600, 0, 0, nav_content_h=content, navigator_height=0
     )
     assert layout.navigator[3] == content
 
 
 def test_nav_splitter_request_height_is_from_the_navigator_top() -> None:
-    layout = ShellLayout.compute(1280, 720, 23, 23, 0)
+    layout = ShellLayout.compute(1280, 720, 23, 0)
     top = layout.navigator[1]
     assert splitter_request_height(layout, top + 300.0) == 300
     assert splitter_request_height(layout, top - 50.0) == 0
@@ -580,7 +566,6 @@ def test_minimum_window_keeps_every_column_and_both_stack_panes() -> None:
                 width,
                 height,
                 bar_h,
-                bar_h,
                 timeline_band_height_px(4),
                 insp_width=DEFAULT_INSPECTOR_WIDTH,
                 help_width=DEFAULT_HELP_WIDTH,
@@ -596,7 +581,7 @@ def test_minimum_window_keeps_every_column_and_both_stack_panes() -> None:
 
 
 def test_timeline_splitter_hit_is_the_band_top_edge() -> None:
-    layout = ShellLayout.compute(1280, 720, 23, 23, 120)
+    layout = ShellLayout.compute(1280, 720, 23, 120)
     top = layout.timeline[1]
     # The border rule draws on the pixel above the band's top edge.
     assert splitter_hit(layout, 640, top - 1) == "timeline"
@@ -608,12 +593,12 @@ def test_timeline_splitter_hit_is_the_band_top_edge() -> None:
 
 
 def test_closed_timeline_has_no_splitter() -> None:
-    layout = ShellLayout.compute(1280, 720, 23, 23, 0)
+    layout = ShellLayout.compute(1280, 720, 23, 0)
     assert splitter_hit(layout, 640, 719) is None
 
 
 def test_timeline_splitter_request_height_is_from_the_band_bottom() -> None:
-    layout = ShellLayout.compute(1280, 720, 23, 23, 120)
+    layout = ShellLayout.compute(1280, 720, 23, 120)
     assert splitter_request_timeline_height(layout, 420.0) == 300
     assert splitter_request_timeline_height(layout, 800.0) == 0
 
@@ -639,7 +624,7 @@ def test_timeline_band_height_keeps_two_minimum_panes_above_it() -> None:
 
 def test_splitter_grips_sit_on_each_boundary_the_hit_test_finds() -> None:
     layout = ShellLayout.compute(
-        1280, 720, 20, 20, 120, help_width=DEFAULT_HELP_WIDTH
+        1280, 720, 20, 120, help_width=DEFAULT_HELP_WIDTH
     )
     grips = dict(splitter_grips(layout, 36.0, 4.0))
     assert set(grips) == {"insp", "nav", "help", "timeline"}
@@ -654,7 +639,6 @@ def test_splitter_grips_centre_on_the_border_rule_the_panels_draw() -> None:
     layout = ShellLayout.compute(
         1280,
         720,
-        20,
         20,
         120,
         help_width=DEFAULT_HELP_WIDTH,
@@ -674,7 +658,7 @@ def test_splitter_grips_centre_on_the_border_rule_the_panels_draw() -> None:
 
 
 def test_splitter_grips_skip_closed_columns_and_fit_short_boundaries() -> None:
-    layout = ShellLayout.compute(1280, 720, 20, 20, 0)
+    layout = ShellLayout.compute(1280, 720, 20, 0)
     assert [name for name, _rect in splitter_grips(layout, 36.0, 4.0)] == [
         "insp",
         "nav",
@@ -699,7 +683,6 @@ def test_column_drags_stop_before_the_preview_closes() -> None:
             720,
             0,
             0,
-            0,
             insp_width=DEFAULT_INSPECTOR_WIDTH,
             help_width=DEFAULT_HELP_WIDTH,
             navigator_side=nav_side,
@@ -717,7 +700,7 @@ def test_column_drags_stop_before_the_preview_closes() -> None:
 
 def test_column_drag_floor_wins_in_a_window_too_narrow_for_it() -> None:
     layout = ShellLayout.compute(
-        600, 400, 0, 0, 0, insp_width=MIN_INSPECTOR_WIDTH, help_width=MIN_HELP_WIDTH
+        600, 400, 0, 0, insp_width=MIN_INSPECTOR_WIDTH, help_width=MIN_HELP_WIDTH
     )
     floor, ceiling = splitter_width_bounds(layout, "help")
     assert floor == ceiling == MIN_HELP_WIDTH
@@ -739,13 +722,13 @@ def _first_launch_preview(
     side = default_inspector_width(percent)
     geometry = first_launch_geometry(
         usable,
-        chrome_height=bar_h * 2 + timeline_h,
+        chrome_height=bar_h + timeline_h,
         side_width=side,
         preview_aspect=16 / 9,
     )
     assert not geometry.maximised
     layout = ShellLayout.compute(
-        geometry.width, geometry.height, bar_h, bar_h, timeline_h, insp_width=side
+        geometry.width, geometry.height, bar_h, timeline_h, insp_width=side
     )
     return (geometry.width, geometry.height), layout.visualiser
 
@@ -770,7 +753,7 @@ def test_first_launch_window_ignores_extra_ultrawide_width() -> None:
     from cleave.viz.theme import set_ui_scale_percent
 
     try:
-        size, _preview = _first_launch_preview((2560, 1392), 100)
+        size, _preview = _first_launch_preview((2800, 1392), 100)
         assert _first_launch_preview((3440, 1392), 100)[0] == size
         assert _first_launch_preview((5120, 1392), 100)[0] == size
     finally:

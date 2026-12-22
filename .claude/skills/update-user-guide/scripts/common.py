@@ -10,13 +10,17 @@ from cleave.viz.commands import command_by_id
 
 # Menu bar title centres at y=20 (File ... Help).
 MENU_X = {"file": 63, "edit": 120, "view": 177, "project": 248, "presets": 336, "settings": 427, "help": 505}
-TOAST = (1000, 59)  # a warning toast on the transport bar; a click clears it
 ESC = [("key", "escape"), ("wait", 6)]
 
 
 def pause(rt, loop):
     if not rt.playback.paused:
         rt.controls.transport.toggle_pause()
+
+
+def clear_toast(rt, loop):
+    """Dismiss the warning over the top of the preview, if one shows."""
+    rt.controls.dismiss_notification()
 
 
 def seek(t):
@@ -77,7 +81,7 @@ def setup(t=60.0):
     """Let the project settle, pause, show help, seek, and clear the toast."""
     return [
         ("wait", 60), ("call", pause), ("call", help_on), ("call", seek(t)), ("wait", 30),
-        ("click", *TOAST), ("wait", 10),
+        ("call", clear_toast), ("wait", 10),
     ]
 
 
@@ -85,7 +89,7 @@ def generate():
     """Generate a timeline with the dialog's current choices and open the strip."""
     return [
         ("call", run("timeline.generate")), ("wait", 25), ("key", "return"), ("wait", 200),
-        ("call", strip_open), ("wait", 20), ("click", *TOAST), ("wait", 10),
+        ("call", strip_open), ("wait", 20), ("call", clear_toast), ("wait", 10),
     ]
 
 

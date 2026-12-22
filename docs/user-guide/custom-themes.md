@@ -27,11 +27,11 @@ button_bg: "#202040"
 
 ## Window colours
 
-`background` fills the side panels, the help column, the timeline strip, and the space around the visualiser. `bar_bg` fills the menu bar and the transport, usually a step lighter so the two read as one header. `panel_glow` is a soft wash that fades down from the top of each side panel and the help column; `panel_glow_alpha` sets how strong it is (0 turns it off). The line under the menu bar blends from `menu_rule_from` on the left to `menu_rule_to` on the right; give both the same colour for a plain line.
+`background` fills the side panels, the help column, the timeline strip, and the space around the visualiser. `bar_bg` fills the top row, which holds the menus and the transport, usually a step lighter so it reads as a header. `panel_glow` is a soft wash that fades down from the top of each side panel and the help column; `panel_glow_alpha` sets how strong it is (0 turns it off). The line under the top row blends from `menu_rule_from` on the left to `menu_rule_to` on the right; give both the same colour for a plain line.
 
 ## Text on panels and text on fills
 
-Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the other text colours need enough contrast against `background`, and against `bar_bg`, the fill of the menu bar and transport. Text on a solid fill takes a separate colour, which is what lets a light theme use dark text on its panels and light text on a saturated button:
+Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the other text colours need enough contrast against `background`, and against `bar_bg`, the fill of the top row. Text on a solid fill takes a separate colour, which is what lets a light theme use dark text on its panels and light text on a saturated button:
 
 | Colour name | Text on |
 | --- | --- |

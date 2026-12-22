@@ -1438,7 +1438,7 @@ class TuningControls:
         )
 
     def dismiss_notification(self) -> None:
-        self._notification_host.dismiss_timed()
+        self._notification_host.dismiss()
 
     def notification_active(self) -> PanelNotificationActive:
         return self._notification_host.active()

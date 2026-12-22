@@ -227,9 +227,7 @@ def stroke_h_rule(
     *thickness* rows are filled, from ``y - thickness + 1`` down to *y*.
 
     A stroked line is anti-aliased, so an opaque fill shows through it. A
-    filled rectangle is not. The menu rule is drawn on the chrome window,
-    above the menu buttons. The transport rule stays on the transport window
-    so a later menu popup covers it.
+    filled rectangle is not.
     """
     if x1 <= x0:
         return

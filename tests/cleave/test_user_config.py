@@ -496,6 +496,34 @@ def test_animated_splash_defaults_on_round_trips_and_rejects_non_bool(
         load_user_config(config_path)
 
 
+def test_show_fps_defaults_off_round_trips_and_rejects_non_bool(
+    tmp_path: Path,
+) -> None:
+    from cleave.config_schema.editor import DEFAULT_SHOW_FPS
+
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"preview_quality": "balanced"}}, sort_keys=False),
+        encoding="utf-8",
+    )
+    assert load_user_config(config_path).editor.show_fps is False
+    assert DEFAULT_SHOW_FPS is False
+
+    write_user_config(
+        replace(default_editor_settings(), show_fps=True), config_path
+    )
+    saved = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    assert saved["editor"]["show_fps"] is True
+    assert load_user_config(config_path).editor.show_fps is True
+
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"show_fps": "yes"}}, sort_keys=False),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="editor.show_fps must be true or false"):
+        load_user_config(config_path)
+
+
 def test_crash_log_defaults_off_round_trips_and_rejects_non_bool(
     tmp_path: Path,
 ) -> None:

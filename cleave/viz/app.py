@@ -654,11 +654,8 @@ _NO_PROFILER = OverlayProfiler(enabled=False)
 
 def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
     """Shell regions for this frame, from editor prefs and the shell's drags."""
-    from cleave.viz.shell_menu_bar import menu_bar_height_px
-
     shell = runtime.shell_host
     menu_h = int(shell.menu_bar_height_px) if shell is not None else 0
-    transport_h = menu_bar_height_px() if shell is not None else 0
     timeline_h = 0
     display_w, display_h = runtime.overlay_surface.get_size()
     editor = runtime.seed.cfg.editor
@@ -676,7 +673,7 @@ def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
                 bar_lane=runtime.controls.bar_lane_shown,
             ),
             display_h=display_h,
-            top_h=menu_h + transport_h,
+            top_h=menu_h,
         )
     insp_width = editor.inspector_width
     help_width: int | None = None
@@ -698,7 +695,6 @@ def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
         display_w,
         display_h,
         menu_h,
-        transport_h,
         timeline_h,
         insp_width=insp_width,
         help_width=help_width,

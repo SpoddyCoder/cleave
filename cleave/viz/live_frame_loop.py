@@ -271,6 +271,6 @@ class LiveFrameLoop:
             readout,
             notice,
         )
-        if shell.transport_notice_clicked and not shell.top_layer.modal_active:
+        if shell.toast_clicked and not shell.top_layer.modal_active:
             rt.controls.dismiss_notification()
         self.prompts.apply()

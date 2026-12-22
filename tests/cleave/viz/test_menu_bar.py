@@ -294,8 +294,8 @@ def test_mouse_switches_and_closes_an_open_top_menu() -> None:
     anchors: dict[int, tuple[float, float]] = {}
     draw_bar = host.menu_bar.draw_bar
 
-    def remember(state: MenuBarState):
-        rule_y, found, menus = draw_bar(state)
+    def remember(state: MenuBarState, right_limit: float):
+        rule_y, found, menus = draw_bar(state, right_limit)
         anchors.clear()
         anchors.update(found)
         return rule_y, found, menus
@@ -523,11 +523,10 @@ def _assert_chrome_last(lists: list) -> list:
     return foreground
 
 
-def test_open_menu_paints_over_the_transport_rule() -> None:
-    """The transport rule stays on its window, under a later menu popup.
+def test_open_menu_paints_over_the_transport() -> None:
+    """The transport sits over the bar it shares a row with, under a menu popup.
 
-    Menu separators use the same colour, so the popup may contain it. The
-    rule is the span as wide as the transport window; a separator is not.
+    The one rule under that row is on the chrome window, across all of it.
     """
     from imgui_bundle import imgui
 
@@ -548,7 +547,7 @@ def test_open_menu_paints_over_the_transport_rule() -> None:
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 0))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 0))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -567,11 +566,9 @@ def test_open_menu_paints_over_the_transport_rule() -> None:
         transport_at = names.index("##shell-transport")
         popup_at = names.index("##cleave-menu")
         chrome_at = names.index("##shell-chrome")
-        assert transport_at < popup_at < chrome_at
+        assert names.index("##MainMenuBar") < transport_at < popup_at < chrome_at
         grey = _color_u32(palette().transport_rule)
         on_transport = _draw_list_has_color(content[transport_at], grey)
-        transport_span = _color_span_x(content[transport_at], grey)
-        popup_span = _color_span_x(content[popup_at], grey)
         menu_rule = _color_u32(palette().menu_rule_from)
         rule_on_chrome = _draw_list_has_color(content[chrome_at], menu_rule)
         rule_on_foreground = any(
@@ -580,8 +577,7 @@ def test_open_menu_paints_over_the_transport_rule() -> None:
         del lists, content
     finally:
         host.imgui.destroy()
-    assert on_transport
-    assert transport_span > popup_span
+    assert not on_transport
     assert rule_on_chrome
     assert not rule_on_foreground
 
@@ -607,12 +603,14 @@ def test_open_menu_paints_over_the_focus_ring() -> None:
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 80))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 80))
         host.process_event(_motion(4))
         controls.session.timeline = SimpleNamespace(panel_open=True)
         controls.shell_focus.region = ShellRegion.TIMELINE
 
         def draw_focused_row(_frame: object) -> None:
+            # Clear of the popup's current row, whose marker is compared below.
+            imgui.dummy(imgui.ImVec2(1.0, 60.0))
             imgui.selectable("Focused##row", True)
             shell_widgets.draw_item_focus_ring()
 
@@ -783,7 +781,7 @@ def test_popup_hover_takes_the_lit_row() -> None:
     host.inspector.draw = draw_inspector
     try:
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 280))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 280))
         host.process_event(_motion(8))
         _paint_shell(host, menu, CommandContext(), frames=1)
         layout = host.layout
@@ -955,7 +953,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
 
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 0))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 0))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -963,7 +961,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
         ctx = CommandContext(fullscreen=True)
         _paint_shell(host, menu, ctx, frames=1)
         menu.open_menu(view_index, MENUS)
-        menu.item_index = 9
+        menu.item_index = 10
         lists = _paint_shell(host, menu, ctx)
         content = _content_lists(lists)
         names = [draw_list._owner_name for draw_list in content]
@@ -1044,7 +1042,7 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
         # Tall enough for all three rows: the navigator clips rows that
         # overflow its padding, and a missing child row has no label ink.
         host.set_layout(
-            ShellLayout.compute(1280, 720, height, height, 0, nav_content_h=200)
+            ShellLayout.compute(1280, 720, height, 0, nav_content_h=200)
         )
         host.process_event(_motion(4))
         host.inspector.draw = lambda _state: None
@@ -1146,7 +1144,7 @@ def test_focused_inspector_label_is_value() -> None:
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 280))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 280))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -1251,7 +1249,7 @@ def test_preset_row_draws_two_lines_and_fits_the_filename() -> None:
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 280))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 280))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -1357,7 +1355,7 @@ def test_directory_nav_button_press_skips_the_row_action(
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 280))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 280))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -1453,7 +1451,7 @@ def test_switching_menus_never_shows_the_last_menus_size() -> None:
     try:
         host.imgui.display_size = (1280, 720)
         height = shell_menu_bar.menu_bar_height_px()
-        host.set_layout(ShellLayout.compute(1280, 720, height, height, 0))
+        host.set_layout(ShellLayout.compute(1280, 720, height, 0))
         host.process_event(_motion(4))
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()
@@ -1592,3 +1590,36 @@ def test_clicking_a_submenu_row_opens_it_without_running() -> None:
     assert state.submenu_open
     assert state.dropdown_open
     assert runs == []
+
+
+def test_update_available_shrinks_to_an_arrow_beside_the_transport() -> None:
+    """The words when they fit before the transport, else the arrow."""
+    from imgui_bundle import imgui
+
+    from cleave.viz import imgui_host
+    from cleave.viz.material_icons import ARROW_UPWARD_GLYPH
+    from cleave.viz.update_controls import UPDATE_AVAILABLE_LABEL
+
+    menu = MenuBarState()
+    controls = _shell_controls()
+    controls.updates = SimpleNamespace(
+        offered="9.9.9", checking=False, prompt_release=MagicMock()
+    )
+    with patch.object(imgui_host, "_gl_context_current", return_value=False):
+        host = _open_shell(_Overlay(), menu, controls)
+    seen: list[str] = []
+    selectable = imgui.selectable
+
+    def spy(label: str, *args: object) -> object:
+        seen.append(label)
+        return selectable(label, *args)
+
+    try:
+        with patch.object(imgui, "selectable", spy):
+            for width in (1600, 1024):
+                host.imgui.display_size = (width, 720)
+                _paint_shell(host, menu, CommandContext(), frames=1)
+    finally:
+        host.imgui.destroy()
+    updates = [label.split("##")[0] for label in seen if "cleave-update" in label]
+    assert updates == [UPDATE_AVAILABLE_LABEL, ARROW_UPWARD_GLYPH]

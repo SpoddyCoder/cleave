@@ -201,6 +201,13 @@ class PanelNotificationHost:
         self._message = None
         self._deadline = 0.0
 
+    def dismiss(self) -> None:
+        """Clear the line on show: the timed toast, else the persistent error."""
+        if self.active().message is not None:
+            self.dismiss_timed()
+        else:
+            self.set_persistent(None)
+
     def set_persistent(self, message: str | None) -> None:
         if message == self._persistent_message:
             return

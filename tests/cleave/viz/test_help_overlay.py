@@ -1033,7 +1033,7 @@ def test_help_column_draws_the_subject_stop() -> None:
         host.imgui.display_size = (1280, 720)
         height = menu_bar_height_px()
         host.set_layout(
-            ShellLayout.compute(1280, 720, height, height, 0, help_width=320)
+            ShellLayout.compute(1280, 720, height, 0, help_width=320)
         )
         host.navigator.draw = lambda _frame: None
         host.navigator.visible_nodes = lambda: ()

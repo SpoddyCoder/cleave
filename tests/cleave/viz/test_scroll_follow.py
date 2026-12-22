@@ -126,7 +126,6 @@ def _focused_rows(host: ShellHost, frames: int = 2) -> list[tuple[float, float, 
                     1280,
                     480,
                     height,
-                    height,
                     0,
                     nav_content_h=host.nav_content_height_px or None,
                 )

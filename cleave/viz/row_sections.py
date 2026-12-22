@@ -140,6 +140,7 @@ SETTINGS_GENERAL_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_HIGH_PRECISION),
+        SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_SHOW_FPS),
         SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH),
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_SPLASH_PRESET),

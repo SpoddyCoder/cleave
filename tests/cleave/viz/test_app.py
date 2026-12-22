@@ -1217,7 +1217,6 @@ def test_tick_frame_insets_panels_by_full_menu_bar_height(
         display_w,
         display_h,
         23,
-        menu_bar_height_px(),
         0,
         insp_width=editor.inspector_width,
         navigator_side=editor.navigator_side,

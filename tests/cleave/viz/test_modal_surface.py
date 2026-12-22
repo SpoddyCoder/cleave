@@ -954,7 +954,7 @@ def test_form_help_lifts_the_help_column_above_the_scrim() -> None:
     with headless_shell_host() as host:
         height = host.menu_bar_height_px
         host.set_layout(
-            ShellLayout.compute(1280, 720, height, height, 0, help_width=300)
+            ShellLayout.compute(1280, 720, height, 0, help_width=300)
         )
         help_rect = host.layout.help
         assert help_rect[2] > 0
@@ -1004,7 +1004,7 @@ def test_dialog_without_help_keeps_the_help_column_under_the_scrim() -> None:
     with headless_shell_host() as host:
         height = host.menu_bar_height_px
         host.set_layout(
-            ShellLayout.compute(1280, 720, height, height, 0, help_width=300)
+            ShellLayout.compute(1280, 720, height, 0, help_width=300)
         )
         _idle(host, ModalSurface(_yes_no(), ImGuiTextMeasure()))
         names = _content_names()

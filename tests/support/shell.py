@@ -55,7 +55,7 @@ def headless_shell_host() -> Iterator[object]:
         )
     host.imgui.display_size = (1280, 720)
     height = host.menu_bar_height_px
-    host.set_layout(ShellLayout.compute(1280, 720, height, height, 0))
+    host.set_layout(ShellLayout.compute(1280, 720, height, 0))
     host.navigator.draw = lambda _frame: None
     host.navigator.visible_nodes = lambda: ()
     host.inspector.draw = lambda _state: None

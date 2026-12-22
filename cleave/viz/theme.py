@@ -123,7 +123,7 @@ Shell rules (not text roles):
   menu_rule_from, menu_rule_to - the gradient rule under the menu bar
   panel_edge - idle navigator, inspector, and strip outline
   panel_focus_edge - outline of the panel that holds the keys
-  transport_rule — rule under the menu bar and transport, and ImGui separators
+  transport_rule — ImGui separators
   navigator_tree_line — connector lines between navigator rows
   inspector_divider — thin rule under the inspector title and above its buttons,
     and between a dialog's fields and the summary under them

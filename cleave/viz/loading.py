@@ -688,7 +688,7 @@ def _first_launch_geometry(
 ) -> WindowGeometry:
     """Window that opens a new project with a default-resolution preview.
 
-    Sized for the menu bar, transport bar, and a four-stem timeline at the
+    Sized for the top row and a four-stem timeline at the
     live UI scale, beside a *side_width* navigator column, in the *usable*
     desktop area. None (headless) gives the default geometry.
     """
@@ -698,8 +698,7 @@ def _first_launch_geometry(
 
     if usable is None:
         return WindowGeometry()
-    # The transport bar is as tall as the menu bar.
-    chrome_height = menu_bar_height_px() * 2 + timeline_band_height_px(
+    chrome_height = menu_bar_height_px() + timeline_band_height_px(
         DEFAULT_STEM_COUNT
     )
     return first_launch_geometry(

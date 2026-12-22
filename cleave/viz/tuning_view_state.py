@@ -24,6 +24,7 @@ from cleave.config_schema.editor import (
     DEFAULT_TAP_LATENCY_MS,
     DEFAULT_HELP_SIDE,
     DEFAULT_HIGHLIGHT_NEW_PAGE,
+    DEFAULT_SHOW_FPS,
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_SPLASH_PRESET,
@@ -719,6 +720,7 @@ class SettingsBlock:
     navigator_expand_click: str = DEFAULT_NAVIGATOR_EXPAND_CLICK
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
+    show_fps: bool = DEFAULT_SHOW_FPS
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     splash_preset: str = DEFAULT_SPLASH_PRESET
     check_for_updates: bool = DEFAULT_CHECK_FOR_UPDATES
@@ -761,6 +763,7 @@ class SettingsBlock:
             navigator_expand_click=editor.navigator_expand_click,
             highlight_new_page=editor.highlight_new_page,
             show_tooltips=editor.show_tooltips,
+            show_fps=editor.show_fps,
             animated_splash=editor.animated_splash,
             splash_preset=editor.splash_preset,
             check_for_updates=editor.check_for_updates,

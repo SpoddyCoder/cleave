@@ -251,3 +251,14 @@ def test_attention_clock_restarts_on_new_key() -> None:
     assert clock.elapsed("a", now=6.5) == 1.5
     assert clock.elapsed("b", now=7.0) == 0.0
     assert clock.elapsed("b", now=7.25) == 0.25
+
+
+def test_dismiss_clears_the_toast_first_then_the_pinned_error() -> None:
+    host = PanelNotificationHost()
+    host.set_persistent("Missing stem")
+    host.show("Saved", display_sec=5.0)
+    host.dismiss()
+    assert host.active().message is None
+    assert host.active().persistent_message == "Missing stem"
+    host.dismiss()
+    assert host.active().persistent_message is None

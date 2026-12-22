@@ -10,9 +10,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Added
 
 - A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
+- **View > Show FPS**, also **show FPS** on Settings > General, shows how many frames per second the editor is drawing, in the top right corner of the preview. It is off by default and is never part of a render or a grabbed still.
 
 ### Changed
 
+- The menus and the transport share one row across the top of the window: menus on the left, transport on the right. The navigator, inspector, help, and preview start right under it, so each is a row taller. The play / pause button shows only its icon, lit blue while playing, and the buttons stay put as the time and bar count up.
+- Warnings and errors show at the top of the preview, on a solid background, instead of in the transport bar. Click one to dismiss it, errors included.
+- The frame rate is off until you turn it on (see **Show FPS** above), and shows over the preview instead of in the transport bar.
+- When the window is too narrow for **Update available** beside the transport, a yellow up arrow stands in for it.
 - The navigator has a title bar, matching the inspector's, with the project's name on it and a `*` while there are unsaved changes. The name is no longer at the right of the menu bar. In preset curation mode the bar reads **Preset curation**. It stays in view while the rows scroll.
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.
 - **Settings > General** is a new page, first in the Settings menu. It holds **high precision rendering**, which was on Dev Tools, and **animated splash**, **splash preset**, and **check for updates at launch** (was **check for updates**), which were on UI. Your settings are kept.

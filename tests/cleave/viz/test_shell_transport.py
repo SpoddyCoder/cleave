@@ -7,8 +7,12 @@ import pytest
 
 from cleave.viz.button_paint import ButtonTone
 from cleave.viz.commands import CommandContext
-from cleave.viz.material_icons import FAST_FORWARD_GLYPH, FAST_REWIND_GLYPH
-from cleave.viz.panel_notification import PanelNotificationActive
+from cleave.viz.material_icons import (
+    FAST_FORWARD_GLYPH,
+    FAST_REWIND_GLYPH,
+    PAUSE_GLYPH,
+    PLAY_GLYPH,
+)
 from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_transport import (
     TransportPart,
@@ -16,9 +20,6 @@ from cleave.viz.shell_transport import (
     transport_button_box,
     transport_button_tone,
     transport_content_pad_y,
-    transport_fps_text,
-    transport_notice,
-    transport_notice_span,
     transport_parts,
     transport_step_sec,
     transport_tooltip,
@@ -40,7 +41,7 @@ def test_transport_parts_while_playing() -> None:
     assert transport_parts(readout) == [
         TransportPart("", palette().value, TransportField.REWIND, icon=FAST_REWIND_GLYPH),
         TransportPart(
-            "PLAYING", palette().value, TransportField.PLAY, gap=False, icon="\u25b6"
+            "", palette().value, TransportField.PLAY, gap=False, icon=PLAY_GLYPH
         ),
         TransportPart(
             "", palette().value, TransportField.FORWARD, gap=False, icon=FAST_FORWARD_GLYPH
@@ -49,7 +50,6 @@ def test_transport_parts_while_playing() -> None:
         TransportPart("/ 04:12", palette().value, gap=False),
         TransportPart("BAR 34", palette().value, TransportField.BAR),
     ]
-    assert transport_fps_text(readout) == "60 FPS"
 
 
 def test_transport_parts_while_paused() -> None:
@@ -63,7 +63,7 @@ def test_transport_parts_while_paused() -> None:
     assert transport_parts(readout) == [
         TransportPart("", palette().value, TransportField.REWIND, icon=FAST_REWIND_GLYPH),
         TransportPart(
-            "PAUSED", palette().value, TransportField.PLAY, gap=False, icon="\u275a\u275a"
+            "", palette().value, TransportField.PLAY, gap=False, icon=PAUSE_GLYPH
         ),
         TransportPart(
             "", palette().value, TransportField.FORWARD, gap=False, icon=FAST_FORWARD_GLYPH
@@ -72,56 +72,11 @@ def test_transport_parts_while_paused() -> None:
         TransportPart("/ 00:00", palette().value, gap=False),
         TransportPart("BAR —", palette().value),
     ]
-    assert transport_fps_text(readout) == "— FPS"
 
 
 def test_icon_only_part_measures_its_icon() -> None:
     part = TransportPart("", palette().value, TransportField.REWIND, icon=FAST_REWIND_GLYPH)
     assert part.label == FAST_REWIND_GLYPH
-
-
-def _active(
-    *,
-    persistent: str | None = None,
-    persistent_elapsed: float = 0.0,
-    message: str | None = None,
-    elapsed: float = 0.0,
-) -> PanelNotificationActive:
-    return PanelNotificationActive(
-        persistent_message=persistent,
-        persistent_elapsed_sec=persistent_elapsed,
-        message=message,
-        remaining_sec=2.0 if message is not None else 0.0,
-        elapsed_sec=elapsed,
-    )
-
-
-def test_transport_notice_prefers_the_timed_warning() -> None:
-    warning = transport_notice(_active(message="Saved", elapsed=0.1))
-    assert warning is not None
-    assert warning.text == "Saved"
-    assert warning.accent == palette().highlight
-    assert warning.timed is True
-    assert warning.elapsed_sec == 0.1
-
-    both = transport_notice(
-        _active(persistent="Missing stem", message="Saved", elapsed=0.2)
-    )
-    assert both is not None
-    assert both.text == "Saved"
-    assert both.timed is True
-
-
-def test_transport_notice_uses_the_persistent_error_when_no_warning() -> None:
-    error = transport_notice(
-        _active(persistent="Missing stem", persistent_elapsed=3.0)
-    )
-    assert error is not None
-    assert error.text == "Missing stem"
-    assert error.accent == palette().error_notification
-    assert error.timed is False
-    assert error.elapsed_sec == 3.0
-    assert transport_notice(_active()) is None
 
 
 def test_panel_border_overlap_shares_one_row() -> None:
@@ -135,20 +90,6 @@ def test_transport_content_pad_centers_one_line_above_the_rule() -> None:
     assert transport_content_pad_y(25.0, 17.0, 2.0) == 3.0
     assert transport_content_pad_y(24.0, 17.0, 2.0) == 2.0
     assert transport_content_pad_y(10.0, 17.0, 2.0) == 0.0
-
-
-def test_transport_notice_span_centres_a_chip_that_fits() -> None:
-    assert transport_notice_span(100.0, 0.0, 1000.0, 300.0, 900.0) == (450.0, 100.0)
-
-
-def test_transport_notice_span_slides_off_centre_to_clear_the_labels() -> None:
-    # Centred would start at 350, inside the left labels ending at 400.
-    assert transport_notice_span(300.0, 0.0, 1000.0, 400.0, 900.0) == (400.0, 300.0)
-
-
-def test_transport_notice_span_fills_the_room_when_too_long() -> None:
-    assert transport_notice_span(2000.0, 0.0, 1000.0, 400.0, 900.0) == (400.0, 500.0)
-    assert transport_notice_span(100.0, 0.0, 1000.0, 600.0, 500.0) == (600.0, 0.0)
 
 
 def test_transport_tooltips_name_the_shortcuts() -> None:
@@ -209,3 +150,48 @@ def test_open_field_border_has_room_and_is_not_clipped(field: TransportField) ->
         for top, bottom, clip_top, clip_bottom, text_y, line in seen:
             assert clip_top <= top and bottom <= clip_bottom
             assert top < text_y and text_y + line < bottom
+
+
+def _draw(host: object, readout: TransportReadout) -> tuple[int, int, int, int]:
+    draw_shell_frame(
+        host, host.context.menu_state, CommandContext(), 1.0 / 60.0, readout=readout
+    )
+    return host.transport_rect
+
+
+def test_transport_shares_the_menu_row_at_its_right_end() -> None:
+    with headless_shell_host() as host:
+        x, y, width, height = _draw(host, TransportReadout(False, 1.0, 200.0, "1", None))
+        assert (x + width, y, height) == (1280, 0, host.menu_bar_height_px)
+        assert host.layout.visualiser[1] == host.menu_bar_height_px
+
+
+def test_transport_holds_still_as_the_song_plays() -> None:
+    with headless_shell_host() as host:
+        rects = {
+            _draw(host, TransportReadout(paused, position, 200.0, bar, None))
+            for paused, position, bar in (
+                (False, 0.0, "1"),
+                (True, 83.0, "42"),
+                (False, 199.0, "100"),
+                (False, 199.0, "—"),
+            )
+        }
+        assert len(rects) == 1
+
+
+def test_menus_and_transport_fit_the_smallest_window() -> None:
+    from cleave.config_schema.window import WINDOW_MIN_WIDTH
+
+    with headless_shell_host() as host:
+        ends = []
+        update = host.menu_bar._draw_update_available
+
+        def spy(*args) -> None:
+            # An offered update draws from here as a one-glyph button.
+            ends.append(imgui.get_cursor_screen_pos().x)
+            update(*args)
+
+        host.menu_bar._draw_update_available = spy
+        _x, _y, width, _h = _draw(host, TransportReadout(False, 1.0, 200.0, "1", None))
+        assert ends[0] + 48 <= WINDOW_MIN_WIDTH - width

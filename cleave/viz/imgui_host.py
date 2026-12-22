@@ -50,8 +50,6 @@ from cleave.viz.theme import (
 
 RENDERER_CLASS = ProgrammablePipelineRenderer
 
-PLAY_GLYPH = "\u25b6"
-PAUSE_GLYPH = "\u275a\u275a"
 
 _IMGUI_BUTTON = {1: 0, 2: 2, 3: 1}
 _GL_LIBS: list[Any] = []

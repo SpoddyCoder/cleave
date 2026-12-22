@@ -84,6 +84,7 @@ _STATIC_IDS = (
     "view.preview_quality.balanced",
     "view.preview_quality.performance",
     "view.preview_quality.ultra-performance",
+    "view.show_fps",
     "view.reset_panel_layout",
     "view.preset_curation",
     *_PROJECT_PAGE_IDS,
@@ -216,7 +217,7 @@ def _fake_controls(
             go_forward=MagicMock(),
         ),
         cfg=SimpleNamespace(
-            editor=SimpleNamespace(preview_quality="full-quality"),
+            editor=SimpleNamespace(preview_quality="full-quality", show_fps=False),
         ),
     )
 
@@ -262,6 +263,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "view.play_fullscreen",
         "view.fullscreen_editor",
         "view.preview_quality",
+        "view.show_fps",
         None,
         "view.reset_panel_layout",
     ]
@@ -1263,3 +1265,17 @@ def test_preview_quality_submenu_checks_the_setting_and_sets_it() -> None:
         command_by_id("view.preview_quality.performance").run(controls)
     assert controls.cfg.editor.preview_quality == "performance"
     apply.assert_called_once_with()
+
+
+def test_show_fps_toggles_the_general_setting() -> None:
+    from cleave.config_schema.editor import DEFAULT_SHOW_FPS
+
+    assert DEFAULT_SHOW_FPS is False
+    item = command_by_id("view.show_fps", _menus())
+    assert item.kind == "check"
+    assert item.checked(CommandContext(show_fps=True)) is True
+    assert item.checked(CommandContext()) is False
+    controls = MagicMock()
+    controls.cfg.editor.show_fps = False
+    item.run(controls)
+    controls.settings.set_show_fps.assert_called_once_with(True)

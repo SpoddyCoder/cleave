@@ -58,7 +58,8 @@ A steps module sets `STEPS`, a list of tuples (the full list is in the harness d
 | `menu(name)` | Open a menu bar menu by clicking its title. |
 | `generate()`, `strip_open` | Generate a timeline and open the strip. |
 | `click_clip(slot, sec, button)` | Seek into the clip nearest `sec` on a strip row and click (1) or right-click (3) it. Generated timelines are random, so never click a fixed point on the strip. |
-| `ESC`, `TOAST`, `MENU_X` | Close a menu or dialog; the toast and menu title positions. |
+| `clear_toast` | Dismiss the warning over the preview. |
+| `ESC`, `MENU_X` | Close a menu or dialog; the menu title positions. |
 
 Prefer a `call` into controls (`run`, `opened`, `seek`) over clicking at coordinates; it survives layout changes. Use clicks for menus, context menus, and hover. Wait a few frames after each action (`("wait", 10)` to `("wait", 60)` for a preset load) before a `shot`.
 
@@ -66,7 +67,7 @@ Prefer a `call` into controls (`run`, `opened`, `seek`) over clicking at coordin
 
 - Generate timeline on a project whose timeline was off leaves the strip closed (a backlogged bug), so `generate()` calls `strip_open`. Drop that once the bug is fixed.
 - Generate timeline is random, so each `shots_main.py` run gives a different arrangement and preview. If the overview's preview looks washed out or empty, change the `near_sec` passed to `click_clip`, or just rerun.
-- A projectM warning toast from the project's presets can sit on the transport bar, and a seek that loads a preset can bring it back; `setup()`, `generate()`, and the overview step click it away.
+- A projectM warning toast from the project's presets can sit over the top of the preview, and a seek that loads a preset can bring it back; `setup()`, `generate()`, and the overview step dismiss it.
 - The project remembers whether the Mixer's audio line shows; check the shot rather than toggling it blindly.
 - Curation mode asks to save when the project has unsaved changes, so `shots_curation.py` makes none before it.
 - Audio is silent (the mix player is stubbed), so audio meters read empty in every shot.

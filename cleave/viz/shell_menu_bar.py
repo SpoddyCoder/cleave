@@ -12,6 +12,7 @@ from imgui_bundle import imgui
 from cleave.viz.brand import Logo, draw_logo, logo_size
 from cleave.viz.commands import Command, CommandContext, MenuSeparator, MenuSubmenu
 from cleave.viz.imgui_theme import heading_font, rgba
+from cleave.viz.material_icons import ARROW_UPWARD_GLYPH
 from cleave.viz.menu_bar import MenuBarState, menus_for_session
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.menu_rows import (
@@ -27,12 +28,13 @@ from cleave.viz.shell_widgets import selectable_label_origin
 from cleave.viz.update_controls import UPDATE_AVAILABLE_LABEL
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.theme import palette, tuning_ui_metrics, ui_chrome_px
+from cleave.viz.tooltips import show_tooltip
 
 if TYPE_CHECKING:
     from cleave.viz.menu_bar import Menu
 
-# Vertical padding for the menu bar and the transport bar, which shares its height.
-# Dear ImGui's default FramePadding.y is 3, which leaves both rows cramped.
+# Vertical padding for the menu bar, whose row the transport shares.
+# Dear ImGui's default FramePadding.y is 3, which leaves the row cramped.
 _MENU_BAR_FRAME_PADDING_Y = 8.0
 # How far a lit menu title's band reaches above its selectable. The gap
 # left above it is repeated between the band and the rule below.
@@ -45,8 +47,7 @@ def menu_bar_height_px() -> int:
     """Pixels reserved for the menu bar before the first ImGui layout.
 
     Safe without a GL context or an ImGui context. ``ShellHost`` replaces
-    this with the laid-out bar height after the first frame. The transport
-    bar uses the same height.
+    this with the laid-out bar height after the first frame.
     """
     font_size = float(tuning_ui_metrics().font_size)
     return max(1, int(round(font_size + _menu_bar_pad_y() * 2.0)))
@@ -159,15 +160,19 @@ class MenuBarPanel:
         return self._bar_hover_index is not None
 
     def draw(
-        self, menu_state: MenuBarState
+        self, menu_state: MenuBarState, right_limit: float
     ) -> tuple[float | None, dict[int, tuple[float, float]], tuple[Menu, ...]]:
-        """Draw the bar. Returns the rule row, each title's dropdown anchor, and the menus."""
+        """Draw the bar. Returns the rule row, each title's dropdown anchor, and the menus.
+
+        *right_limit* is where the transport starts; nothing past it takes the
+        pointer.
+        """
         with _menu_bar_frame_padding():
             self.height_px = max(1, int(round(imgui.get_frame_height())))
-            return self.draw_bar(menu_state)
+            return self.draw_bar(menu_state, right_limit)
 
     def draw_bar(
-        self, menu_state: MenuBarState
+        self, menu_state: MenuBarState, right_limit: float
     ) -> tuple[float | None, dict[int, tuple[float, float]], tuple[Menu, ...]]:
         menus = menus_for_session(self._ctx.controls.session)
         anchors: dict[int, tuple[float, float]] = {}
@@ -201,7 +206,7 @@ class MenuBarPanel:
                     right = cursor_x + width + spacing_x - math.trunc(spacing_x * 0.5)
                     hovered = (
                         pointer_free
-                        and left <= mouse.x < right
+                        and left <= mouse.x < min(right, right_limit)
                         and bar_top <= mouse.y < bar_bottom
                     )
                     # The open title and the title under the pointer share the
@@ -241,7 +246,7 @@ class MenuBarPanel:
                         hovered_now = index
                 if menus:
                     self._draw_update_available(
-                        bar_top, rule_y, pointer_free, spacing_x
+                        bar_top, rule_y, pointer_free, spacing_x, right_limit
                     )
         finally:
             if bar_open:
@@ -252,12 +257,18 @@ class MenuBarPanel:
         return rule_y, anchors, menus
 
     def _draw_update_available(
-        self, bar_top: float, rule_y: float, pointer_free: bool, spacing_x: float
+        self,
+        bar_top: float,
+        rule_y: float,
+        pointer_free: bool,
+        spacing_x: float,
+        right_limit: float,
     ) -> None:
         """Update available, after the menu titles while a newer release is offered.
 
         Yellow, as a signal; lit like a title under the pointer. A click opens
-        the release dialog.
+        the release dialog. An up arrow stands in for the words, which become
+        its tooltip, when they would run into the transport.
         """
         updates = getattr(self._ctx.controls, "updates", None)
         if updates is None or updates.offered is None:
@@ -269,11 +280,16 @@ class MenuBarPanel:
         imgui.dummy(imgui.ImVec2(spacing_x + pad_x, 0.0))
         width = label_w + pad_x * 2.0
         cursor_x = imgui.get_cursor_screen_pos().x
+        label = UPDATE_AVAILABLE_LABEL
+        compact = cursor_x + width > right_limit
+        if compact:
+            label = ARROW_UPWARD_GLYPH
+            width = imgui.calc_text_size(label).x + pad_x * 2.0
         bar_bottom = rule_y + 1.0
         mouse = imgui.get_mouse_pos()
         hovered = (
             pointer_free
-            and cursor_x <= mouse.x < cursor_x + width
+            and cursor_x <= mouse.x < min(cursor_x + width, right_limit)
             and bar_top <= mouse.y < bar_bottom
         )
         role = palette().on_hover if hovered else palette().highlight
@@ -281,7 +297,7 @@ class MenuBarPanel:
             imgui.push_style_color(imgui.Col_.text, rgba(role))
             with heading_font():
                 imgui.selectable(
-                    f"{UPDATE_AVAILABLE_LABEL}##cleave-update",
+                    f"{label}##cleave-update",
                     False,
                     0,
                     imgui.ImVec2(width, 0.0),
@@ -290,6 +306,8 @@ class MenuBarPanel:
             imgui.pop_style_color()
         if hovered:
             request_pointer(PointerShape.HAND)
+            if compact:
+                show_tooltip(UPDATE_AVAILABLE_LABEL)
             if imgui.is_mouse_clicked(0):
                 updates.prompt_release()
 

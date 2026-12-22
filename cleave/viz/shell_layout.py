@@ -3,6 +3,9 @@
 Rects are ``(x, y, w, h)`` in top-left origin pixels. One layout is computed
 per frame and shared by the shell host, overlay placement, and the compositor.
 
+One row across the top holds the menus and the transport. The columns start
+right under it.
+
 The navigator and the inspector share one side column. The navigator is the
 top of that column. It fits its rows until the user drags the boundary, then
 keeps that height. The inspector is the remainder.
@@ -467,7 +470,6 @@ def splitter_request_timeline_height(layout: ShellLayout, pointer_y: float) -> i
 @dataclass(frozen=True)
 class ShellLayout:
     menu: Rect
-    transport: Rect
     navigator: Rect
     visualiser: Rect
     inspector: Rect
@@ -481,7 +483,6 @@ class ShellLayout:
         display_w: int,
         display_h: int,
         menu_h: int,
-        transport_h: int,
         timeline_h: int,
         insp_width: int | None = None,
         help_width: int | None = None,
@@ -508,12 +509,11 @@ class ShellLayout:
         display_w = max(0, int(display_w))
         display_h = max(0, int(display_h))
         menu_h = max(0, int(menu_h))
-        transport_h = max(0, int(transport_h))
         timeline_h = max(0, int(timeline_h))
         if timeline_h > display_h:
             timeline_h = display_h
 
-        columns_y = menu_h + transport_h
+        columns_y = menu_h
         columns_h = max(0, display_h - columns_y - timeline_h)
         stack_w, viz_w, help_w = _column_widths(
             display_w, insp_width, help_width
@@ -553,7 +553,6 @@ class ShellLayout:
 
         return ShellLayout(
             menu=(0, 0, display_w, menu_h),
-            transport=(0, menu_h, display_w, transport_h),
             navigator=navigator,
             visualiser=visualiser,
             inspector=inspector,

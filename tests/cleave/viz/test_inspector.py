@@ -286,6 +286,7 @@ def _page_layout(node_id: str) -> list[object]:
 def test_settings_general_page_groups_rendering_splash_and_updates() -> None:
     assert _page_layout("settings.general") == [
         (RowKind.SETTINGS_GENERAL_HIGH_PRECISION, ()),
+        (RowKind.SETTINGS_GENERAL_SHOW_FPS, ()),
         "divider",
         (RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH, ()),
         (RowKind.SETTINGS_GENERAL_SPLASH_PRESET, ()),

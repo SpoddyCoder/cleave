@@ -383,7 +383,7 @@ def _host() -> Iterator[ShellHost]:
         controls,
         23,
     )
-    host.set_layout(ShellLayout.compute(1280, 720, 23, 23, 0, navigator_side="left"))
+    host.set_layout(ShellLayout.compute(1280, 720, 23, 0, navigator_side="left"))
     try:
         yield host
     finally:
@@ -452,7 +452,6 @@ def test_splitter_drag_updates_session_widths_without_imgui_buttons() -> None:
             320,
             200,
             23,
-            23,
             0,
             insp_width=insp_request,
         )
@@ -465,7 +464,6 @@ def test_splitter_drag_updates_session_widths_without_imgui_buttons() -> None:
         restored = ShellLayout.compute(
             1280,
             720,
-            23,
             23,
             0,
             insp_width=insp_request,
@@ -490,7 +488,6 @@ def test_splitter_drag_release_persists_requested_widths() -> None:
         fitted = ShellLayout.compute(
             1280,
             720,
-            23,
             23,
             0,
             insp_width=request,
@@ -570,7 +567,7 @@ def test_splitter_presses_far_apart_do_not_reset() -> None:
 def test_help_splitter_drag_persists_requested_width() -> None:
     with _host() as host:
         layout = ShellLayout.compute(
-            1920, 1080, 23, 23, 0, help_width=DEFAULT_HELP_WIDTH
+            1920, 1080, 23, 0, help_width=DEFAULT_HELP_WIDTH
         )
         host.set_layout(layout)
         edge = layout.help[0]
@@ -591,7 +588,7 @@ def test_help_splitter_drag_persists_requested_width() -> None:
 def test_help_splitter_under_one_pixel_does_not_persist() -> None:
     with _host() as host:
         layout = ShellLayout.compute(
-            1280, 720, 23, 23, 0, help_width=DEFAULT_HELP_WIDTH
+            1280, 720, 23, 0, help_width=DEFAULT_HELP_WIDTH
         )
         host.set_layout(layout)
         edge = layout.help[0]
@@ -805,12 +802,12 @@ def test_back_to_editor_press_runs_the_command() -> None:
 def test_chrome_contains_open_help_column() -> None:
     with _host() as host:
         layout = ShellLayout.compute(
-            1280, 720, 23, 23, 0, help_width=DEFAULT_HELP_WIDTH
+            1280, 720, 23, 0, help_width=DEFAULT_HELP_WIDTH
         )
         host.set_layout(layout)
         x, y, w, h = layout.help
         assert host._chrome_contains(x + w / 2, y + h / 2)
-        closed = ShellLayout.compute(1280, 720, 23, 23, 0, help_width=0)
+        closed = ShellLayout.compute(1280, 720, 23, 0, help_width=0)
         host.set_layout(closed)
         vx, vy, vw, vh = closed.visualiser
         assert not host._chrome_contains(vx + vw / 2, vy + vh / 2)
@@ -839,7 +836,7 @@ def _rect_center(rect: tuple[int, int, int, int]) -> tuple[int, int]:
 
 
 def _open_strip_layout() -> ShellLayout:
-    return ShellLayout.compute(1280, 720, 23, 23, 80)
+    return ShellLayout.compute(1280, 720, 23, 80)
 
 
 def _click(host: ShellHost, pos: tuple[int, int]) -> None:
@@ -899,7 +896,7 @@ def test_click_in_help_leaves_the_region() -> None:
     with _host() as host:
         host.context.controls = controls
         layout = ShellLayout.compute(
-            1280, 720, 23, 23, 80, help_width=DEFAULT_HELP_WIDTH
+            1280, 720, 23, 80, help_width=DEFAULT_HELP_WIDTH
         )
         host.set_layout(layout)
 
@@ -937,14 +934,14 @@ def test_click_in_menu_or_transport_does_not_change_region() -> None:
         assert controls.shell_focus.region is ShellRegion.TIMELINE
         assert controls.session.timeline.panel_open is True
 
-        _click(host, _rect_center(layout.transport))
+        _click(host, _rect_center(host.transport_rect))
         assert controls.shell_focus.region is ShellRegion.TIMELINE
         assert controls.session.timeline.panel_open is True
 
 
 def test_splitter_hit_zone_is_six_pixels() -> None:
     assert SPLITTER_HIT_PX == 6
-    layout = ShellLayout.compute(1280, 720, 23, 23, 0, navigator_side="left")
+    layout = ShellLayout.compute(1280, 720, 23, 0, navigator_side="left")
     edge = layout.navigator[0] + layout.navigator[2]
     assert splitter_hit(layout, edge - 3, 100) == "insp"
     assert splitter_hit(layout, edge + 2, 100) == "insp"

@@ -90,7 +90,7 @@ def _quiet_controls() -> MagicMock:
 
 def _loop_with_fake_shell(rt: MagicMock) -> tuple[LiveFrameLoop, SimpleNamespace]:
     shell = SimpleNamespace(
-        top_layer=_FakeTopLayer(), transport_notice_clicked=True, layout=None
+        top_layer=_FakeTopLayer(), toast_clicked=True, layout=None
     )
     with (
         patch("cleave.viz.live_frame_loop.build_shell", return_value=shell),
