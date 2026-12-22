@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+from imgui_bundle import imgui
+import pytest
+
 from cleave.viz.button_paint import ButtonTone
+from cleave.viz.commands import CommandContext
 from cleave.viz.material_icons import FAST_FORWARD_GLYPH, FAST_REWIND_GLYPH
 from cleave.viz.panel_notification import PanelNotificationActive
+from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_transport import (
     TransportPart,
     TransportReadout,
@@ -21,6 +26,7 @@ from cleave.viz.shell_transport import (
 from cleave.viz.shell_windows import panel_border_overlap_px
 from cleave.viz.theme import palette
 from cleave.viz.transport_controls import TransportField
+from tests.support.shell import headless_shell_host
 
 
 def test_transport_parts_while_playing() -> None:
@@ -173,3 +179,33 @@ def test_play_lights_primary_only_while_playing() -> None:
 def test_transport_button_box_pads_the_label_and_fills_above_the_rule() -> None:
     box = transport_button_box(10.4, 20.0, 5.0, 100.0, 30.0, 1.0, 2.0)
     assert box == (10.0, 102.0, 30.0, 25.0)
+
+
+@pytest.mark.parametrize("field", [TransportField.TIME, TransportField.BAR])
+def test_open_field_border_has_room_and_is_not_clipped(field: TransportField) -> None:
+    with headless_shell_host() as host:
+        host.context.controls.inline_edit.begin_text(field, "12", lambda _text: None)
+        seen = []
+        paint = host.transport._inline.paint
+
+        def spy(field_min, field_max, view, *, text_y=None):
+            draw = imgui.get_window_draw_list()
+            clip_min, clip_max = draw.get_clip_rect_min(), draw.get_clip_rect_max()
+            line = imgui.get_text_line_height()
+            seen.append(
+                (field_min.y, field_max.y, clip_min.y, clip_max.y, text_y, line)
+            )
+            return paint(field_min, field_max, view, text_y=text_y)
+
+        host.transport._inline.paint = spy
+        draw_shell_frame(
+            host,
+            host.context.menu_state,
+            CommandContext(),
+            1.0 / 60.0,
+            readout=TransportReadout(True, 83.4, 200.0, "42", 60.0),
+        )
+        assert seen
+        for top, bottom, clip_top, clip_bottom, text_y, line in seen:
+            assert clip_top <= top and bottom <= clip_bottom
+            assert top < text_y and text_y + line < bottom

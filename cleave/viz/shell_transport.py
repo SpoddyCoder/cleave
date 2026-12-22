@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import pygame
 from imgui_bundle import imgui
@@ -42,8 +43,12 @@ from cleave.viz.shell_widgets import (
     value_drag_steps,
     VALUE_DRAG_THRESHOLD_PX,
 )
+from cleave.viz.text_edit import TextPointer
 from cleave.viz.theme import palette, ui_chrome_px
 from cleave.viz.transport_controls import TRANSPORT_STEP_SEC, TransportField
+
+if TYPE_CHECKING:
+    from cleave.viz.inline_edit import InlineTextView
 
 _TRANSPORT_GAP = 16.0
 # Space between neighbouring transport buttons, and above and below each one.
@@ -411,8 +416,9 @@ class TransportBar:
             imgui.dummy(imgui.ImVec2(width, line))
             view = inline.text_view()
             if view is not None:
-                pointer = self._inline.paint(
-                    imgui.get_item_rect_min(), imgui.get_item_rect_max(), view
+                origin = imgui.get_item_rect_min()
+                pointer = self._paint_field(
+                    text_box(origin.x, width - space, space, row_band(origin.y)), view
                 )
                 if pointer is not None:
                     inline.pointer(pointer)
@@ -452,6 +458,25 @@ class TransportBar:
             transport.end_drag()
             transport.begin_entry(field)
             self._inline.began = True
+
+    def _paint_field(self, box: FRect, view: InlineTextView) -> TextPointer | None:
+        """The open time or bar field, as tall as the hover wash it replaces.
+
+        The bar's padding clips to its text line, which would cut off the
+        field's top and bottom border, so this clips to the whole bar.
+        """
+        x, y, w, h = box
+        win_pos = imgui.get_window_pos()
+        win_size = imgui.get_window_size()
+        imgui.push_clip_rect(
+            win_pos, imgui.ImVec2(win_pos.x + win_size.x, win_pos.y + win_size.y), False
+        )
+        try:
+            return self._inline.paint(
+                imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), view, text_y=text_top(box)
+            )
+        finally:
+            imgui.pop_clip_rect()
 
     def _draw_button(self, part: TransportPart, field: TransportField, *, paused: bool) -> None:
         """Rewind, play and pause, or forward: a framed, glossy button.
