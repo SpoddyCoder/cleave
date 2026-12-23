@@ -27,6 +27,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Warnings and errors show at the top of the preview, on a solid background, instead of in the transport bar. Click one to dismiss it, errors included.
 - The frame rate is off until you turn it on (see **Show FPS** above), and shows over the preview instead of in the transport bar.
 - The play / pause and record buttons on the timeline strip look like buttons before you point at them, with the same frame and shading as the transport's. Play / pause is lit blue while the song plays. Record is smaller and shows only its dot, without REC, and pointing at it says what it will do.
+- **audio** on **Layout > Mixer** looks like a button, and is lit blue while the audio controls show.
 - When the window is too narrow for **Update available** beside the transport, a yellow up arrow stands in for it.
 - The navigator has a title bar, matching the inspector's, with the project's name on it and a `*` while there are unsaved changes. The name is no longer at the right of the menu bar. In preset curation mode the bar reads **Preset curation**. It stays in view while the rows scroll.
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.

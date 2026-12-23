@@ -10,11 +10,12 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.preset_library import BlacklistReason, marker_tooltip
+from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
-from cleave.viz.icon_button import FRect, box_contains, icon_box, icon_gap
-from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_box, paint_hover
+from cleave.viz.icon_button import FRect, box_contains, glyph_x, icon_box, icon_gap
+from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_box, paint_hover, text_top
 from cleave.viz.imgui_theme import (
     first_line_band,
     padded_row_spacing_y,
@@ -133,7 +134,9 @@ DIVIDER_FADE_ALPHA = 0.15
 # shell pixels at a factor of 1.0.
 _TITLE_RULE_GAP_PX = 4.0
 # The space between the Mixer's column headings and the rule above and below.
-_HEADINGS_MARGIN_PX = 2.0
+_HEADINGS_MARGIN_PX = 4.0
+# Space between the audio switch's frame and the rules above and below it.
+_AUDIO_BUTTON_INSET_PX = 2.0
 
 
 def choice_tone(value_color: tuple[int, int, int]) -> ChoiceTone:
@@ -527,8 +530,8 @@ def _draw_column_headings(
     its text in ``on_hover``. Returns each heading's box and column, for a
     right-click after the frame, and the pressed one, if any.
 
-    A heading with no x offset sits flush right: the audio switch, whose
-    text is ``value`` while *audio_on* and ``label`` while off.
+    A heading with no x offset sits flush right: the audio switch, a framed
+    button (``_draw_audio_switch``) lit while *audio_on*.
     """
     if not headings:
         return (), None
@@ -542,14 +545,19 @@ def _draw_column_headings(
     pressed: tuple[FRect, MixerColumn] | None = None
     for heading_x, heading, column in headings:
         if heading_x is None:
-            text_x = (
-                origin.x
-                + imgui.get_content_region_avail().x
-                - imgui.calc_text_size(heading).x
-                - 0.5 * space
+            inset = float(round(ui_chrome_px(_AUDIO_BUTTON_INSET_PX)))
+            button_w = imgui.calc_text_size(heading).x + 2.0 * space
+            box = (
+                float(round(origin.x + imgui.get_content_region_avail().x - button_w)),
+                rule_y + 1.0 + inset,
+                button_w,
+                below_rule_y - rule_y - 1.0 - 2.0 * inset,
             )
-        else:
-            text_x = origin.x + heading_x
+            hits.append((box, column))
+            if _draw_audio_switch(heading, box, on=audio_on):
+                pressed = (box, column)
+            continue
+        text_x = origin.x + heading_x
         box = (
             text_x - 0.5 * space,
             rule_y + 1.0,
@@ -560,13 +568,7 @@ def _draw_column_headings(
         state = box_button(f"##mixer-heading-{column.value}", box)
         if state.hovered:
             paint_look(draw, box, row_look(RowState.LIT, bar=False))
-        lit = column is MixerColumn.AUDIO and audio_on
-        if state.hovered:
-            colour = palette().on_hover
-            if column is MixerColumn.AUDIO:
-                show_tooltip(AUDIO_HEADING_TOOLTIP_ON if audio_on else AUDIO_HEADING_TOOLTIP_OFF)
-        else:
-            colour = palette().value if lit else palette().label
+        colour = palette().on_hover if state.hovered else palette().label
         draw.add_text(imgui.ImVec2(text_x, text_y), packed_color(colour), heading)
         if state.pressed:
             pressed = (box, column)
@@ -585,6 +587,35 @@ def _draw_column_headings(
     )
     imgui.set_cursor_screen_pos(imgui.ImVec2(origin.x, rows_y))
     return tuple(hits), pressed
+
+
+def audio_switch_tone(on: bool) -> ButtonTone:
+    """The Mixer's audio switch: lit blue while the audio controls show."""
+    return ButtonTone.PRIMARY if on else ButtonTone.PLAIN
+
+
+def _draw_audio_switch(label: str, box: FRect, *, on: bool) -> bool:
+    """The Mixer's audio switch, a framed button over *box*. Returns whether it
+    was pressed. Its text drops a pixel with it while held."""
+    state = box_button(
+        "##mixer-audio-switch",
+        box,
+        tooltip=AUDIO_HEADING_TOOLTIP_ON if on else AUDIO_HEADING_TOOLTIP_OFF,
+    )
+    if state.held:
+        look = ButtonState.PRESSED
+    elif state.hovered:
+        look = ButtonState.HOVER
+    else:
+        look = ButtonState.REST
+    tone = audio_switch_tone(on)
+    draw = imgui.get_window_draw_list()
+    paint_button(draw, box, tone, look)
+    x = glyph_x(box, imgui.calc_text_size(label).x)
+    y = text_top(box) + (1.0 if look is ButtonState.PRESSED else 0.0)
+    colour = button_text_role(tone, look) or palette().value
+    draw.add_text(imgui.ImVec2(x, y), packed_color(colour), label)
+    return state.pressed
 
 
 def _begin_inspector_rows() -> None:
