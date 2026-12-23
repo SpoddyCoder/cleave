@@ -16,7 +16,7 @@ from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
 from cleave.gl_state import reset_gl_for_projectm
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_mask import SplitMaskParams
-from cleave.split_transition import transition_seconds
+from cleave.song_length import song_length_seconds
 from cleave.preset_playlist import PresetPlaylist
 from cleave.projectm import ProjectM, pcm_max_samples_per_channel
 from cleave.projectm_health import (
@@ -132,7 +132,7 @@ def _split_live_slots(
     transition = masked_compositor.transitions.peek(
         active_slots,
         song_time_sec=song_time_sec,
-        duration=transition_seconds(
+        duration=song_length_seconds(
             pm.transition, pm.transition_unit, session.song_tempo
         ),
         mask_type=pm.pattern,
@@ -662,7 +662,7 @@ class LayerFramePipeline:
             transition = masked_compositor.transitions.peek(
                 active_slots,
                 song_time_sec=song_time_sec,
-                duration=transition_seconds(
+                duration=song_length_seconds(
                     pm.transition, pm.transition_unit, session.song_tempo
                 ),
                 mask_type=pm.pattern,

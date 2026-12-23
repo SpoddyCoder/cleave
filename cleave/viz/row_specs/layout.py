@@ -10,12 +10,15 @@ from cleave.config_schema.render import (
     SPLIT_DENSITY_STEP_LARGE,
     SPLIT_FEATHER_PCT_STEP,
     SPLIT_FEATHER_PCT_STEP_LARGE,
-    LAYOUT_TRANSITION_UNITS,
     STEM_HOLD_BARS_CHOICES,
     STEM_HOLD_SEC_CHOICES,
     STEM_SENSITIVITY_STEP,
     STEM_SENSITIVITY_STEP_LARGE,
-    LayoutTransitionUnit,
+)
+from cleave.song_length import (
+    SONG_LENGTH_UNITS,
+    song_length_display,
+    song_length_unit_display,
 )
 from cleave.stem_presence import (
     STEM_SENSITIVITY_MAX,
@@ -31,16 +34,19 @@ from cleave.config_schema.render.layout import (
     SPLIT_FEATHER_PCT_MIN,
     SPLIT_SEED_MAX,
     LAYOUT_TRANSITION_MAX,
-    LAYOUT_TRANSITION_MIN,
-    layout_transition_steps,
 )
-from cleave.viz.numeric_entry import Limits, NumericEntry
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render import SPLIT_PATTERNS
-from cleave.viz.row_specs.common import bool_choice, on_off_text, options_choice
+from cleave.viz.row_specs.common import (
+    bool_choice,
+    on_off_text,
+    options_choice,
+    song_length_entry,
+)
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
@@ -64,40 +70,17 @@ def _format_layout_invert(
 ) -> str:
     return split_invert_display(state.layout.invert)
 
-_TRANSITION_UNIT_LABELS: dict[LayoutTransitionUnit, str] = {
-    "beats": "beats",
-    "bars": "bars",
-    "seconds": "time",
-}
-_FRACTIONS = {0.25: "1/4", 0.5: "1/2"}
-
-
-def transition_unit_display(unit: LayoutTransitionUnit) -> str:
-    return _TRANSITION_UNIT_LABELS[unit]
-
-
-def transition_display(amount: float, unit: LayoutTransitionUnit) -> str:
-    """*amount* of *unit* as the inspector shows it: 1/2 beat, 2 bars, 0.5s."""
-    if unit == "seconds":
-        return f"{amount:.1f}s"
-    if amount <= 0.0:
-        return "0 (instant)"
-    word = "beat" if unit == "beats" else "bar"
-    count = _FRACTIONS.get(amount, f"{amount:g}")
-    return f"{count} {word}" if amount <= 1.0 else f"{count} {word}s"
-
-
 def _format_layout_transition(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     pm = state.layout
-    return transition_display(pm.transition, pm.transition_unit)
+    return song_length_display(pm.transition, pm.transition_unit)
 
 
 def _format_layout_transition_unit(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return transition_unit_display(state.layout.transition_unit)
+    return song_length_unit_display(state.layout.transition_unit)
 
 _STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker", "any": "any time"}
 
@@ -302,21 +285,6 @@ def _jump_layout_pattern(
 ) -> None:
     controls.layout.step_pattern(delta=delta)
 
-def _transition_limits(controls: TuningControls, _desc: RowDescriptor) -> Limits:
-    return LAYOUT_TRANSITION_MIN, LAYOUT_TRANSITION_MAX
-
-
-def _transition_steps(
-    controls: TuningControls, _desc: RowDescriptor
-) -> tuple[float, ...] | None:
-    return layout_transition_steps(controls.session.layout.transition_unit)
-
-
-def _transition_unit(controls: TuningControls, _desc: RowDescriptor) -> str:
-    unit = controls.session.layout.transition_unit
-    return "s" if unit == "seconds" else unit
-
-
 _DENSITY_ENTRY = NumericEntry(
     read=lambda c, _d: c.session.layout.density,
     write=lambda c, _d, v: c.layout.set_density(v),
@@ -333,13 +301,11 @@ _FEATHER_ENTRY = NumericEntry(
     unit="%",
 )
 # Seconds take any length in range; beats and bars only their listed steps.
-_TRANSITION_ENTRY = NumericEntry(
-    read=lambda c, _d: c.session.layout.transition,
-    write=lambda c, _d, v: c.layout.set_transition(v),
-    decimals=2,
-    limits=_transition_limits,
-    allowed=_transition_steps,
-    unit_for=_transition_unit,
+_TRANSITION_ENTRY = song_length_entry(
+    read=lambda c: c.session.layout.transition,
+    write=lambda c, v: c.layout.set_transition(v),
+    unit=lambda c: c.session.layout.transition_unit,
+    max_seconds=LAYOUT_TRANSITION_MAX,
 )
 _STEM_SENSITIVITY_ENTRY = NumericEntry(
     read=lambda c, _d: c.session.layout.stem_sensitivity,
@@ -500,9 +466,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_layout_transition_unit,
         apply_horizontal=_apply_layout_transition_unit,
         choice=options_choice(
-            LAYOUT_TRANSITION_UNITS,
+            SONG_LENGTH_UNITS,
             lambda s, _d: s.layout.transition_unit,
-            transition_unit_display,
+            song_length_unit_display,
             jump=_jump_layout_transition_unit,
         ),
         help_title="Transition In",

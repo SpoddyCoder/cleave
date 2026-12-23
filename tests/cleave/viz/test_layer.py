@@ -381,6 +381,7 @@ def test_apply_layer_visibility_fades_enable_before_on_cue() -> None:
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
     )
     session.timeline.soft_cut_fades.enabled = True
+    session.timeline.soft_cut_fades.fade_unit = "seconds"
     session.timeline.soft_cut_fades.fade_in = 2.0
     session.timeline.soft_cut_fades.fade_out = 2.0
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
@@ -402,6 +403,7 @@ def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False))},
     )
     session.timeline.soft_cut_fades.enabled = False
+    session.timeline.soft_cut_fades.fade_unit = "seconds"
     session.timeline.soft_cut_fades.fade_in = 2.0
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
 
@@ -420,6 +422,7 @@ def test_apply_layer_visibility_override_stays_abrupt_with_fades() -> None:
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
     )
     session.timeline.soft_cut_fades.enabled = True
+    session.timeline.soft_cut_fades.fade_unit = "seconds"
     session.timeline.soft_cut_fades.fade_in = 2.0
     session.timeline.override_slots = {"layer_1"}
     session.timeline.override_visible = {"layer_1": False}
@@ -510,6 +513,7 @@ def test_timeline_level_multiplier_matches_lane_math() -> None:
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
     )
     session.timeline.soft_cut_fades.enabled = True
+    session.timeline.soft_cut_fades.fade_unit = "seconds"
     session.timeline.soft_cut_fades.fade_in = 2.0
     session.timeline.soft_cut_fades.fade_out = 2.0
     assert timeline_level_multiplier(session, "layer_1", 9.0) == pytest.approx(

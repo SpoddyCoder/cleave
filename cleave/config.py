@@ -112,6 +112,7 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
 )
+from cleave.song_length import SongLengthUnit
 from cleave.stem_presence import StemSnap
 from cleave.config_schema.render import (
     default_chroma_boost_runtime_values,
@@ -166,7 +167,6 @@ from cleave.config_schema.render import (
     FadeCurve,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    LayoutTransitionUnit,
     LayoutMode,
     SplitPattern,
     RenderOverlayAnimationType,
@@ -188,7 +188,9 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_BAR_PHASE,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
+    DEFAULT_TIMELINE_FADE_UNIT,
     DEFAULT_TIMELINE_GLIDE,
+    DEFAULT_TIMELINE_GLIDE_UNIT,
     DEFAULT_TIMELINE_SHOW_PRESET_NAMES,
     TimelinePlacementSnap,
     parse_timeline_section,
@@ -423,7 +425,7 @@ class RenderLayoutConfig:
     invert: bool
     seed: int
     transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
-    transition_unit: LayoutTransitionUnit = (
+    transition_unit: SongLengthUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
@@ -460,6 +462,7 @@ class TimelineFadeGroupConfig:
     enabled: bool = DEFAULT_TIMELINE_FADES_ENABLED
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
+    fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
     crossfade: bool = DEFAULT_TIMELINE_CROSSFADE
 
 
@@ -499,6 +502,7 @@ class TimelineConfig:
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
+    glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
 
 
 @dataclass

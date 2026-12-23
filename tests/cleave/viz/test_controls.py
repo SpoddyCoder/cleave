@@ -78,6 +78,7 @@ from cleave.viz.navigator import (
 from cleave.viz.key_repeat import mod_shift
 from cleave.viz.playback import format_mmss
 from cleave.user_config import load_user_config
+from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.controls import (
     NOTIFICATION_STEMS_VISIBILITY_TEXT,
     NOTIFICATION_SWITCHES_VISIBILITY_TEXT,
@@ -363,13 +364,16 @@ _BEAT_INSPECTOR_KINDS = {
 }
 _CUT_INSPECTOR_KINDS = {
     RowKind.TIMELINE_HARD_CUTS,
+    RowKind.TIMELINE_HARD_CUT_FADE_UNIT,
     RowKind.TIMELINE_HARD_CUT_FADE_IN,
     RowKind.TIMELINE_HARD_CUT_FADE_OUT,
     RowKind.TIMELINE_HARD_CUT_CROSSFADE,
     RowKind.TIMELINE_SOFT_CUTS,
+    RowKind.TIMELINE_SOFT_CUT_FADE_UNIT,
     RowKind.TIMELINE_SOFT_CUT_FADE_IN,
     RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
     RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
+    RowKind.TIMELINE_GLIDE_UNIT,
     RowKind.TIMELINE_GLIDE,
 }
 _SONG_INSPECTOR_KINDS = {
@@ -1888,7 +1892,7 @@ def test_generate_all_soft_makes_projectm_switches_blend() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = session.timeline.soft_cut_fades.fade_in
+    fade_in = clip_fade_groups(session)[1].fade_in
     assert all(not l.hard_cut_enabled for l in session.layers.values())
     assert session.layers["layer_1"].soft_cut_duration == fade_in
     # A soft cut length already set is the user's own.
@@ -1919,7 +1923,7 @@ def test_generate_all_soft_blends_touching_each_clip_presets() -> None:
     controls = _generate_with_switching("timeline")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = controls.session.timeline.soft_cut_fades.fade_in
+    fade_in = clip_fade_groups(controls.session)[1].fade_in
     assert all(
         l.soft_cut_duration == fade_in for l in controls.session.layers.values()
     )
@@ -1933,7 +1937,7 @@ def test_generate_mostly_soft_keeps_projectm_hard_cuts() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "mostly soft")
     choose_modal_option(controls, "Generate")
-    fade_in = session.timeline.soft_cut_fades.fade_in
+    fade_in = clip_fade_groups(session)[1].fade_in
     assert all(
         (l.hard_cut_enabled, l.soft_cut_duration) == (True, fade_in)
         for l in session.layers.values()
@@ -1951,7 +1955,7 @@ def test_generate_by_song_marker_makes_projectm_switches_blend() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "by song marker")
     choose_modal_option(controls, "Generate")
-    fade_in = session.timeline.soft_cut_fades.fade_in
+    fade_in = clip_fade_groups(session)[1].fade_in
     assert all(
         (l.hard_cut_enabled, l.soft_cut_duration) == (False, fade_in)
         for l in session.layers.values()
@@ -1990,7 +1994,7 @@ def test_generate_cut_type_sets_timer_soft_cut_length() -> None:
     _set_form_field(controls, "preset switching", "timer")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = session.timeline.soft_cut_fades.fade_in
+    fade_in = clip_fade_groups(session)[1].fade_in
     assert all(l.soft_cut_duration == fade_in for l in session.layers.values())
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "preset switching", "timer")
@@ -3464,13 +3468,16 @@ def test_timeline_sub_rows_dim_when_disabled() -> None:
         RowKind.TIMELINE_SNAP_SONG_MARKERS,
         RowKind.TIMELINE_CUTS_HEADER,
         RowKind.TIMELINE_HARD_CUTS,
+        RowKind.TIMELINE_HARD_CUT_FADE_UNIT,
         RowKind.TIMELINE_HARD_CUT_FADE_IN,
         RowKind.TIMELINE_HARD_CUT_FADE_OUT,
         RowKind.TIMELINE_HARD_CUT_CROSSFADE,
         RowKind.TIMELINE_SOFT_CUTS,
+        RowKind.TIMELINE_SOFT_CUT_FADE_UNIT,
         RowKind.TIMELINE_SOFT_CUT_FADE_IN,
         RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
+        RowKind.TIMELINE_GLIDE_UNIT,
         RowKind.TIMELINE_GLIDE,
         RowKind.TIMELINE_GENERATE,
         RowKind.TIMELINE_RESET,

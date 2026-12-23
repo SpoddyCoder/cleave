@@ -1333,12 +1333,14 @@ def test_parse_timeline_reads_cuts() -> None:
                         "enabled": True,
                         "fade_in": 1.5,
                         "fade_out": 3.0,
+                        "fade_unit": "seconds",
                         "crossfade": True,
                     },
                     "soft": {
                         "enabled": False,
                         "fade_in": 0.5,
                         "fade_out": 4.0,
+                        "fade_unit": "seconds",
                         "crossfade": False,
                     },
                 }
@@ -1352,15 +1354,31 @@ def test_parse_timeline_reads_cuts() -> None:
             enabled=True,
             fade_in=1.5,
             fade_out=3.0,
+            fade_unit="seconds",
             crossfade=True,
         ),
         soft=TimelineFadeGroupConfig(
             enabled=False,
             fade_in=0.5,
             fade_out=4.0,
+            fade_unit="seconds",
             crossfade=False,
         ),
     )
+
+
+def test_parse_timeline_lengths_default_to_beats() -> None:
+    parsed = parse_timeline_section(
+        {"timeline": {"glide": 2.2, "cuts": {"hard": {"fade_in": 0.2}}}},
+        _timeline_parse_ctx(),
+    )
+    assert parsed is not None
+    assert (parsed.glide_unit, parsed.glide) == ("beats", 2.0)
+    assert (parsed.cuts.hard.fade_unit, parsed.cuts.hard.fade_in) == ("beats", 0.25)
+    with pytest.raises(ValueError, match="timeline.glide_unit must be one of"):
+        parse_timeline_section(
+            {"timeline": {"glide_unit": "minutes"}}, _timeline_parse_ctx()
+        )
 
 
 def test_persist_timeline_levels_round_trip() -> None:
@@ -1374,12 +1392,14 @@ def test_persist_timeline_levels_round_trip() -> None:
                 enabled=True,
                 fade_in=1.5,
                 fade_out=3.0,
+                fade_unit="seconds",
                 crossfade=True,
             ),
             soft_cut_fades=TimelineFadeGroupRuntime(
                 enabled=False,
                 fade_in=0.5,
                 fade_out=4.0,
+                fade_unit="seconds",
                 crossfade=False,
             ),
         ),
@@ -1398,12 +1418,14 @@ def test_persist_timeline_levels_round_trip() -> None:
             "enabled": True,
             "fade_in": 1.5,
             "fade_out": 3.0,
+            "fade_unit": "seconds",
             "crossfade": True,
         },
         "soft": {
             "enabled": False,
             "fade_in": 0.5,
             "fade_out": 4.0,
+            "fade_unit": "seconds",
             "crossfade": False,
         },
     }
@@ -1417,12 +1439,14 @@ def test_persist_timeline_levels_round_trip() -> None:
             enabled=True,
             fade_in=1.5,
             fade_out=3.0,
+            fade_unit="seconds",
             crossfade=True,
         ),
         soft=TimelineFadeGroupConfig(
             enabled=False,
             fade_in=0.5,
             fade_out=4.0,
+            fade_unit="seconds",
             crossfade=False,
         ),
     )

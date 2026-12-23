@@ -6,6 +6,8 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from cleave.choice import choice_index
+from cleave.song_length import SongLengthUnit, song_length_steps
+from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.row_spec import ChoiceJump, RowChoice
 from cleave.viz.tuning_view_state import TuningViewState
@@ -62,4 +64,28 @@ def options_choice(
         index=lambda state, desc: choice_index(resolved(), value(state, desc)),
         jump=jump,
         combo=combo,
+    )
+
+
+def song_length_entry(
+    *,
+    read: Callable[[TuningControls], float],
+    write: Callable[[TuningControls, float], None],
+    unit: Callable[[TuningControls], SongLengthUnit],
+    max_seconds: float,
+) -> NumericEntry:
+    """A length typed in the unit it is counted in: beats, bars, or seconds."""
+
+    def unit_text(controls: TuningControls, _desc: RowDescriptor) -> str:
+        current = unit(controls)
+        return "s" if current == "seconds" else current
+
+    return NumericEntry(
+        read=lambda c, _d: read(c),
+        write=lambda c, _d, value: write(c, value),
+        minimum=0.0,
+        maximum=max_seconds,
+        decimals=2,
+        allowed=lambda c, _d: song_length_steps(unit(c)),
+        unit_for=unit_text,
     )

@@ -75,7 +75,6 @@ from cleave.config_schema.render import (
     MirrorMode,
     HighlightRolloffApplyMode,
     HighlightRolloffCurve,
-    LayoutTransitionUnit,
     LayoutMode,
     SplitPattern,
     default_chroma_boost_runtime_values,
@@ -99,7 +98,9 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_BAR_PHASE,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
+    DEFAULT_TIMELINE_FADE_UNIT,
     DEFAULT_TIMELINE_GLIDE,
+    DEFAULT_TIMELINE_GLIDE_UNIT,
     DEFAULT_TIMELINE_SHOW_PRESET_NAMES,
     TimelinePlacementSnap,
 )
@@ -108,6 +109,7 @@ from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
+from cleave.song_length import SongLengthUnit
 from cleave.song_markers import SongMarker
 from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, empty_lane
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
@@ -367,7 +369,7 @@ class LayoutRuntime:
     invert: bool
     seed: int
     transition: float = DEFAULT_RENDER_LAYOUT_TRANSITION
-    transition_unit: LayoutTransitionUnit = (
+    transition_unit: SongLengthUnit = (
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
@@ -416,6 +418,7 @@ class TimelineFadeGroupRuntime:
     enabled: bool = DEFAULT_TIMELINE_FADES_ENABLED
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
+    fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
     crossfade: bool = DEFAULT_TIMELINE_CROSSFADE
 
 
@@ -469,6 +472,7 @@ class TimelineRuntime:
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
+    glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
     timeline_preset_density: TimelinePresetDensity = DEFAULT_TIMELINE_PRESET_DENSITY
     timeline_preset_cue_snap: TimelinePresetCueSnap = DEFAULT_TIMELINE_PRESET_CUE_SNAP
@@ -874,6 +878,7 @@ def _fade_group_runtime_from_cfg(
         enabled=group.enabled,
         fade_in=group.fade_in,
         fade_out=group.fade_out,
+        fade_unit=group.fade_unit,
         crossfade=group.crossfade,
     )
 
@@ -899,6 +904,9 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         else timeline.show_preset_names
     )
     glide = DEFAULT_TIMELINE_GLIDE if timeline is None else timeline.glide
+    glide_unit = (
+        DEFAULT_TIMELINE_GLIDE_UNIT if timeline is None else timeline.glide_unit
+    )
     lanes: dict[str, TimelineLane] = {}
     for slot in cfg.layer_z_order:
         if slot in source_lanes:
@@ -916,6 +924,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
             glide=glide,
+            glide_unit=glide_unit,
         )
     return TimelineRuntime(
         enabled=enabled,
@@ -927,6 +936,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
         glide=glide,
+        glide_unit=glide_unit,
         hard_cut_fades=_fade_group_runtime_from_cfg(cuts.hard),
         soft_cut_fades=_fade_group_runtime_from_cfg(cuts.soft),
     )

@@ -181,13 +181,16 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.PROJECT_AUDIO_GAIN_STEMS,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_HARD_CUTS,
+        RowKind.TIMELINE_HARD_CUT_FADE_UNIT,
         RowKind.TIMELINE_HARD_CUT_FADE_IN,
         RowKind.TIMELINE_HARD_CUT_FADE_OUT,
         RowKind.TIMELINE_HARD_CUT_CROSSFADE,
         RowKind.TIMELINE_SOFT_CUTS,
+        RowKind.TIMELINE_SOFT_CUT_FADE_UNIT,
         RowKind.TIMELINE_SOFT_CUT_FADE_IN,
         RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
+        RowKind.TIMELINE_GLIDE_UNIT,
         RowKind.TIMELINE_GLIDE,
         RowKind.STACK_LIMITER_THRESHOLD,
         RowKind.STACK_LIMITER_RATIO,
@@ -909,7 +912,11 @@ def test_format_row_value_timeline_cuts() -> None:
     state = minimal_view_state(
         timeline=TimelineBlock(
             hard_cut_fades=TimelineFadeGroupBlock(
-                enabled=True, fade_in=1.5, fade_out=2.5, crossfade=True
+                enabled=True,
+                fade_in=1.5,
+                fade_out=2.5,
+                fade_unit="seconds",
+                crossfade=True,
             ),
             soft_cut_fades=TimelineFadeGroupBlock(
                 enabled=False, fade_in=0.5, fade_out=3.0, crossfade=False
@@ -928,7 +935,11 @@ def test_format_row_value_timeline_cuts() -> None:
     )
     assert (
         format_row_value(state, RowDescriptor(RowKind.TIMELINE_SOFT_CUT_FADE_OUT))
-        == "3.0s"
+        == "3 beats"
+    )
+    assert (
+        format_row_value(state, RowDescriptor(RowKind.TIMELINE_HARD_CUT_FADE_UNIT))
+        == "time"
     )
 
 

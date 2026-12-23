@@ -18,6 +18,11 @@ from cleave.config_schema.descriptors import (
     parse_section_fields,
     require_non_negative_number,
 )
+from cleave.song_length import (
+    SongLengthUnit,
+    clamp_song_length,
+    parse_song_length_unit,
+)
 from cleave.stem_presence import (
     STEM_SENSITIVITY_MAX,
     STEM_SENSITIVITY_MIN,
@@ -41,15 +46,6 @@ LAYOUT_MODES: tuple[LayoutMode, ...] = ("stack", "split")
 
 SplitPattern = Literal["strips", "bars", "radial", "checker", "plasma"]
 
-# What the transition is counted in: beats or bars of the song, or seconds.
-LayoutTransitionUnit = Literal["beats", "bars", "seconds"]
-
-LAYOUT_TRANSITION_UNITS: tuple[LayoutTransitionUnit, ...] = (
-    "beats",
-    "bars",
-    "seconds",
-)
-
 SPLIT_PATTERNS: tuple[SplitPattern, ...] = (
     "strips",
     "bars",
@@ -68,7 +64,7 @@ DEFAULT_RENDER_LAYOUT_INVERT = False
 DEFAULT_RENDER_LAYOUT_SEED = 0
 SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
-DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: LayoutTransitionUnit = "beats"
+DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SongLengthUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
 # While the timeline is off, on brings each layer in while its stem plays
 # and takes it out while the stem is quiet; off leaves every layer that is on
@@ -91,13 +87,7 @@ SPLIT_DENSITY_MIN = 1.0
 SPLIT_DENSITY_MAX = 10.0
 SPLIT_DENSITY_STEP = 0.1
 SPLIT_DENSITY_STEP_LARGE = 1.0
-LAYOUT_TRANSITION_MIN = 0.0
 LAYOUT_TRANSITION_MAX = 5.0
-LAYOUT_TRANSITION_STEP = 0.1
-LAYOUT_TRANSITION_STEP_LARGE = 1.0
-# The lengths a transition counted in beats or bars can take.
-LAYOUT_TRANSITION_BEATS: tuple[float, ...] = (0.0, 0.25, 0.5, 1.0, 2.0, 3.0, 4.0)
-LAYOUT_TRANSITION_BARS: tuple[float, ...] = (0.0, 0.5, 1.0, 2.0, 4.0)
 SPLIT_FEATHER_PCT_MIN = 0
 SPLIT_FEATHER_PCT_MAX = 100
 SPLIT_FEATHER_PCT_STEP = 1
@@ -118,31 +108,11 @@ def default_split_density(pattern: SplitPattern) -> float:
     return DEFAULT_RENDER_LAYOUT_DENSITY
 
 
-def layout_transition_steps(
-    unit: LayoutTransitionUnit,
-) -> tuple[float, ...] | None:
-    """The lengths a beats or bars transition can take; None for seconds."""
-    if unit == "beats":
-        return LAYOUT_TRANSITION_BEATS
-    if unit == "bars":
-        return LAYOUT_TRANSITION_BARS
-    return None
-
-
 def clamp_layout_transition(
-    value: float, unit: LayoutTransitionUnit = "seconds"
+    value: float, unit: SongLengthUnit = "seconds"
 ) -> float:
     """*value* as a length *unit* allows: the nearest step for beats or bars."""
-    steps = layout_transition_steps(unit)
-    if steps is not None:
-        return min(steps, key=lambda step: abs(step - float(value)))
-    return round(
-        max(
-            LAYOUT_TRANSITION_MIN,
-            min(LAYOUT_TRANSITION_MAX, float(value)),
-        ),
-        1,
-    )
+    return clamp_song_length(value, unit, max_seconds=LAYOUT_TRANSITION_MAX)
 
 
 def clamp_split_feather_pct(value: int) -> int:
@@ -200,17 +170,6 @@ def _parse_split_pattern(
     return value  # type: ignore[return-value]
 
 
-def _parse_layout_transition_unit(
-    value: Any,
-    _ctx: ParseCtx,
-    label: str = "render.layout.transition_unit",
-) -> LayoutTransitionUnit:
-    if value not in LAYOUT_TRANSITION_UNITS:
-        allowed = ", ".join(f"'{item}'" for item in LAYOUT_TRANSITION_UNITS)
-        raise ValueError(f"{label} must be one of: {allowed}")
-    return value  # type: ignore[return-value]
-
-
 def _parse_split_seed(
     value: Any,
     _ctx: ParseCtx,
@@ -264,7 +223,7 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "transition_unit",
         DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
-        _parse_layout_transition_unit,
+        lambda raw, _ctx, label: parse_song_length_unit(raw, label),
         dump_scalar,
     ),
     FieldDescriptor(

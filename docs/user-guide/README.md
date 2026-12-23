@@ -872,17 +872,23 @@ With **placement snap** on (Timeline > Beat / Bar Grid), clips snap to beats or 
 
 Each clip begins and ends with a **cut**:
 
-- **hard:** a fast transition.
-- **soft:** a longer, gentler fade.
+- **hard:** a short fade, 1 beat to start with.
+- **soft:** a longer, gentler fade, 4 beats to start with.
 - **none:** instant, with no fade.
 
 Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where each type has its own switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
 These fades are for the stack layout. In split a layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on the [Layout page](#layout-stack-or-split), so the fade settings are dimmed.
 
+Each type has these settings:
+
+- **fade lengths in:** what its fades are counted in. beats (the default) and bars follow the song's tempo, so a fade keeps time with the music; time counts in seconds. Switching keeps the lengths as close as it can.
+- **fade in duration** and **fade out duration:** 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 30.0 seconds. 0 is instant. Hard cuts start at 1 beat and soft cuts at 4, which is one bar in most songs.
+- **shift for crossfade:** centres each fade on the clip edge, so a layer going out and one coming in overlap.
+
 On a layer whose presets change on each timeline clip, the cut in also sets how the preset changes where two clips touch. A soft cut in blends the old preset into the new one over the layer's **soft cut length** (on its Milkdrop Preset page), so one picture morphs into the next; a hard cut or none switches at once. A clip after a gap always starts its preset at once, since the layer is coming in from nothing. If you move the playhead into a clip past the end of its blend, its preset starts at once.
 
-When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. **glide** on the same page sets how long that takes (4 seconds to start with; 0 jumps). A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
+When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. **glide** on the same page sets how long that takes (4 beats to start with; 0 jumps), and **glide in** counts it in beats, bars, or time, with the same lengths as the fades. A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
 
 ### Recording a take
 

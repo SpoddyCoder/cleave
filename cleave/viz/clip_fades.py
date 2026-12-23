@@ -1,20 +1,24 @@
-"""The fades timeline clip edges use under the current Layout."""
+"""The clip fades and glide under the current Layout, in seconds of this song."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cleave.song_length import song_length_seconds
 from cleave.timeline import TimelineFadeGroup
 
 if TYPE_CHECKING:
+    from cleave.song_tempo import SongTempo
     from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
 
 
-def _fade_group(group: TimelineFadeGroupRuntime, *, split: bool) -> TimelineFadeGroup:
+def _fade_group(
+    group: TimelineFadeGroupRuntime, tempo: SongTempo, *, split: bool
+) -> TimelineFadeGroup:
     return TimelineFadeGroup(
         enabled=group.enabled and not split,
-        fade_in=group.fade_in,
-        fade_out=group.fade_out,
+        fade_in=song_length_seconds(group.fade_in, group.fade_unit, tempo),
+        fade_out=song_length_seconds(group.fade_out, group.fade_unit, tempo),
         crossfade=group.crossfade,
     )
 
@@ -28,8 +32,15 @@ def clip_fade_groups(
     would leave the wipe moving a region that is close to black.
     """
     tl = session.timeline
+    tempo = session.song_tempo
     split = session.layout.split
     return (
-        _fade_group(tl.hard_cut_fades, split=split),
-        _fade_group(tl.soft_cut_fades, split=split),
+        _fade_group(tl.hard_cut_fades, tempo, split=split),
+        _fade_group(tl.soft_cut_fades, tempo, split=split),
     )
+
+
+def clip_glide_seconds(session: TuningSession) -> float:
+    """How long an opacity change between two touching clips takes."""
+    tl = session.timeline
+    return song_length_seconds(tl.glide, tl.glide_unit, session.song_tempo)

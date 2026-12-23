@@ -568,21 +568,24 @@ def test_clip_cuts_page_follows_enabled_flags() -> None:
     assert _kinds(build_inspector_rows(state, "timeline.clip_cuts")) == [
         RowKind.TIMELINE_HARD_CUTS,
         RowKind.TIMELINE_SOFT_CUTS,
+        RowKind.TIMELINE_GLIDE_UNIT,
         RowKind.TIMELINE_GLIDE,
     ]
     state.timeline.hard_cut_fades.enabled = True
     state.timeline.soft_cut_fades.enabled = True
     kinds = _kinds(build_inspector_rows(state, "timeline.clip_cuts"))
     hard_idx = kinds.index(RowKind.TIMELINE_HARD_CUTS)
-    assert kinds[hard_idx : hard_idx + 4] == [
+    assert kinds[hard_idx : hard_idx + 5] == [
         RowKind.TIMELINE_HARD_CUTS,
+        RowKind.TIMELINE_HARD_CUT_FADE_UNIT,
         RowKind.TIMELINE_HARD_CUT_FADE_IN,
         RowKind.TIMELINE_HARD_CUT_FADE_OUT,
         RowKind.TIMELINE_HARD_CUT_CROSSFADE,
     ]
     soft_idx = kinds.index(RowKind.TIMELINE_SOFT_CUTS)
-    assert kinds[soft_idx : soft_idx + 4] == [
+    assert kinds[soft_idx : soft_idx + 5] == [
         RowKind.TIMELINE_SOFT_CUTS,
+        RowKind.TIMELINE_SOFT_CUT_FADE_UNIT,
         RowKind.TIMELINE_SOFT_CUT_FADE_IN,
         RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
         RowKind.TIMELINE_SOFT_CUT_CROSSFADE,

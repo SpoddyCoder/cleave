@@ -113,7 +113,6 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_RATIO,
     DEFAULT_VISUAL_LIMITER_RELEASE,
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
-    LayoutTransitionUnit,
     LayoutMode,
     SplitPattern,
     default_render_overlays_runtime_values,
@@ -132,7 +131,9 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_BAR_PHASE,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
+    DEFAULT_TIMELINE_FADE_UNIT,
     DEFAULT_TIMELINE_GLIDE,
+    DEFAULT_TIMELINE_GLIDE_UNIT,
     DEFAULT_TIMELINE_SHOW_PRESET_NAMES,
 )
 from cleave.preset_library import (
@@ -151,6 +152,7 @@ from cleave.preset_playlist import (
     scan_preset_playlist,
 )
 from cleave.viz.panel_notification import PanelNotificationActive
+from cleave.song_length import SongLengthUnit
 from cleave.stem_presence import StemHoldUnit, stem_hold_unit
 from cleave.timeline import TimelineClip
 from cleave.viz.config_save import ConfigSaveController
@@ -498,7 +500,7 @@ class LayoutBlock:
     feather_pct: int = _RO_LAYOUT_DEFAULTS["feather_pct"]
     invert: bool = _RO_LAYOUT_DEFAULTS["invert"]
     transition: float = _RO_LAYOUT_DEFAULTS["transition"]
-    transition_unit: LayoutTransitionUnit = _RO_LAYOUT_DEFAULTS[
+    transition_unit: SongLengthUnit = _RO_LAYOUT_DEFAULTS[
         "transition_unit"
     ]
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
@@ -560,6 +562,7 @@ class TimelineFadeGroupBlock:
     enabled: bool = DEFAULT_TIMELINE_FADES_ENABLED
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
+    fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
     crossfade: bool = DEFAULT_TIMELINE_CROSSFADE
 
     @classmethod
@@ -568,6 +571,7 @@ class TimelineFadeGroupBlock:
             enabled=group.enabled,
             fade_in=group.fade_in,
             fade_out=group.fade_out,
+            fade_unit=group.fade_unit,
             crossfade=group.crossfade,
         )
 
@@ -593,6 +597,7 @@ class TimelineBlock:
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
+    glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
     placement_snap: str = DEFAULT_TIMELINE_PLACEMENT_SNAP
     hard_cut_fades: TimelineFadeGroupBlock = field(
         default_factory=default_hard_timeline_fade_group_block
@@ -626,6 +631,7 @@ class TimelineBlock:
             show_bar_grid=tl.show_bar_grid,
             show_preset_names=tl.show_preset_names,
             glide=tl.glide,
+            glide_unit=tl.glide_unit,
             placement_snap=tl.placement_snap,
             hard_cut_fades=TimelineFadeGroupBlock.from_runtime(tl.hard_cut_fades),
             soft_cut_fades=TimelineFadeGroupBlock.from_runtime(tl.soft_cut_fades),

@@ -16,11 +16,7 @@ from cleave.config_schema.render import (
     clamp_stem_hold_bars,
     clamp_stem_hold_sec,
     clamp_stem_sensitivity,
-    LAYOUT_TRANSITION_STEP,
-    LAYOUT_TRANSITION_STEP_LARGE,
-    LAYOUT_TRANSITION_UNITS,
     SPLIT_PATTERNS,
-    LayoutTransitionUnit,
     SplitPattern,
     clamp_chroma_boost_amount_pct,
     clamp_highlight_rolloff_ceiling_pct,
@@ -32,12 +28,17 @@ from cleave.config_schema.render import (
     clamp_visual_limiter_release,
     clamp_visual_limiter_threshold,
     clamp_split_feather_pct,
+    LAYOUT_TRANSITION_MAX,
     clamp_layout_transition,
-    layout_transition_steps,
 )
 from cleave.choice import step_choice
 from cleave.config_schema.render.layout import SPLIT_SEED_MAX
-from cleave.split_transition import transition_seconds
+from cleave.song_length import (
+    SONG_LENGTH_UNITS,
+    SongLengthUnit,
+    convert_song_length,
+    step_song_length,
+)
 from cleave.stem_presence import STEM_SNAPS
 from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.session import LayoutRuntime, TuningSession
@@ -122,32 +123,32 @@ class LayoutControls:
     def step_transition(self, *, forward: bool, large: bool) -> None:
         """The next length: one step of beats or bars, or 0.1s (1s when large)."""
         layout = self.session.layout
-        steps = layout_transition_steps(layout.transition_unit)
-        if steps is not None:
-            index = steps.index(clamp_layout_transition(layout.transition, layout.transition_unit))
-            index = max(0, min(len(steps) - 1, index + (1 if forward else -1)))
-            layout.transition = steps[index]
-            return
-        step = LAYOUT_TRANSITION_STEP_LARGE if large else LAYOUT_TRANSITION_STEP
-        self.set_transition(layout.transition + (step if forward else -step))
+        layout.transition = step_song_length(
+            layout.transition,
+            layout.transition_unit,
+            forward=forward,
+            large=large,
+            max_seconds=LAYOUT_TRANSITION_MAX,
+        )
 
-    def set_transition_unit(self, unit: LayoutTransitionUnit) -> None:
+    def set_transition_unit(self, unit: SongLengthUnit) -> None:
         """Count the transition in *unit*, keeping its length as near as it goes."""
         layout = self.session.layout
         if unit == layout.transition_unit:
             return
-        tempo = self.session.song_tempo
-        seconds = transition_seconds(layout.transition, layout.transition_unit, tempo)
-        per_unit = transition_seconds(1.0, unit, tempo)
-        layout.transition_unit = unit
-        layout.transition = clamp_layout_transition(
-            seconds / per_unit if per_unit > 0.0 else seconds, unit
+        layout.transition = convert_song_length(
+            layout.transition,
+            layout.transition_unit,
+            unit,
+            self.session.song_tempo,
+            max_seconds=LAYOUT_TRANSITION_MAX,
         )
+        layout.transition_unit = unit
 
     def step_transition_unit(self, *, delta: int) -> None:
         layout = self.session.layout
         self.set_transition_unit(
-            step_choice(LAYOUT_TRANSITION_UNITS, layout.transition_unit, delta)
+            step_choice(SONG_LENGTH_UNITS, layout.transition_unit, delta)
         )
 
     def set_auto_visibility(self, enabled: bool) -> None:

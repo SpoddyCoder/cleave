@@ -16,6 +16,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Timeline > Clip Cuts** counts fades and glide in beats, bars, or time, like the Layout page's transition. **fade lengths in** sets it for each cut type and **glide in** for the glide. Hard cut fades now start at 1 beat instead of 0.2 seconds. Soft cut fades and glide start at 4 beats, one bar in most songs, instead of 2 and 4 seconds. Lengths saved in seconds read as that many beats, up to 4, until you set **fade lengths in** or **glide in** to time and enter them again.
 - The editor runs faster while **Layout > Mixer** is open. The light meters take less than half the time they did, and with eight layers about a quarter. They look the same.
 - Long preset lists no longer slow the editor down. On **Preset List**, a list of 250 presets now takes about as long to draw as one of 20.
 - The menus and the transport share one row across the top of the window: menus on the left, transport on the right. The navigator, inspector, help, and preview start right under it, so each is a row taller. The play / pause button shows only its icon, lit blue while playing, and the buttons stay put as the time and bar count up.

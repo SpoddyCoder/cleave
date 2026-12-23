@@ -24,21 +24,28 @@ from cleave.config_schema.validators import (
 from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.preset_list_entry import PresetListEntry
+from cleave.song_length import (
+    SongLengthUnit,
+    clamp_song_length,
+    parse_song_length_unit,
+)
 from cleave.timeline import SlotCue, TimelineLane, canonicalize, clamp_level
 
 DEFAULT_TIMELINE_ENABLED = True
 DEFAULT_TIMELINE_LOCKED = False
 
 DEFAULT_TIMELINE_FADES_ENABLED = False
-DEFAULT_TIMELINE_HARD_FADE_IN = 0.2
-DEFAULT_TIMELINE_HARD_FADE_OUT = 0.2
-DEFAULT_TIMELINE_SOFT_FADE_IN = 2.0
-DEFAULT_TIMELINE_SOFT_FADE_OUT = 2.0
+# Hard cut fades start at a beat, soft ones and glide at one bar of 4/4.
+DEFAULT_TIMELINE_FADE_UNIT: SongLengthUnit = "beats"
+DEFAULT_TIMELINE_HARD_FADE_IN = 1.0
+DEFAULT_TIMELINE_HARD_FADE_OUT = 1.0
+DEFAULT_TIMELINE_SOFT_FADE_IN = 4.0
+DEFAULT_TIMELINE_SOFT_FADE_OUT = 4.0
 DEFAULT_TIMELINE_CROSSFADE = False
-TIMELINE_FADE_DURATION_MIN = 0.0
-TIMELINE_FADE_DURATION_MAX = 30.0
-TIMELINE_FADE_DURATION_STEP = 0.1
-# Seconds an opacity change between touching clips takes; 0 steps at once.
+# The longest fade or glide counted in time, in seconds.
+TIMELINE_FADE_SECONDS_MAX = 30.0
+# How long an opacity change between touching clips takes; 0 steps at once.
+DEFAULT_TIMELINE_GLIDE_UNIT: SongLengthUnit = "beats"
 DEFAULT_TIMELINE_GLIDE = 4.0
 
 TimelinePlacementSnap = Literal["off", "beat", "bar"]
@@ -63,11 +70,9 @@ def step_timeline_placement_snap(
     return step_choice(options, current, 1 if forward else -1)  # type: ignore[arg-type]
 
 
-def clamp_timeline_fade_duration(value: float) -> float:
-    return max(
-        TIMELINE_FADE_DURATION_MIN,
-        min(TIMELINE_FADE_DURATION_MAX, float(value)),
-    )
+def clamp_timeline_fade(value: float, unit: SongLengthUnit) -> float:
+    """*value* as a fade or glide length *unit* allows."""
+    return clamp_song_length(value, unit, max_seconds=TIMELINE_FADE_SECONDS_MAX)
 
 
 def parse_timeline_placement_snap(raw: Any, label: str) -> TimelinePlacementSnap:
@@ -123,20 +128,26 @@ def _parse_timeline_fade_group(
             fade_out=fade_out_default,
         )
     group_map = as_mapping(raw, label)
+    fade_unit = parse_song_length_unit(
+        group_map.get("fade_unit", DEFAULT_TIMELINE_FADE_UNIT), f"{label}.fade_unit"
+    )
     return TimelineFadeGroupConfig(
         enabled=bool(group_map.get("enabled", DEFAULT_TIMELINE_FADES_ENABLED)),
-        fade_in=clamp_timeline_fade_duration(
+        fade_in=clamp_timeline_fade(
             require_non_negative_number(
                 group_map.get("fade_in", fade_in_default),
                 f"{label}.fade_in",
-            )
+            ),
+            fade_unit,
         ),
-        fade_out=clamp_timeline_fade_duration(
+        fade_out=clamp_timeline_fade(
             require_non_negative_number(
                 group_map.get("fade_out", fade_out_default),
                 f"{label}.fade_out",
-            )
+            ),
+            fade_unit,
         ),
+        fade_unit=fade_unit,
         crossfade=bool(group_map.get("crossfade", DEFAULT_TIMELINE_CROSSFADE)),
     )
 
@@ -166,10 +177,15 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
     show_preset_names = bool(
         timeline_map.get("show_preset_names", DEFAULT_TIMELINE_SHOW_PRESET_NAMES)
     )
-    glide = clamp_timeline_fade_duration(
+    glide_unit = parse_song_length_unit(
+        timeline_map.get("glide_unit", DEFAULT_TIMELINE_GLIDE_UNIT),
+        "timeline.glide_unit",
+    )
+    glide = clamp_timeline_fade(
         require_non_negative_number(
             timeline_map.get("glide", DEFAULT_TIMELINE_GLIDE), "timeline.glide"
-        )
+        ),
+        glide_unit,
     )
     cuts_raw = timeline_map.get("cuts")
     if cuts_raw is None:
@@ -202,6 +218,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
             glide=glide,
+            glide_unit=glide_unit,
         )
     lanes_map = as_mapping(lanes_raw, "timeline.lanes")
     if ctx.layer_slots is None:
@@ -293,6 +310,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
         glide=glide,
+        glide_unit=glide_unit,
     )
 
 
@@ -301,6 +319,7 @@ def _persist_timeline_fade_group(group: Any) -> dict[str, Any]:
         "enabled": group.enabled,
         "fade_in": group.fade_in,
         "fade_out": group.fade_out,
+        "fade_unit": group.fade_unit,
         "crossfade": group.crossfade,
     }
 
@@ -315,6 +334,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "show_bar_grid": runtime.show_bar_grid,
         "show_preset_names": runtime.show_preset_names,
         "glide": runtime.glide,
+        "glide_unit": runtime.glide_unit,
         "cuts": {
             "hard": _persist_timeline_fade_group(runtime.hard_cut_fades),
             "soft": _persist_timeline_fade_group(runtime.soft_cut_fades),

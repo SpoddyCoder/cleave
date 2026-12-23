@@ -8,10 +8,13 @@ from typing import TYPE_CHECKING, TypeVar
 from cleave.choice import step_choice
 from cleave.config_schema.layers import hard_cut_enabled_display
 from cleave.config_schema.timeline import (
-    TIMELINE_FADE_DURATION_STEP,
-    clamp_timeline_fade_duration,
     step_timeline_placement_snap,
     timeline_crossfade_display,
+)
+from cleave.song_length import (
+    SONG_LENGTH_UNITS,
+    song_length_display,
+    song_length_unit_display,
 )
 from cleave.song_markers import (
     DEFAULT_SONG_INTENSITY,
@@ -39,12 +42,22 @@ from cleave.viz.preset_schedule import ClipPresetRow
 from cleave.viz.commands import command_by_id
 from cleave.viz.playback import format_mmss
 from cleave.viz.timeline_clip_edits import ClipEditor
+from cleave.viz.timeline_cut_controls import (
+    FadeCut,
+    FadeEdge,
+    cut_fade_group,
+    set_cut_fade,
+    set_glide,
+    step_cut_fade,
+    step_cut_fade_unit,
+    step_glide,
+    step_glide_unit,
+)
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import DELETE_GLYPH
 from cleave.config_schema.timeline import (
     TIMELINE_BAR_PHASE_BEATS,
-    TIMELINE_FADE_DURATION_MAX,
-    TIMELINE_FADE_DURATION_MIN,
+    TIMELINE_FADE_SECONDS_MAX,
 )
 from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.timeline_clip_edits import clip_level_min_pct
@@ -62,10 +75,18 @@ from cleave.viz.row_specs.track import (
     PRESET_BROWSER_TOOLTIP,
     PRESET_LIST_MARKER_HELP_ENTRIES,
 )
-from cleave.viz.tuning_view_state import ClipGroupView, TuningViewState
+from cleave.viz.tuning_view_state import (
+    ClipGroupView,
+    TimelineFadeGroupBlock,
+    TuningViewState,
+)
 
 from cleave.config_schema.timeline import TIMELINE_PLACEMENT_SNAP_OPTIONS
-from cleave.viz.row_specs.common import bool_choice, options_choice
+from cleave.viz.row_specs.common import (
+    bool_choice,
+    options_choice,
+    song_length_entry,
+)
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
@@ -143,35 +164,87 @@ def _apply_timeline_hard_cut_fades_enabled(
 ) -> None:
     controls.session.timeline.hard_cut_fades.enabled = forward
 
-def _format_timeline_hard_cut_fade_in(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.timeline.hard_cut_fades.fade_in:.1f}s"
+_LENGTH_HELP_ENTRIES = (
+    ("Left/Right", "next / previous length"),
+    ("PgUp/PgDn", "+/- 1s, in time"),
+)
+_LENGTH_CHOICES = (
+    "1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or up to 30.0s in time"
+)
 
-def _apply_timeline_hard_cut_fade_in(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    group = controls.session.timeline.hard_cut_fades
-    delta = TIMELINE_FADE_DURATION_STEP if forward else -TIMELINE_FADE_DURATION_STEP
-    group.fade_in = clamp_timeline_fade_duration(round(group.fade_in + delta, 1))
 
-def _format_timeline_hard_cut_fade_out(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.timeline.hard_cut_fades.fade_out:.1f}s"
+def _cut_fades(state: TuningViewState, cut: FadeCut) -> TimelineFadeGroupBlock:
+    tl = state.timeline
+    return tl.hard_cut_fades if cut == "hard" else tl.soft_cut_fades
 
-def _apply_timeline_hard_cut_fade_out(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    group = controls.session.timeline.hard_cut_fades
-    delta = TIMELINE_FADE_DURATION_STEP if forward else -TIMELINE_FADE_DURATION_STEP
-    group.fade_out = clamp_timeline_fade_duration(round(group.fade_out + delta, 1))
+
+def _cut_fade_unit_row(cut: FadeCut) -> RowSpec:
+    """What both of *cut*'s fades are counted in."""
+
+    def jump(controls: TuningControls, _desc: RowDescriptor, delta: int) -> None:
+        step_cut_fade_unit(controls.session, cut, delta=delta)
+
+    return RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="fade lengths in",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, _d: song_length_unit_display(
+            _cut_fades(s, cut).fade_unit
+        ),
+        apply_horizontal=lambda c, d, forward, _large: jump(c, d, 1 if forward else -1),
+        choice=options_choice(
+            SONG_LENGTH_UNITS,
+            lambda s, _d: _cut_fades(s, cut).fade_unit,
+            song_length_unit_display,
+            jump=jump,
+        ),
+        help_title=f"{cut.capitalize()} Cut Fade Lengths In",
+        help_entries=(("Left/Right", "beats / bars / time"),),
+        help_description=(
+            f"What the {cut} cut fades are counted in. beats and bars follow the song's tempo, so a fade keeps time with the music; time sets them in seconds. Switching keeps the lengths as close as it can.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_clip_fades_available,
+    )
+
+
+def _cut_fade_row(cut: FadeCut, edge: FadeEdge) -> RowSpec:
+    """The length of *cut*'s fade in or fade out."""
+
+    def format_value(state: TuningViewState, _desc: RowDescriptor) -> str:
+        fades = _cut_fades(state, cut)
+        return song_length_display(getattr(fades, edge), fades.fade_unit)
+
+    def apply(
+        controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool
+    ) -> None:
+        step_cut_fade(controls.session, cut, edge, forward=forward, large=large)
+
+    name = "fade in" if edge == "fade_in" else "fade out"
+    where = f"It {'ends' if edge == 'fade_in' else 'starts'} at the edge."
+    return RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label=f"{name} duration",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=format_value,
+        apply_horizontal=apply,
+        numeric=song_length_entry(
+            read=lambda c: getattr(cut_fade_group(c.session, cut), edge),
+            write=lambda c, value: set_cut_fade(c.session, cut, edge, value),
+            unit=lambda c: cut_fade_group(c.session, cut).fade_unit,
+            max_seconds=TIMELINE_FADE_SECONDS_MAX,
+        ),
+        help_title=f"{cut.capitalize()} Cut {name.title()}",
+        help_entries=_LENGTH_HELP_ENTRIES,
+        help_description=(
+            f"How long the {name} at a {cut}-cut clip edge takes: {_LENGTH_CHOICES}. {where} With shift for crossfade on, it is centred on the edge instead.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_clip_fades_available,
+    )
+
 
 def _format_timeline_soft_cut_fades_enabled(
     state: TuningViewState, _desc: RowDescriptor
@@ -186,39 +259,10 @@ def _apply_timeline_soft_cut_fades_enabled(
 ) -> None:
     controls.session.timeline.soft_cut_fades.enabled = forward
 
-def _format_timeline_soft_cut_fade_in(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.timeline.soft_cut_fades.fade_in:.1f}s"
-
-def _apply_timeline_soft_cut_fade_in(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    group = controls.session.timeline.soft_cut_fades
-    delta = TIMELINE_FADE_DURATION_STEP if forward else -TIMELINE_FADE_DURATION_STEP
-    group.fade_in = clamp_timeline_fade_duration(round(group.fade_in + delta, 1))
-
-def _format_timeline_soft_cut_fade_out(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return f"{state.timeline.soft_cut_fades.fade_out:.1f}s"
-
-def _apply_timeline_soft_cut_fade_out(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    group = controls.session.timeline.soft_cut_fades
-    delta = TIMELINE_FADE_DURATION_STEP if forward else -TIMELINE_FADE_DURATION_STEP
-    group.fade_out = clamp_timeline_fade_duration(round(group.fade_out + delta, 1))
-
 def _format_timeline_glide(state: TuningViewState, _desc: RowDescriptor) -> str:
-    glide = state.timeline.glide
-    return "off" if glide <= 0.0 else f"{glide:.1f}s"
+    tl = state.timeline
+    return "off" if tl.glide <= 0.0 else song_length_display(tl.glide, tl.glide_unit)
+
 
 def _apply_timeline_glide(
     controls: TuningControls,
@@ -226,10 +270,14 @@ def _apply_timeline_glide(
     forward: bool,
     large: bool,
 ) -> None:
-    timeline = controls.session.timeline
-    step = 1.0 if large else TIMELINE_FADE_DURATION_STEP
-    delta = step if forward else -step
-    timeline.glide = clamp_timeline_fade_duration(round(timeline.glide + delta, 1))
+    step_glide(controls.session, forward=forward, large=large)
+
+
+def _jump_timeline_glide_unit(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    step_glide_unit(controls.session, delta=delta)
+
 
 def _format_timeline_hard_cut_crossfade(
     state: TuningViewState, _desc: RowDescriptor
@@ -817,27 +865,6 @@ def _clip_spec(
     )
 
 
-def _fade_group_entry(group: str, edge: str) -> NumericEntry:
-    """A timeline cut fade length (``<group>.<edge>``), in seconds."""
-
-    def write(controls: TuningControls, _desc: RowDescriptor, value: float) -> None:
-        fades = getattr(controls.session.timeline, group)
-        setattr(fades, edge, clamp_timeline_fade_duration(round(value, 1)))
-
-    return NumericEntry(
-        read=lambda c, _d: getattr(getattr(c.session.timeline, group), edge),
-        write=write,
-        minimum=TIMELINE_FADE_DURATION_MIN,
-        maximum=TIMELINE_FADE_DURATION_MAX,
-        decimals=1,
-        unit="s",
-    )
-
-
-def _write_glide(controls: TuningControls, _desc: RowDescriptor, value: float) -> None:
-    controls.session.timeline.glide = clamp_timeline_fade_duration(round(value, 1))
-
-
 def _write_bar_phase(
     controls: TuningControls, _desc: RowDescriptor, value: float
 ) -> None:
@@ -877,17 +904,11 @@ def _read_clip_opacity(controls: TuningControls, desc: RowDescriptor) -> float:
     return 0.0 if clip is None else round(float(clip.level) * 100.0)
 
 
-_HARD_CUT_FADE_IN_ENTRY = _fade_group_entry("hard_cut_fades", "fade_in")
-_HARD_CUT_FADE_OUT_ENTRY = _fade_group_entry("hard_cut_fades", "fade_out")
-_SOFT_CUT_FADE_IN_ENTRY = _fade_group_entry("soft_cut_fades", "fade_in")
-_SOFT_CUT_FADE_OUT_ENTRY = _fade_group_entry("soft_cut_fades", "fade_out")
-_GLIDE_ENTRY = NumericEntry(
-    read=lambda c, _d: c.session.timeline.glide,
-    write=_write_glide,
-    minimum=TIMELINE_FADE_DURATION_MIN,
-    maximum=TIMELINE_FADE_DURATION_MAX,
-    decimals=1,
-    unit="s",
+_GLIDE_ENTRY = song_length_entry(
+    read=lambda c: c.session.timeline.glide,
+    write=lambda c, value: set_glide(c.session, value),
+    unit=lambda c: c.session.timeline.glide_unit,
+    max_seconds=TIMELINE_FADE_SECONDS_MAX,
 )
 _BAR_PHASE_ENTRY = NumericEntry(
     read=lambda c, _d: c.session.timeline.bar_phase_offset,
@@ -1112,42 +1133,9 @@ SPECS: dict[RowKind, RowSpec] = {
         blocked_by_section_lock=True,
         available=_clip_fades_available,
     ),
-    RowKind.TIMELINE_HARD_CUT_FADE_IN: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="fade in duration",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_timeline_hard_cut_fade_in,
-        apply_horizontal=_apply_timeline_hard_cut_fade_in,
-        numeric=_HARD_CUT_FADE_IN_ENTRY,
-        help_title="Hard Cut Fade In",
-        help_entries=(
-            ("Left/Right", "decrease / increase"),
-        ),
-        help_description=(
-            "How many seconds before a hard-cut clip edge the fade-in starts.",
-        ),
-        repeatable=True,
-        blocked_by_section_lock=True,
-        available=_clip_fades_available,
-    ),
-    RowKind.TIMELINE_HARD_CUT_FADE_OUT: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="fade out duration",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_timeline_hard_cut_fade_out,
-        apply_horizontal=_apply_timeline_hard_cut_fade_out,
-        numeric=_HARD_CUT_FADE_OUT_ENTRY,
-        help_title="Hard Cut Fade Out",
-        help_entries=(
-            ("Left/Right", "decrease / increase"),
-        ),
-        help_description=(
-            "How many seconds after a hard-cut clip edge the fade-out starts.",
-        ),
-        repeatable=True,
-        blocked_by_section_lock=True,
-        available=_clip_fades_available,
-    ),
+    RowKind.TIMELINE_HARD_CUT_FADE_UNIT: _cut_fade_unit_row("hard"),
+    RowKind.TIMELINE_HARD_CUT_FADE_IN: _cut_fade_row("hard", "fade_in"),
+    RowKind.TIMELINE_HARD_CUT_FADE_OUT: _cut_fade_row("hard", "fade_out"),
     RowKind.TIMELINE_HARD_CUT_CROSSFADE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="shift for crossfade",
@@ -1180,41 +1168,30 @@ SPECS: dict[RowKind, RowSpec] = {
         blocked_by_section_lock=True,
         available=_clip_fades_available,
     ),
-    RowKind.TIMELINE_SOFT_CUT_FADE_IN: RowSpec(
+    RowKind.TIMELINE_SOFT_CUT_FADE_UNIT: _cut_fade_unit_row("soft"),
+    RowKind.TIMELINE_SOFT_CUT_FADE_IN: _cut_fade_row("soft", "fade_in"),
+    RowKind.TIMELINE_SOFT_CUT_FADE_OUT: _cut_fade_row("soft", "fade_out"),
+    RowKind.TIMELINE_GLIDE_UNIT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="fade in duration",
+        panel_label="glide in",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_timeline_soft_cut_fade_in,
-        apply_horizontal=_apply_timeline_soft_cut_fade_in,
-        numeric=_SOFT_CUT_FADE_IN_ENTRY,
-        help_title="Soft Cut Fade In",
-        help_entries=(
-            ("Left/Right", "decrease / increase"),
+        format_value=lambda s, _d: song_length_unit_display(s.timeline.glide_unit),
+        apply_horizontal=lambda c, d, forward, _large: _jump_timeline_glide_unit(
+            c, d, 1 if forward else -1
         ),
+        choice=options_choice(
+            SONG_LENGTH_UNITS,
+            lambda s, _d: s.timeline.glide_unit,
+            song_length_unit_display,
+            jump=_jump_timeline_glide_unit,
+        ),
+        help_title="Glide In",
+        help_entries=(("Left/Right", "beats / bars / time"),),
         help_description=(
-            "How many seconds before a soft-cut clip edge the fade-in starts.",
+            "What the glide is counted in. beats and bars follow the song's tempo, so a glide keeps time with the music; time sets it in seconds. Switching keeps the length as close as it can.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,
-        available=_clip_fades_available,
-    ),
-    RowKind.TIMELINE_SOFT_CUT_FADE_OUT: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="fade out duration",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_timeline_soft_cut_fade_out,
-        apply_horizontal=_apply_timeline_soft_cut_fade_out,
-        numeric=_SOFT_CUT_FADE_OUT_ENTRY,
-        help_title="Soft Cut Fade Out",
-        help_entries=(
-            ("Left/Right", "decrease / increase"),
-        ),
-        help_description=(
-            "How many seconds after a soft-cut clip edge the fade-out starts.",
-        ),
-        repeatable=True,
-        blocked_by_section_lock=True,
-        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_GLIDE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1224,12 +1201,9 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_horizontal=_apply_timeline_glide,
         numeric=_GLIDE_ENTRY,
         help_title="Glide",
-        help_entries=(
-            ("Left/Right", "decrease / increase"),
-            ("PgUp/PgDn", "by a second"),
-        ),
+        help_entries=_LENGTH_HELP_ENTRIES,
         help_description=(
-            "How many seconds a layer takes to change opacity between two clips that touch. A rise ends at the edge, so a drop still lands on its marker, and a fall starts there. Whatever the cut type; 0 changes at once. Fades still apply where a layer comes in or goes out.",
+            f"How long a layer takes to change opacity between two clips that touch: {_LENGTH_CHOICES}. A rise ends at the edge, so a drop still lands on its marker, and a fall starts there. Whatever the cut type; 0 changes at once. Fades still apply where a layer comes in or goes out.",
         ),
         repeatable=True,
         blocked_by_section_lock=True,

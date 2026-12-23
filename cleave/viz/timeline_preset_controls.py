@@ -21,7 +21,10 @@ from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MIN,
     preset_switching_mode_for_trigger,
 )
-from cleave.config_schema.timeline import DEFAULT_TIMELINE_SOFT_FADE_IN
+from cleave.config_schema.timeline import (
+    DEFAULT_TIMELINE_FADE_UNIT,
+    DEFAULT_TIMELINE_SOFT_FADE_IN,
+)
 from cleave.song_markers import SongMarker, resolve_sections
 from cleave.timeline_presets.plan import song_phrase_starts
 from cleave.timeline_presets.shapes import section_parts
@@ -38,7 +41,7 @@ from cleave.timeline_presets.layer_setup import (
 )
 from cleave.timeline_presets.split_arrange import compose_split_timeline
 from cleave.timeline_presets.conductor import timeline_preset_conductor_display
-from cleave.split_transition import transition_seconds
+from cleave.song_length import song_length_seconds
 from cleave.timeline_presets.mask_options import (
     KEEP,
     TIMELINE_PRESET_MASK_CHANGES_OPTIONS,
@@ -625,8 +628,11 @@ class TimelinePresetController:
 
     def _soft_cut_seconds(self) -> float:
         """The soft cut length Generate gives a layer: the Clip Cuts soft fade in."""
-        fade_in = self.session.timeline.soft_cut_fades.fade_in
-        seconds = fade_in if fade_in > 0.0 else DEFAULT_TIMELINE_SOFT_FADE_IN
+        fades = self.session.timeline.soft_cut_fades
+        length, unit = fades.fade_in, fades.fade_unit
+        if length <= 0.0:
+            length, unit = DEFAULT_TIMELINE_SOFT_FADE_IN, DEFAULT_TIMELINE_FADE_UNIT
+        seconds = round(song_length_seconds(length, unit, self.session.song_tempo), 1)
         return max(SOFT_CUT_DURATION_MIN, min(SOFT_CUT_DURATION_MAX, seconds))
 
     def _clip_count(self, duration_sec: float) -> int:
@@ -777,7 +783,7 @@ class TimelinePresetController:
                 rng,
                 recast_slots=recast_slots,
                 beat_times=self._beat_times,
-                transition_duration=transition_seconds(
+                transition_duration=song_length_seconds(
                     self.session.layout.transition,
                     self.session.layout.transition_unit,
                     self.session.song_tempo,

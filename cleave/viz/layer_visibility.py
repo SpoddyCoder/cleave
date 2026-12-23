@@ -23,8 +23,8 @@ from cleave.timeline import (
     phased_bar_times,
     strip_lane_range,
 )
-from cleave.split_transition import transition_seconds
-from cleave.viz.clip_fades import clip_fade_groups
+from cleave.song_length import song_length_seconds
+from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
@@ -236,7 +236,7 @@ def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> floa
     layout = session.layout
     fade = 0.0
     if stack_layout_active(session.settings.editor_mode, layout.mode):
-        fade = transition_seconds(
+        fade = song_length_seconds(
             layout.transition, layout.transition_unit, session.song_tempo
         )
     fades = TimelineFadeGroup(enabled=fade > 0.0, fade_in=fade, fade_out=fade)
@@ -312,6 +312,7 @@ def timeline_level_multiplier(
     tl = session.timeline
     lane = _lane_for_slot(session, slot)
     hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
+    glide = clip_glide_seconds(session)
     max_fade_out = 0.0
     if hard_cut_fades.enabled:
         max_fade_out = max(max_fade_out, hard_cut_fades.fade_out)
@@ -323,9 +324,9 @@ def timeline_level_multiplier(
         hard_cut_fades=hard_cut_fades,
         soft_cut_fades=soft_cut_fades,
         duration_sec=_level_eval_duration(
-            lane, t_sec, max(max_fade_out, tl.glide)
+            lane, t_sec, max(max_fade_out, glide)
         ),
-        glide=tl.glide,
+        glide=glide,
     )
     return lane_level_envelope(t_sec, breakpoints)
 
@@ -460,7 +461,7 @@ def build_timeline_view_state(
         arm_flash_start_ms=dict(tl.arm_flash_start_ms),
         show_bar_grid=tl.show_bar_grid,
         show_preset_names=tl.show_preset_names,
-        glide=tl.glide,
+        glide=clip_glide_seconds(session),
         bar_grid_times=phased_bar_times(
             bar_times, beat_times, tl.bar_phase_offset
         ),

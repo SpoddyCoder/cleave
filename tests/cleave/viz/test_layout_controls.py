@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cleave.split_transition import transition_seconds
+from cleave.song_length import song_length_display, song_length_seconds
 from cleave.signals import Signals
 from cleave.song_tempo import SongTempo, song_tempo_from_signals
 from cleave.viz.layout_controls import LayoutControls
-from cleave.viz.row_specs.layout import transition_display
 from cleave.viz.session import TuningSession
 
 _TEMPO = SongTempo(beat_sec=0.5, bar_sec=2.0)
@@ -25,10 +24,10 @@ def test_default_transition_is_one_beat() -> None:
     assert (pm.transition_unit, pm.transition) == ("beats", 1.0)
 
 
-def test_transition_seconds_follow_the_tempo() -> None:
-    assert transition_seconds(0.25, "beats", _TEMPO) == 0.125
-    assert transition_seconds(2.0, "bars", _TEMPO) == 4.0
-    assert transition_seconds(1.5, "seconds", _TEMPO) == 1.5
+def test_song_length_seconds_follow_the_tempo() -> None:
+    assert song_length_seconds(0.25, "beats", _TEMPO) == 0.125
+    assert song_length_seconds(2.0, "bars", _TEMPO) == 4.0
+    assert song_length_seconds(1.5, "seconds", _TEMPO) == 1.5
 
 
 def test_beats_step_through_quarter_and_half_beats() -> None:
@@ -67,12 +66,12 @@ def test_switching_unit_keeps_the_length() -> None:
 
 
 def test_transition_display() -> None:
-    assert transition_display(0.25, "beats") == "1/4 beat"
-    assert transition_display(0.5, "bars") == "1/2 bar"
-    assert transition_display(1.0, "beats") == "1 beat"
-    assert transition_display(2.0, "bars") == "2 bars"
-    assert transition_display(0.0, "beats") == "0 (instant)"
-    assert transition_display(1.5, "seconds") == "1.5s"
+    assert song_length_display(0.25, "beats") == "1/4 beat"
+    assert song_length_display(0.5, "bars") == "1/2 bar"
+    assert song_length_display(1.0, "beats") == "1 beat"
+    assert song_length_display(2.0, "bars") == "2 bars"
+    assert song_length_display(0.0, "beats") == "0 (instant)"
+    assert song_length_display(1.5, "seconds") == "1.5s"
 
 
 def test_song_tempo_from_signals() -> None:

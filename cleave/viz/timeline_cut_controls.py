@@ -1,4 +1,4 @@
-"""Bulk apply or clear hard/soft cut types on timeline clip edges."""
+"""Clip Cuts: fade and glide lengths, and hard/soft cut types set in bulk."""
 
 from __future__ import annotations
 
@@ -6,7 +6,18 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Literal
 
+from cleave.choice import step_choice
+from cleave.config_schema.timeline import (
+    TIMELINE_FADE_SECONDS_MAX,
+    clamp_timeline_fade,
+)
 from cleave.cut_types import CutType
+from cleave.song_length import (
+    SONG_LENGTH_UNITS,
+    SongLengthUnit,
+    convert_song_length,
+    step_song_length,
+)
 from cleave.timeline import (
     SONG_MARKER_CUT_MATCH_EPS,
     SlotCue,
@@ -20,8 +31,12 @@ from cleave.viz.modal import (
     FormValues,
     ModalHost,
 )
-from cleave.viz.session import TuningSession
+from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
 from cleave.viz.edit_history import EditHistory
+
+# The cut types that fade, and the ends of a clip they fade.
+FadeCut = Literal["hard", "soft"]
+FadeEdge = Literal["fade_in", "fade_out"]
 
 ApplyCutScope = Literal["all", "except_markers", "markers_only"]
 
@@ -107,6 +122,83 @@ def cut_fades_off(session: TuningSession, cuts: Iterable[CutType]) -> list[CutTy
         for cut in ("hard", "soft")
         if cut in cuts and not groups[cut].enabled
     ]
+
+
+def set_cut_fade(
+    session: TuningSession, cut: FadeCut, edge: FadeEdge, length: float
+) -> None:
+    fades = cut_fade_group(session, cut)
+    setattr(fades, edge, clamp_timeline_fade(length, fades.fade_unit))
+
+
+def step_cut_fade(
+    session: TuningSession, cut: FadeCut, edge: FadeEdge, *, forward: bool, large: bool
+) -> None:
+    fades = cut_fade_group(session, cut)
+    length = step_song_length(
+        getattr(fades, edge),
+        fades.fade_unit,
+        forward=forward,
+        large=large,
+        max_seconds=TIMELINE_FADE_SECONDS_MAX,
+    )
+    setattr(fades, edge, length)
+
+
+def step_cut_fade_unit(session: TuningSession, cut: FadeCut, *, delta: int) -> None:
+    """Count both of *cut*'s fades in the next unit, keeping their lengths as
+    near as they go."""
+    fades = cut_fade_group(session, cut)
+    unit = step_choice(SONG_LENGTH_UNITS, fades.fade_unit, delta)
+    fades.fade_in = _convert(session, fades.fade_in, fades.fade_unit, unit)
+    fades.fade_out = _convert(session, fades.fade_out, fades.fade_unit, unit)
+    fades.fade_unit = unit
+
+
+def set_glide(session: TuningSession, length: float) -> None:
+    tl = session.timeline
+    tl.glide = clamp_timeline_fade(length, tl.glide_unit)
+
+
+def step_glide(session: TuningSession, *, forward: bool, large: bool) -> None:
+    tl = session.timeline
+    tl.glide = step_song_length(
+        tl.glide,
+        tl.glide_unit,
+        forward=forward,
+        large=large,
+        max_seconds=TIMELINE_FADE_SECONDS_MAX,
+    )
+
+
+def step_glide_unit(session: TuningSession, *, delta: int) -> None:
+    """Count the glide in the next unit, keeping its length as near as it goes."""
+    tl = session.timeline
+    unit = step_choice(SONG_LENGTH_UNITS, tl.glide_unit, delta)
+    tl.glide = _convert(session, tl.glide, tl.glide_unit, unit)
+    tl.glide_unit = unit
+
+
+def cut_fade_group(session: TuningSession, cut: FadeCut) -> TimelineFadeGroupRuntime:
+    tl = session.timeline
+    return tl.hard_cut_fades if cut == "hard" else tl.soft_cut_fades
+
+
+def _convert(
+    session: TuningSession,
+    length: float,
+    unit: SongLengthUnit,
+    new_unit: SongLengthUnit,
+) -> float:
+    if new_unit == unit:
+        return length
+    return convert_song_length(
+        length,
+        unit,
+        new_unit,
+        session.song_tempo,
+        max_seconds=TIMELINE_FADE_SECONDS_MAX,
+    )
 
 
 def turn_on_cut_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:

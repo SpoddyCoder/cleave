@@ -9,11 +9,20 @@ import pytest
 
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import PresetPlaylist
+from cleave.song_tempo import SongTempo
 from cleave.split_transition import SplitTransitionTracker
 from cleave.timeline import SlotCue, TimelineLane
+from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_visibility import apply_layer_visibility, build_timeline_view_state
 from cleave.viz.preset_switching import clip_switch
+from cleave.viz.timeline_cut_controls import (
+    set_glide,
+    step_cut_fade,
+    step_cut_fade_unit,
+    step_glide,
+    step_glide_unit,
+)
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 
 SLOTS = ("layer_1", "layer_2")
@@ -55,6 +64,7 @@ def _session(mode: str, cut: str) -> TuningSession:
     session.layout.mode = mode
     for fades in (session.timeline.hard_cut_fades, session.timeline.soft_cut_fades):
         fades.enabled = True
+        fades.fade_unit = "seconds"
         fades.fade_in = fades.fade_out = FADE
     return session
 
@@ -113,3 +123,52 @@ def test_strip_draws_fades_only_in_stack(mode: str) -> None:
     state = build_timeline_view_state(_session(mode, "soft"), 0.0, 30.0)
     assert state.soft_cut_fades.enabled is (mode == "stack")
     assert state.hard_cut_fades.enabled is (mode == "stack")
+
+
+def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
+    tl = TuningSession(layer_z_order=[]).timeline
+    for fades, beats in ((tl.hard_cut_fades, 1.0), (tl.soft_cut_fades, 4.0)):
+        assert (fades.fade_unit, fades.fade_in, fades.fade_out) == (
+            "beats",
+            beats,
+            beats,
+        )
+    assert (tl.glide_unit, tl.glide) == ("beats", 4.0)
+
+
+def test_fades_and_glide_follow_the_song_tempo() -> None:
+    session = TuningSession(layer_z_order=[])
+    session.song_tempo = SongTempo(beat_sec=0.4, bar_sec=1.6)
+    session.timeline.soft_cut_fades.fade_unit = "bars"
+    session.timeline.soft_cut_fades.fade_in = 2.0
+    hard, soft = clip_fade_groups(session)
+    assert (hard.fade_in, hard.fade_out) == pytest.approx((0.4, 0.4))
+    assert soft.fade_in == pytest.approx(3.2)
+    assert clip_glide_seconds(session) == pytest.approx(1.6)
+
+
+def test_switching_fade_unit_keeps_both_lengths() -> None:
+    session = TuningSession(layer_z_order=[])
+    fades = session.timeline.hard_cut_fades
+    fades.fade_in = 4.0
+    fades.fade_out = 2.0
+    step_cut_fade_unit(session, "hard", delta=1)
+    assert (fades.fade_unit, fades.fade_in, fades.fade_out) == ("bars", 1.0, 0.5)
+    step_cut_fade_unit(session, "hard", delta=1)
+    assert (fades.fade_unit, fades.fade_in, fades.fade_out) == ("seconds", 2.0, 1.0)
+    assert session.timeline.soft_cut_fades.fade_unit == "beats"
+
+
+def test_fade_and_glide_steps_follow_their_unit() -> None:
+    session = TuningSession(layer_z_order=[])
+    tl = session.timeline
+    step_cut_fade(session, "soft", "fade_in", forward=False, large=False)
+    assert (tl.soft_cut_fades.fade_in, tl.soft_cut_fades.fade_out) == (3.0, 4.0)
+    step_glide(session, forward=True, large=False)
+    assert tl.glide == 4.0
+    step_glide_unit(session, delta=2)
+    assert (tl.glide_unit, tl.glide) == ("seconds", 2.0)
+    step_glide(session, forward=True, large=True)
+    assert tl.glide == 3.0
+    set_glide(session, 99.0)
+    assert tl.glide == 30.0
