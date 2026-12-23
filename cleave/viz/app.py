@@ -404,6 +404,8 @@ def init_gl_resources_heavy(
         timeline_overlay=TimelineOverlay(),
         overlay_surface=overlay_surface,
     )
+    profiler = runtime.overlay_profiler
+    post_process.time_readback = lambda: profiler.time_section("readback")
     return runtime
 
 
@@ -583,7 +585,8 @@ def _mixer_output_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
     now = time.perf_counter()
 
     def probe(texture_id: int, width: int, height: int) -> None:
-        meters.measure_output(post_process, texture_id, width, height, now=now)
+        with runtime.overlay_profiler.time_section("mixer_meters"):
+            meters.measure_output(post_process, texture_id, width, height, now=now)
 
     return probe
 
@@ -853,6 +856,7 @@ class VisualizerApp:
                 editor = rt.seed.cfg.editor
                 window.set_animated_splash(editor.animated_splash, editor.splash_preset)
                 LayerFramePipeline.destroy(rt.layers, rt.compositor)
+                rt.overlay_profiler.release()
                 rt.post_process.destroy()
                 rt.masked_compositor.release()
                 rt.mix_player.stop()

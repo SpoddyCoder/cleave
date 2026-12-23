@@ -35,3 +35,8 @@ def test_calls_reach_the_current_gl_window() -> None:
 def test_bundled_sdl_library_loads() -> None:
     """pygame's own SDL2 resolves, so the binding works in this checkout."""
     assert sdl_window._sdl() is not None
+
+
+def test_swap_interval_needs_a_window() -> None:
+    with patch.object(sdl_window, "_sdl", return_value=None):
+        assert sdl_window.swap_interval() is None

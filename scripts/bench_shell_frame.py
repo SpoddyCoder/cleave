@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import statistics
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -67,6 +68,14 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
+    from tests.support.viz import use_preset_root
+
+    with tempfile.TemporaryDirectory() as preset_root:
+        use_preset_root(Path(preset_root))
+        return _run(args)
+
+
+def _run(args: argparse.Namespace) -> int:
 
     pygame.init()
     pygame.display.set_mode(
@@ -75,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     # Import after the GL context exists; ImGuiHost picks its renderer from it.
+    from cleave.preset_list_entry import PresetListEntry
     from cleave.viz.commands import command_context
     from cleave.viz.imgui_host import ImGuiHost
     from cleave.viz.menu_bar import MenuBarState
@@ -93,7 +103,8 @@ def main(argv: list[str] | None = None) -> int:
         layer = session.layers[slot]
         layer.playlist = make_playlist(slot, args.folder_presets)
         layer.preset_list = [
-            str(path) for path in layer.playlist.paths[: args.preset_list]
+            PresetListEntry(path=str(path))
+            for path in layer.playlist.paths[: args.preset_list]
         ]
         if len(layer.preset_list) < args.preset_list:
             raise SystemExit("--preset-list cannot exceed --folder-presets")

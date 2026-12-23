@@ -1218,6 +1218,8 @@ On first launch, Cleave checks for a graphics card. If it finds none, it asks wh
 
 To see how smoothly the preview is running, turn on **View > Show FPS**, also **show FPS** on Settings > General. The number of frames Cleave draws each second shows in the top right corner of the preview, so you can watch it change as you try each quality. It hides when the preview is too small for it and in Play full screen, and is never part of a render or a grabbed still.
 
+For more detail, press F3 for the frame timer. It lists how long each part of a frame takes, on the processor and on the graphics card, then the window, preview, and picture sizes and whether vsync is on. A **GPU n/a** heading means your graphics driver does not report times.
+
 Preview quality never affects the render, which always runs at full quality and full frame rate.
 
 Milkdrop presets can look different at different sizes. Many draw dots, sprites, and blur at a fixed size in pixels, so in a small preview they fill more of the frame and can look much brighter, even washed out to white, while at 1080p or 4K the same preset can look darker and sparser. Before you render, switch to **View > Preview quality > Output** to see presets as they will look in the video.

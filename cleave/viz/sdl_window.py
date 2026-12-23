@@ -180,3 +180,15 @@ def window_flags() -> int | None:
         return None
     lib, window = found
     return int(lib.SDL_GetWindowFlags(window))
+
+
+def swap_interval() -> int | None:
+    """The GL swap interval: 0 vsync off, 1 on, -1 adaptive. None when unavailable.
+
+    SDL also reports 0 when the driver does not say.
+    """
+    found = _current_window()
+    get_interval = _bound("SDL_GL_GetSwapInterval", ctypes.c_int, [])
+    if found is None or get_interval is None:
+        return None
+    return int(get_interval())

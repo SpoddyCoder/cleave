@@ -22,8 +22,10 @@ from cleave.viz.input_dispatch import (
     dispatch_window_event,
 )
 from cleave.viz.loading import LoadingWindow
+from cleave.viz.overlay_profiler import FrameConditions
 from cleave.viz.playback import current_sec
 from cleave.viz.preview_context_menu import play_fullscreen_menu, preview_menu
+from cleave.viz.sdl_window import swap_interval
 from cleave.viz.shell_host import ShellHost, draw_shell_frame
 from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.shell_menu_bar import menu_bar_height_px
@@ -223,6 +225,8 @@ class LiveFrameLoop:
         """
         rt = self.rt
         layout = begin_live_frame(rt)
+        if rt.overlay_profiler.enabled:
+            self._note_conditions(layout)
         if rt.controls.project_render.busy:
             with rt.overlay_profiler.time_section("composite"):
                 rt.compositor.present_content()
@@ -239,6 +243,24 @@ class LiveFrameLoop:
             layout=layout,
         )
         rt.controls.still_capture.after_frame(rt.compositor)
+
+    def _note_conditions(self, layout: ShellLayout) -> None:
+        """Tell the frame timer the sizes and vsync this frame is drawn with."""
+        rt = self.rt
+        window = (self.window.display_width, self.window.display_height)
+        preview = (
+            window
+            if rt.controls.window.play_fullscreen
+            else (layout.visualiser[2], layout.visualiser[3])
+        )
+        rt.overlay_profiler.note_conditions(
+            FrameConditions(
+                window=window,
+                preview=preview,
+                picture=(rt.compositor.content_width, rt.compositor.content_height),
+                swap_interval=swap_interval(),
+            )
+        )
 
     def draw_ui(self) -> None:
         """The ImGui frame: the shell and any open prompt.

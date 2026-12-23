@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 
 import moderngl
@@ -781,6 +781,8 @@ class GlPostProcess:
         # one source's readback in flight never shares a buffer with another's.
         self._luma_grid_buffers: dict[tuple[str, int, int, int], _LumaGridBuffers] = {}
         self._queued_luma_grids: dict[str, _LumaGridBuffers] = {}
+        # Wraps each pixel buffer read, so the frame timer can show any wait.
+        self.time_readback: Callable[[], AbstractContextManager[None]] = nullcontext
         self._batch_depth = 0
         self._batch_saved: SavedGlState | None = None
         self._buffers: dict[tuple[int, int], _PingPongBuffers] = {}
@@ -1190,7 +1192,8 @@ class GlPostProcess:
         queued = self._queued_luma_grids.pop(source, None)
         if queued is None:
             return None
-        raw = queued.readback.read()
+        with self.time_readback():
+            raw = queued.readback.read()
         grid = np.frombuffer(raw, dtype=np.float32)
         shape: tuple[int, ...] = (queued.grid_height, queued.grid_width)
         if queued.components > 1:
