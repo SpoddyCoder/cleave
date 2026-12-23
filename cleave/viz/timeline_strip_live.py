@@ -20,6 +20,7 @@ from cleave.viz.button_paint import (
     gloss_strength,
 )
 from cleave.viz.material_icons import (
+    GRID_GLYPH,
     PAUSE_GLYPH,
     PLAY_GLYPH,
     RECORD_GLYPH,
@@ -65,7 +66,6 @@ SELECTED_CLIP_FLASH_TICK_WIDTH: int = 7
 # selected cue (SELECTED_CLIP_FLASH_TICK_WIDTH), then settles at its own width.
 SONG_MARKER_WIDTH: int = 3
 SONG_MARKER_SELECTED_WIDTH: int = 5
-REC_BUTTON_TEXT: str = "REC"
 
 
 def transport_live_signature(state: TimelineViewState, ticks_ms: int) -> tuple:
@@ -74,6 +74,7 @@ def transport_live_signature(state: TimelineViewState, ticks_ms: int) -> tuple:
         state.locked,
         state.hover_button,
         bool(state.armed_slots),
+        state.snap_on,
         rec_flash_visible(ticks_ms) if state.recording else None,
     )
 
@@ -115,7 +116,6 @@ def patch_live_overlay(
     *,
     playhead_px: int | None,
     incremental: bool,
-    font: pygame.font.Font,
 ) -> list[Rect]:
     """Draw the live layer over the static layers on *upload*.
 
@@ -142,7 +142,7 @@ def patch_live_overlay(
 
     # Corner buttons before the playhead, so a red record fill that ends
     # at the ruler never covers the playhead at the song start.
-    cache.last_transport_rect = _draw_transport_buttons(upload, state, layout, font)
+    cache.last_transport_rect = _draw_transport_buttons(upload, state, layout)
     cache.last_playhead_rect = _draw_playhead(
         upload, layout, playhead_px, y_offset=y_offset
     )
@@ -246,10 +246,9 @@ def _draw_transport_buttons(
     surface: pygame.Surface,
     state: TimelineViewState,
     layout: StripLayout,
-    font: pygame.font.Font,
 ) -> Rect:
-    """Play/pause and record buttons in the corner (upload coordinates)."""
-    play_rect, record_rect = layout.transport_rects()
+    """Play/pause, record, and grid buttons in the corner (upload coordinates)."""
+    play_rect, record_rect, grid_rect = layout.transport_rects()
     # Lit in the primary blue while playing, like the transport's play button.
     play_tone = ButtonTone.PLAIN if state.paused else ButtonTone.PRIMARY
     play_state = ButtonState.HOVER if state.hover_button == "play" else ButtonState.REST
@@ -266,58 +265,44 @@ def _draw_transport_buttons(
         ButtonTone.OFF if state.locked and not state.recording else ButtonTone.PLAIN
     )
     record_look = button_look(record_tone, record_state)
-    rec_text_color = palette().value
     if state.recording:
-        # Flash: a red button with an on_lit_icon glyph and text, then a red
-        # glyph on a plain one.
+        # Flash: a red button with an on_lit_icon glyph, then a red glyph on a
+        # plain one.
         if rec_flash_visible():
             record_look = colour_look(palette().rec_bg, record_state)
-            record_color = rec_text_color = palette().on_lit_icon
+            record_color = palette().on_lit_icon
         else:
             record_color = palette().rec_bg
     elif record_state is ButtonState.HOVER:
-        record_color = rec_text_color = palette().on_hover
+        record_color = palette().on_hover
     elif state.locked:
-        record_color = rec_text_color = palette().off_control_muted
+        record_color = palette().off_control_muted
     elif state.armed_slots:
         record_color = palette().armed_bg
     else:
         record_color = palette().value
     _blit_transport_button(surface, record_rect, record_look, record_state)
 
-    icon_size = layout.transport_icon_size()
-    icon_font = material_font(icon_size)
+    # Lit while anything snaps. Whether the grid shows is plain to see.
+    grid_tone = ButtonTone.PRIMARY if state.snap_on else ButtonTone.PLAIN
+    grid_state = ButtonState.HOVER if state.hover_button == "grid" else ButtonState.REST
+    grid_color = button_text_role(grid_tone, grid_state) or palette().value
+    _blit_transport_button(surface, grid_rect, button_look(grid_tone, grid_state), grid_state)
+
+    icon_font = material_font(layout.transport_icon_size())
     # Same state convention as the shell readout: the glyph shows the mode.
     play_glyph = PAUSE_GLYPH if state.paused else PLAY_GLYPH
-    play_surf = icon_font.render(play_glyph, True, play_color)
-    px, py, pw, ph = play_rect
-    surface.blit(
-        play_surf,
-        (
-            px + (pw - play_surf.get_width()) // 2,
-            py + (ph - play_surf.get_height()) // 2,
-        ),
-    )
-
-    # Glyph and REC centred as one group in the record button.
-    rx, ry, rw, rh = record_rect
-    text_gap = timeline_ui_metrics().rec_badge_gap // 2
-    record_surf = icon_font.render(RECORD_GLYPH, True, record_color)
-    text_surf = font.render(REC_BUTTON_TEXT, True, rec_text_color)
-    group_w = icon_size + text_gap + text_surf.get_width()
-    glyph_x = rx + (rw - group_w) // 2
-    surface.blit(record_surf, (glyph_x, ry + (rh - record_surf.get_height()) // 2))
-    surface.blit(
-        text_surf,
-        (
-            glyph_x + icon_size + text_gap,
-            ry + (rh - text_surf.get_height()) // 2,
-        ),
-    )
+    for (x, y, w, h), glyph, color in (
+        (play_rect, play_glyph, play_color),
+        (record_rect, RECORD_GLYPH, record_color),
+        (grid_rect, GRID_GLYPH, grid_color),
+    ):
+        icon = icon_font.render(glyph, True, color)
+        surface.blit(
+            icon, (x + (w - icon.get_width()) // 2, y + (h - icon.get_height()) // 2)
+        )
     left = play_rect[0]
-    right = record_rect[0] + record_rect[2]
-    bottom = max(play_rect[1] + play_rect[3], record_rect[1] + record_rect[3])
-    return (left, 0, right - left, bottom)
+    return (left, 0, grid_rect[0] + grid_rect[2] - left, grid_rect[1] + grid_rect[3])
 
 
 def _draw_row_live_flash(

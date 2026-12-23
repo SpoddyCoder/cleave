@@ -12,6 +12,7 @@ from cleave.timeline import ClipGrip, TimelineClip
 from cleave.viz.theme import timeline_ui_metrics
 from cleave.viz.timeline_ruler import ruler_tick_top
 from cleave.viz.timeline_strip_layout import (
+    CORNER_BUTTONS,
     StripLayout,
     StripTarget,
     row_header_target_at,
@@ -37,7 +38,7 @@ class StripHit:
     ``row`` is None for the ruler and the scrollbar. ``t_sec`` is None outside
     the bar span (row labels and buttons). ``tolerance_sec`` is
     ``STRIP_HIT_PX`` in song time. ``target`` names a control: the corner
-    ``"play"`` / ``"record"`` buttons, a row's ``"label"`` (layer number and
+    ``CORNER_BUTTONS``, a row's ``"label"`` (layer number and
     stem abbreviation), one of its ``ROW_HEADER_BUTTONS`` (``"arm"``,
     ``"solo"``, ``"eye"``, ``"release"``), or the scrollbar's
     ``"scroll_thumb"`` / ``"scroll_track"``. On the
@@ -155,7 +156,7 @@ class StripHitMap:
         if -layout.badge_reserve <= local_y < layout.bar_top:
             upload_y = local_y + layout.badge_reserve
             for target, rect in zip(
-                ("play", "record"), layout.transport_rects(), strict=True
+                CORNER_BUTTONS, layout.transport_rects(), strict=True
             ):
                 if pygame.Rect(rect).collidepoint(local_x, upload_y):
                     return StripHit(
@@ -214,6 +215,12 @@ class StripHitMap:
                     clip_grip=None if clip_hit is None else clip_hit[1],
                 )
         return None
+
+    def grid_button_rect(self) -> tuple[int, int, int, int]:
+        """Screen rect of the corner grid button."""
+        layout = self.layout
+        x, y, w, h = layout.transport_rects()[CORNER_BUTTONS.index("grid")]
+        return (layout.panel_x + x, layout.panel_y - layout.badge_reserve + y, w, h)
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
         """Screen rect of *row*'s label (number and stem)."""

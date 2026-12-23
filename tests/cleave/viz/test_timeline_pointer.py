@@ -77,6 +77,9 @@ class _Actions:
     def toggle_transport(self) -> None:
         self.calls.append(("transport",))
 
+    def snap_summary(self) -> str:
+        return "Snap: off"
+
     def toggle_record(self) -> None:
         self.calls.append(("record",))
 
@@ -1092,3 +1095,96 @@ def test_hover_reports_the_clip_gesture() -> None:
     assert pointer.clip_gesture is None
     pointer.clear_hover()
     assert session.timeline.strip_hover_clip is None
+
+
+def _marker_setup(hit: StripHit, times: list[float], **kwargs):
+    from cleave.song_markers import SongMarker
+
+    pointer, controls, session, geometry = _drag_setup(_ONE_CLIP, hit, **kwargs)
+    session.timeline.placement_snap = "off"
+    session.timeline.marker_snap = True
+    session.song_markers.markers = [SongMarker(t) for t in times]
+    return pointer, controls, session, geometry
+
+
+def test_a_dragged_edge_catches_on_a_near_song_marker_only() -> None:
+    # Eight pixels are 0.8 s here.
+    pointer, controls, session, _ = _marker_setup(
+        StripHit(0, 30.0, 0.2, clip_start=20.0, clip_grip="end"), [40.3]
+    )
+    pointer.press(300, 0)
+    pointer.motion(410, 0)
+    assert _spans(controls) == [(20.0, 40.3)]
+    pointer.motion(420, 0)
+    assert _spans(controls) == [(20.0, 42.0)]
+    session.timeline.marker_snap = False
+    pointer.motion(410, 0)
+    assert _spans(controls) == [(20.0, 41.0)]
+
+
+def test_a_moved_clip_catches_markers_by_either_end() -> None:
+    pointer, controls, _, _ = _marker_setup(
+        StripHit(0, 24.0, 0.2, clip_start=20.0), [40.3, 70.0]
+    )
+    pointer.press(240, 0)
+    pointer.motion(440, 0)
+    assert _spans(controls) == [(40.3, 50.3)]
+    pointer.motion(645, 0)
+    assert _spans(controls) == [(60.0, 70.0)]
+
+
+def test_a_near_marker_wins_over_the_grid() -> None:
+    pointer, controls, session, _ = _marker_setup(
+        StripHit(0, 30.0, 0.2, clip_start=20.0, clip_grip="end"),
+        [40.3],
+        beat_times=tuple(float(t) for t in range(120)),
+    )
+    session.timeline.placement_snap = "beat"
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    assert _spans(controls) == [(20.0, 40.3)]
+    pointer.motion(454, 0)
+    assert _spans(controls) == [(20.0, 45.0)]
+
+
+def test_holding_the_bypass_key_ignores_snap_without_moving_the_mouse() -> None:
+    _, controls, session, geometry = _drag_setup(
+        _ONE_CLIP,
+        StripHit(0, 30.0, 0.2, clip_start=20.0, clip_grip="end"),
+        beat_times=tuple(float(t) for t in range(0, 120, 4)),
+    )
+    session.timeline.placement_snap = "beat"
+    held = [False]
+    pointer = TimelinePointer(
+        geometry, controls, session, snap_bypassed=lambda: held[0]
+    )
+    pointer.press(300, 0)
+    pointer.motion(413, 0)
+    assert _spans(controls) == [(20.0, 40.0)]
+    assert not pointer.ignoring_snap
+    held[0] = True
+    pointer.tick()
+    assert _spans(controls) == [(20.0, pytest.approx(41.3))]
+    assert pointer.ignoring_snap
+    held[0] = False
+    pointer.tick()
+    assert _spans(controls) == [(20.0, 40.0)]
+    pointer.release()
+    assert not pointer.ignoring_snap
+
+
+def test_grid_button_opens_its_menu_under_it_on_either_click() -> None:
+    geometry = _Geometry(StripHit(None, None, 0.2, target="grid"))
+    geometry.grid_button_rect = lambda: (10, 20, 30, 40)
+    opened: list[tuple] = []
+    menu = lambda: ()  # noqa: E731
+    pointer = TimelinePointer(
+        geometry,
+        _Actions(),
+        _session(),
+        grid_menu=menu,
+        open_menu=lambda provider, anchor: opened.append((provider, anchor)),
+    )
+    assert pointer.press(12, 22) is True
+    assert opened == [(menu, (10.0, 60.0))]
+    assert pointer.context_menu_at(12, 22) is menu

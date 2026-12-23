@@ -124,6 +124,10 @@ class TimelineOverlay:
         """Ruler or layer row under a screen point, from the last compose."""
         return None if self._hits is None else self._hits.hit_at(x, y)
 
+    def grid_button_rect(self) -> tuple[int, int, int, int] | None:
+        """Screen rect of the corner grid button, from the last compose."""
+        return None if self._hits is None else self._hits.grid_button_rect()
+
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
         """Screen rect of *row*'s label (number and stem), from the last compose."""
         return None if self._hits is None else self._hits.row_label_rect(row)
@@ -276,7 +280,6 @@ class TimelineOverlay:
                 cache,
                 playhead_px=playhead_px,
                 incremental=incremental,
-                font=overlay_font(self._font_size),
             )
 
         upload_top_y = layout.panel_y - layout.badge_reserve

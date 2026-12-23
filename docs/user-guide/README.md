@@ -748,7 +748,7 @@ Each row's header holds:
 - **solo**, to isolate the layer
 - the **eye**, which shows whether the layer is visible right now
 
-Play / pause and REC buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and REC flashes red while you record.
+Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
 To move around the strip:
 
@@ -866,9 +866,18 @@ When choosing timeline clip would cut clips, replace presets your clips already 
 
 A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Reset timeline.
 
-With **placement snap** on (Timeline > Beat / Bar Grid), clips snap to beats or bars.
-
 ![Right-click menu on a clip](images/timeline-clip-menu.png)
+
+#### Snapping
+
+Snap keeps clips in time with the music. Click the **grid** button in the strip's top-left corner to choose what they snap to:
+
+- **Snap to beats** or **Snap to bars** puts clips and song markers on the nearest beat or bar as you place, drag, or record them. **No grid snap** turns that off. These are greyed out in a song with no detected beats.
+- **Snap to song markers** catches a clip on a song marker when you drag it, or one of its edges, close by. It works with either of the others or on its own, and a marker wins over a beat, so a clip can land on a marker that sits off the beat.
+
+The button is lit blue while anything snaps, and pointing at it says what. **G** on the strip turns snap off, and back on as you last had it. To place one clip freely, hold **Alt** while you drag it. On some Linux desktops Alt+drag moves the window, so start the drag first, then hold Alt.
+
+**Show grid**, in the same menu, draws the bars over the rows. **Beat / Bar Grid settings** opens the page covered in [Beats and bars](#beats-and-bars).
 
 ### Cuts and fades
 
@@ -897,7 +906,7 @@ When two touching clips on one layer have different opacity, the layer glides fr
 You can also perform the timeline live, bringing layers in and out by hand as the song plays:
 
 1. **Arm** the rows you want to record, with their arm buttons or A on a row.
-2. Press **R** (or click **REC**) to start recording; playback starts with it.
+2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
 3. Press a layer's **number key**, or click its eye, to bring it in or drop it out in time with the music.
 4. Press **R** again to stop.
 
@@ -963,8 +972,11 @@ Press H on the Song Markers page for this list in the editor.
 Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**:
 
 - **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
-- **placement snap** quantises new clips and markers to the nearest beat or bar. It is off in a new project; leave it off if detection got the song wrong.
+- **placement snap** puts clips and markers on the nearest beat or bar as you place or drag them. It is off in a new project; leave it off if detection got the song wrong.
+- **snap to song markers** catches dragged clips on song markers. It is off in a new project.
 - **bar phase** shifts the grid, and any clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Ctrl+Z undoes it, clips included.
+
+The first three are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
 **Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put, and Ctrl+Z does not undo it.
 

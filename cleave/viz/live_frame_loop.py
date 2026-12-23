@@ -21,6 +21,7 @@ from cleave.viz.input_dispatch import (
     dispatch_keyup,
     dispatch_window_event,
 )
+from cleave.viz.key_repeat import mod_alt
 from cleave.viz.loading import LoadingWindow
 from cleave.viz.overlay_profiler import FrameConditions
 from cleave.viz.playback import current_sec
@@ -31,8 +32,9 @@ from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.shell_menu_bar import menu_bar_height_px
 from cleave.viz.shell_prompts import ShellPrompts
 from cleave.viz.shell_transport import TransportReadout
-from cleave.viz.timeline_strip_state import playback_bar_text
+from cleave.viz.timeline_grid_menu import timeline_grid_menu
 from cleave.viz.timeline_pointer import TimelinePointer
+from cleave.viz.timeline_strip_state import playback_bar_text
 from cleave.viz.timeline_time_menu import TimelineTimeMenu
 from cleave.viz.window_controls import WindowControls
 
@@ -117,6 +119,9 @@ class LiveFrameLoop:
             rt.timeline_controls,
             rt.seed.session,
             time_menu=TimelineTimeMenu(rt.controls, rt.timeline_controls),
+            grid_menu=timeline_grid_menu(rt.controls, rt.timeline_controls),
+            open_menu=rt.controls.context_menu.open,
+            snap_bypassed=lambda: mod_alt(pygame.key.get_mods()),
         )
         self.shell = build_shell(rt, window, self.strip_pointer)
         rt.shell_host = self.shell
@@ -212,6 +217,9 @@ class LiveFrameLoop:
         rt.controls.tick(dt)
         rt.timeline_controls.tick(dt)
         self.strip_pointer.tick()
+        if self.strip_pointer.ignoring_snap:
+            # Alt held to ignore snap is not a tap for the menu bar.
+            rt.menu_bar.cancel_alt_tap()
         rt.modal_host.tick(dt)
         caption = window_caption(rt.seed.window_title, dirty=rt.controls.config_dirty)
         if caption != self._caption:

@@ -27,6 +27,7 @@ FAST_FORWARD_GLYPH = "\ue01f"
 # priority_high: a bare exclamation mark, for a layer or preset with a problem.
 PROBLEM_GLYPH = "\ue645"
 RECORD_GLYPH = "\ue061"
+GRID_GLYPH = "\ue3ec"
 REPLAY_GLYPH = "\ue042"
 SKIP_NEXT_GLYPH = "\ue044"
 LOCK_GLYPH = "\ue897"

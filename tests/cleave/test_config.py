@@ -1460,6 +1460,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
         timeline=TimelineRuntime(
             enabled=True,
             placement_snap="bar",
+            marker_snap=True,
             bar_phase_offset=3,
             show_bar_grid=True,
             show_preset_names=False,
@@ -1475,6 +1476,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     )
     payload = persist_timeline(PersistCtx(cfg=cfg, session=session, cfg_dir=None))
     assert payload["placement_snap"] == "bar"
+    assert payload["marker_snap"] is True
     assert payload["bar_phase"] == 3
     assert payload["show_bar_grid"] is True
     round_trip = parse_timeline_section(
@@ -1488,6 +1490,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     runtime = timeline_runtime_from_cfg(replace(cfg, timeline=round_trip))
     assert runtime.bar_phase_offset == 3
     assert runtime.show_bar_grid is True
+    assert runtime.marker_snap is True
     assert runtime.show_preset_names is False
 
 

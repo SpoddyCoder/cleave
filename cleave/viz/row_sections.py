@@ -1150,6 +1150,7 @@ BEAT_BAR_GRID_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_PLACEMENT_SNAP),
+        SectionNode(leaf_kind=RowKind.TIMELINE_MARKER_SNAP),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_GRID),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE),
         SectionNode(commands=("timeline.snap_clips", "timeline.snap_song_markers")),
@@ -1282,6 +1283,7 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_RESET,
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
         RowKind.TIMELINE_PLACEMENT_SNAP,
+        RowKind.TIMELINE_MARKER_SNAP,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_SNAP_CLIPS,

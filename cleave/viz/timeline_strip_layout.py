@@ -86,6 +86,7 @@ def scrollbar_thumb_span(
 StripTarget = Literal[
     "play",
     "record",
+    "grid",
     "label",
     "arm",
     "solo",
@@ -171,6 +172,11 @@ def clip_bar_span(
     return (left, max(left + 1, right))
 
 
+# The corner buttons above the row headers, left to right.
+CORNER_BUTTONS: tuple[StripTarget, ...] = ("play", "record", "grid")
+_Rect = tuple[int, int, int, int]
+CornerRects = tuple[_Rect, _Rect, _Rect]
+
 # Corner buttons sit this far below the top of the badge row.
 TRANSPORT_BUTTON_DROP_PX: int = 2
 
@@ -179,25 +185,27 @@ def transport_button_rects(
     *,
     padding: int,
     label_width: int,
+    slot_w: int,
     bar_left: int,
     corner_h: int,
     gap: int,
-) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
-    """Play and record button rects in the corner above the row headers.
+) -> CornerRects:
+    """Rects of ``CORNER_BUTTONS`` in the corner above the row headers.
 
-    Play sits over the row labels (layer number and stem), stopping the
-    transport's button gap short of record. Record starts at the arm buttons
-    and runs over the other row buttons, stopping *padding*
-    short of the ruler like the row buttons stop short of the bars. It holds
-    the record glyph plus ``REC``. Rects are in upload coordinates (top of the
+    Play sits over the row labels (layer number and stem), record over the
+    arm buttons, and grid over the other row buttons, stopping *padding*
+    short of the ruler like the row buttons stop short of the bars. The
+    transport's button gap separates them. Rects are in upload coordinates (top of the
     badge row is y=0).
     """
     y = TRANSPORT_BUTTON_DROP_PX
     h = max(1, corner_h - gap)
-    play = (padding, y, max(1, label_width - int(transport_button_gap())), h)
-    record_x = padding + label_width
-    record = (record_x, y, max(1, bar_left - padding - record_x), h)
-    return play, record
+    button_gap = int(transport_button_gap())
+    play = (padding, y, max(1, label_width - button_gap), h)
+    record = (padding + label_width, y, slot_w, h)
+    grid_x = record[0] + slot_w + button_gap
+    grid = (grid_x, y, max(1, bar_left - padding - grid_x), h)
+    return play, record, grid
 
 
 def playhead_x(
@@ -324,13 +332,12 @@ class StripLayout:
         centred in the row, so the hover wash matches a lit button."""
         return (self.header_button_x(target), self.icon_y(row_y), self.slot_w, self.slot_w)
 
-    def transport_rects(
-        self,
-    ) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
-        """Play and record button rects, in upload coordinates."""
+    def transport_rects(self) -> CornerRects:
+        """``CORNER_BUTTONS`` rects, in upload coordinates."""
         return transport_button_rects(
             padding=self.padding,
             label_width=self.label_width,
+            slot_w=self.slot_w,
             bar_left=self.bar_left,
             corner_h=self.ruler_h,
             gap=timeline_ui_metrics().rec_badge_gap,

@@ -25,6 +25,7 @@ from cleave.timeline import (
 )
 from cleave.song_length import song_length_seconds
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
+from cleave.viz.placement_snap import snap_active
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
@@ -460,6 +461,7 @@ def build_timeline_view_state(
         submenu_focused=submenu_focused,
         arm_flash_start_ms=dict(tl.arm_flash_start_ms),
         show_bar_grid=tl.show_bar_grid,
+        snap_on=snap_active(tl, has_grid=bool(beat_times)),
         show_preset_names=tl.show_preset_names,
         glide=clip_glide_seconds(session),
         bar_grid_times=phased_bar_times(

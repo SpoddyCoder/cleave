@@ -54,6 +54,8 @@ class TimelineViewState:
     submenu_focused: bool = False
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
     show_bar_grid: bool = False
+    # Something snaps, so the corner grid button is lit.
+    snap_on: bool = False
     bar_grid_times: tuple[float, ...] = ()
     show_preset_names: bool = True
     glide: float = 0.0

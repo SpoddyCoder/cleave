@@ -1,7 +1,7 @@
 """Mouse gestures on the timeline strip: transport, row buttons, select, seek, scrub, zoom.
 
-The corner buttons above the row labels play/pause and record. A press on
-the ruler seeks and a held drag scrubs. A press on a layer row focuses it
+The corner buttons above the row labels play/pause, record, and open the grid
+and snap menu. A press on the ruler seeks and a held drag scrubs. A press on a layer row focuses it
 and selects the clip under the pointer without moving the playhead; Ctrl
 adds or removes the clip from the selection, Shift extends the selection
 from the anchor clip over the rows between, and a press in a gap clears it.
@@ -63,6 +63,8 @@ DOUBLE_CLICK_SEC: float = 0.30
 DOUBLE_CLICK_PX: float = 6.0
 # A held row press pans once the pointer moves this far sideways.
 PAN_DRAG_PX: float = 4.0
+# A dragged clip edge catches on a song marker this close to it.
+MARKER_SNAP_PX: float = 8.0
 # ImGui button indices, as ``imgui_host.mouse_button`` returns them.
 LEFT_BUTTON: int = 0
 RIGHT_BUTTON: int = 1
@@ -94,6 +96,8 @@ class StripGeometry(Protocol):
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None: ...
 
+    def grid_button_rect(self) -> tuple[int, int, int, int] | None: ...
+
 
 class StripActions(TimelineRowMenuActions, Protocol):
     duration_sec: float
@@ -119,6 +123,8 @@ class StripActions(TimelineRowMenuActions, Protocol):
     def toggle_transport(self) -> None: ...
 
     def toggle_record(self) -> None: ...
+
+    def snap_summary(self) -> str: ...
 
     def toggle_arm_row(self, row: int) -> None: ...
 
@@ -153,9 +159,22 @@ class TimelinePointer:
         session: TuningSession,
         *,
         time_menu: StripTimeMenu | None = None,
+        grid_menu: ContextMenuProvider | None = None,
+        open_menu: Callable[[ContextMenuProvider, tuple[float, float]], None]
+        | None = None,
+        snap_bypassed: Callable[[], bool] = lambda: False,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """*open_menu* shows *grid_menu* under the grid button. *snap_bypassed*
+        says whether the key that ignores snap while dragging a clip is held."""
         self._geometry = geometry
+        self._grid_menu = grid_menu
+        self._open_menu = open_menu
+        self._snap_bypassed = snap_bypassed
+        # Where a clip drag last put the pointer, and whether it ignored snap,
+        # so pressing or releasing the key acts without moving the mouse.
+        self._clip_drag_x: float | None = None
+        self._clip_drag_free = False
         self._actions = actions
         self._session = session
         self._time_menu = time_menu
@@ -187,6 +206,16 @@ class TimelinePointer:
     @property
     def scrubbing(self) -> bool:
         return self._scrubbing
+
+    @property
+    def snap_summary(self) -> str:
+        """The grid button's hover text: what snaps now."""
+        return self._actions.snap_summary()
+
+    @property
+    def ignoring_snap(self) -> bool:
+        """True while a clip drag has the snap bypass key held."""
+        return self._drag == "clip" and self._clip_drag_free
 
     @property
     def panning(self) -> bool:
@@ -254,6 +283,8 @@ class TimelinePointer:
             return None
         time_menu = self._time_menu
         if hit.row is None:
+            if hit.target == "grid":
+                return self._grid_menu
             if hit.target is not None or hit.t_sec is None or time_menu is None:
                 return None
             t_sec = hit.t_sec
@@ -349,6 +380,8 @@ class TimelinePointer:
                 self._actions.toggle_transport()
             elif hit.target == "record":
                 self._actions.toggle_record()
+            elif hit.target == "grid":
+                self._open_grid_menu()
             elif hit.target in _SCROLLBAR_TARGETS:
                 if hit.target == "scroll_track" and hit.t_sec is not None:
                     self._view.centre_on(hit.t_sec, self._actions.duration_sec)
@@ -418,6 +451,25 @@ class TimelinePointer:
         elif self._view.zoomed:
             self._pan_pending_x = x
         return True
+
+    def _open_grid_menu(self) -> None:
+        rect = self._geometry.grid_button_rect()
+        if rect is None or self._grid_menu is None or self._open_menu is None:
+            return
+        x, y, _w, h = rect
+        self._open_menu(self._grid_menu, (float(x), float(y + h)))
+
+    def _drag_clip_to(self, x: float) -> None:
+        t_sec = self._geometry.time_at_x(x)
+        if t_sec is None:
+            return
+        self._clip_drag_x = x
+        self._clip_drag_free = self._snap_bypassed()
+        self._actions.clip_editor.update_drag(
+            t_sec,
+            marker_tolerance_sec=MARKER_SNAP_PX * self._geometry.view_sec_per_px(),
+            snap=not self._clip_drag_free,
+        )
 
     def _marker_time(self, index: int) -> float | None:
         markers = self._session.song_markers.markers
@@ -524,9 +576,7 @@ class TimelinePointer:
                 self._drag = "clip"
                 self._view.held = True
         if self._drag == "clip":
-            t_sec = self._geometry.time_at_x(x)
-            if t_sec is not None:
-                self._actions.clip_editor.update_drag(t_sec)
+            self._drag_clip_to(x)
             return
         if self._drag is not None:
             self._drag_to(x)
@@ -592,15 +642,24 @@ class TimelinePointer:
         self._drag = None
         self._pan_pending_x = None
         self._clip_pending = None
+        self._clip_drag_x = None
+        self._clip_drag_free = False
         self._select_only_on_release = None
         self._view.held = False
 
     def tick(self) -> None:
-        """Apply the latest scrub target once per frame."""
+        """Once per frame: apply the latest scrub target, and re-place a dragged
+        clip when the snap bypass key changes."""
         if not self._session.timeline.panel_open:
             self.cancel()
             self.clear_hover()
             return
+        if (
+            self._drag == "clip"
+            and self._clip_drag_x is not None
+            and self._snap_bypassed() != self._clip_drag_free
+        ):
+            self._drag_clip_to(self._clip_drag_x)
         if self._pending_t is None:
             return
         t_sec = self._pending_t

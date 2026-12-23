@@ -1132,7 +1132,14 @@ def _strip_host(
     )
     host.context.controls.session = SimpleNamespace(
         layer_z_order=(),
-        timeline=SimpleNamespace(panel_open=True, strip_hover=hover, strip_hover_clip=None),
+        timeline=SimpleNamespace(
+            panel_open=True,
+            strip_hover=hover,
+            strip_hover_clip=None,
+            recording=False,
+            armed_slots=set(),
+            locked=False,
+        ),
     )
     return host
 

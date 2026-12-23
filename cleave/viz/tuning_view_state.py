@@ -129,6 +129,7 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_SOFT_FADE_OUT,
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
+    DEFAULT_TIMELINE_MARKER_SNAP,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
     DEFAULT_TIMELINE_FADE_UNIT,
@@ -599,6 +600,7 @@ class TimelineBlock:
     glide: float = DEFAULT_TIMELINE_GLIDE
     glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
     placement_snap: str = DEFAULT_TIMELINE_PLACEMENT_SNAP
+    marker_snap: bool = DEFAULT_TIMELINE_MARKER_SNAP
     hard_cut_fades: TimelineFadeGroupBlock = field(
         default_factory=default_hard_timeline_fade_group_block
     )
@@ -633,6 +635,7 @@ class TimelineBlock:
             glide=tl.glide,
             glide_unit=tl.glide_unit,
             placement_snap=tl.placement_snap,
+            marker_snap=tl.marker_snap,
             hard_cut_fades=TimelineFadeGroupBlock.from_runtime(tl.hard_cut_fades),
             soft_cut_fades=TimelineFadeGroupBlock.from_runtime(tl.soft_cut_fades),
             locked=tl.locked,

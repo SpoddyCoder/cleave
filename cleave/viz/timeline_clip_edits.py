@@ -65,6 +65,7 @@ from cleave.viz.clip_presets import (
     start_new_clips,
 )
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
+from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory
 
@@ -750,8 +751,31 @@ class ClipEditor:
         )
         return True
 
-    def update_drag(self, t_sec: float) -> None:
+    def _drag_snap(
+        self, t_sec: float, offsets: Sequence[float], marker_tolerance_sec: float
+    ) -> float:
+        """Snap a dragged point: onto a song marker near one of *offsets* from
+        it, else by placement snap."""
+        if self.session.timeline.marker_snap:
+            on_marker = marker_snap_start(
+                t_sec, offsets, self.session.song_markers.times, marker_tolerance_sec
+            )
+            if on_marker is not None:
+                return on_marker
+        return self.snap(t_sec)
+
+    def update_drag(
+        self,
+        t_sec: float,
+        *,
+        marker_tolerance_sec: float = 0.0,
+        snap: bool = True,
+    ) -> None:
         """Place the dragged clips or edge for the pointer at *t_sec*, snapped.
+
+        With marker snap on, an edge within *marker_tolerance_sec* of a song
+        marker lands on it; a move tries both ends of the grabbed clip.
+        *snap* False places freely.
 
         Each update starts again from the lanes the drag began with, so
         snapping and clamping never accumulate.
@@ -760,14 +784,18 @@ class ClipEditor:
         if drag is None:
             return
         self._restore_drag_lanes(drag)
+        offsets = (0.0,)
         if drag.grip is None:
-            self._move_group(drag, self.snap(t_sec - drag.grab_offset) - drag.clip.start)
+            t_sec -= drag.grab_offset
+            offsets = (0.0, drag.clip.end - drag.clip.start)
+        if snap:
+            t_sec = self._drag_snap(t_sec, offsets, marker_tolerance_sec)
+        if drag.grip is None:
+            self._move_group(drag, t_sec - drag.clip.start)
         elif drag.grip == "roll":
-            self._trim(drag.slot, drag.clip, "end", self.snap(t_sec))
+            self._trim(drag.slot, drag.clip, "end", t_sec)
         else:
-            self._trim(
-                drag.slot, drag.clip, drag.grip, self.snap(t_sec), roll=False
-            )
+            self._trim(drag.slot, drag.clip, drag.grip, t_sec, roll=False)
 
     def end_drag(self) -> None:
         """Keep the drag's result as one undo step."""

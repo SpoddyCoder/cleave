@@ -96,6 +96,7 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_SOFT_FADE_OUT,
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
+    DEFAULT_TIMELINE_MARKER_SNAP,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
     DEFAULT_TIMELINE_FADE_UNIT,
@@ -473,6 +474,10 @@ class TimelineRuntime:
     glide: float = DEFAULT_TIMELINE_GLIDE
     glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
+    marker_snap: bool = DEFAULT_TIMELINE_MARKER_SNAP
+    # Grid and marker snap to go back to when snap is turned on again
+    # (``placement_snap.toggle_snap``). Not persisted.
+    last_snap: tuple[TimelinePlacementSnap, bool] = ("beat", False)
     timeline_preset_density: TimelinePresetDensity = DEFAULT_TIMELINE_PRESET_DENSITY
     timeline_preset_cue_snap: TimelinePresetCueSnap = DEFAULT_TIMELINE_PRESET_CUE_SNAP
     timeline_preset_timeline_cuts: TimelinePresetTimelineCuts = (
@@ -892,6 +897,9 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         if timeline is None
         else timeline.placement_snap
     )
+    marker_snap = (
+        DEFAULT_TIMELINE_MARKER_SNAP if timeline is None else timeline.marker_snap
+    )
     bar_phase = DEFAULT_TIMELINE_BAR_PHASE if timeline is None else timeline.bar_phase
     show_bar_grid = (
         DEFAULT_TIMELINE_SHOW_BAR_GRID if timeline is None else timeline.show_bar_grid
@@ -918,6 +926,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
             lanes=lanes,
             panel_open=enabled,
             placement_snap=placement_snap,
+            marker_snap=marker_snap,
             bar_phase_offset=bar_phase,
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
@@ -930,6 +939,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         lanes=lanes,
         panel_open=enabled,
         placement_snap=placement_snap,
+        marker_snap=marker_snap,
         bar_phase_offset=bar_phase,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,

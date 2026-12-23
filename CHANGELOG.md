@@ -9,6 +9,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- A **grid** button beside play and record on the timeline strip. Its menu shows or hides the grid, sets clips to snap to beats or bars, and opens the Beat / Bar Grid page. The button is lit blue while snap is on, and pointing at it says what clips snap to.
+- **Snap to song markers**, in the grid button's menu and on **Timeline > Beat / Bar Grid**: a clip dragged close to a song marker lands on it, by either end. It works with beat or bar snap or on its own, and is off by default.
+- **G** on the timeline strip turns snap off, and back on as you last had it.
+- Hold **Alt** while dragging a clip to ignore snap.
 - A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
 - **View > Show FPS**, also **show FPS** on Settings > General, shows how many frames per second the editor is drawing, in the top right corner of the preview. It is off by default and is never part of a render or a grabbed still.
 - **frame timer** on **Settings > Dev Tools** turns the frame timer on and off, the same as F3.
@@ -22,7 +26,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The menus and the transport share one row across the top of the window: menus on the left, transport on the right. The navigator, inspector, help, and preview start right under it, so each is a row taller. The play / pause button shows only its icon, lit blue while playing, and the buttons stay put as the time and bar count up.
 - Warnings and errors show at the top of the preview, on a solid background, instead of in the transport bar. Click one to dismiss it, errors included.
 - The frame rate is off until you turn it on (see **Show FPS** above), and shows over the preview instead of in the transport bar.
-- The play / pause and REC buttons on the timeline strip look like buttons before you point at them, with the same frame and shading as the transport's. Play / pause is lit blue while the song plays.
+- The play / pause and record buttons on the timeline strip look like buttons before you point at them, with the same frame and shading as the transport's. Play / pause is lit blue while the song plays. Record is smaller and shows only its dot, without REC, and pointing at it says what it will do.
 - When the window is too narrow for **Update available** beside the transport, a yellow up arrow stands in for it.
 - The navigator has a title bar, matching the inspector's, with the project's name on it and a `*` while there are unsaved changes. The name is no longer at the right of the menu bar. In preset curation mode the bar reads **Preset curation**. It stays in view while the rows scroll.
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.

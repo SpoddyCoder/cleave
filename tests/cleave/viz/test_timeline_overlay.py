@@ -554,12 +554,14 @@ def test_only_the_corner_buttons_are_framed_at_rest() -> None:
         assert surface.get_at((panel[0] + x, panel[1] + y))[:3] != border
 
 
-def test_play_and_record_sit_the_transport_gap_apart() -> None:
+def test_corner_buttons_sit_the_transport_gap_apart() -> None:
     pygame.init()
     _, overlay = _header_snapshot(strip_view_state())
     assert overlay.layout is not None
-    play, record = overlay.layout.transport_rects()
+    play, record, grid = overlay.layout.transport_rects()
     assert record[0] - (play[0] + play[2]) == transport_button_gap()
+    assert grid[0] - (record[0] + record[2]) == transport_button_gap()
+    assert record[0] == overlay.layout.header_button_x("arm")
 
 
 def test_solo_row_lights_its_solo_button() -> None:
@@ -988,18 +990,18 @@ def test_corner_buttons_drop_below_the_band_top() -> None:
     _draw(overlay, surface, strip_view_state(position_sec=30.0, recording=True))
     from cleave.viz.timeline_strip_layout import TRANSPORT_BUTTON_DROP_PX
 
-    play, record = overlay.layout.transport_rects()
-    assert play[1] == record[1] == TRANSPORT_BUTTON_DROP_PX
+    play, record, grid = overlay.layout.transport_rects()
+    assert play[1] == record[1] == grid[1] == TRANSPORT_BUTTON_DROP_PX
 
 
-def test_record_button_stops_padding_short_of_ruler() -> None:
+def test_grid_button_stops_padding_short_of_ruler() -> None:
     pygame.init()
     overlay = TimelineOverlay()
     surface = pygame.Surface((800, 400), pygame.SRCALPHA)
     _draw(overlay, surface, strip_view_state(position_sec=0.0))
-    _, record = overlay.layout.transport_rects()
+    _, _, grid = overlay.layout.transport_rects()
     bar_left, _ = overlay.bar_layout
-    assert record[0] + record[2] == bar_left - overlay.layout.padding
+    assert grid[0] + grid[2] == bar_left - overlay.layout.padding
 
 
 def test_bars_make_room_for_back_to_timeline_only_while_overridden() -> None:
@@ -1500,6 +1502,9 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     )
     assert play is not None and play.target == "play" and play.row is None
     assert record is not None and record.target == "record"
+    gx, gy, gw, gh = overlay.grid_button_rect()
+    grid = overlay.hit_at(gx + gw // 2, gy + gh // 2)
+    assert grid is not None and grid.target == "grid" and grid.row is None
 
     gap_y = py + rows[0][2] + rows[0][4] + 1
     assert overlay.hit_at(mid_x, gap_y) is None
@@ -1836,6 +1841,8 @@ def test_incremental_compose_matches_full_rebuild(monkeypatch) -> None:
         dict(position_sec=40.0),
         dict(hover_button="play"),
         dict(hover_button="record"),
+        dict(hover_button="grid"),
+        dict(snap_on=True),
         dict(hover_button=None),
         dict(arm_flash_start_ms={DEFAULT_LAYER_SLOTS[2]: ticks[0]}),
         dict(arm_flash_start_ms={}),

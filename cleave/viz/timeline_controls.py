@@ -20,6 +20,7 @@ from cleave.timeline import (
     should_accept_toggle,
 )
 from cleave.viz.controls import SEEK_LONG, SEEK_SHORT, SEEK_TINY
+from cleave.viz.placement_snap import snap_summary, toggle_snap
 from cleave.viz.session import TuningSession
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.key_repeat import (
@@ -156,6 +157,24 @@ class TimelineControls:
         self._last_toggle_t: dict[str, float] = {}
         self._key_repeat = KeyRepeatController()
 
+    @property
+    def has_beat_grid(self) -> bool:
+        """Whether beats were detected, so there is a grid to show and snap to."""
+        return bool(self._beat_times)
+
+    def toggle_snap(self) -> None:
+        """Turn snap off, or back on as it last was (G). Blocked while locked."""
+        tl = self.session.timeline
+        if tl.locked:
+            return
+        if toggle_snap(tl, has_grid=self.has_beat_grid):
+            self._notify(self.snap_summary())
+        else:
+            self._notify("No beats detected to snap to")
+
+    def snap_summary(self) -> str:
+        return snap_summary(self.session.timeline, has_grid=self.has_beat_grid)
+
     def _snap_placement(self, t_sec: float) -> float:
         return snap_for_session(
             self.session, t_sec, self._beat_times, self._bar_times
@@ -254,6 +273,10 @@ class TimelineControls:
 
         if event.key == pygame.K_a:
             self._toggle_arm(self._focused_slot())
+            return True
+
+        if event.key == pygame.K_g:
+            self.toggle_snap()
             return True
 
         if event.key == pygame.K_COMMA:
@@ -532,14 +555,14 @@ class TimelineControls:
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
         """Whether a press on a strip control would act right now.
 
-        Play always does. Record needs the timeline unlocked and an armed
-        row, or a take to stop. A row's arm button follows
+        Play and the grid button always do. Record needs the timeline
+        unlocked and an armed row, or a take to stop. A row's arm button follows
         ``row_arm_available``, its solo button always acts, its eye follows
         ``row_visibility_toggleable``, and its back-to-timeline button
         ``row_override_releasable``. A row label only selects.
         """
         tl = self.session.timeline
-        if target == "play":
+        if target in ("play", "grid"):
             return True
         if target == "record":
             return not tl.locked and (tl.recording or bool(tl.armed_slots))

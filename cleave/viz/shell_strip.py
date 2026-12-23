@@ -14,6 +14,15 @@ from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.tooltips import show_tooltip
 
 
+def strip_record_tooltip(*, recording: bool, armed: bool, locked: bool) -> str:
+    """Hover text for the corner record button."""
+    if recording:
+        return "Stop recording"
+    if locked:
+        return "Locked: unlock the timeline to record"
+    return "Record the armed layers" if armed else "Arm a layer to record it"
+
+
 def strip_arm_tooltip(*, armed: bool, locked: bool) -> str:
     """Hover text for a strip row's arm button."""
     if locked:
@@ -33,7 +42,7 @@ def strip_eye_tooltip(*, overridden: bool, recording: bool, armed: bool) -> str:
             return "Click to record show / hide"
         return "Arm this row to record show / hide"
     if armed:
-        return "Armed: press REC to record show / hide"
+        return "Armed: press record to record show / hide"
     if overridden:
         return "Override: click to show / hide"
     return "Show / hide, taking over from the timeline"
@@ -123,6 +132,18 @@ class StripPointerRouter:
         if not timeline.panel_open or hover is None:
             return
         target, row = hover
+        if target == "grid":
+            show_tooltip(pointer.snap_summary)
+            return
+        if target == "record":
+            show_tooltip(
+                strip_record_tooltip(
+                    recording=bool(timeline.recording),
+                    armed=bool(timeline.armed_slots),
+                    locked=timeline.locked,
+                )
+            )
+            return
         if target not in ("arm", "solo", "eye", "release") or row is None:
             self._show_clip_tooltip()
             return

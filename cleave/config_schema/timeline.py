@@ -55,6 +55,8 @@ TIMELINE_PLACEMENT_SNAP_OPTIONS: tuple[TimelinePlacementSnap, ...] = (
     "bar",
 )
 DEFAULT_TIMELINE_PLACEMENT_SNAP: TimelinePlacementSnap = "beat"
+# Dragged clip edges catch on song markers.
+DEFAULT_TIMELINE_MARKER_SNAP = False
 
 TIMELINE_BAR_PHASE_BEATS = 4
 DEFAULT_TIMELINE_BAR_PHASE = 0
@@ -167,6 +169,9 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         timeline_map.get("placement_snap", DEFAULT_TIMELINE_PLACEMENT_SNAP),
         "timeline.placement_snap",
     )
+    marker_snap = bool(
+        timeline_map.get("marker_snap", DEFAULT_TIMELINE_MARKER_SNAP)
+    )
     bar_phase = parse_timeline_bar_phase(
         timeline_map.get("bar_phase", DEFAULT_TIMELINE_BAR_PHASE),
         "timeline.bar_phase",
@@ -214,6 +219,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             locked=locked,
             cuts=cuts,
             placement_snap=placement_snap,
+            marker_snap=marker_snap,
             bar_phase=bar_phase,
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
@@ -306,6 +312,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         locked=locked,
         cuts=cuts,
         placement_snap=placement_snap,
+        marker_snap=marker_snap,
         bar_phase=bar_phase,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
@@ -330,6 +337,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "enabled": runtime.enabled,
         "locked": runtime.locked,
         "placement_snap": runtime.placement_snap,
+        "marker_snap": runtime.marker_snap,
         "bar_phase": runtime.bar_phase_offset,
         "show_bar_grid": runtime.show_bar_grid,
         "show_preset_names": runtime.show_preset_names,

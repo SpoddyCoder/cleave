@@ -82,6 +82,7 @@ from cleave.viz.tuning_view_state import (
 )
 
 from cleave.config_schema.timeline import TIMELINE_PLACEMENT_SNAP_OPTIONS
+from cleave.viz.placement_snap import set_marker_snap, set_placement_snap
 from cleave.viz.row_specs.common import (
     bool_choice,
     options_choice,
@@ -146,10 +147,25 @@ def _apply_timeline_placement_snap(
     _large: bool,
 ) -> None:
     tl = controls.session.timeline
-    tl.placement_snap = step_timeline_placement_snap(
-        tl.placement_snap,
-        forward=forward,
+    set_placement_snap(
+        tl, step_timeline_placement_snap(tl.placement_snap, forward=forward)
     )
+
+def _on_off_display(on: bool) -> str:
+    return "on" if on else "off"
+
+def _format_timeline_marker_snap(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return _on_off_display(state.timeline.marker_snap)
+
+def _apply_timeline_marker_snap(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    set_marker_snap(controls.session.timeline, forward)
 
 def _format_timeline_hard_cut_fades_enabled(
     state: TuningViewState, _desc: RowDescriptor
@@ -1077,7 +1093,21 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Placement Snap",
         help_entries=(("Left/Right", "choose off / beat / bar"),),
         help_description=(
-            "Snaps new song markers and clips to the nearest beat or bar. Turn it off if beat detection has gone wrong for this song.",
+            "Snaps song markers and clips to the nearest beat or bar as you place or drag them. Turn it off if beat detection has gone wrong for this song. G on the timeline turns snap off and on, and holding Alt while you drag a clip ignores it.",
+        ),
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_MARKER_SNAP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="snap to song markers",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_timeline_marker_snap,
+        apply_horizontal=_apply_timeline_marker_snap,
+        choice=bool_choice(lambda s, _d: s.timeline.marker_snap, _on_off_display),
+        help_title="Marker Snap",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "When you drag a clip, or one of its edges, close to a song marker, it lands on the marker, even one off the beat. Works with placement snap or on its own.",
         ),
         blocked_by_section_lock=True,
     ),

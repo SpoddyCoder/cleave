@@ -25,7 +25,7 @@ FRect = tuple[float, float, float, float]
 ICON_GAP_PX = 2.0
 
 # Gap between neighbouring framed play controls: the transport's buttons, and
-# play and REC on the timeline strip. Base pixels at a shell scale of 1.0.
+# the corner buttons on the timeline strip. Base pixels at a shell scale of 1.0.
 TRANSPORT_BUTTON_GAP_PX = 3.0
 
 
