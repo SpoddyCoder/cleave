@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
 
 import moderngl
 import numpy as np
 from cleave.gl_color_format import RGBA8, RGBA16F, GlColorFormat
+from cleave.gl_meter_grids import MeterGridReadback, MeterGridSource
 from cleave.output_encoding import (
     BT2020_LUMA,
     BT709_TO_BT2020,
@@ -509,7 +510,7 @@ void main() {
 }
 """
 
-_LUMA_DOWNSAMPLE_FRAG = """
+_TONE_DOWNSAMPLE_FRAG = """
 #version 330
 uniform sampler2D image;
 uniform bool hdr;
@@ -522,7 +523,7 @@ void main() {
         rgb = clamp(rgb, 0.0, 1.0);
     }
     float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-    // HSV saturation, for a tone grid; a luma grid keeps only the red channel.
+    // HSV saturation.
     float maxc = max(max(rgb.r, rgb.g), rgb.b);
     float minc = min(min(rgb.r, rgb.g), rgb.b);
     float sat = maxc > 1e-4 ? (maxc - minc) / maxc : 0.0;
@@ -684,19 +685,13 @@ def _prepare_fixed_function_gl() -> None:
         glBindVertexArray(0)
 
 
-CONTENT_LUMA_SOURCE = "content"
-"""`queue_luma_grid` source for the composited content frame (the limiter's)."""
-
-
 @dataclass
-class _LumaGridBuffers:
+class _ToneGridBuffers:
     tex: moderngl.Texture
     fbo: moderngl.Framebuffer
     readback: moderngl.Buffer
     grid_width: int
     grid_height: int
-    # 1 for a luma grid, 2 for a tone grid (luma, saturation).
-    components: int
 
     def release(self) -> None:
         self.readback.release()
@@ -774,13 +769,12 @@ class GlPostProcess:
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
         self._colour_blend_prog: moderngl.Program | None = None
-        self._luma_downsample_prog: moderngl.Program | None = None
+        self._tone_downsample_prog: moderngl.Program | None = None
         self._dither_prog: moderngl.Program | None = None
         self._hdr_encode_prog: moderngl.Program | None = None
-        # Grid buffers by (source key, grid size): each source has its own, so
-        # one source's readback in flight never shares a buffer with another's.
-        self._luma_grid_buffers: dict[tuple[str, int, int, int], _LumaGridBuffers] = {}
-        self._queued_luma_grids: dict[str, _LumaGridBuffers] = {}
+        self._tone_grid_buffers: dict[tuple[int, int], _ToneGridBuffers] = {}
+        self._queued_tone_grid: _ToneGridBuffers | None = None
+        self._meter_grids: MeterGridReadback | None = None
         # Wraps each pixel buffer read, so the frame timer can show any wait.
         self.time_readback: Callable[[], AbstractContextManager[None]] = nullcontext
         self._batch_depth = 0
@@ -807,13 +801,13 @@ class GlPostProcess:
         the new sizes are rebuilt on the next draw.
         """
         self._release_format_dependent_buffers()
-        self._release_luma_grid_buffers()
+        self._release_tone_grid_buffers()
 
-    def _release_luma_grid_buffers(self) -> None:
-        self._queued_luma_grids.clear()
-        for buffers in self._luma_grid_buffers.values():
+    def _release_tone_grid_buffers(self) -> None:
+        self._queued_tone_grid = None
+        for buffers in self._tone_grid_buffers.values():
             buffers.release()
-        self._luma_grid_buffers.clear()
+        self._tone_grid_buffers.clear()
 
     def _release_format_dependent_buffers(self) -> None:
         for bloom in self._bloom_buffers.values():
@@ -876,9 +870,9 @@ class GlPostProcess:
             vertex_shader=_QUAD_VERT,
             fragment_shader=_COLOUR_BLEND_FRAG,
         )
-        self._luma_downsample_prog = self._ctx.program(
+        self._tone_downsample_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
-            fragment_shader=_LUMA_DOWNSAMPLE_FRAG,
+            fragment_shader=_TONE_DOWNSAMPLE_FRAG,
         )
         self._dither_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -949,38 +943,27 @@ class GlPostProcess:
         if self._ctx is None:
             self.init()
 
-    def _ensure_luma_grid_buffers(
-        self,
-        grid_width: int,
-        grid_height: int,
-        source: str = CONTENT_LUMA_SOURCE,
-        components: int = 1,
-    ) -> _LumaGridBuffers:
+    def _ensure_tone_grid_buffers(
+        self, grid_width: int, grid_height: int
+    ) -> _ToneGridBuffers:
         self._ensure_init()
         assert self._ctx is not None
-        key = (source, grid_width, grid_height, components)
-        cached = self._luma_grid_buffers.get(key)
+        key = (grid_width, grid_height)
+        cached = self._tone_grid_buffers.get(key)
         if cached is not None:
             return cached
-        tex = self._ctx.texture(
-            (grid_width, grid_height),
-            components,
-            dtype="f4",
-        )
+        tex = self._ctx.texture((grid_width, grid_height), 2, dtype="f4")
         tex.filter = (moderngl.LINEAR, moderngl.LINEAR)
         tex.repeat_x = False
         tex.repeat_y = False
-        fbo = self._ctx.framebuffer(color_attachments=[tex])
-        readback = self._ctx.buffer(reserve=grid_width * grid_height * components * 4)
-        buffers = _LumaGridBuffers(
+        buffers = _ToneGridBuffers(
             tex=tex,
-            fbo=fbo,
-            readback=readback,
+            fbo=self._ctx.framebuffer(color_attachments=[tex]),
+            readback=self._ctx.buffer(reserve=grid_width * grid_height * 2 * 4),
             grid_width=grid_width,
             grid_height=grid_height,
-            components=components,
         )
-        self._luma_grid_buffers[key] = buffers
+        self._tone_grid_buffers[key] = buffers
         return buffers
 
     def _ensure_buffers(self, width: int, height: int) -> _PingPongBuffers:
@@ -1105,30 +1088,6 @@ class GlPostProcess:
                 program[name].value = value
         self._quad_vao_for(program).render(moderngl.TRIANGLE_STRIP)
 
-    def queue_luma_grid(
-        self,
-        texture_id: int,
-        width: int,
-        height: int,
-        *,
-        grid_width: int = 32,
-        grid_height: int = 18,
-        source: str = CONTENT_LUMA_SOURCE,
-    ) -> np.ndarray | None:
-        """Queue a luma grid of *texture_id*; return the one *source* queued last call.
-
-        One GPU pass downsamples the texture, and the grid is copied into a
-        pixel buffer without waiting for the GPU. The next call for the same
-        *source* reads that buffer, a frame later, when the copy has long
-        finished, so the CPU never stalls on the frame in flight. Each source
-        (the content frame, or a layer) queues on its own. Returns None when
-        nothing was queued (the first call, after `drop_queued_luma_grid`, or
-        after the buffers were freed).
-        """
-        return self._queue_grid(
-            texture_id, width, height, grid_width, grid_height, source, components=1
-        )
-
     def queue_tone_grid(
         self,
         texture_id: int,
@@ -1137,68 +1096,93 @@ class GlPostProcess:
         *,
         grid_width: int = 32,
         grid_height: int = 18,
-        source: str = CONTENT_LUMA_SOURCE,
     ) -> np.ndarray | None:
-        """As `queue_luma_grid`, but each sample is (luma, HSV saturation).
+        """Queue a tone grid of *texture_id*; return the one queued last call.
 
-        The grid is ``grid_height`` x ``grid_width`` x 2. A source queues
-        either luma or tone grids, not both.
+        The grid is ``grid_height`` x ``grid_width`` x 2: (luma, HSV
+        saturation). One GPU pass downsamples the texture, and the grid is
+        copied into a pixel buffer. The next call reads that buffer, always
+        exactly one call later, so the visual limiter gives the same result on
+        every machine; if the GPU has not finished, the read waits for it.
+        Returns None when nothing was queued (the first call, after
+        `drop_queued_tone_grid`, or after the buffers were freed).
         """
-        return self._queue_grid(
-            texture_id, width, height, grid_width, grid_height, source, components=2
-        )
-
-    def _queue_grid(
-        self,
-        texture_id: int,
-        width: int,
-        height: int,
-        grid_width: int,
-        grid_height: int,
-        source: str,
-        *,
-        components: int,
-    ) -> np.ndarray | None:
         if texture_id == 0 or width <= 0 or height <= 0:
-            self.drop_queued_luma_grid(source)
+            self.drop_queued_tone_grid()
             return None
 
         self._ensure_init()
-        assert self._luma_downsample_prog is not None
-
-        previous = self._take_queued_luma_grid(source)
+        previous = self._take_queued_tone_grid()
         with self._gl_pass():
-            src = self._external_layer_texture(texture_id, width, height)
-            grid_buffers = self._ensure_luma_grid_buffers(
-                grid_width, grid_height, source, components
+            buffers = self._ensure_tone_grid_buffers(grid_width, grid_height)
+            self._draw_tone_grid(buffers.fbo, texture_id, width, height)
+            buffers.fbo.read_into(
+                buffers.readback, components=2, alignment=1, dtype="f4"
             )
-            self._draw_quad(
-                self._luma_downsample_prog,
-                grid_buffers.fbo,
-                texture=src,
-                extra_uniforms={"hdr": self._color_format is RGBA16F},
-            )
-            grid_buffers.fbo.read_into(
-                grid_buffers.readback, components=components, alignment=1, dtype="f4"
-            )
-        self._queued_luma_grids[source] = grid_buffers
+        self._queued_tone_grid = buffers
         return previous
 
-    def drop_queued_luma_grid(self, source: str = CONTENT_LUMA_SOURCE) -> None:
-        """Forget *source*'s queued grid, so its next `queue_luma_grid` returns None."""
-        self._queued_luma_grids.pop(source, None)
+    def drop_queued_tone_grid(self) -> None:
+        """Forget the queued grid, so the next `queue_tone_grid` returns None."""
+        self._queued_tone_grid = None
 
-    def _take_queued_luma_grid(self, source: str) -> np.ndarray | None:
-        queued = self._queued_luma_grids.pop(source, None)
+    def _take_queued_tone_grid(self) -> np.ndarray | None:
+        queued = self._queued_tone_grid
+        self._queued_tone_grid = None
         if queued is None:
             return None
         with self.time_readback():
             raw = queued.readback.read()
         grid = np.frombuffer(raw, dtype=np.float32)
-        shape: tuple[int, ...] = (queued.grid_height, queued.grid_width)
-        if queued.components > 1:
-            shape = (*shape, queued.components)
-        return grid.reshape(shape).copy()
+        return grid.reshape(queued.grid_height, queued.grid_width, 2).copy()
+
+    def queue_meter_grids(
+        self, sources: Sequence[MeterGridSource]
+    ) -> dict[str, np.ndarray] | None:
+        """Queue a tone grid of every source; return the newest finished set.
+
+        For display only: the CPU never waits, so how late a set lands, and
+        whether a call returns one, depends on the GPU. A set is the grids of
+        one earlier call by source key, each as `queue_tone_grid` returns.
+        None means nothing new has finished. While the GPU is too far behind,
+        calls queue nothing.
+        """
+        self._ensure_init()
+        assert self._ctx is not None
+        if self._meter_grids is None:
+            self._meter_grids = MeterGridReadback(self._ctx)
+        readback = self._meter_grids
+        with self.time_readback():
+            finished = readback.take_finished()
+        placed = readback.place(sources)
+        if not placed or not readback.has_room:
+            return finished
+        with self._gl_pass():
+            fbo = readback.target(placed)
+            for source, viewport in placed:
+                fbo.viewport = viewport
+                self._draw_tone_grid(
+                    fbo, source.texture_id, source.width, source.height
+                )
+            readback.submit(placed)
+        return finished
+
+    def drop_meter_grids(self) -> None:
+        """Forget every meter grid in flight."""
+        if self._meter_grids is not None:
+            self._meter_grids.drop()
+
+    def _draw_tone_grid(
+        self, fbo: moderngl.Framebuffer, texture_id: int, width: int, height: int
+    ) -> None:
+        """Sample *texture_id* once per cell of *fbo*'s viewport."""
+        assert self._tone_downsample_prog is not None
+        self._draw_quad(
+            self._tone_downsample_prog,
+            fbo,
+            texture=self._external_layer_texture(texture_id, width, height),
+            extra_uniforms={"hdr": self._color_format is RGBA16F},
+        )
 
     def apply_bloom(
         self,
@@ -1717,7 +1701,10 @@ class GlPostProcess:
             )
 
     def destroy(self) -> None:
-        self._release_luma_grid_buffers()
+        self._release_tone_grid_buffers()
+        if self._meter_grids is not None:
+            self._meter_grids.release()
+            self._meter_grids = None
         self._release_format_dependent_buffers()
         for vao in self._quad_vaos.values():
             vao.release()
@@ -1739,6 +1726,6 @@ class GlPostProcess:
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None
-        self._luma_downsample_prog = None
+        self._tone_downsample_prog = None
         self._dither_prog = None
         self._hdr_encode_prog = None

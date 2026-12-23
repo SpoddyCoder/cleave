@@ -510,10 +510,10 @@ def test_observe_frame_washout_drops_queued_grid_on_seek() -> None:
     core = _washout_core(session, [grid, grid])
 
     observe_frame_washout(core, 1.0, frame)
-    core.post_process.drop_queued_luma_grid.assert_not_called()
+    core.post_process.drop_queued_tone_grid.assert_not_called()
 
     observe_frame_washout(core, 30.0, frame)
-    core.post_process.drop_queued_luma_grid.assert_called_once()
+    core.post_process.drop_queued_tone_grid.assert_called_once()
 
 
 def test_observe_frame_washout_drops_queued_grid_while_inactive() -> None:
@@ -523,7 +523,7 @@ def test_observe_frame_washout_drops_queued_grid_while_inactive() -> None:
 
     observe_frame_washout(core, 1.0, LimiterFrameState.from_session(session))
 
-    core.post_process.drop_queued_luma_grid.assert_called_once()
+    core.post_process.drop_queued_tone_grid.assert_called_once()
     core.post_process.queue_tone_grid.assert_not_called()
 
 

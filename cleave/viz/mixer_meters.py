@@ -5,16 +5,19 @@ All are measured only while the Mixer page is showing. The audio meter is
 the RMS of what the layer's preset hears just before the playhead (the stem
 with its mix blend, times its audio gain), in decibels; past 0 dBFS it pins
 full and its over lamp lights. The light
-meter is the layer's mean luma, read back a frame late from a small grid of
-its finished texture (``GlPostProcess.queue_luma_grid``, so the CPU never
-waits on the GPU), times the opacity it composites at. Under split, where every
+meter is the layer's mean luma, from a small grid of its finished texture,
+times the opacity it composites at. Under split, where every
 layer shows at full strength in its own region, it is the layer's own mean
 luma, so it reads how bright the layer's picture is whatever its share of the
 frame (a layer with no region reads empty). Each meter rises at once and falls smoothly, like an
 audio channel meter, and a light meter's peak tick holds before it falls.
 
+Every grid is read back together a few frames late
+(``GlPostProcess.queue_meter_grids``), so the CPU never waits on the GPU. On a
+frame with no new grids the light meters carry on towards their last ones.
+
 The Output card reads the content frame after the Washout Guards and before
-the fade and overlay cards (``measure_output``, called from
+the fade and overlay cards (``measure_light``, called from
 ``finish_content_frame``): its mean light, the share of it near white (the hot
 lamp under split), the share of it bright and colourless (the washout lamp
 under stack, where the Washout Guards keep highlights off white but layers
@@ -35,6 +38,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from cleave.config_schema.render.stack import DEFAULT_VISUAL_LIMITER_THRESHOLD
+from cleave.gl_meter_grids import MeterGridSource
 from cleave.washout import washout_fraction
 
 if TYPE_CHECKING:
@@ -55,7 +59,7 @@ LIGHT_GRID_HEIGHT = 9
 # Grid the Output card samples the finished frame on: finer, for the lamps.
 OUTPUT_GRID_WIDTH = 64
 OUTPUT_GRID_HEIGHT = 36
-OUTPUT_LUMA_SOURCE = "mixer:output"
+OUTPUT_GRID_KEY = "output"
 # A light meter's peak tick holds this long before it falls.
 PEAK_HOLD_SEC = 1.5
 # Luma at or above this counts as near white.
@@ -172,11 +176,6 @@ class OutputReading:
         return now < self.washout_until
 
 
-def light_luma_source(slot: str) -> str:
-    """The ``queue_luma_grid`` source key for *slot*'s light meter."""
-    return f"mixer:{slot}"
-
-
 def audio_rms(pcm: np.ndarray, gain: float = 1.0) -> float:
     """RMS of *pcm* (float samples, any channel layout) times *gain*."""
     if pcm.size == 0:
@@ -238,7 +237,10 @@ class MixerMeters:
         self._readings: dict[str, MeterReading] = {}
         self._last_now: float | None = None
         self._output: OutputReading | None = None
-        self._output_last_now: float | None = None
+        self._light_last_now: float | None = None
+        # Each layer's mean luma, and the frame's light, in the newest grids.
+        self._layer_luma: dict[str, float] = {}
+        self._output_light: float | None = None
         # The highest light each meter has read, held until the user resets
         # it. Kept apart from the readings, so leaving the Mixer keeps them.
         self._light_max: dict[str, float] = {}
@@ -282,16 +284,18 @@ class MixerMeters:
         """Stop measuring: forget the readings and any grid still in flight."""
         if not self._readings and self._last_now is None and self._output is None:
             return
-        for slot in self._readings:
-            post_process.drop_queued_luma_grid(light_luma_source(slot))
-        post_process.drop_queued_luma_grid(OUTPUT_LUMA_SOURCE)
+        post_process.drop_meter_grids()
         self._readings.clear()
         self._last_now = None
         self._output = None
-        self._output_last_now = None
+        self._light_last_now = None
+        self._layer_luma.clear()
+        self._output_light = None
 
-    def measure_output(
+    def measure_light(
         self,
+        session: TuningSession,
+        layers_by_slot: dict[str, StemLayer],
         post_process: GlPostProcess,
         texture_id: int,
         width: int,
@@ -299,30 +303,78 @@ class MixerMeters:
         *,
         now: float,
     ) -> None:
-        """Sample the finished frame for the Output card's light and lamps."""
+        """Sample every shown layer and the finished frame (*texture_id*).
+
+        Call after ``update``, whose split shares it reads.
+        """
         if not self.measuring:
             return
         output = self._output if self._output is not None else OutputReading()
         self._output = output
-        dt = 0.0 if self._output_last_now is None else now - self._output_last_now
-        self._output_last_now = now
-        tone = post_process.queue_tone_grid(
-            texture_id,
-            width,
-            height,
-            grid_width=OUTPUT_GRID_WIDTH,
-            grid_height=OUTPUT_GRID_HEIGHT,
-            source=OUTPUT_LUMA_SOURCE,
-        )
-        if tone is None:
-            return
+        dt = 0.0 if self._light_last_now is None else now - self._light_last_now
+        self._light_last_now = now
+        sources = [
+            MeterGridSource(
+                OUTPUT_GRID_KEY,
+                texture_id,
+                width,
+                height,
+                OUTPUT_GRID_WIDTH,
+                OUTPUT_GRID_HEIGHT,
+            )
+        ]
+        split = session.layout.split
+        shares = dict(output.shares or ())
+        weights: dict[str, float] = {}
+        for slot in session.layer_z_order:
+            layer = layers_by_slot.get(slot)
+            if layer is None:
+                continue
+            fbo = layer.fbo
+            if not fbo.enabled or fbo.opacity <= 0.0:
+                # Hidden: nothing to sample, and grids already in flight show
+                # an image the frame no longer has.
+                self._layer_luma.pop(slot, None)
+                self._show_light(slot, 0.0, now, dt)
+                continue
+            if split:
+                weights[slot] = 1.0 if shares.get(slot, 0.0) > 0.0 else 0.0
+            else:
+                weights[slot] = fbo.opacity
+            sources.append(
+                MeterGridSource(
+                    slot,
+                    fbo.texture_id,
+                    fbo.width,
+                    fbo.height,
+                    LIGHT_GRID_WIDTH,
+                    LIGHT_GRID_HEIGHT,
+                )
+            )
+        grids = post_process.queue_meter_grids(sources) or {}
+        for slot, weight in weights.items():
+            if slot in grids:
+                self._layer_luma[slot] = float(np.mean(grids[slot][..., 0]))
+            if slot in self._layer_luma:
+                self._show_light(
+                    slot, light_level(self._layer_luma[slot], weight), now, dt
+                )
+        if OUTPUT_GRID_KEY in grids:
+            self._read_output_tone(output, grids[OUTPUT_GRID_KEY], now)
+        if self._output_light is not None:
+            output.light = meter_fall(output.light, self._output_light, dt)
+            output.light_peak, output.light_peak_at = peak_hold(
+                output.light_peak, output.light_peak_at, self._output_light, now, dt
+            )
+
+    def _read_output_tone(
+        self, output: OutputReading, tone: np.ndarray, now: float
+    ) -> None:
+        """Take the Output card's light, figures, and lamps from a new grid."""
         grid = tone[..., 0]
         light = max(0.0, min(1.0, float(np.mean(grid))))
+        self._output_light = light
         self._output_light_max = max(self._output_light_max, light)
-        output.light = meter_fall(output.light, light, dt)
-        output.light_peak, output.light_peak_at = peak_hold(
-            output.light_peak, output.light_peak_at, light, now, dt
-        )
         light_figure = output.light_block.add(now, light)
         if light_figure is not None:
             output.light_figure = light_figure
@@ -370,7 +422,6 @@ class MixerMeters:
         session: TuningSession,
         layers_by_slot: dict[str, StemLayer],
         pcm_bank: StemPcmBank,
-        post_process: GlPostProcess,
         t_sec: float,
         *,
         paused: bool,
@@ -378,7 +429,9 @@ class MixerMeters:
         limiter: LimiterReading | None = None,
         shares: tuple[float, ...] | None = None,
     ) -> None:
-        """Measure every layer for this frame. *now* is a wall clock in seconds.
+        """Read every layer's audio and limiter for this frame.
+
+        *now* is a wall clock in seconds.
 
         *limiter* is the limiter's state while it is live, and *shares* each
         layer's share of the frame (layer order) under split.
@@ -387,65 +440,37 @@ class MixerMeters:
         self._last_now = now
         for slot in tuple(self._readings):
             if slot not in layers_by_slot:
-                post_process.drop_queued_luma_grid(light_luma_source(slot))
                 del self._readings[slot]
+                self._layer_luma.pop(slot, None)
                 self._light_max.pop(slot, None)
         n_audio = max(1, int(round(AUDIO_WINDOW_SEC * pcm_bank.sample_rate_hz)))
         self._update_output_state(session, limiter, shares, now)
-        split = session.layout.split
-        with post_process.batch():
-            for index, slot in enumerate(session.layer_z_order):
-                layer = layers_by_slot.get(slot)
-                if layer is None:
-                    continue
-                reading = self._readings.setdefault(slot, MeterReading())
-                if paused:
-                    audio = 0.0
-                else:
-                    runtime = session.layers[slot]
-                    start = max(0.0, t_sec - AUDIO_WINDOW_SEC)
-                    rms = audio_rms(
-                        pcm_bank.layer_feed(runtime.stem, runtime.mix_blend_pct, start, n_audio),
-                        runtime.audio_gain,
-                    )
-                    audio = audio_level(rms)
-                    if rms > 1.0:
-                        reading.audio_over_until = now + AUDIO_OVER_HOLD_SEC
-                reading.audio = meter_fall(reading.audio, audio, dt)
-                cut = reading.limiter_block.add(now, opacity_cut(float(layer.limiter_gain)))
-                if cut is not None:
-                    reading.limiter_cut = cut
-                fbo = layer.fbo
-                if not fbo.enabled or fbo.opacity <= 0.0:
-                    # Hidden: nothing to sample, and a grid already in flight
-                    # shows an image the frame no longer has.
-                    post_process.drop_queued_luma_grid(light_luma_source(slot))
-                    self._show_light(slot, reading, 0.0, now, dt)
-                    continue
-                grid = post_process.queue_luma_grid(
-                    fbo.texture_id,
-                    fbo.width,
-                    fbo.height,
-                    grid_width=LIGHT_GRID_WIDTH,
-                    grid_height=LIGHT_GRID_HEIGHT,
-                    source=light_luma_source(slot),
+        for slot in session.layer_z_order:
+            layer = layers_by_slot.get(slot)
+            if layer is None:
+                continue
+            reading = self._readings.setdefault(slot, MeterReading())
+            if paused:
+                audio = 0.0
+            else:
+                runtime = session.layers[slot]
+                start = max(0.0, t_sec - AUDIO_WINDOW_SEC)
+                rms = audio_rms(
+                    pcm_bank.layer_feed(
+                        runtime.stem, runtime.mix_blend_pct, start, n_audio
+                    ),
+                    runtime.audio_gain,
                 )
-                if grid is not None:
-                    if split:
-                        share = (
-                            shares[index]
-                            if shares is not None and index < len(shares)
-                            else 0.0
-                        )
-                        weight = 1.0 if share > 0.0 else 0.0
-                    else:
-                        weight = fbo.opacity
-                    light = light_level(float(np.mean(grid)), weight)
-                    self._show_light(slot, reading, light, now, dt)
+                audio = audio_level(rms)
+                if rms > 1.0:
+                    reading.audio_over_until = now + AUDIO_OVER_HOLD_SEC
+            reading.audio = meter_fall(reading.audio, audio, dt)
+            cut = reading.limiter_block.add(now, opacity_cut(float(layer.limiter_gain)))
+            if cut is not None:
+                reading.limiter_cut = cut
 
-    def _show_light(
-        self, slot: str, reading: MeterReading, light: float, now: float, dt: float
-    ) -> None:
+    def _show_light(self, slot: str, light: float, now: float, dt: float) -> None:
+        reading = self._readings.setdefault(slot, MeterReading())
         if light > self._light_max.get(slot, 0.0):
             self._light_max[slot] = light
         reading.light = meter_fall(reading.light, light, dt)

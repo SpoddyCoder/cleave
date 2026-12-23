@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from types import SimpleNamespace
-from typing import Iterator
 
 import numpy as np
 import pytest
 
+from cleave.gl_meter_grids import MeterGridSource
 from cleave.viz.mixer_meters import (
     AUDIO_FLOOR_DB,
     HOT_LAMP_HOLD_SEC,
     HOT_LUMA,
     METER_RELEASE_SEC,
-    OUTPUT_LUMA_SOURCE,
+    OUTPUT_GRID_KEY,
     PEAK_HOLD_SEC,
     FIGURE_WINDOW_SEC,
     BlockMean,
@@ -26,7 +25,6 @@ from cleave.viz.mixer_meters import (
     opacity_cut,
     hot_fraction,
     light_level,
-    light_luma_source,
     meter_fall,
     peak_hold,
 )
@@ -66,31 +64,27 @@ class _FakePost:
     def __init__(self, mean: float, saturation: float = 0.0) -> None:
         self.mean = mean
         self.saturation = saturation
-        self.queued: set[str] = set()
-        self.dropped: list[str] = []
+        self.queued: dict[str, MeterGridSource] = {}
+        # True while the GPU has finished nothing new.
+        self.stalled = False
 
-    @contextmanager
-    def batch(self) -> Iterator[None]:
-        yield
-
-    def queue_luma_grid(self, _tex, _w, _h, *, grid_width, grid_height, source):
-        previous = source in self.queued
-        self.queued.add(source)
-        if not previous:
+    def queue_meter_grids(self, sources):
+        """The set queued by the last call, as if the GPU finished in a frame."""
+        previous, self.queued = self.queued, {s.key: s for s in sources}
+        if self.stalled or not previous:
             return None
-        return np.full((grid_height, grid_width), self.mean, dtype=np.float32)
+        tone = (self.mean, self.saturation)
+        return {
+            key: np.full((s.grid_height, s.grid_width, 2), tone, dtype=np.float32)
+            for key, s in previous.items()
+        }
 
-    def queue_tone_grid(self, _tex, _w, _h, *, grid_width, grid_height, source):
-        luma = self.queue_luma_grid(
-            _tex, _w, _h, grid_width=grid_width, grid_height=grid_height, source=source
-        )
-        if luma is None:
-            return None
-        return np.stack([luma, np.full_like(luma, self.saturation)], axis=-1)
+    def drop_meter_grids(self) -> None:
+        self.queued = {}
 
-    def drop_queued_luma_grid(self, source: str) -> None:
-        self.queued.discard(source)
-        self.dropped.append(source)
+
+def _light(meters, session, layers, post, *, now: float) -> None:
+    meters.measure_light(session, layers, post, 9, 64, 36, now=now)
 
 
 def _world(
@@ -124,13 +118,15 @@ def test_update_reads_audio_now_and_light_a_frame_later() -> None:
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
 
-    meters.update(session, layers, pcm, post, 10.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 10.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
     first = meters.reading("layer_1")
     assert first is not None
     assert first.audio == pytest.approx(1.0)
     assert first.light == 0.0
 
-    meters.update(session, layers, pcm, post, 10.016, paused=False, now=0.016)
+    meters.update(session, layers, pcm, 10.016, paused=False, now=0.016)
+    _light(meters, session, layers, post, now=0.016)
     assert meters.reading("layer_1").light == pytest.approx(0.4)
 
 
@@ -138,14 +134,14 @@ def test_audio_meter_reads_after_gain_and_lights_over_full_scale() -> None:
     post = _FakePost(mean=0.8)
     session, layers, pcm = _world(audio_gain=0.5)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 10.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 10.0, paused=False, now=0.0)
     reading = meters.reading("layer_1")
     assert reading.audio == pytest.approx(audio_level(0.5))
     assert not reading.audio_over_lit(0.0)
 
     session, layers, pcm = _world(audio_gain=4.0, pcm_level=0.5)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 10.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 10.0, paused=False, now=0.0)
     reading = meters.reading("layer_1")
     assert reading.audio == 1.0
     assert reading.audio_over_lit(AUDIO_OVER_HOLD_SEC / 2)
@@ -156,25 +152,27 @@ def test_paused_audio_falls_and_hidden_layer_drops_its_grid() -> None:
     session, layers, pcm = _world(enabled=False)
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=True, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=True, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
 
     reading = meters.reading("layer_1")
     assert reading is not None
     assert reading.audio == 0.0
     assert reading.light == 0.0
-    assert post.dropped == [light_luma_source("layer_1")]
+    assert "layer_1" not in post.queued
 
 
 def test_stop_forgets_readings_and_grids() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
 
     meters.stop(post)
 
     assert meters.reading("layer_1") is None
-    assert light_luma_source("layer_1") not in post.queued
+    assert "layer_1" not in post.queued
 
 
 def test_peak_rises_at_once_holds_then_falls() -> None:
@@ -204,8 +202,10 @@ def test_split_light_reads_the_layers_own_brightness_whatever_its_share() -> Non
     session, layers, pcm = _world(split=True, opacity=0.5)
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0, shares=(0.25,))
-    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016, shares=(0.25,))
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0, shares=(0.25,))
+    _light(meters, session, layers, post, now=0.0)
+    meters.update(session, layers, pcm, 1.016, paused=False, now=0.016, shares=(0.25,))
+    _light(meters, session, layers, post, now=0.016)
     assert meters.reading("layer_1").light == pytest.approx(0.8)
     output = meters.output()
     assert output is not None
@@ -216,8 +216,10 @@ def test_split_light_is_empty_for_a_layer_with_no_region() -> None:
     session, layers, pcm = _world(split=True, opacity=1.0)
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0, shares=(0.0,))
-    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016, shares=(0.0,))
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0, shares=(0.0,))
+    _light(meters, session, layers, post, now=0.0)
+    meters.update(session, layers, pcm, 1.016, paused=False, now=0.016, shares=(0.0,))
+    _light(meters, session, layers, post, now=0.016)
     assert meters.reading("layer_1").light == 0.0
 
 
@@ -226,7 +228,7 @@ def test_stack_output_has_no_shares_and_reads_the_limiter() -> None:
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
     limiter = LimiterReading(envelope=0.6, bus_gain=0.5, threshold=0.4)
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0, limiter=limiter)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0, limiter=limiter)
     output = meters.output()
     assert output is not None
     assert output.shares is None
@@ -237,7 +239,7 @@ def test_stack_output_has_no_shares_and_reads_the_limiter() -> None:
     assert output.cut_figure == 0.0
     assert meters.reading("layer_1").limiter_cut == 0.0
     meters.update(
-        session, layers, pcm, post, 1.5, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter
+        session, layers, pcm, 1.5, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter
     )
     assert output.cut_figure == pytest.approx(0.5)
     assert meters.reading("layer_1").limiter_cut == pytest.approx(0.5)
@@ -249,39 +251,39 @@ def test_limiter_cut_figure_changes_only_once_per_window() -> None:
     meters = MixerMeters()
     for now, gain in ((0.0, 0.6), (0.1, 1.0), (0.3, 1.0)):
         limiter = LimiterReading(envelope=0.6, bus_gain=gain, threshold=0.4)
-        meters.update(session, layers, pcm, post, 1.0, paused=False, now=now, limiter=limiter)
+        meters.update(session, layers, pcm, 1.0, paused=False, now=now, limiter=limiter)
     output = meters.output()
     assert output is not None
     assert output.cut == 0.0
     assert output.cut_figure == 0.0
     limiter = LimiterReading(envelope=0.6, bus_gain=1.0, threshold=0.4)
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=FIGURE_WINDOW_SEC, limiter=limiter)
     # The block's mean of 0.4, 0, 0 and 0.
     assert output.cut_figure == pytest.approx(0.1)
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.7, limiter=limiter)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.7, limiter=limiter)
     assert output.cut_figure == pytest.approx(0.1)
 
 
 def test_output_limiter_reads_none_while_not_live() -> None:
     session, layers, pcm = _world()
     meters = MixerMeters()
-    meters.update(session, layers, pcm, _FakePost(mean=0.0), 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
     output = meters.output()
     assert output is not None
     assert output.drive is None and output.cut is None
 
 
-def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> None:
+def test_measure_light_reads_light_a_frame_later_and_lights_the_hot_lamp() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=1.0)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
 
-    meters.measure_output(post, 9, 64, 36, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
     output = meters.output()
     assert output is not None and output.light == 0.0
 
-    meters.measure_output(post, 9, 64, 36, now=0.016)
+    _light(meters, session, layers, post, now=0.016)
     # The meter and hot lamp follow every frame; the figure waits for its block.
     assert output.light == pytest.approx(1.0)
     assert output.light_peak == pytest.approx(1.0)
@@ -290,7 +292,7 @@ def test_measure_output_reads_light_a_frame_later_and_lights_the_hot_lamp() -> N
     assert not output.hot_lit(0.016 + HOT_LAMP_HOLD_SEC + 0.01)
     assert output.light_figure == 0.0
 
-    meters.measure_output(post, 9, 64, 36, now=0.016 + FIGURE_WINDOW_SEC)
+    _light(meters, session, layers, post, now=0.016 + FIGURE_WINDOW_SEC)
     assert output.light_figure == pytest.approx(1.0)
 
 
@@ -298,21 +300,21 @@ def test_output_light_figure_changes_only_once_per_window() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-    meters.measure_output(post, 9, 64, 36, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
     output = meters.output()
     assert output is not None
-    meters.measure_output(post, 9, 64, 36, now=0.1)
+    _light(meters, session, layers, post, now=0.1)
     assert output.light == pytest.approx(0.8)
     post.mean = 0.2
-    meters.measure_output(post, 9, 64, 36, now=0.3)
+    _light(meters, session, layers, post, now=0.3)
     # The meter falls toward the new frame while the figure holds.
     assert output.light < 0.8
     assert output.light_figure == 0.0
-    meters.measure_output(post, 9, 64, 36, now=0.1 + FIGURE_WINDOW_SEC)
+    _light(meters, session, layers, post, now=0.1 + FIGURE_WINDOW_SEC)
     # The block's mean of 0.8, 0.2 and 0.2, all at once.
     assert output.light_figure == pytest.approx(0.4)
-    meters.measure_output(post, 9, 64, 36, now=0.7)
+    _light(meters, session, layers, post, now=0.7)
     assert output.light_figure == pytest.approx(0.4)
 
 
@@ -330,32 +332,32 @@ def test_washout_share_changes_only_once_per_window() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.9, saturation=0.0)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-    meters.measure_output(post, 9, 64, 36, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
     output = meters.output()
     assert output is not None
-    meters.measure_output(post, 9, 64, 36, now=0.1)
+    _light(meters, session, layers, post, now=0.1)
     post.saturation = 1.0
-    meters.measure_output(post, 9, 64, 36, now=0.3)
+    _light(meters, session, layers, post, now=0.3)
     # Mid-block: the figure has not moved yet.
     assert output.washout_fraction == 0.0
-    meters.measure_output(post, 9, 64, 36, now=0.1 + FIGURE_WINDOW_SEC)
+    _light(meters, session, layers, post, now=0.1 + FIGURE_WINDOW_SEC)
     # One pale frame of three: the block's mean, all at once.
     assert output.washout_fraction == pytest.approx(1 / 3)
-    meters.measure_output(post, 9, 64, 36, now=0.7)
+    _light(meters, session, layers, post, now=0.7)
     assert output.washout_fraction == pytest.approx(1 / 3)
 
 
-def test_measure_output_lights_the_washout_lamp_on_a_pale_frame_only() -> None:
+def test_measure_light_lights_the_washout_lamp_on_a_pale_frame_only() -> None:
     session, layers, pcm = _world()
     for saturation, lit in ((0.1, True), (0.8, False)):
         post = _FakePost(mean=0.9, saturation=saturation)
         meters = MixerMeters()
-        meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-        meters.measure_output(post, 9, 64, 36, now=0.0)
-        meters.measure_output(post, 9, 64, 36, now=0.016)
+        meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+        _light(meters, session, layers, post, now=0.0)
+        _light(meters, session, layers, post, now=0.016)
         closed = 0.016 + FIGURE_WINDOW_SEC
-        meters.measure_output(post, 9, 64, 36, now=closed)
+        _light(meters, session, layers, post, now=closed)
         output = meters.output()
         assert output is not None
         assert output.hot_fraction == 0.0
@@ -368,50 +370,54 @@ def test_washout_lamp_lights_past_the_limiter_threshold() -> None:
     session.layout.limiter.threshold = 0.6
     post = _FakePost(mean=0.9, saturation=0.0)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
     output = meters.output()
     assert output is not None
     assert output.washout_threshold == 0.6
     # A frame washed out all over still sits at, not past, a threshold of 1.
     output.washout_threshold = 1.0
-    meters.measure_output(post, 9, 64, 36, now=0.0)
-    meters.measure_output(post, 9, 64, 36, now=0.016)
-    meters.measure_output(post, 9, 64, 36, now=0.016 + FIGURE_WINDOW_SEC)
+    _light(meters, session, layers, post, now=0.0)
+    _light(meters, session, layers, post, now=0.016)
+    _light(meters, session, layers, post, now=0.016 + FIGURE_WINDOW_SEC)
     assert output.washout_fraction == 1.0
     assert not output.washout_lit(0.016 + FIGURE_WINDOW_SEC)
 
 
-def test_measure_output_waits_until_the_mixer_measures() -> None:
+def test_measure_light_waits_until_the_mixer_measures() -> None:
+    session, layers, _pcm = _world()
     post = _FakePost(mean=1.0)
     meters = MixerMeters()
-    meters.measure_output(post, 9, 64, 36, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
     assert meters.output() is None
-    assert OUTPUT_LUMA_SOURCE not in post.queued
+    assert OUTPUT_GRID_KEY not in post.queued
 
 
 def test_stop_drops_the_output_grid() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-    meters.measure_output(post, 9, 64, 36, now=0.0)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
 
     meters.stop(post)
 
     assert meters.output() is None
-    assert OUTPUT_LUMA_SOURCE not in post.queued
+    assert OUTPUT_GRID_KEY not in post.queued
 
 
 def test_light_max_holds_the_highest_reading_until_reset_and_outlives_stop() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
+    meters.update(session, layers, pcm, 1.016, paused=False, now=0.016)
+    _light(meters, session, layers, post, now=0.016)
     assert meters.light_max("layer_1") == pytest.approx(0.4)
 
     post.mean = 0.2
-    meters.update(session, layers, pcm, post, 1.032, paused=False, now=0.032)
+    meters.update(session, layers, pcm, 1.032, paused=False, now=0.032)
+    _light(meters, session, layers, post, now=0.032)
     assert meters.light_max("layer_1") == pytest.approx(0.4)
 
     meters.stop(post)
@@ -425,19 +431,71 @@ def test_output_light_max_holds_and_reset_all_clears_every_meter() -> None:
     session, layers, pcm = _world()
     post = _FakePost(mean=0.8)
     meters = MixerMeters()
-    meters.update(session, layers, pcm, post, 1.0, paused=False, now=0.0)
-    meters.update(session, layers, pcm, post, 1.016, paused=False, now=0.016)
-    meters.measure_output(post, 9, 64, 36, now=0.016)
-    meters.measure_output(post, 9, 64, 36, now=0.032)
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    meters.update(session, layers, pcm, 1.016, paused=False, now=0.016)
+    _light(meters, session, layers, post, now=0.016)
+    _light(meters, session, layers, post, now=0.032)
     assert meters.output_light_max() == pytest.approx(0.8)
 
     post.mean = 0.1
-    meters.measure_output(post, 9, 64, 36, now=0.048)
+    _light(meters, session, layers, post, now=0.048)
     assert meters.output_light_max() == pytest.approx(0.8)
 
     meters.reset_output_light_max()
     assert meters.output_light_max() == pytest.approx(0.0)
-    meters.measure_output(post, 9, 64, 36, now=0.064)
+    _light(meters, session, layers, post, now=0.064)
     meters.reset_all_light_max()
     assert meters.output_light_max() == 0.0
+    assert meters.light_max("layer_1") == 0.0
+
+
+def test_light_carries_on_towards_the_last_grid_while_the_gpu_is_behind() -> None:
+    session, layers, pcm = _world(opacity=1.0)
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
+    _light(meters, session, layers, post, now=0.016)
+    post.mean = 0.2
+    _light(meters, session, layers, post, now=0.032)
+    output = meters.output()
+    assert output is not None
+    layer = meters.reading("layer_1").light
+    whole = output.light
+    samples = output.light_block.count
+
+    post.stalled = True
+    _light(meters, session, layers, post, now=0.132)
+    assert 0.2 < meters.reading("layer_1").light < layer
+    assert 0.2 < output.light < whole
+    # A figure averages frames that were sampled, not frames that waited.
+    assert output.light_block.count == samples
+
+
+def test_a_layer_hidden_with_a_grid_in_flight_ignores_it() -> None:
+    session, layers, pcm = _world(opacity=1.0)
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
+    layers["layer_1"].fbo.enabled = False
+    _light(meters, session, layers, post, now=0.016)
+    assert meters.reading("layer_1").light == 0.0
+    # Shown again before anything new lands: still nothing to show.
+    layers["layer_1"].fbo.enabled = True
+    post.stalled = True
+    _light(meters, session, layers, post, now=0.032)
+    assert meters.reading("layer_1").light == 0.0
+
+
+def test_a_removed_layer_is_forgotten() -> None:
+    session, layers, pcm = _world(opacity=1.0)
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    meters.update(session, layers, pcm, 1.0, paused=False, now=0.0)
+    _light(meters, session, layers, post, now=0.0)
+    session.layer_z_order = ()
+    meters.update(session, {}, pcm, 1.0, paused=False, now=0.016)
+    _light(meters, session, {}, post, now=0.016)
+    assert meters.reading("layer_1") is None
     assert meters.light_max("layer_1") == 0.0

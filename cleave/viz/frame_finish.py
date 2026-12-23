@@ -202,7 +202,7 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *output_probe* (the live Mixer's Output card) reads the frame after the
+    *output_probe* (the live Mixer's light meters) reads the frame after the
     Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
     (H.264) renders; 10 bits, and PQ or HLG for HDR, for the other render

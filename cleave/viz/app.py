@@ -520,7 +520,6 @@ def tick_frame_core(
                 paused=paused,
             )
 
-    # After the layers are drawn, so each meter reads its layer's finished image.
     if isinstance(runtime, LiveVisualizerRuntime):
         with profiler.time_section("mixer_meters"):
             _update_mixer_meters(
@@ -536,7 +535,7 @@ def _update_mixer_meters(
     paused: bool,
     blank_visualizers: bool,
 ) -> None:
-    """Measure the Mixer cards' meters, only while the Mixer page is showing."""
+    """Read the Mixer cards' audio and limiter, only while the Mixer page shows."""
     controls = runtime.controls
     meters = controls.mixer_meters
     showing = (
@@ -567,7 +566,6 @@ def _update_mixer_meters(
         session,
         runtime.layers_by_slot,
         runtime.seed.pcm_bank,
-        runtime.post_process,
         t_sec,
         paused=paused,
         now=time.perf_counter(),
@@ -576,8 +574,12 @@ def _update_mixer_meters(
     )
 
 
-def _mixer_output_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
-    """The Mixer's Output card probe, while the Mixer page is measuring."""
+def _mixer_light_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
+    """The Mixer's light meters, while the Mixer page is measuring.
+
+    The layers' textures still hold this frame here, so one pass run samples
+    them and the finished frame.
+    """
     meters = runtime.controls.mixer_meters
     if not meters.measuring:
         return None
@@ -586,7 +588,15 @@ def _mixer_output_probe(runtime: LiveVisualizerRuntime) -> ContentProbe | None:
 
     def probe(texture_id: int, width: int, height: int) -> None:
         with runtime.overlay_profiler.time_section("mixer_meters"):
-            meters.measure_output(post_process, texture_id, width, height, now=now)
+            meters.measure_light(
+                runtime.seed.session,
+                runtime.layers_by_slot,
+                post_process,
+                texture_id,
+                width,
+                height,
+                now=now,
+            )
 
     return probe
 
@@ -607,7 +617,7 @@ def draw_live_overlay(
             post_fx_solo=runtime.seed.session.post_fx_solo,
             overlay_preview=runtime.seed.session.overlay_preview,
             panel_cache=runtime.overlays_panel_cache,
-            output_probe=_mixer_output_probe(runtime),
+            output_probe=_mixer_light_probe(runtime),
         )
 
     tap_sync_progress = runtime.controls.tap_sync.showing_progress

@@ -378,7 +378,7 @@ def observe_frame_washout(
     sampling drops the queued grid, so content from before it never counts.
     """
     if blank_visualizers or not visual_limiter_active(frame):
-        core.post_process.drop_queued_luma_grid()
+        core.post_process.drop_queued_tone_grid()
         return
     state = core.visual_limiter
     if not isinstance(state, VisualLimiterState):
@@ -390,7 +390,7 @@ def observe_frame_washout(
     if width <= 0 or height <= 0:
         return
     if reset_if_seek(state, t_sec):
-        core.post_process.drop_queued_luma_grid()
+        core.post_process.drop_queued_tone_grid()
     tone_grid = queue_tone_grid(core.compositor, core.post_process)
     if tone_grid is None:
         return

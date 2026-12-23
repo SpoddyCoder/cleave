@@ -1,4 +1,4 @@
-"""OpenGL integration: batched passes match unbatched ones; the luma grid lands a frame late."""
+"""OpenGL integration: batched passes match unbatched ones; the tone grid lands a frame late."""
 
 from __future__ import annotations
 
@@ -120,25 +120,25 @@ def test_batch_restores_state_from_before_it(gl_context) -> None:
         glDeleteTextures(textures)
 
 
-def test_queued_luma_grid_arrives_on_the_next_call(gl_context) -> None:
+def test_queued_tone_grid_arrives_on_the_next_call(gl_context) -> None:
     comp, pp = gl_context
     tex = comp.content_texture_id
     w, h = comp.content_width, comp.content_height
 
     _fill_content(comp, (0.0, 0.0, 0.0))
-    assert pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3) is None
+    assert pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3) is None
 
     _fill_content(comp, (1.0, 1.0, 1.0))
-    dark = pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3)
+    dark = pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3)
     assert dark is not None
-    assert dark.shape == (3, 4)
+    assert dark.shape == (3, 4, 2)
 
     _fill_content(comp, (0.0, 0.0, 0.0))
-    bright = pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3)
+    bright = pp.queue_tone_grid(tex, w, h, grid_width=4, grid_height=3)
     assert bright is not None
 
-    assert float(np.mean(dark)) < 0.05
-    assert float(np.mean(bright)) > float(np.mean(dark)) + 0.5
+    assert float(np.mean(dark[..., 0])) < 0.05
+    assert float(np.mean(bright[..., 0])) > float(np.mean(dark[..., 0])) + 0.5
 
 
 def test_tone_grid_reads_luma_and_saturation(gl_context) -> None:
@@ -158,29 +158,3 @@ def test_tone_grid_reads_luma_and_saturation(gl_context) -> None:
     assert float(np.mean(red[..., 1])) > 0.95
     assert float(np.mean(grey[..., 0])) == pytest.approx(0.8, abs=0.02)
     assert float(np.mean(grey[..., 1])) < 0.05
-
-
-def test_luma_grid_sources_queue_apart_in_one_batch(gl_context) -> None:
-    comp, pp = gl_context
-    tex = comp.content_texture_id
-    w, h = comp.content_width, comp.content_height
-
-    _fill_content(comp, (1.0, 1.0, 1.0))
-    with pp.batch():
-        assert pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3) is None
-    _fill_content(comp, (0.0, 0.0, 0.0))
-    with pp.batch():
-        assert (
-            pp.queue_luma_grid(
-                tex, w, h, grid_width=4, grid_height=3, source="mixer:layer_1"
-            )
-            is None
-        )
-        bright = pp.queue_luma_grid(tex, w, h, grid_width=4, grid_height=3)
-        dark = pp.queue_luma_grid(
-            tex, w, h, grid_width=4, grid_height=3, source="mixer:layer_1"
-        )
-
-    assert bright is not None and dark is not None
-    assert float(np.mean(bright)) > 0.9
-    assert float(np.mean(dark)) < 0.05

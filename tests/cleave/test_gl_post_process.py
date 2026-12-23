@@ -286,12 +286,12 @@ def _mock_gl_post_process_ctx() -> tuple[MagicMock, list[_ReadOnlyProgramVao]]:
     return ctx, vaos
 
 
-def test_queue_luma_grid_returns_none_without_gpu() -> None:
+def test_queue_tone_grid_returns_none_without_gpu() -> None:
     post = GlPostProcess()
-    assert post.queue_luma_grid(0, 0, 0, grid_width=4, grid_height=3) is None
+    assert post.queue_tone_grid(0, 0, 0, grid_width=4, grid_height=3) is None
 
 
-def _luma_grid_buffers(grid_w: int, grid_h: int, readback_bytes: bytes) -> SimpleNamespace:
+def _tone_grid_buffers(grid_w: int, grid_h: int, readback_bytes: bytes) -> SimpleNamespace:
     grid_fbo = MagicMock(name="grid_fbo")
     readback = MagicMock(name="readback")
     readback.read.return_value = readback_bytes
@@ -301,16 +301,15 @@ def _luma_grid_buffers(grid_w: int, grid_h: int, readback_bytes: bytes) -> Simpl
         readback=readback,
         grid_width=grid_w,
         grid_height=grid_h,
-        components=1,
     )
 
 
-def test_queue_luma_grid_returns_previous_frame_without_reading_fbo() -> None:
+def test_queue_tone_grid_returns_previous_frame_without_reading_fbo() -> None:
     ctx, _vaos = _mock_gl_post_process_ctx()
     post = GlPostProcess()
     grid_w, grid_h = 8, 6
-    expected = np.linspace(0.0, 1.0, grid_w * grid_h, dtype=np.float32)
-    grid_buffers = _luma_grid_buffers(grid_w, grid_h, expected.tobytes())
+    expected = np.linspace(0.0, 1.0, grid_w * grid_h * 2, dtype=np.float32)
+    grid_buffers = _tone_grid_buffers(grid_w, grid_h, expected.tobytes())
 
     with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):
         with patch("cleave.gl_post_process.save_gl_state", return_value=MagicMock()):
@@ -320,36 +319,36 @@ def test_queue_luma_grid_returns_previous_frame_without_reading_fbo() -> None:
                 ) as prepare:
                     with patch.object(
                         post,
-                        "_ensure_luma_grid_buffers",
+                        "_ensure_tone_grid_buffers",
                         return_value=grid_buffers,
                     ):
                         with patch.object(post, "_draw_quad") as mock_draw:
-                            first = post.queue_luma_grid(
+                            first = post.queue_tone_grid(
                                 7, 64, 36, grid_width=grid_w, grid_height=grid_h
                             )
-                            second = post.queue_luma_grid(
+                            second = post.queue_tone_grid(
                                 7, 64, 36, grid_width=grid_w, grid_height=grid_h
                             )
 
     assert first is None
     assert second is not None
-    assert second.shape == (grid_h, grid_w)
+    assert second.shape == (grid_h, grid_w, 2)
     assert second.ravel() == pytest.approx(expected)
     assert mock_draw.call_count == 2
     assert mock_draw.call_args.kwargs["extra_uniforms"]["hdr"] is False
     grid_buffers.fbo.read.assert_not_called()
     grid_buffers.fbo.read_into.assert_called_with(
-        grid_buffers.readback, components=1, alignment=1, dtype="f4"
+        grid_buffers.readback, components=2, alignment=1, dtype="f4"
     )
     grid_buffers.readback.read.assert_called_once()
     assert restore.call_count == 2
     assert prepare.call_count == 2
 
 
-def test_drop_queued_luma_grid_makes_next_queue_return_none() -> None:
+def test_drop_queued_tone_grid_makes_next_queue_return_none() -> None:
     ctx, _vaos = _mock_gl_post_process_ctx()
     post = GlPostProcess()
-    grid_buffers = _luma_grid_buffers(2, 2, np.zeros(4, dtype=np.float32).tobytes())
+    grid_buffers = _tone_grid_buffers(2, 2, np.zeros(8, dtype=np.float32).tobytes())
 
     with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):
         with patch("cleave.gl_post_process.save_gl_state", return_value=MagicMock()):
@@ -357,13 +356,13 @@ def test_drop_queued_luma_grid_makes_next_queue_return_none() -> None:
                 with patch("cleave.gl_post_process._prepare_fixed_function_gl"):
                     with patch.object(
                         post,
-                        "_ensure_luma_grid_buffers",
+                        "_ensure_tone_grid_buffers",
                         return_value=grid_buffers,
                     ):
                         with patch.object(post, "_draw_quad"):
-                            post.queue_luma_grid(7, 64, 36, grid_width=2, grid_height=2)
-                            post.drop_queued_luma_grid()
-                            after_drop = post.queue_luma_grid(
+                            post.queue_tone_grid(7, 64, 36, grid_width=2, grid_height=2)
+                            post.drop_queued_tone_grid()
+                            after_drop = post.queue_tone_grid(
                                 7, 64, 36, grid_width=2, grid_height=2
                             )
 
@@ -371,50 +370,10 @@ def test_drop_queued_luma_grid_makes_next_queue_return_none() -> None:
     grid_buffers.readback.read.assert_not_called()
 
 
-def test_queue_luma_grid_keeps_each_source_apart() -> None:
-    ctx, _vaos = _mock_gl_post_process_ctx()
-    post = GlPostProcess()
-    content = np.full(4, 0.25, dtype=np.float32)
-    layer = np.full(4, 0.75, dtype=np.float32)
-    buffers = {
-        "content": _luma_grid_buffers(2, 2, content.tobytes()),
-        "mixer:layer_1": _luma_grid_buffers(2, 2, layer.tobytes()),
-    }
-
-    def ensure(
-        _w: int, _h: int, source: str = "content", _components: int = 1
-    ) -> SimpleNamespace:
-        return buffers[source]
-
-    with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):
-        with patch("cleave.gl_post_process.save_gl_state", return_value=MagicMock()):
-            with patch("cleave.gl_post_process.restore_gl_state"):
-                with patch("cleave.gl_post_process._prepare_fixed_function_gl"):
-                    with patch.object(post, "_ensure_luma_grid_buffers", side_effect=ensure):
-                        with patch.object(post, "_draw_quad"):
-                            post.queue_luma_grid(7, 64, 36, grid_width=2, grid_height=2)
-                            post.queue_luma_grid(
-                                9, 64, 36, grid_width=2, grid_height=2,
-                                source="mixer:layer_1",
-                            )
-                            post.drop_queued_luma_grid("mixer:layer_1")
-                            content_grid = post.queue_luma_grid(
-                                7, 64, 36, grid_width=2, grid_height=2
-                            )
-                            layer_grid = post.queue_luma_grid(
-                                9, 64, 36, grid_width=2, grid_height=2,
-                                source="mixer:layer_1",
-                            )
-
-    assert content_grid is not None
-    assert content_grid.ravel() == pytest.approx(content)
-    assert layer_grid is None
-
-
-def test_queue_luma_grid_sets_hdr_uniform_for_rgba16f() -> None:
+def test_queue_tone_grid_sets_hdr_uniform_for_rgba16f() -> None:
     ctx, _vaos = _mock_gl_post_process_ctx()
     post = GlPostProcess(color_format=RGBA16F)
-    grid_buffers = _luma_grid_buffers(2, 2, np.zeros(4, dtype=np.float32).tobytes())
+    grid_buffers = _tone_grid_buffers(2, 2, np.zeros(8, dtype=np.float32).tobytes())
 
     with patch("cleave.gl_post_process.moderngl.create_context", return_value=ctx):
         with patch("cleave.gl_post_process.save_gl_state", return_value=MagicMock()):
@@ -422,11 +381,11 @@ def test_queue_luma_grid_sets_hdr_uniform_for_rgba16f() -> None:
                 with patch("cleave.gl_post_process._prepare_fixed_function_gl"):
                     with patch.object(
                         post,
-                        "_ensure_luma_grid_buffers",
+                        "_ensure_tone_grid_buffers",
                         return_value=grid_buffers,
                     ):
                         with patch.object(post, "_draw_quad") as mock_draw:
-                            post.queue_luma_grid(7, 64, 36, grid_width=2, grid_height=2)
+                            post.queue_tone_grid(7, 64, 36, grid_width=2, grid_height=2)
 
     assert mock_draw.call_args.kwargs["extra_uniforms"]["hdr"] is True
 

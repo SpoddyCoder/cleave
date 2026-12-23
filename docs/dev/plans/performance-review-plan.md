@@ -78,16 +78,30 @@ Repeat cases 1 and 2 at the end. If they differ from the first pass by more than
 
 ## Phase 3: Fix the Mixer meters
 
-This can start before Phase 2 finishes, since it does not depend on window size. Work in this order and stop when the target is met.
+**Status: built.** Still to be confirmed on Windows with cases 5 and 6. For a true "before" there, use a build of `70220bbc`, which has the new F3 and the old meters.
 
-1. **Share the GL state save.** Queue the layer grids inside the `finish_content_frame` batch, before its first pass. The layer textures are still intact there.
-2. **Never wait for a reading.** Give meter grids a ring of three pixel buffers with fences. Read the newest finished one; if none is ready, keep the last reading.
-3. **One readback for all layers.** Draw every layer's 16x9 grid into its own strip of one small texture, then make a single `read_into`.
-4. **Only if still needed, sample less often.** Prefer one layer per frame in turn. This can miss a short flash, so the peak tick and max hold become less exact; agree that trade-off first.
+Cost added per frame, measured on the dev machine with 1920x1080 16-bit layers:
 
-**Keep the visual limiter out of step 2.** It uses the same queue, and its result changes the picture. It must keep reading exactly one frame late, or offline renders stop being repeatable. Make the non-blocking read a separate path used only by the meters.
+| Layers | GPU load | Before | After |
+| --- | --- | --- | --- |
+| 4 | light | 2.3 ms | 0.95 ms |
+| 4 | heavy | 2.2 ms | 0.9 ms |
+| 8 | light | 4.0 ms | 1.1 ms |
+| 8 | heavy | 4.0 ms | 1.2 ms |
 
-Tests: extend `test_mixer_meters.py` and `test_gl_post_process.py` (no reading ready, a layer hidden mid-flight, layer count changes, resize). Add a GL integration test that the shared texture gives the same luma per layer as separate grids, and one that limiter output is unchanged.
+Nearly all of the old cost was CPU time: each layer had its own pass and pixel buffer read, about 0.5 ms each. At 40 fps, four layers now cost about 1.5 fps instead of 3.5.
+
+What changed:
+
+1. **One readback for everything.** Every layer's grid and the Output card's are drawn into one small texture and copied once ([gl_meter_grids.py](../../../cleave/gl_meter_grids.py)).
+2. **No extra GL state save.** They are all sampled inside the `finish_content_frame` batch, where the Output card already was.
+3. **No waiting.** Three pixel buffers with fences. If nothing has finished, the light meters carry on towards their last reading.
+
+These came to one change, so they were measured together, not one by one.
+
+**The visual limiter is separate and unchanged.** It still reads exactly one frame late, waiting if it must, so offline renders stay repeatable.
+
+**Not done:** sampling less often. The target looks met without it, and it could miss short flashes. Come back to it only if Windows says otherwise.
 
 ## Phase 4: Fix what grows with window size
 
