@@ -113,6 +113,19 @@ def ink_origin(box: FRect, ink: FRect) -> tuple[float, float]:
     return bx + math.floor((bw - iw) * 0.5) - ix, by + math.floor((bh - ih) * 0.5) - iy
 
 
+def strip_rects(box: FRect, font_size: float) -> tuple[FRect, ...]:
+    """The split layout mark: four vertical bars centred in *box*.
+
+    Sized to match the font's icons at *font_size*. Bars and gaps are whole
+    pixels, so all four look the same and stay sharp.
+    """
+    bar = float(max(1, round(font_size / 8)))
+    gap = float(max(1, round(font_size / 12)))
+    height = float(round(font_size * 2 / 3))
+    x, y = ink_origin(box, (0.0, 0.0, 4 * bar + 3 * gap, height))
+    return tuple((x + index * (bar + gap), y, bar, height) for index in range(4))
+
+
 def icon_columns(
     right_x: float, count: int, side: float, gap: float
 ) -> tuple[float, ...]:

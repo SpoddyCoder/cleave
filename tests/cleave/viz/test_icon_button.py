@@ -10,6 +10,7 @@ from cleave.viz.icon_button import (
     icon_columns,
     icon_row,
     ink_origin,
+    strip_rects,
     text_box,
 )
 
@@ -52,3 +53,16 @@ def test_ink_origin_centres_the_painted_bounds_not_the_glyph_cell() -> None:
     assert ink_origin((100.0, 20.0, 18.0, 18.0), (3.0, 1.0, 10.0, 12.0)) == (101.0, 22.0)
     # An odd spare pixel goes to the right and bottom margins.
     assert ink_origin((0.0, 0.0, 17.0, 17.0), (0.0, 0.0, 10.0, 12.0)) == (3.0, 2.0)
+
+
+def test_split_mark_is_four_equal_bars_on_whole_pixels_inside_the_box() -> None:
+    for size in range(10, 41):
+        box = (100.0, 20.0, size + 4.0, size + 4.0)
+        bars = strip_rects(box, float(size))
+        assert len(bars) == 4
+        assert len({(y, w, h) for _x, y, w, h in bars}) == 1
+        assert len({b[0] - a[0] for a, b in zip(bars, bars[1:])}) == 1
+        assert all(value == int(value) for bar in bars for value in bar)
+        x, y, w, h = bars[-1]
+        assert bars[0][0] >= box[0] and x + w <= box[0] + box[2]
+        assert y >= box[1] and y + h <= box[1] + box[3]

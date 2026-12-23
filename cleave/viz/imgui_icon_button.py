@@ -24,10 +24,12 @@ from cleave.viz.icon_button import (
     glyph_x,
     icon_box,
     ink_origin,
+    strip_rects,
     tab_corner_px,
     tab_rule_px,
 )
 from cleave.viz.imgui_theme import rgba, shift, shift_brightness
+from cleave.viz.material_icons import SPLIT_STRIPS_GLYPH
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
@@ -88,6 +90,7 @@ def paint_box(
     fill and outlines it in a paler shade, keeping its glyph colour. With
     *icon*, a single glyph centres by its ink, so its own padding never shifts
     it; text centres on its line, to stay level with the text beside it.
+    ``SPLIT_STRIPS_GLYPH`` is drawn as bars, not from the font.
     """
     if fill is not None:
         if hovered:
@@ -99,6 +102,13 @@ def paint_box(
     elif hovered:
         paint_hover(box)
     text_color = palette().icon_hover_fg if hovered and fill is None else color
+    if text == SPLIT_STRIPS_GLYPH:
+        draw = imgui.get_window_draw_list()
+        for x, y, w, h in strip_rects(box, imgui.get_font_size()):
+            draw.add_rect_filled(
+                imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), _u32(text_color)
+            )
+        return
     if icon and len(text) == 1:
         x, y = ink_origin(box, glyph_ink(text))
     else:

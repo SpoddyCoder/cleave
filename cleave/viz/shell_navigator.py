@@ -33,9 +33,9 @@ from cleave.viz.material_icons import (
     POWER_GLYPH,
     PREVIEW_GLYPH,
     SOLO_GLYPH,
+    SPLIT_STRIPS_GLYPH,
     STEM_OWNED_GLYPH,
     TIMELINE_OWNED_GLYPH,
-    VERTICAL_SPLIT_GLYPH,
 )
 from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
@@ -128,7 +128,7 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
     if toggle.id == TOGGLE_PREVIEW:
         return PREVIEW_GLYPH
     if toggle.id == TOGGLE_LAYOUT_MODE:
-        return VERTICAL_SPLIT_GLYPH if toggle.active else LAYERS_GLYPH
+        return SPLIT_STRIPS_GLYPH if toggle.active else LAYERS_GLYPH
     if toggle.owner is VisibilityOwner.TIMELINE:
         return TIMELINE_OWNED_GLYPH
     if toggle.owner is VisibilityOwner.STEMS:

@@ -675,7 +675,7 @@ def test_page_title_names_a_page_under_a_closed_parent() -> None:
 
 
 def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
-    from cleave.viz.material_icons import LAYERS_GLYPH, VERTICAL_SPLIT_GLYPH
+    from cleave.viz.material_icons import LAYERS_GLYPH, SPLIT_STRIPS_GLYPH
     from cleave.viz.navigator import TOGGLE_LAYOUT_MODE, TOGGLE_LOCK, TOGGLE_SOLO
     from cleave.viz.shell_navigator import (
         navigator_toggle_fill,
@@ -685,7 +685,7 @@ def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
     stack = NavToggle(TOGGLE_LAYOUT_MODE, False)
     split = NavToggle(TOGGLE_LAYOUT_MODE, True)
     assert navigator_toggle_glyph(stack) == LAYERS_GLYPH
-    assert navigator_toggle_glyph(split) == VERTICAL_SPLIT_GLYPH
+    assert navigator_toggle_glyph(split) == SPLIT_STRIPS_GLYPH
     assert navigator_toggle_tooltip(stack) == "Switch to split"
     assert navigator_toggle_tooltip(split) == "Switch to stack"
     # The page title's copy of the icon says the same, not that it is locked.

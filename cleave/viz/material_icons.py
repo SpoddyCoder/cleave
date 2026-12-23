@@ -50,8 +50,11 @@ ARROW_DOWNWARD_GLYPH = "\ue5db"
 ARROW_BACK_GLYPH = "\ue5c4"
 ARROW_FORWARD_GLYPH = "\ue5c8"
 DRAG_INDICATOR_GLYPH = "\ue945"
+# Layout mode: stack (layers), split (four vertical strips, as the default split).
+# The font has no four-bar icon, so ``paint_box`` draws the split mark itself; its
+# code point is private and in no bundled font.
 LAYERS_GLYPH = "\ue53b"
-VERTICAL_SPLIT_GLYPH = "\ue949"
+SPLIT_STRIPS_GLYPH = "\U000ff000"
 # Layout > Mixer meter icons: audio (volume_up), light (lightbulb), limiter
 # gain reduction (vertical_align_center), limiter drive (speed), split regions
 # (view_quilt).
