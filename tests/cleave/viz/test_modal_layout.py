@@ -392,3 +392,18 @@ def test_placement_keeps_an_open_dialog_wide_and_its_top_still() -> None:
     # A new dialog, or a new screen size, centres again.
     assert placement.place(2, screen, (300, 200)) == (300, 300)
     assert placement.place(2, (1000, 600), (300, 200)) == (300, 200)
+
+
+def test_dialog_left_is_centred_and_moves_only_to_clear_the_area() -> None:
+    from cleave.viz.modal_surface import dialog_left
+
+    assert dialog_left((0, 1000), 1000, 400) == 300
+    # Clear of the help column already: stays centred on screen.
+    assert dialog_left((0, 700), 1000, 400) == 300
+    assert dialog_left((300, 700), 1000, 400) == 300
+    # Overlapping it: moves over until the two touch.
+    assert dialog_left((0, 700), 1000, 600) == 100
+    assert dialog_left((300, 700), 1000, 600) == 300
+    # Wider than the area: against the window edge away from the help column.
+    assert dialog_left((0, 700), 1000, 800) == 0
+    assert dialog_left((300, 700), 1000, 800) == 200

@@ -872,10 +872,22 @@ def _draw_text_buttons(
     return tuple(rects)
 
 
+def dialog_left(area: tuple[int, int], screen_w: int, width: int) -> int:
+    """Left edge of a *width* dialog: centred on screen, then moved only as far
+    as it takes to fit in *area*, an ``(x, width)`` span.
+
+    A dialog wider than the area covers what is beside it rather than leaving
+    the screen.
+    """
+    area_x, area_w = area
+    left = min((screen_w - width) // 2, area_x + area_w - width)
+    return max(0, min(max(left, area_x), screen_w - width))
+
+
 class ModalPlacement:
     """Where an open dialog sits, kept across frames so it holds still.
 
-    A dialog opens centred. While it stays open (the same ``serial``, on the
+    A dialog opens centred top to bottom. While it stays open (the same ``serial``, on the
     same screen) its width never shrinks, and its top edge stays put, so
     showing or hiding a field, or a changing summary, grows or shrinks it
     only at the bottom. It moves up only to stay on screen.
@@ -905,6 +917,9 @@ class ModalPlacement:
 class ModalSurface:
     """Centred modal window. ``modal`` keeps the top-layer scrim up.
 
+    ``area`` is the ``(x, width)`` span it keeps to when it fits, the whole
+    screen by default.
+
     ``intent`` is the pointer result of the last ``draw`` (one, or None).
     ``panel_rect``, ``option_rects``, ``text_button_rects``, and
     ``text_field_rect`` are that frame's hit targets, in screen pixels.
@@ -921,11 +936,13 @@ class ModalSurface:
         *,
         passthrough: Callable[[], tuple[Rect, ...]] = tuple,
         placement: ModalPlacement | None = None,
+        area: tuple[int, int] | None = None,
     ) -> None:
         self.view = view
         self.measure = measure
         self._passthrough = passthrough
         self._placement = placement
+        self._area = area
         self.intent: ModalPointerIntent | None = None
         self.panel_rect: Rect | None = None
         self.option_rects: tuple[Rect, ...] = ()
@@ -970,20 +987,15 @@ class ModalSurface:
             )
 
         if self._placement is None:
-            imgui.set_next_window_pos(
-                imgui.ImVec2(display.x * 0.5, display.y * 0.5),
-                imgui.Cond_.always,
-                imgui.ImVec2(0.5, 0.5),
-            )
+            top = (screen_h - panel_h) // 2
         else:
             panel_w, top = self._placement.place(
                 view.serial, (screen_w, screen_h), (panel_w, panel_h)
             )
-            imgui.set_next_window_pos(
-                imgui.ImVec2(display.x * 0.5, float(top)),
-                imgui.Cond_.always,
-                imgui.ImVec2(0.5, 0.0),
-            )
+        left = dialog_left(self._area or (0, screen_w), screen_w, panel_w)
+        imgui.set_next_window_pos(
+            imgui.ImVec2(float(left), float(top)), imgui.Cond_.always
+        )
         imgui.set_next_window_size(
             imgui.ImVec2(float(panel_w), float(panel_h)),
             imgui.Cond_.always,

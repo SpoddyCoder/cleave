@@ -44,6 +44,7 @@ from cleave.viz.modal_surface import (
     ImGuiTextMeasure,
     ModalPointerIntent,
     ModalPointerKind,
+    ModalPlacement,
     ModalSurface,
     apply_modal_pointer,
 )
@@ -998,6 +999,37 @@ def test_form_help_lifts_the_help_column_above_the_scrim() -> None:
         _pointer(host, hovered, rect_center(rows[1]), click=False)
         apply_modal_pointer(modal, hovered.intent)
         assert modal.help_sections()[0].lines == ("First help.",)
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+@pytest.mark.parametrize("help_width", [300, 700])
+def test_dialog_is_centred_until_it_meets_the_help_column(
+    side: str, help_width: int
+) -> None:
+    with headless_shell_host() as host:
+        height = host.menu_bar_height_px
+        layout = ShellLayout.compute(
+            1280, 720, height, 0, help_width=help_width, help_side=side
+        )
+        host.set_layout(layout)
+        modal = host.context.controls.modal_host
+        _help_host_form(modal)
+        surface = ModalSurface(
+            modal.view_state(),
+            ImGuiTextMeasure(),
+            placement=ModalPlacement(),
+            area=layout.beside_help,
+        )
+        _idle(host, surface)
+        x, _y, width, _h = surface.panel_rect
+        help_x, _hy, help_w, _hh = layout.help
+        centred = (1280 - width) // 2
+        if side == "right":
+            assert x == min(centred, help_x - width)
+        else:
+            assert x == max(centred, help_x + help_w)
+        # The wide help column reaches the dialog, the narrow one does not.
+        assert (x == centred) is (help_width == 300)
 
 
 def test_dialog_without_help_keeps_the_help_column_under_the_scrim() -> None:

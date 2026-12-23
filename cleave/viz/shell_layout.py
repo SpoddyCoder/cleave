@@ -478,6 +478,14 @@ class ShellLayout:
     navigator_side: ColumnSide = DEFAULT_NAVIGATOR_SIDE
     help_side: ColumnSide = DEFAULT_HELP_SIDE
 
+    @property
+    def beside_help(self) -> tuple[int, int]:
+        """``(x, width)`` of the window the help column leaves free: all of it
+        while help is closed."""
+        help_w = self.help[2]
+        x = help_w if self.help_side == "left" else 0
+        return (x, self.menu[2] - help_w)
+
     @staticmethod
     def compute(
         display_w: int,

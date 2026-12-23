@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 
 from imgui_bundle import imgui
 
@@ -16,6 +17,17 @@ from cleave.viz.help_content import (
 from cleave.viz.imgui_theme import heading_font, padded_row_spacing_y, rgba
 from cleave.viz.theme import palette
 from cleave.viz.title_bar import paint_title_bar
+
+
+# Widest the key column may be, as a share of the help column. A longer key
+# takes its own line, so descriptions always keep most of the width.
+KEY_COLUMN_MAX_FRACTION = 0.45
+
+
+def key_column_width(widths: Iterable[float], avail: float) -> float:
+    """Width of the key column: the widest key that fits under the cap, else 0."""
+    cap = avail * KEY_COLUMN_MAX_FRACTION
+    return max((width for width in widths if width <= cap), default=0.0)
 
 
 def _groups(
@@ -56,12 +68,13 @@ def draw_help_column(sections: tuple[HelpContent, ...]) -> None:
     wrap_x = start_x + avail
     # Keys under a sub-heading sit one character in; descriptions share one column.
     indent = imgui.calc_text_size(" ").x
-    key_w = 0.0
+    key_widths: list[float] = []
     for section in sections:
         for subheading, entries in _groups(section):
             lead = indent if subheading is not None else 0.0
             for key, _description in entries:
-                key_w = max(key_w, lead + imgui.calc_text_size(key).x)
+                key_widths.append(lead + imgui.calc_text_size(key).x)
+    key_w = key_column_width(key_widths, avail)
     gap = imgui.calc_text_size("  ").x
     for index, section in enumerate(sections):
         if index:
@@ -139,8 +152,14 @@ def _draw_key_value(
     gap: float,
     wrap_x: float,
 ) -> None:
+    """A key with its description beside it, or under it when the key is wider
+    than the key column."""
     row_y = imgui.get_cursor_pos().y
     imgui.set_cursor_pos(imgui.ImVec2(start_x + lead, row_y))
-    imgui.text_colored(rgba(palette().label), key)
+    if lead + imgui.calc_text_size(key).x > key_w:
+        _draw_wrapped(key, palette().label, wrap_x)
+        row_y = imgui.get_cursor_pos().y
+    else:
+        imgui.text_colored(rgba(palette().label), key)
     imgui.set_cursor_pos(imgui.ImVec2(start_x + key_w + gap, row_y))
     _draw_wrapped(description, palette().value, wrap_x)

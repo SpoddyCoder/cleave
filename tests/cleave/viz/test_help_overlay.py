@@ -1275,3 +1275,13 @@ def test_inspector_with_nothing_to_describe_shows_global_keys() -> None:
         shell_focus=shell,
     )
     assert sections == (NAVIGATION_SECTION,)
+
+
+def test_long_keys_do_not_widen_the_key_column() -> None:
+    from cleave.viz.help_column import key_column_width
+
+    assert key_column_width([50.0, 120.0], 500.0) == 120.0
+    # Over the cap: that key takes its own line, the rest keep the column.
+    assert key_column_width([50.0, 120.0, 260.0], 500.0) == 120.0
+    assert key_column_width([260.0], 500.0) == 0.0
+    assert key_column_width([], 500.0) == 0.0

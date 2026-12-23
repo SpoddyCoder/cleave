@@ -42,7 +42,7 @@ Press **H**, or tick **Help > Help** in the menu bar, to toggle the help column.
 
 To read this guide while you work, choose **Help > User guide**. The dialog shows the guide's link on GitHub: click **Open in browser** to read it in your web browser, or **Copy link** to paste it anywhere, such as a browser on another computer or a message to a friend. If Cleave cannot open your browser, it says so; copy the link and paste it into your browser's address bar.
 
-H works with a dialog open too, so you can read about each option while you fill it in. The only time H does not toggle help is while you are typing in a text box.
+H works with a dialog open too, so you can read about each option while you fill it in. If the dialog would cover the help column, it moves over just enough to sit beside it. The only time H does not toggle help is while you are typing in a text box.
 
 The help column tracks your focus: move to another row, page, or panel and it updates to describe what is highlighted, what each of its options does, and which keys and mouse actions apply there, listed under **Mouse** and **Keyboard**. When nothing in the inspector is highlighted, it describes the open page, and when there is nothing more specific to say it lists the keys that work everywhere.
 

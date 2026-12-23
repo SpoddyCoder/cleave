@@ -14,8 +14,9 @@ from cleave.viz.modal_surface import (
     apply_modal_pointer,
     text_field_wrap,
 )
+from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.tap_sync_controls import tap_sync_info_panel
-from cleave.viz.top_layer import FlashSurface, InfoPanelSurface, Rect, TopLayer
+from cleave.viz.top_layer import FlashSurface, InfoPanelSurface, TopLayer
 
 
 class ShellPrompts:
@@ -32,12 +33,15 @@ class ShellPrompts:
         self._placement = ModalPlacement()
         self._picker: FilePickerSurface | None = None
 
-    def push(self, top_layer: TopLayer, visualiser: Rect | None = None) -> None:
-        """Queue this frame's prompt surfaces on the top layer."""
+    def push(self, top_layer: TopLayer, layout: ShellLayout | None = None) -> None:
+        """Queue this frame's prompt surfaces on the top layer.
+
+        A modal is centred, moved over only to clear the open help column.
+        """
         self._modal = None
         self._picker = None
-        if visualiser is not None and self._controls.av_sync.flash_level() > 0.0:
-            top_layer.push(FlashSurface(visualiser))
+        if layout is not None and self._controls.av_sync.flash_level() > 0.0:
+            top_layer.push(FlashSurface(layout.visualiser))
         tap_sync = self._controls.tap_sync
         if tap_sync.showing_progress:
             progress = tap_sync.progress_view()
@@ -51,6 +55,7 @@ class ShellPrompts:
                     ImGuiTextMeasure(),
                     passthrough=top_layer.lifted_rects,
                     placement=self._placement,
+                    area=None if layout is None else layout.beside_help,
                 )
                 top_layer.push(self._modal)
         elif self._controls.project_switch.active:

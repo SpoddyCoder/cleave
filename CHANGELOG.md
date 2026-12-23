@@ -30,6 +30,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Dialogs no longer cover the help column. A dialog still opens in the middle of the window, and moves over just far enough to sit against the help column when the two would overlap.
+- **Help column**: a long option name, such as **directory only (keep presets)** in Randomize presets, now has its own line with the description under it. It used to squeeze every description on the page into a few letters per line.
 - **Split layout**: a layer coming in or going out at a timeline clip edge with a hard or soft cut now shows its **transition**. The cut's fade used to run too, so the wipe moved a region that was almost black, seconds before or after the cut. Clip edges no longer fade in split: the regions wipe, starting on the cut, and the fade settings on **Timeline > Clip Cuts** are dimmed. Soft cuts still blend presets where two clips touch.
 - Turning the timeline off now says what controls layer visibility: the stems, with where to find **Automatic layer visibility** on the Layout page, or each layer's on/off switch when that is off. The message used to name the layer panel either way. Switching **Automatic layer visibility** on or off shows it too.
 - The gaps either side of the transport's play / pause button are now the same width.

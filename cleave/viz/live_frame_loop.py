@@ -251,10 +251,7 @@ class LiveFrameLoop:
             shell.draw_play_frame(self.overlay_dt)
             return
         notice = rt.controls.notification_active()
-        layout = shell.layout
-        self.prompts.push(
-            shell.top_layer, None if layout is None else layout.visualiser
-        )
+        self.prompts.push(shell.top_layer, shell.layout)
         position = current_sec(rt.playback, rt.seed.duration_sec)
         readout = TransportReadout(
             paused=rt.playback.paused,
