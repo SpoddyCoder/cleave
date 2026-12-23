@@ -28,12 +28,19 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Settings > General** is a new page, first in the Settings menu. It holds **high precision rendering**, which was on Dev Tools, and **animated splash**, **splash preset**, and **check for updates at launch** (was **check for updates**), which were on UI. Your settings are kept.
 - **Reset blacklists** has moved from Settings > Dev Tools to **Presets > Library**, beside Import default blacklists.
 - New projects start in the **split** layout instead of stack. Existing projects keep their layout.
+- **Generate timeline** follows the music more closely when **conductor** is on. A layer comes in on the bar its stem does and leaves when the stem drops out, instead of waiting for the next four or eight bar phrase.
+- **Generate timeline** in stack mode overlaps fewer layers: usually one or two outside typed sections, with three or four saved for where the song is fullest.
+- **Generate timeline** in split mode puts wipes on the song's big moments, such as a stem coming in, when **conductor** is on, and holds the frame still before the biggest. A drop's wipe now finishes on the drop instead of starting there. The three **layer changes** choices are further apart with long transitions.
 - **Generate timeline** opens with **mode** on the project's current layout, instead of always starting on stack. Generating used to switch a split project to stack unless you changed it.
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 - The Layout switch's split icon is now four vertical strips, like the default split of four layers.
 
 ### Fixed
 
+- **Generate timeline** now makes a visible change at every song marker. Markers could pass with nothing happening where only one stem was playing, in a project with one layer, or when layers do not change preset on each clip.
+- Snapping clip edges to the grid near the end of a song, after its last detected beat, now follows on from that beat. Edges could land up to half a bar off, or past the end of the song.
+- **Generate timeline** in split mode no longer leaves the frame empty at a chorus, drop, or bridge marker where only one stem plays.
+- **Generate timeline** in split mode: one-bar transitions now start on downbeats. They used to drift off the bar, a beat later each time.
 - Dialogs no longer cover the help column. A dialog still opens in the middle of the window, and moves over just far enough to sit against the help column when the two would overlap.
 - **Help column**: a long option name, such as **directory only (keep presets)** in Randomize presets, now has its own line with the description under it. It used to squeeze every description on the page into a few letters per line.
 - **Split layout**: a layer coming in or going out at a timeline clip edge with a hard or soft cut now shows its **transition**. The cut's fade used to run too, so the wipe moved a region that was almost black, seconds before or after the cut. Clip edges no longer fade in split: the regions wipe, starting on the cut, and the fade settings on **Timeline > Clip Cuts** are dimmed. Soft cuts still blend presets where two clips touch.

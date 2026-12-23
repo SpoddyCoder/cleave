@@ -17,6 +17,12 @@ from cleave.signals import Signals
 from cleave.song_markers import SongSection
 from cleave.stems import StemSource
 from cleave.timeline_presets.conductor import PhraseWeights, StemConductor
+from cleave.timeline_presets.song_activity import (
+    BUSY_USUAL,
+    STRONG_EVENT,
+    SongActivity,
+    SongEvent,
+)
 from cleave.timeline_presets.shapes import (
     INTENSITY_STEP,
     SHAPES,
@@ -24,6 +30,7 @@ from cleave.timeline_presets.shapes import (
     SectionShape,
     layer_bounds,
     level_ranges,
+    plain_count,
     plain_shape,
     quantize,
 )
@@ -36,6 +43,18 @@ _OWN_BAR_SHARE = 0.5
 _BUILD_START_SHARE = 0.6
 # The accent a chorus or drop opens with lasts at most this long.
 ACCENT_SEC = 8.0
+# Phrases that start on the music's events are at least this many bars apart,
+# and a planned phrase this close to one gives way to it.
+_EVENT_GAP_BARS = 2.0
+# Layers a typed section gains or loses between usual and its busiest.
+_BUSY_LAYERS = 1.5
+# A jump up in the music brings in this many more layers for its phrase.
+_RISE_LAYERS = 0.75
+# Overlaps of three or more layers thin out after this many bars.
+_CROWDED = 3
+_CROWDED_BARS = 12.0
+# Sections whose layers are meant to stay stacked.
+_FULL_SECTIONS = frozenset({"build", "chorus", "drop"})
 
 
 @dataclass(frozen=True)
@@ -51,6 +70,8 @@ class Target:
     # two at a marker inside a run, one elsewhere.
     together: int
     roles: dict[str, CueRole] = field(default_factory=dict)
+    # Layers whose stem comes in or drops out at *t*: they change first.
+    on_event: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -69,6 +90,17 @@ class _Memory:
     airtime: dict[str, float] = field(default_factory=dict)
     lead_time: dict[str, float] = field(default_factory=dict)
     on_since: dict[str, float] = field(default_factory=dict)
+    crowded_since: float | None = None
+
+
+@dataclass(frozen=True)
+class _Music:
+    """What the music does in one phrase."""
+
+    busy: float
+    entering: tuple[str, ...]
+    leaving: tuple[str, ...]
+    rises: bool
 
 
 def bar_length(bars: Sequence[float]) -> float:
@@ -114,6 +146,61 @@ def song_phrase_starts(
     return sorted(set(starts))
 
 
+def event_phrase_starts(
+    starts: Sequence[float],
+    part: Part,
+    activity: SongActivity | None,
+    bar_sec: float,
+) -> list[float]:
+    """*starts* with phrases moved onto the section's strong events.
+
+    The section's marker always keeps its phrase, and stronger events win over
+    weaker ones near them.
+    """
+    if activity is None:
+        return list(starts)
+    section = part.section
+    gap = (_EVENT_GAP_BARS - 0.1) * bar_sec
+    fixed = [section.start]
+    events = activity.events_between(section.start, section.end, strength=STRONG_EVENT)
+    for event in sorted(events, key=lambda e: (-e.strength, e.t)):
+        if section.end - event.t >= gap and all(abs(event.t - t) >= gap for t in fixed):
+            fixed.append(event.t)
+    kept = [t for t in starts if all(abs(t - at) >= gap for at in fixed)]
+    return sorted([*fixed, *kept])
+
+
+def _music(
+    activity: SongActivity | None,
+    slot_stems: Mapping[str, StemSource] | None,
+    start: float,
+    end: float,
+    bar_sec: float,
+    airtime: Mapping[str, float],
+) -> _Music | None:
+    if activity is None or not slot_stems:
+        return None
+    # An event a bar off a marker is what the marker marks.
+    slack = 1.1 * bar_sec
+    events: list[SongEvent] = activity.events_between(
+        start - slack, start + slack, strength=STRONG_EVENT
+    )
+
+    entering: list[str] = []
+    for stem in dict.fromkeys(e.stem for e in events if e.kind == "enter"):
+        # One layer comes in with its stem; others on that stem take their turn.
+        slots = [slot for slot, driven in slot_stems.items() if driven == stem]
+        if slots:
+            entering.append(min(slots, key=lambda s: airtime.get(s, 0.0)))
+    left = {e.stem for e in events if e.kind == "leave"}
+    return _Music(
+        busy=activity.busy(start, end),
+        entering=tuple(entering),
+        leaving=tuple(slot for slot, stem in slot_stems.items() if stem in left),
+        rises=any(e.kind == "rise" for e in events),
+    )
+
+
 def _loudness(signals: Signals | None, t0: float, t1: float) -> float:
     if signals is None:
         return 0.0
@@ -151,13 +238,18 @@ def plan_timeline(
     slots = list(slots)
     bars = sorted(float(b) for b in bars)
     bar_sec = bar_length(bars)
+    activity = (
+        SongActivity.build(signals, slot_stems.values(), bars) if slot_stems else None
+    )
     phrases: list[tuple[Part, SectionShape, float, float]] = []
     plain_loudness: list[float] = []
     plain_index: list[int] = []
     for part in parts:
         shape = SHAPES.get(part.section.section_type)
         provisional = shape or plain_shape(0.5)
-        starts = phrase_starts(part, provisional, bars, bar_sec)
+        starts = event_phrase_starts(
+            phrase_starts(part, provisional, bars, bar_sec), part, activity, bar_sec
+        )
         for start, end in zip(starts, [*starts[1:], part.section.end]):
             if shape is None:
                 plain_index.append(len(phrases))
@@ -168,7 +260,10 @@ def plan_timeline(
         phrases[index] = (part, plain_shape(rank), start, end)
 
     conductor = StemConductor.build(
-        signals, slot_stems, [(start, end) for _p, _s, start, end in phrases]
+        signals,
+        slot_stems,
+        [(start, end) for _p, _s, start, end in phrases],
+        activity,
     )
     memory = _Memory(
         airtime={slot: 0.0 for slot in slots},
@@ -179,7 +274,13 @@ def plan_timeline(
     targets: list[Target] = []
     previous_part: Part | None = None
     for part, shape, start, end in phrases:
-        weights = None if conductor is None else conductor.phrase_at(0.5 * (start + end))
+        weights = None
+        if conductor is not None:
+            fewest, _most = layer_bounds(part.section.intensity, len(slots))
+            weights = conductor.phrase_at(0.5 * (start + end)).for_at_least(fewest)
+        music = _music(
+            activity, slot_stems, start, end, bar_sec, memory.airtime
+        )
         entering = part is not previous_part
         new_run = entering and part.first
         target = _plan_phrase(
@@ -193,11 +294,25 @@ def plan_timeline(
             memory=memory,
             weights=weights,
             new_run=new_run,
+            at_marker=entering,
+            music=music,
+            bar_sec=bar_sec,
         )
         together = len(slots) if new_run else (2 if entering else 1)
         roles = _roles(target, conductor, weights, slot_stems)
         targets.append(
-            Target(start, target[0], target[1], part, shape, together, roles)
+            Target(
+                start,
+                target[0],
+                target[1],
+                part,
+                shape,
+                together,
+                roles,
+                frozenset()
+                if music is None
+                else frozenset(music.entering + music.leaving),
+            )
         )
         if shape.rising and _last_bar(part, end, bars, bar_sec) is not None:
             targets.append(
@@ -267,10 +382,20 @@ def _plan_phrase(
     memory: _Memory,
     weights: PhraseWeights | None,
     new_run: bool,
+    at_marker: bool,
+    music: _Music | None,
+    bar_sec: float,
 ) -> tuple[dict[str, float], str]:
     section = part.section
     progress = part.progress(0.5 * (start + end))
-    count = _count(shape, section, progress, len(order), density_bias, rng)
+    crowded_bars = (
+        0.0
+        if memory.crowded_since is None
+        else (start - memory.crowded_since) / bar_sec
+    )
+    count = _count(
+        shape, section, progress, len(order), density_bias, rng, music, crowded_bars
+    )
     pool = list(order)
     if weights is not None and weights.audible(order):
         # Only stems that play in this phrase are shown.
@@ -288,6 +413,8 @@ def _plan_phrase(
     def held_for(slot: str) -> float:
         return start - memory.on_since.get(slot, start)
 
+    entering = [] if music is None else [s for s in music.entering if s in pool]
+
     previous_lead = memory.lead
     avoid = previous_lead if (shape.new_lead and new_run) else None
     active = [slot for slot in memory.active if slot in pool]
@@ -299,11 +426,26 @@ def _plan_phrase(
         )
         active.remove(leaving)
     absent = [slot for slot in pool if slot not in active]
+    for slot in entering:
+        # A stem that comes in brings its layer in, in place of another if full.
+        if slot in active:
+            continue
+        if len(active) >= count:
+            others = [s for s in active if s not in entering]
+            if not others:
+                break
+            active.remove(max(others, key=lambda s: (held_for(s) - 4.0 * appeal(s), s)))
+        absent.remove(slot)
+        active.append(slot)
     while len(active) < count and absent:
         joining = max(absent, key=lambda s: (appeal(s), -order.index(s)))
         absent.remove(joining)
         active.append(joining)
-    if absent and active and (new_run or rng.random() < shape.swaps):
+    absent = [slot for slot in pool if slot not in active]
+    # A marker always changes the layers when another stem is there to come in.
+    unchanged = at_marker and set(active) == set(memory.active)
+    swap = new_run or unchanged or rng.random() < shape.swaps
+    if absent and active and swap and (unchanged or not entering):
         keep = memory.lead if len(active) > 1 else None
         leaving = max(
             (s for s in active if s != keep),
@@ -344,6 +486,10 @@ def _plan_phrase(
     memory.lead = lead
     memory.active = ranked
     memory.levels = dict(levels)
+    if len(ranked) < _CROWDED:
+        memory.crowded_since = None
+    elif memory.crowded_since is None:
+        memory.crowded_since = start
     return levels, lead
 
 
@@ -354,10 +500,25 @@ def _count(
     n_slots: int,
     density_bias: int,
     rng: random.Random,
+    music: _Music | None,
+    crowded_bars: float,
 ) -> int:
-    """Layers on for one phrase; a fraction picks its neighbours in turn."""
+    """Layers on for one phrase; a fraction picks its neighbours in turn.
+
+    With audio analysis the music moves the count: overlaps build where it is
+    fuller than usual for the song, and thin out again after a while.
+    """
     first, last = shape.count
     raw = first + (last - first) * progress
+    if music is not None and not shape.rising:
+        if section.typed:
+            raw += _BUSY_LAYERS * (music.busy - BUSY_USUAL)
+        else:
+            raw = plain_count(music.busy)
+        if music.rises:
+            raw += _RISE_LAYERS
+        elif crowded_bars >= _CROWDED_BARS and section.section_type not in _FULL_SECTIONS:
+            raw = min(raw, _CROWDED - 1.0)
     raw += INTENSITY_STEP[section.intensity] + 0.5 * density_bias
     lo, hi = layer_bounds(section.intensity, n_slots)
     raw = max(lo, min(hi, raw))

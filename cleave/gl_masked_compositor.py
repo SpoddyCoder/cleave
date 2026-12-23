@@ -7,7 +7,7 @@ Compose/compositor contract: ``LayerFramePipeline`` issues an explicit
 ``MaskTransition`` when the active slot set changes. This compositor applies
 that command; it does not infer wipes from slot diffs. Recast
 (``SlotCue.recast``) is a preset switch on a continuing slot, not a wipe.
-Overlap duration is a compose concern (transition_duration plus one beat).
+Overlap duration is a compose concern (about one transition_duration).
 Departing morph slots stay live (PCM/render) until interval width or
 weight-field mass is 0.
 

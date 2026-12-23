@@ -48,11 +48,7 @@ def compose_stack_timeline(
         signals=signals if slot_stems else None,
         slot_stems=slot_stems,
     )
-    woven = weave(slot_list, plan, duration_sec)
-    if recast_slots is not None:
-        for slot in slot_list:
-            if slot not in recast_slots:
-                woven[slot].recasts.clear()
+    woven = weave(slot_list, plan, duration_sec, recast_slots)
     return {slot: lane_from_events(woven[slot], duration_sec) for slot in slot_list}
 
 

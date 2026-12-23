@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -12,6 +12,7 @@ from cleave.cue_roles import CUE_ROLE_BLEND, CueRole
 from cleave.stem_presence import STEM_PRESENCE_KEY
 from cleave.stems import StemSource
 from cleave.signals import Signals
+from cleave.timeline_presets.song_activity import SongActivity
 
 # Budget multipliers span a range centred on 1.0: the conductor moves weight
 # between phrases rather than lowering it across the whole song.
@@ -52,10 +53,41 @@ class PhraseWeights:
     # Slots whose stem is silent in this phrase: never brought in while an
     # audible one is free, since a preset fed silence barely moves.
     silent: frozenset[str] = frozenset()
+    # Slots whose stem can be heard but is not really playing, loudest first.
+    resting: tuple[str, ...] = ()
+
+    def for_at_least(self, count: int) -> PhraseWeights:
+        """These weights with resting slots silent, bar those *count* layers need."""
+        playing = len(self.slot_activity) - len(self.silent) - len(self.resting)
+        needed = max(0, count - playing)
+        return replace(
+            self,
+            silent=self.silent | frozenset(self.resting[needed:]),
+            resting=(),
+        )
 
     def audible(self, slots: Sequence[str]) -> list[str]:
         """*slots* whose stem plays in this phrase, in order."""
         return [slot for slot in slots if slot not in self.silent]
+
+
+def _resting(
+    slot_stems: Mapping[str, StemSource],
+    silent: frozenset[str],
+    activity: SongActivity | None,
+    t0: float,
+    t1: float,
+) -> tuple[str, ...]:
+    if activity is None:
+        return ()
+    slots = [
+        slot
+        for slot, stem in slot_stems.items()
+        if slot not in silent and not activity.plays(stem, t0, t1)
+    ]
+    return tuple(
+        sorted(slots, key=lambda s: -activity.level(slot_stems[s], t0, t1))
+    )
 
 
 def timeline_preset_conductor_display(conductor: bool) -> str:
@@ -80,6 +112,7 @@ class StemConductor:
         signals: Signals | None,
         slot_stems: Mapping[str, StemSource] | None,
         phrases: Sequence[tuple[float, float]],
+        activity: SongActivity | None = None,
     ) -> StemConductor | None:
         if signals is None or not slot_stems or not phrases:
             return None
@@ -130,6 +163,9 @@ class StemConductor:
         for i in range(len(phrases)):
             rank = float(rank_frac[i])
             energy = float(energy_arr[i])
+            silent = frozenset(
+                slot for slot, series in slot_silent_series.items() if bool(series[i])
+            )
             phrase_weights.append(
                 PhraseWeights(
                     budget_gain=_lerp(CONDUCTOR_GAIN_MIN, CONDUCTOR_GAIN_MAX, rank),
@@ -138,11 +174,8 @@ class StemConductor:
                         for slot, series in slot_activity_series.items()
                     },
                     near_silent=energy < CONDUCTOR_SILENCE_FLOOR,
-                    silent=frozenset(
-                        slot
-                        for slot, series in slot_silent_series.items()
-                        if bool(series[i])
-                    ),
+                    silent=silent,
+                    resting=_resting(slot_stems, silent, activity, *phrases[i]),
                 )
             )
 

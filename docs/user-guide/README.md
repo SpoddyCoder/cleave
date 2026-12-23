@@ -667,7 +667,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 **Arrangement** decides which layers play when:
 
 - **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. It starts on the project's current [Layout](#layout-stack-or-split), and Generate sets the layout to match your choice.
-- **conductor:** (on by default) lets the stems' audio decide which layers are on, which one leads each phrase, and what role each layer plays. A layer whose stem is silent in a phrase stays off, even if the section asks for more layers than are playing, so a vocal layer waits for the vocals to come in. Busier stems come in first and quieter ones go out first. Its clips use the colour blend mode. It needs the song's audio analysis and is skipped without it. With it off, layers take turns and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
+- **conductor:** (on by default) lets the stems' audio decide which layers are on, when they come and go, which one leads each phrase, and what role each layer plays. A layer comes in on the bar its stem does and leaves when the stem drops out, so a vocal layer waits for the vocals. A layer whose stem is silent stays off, even if the section asks for more layers than are playing. Busier stems come in first and quieter ones go out first. Its clips use the colour blend mode. It needs the song's audio analysis and is skipped without it. With it off, layers take turns and keep their own blend modes. The conductor does not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**.
 
 **Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
 
@@ -683,7 +683,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 
 On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play in stack (in split the regions wipe instead). Every cut type but **none** also sets how layers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that layers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
 
-**Clip timing** lines the clip edges up with the beat grid (**snap to grid**, beats by default). Generate starts every section's changes on its song marker, then spreads the other layers' changes over the next bar or two so the picture never jumps all at once.
+**Clip timing** lines the clip edges up with the beat grid (**snap to grid**, beats by default). Generate starts every section's changes on its song marker, then spreads the other layers' changes over the next bar or two so the picture never jumps all at once. With the conductor on, changes also start where a stem comes in or drops out, or where the whole song jumps or falls away.
 
 Opacity, preset switching, preset folder, and preset list change that setting on every unlocked layer, so the plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Opacity starts on set to 100% and preset switching on timeline clip, so a first Generate shows its plan in full; choose keep current to leave the layer's own setting in place. Preset folder starts on anywhere in the library and preset list on new, shuffled from folder:
 
@@ -698,6 +698,8 @@ The line under the dialog's settings says how many clips Generate replaces. Lock
 
 In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
+With the conductor on, the music moves that number too. Away from typed sections, one or two layers usually play, and three or four overlap only where the song is fuller than usual. After about 12 bars of three or more, the layers thin out again. A song that stays much the same all the way through stays at about two. Choruses, drops, and builds keep their layers stacked.
+
 If the timeline is off, Generate (and Reset timeline) turns it on and opens the strip. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
 
 #### Split mode
@@ -706,9 +708,10 @@ Under the split layout each layer gets its own region of the frame, and every ti
 
 - Two or more layers are on, so the frame is split. A calm or very calm section can drop to a single layer filling the frame, most often in a breakdown, at the start of an intro, or as an outro ends (and with only two layers, one is on at a time).
 - With four layers, a very calm section shows one or two, calm one to three, normal two or three, and intense or very intense three or four. With six or more, the busier intensities show one or two more.
-- Every song marker changes the layers, and the wipe starts on the marker.
-- Between markers, layers come and go as often as the section's intensity asks: with layer changes at normal, every two or three bars when very calm, every bar or so when normal, and every half bar when intense or very intense. Only an intense or very intense section shows every layer at once; otherwise one is kept out for the next wipe to bring in.
-- Each change waits until the last wipe has finished, so a longer transition on the Layout page means fewer changes in a fast section. Generate uses the transition the Layout page has; set it there before you generate.
+- Every song marker changes the layers, and the wipe starts on the marker. Where only one stem is playing, the layers that stay on get a new preset instead, or a quiet layer wipes in if their presets do not change on each clip. A drop is the exception: its wipe finishes on the marker, so the new picture lands with the drop. With a transition of more than two bars, or too little room before the drop, it starts on the marker like the others.
+- With the conductor on, the big moments between markers get a wipe too: a stem coming in wipes its layer in, a stem dropping out wipes its layer out, and a jump in the whole song adds or removes a layer. The frame holds still for a bar or more before the biggest ones.
+- Between those, layers come and go as often as the section's intensity asks. With layer changes at normal, the frame holds still after each wipe for two or three bars when very calm, about a bar when normal, and a beat or two when intense or very intense. With the conductor on, holds are longer where the song is quiet and shorter where it is full. Only an intense or very intense section shows every layer at once; otherwise one is kept out for the next wipe to bring in.
+- Each change waits until the last wipe has finished, so a longer transition on the Layout page means fewer changes. A transition of one bar always starts on a downbeat. Generate uses the transition the Layout page has; set it there before you generate.
 
 The marker type sets how the layers move:
 
@@ -718,7 +721,7 @@ The marker type sets how the layers move:
 | verse | Steady, mostly trading one layer for another. |
 | build | Starts with fewer changes than a plain section, then adds layers faster and faster; its last bar shows every layer. |
 | chorus | Opens with a big change, bringing in two or more new layers when there are enough left out. |
-| drop | A big change on the marker, then fast changes at the most layers. Straight after a build's full stack, it takes two layers out. |
+| drop | A big change that lands on the marker, then fast changes at the most layers. Straight after a build's full stack, it takes two layers out. |
 | breakdown | Holds near the fewest layers, changing slowly; when calm, often just one. |
 | bridge | Brings in layers that were out before it. |
 | outro | Thins out, one layer at a time. |
@@ -728,7 +731,7 @@ A plain marker follows the music's loudness when the conductor is on, and sits i
 The dialog's **Split** section, shown in this mode, offers:
 
 - **pattern:** keep the Regions page's pattern, or choose strips, bars, radial, checker, or plasma.
-- **layer changes:** how often layers come and go between markers. fewer gives long holds, every eight bars or more in a calm section; normal changes every bar or two in most sections; more changes as often as every beat or two in an intense one. Markers always change.
+- **layer changes:** how often layers come and go between markers. it sets how long the frame holds still between wipes. With a one-bar transition, fewer changes about every three to six bars in most sections, normal about every two, and more about every one or two. Markers, and the big moments the conductor finds, always change if the last wipe has finished.
 
 **density** moves the number of layers up or down by about one, as in stack mode.
 
@@ -900,7 +903,7 @@ Sometimes you want to see a layer the timeline has switched off. Click the row's
 
 **Song markers** map the structure of the song: the drop, the chorus, the breakdown. Press **Ctrl+Enter** to drop one at the playhead, or right-click the time ruler or anywhere on a timeline row, clip or gap, and choose **Drop song marker > At playhead** or **Drop song marker > Here** (where you right-clicked). Markers dropped while the song plays allow for your tap latency (see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late)). Click a marker, on the time ruler or in a gap on a row, to select it and move the playhead to it. Over a clip, a click selects the clip instead.
 
-Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them.
+Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them. Every marker inside the song gets a visible change, whatever its type: usually layers coming in or out, and where only one layer can play, a new preset or, in stack mode, a step in opacity. The one exception is a split project with a single layer whose presets do not change on each clip, which has nothing to change.
 
 Each marker starts a section that runs to the next marker, or to the end of the song. The first marker you drop also adds a plain one at 0:00, so the song opens with a section too; you can change or delete it like any other. A marker's **type** says what kind of section it is. Set it on **Timeline > Song Markers** or from the marker's right-click menu, or right-click where a section starts and choose **Drop section here**:
 

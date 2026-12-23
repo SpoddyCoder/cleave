@@ -144,6 +144,12 @@ _SONG = [
     SongMarker(88.0, "chorus", "intense"),
     SongMarker(104.0, "outro"),
 ]
+# The default test wipe is a second long, and a drop's finishes on its marker.
+_DROP_WIPE = 47.0
+
+
+def _wipe_start(marker: SongMarker) -> float:
+    return _DROP_WIPE if marker.marker_type == "drop" else marker.time
 
 
 
@@ -229,8 +235,8 @@ def test_every_marker_changes_the_layers() -> None:
     for seed in range(10):
         lanes = _compose(slots, seed=seed, song_markers=_SONG)
         for marker in _SONG[1:]:
-            before = _active_at(lanes, slots, marker.time - 1e-3)
-            after = _active_at(lanes, slots, marker.time + 1e-3)
+            before = _active_at(lanes, slots, _wipe_start(marker) - 1e-3)
+            after = _active_at(lanes, slots, _wipe_start(marker) + 1e-3)
             assert before != after, (seed, marker)
 
 
@@ -243,7 +249,7 @@ def test_wipes_have_room_to_play_out() -> None:
             )
             times = _change_times(lanes)
             gaps = [b - a for a, b in zip(times, times[1:])]
-            assert min(gaps) >= transition + _BEAT_SEC - 1e-6, (transition, seed)
+            assert min(gaps) >= max(transition, _BEAT_SEC) - 1e-6, (transition, seed)
 
 
 def test_intensity_sets_how_often_layers_change() -> None:
@@ -300,9 +306,9 @@ def test_a_build_rises_across_its_markers_to_every_layer() -> None:
     early = late = 0
     for seed in range(10):
         lanes = _compose(slots, seed=seed, song_markers=_SONG)
-        counts = [len(_active_at(lanes, slots, 32.0 + 0.25 * i + 0.01)) for i in range(64)]
+        counts = [len(_active_at(lanes, slots, 32.0 + 0.25 * i + 0.01)) for i in range(60)]
         assert counts == sorted(counts), seed
-        # Every layer only on its last bar.
+        # Every layer only at the end, before the drop's wipe.
         assert counts[-1] == 4 and counts[-9] < 4, seed
         early += _changes_between(lanes, 32.0, 40.0)
         late += _changes_between(lanes, 40.0, 48.0)
@@ -314,7 +320,7 @@ def test_drop_and_chorus_open_with_a_big_change() -> None:
     slots = _slots(6)
     for seed in range(10):
         lanes = _compose(slots, seed=seed, song_markers=_SONG)
-        for t in (48.0, 88.0):
+        for t in (_DROP_WIPE, 88.0):
             before = _active_at(lanes, slots, t - 1e-3)
             after = _active_at(lanes, slots, t + 1e-3)
             assert len(after ^ before) >= 2, (seed, t)
@@ -464,6 +470,140 @@ def test_roles_only_with_the_conductor() -> None:
         slots, seed=2, signals=_make_signals(), slot_stems=_SLOT_STEMS
     )
     assert "lead" in _roles(with_conductor)
+
+
+def _song_signals() -> Signals:
+    """Bass from 24 s; vocals from 48 s to 80 s, when the song is fullest."""
+    sr = 50.0
+    t = np.arange(0.0, _DUR, 1.0 / sr)
+    on = np.ones_like(t)
+    bass = np.where(t >= 24.0, 0.8, 0.0)
+    vocals = np.where((t >= 48.0) & (t < 80.0), 0.8, 0.0)
+    mix = 0.3 + 0.3 * (bass > 0) + 0.4 * (vocals > 0)
+    return Signals(
+        sample_rate_hz=sr,
+        duration_sec=_DUR,
+        path=Path("."),
+        stems={
+            "drums": {"onset_strength": on},
+            "bass": {"rms": bass},
+            "vocals": {"rms": vocals},
+            "other": {"rms": on},
+            "full_mix": {"onset_strength": mix, "rms": mix},
+        },
+    )
+
+
+def test_stems_wipe_their_layers_in_and_out() -> None:
+    slots = _slots(4)
+    for changes in ("fewer", "normal", "more"):
+        for transition in (0.5, 2.0):
+            for seed in range(6):
+                lanes = _compose(
+                    slots,
+                    seed=seed,
+                    signals=_song_signals(),
+                    slot_stems=_SLOT_STEMS,
+                    transition_duration=transition,
+                    changes=changes,  # type: ignore[arg-type]
+                )
+                case = (changes, transition, seed)
+                for slot, t, comes_in in (
+                    ("layer_2", 24.0, True),
+                    ("layer_3", 48.0, True),
+                    ("layer_3", 80.0, False),
+                ):
+                    before = slot in _active_at(lanes, slots, t - 1e-3)
+                    after = slot in _active_at(lanes, slots, t + 1e-3)
+                    assert after == comes_in, (case, slot, t)
+                    assert not (comes_in and before), (case, slot, t)
+
+
+def test_one_bar_wipes_start_on_downbeats_and_leave_some_still_frames() -> None:
+    slots = _slots(4)
+    for seed in range(8):
+        lanes = _compose(slots, seed=seed, song_markers=_SONG, transition_duration=_BAR_SEC)
+        times = _change_times(lanes)
+        assert all(abs(t / _BAR_SEC - round(t / _BAR_SEC)) < 1e-6 for t in times), seed
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        assert min(gaps) >= _BAR_SEC - 1e-6
+        assert sum(gap >= 2 * _BAR_SEC for gap in gaps) >= len(gaps) / 3, seed
+
+
+def test_a_drops_wipe_finishes_on_its_marker() -> None:
+    slots = _slots(4)
+    for transition in (0.5, 1.0, 2.0):
+        for seed in range(6):
+            lanes = _compose(
+                slots, seed=seed, song_markers=_SONG, transition_duration=transition
+            )
+            assert any(
+                abs(t - (48.0 - transition)) < 1e-6 for t in _change_times(lanes)
+            ), (transition, seed)
+            # Presets on layers that stay change on the marker, not in the wipe.
+            recasts = [c.t for lane in lanes.values() for c in lane.cues if c.recast]
+            assert not any(48.0 - transition - 1e-6 < t < 48.0 for t in recasts)
+    # With no wipe, the change is on the drop.
+    lanes = _compose(slots, song_markers=_SONG, transition_duration=0.0)
+    assert 48.0 in _change_times(lanes)
+
+
+def test_the_frame_is_never_empty_when_one_stem_plays() -> None:
+    signals = _song_signals()
+    for stem, key in (("drums", "onset_strength"), ("other", "rms"), ("bass", "rms")):
+        signals.stems[stem][key] = np.where(
+            np.arange(len(signals.stems[stem][key])) < 50.0 * 48.0, 0.8, 0.0
+        )
+    slots = _slots(4)
+    for kind in ("chorus", "drop", "bridge", "verse"):
+        for seed in range(6):
+            lanes = _compose(
+                slots,
+                seed=seed,
+                signals=signals,
+                slot_stems=_SLOT_STEMS,
+                song_markers=[SongMarker(0.0), SongMarker(60.0, kind)],  # type: ignore[arg-type]
+            )
+            assert min(_sample_counts(lanes, slots, _DUR)) >= 1, (kind, seed)
+
+
+@pytest.mark.parametrize(
+    "kind",
+    ["standard", "intro", "verse", "build", "chorus", "drop", "breakdown", "bridge", "outro"],
+)
+def test_every_marker_shows_whatever_the_music_does(kind) -> None:
+    """Even with one layer, or with one stem playing."""
+    signals = _song_signals()
+    for stem in ("bass", "vocals"):
+        signals.stems[stem]["rms"][:] = 0.0
+    signals.stems["drums"]["onset_strength"][:] = 0.0
+    markers = [SongMarker(0.0), SongMarker(30.0, kind), SongMarker(70.0, kind)]
+    for n in (1, 2, 4):
+        slots = _slots(n)
+        for recast_slots in (None, ()):
+            if n == 1 and recast_slots is not None:
+                continue  # One region and one preset: nothing can change.
+            for use_signals, seed in ((False, 0), (False, 1), (True, 0), (True, 1)):
+                stems = {s: _SLOT_STEMS[s] for s in slots}
+                if n == 2:
+                    stems["layer_2"] = "other"
+                lanes = compose_split_timeline(
+                    slots,
+                    _DUR,
+                    random.Random(seed),
+                    _bar_times(),
+                    song_markers=markers,
+                    signals=signals if use_signals else None,
+                    slot_stems=stems if use_signals else None,
+                    beat_times=_beat_times(),
+                    transition_duration=1.0,
+                    recast_slots=recast_slots,
+                )
+                for marker in markers[1:]:
+                    times = (marker.time, marker.time - 1.0 if kind == "drop" else marker.time)
+                    assert set(times) & set(_all_cue_times(lanes)), (
+                        n, recast_slots, use_signals, seed, marker,
+                    )
 
 
 def _playlist(slot: str) -> PresetPlaylist:
@@ -649,3 +789,37 @@ def test_apply_stack_mode_uses_the_planner() -> None:
     assert session.layout.transition == 0.0
     assert message == "Generated timeline"
     assert notes == []
+
+
+@pytest.mark.parametrize("mode", ["stack", "split"])
+@pytest.mark.parametrize("snap", ["none", "beats", "bars"])
+def test_generate_shows_every_marker_after_snapping(mode, snap) -> None:
+    """Markers off the beat, near other changes, still change something."""
+    slots = ("layer_1", "layer_2", "layer_3", "layer_4")
+    grid = {"none": None, "beats": _BEAT_SEC, "bars": _BAR_SEC}[snap]
+    markers = [
+        SongMarker(0.0),
+        SongMarker(17.2, "verse"),
+        SongMarker(33.7, "chorus", "intense"),
+        SongMarker(50.8, "breakdown", "very calm"),
+        SongMarker(71.1, "bridge"),
+        SongMarker(90.9, "outro"),
+    ]
+    for _roll in range(12):
+        session = _session(slots, mode=mode)
+        session.timeline.timeline_preset_cue_snap = snap
+        session.song_markers.markers = list(markers)
+        controller, _notes = _controller(session, signals=_song_signals())
+        controller._apply(_DUR)
+        lanes = session.timeline.lanes
+        for marker in markers[1:]:
+            t = marker.time if grid is None else round(marker.time / grid) * grid
+            shown = [
+                cue
+                for lane in lanes.values()
+                for cue in lane.cues
+                if abs(cue.t - t) < 1e-6
+            ]
+            assert shown, (mode, snap, marker)
+        # The markers themselves stay where they were put.
+        assert session.song_markers.markers == markers

@@ -1473,46 +1473,55 @@ def shift_lane_cues_by_beats(
     )
 
 
-def snap_lane_to_beats(
-    lane: TimelineLane,
-    beat_times: Sequence[float],
-) -> TimelineLane:
-    """Rewrite cue times to the nearest beat; canonicalize collisions."""
-    if not lane.cues or not beat_times:
-        return TimelineLane(baseline=lane.baseline, cues=list(lane.cues))
-
+def snap_time_to_beats(t: float, beat_times: Sequence[float]) -> float:
+    """The beat nearest *t*, on the same spacing before the first and after the last."""
     beats = np.asarray(beat_times, dtype=np.float64)
+    if beats.size == 0:
+        return t
     if beats.size == 1:
-        sole = max(0.0, float(beats[0]))
-        snapped = [replace(cue, t=sole) for cue in lane.cues]
-        return TimelineLane(
-            baseline=lane.baseline,
-            cues=canonicalize(lane.baseline, snapped),
-        )
+        return max(0.0, float(beats[0]))
 
     first = float(beats[0])
     last = float(beats[-1])
-    interval = float(np.median(np.diff(beats)))
+    if first <= t <= last:
+        idx = int(np.searchsorted(beats, t))
+        candidates: list[float] = []
+        if idx > 0:
+            candidates.append(float(beats[idx - 1]))
+        if idx < len(beats):
+            candidates.append(float(beats[idx]))
+        snapped = _nearest_with_earlier_tie(t, candidates)
+    else:
+        interval = float(np.median(np.diff(beats)))
+        # Count from the nearer end, so the grid carries on without a jump.
+        origin = first if t < first else last
+        lo = int(np.floor((t - origin) / interval))
+        snapped = _nearest_with_earlier_tie(
+            t,
+            (origin + lo * interval, origin + (lo + 1) * interval),
+        )
+    # Extrapolation before the first beat can land on a virtual negative
+    # grid point; persisted cues must stay non-negative.
+    return max(0.0, snapped)
+
+
+def snap_lane_to_beats(
+    lane: TimelineLane,
+    beat_times: Sequence[float],
+    *,
+    duration_sec: float | None = None,
+) -> TimelineLane:
+    """Rewrite cue times to the nearest beat; canonicalize collisions.
+
+    A cue that would snap past *duration_sec* stays where it is.
+    """
+    if not lane.cues or not beat_times:
+        return TimelineLane(baseline=lane.baseline, cues=list(lane.cues))
 
     def snap_t(t: float) -> float:
-        if first <= t <= last:
-            idx = int(np.searchsorted(beats, t))
-            candidates: list[float] = []
-            if idx > 0:
-                candidates.append(float(beats[idx - 1]))
-            if idx < len(beats):
-                candidates.append(float(beats[idx]))
-            snapped_t = _nearest_with_earlier_tie(t, candidates)
-        else:
-            raw = (t - first) / interval
-            lo = int(np.floor(raw))
-            snapped_t = _nearest_with_earlier_tie(
-                t,
-                (first + lo * interval, first + (lo + 1) * interval),
-            )
-        # Extrapolation before the first beat can land on a virtual negative
-        # grid point; persisted cues must stay non-negative.
-        return max(0.0, snapped_t)
+        snapped_t = snap_time_to_beats(t, beat_times)
+        past_end = duration_sec is not None and snapped_t >= duration_sec
+        return t if past_end else snapped_t
 
     snapped = [replace(cue, t=snap_t(cue.t)) for cue in lane.cues]
     return TimelineLane(

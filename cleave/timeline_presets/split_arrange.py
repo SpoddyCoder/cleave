@@ -7,9 +7,14 @@ of which layers are on is an animated wipe. The wipes are the point, so:
   can drop to one (an intro opening, a breakdown, an outro's end),
   and only an intense section shows all of them, so there is nearly always
   a layer to bring in.
-- Every song marker changes the set, and the wipe starts on the marker.
-- Between markers the set changes as often as the section's intensity asks,
-  scaled by the layer changes option (``mask_options.MaskChangesPace``).
+- Every song marker shows, always: it changes the set, or the presets when only
+  one stem plays. The wipe starts on the marker. A
+  drop's wipe finishes on it instead, so the new picture lands with the drop.
+- With audio analysis the music's strong events (``song_activity``) come next:
+  a stem that comes in wipes its layer in, and one that drops out, out.
+- The gaps between fill with changes as often as the section's intensity asks,
+  scaled by the layer changes option (``mask_options.MaskChangesPace``) and by
+  how full the music is, with a still bar before big moments.
 - The marker's type sets how the layers move: an intro opens out, a build
   adds layers ever faster up to a full last bar, a chorus or drop opens with
   a big change and keeps changing, a breakdown holds the fewest, a bridge
@@ -23,7 +28,8 @@ Compose/compositor contract
 This module emits ``SlotCue`` on/off (slot-set changes) and optional
 ``SlotCue.recast`` (preset switch on a continuing slot). Recast is not a
 wipe and is not a slot-set change. Changes are at least ``transition_duration``
-plus one beat apart, so each wipe plays out before the next starts.
+apart, give or take how much bars vary, so each wipe plays out before the next
+starts. A one-bar wipe always starts on a downbeat.
 
 ``LayerFramePipeline.composite`` turns a slot-set change into an explicit
 ``MaskTransition`` (``hard_layout`` for strips/bars/radial, ``weight_field`` for
@@ -38,7 +44,7 @@ import math
 import random
 import statistics
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal, TypeVar
 
 from cleave.blend_modes import BlendMode
@@ -69,7 +75,8 @@ from cleave.timeline_presets.mask_options import (
     TimelinePresetMaskChanges,
     mask_changes_pace,
 )
-from cleave.timeline_presets.shapes import SHAPES, Part, part_at, section_parts
+from cleave.timeline_presets.shapes import SHAPES, Part, section_parts
+from cleave.timeline_presets.song_activity import STRONG_EVENT, SongActivity
 
 FALLBACK_BAR_SEC = 2.0
 _MIN_STATE_GAP = 1e-3
@@ -106,6 +113,21 @@ _MARKER_RECAST_P = 0.5
 _BIG_ENTRY_RECAST_P = 0.8
 _PLAIN_PRESET_BARS = 8
 
+# A wipe counts as over this share of the way through: bars vary in length, and
+# the next wipe carries on from wherever the last one has got to.
+_WIPE_SLACK = 0.92
+# The longest wipe, in bars, that starts early so a drop lands as it ends.
+_MAX_LEAD_BARS = 2.0
+# Wipes on the music's events are at least this many bars apart.
+_EVENT_GAP_BARS = 2.0
+# Events this strong, and choruses and drops, come after a still bar or more.
+_BIG_EVENT = 0.8
+_HUSH_BARS = 1.0
+# From this many bars, gaps between changes end on even bars of the section.
+_EVEN_BARS_FROM = 3.0
+# Holds between wipes in the song's quietest and fullest music, against normal.
+_QUIET_HOLD, _BUSY_HOLD = 2.0, 0.5
+
 
 @dataclass(frozen=True)
 class MaskMotion:
@@ -128,6 +150,8 @@ class MaskMotion:
     end_pace: float | None = None
     # The marker swaps out most of the layers that were on.
     big_entry: bool = False
+    # The marker's wipe finishes on the marker instead of starting there.
+    lands: bool = False
     # The marker brings in layers that were not on before.
     fresh_entry: bool = False
 
@@ -150,14 +174,14 @@ MOTIONS: dict[str, MaskMotion] = {
     # A build starts sparser than a plain section and ends four times as busy.
     "build": MaskMotion((0.0, 1.0), 1.5, 0.2, direction=1, end_pace=0.25),
     "chorus": MaskMotion((0.75, 0.75), 1.0, 0.5, big_entry=True),
-    "drop": MaskMotion((1.0, 1.0), 0.75, 0.8, big_entry=True),
+    "drop": MaskMotion((1.0, 1.0), 0.75, 0.8, big_entry=True, lands=True),
     # A quarter up the range, so a calm breakdown is often one layer, not always.
     "breakdown": MaskMotion((0.25, 0.25), 1.5, 0.8),
     "bridge": MaskMotion((0.5, 0.5), 1.0, 0.6, fresh_entry=True),
     "outro": MaskMotion((1.0, 0.0), 1.5, 0.3, direction=-1),
 }
 
-_ChangeKind = Literal["opening", "marker", "inner", "finish"]
+_ChangeKind = Literal["opening", "marker", "event", "inner", "finish"]
 
 
 @dataclass(frozen=True)
@@ -167,6 +191,8 @@ class _Change:
     part: Part
     # The run's first section starts here: count direction starts afresh.
     new_run: bool = False
+    # A big event: the changes before it hold still.
+    strong: bool = False
 
 
 @dataclass(frozen=True)
@@ -202,9 +228,17 @@ class _Grid:
         near = [b for b in self.beats[max(0, i - 1) : i + 1]]
         return min(near, key=lambda b: abs(b - t)) if near else t
 
-    def next_beat_after(self, t: float) -> float:
-        i = bisect.bisect_left(self.beats, t - 1e-9)
-        return self.beats[i] if i < len(self.beats) else t
+    def last_beat_by(self, t: float) -> float:
+        i = bisect.bisect_right(self.beats, t + 1e-6)
+        return self.beats[i - 1] if i else t
+
+    def step_for(self, bars: float) -> float:
+        """The shortest musical step of at least *bars*: a beat, half a bar, or bars."""
+        beats = max(1, round(self.bar_sec / self.beat_sec))
+        steps = [1.0 / beats, 1.0, 2.0, 4.0, 8.0]
+        if beats % 2 == 0:
+            steps.insert(1, 0.5)
+        return next((s for s in steps if s >= bars - 1e-6), steps[-1])
 
 
 def mask_layer_range(
@@ -252,30 +286,68 @@ def compose_split_timeline(
     transition_duration: float = 0.0,
     changes: TimelinePresetMaskChanges = DEFAULT_TIMELINE_PRESET_MASK_CHANGES,
     recast_slots: Collection[str] | None = None,
+    whole_bars: bool = False,
 ) -> dict[str, TimelineLane]:
     """A split timeline for the song's sections. Only layers in
-    ``recast_slots`` (every layer when None) get planned preset changes."""
+    ``recast_slots`` (every layer when None) get planned preset changes.
+    With ``whole_bars`` every change is on a bar line or a marker."""
     slot_list = list(slots)
     if not slot_list or duration_sec <= 0.0:
         return {}
+    recastable = frozenset(slot_list if recast_slots is None else recast_slots)
+    parts = section_parts(resolve_sections(song_markers, duration_sec))
     if len(slot_list) == 1:
-        return cues_from_states(slot_list, [(0.0, levels_from_active(set(slot_list)))])
+        # Nothing to wipe to: a new preset is the one change a marker can make.
+        lanes = cues_from_states(slot_list, [(0.0, levels_from_active(set(slot_list)))])
+        starts = [p.section.start for p in parts if p.section.start > 0.0]
+        return _apply_recasts(
+            lanes, [(slot, t) for slot in slot_list if slot in recastable for t in starts]
+        )
 
     grid = _grid(bar_times, beat_times, duration_sec)
-    min_gap = max(float(transition_duration), 0.0) + grid.beat_sec
-    parts = section_parts(resolve_sections(song_markers, duration_sec))
+    wipe_sec = max(float(transition_duration), 0.0)
+    pace = mask_changes_pace(changes)
+    if whole_bars:
+        pace = replace(pace, grid_bars=1.0)
+    min_gap = max(
+        min_change_gap(wipe_sec, grid),
+        _WIPE_SLACK * grid.bar_sec if whole_bars else 0.0,
+    )
+    activity = (
+        SongActivity.build(signals, slot_stems.values(), grid.bars)
+        if slot_stems
+        else None
+    )
     schedule = _schedule(
-        parts, grid, rng, min_gap, duration_sec, mask_changes_pace(changes)
+        parts,
+        grid,
+        rng,
+        wipe_sec,
+        duration_sec,
+        pace,
+        activity,
+        min_gap,
     )
     spans = [
         (change.t, nxt.t)
         for change, nxt in zip(schedule, [*schedule[1:], None])
         if nxt is not None
     ] + [(schedule[-1].t, duration_sec)]
-    conductor = StemConductor.build(signals, slot_stems, spans)
+    conductor = StemConductor.build(signals, slot_stems, spans, activity)
 
     planner = _Planner(
-        slot_list, rng, density_bias, conductor, grid, min_gap, duration_sec
+        slot_list,
+        rng,
+        density_bias,
+        conductor,
+        grid,
+        min_gap,
+        # An extra layer stays for half a bar at least.
+        grid.step_for(max(1.0 if whole_bars else 0.5, _WIPE_SLACK * wipe_sec / grid.bar_sec)),
+        duration_sec,
+        activity,
+        slot_stems or {},
+        recastable,
     )
     for index, change in enumerate(schedule):
         next_t = schedule[index + 1].t if index + 1 < len(schedule) else duration_sec
@@ -284,7 +356,7 @@ def compose_split_timeline(
     recasts = [
         (slot, t)
         for slot, t in planner.recasts(schedule)
-        if recast_slots is None or slot in recast_slots
+        if slot in recastable
     ]
     return _apply_recasts(lanes, recasts)
 
@@ -307,44 +379,172 @@ def _schedule(
     parts: Sequence[Part],
     grid: _Grid,
     rng: random.Random,
-    min_gap: float,
+    wipe_sec: float,
     duration_sec: float,
     pace: MaskChangesPace,
+    activity: SongActivity | None,
+    min_gap: float,
 ) -> list[_Change]:
-    """Every time the layers change: each marker, then through each section."""
-    out: list[_Change] = []
+    """Every time the layers change: markers and events first, then the gaps.
+
+    With audio analysis, each section's strong events get a wipe, and the
+    changes between them come faster where the music is fuller.
+    """
+    walk = _Walk(grid, rng, wipe_sec, pace, activity, min_gap)
+    starts: list[float] = []
     for part in parts:
-        section = part.section
-        motion = motion_for(section)
-        kind: _ChangeKind = "opening" if not out else "marker"
-        out.append(_Change(section.start, kind, part, new_run=part.first))
-        end = section.end
+        starts.append(_marker_wipe_start(part, grid, wipe_sec, starts, pace))
+    out: list[_Change] = []
+    for index, part in enumerate(parts):
+        motion = motion_for(part.section)
+        kind: _ChangeKind = "marker" if out else "opening"
+        out.append(_Change(starts[index], kind, part, new_run=part.first))
+        # The next marker's wipe can start before the marker.
+        end = starts[index + 1] if index + 1 < len(parts) else part.section.end
         finish: float | None = None
-        last_of_run = abs(section.end - part.run_end) < 1e-6
-        if motion.accelerate and last_of_run:
-            t_finish = grid.time(grid.position(end) - 1.0)
-            if section.start + min_gap <= t_finish <= end - min_gap:
-                finish = t_finish
-                end = t_finish
-        t = section.start
-        while True:
-            bars = _weighted_choice(rng, CHANGE_BARS[section.intensity])
-            bars *= motion.pace_at(part.progress(t)) * pace.scale
-            bars = max(pace.grid_bars, bars)
-            position = grid.position(t) + bars
-            position = pace.grid_bars * math.ceil(position / pace.grid_bars - 1e-6)
-            nxt = grid.on_beat(grid.time(position))
-            if nxt < t + min_gap:
-                nxt = grid.next_beat_after(t + min_gap)
-                if nxt < t + min_gap:
-                    nxt = t + min_gap
-            if nxt > end - min_gap or nxt >= duration_sec:
-                break
-            out.append(_Change(nxt, "inner", part))
-            t = nxt
+        if motion.accelerate and abs(part.section.end - part.run_end) < 1e-6:
+            finish = walk.finish(part, end)
+        until = end if finish is None else finish
+        anchors: list[_Change] = []
+        if activity is not None:
+            anchors = walk.events(part, until, activity)
+        previous = part.section.start
+        for anchor in anchors:
+            out.extend(walk.fill(part, motion, previous, anchor.t, anchor.strong))
+            out.append(anchor)
+            previous = anchor.t
+        big = finish is None and index + 1 < len(parts) and _opens_big(parts[index + 1])
+        out.extend(
+            walk.fill(part, motion, previous, until, big and not motion.accelerate)
+        )
         if finish is not None:
             out.append(_Change(finish, "finish", part))
-    return out
+    return [change for change in out if change.t < duration_sec]
+
+
+def _opens_big(part: Part) -> bool:
+    return part.first and motion_for(part.section).big_entry
+
+
+def _marker_wipe_start(
+    part: Part, grid: _Grid, wipe_sec: float, starts: Sequence[float], pace: MaskChangesPace
+) -> float:
+    """When a marker's wipe starts: on the marker, or a wipe before a drop.
+
+    A drop's wipe finishes as the drop lands. It starts on the drop when the
+    wipe is very long or the section before has no room for it.
+    """
+    start = part.section.start
+    lands = part.first and motion_for(part.section).lands
+    if not (lands and starts and 0.0 < wipe_sec <= _MAX_LEAD_BARS * grid.bar_sec * 1.1):
+        return start
+    bars = wipe_sec / grid.bar_sec
+    if pace.grid_bars >= 1.0 and abs(bars - round(bars)) > 1.0 - _WIPE_SLACK:
+        # On whole bars, a wipe of part of one cannot end on the drop.
+        return start
+    lead = grid.last_beat_by(start - _WIPE_SLACK * wipe_sec)
+    room = max(2.0 * wipe_sec, pace.grid_bars * grid.bar_sec)
+    return lead if lead - starts[-1] >= room else start
+
+
+class _Walk:
+    """Finds times for the changes inside one section at a time."""
+
+    def __init__(
+        self,
+        grid: _Grid,
+        rng: random.Random,
+        wipe_sec: float,
+        pace: MaskChangesPace,
+        activity: SongActivity | None,
+        min_gap: float,
+    ) -> None:
+        self.grid = grid
+        self.rng = rng
+        self.pace = pace
+        self.activity = activity
+        self.wipe_bars = wipe_sec / grid.bar_sec
+        self.need = min_gap
+        self.step = grid.step_for(max(self.wipe_bars * _WIPE_SLACK, pace.grid_bars))
+
+    def finish(self, part: Part, end: float) -> float | None:
+        """The bar a build's full stack comes in on, for its last bar."""
+        position = min(
+            self.grid.position(part.section.end) - 1.0,
+            math.floor(self.grid.position(end) - self.need / self.grid.bar_sec + 0.05),
+        )
+        t = self.grid.time(position)
+        return t if part.section.start + self.need <= t <= end - self.need else None
+
+    def events(
+        self, part: Part, until: float, activity: SongActivity
+    ) -> list[_Change]:
+        """The section's strong events that have room for a wipe, strongest first."""
+        start = part.section.start
+        gap = max(self.need, _EVENT_GAP_BARS * self.grid.bar_sec * _WIPE_SLACK)
+        placed: list[float] = []
+        found = activity.events_between(start, until, strength=STRONG_EVENT)
+        strength: dict[float, float] = {}
+        for event in sorted(found, key=lambda e: (-e.strength, e.t)):
+            if event.t in strength:
+                continue
+            if all(abs(event.t - t) >= gap for t in (start, until, *placed)):
+                placed.append(event.t)
+                strength[event.t] = event.strength
+        return [
+            _Change(t, "event", part, strong=strength[t] >= _BIG_EVENT)
+            for t in sorted(placed)
+        ]
+
+    def fill(
+        self, part: Part, motion: MaskMotion, start: float, end: float, hush: bool
+    ) -> list[_Change]:
+        """Changes after *start* and before *end*, at the section's pace.
+
+        With *hush* the last bars before *end* stay still, so the change there
+        stands out.
+        """
+        grid = self.grid
+        still = max(self.need, _HUSH_BARS * grid.bar_sec) if hush else 0.0
+        limit = end - self.need - still * _WIPE_SLACK
+        home = round(grid.position(part.section.start))
+        out: list[_Change] = []
+        t = start
+        while True:
+            gap = self.wipe_bars + self._hold(part, motion, t)
+            position = self._snap(grid.position(t) + gap, home, gap)
+            at = grid.on_beat(grid.time(position))
+            while at < t + self.need:
+                position += self.step
+                at = max(grid.on_beat(grid.time(position)), grid.time(position))
+            if at > limit:
+                return out
+            out.append(_Change(at, "inner", part))
+            t = at
+
+    def _hold(self, part: Part, motion: MaskMotion, t: float) -> float:
+        """Bars the frame holds still between the last wipe and the next."""
+        bars = _weighted_choice(self.rng, CHANGE_BARS[part.section.intensity])
+        bars *= motion.pace_at(part.progress(t)) * self.pace.scale
+        if self.activity is not None and not motion.accelerate:
+            busy = self.activity.busy(t, t + 2.0 * self.grid.bar_sec)
+            bars *= _QUIET_HOLD + (_BUSY_HOLD - _QUIET_HOLD) * busy
+        return bars
+
+    def _snap(self, position: float, home: int, gap: float) -> float:
+        """The grid step nearest *position*; long gaps end on even bars."""
+        if gap >= _EVEN_BARS_FROM:
+            even = home + 2.0 * round((position - home) / 2.0)
+            return even
+        return round(position / self.step) * self.step
+
+
+def min_change_gap(wipe_sec: float, grid: _Grid) -> float:
+    """The least time between changes: the wipe, or a beat if that is longer.
+
+    Bars vary a little in length, so a wipe may start as the one before ends.
+    """
+    return max(float(wipe_sec), grid.beat_sec) * _WIPE_SLACK
 
 
 class _Planner:
@@ -358,7 +558,11 @@ class _Planner:
         conductor: StemConductor | None,
         grid: _Grid,
         min_gap: float,
+        stagger_bars: float,
         duration_sec: float,
+        activity: SongActivity | None,
+        slot_stems: Mapping[str, StemSource],
+        recastable: frozenset[str],
     ) -> None:
         self.order = list(slots)
         rng.shuffle(self.order)
@@ -367,7 +571,11 @@ class _Planner:
         self.conductor = conductor
         self.grid = grid
         self.min_gap = min_gap
+        self.stagger_bars = stagger_bars
         self.duration_sec = duration_sec
+        self.activity = activity
+        self.slot_stems = slot_stems
+        self.recastable = recastable
         self.current: frozenset[str] = frozenset()
         self.airtime = {slot: 0.0 for slot in self.order}
         self.states: list[tuple[float, dict[str, float]]] = []
@@ -382,6 +590,9 @@ class _Planner:
         weights = None if self.conductor is None else self.conductor.phrase_at(change.t)
         n = len(self.order)
         lo, hi = mask_layer_range(section.intensity, n, self.density_bias)
+        if weights is not None:
+            # A stem that only bleeds through waits, so its entrance is a wipe.
+            weights = weights.for_at_least(1)
         if motion.direction > 0 and n >= 3:
             # A rise keeps one layer back for its last bar to bring in.
             hi = min(hi, n - 1)
@@ -398,6 +609,13 @@ class _Planner:
         if change.kind == "finish":
             # A build's last bar: every playing layer, for the next marker to break open.
             self._emit(change.t, frozenset(audible or self.order), weights)
+            return
+        if change.kind == "event":
+            self._emit(
+                change.t,
+                self._on_event(change.t, current, target, lo, hi, motion, weights),
+                weights,
+            )
             return
         stale = current - frozenset(audible) if audible else frozenset()
         if stale:
@@ -427,6 +645,56 @@ class _Planner:
                 self._emit(change.t, self._resize(current, count - 1, weights), weights)
             else:
                 self._swap(change.t, next_t, weights, stagger=stagger)
+
+    def _on_event(
+        self,
+        t: float,
+        current: frozenset[str],
+        target: int,
+        lo: int,
+        hi: int,
+        motion: MaskMotion,
+        weights: PhraseWeights | None,
+    ) -> frozenset[str]:
+        """The set an event in the music wipes to: always a change.
+
+        A stem that comes in brings its layer in and one that drops out takes
+        its layers out; a jump in the whole song adds or drops a layer.
+        """
+        assert self.activity is not None
+        # A stem a bar away is part of the same moment.
+        near = 1.1 * self.grid.bar_sec
+        events = self.activity.events_between(t - near, t + near, strength=STRONG_EVENT)
+        audible = self.order if weights is None else weights.audible(self.order)
+        out = current & frozenset(audible) if audible else current
+        entering: set[str] = set()
+        for event in events:
+            slots = [
+                s for s in self.order if s in audible and self.slot_stems.get(s) == event.stem
+            ]
+            if event.kind == "enter" and slots and not out.intersection(slots):
+                entering.add(min(slots, key=lambda s: self.airtime[s]))
+        # A rise may add a layer for the moment, a fall take one out.
+        kinds = {event.kind for event in events if event.stem is None}
+        size = target
+        if motion.direction >= 0 and "rise" in kinds:
+            size = max(size, len(current) + 1)
+        if motion.direction <= 0 and "fall" in kinds:
+            size = min(size, len(current) - 1)
+        if entering and motion.direction >= 0:
+            size = max(size, min(len(out) + 1, hi))
+        if motion.direction > 0:
+            size = max(size, len(out))
+        elif motion.direction < 0:
+            size = min(size, len(current))
+        size = max(lo, min(hi, size, len(audible) or len(self.order)))
+        room = max(0, size - len(entering))
+        if len(out) > room:
+            stay = sorted(out, key=self.order.index)
+            gone = self._pick(stay, len(out) - room, weights, busy=False)
+            out = out - frozenset(gone)
+        out = self._resize(out | entering, size, weights)
+        return out if out != current else self._swapped(current, weights)
 
     def _target(
         self,
@@ -473,9 +741,14 @@ class _Planner:
     ) -> frozenset[str]:
         """The set a marker opens with: always a change, bigger for some types."""
         inactive = [s for s in self.order if s not in current]
+        if weights is not None and weights.audible(self.order):
+            # Only a playing stem can take over from the layers that are on.
+            inactive = weights.audible(inactive)
         if motion.big_entry and not inactive:
             # Out of a full stack, a big change opens up two regions.
-            return self._resize(current, max(lo, len(current) - 2), weights)
+            out = self._resize(current, max(lo, len(current) - 2), weights)
+            if out != current:
+                return out
         if motion.fresh_entry or motion.big_entry:
             want_new = target if motion.fresh_entry else max(2, (target + 1) // 2)
             n_new = min(len(inactive), want_new, target)
@@ -492,6 +765,11 @@ class _Planner:
         if out == current and len(current) > 1:
             # Everything is on: the marker takes one out.
             out = self._resize(current, len(current) - 1, weights)
+        if out == current and not current & self.recastable:
+            # No other stem plays and no preset can change, but a marker always
+            # shows: a quiet layer comes in until the next change.
+            quiet = [s for s in self.order if s not in current]
+            out = current | {min(quiet, key=lambda s: self.airtime[s])}
         return out
 
     def _resize(
@@ -532,9 +810,10 @@ class _Planner:
         if swapped == current:
             return
         joining = swapped - current
-        later = self.grid.next_beat_after(t + self.min_gap)
-        if later < t + self.min_gap:
-            later = t + self.min_gap
+        later = self.grid.on_beat(
+            self.grid.time(self.grid.position(t) + self.stagger_bars)
+        )
+        later = max(later, t + self.min_gap)
         if (
             stagger
             and later <= next_t - self.min_gap
@@ -592,14 +871,19 @@ class _Planner:
             active = frozenset(levels)
             for slot in active - previous:
                 preset_start[slot] = t
+            end = times[index + 1] if index + 1 < len(times) else self.duration_sec
             marker = markers.get(round(t, 6))
             if marker is not None:
+                # A drop's wipe starts early; its presets change as it lands.
+                at = max(t, marker.part.section.start)
                 p = _BIG_ENTRY_RECAST_P if motion_for(marker.part.section).big_entry else _MARKER_RECAST_P
+                if active == previous:
+                    # No wipe to make here, so the presets mark the moment.
+                    p = 1.0
                 for slot in sorted(active & previous, key=self.order.index):
-                    if self.rng.random() < p:
-                        out.append((slot, t))
-                        preset_start[slot] = t
-            end = times[index + 1] if index + 1 < len(times) else self.duration_sec
+                    if self.rng.random() < p and at < end - _MIN_STATE_GAP:
+                        out.append((slot, at))
+                        preset_start[slot] = at
             section = _section_at(schedule, t)
             shape = None if section is None else SHAPES.get(section.section_type)
             preset_bars = _PLAIN_PRESET_BARS if shape is None else shape.preset_bars

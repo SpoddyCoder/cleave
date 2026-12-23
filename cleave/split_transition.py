@@ -11,7 +11,7 @@ move while paused) cuts: the tracker issues ``clear`` and the frame shows the
 layout for the new time at once. A slot-set change while paused cuts too.
 
 Add-then-remove overlap is a compose concern: the overlap set is kept only when
-it spans at least ``transition_duration`` plus one beat.
+the two changes are at least about ``transition_duration`` apart.
 """
 
 from __future__ import annotations

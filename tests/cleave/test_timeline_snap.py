@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from cleave.timeline import (
     SlotCue,
     TimelineLane,
@@ -224,3 +226,14 @@ def test_shift_lane_cues_by_beats_empty_noop() -> None:
     lane = _lane(None, (0.4, True))
     assert shift_lane_cues_by_beats(lane, (), 1).cues == [SlotCue(t=0.4, level=1.0)]
     assert shift_lane_cues_by_beats(_lane(True), (0.0, 1.0), 1).cues == []
+
+
+def test_snap_carries_the_grid_on_from_the_last_beat() -> None:
+    # Uneven beats: a grid counted from the first beat would miss the last one.
+    beats = [0.0, 1.0, 2.0, 3.3]
+    lane = TimelineLane(baseline=0.0, cues=[SlotCue(t=3.300001, level=1.0)])
+    assert snap_lane_to_beats(lane, beats).cues[0].t == pytest.approx(3.3)
+    late = TimelineLane(baseline=0.0, cues=[SlotCue(t=4.2, level=1.0)])
+    assert snap_lane_to_beats(late, beats).cues[0].t == pytest.approx(4.3)
+    # A cue is never pushed past the end of the song.
+    assert snap_lane_to_beats(late, beats, duration_sec=4.25).cues[0].t == 4.2

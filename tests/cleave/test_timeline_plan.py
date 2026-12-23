@@ -13,6 +13,7 @@ from cleave.song_markers import SongMarker, resolve_sections, section_at
 from cleave.timeline import lane_clips, lane_level_at, switching_clips
 from cleave.timeline_presets.lanes import compose_stack_timeline
 from cleave.timeline_presets.plan import song_phrase_starts
+from cleave.timeline_presets.song_activity import SongActivity
 from cleave.timeline_presets.shapes import (
     LEVELS,
     layer_bounds,
@@ -104,6 +105,9 @@ def test_brightness_rules(seed, n, density, conductor) -> None:
 def test_layers_never_rise_together_away_from_markers(seed, n) -> None:
     slots, lanes = _lanes(seed, n)
     markers = {0.0} | {m.time for m in _MARKERS}
+    activity = SongActivity.build(_SIGNALS, _STEMS, _BARS)
+    assert activity is not None
+    entrances = [e.t for e in activity.events if e.kind == "enter"]
     times = sorted({c.t for lane in lanes.values() for c in lane.cues})
     for t in times:
         rising = [
@@ -112,7 +116,9 @@ def test_layers_never_rise_together_away_from_markers(seed, n) -> None:
             if lane_level_at(lanes[s], t, inherit=0.0)
             > lane_level_at(lanes[s], t - 1e-4, inherit=0.0) + 1e-6
         ]
-        assert len(rising) <= 1 or t in markers, (t, rising)
+        # Stems that come in within a bar of each other bring their layers in together.
+        entering = sum(abs(e - t) <= 2.1 for e in entrances)
+        assert len(rising) <= max(1, entering) or t in markers, (t, rising)
 
 
 @pytest.mark.parametrize("seed,n", list(product(range(6), (1, 2, 4, 8))))
@@ -255,3 +261,98 @@ def test_song_phrase_starts_follow_each_section_type() -> None:
     assert [t for t in starts if 64.4 <= t < 112.4] == [
         64.4, 72.4, 80.4, 88.4, 96.4, 104.4
     ]
+
+
+def _stem_song(vocals_until: float = 160.0) -> Signals:
+    """Bass from bar 11 and vocals from bar 53, off the eight-bar phrases."""
+    signals = _signals()
+    t = np.arange(0.0, _DUR, 1.0 / signals.sample_rate_hz)
+    bass = np.where(t >= 22.4, 0.8, 0.0)
+    vocals = np.where((t >= 106.4) & (t < vocals_until), 0.8, 0.0)
+    mix = 0.3 + 0.2 * (bass > 0) + 0.4 * (vocals > 0)
+    signals.stems["drums"]["onset_strength"] = np.ones_like(t)
+    signals.stems["other"]["rms"] = np.ones_like(t)
+    signals.stems["bass"]["rms"] = bass
+    signals.stems["vocals"]["rms"] = vocals
+    signals.stems["full_mix"] = {"rms": mix, "onset_strength": mix}
+    return signals
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_layers_follow_their_stems_and_overlap_most_when_the_song_is_full(seed) -> None:
+    slots = [f"layer_{i + 1}" for i in range(4)]
+    lanes = compose_stack_timeline(
+        slots,
+        _DUR,
+        random.Random(seed),
+        bar_times=_BARS,
+        signals=_stem_song(),
+        slot_stems={s: _STEMS[i] for i, s in enumerate(slots)},
+    )
+
+    def on(slot: str, t: float) -> bool:
+        return lane_level_at(lanes[slot], t, inherit=0.0) > 0
+
+    for slot, t in (("layer_2", 22.4), ("layer_3", 106.4)):
+        assert not on(slot, t - 0.01) and on(slot, t + 0.01), (slot, t)
+    # Gone with the vocals, give or take a bar for the lead to hand over.
+    assert not on("layer_3", 162.5)
+
+    def crowded(t0: float, t1: float) -> float:
+        times = np.arange(t0, t1, 1.0)
+        return float(np.mean([sum(on(s, t) for s in slots) >= 3 for t in times]))
+
+    assert crowded(24.0, 106.0) < 0.35
+    assert crowded(106.5, 130.0) > crowded(24.0, 106.0)
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_something_is_always_on_as_stems_hand_over(seed) -> None:
+    signals = _stem_song(vocals_until=150.0)
+    t = np.arange(0.0, _DUR, 1.0 / signals.sample_rate_hz)
+    # One stem at a time: other, then vocals, then other again.
+    alone = (t >= 106.4) & (t < 150.0)
+    signals.stems["drums"]["onset_strength"] = np.zeros_like(t)
+    signals.stems["bass"]["rms"] = np.zeros_like(t)
+    signals.stems["other"]["rms"] = np.where(alone, 0.0, 0.8)
+    slots = [f"layer_{i + 1}" for i in range(4)]
+    lanes = compose_stack_timeline(
+        slots,
+        _DUR,
+        random.Random(seed),
+        bar_times=_BARS,
+        signals=signals,
+        slot_stems={s: _STEMS[i] for i, s in enumerate(slots)},
+    )
+    for a, _b, levels in _spans(lanes, slots):
+        assert any(v > 0 for v in levels.values()), a
+
+
+@pytest.mark.parametrize(
+    "seed,n,conductor,recast_slots",
+    list(product(range(4), (1, 2, 4), (False, True), (None, ()))),
+)
+def test_every_marker_shows_whatever_the_music_does(seed, n, conductor, recast_slots) -> None:
+    """Even with one layer, one stem playing, or presets that never change."""
+    signals = _stem_song()
+    for stem in ("bass", "vocals", "other"):
+        signals.stems[stem]["rms"][:] = 0.0
+    slots = [f"layer_{i + 1}" for i in range(n)]
+    lanes = compose_stack_timeline(
+        slots,
+        _DUR,
+        random.Random(seed),
+        bar_times=_BARS,
+        song_markers=_MARKERS,
+        signals=signals if conductor else None,
+        slot_stems={s: _STEMS[i] for i, s in enumerate(slots)} if conductor else None,
+        recast_slots=recast_slots,
+    )
+
+    def levels(t: float) -> list[float]:
+        return [lane_level_at(lanes[s], t, inherit=0.0) for s in slots]
+
+    for marker in _MARKERS:
+        t = marker.time
+        recast = any(c.recast and c.t == t for lane in lanes.values() for c in lane.cues)
+        assert recast or levels(t - 1e-3) != levels(t + 1e-3), marker

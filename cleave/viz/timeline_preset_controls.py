@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import traceback
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 
 from cleave.signals import Signals
 from cleave.timeline import (
@@ -13,6 +14,7 @@ from cleave.timeline import (
     empty_lane,
     shift_bars_by_beats,
     snap_lane_to_beats,
+    snap_time_to_beats,
 )
 from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MAX,
@@ -20,7 +22,7 @@ from cleave.config_schema.layers import (
     preset_switching_mode_for_trigger,
 )
 from cleave.config_schema.timeline import DEFAULT_TIMELINE_SOFT_FADE_IN
-from cleave.song_markers import resolve_sections
+from cleave.song_markers import SongMarker, resolve_sections
 from cleave.timeline_presets.plan import song_phrase_starts
 from cleave.timeline_presets.shapes import section_parts
 from cleave.timeline_presets.lanes import compose_stack_timeline
@@ -151,11 +153,11 @@ _DIRECTORY_OPTION_HELP = {
     "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
 }
 _CONDUCTOR_HELP = (
-    "Uses the stems' audio to decide which layer leads each phrase and to give layers roles, which set their blend modes. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
+    "Uses the stems' audio to decide when layers come and go, which one leads each phrase, and what roles they play, which set their blend modes. A layer comes in as its stem does, and overlaps build where the song is fullest. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
 )
 _CONDUCTOR_OPTION_HELP = {
     False: "layers take turns leading, and keep their own blend modes.",
-    True: "the busiest stem leads, and layers get roles.",
+    True: "layers follow their stems, the busiest leads, and layers get roles.",
 }
 _MODE_HELP = ("How the arrangement brings layers in and out.",)
 _MODE_OPTION_HELP = {
@@ -180,12 +182,12 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how busy every section is. Markers always change, and each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
+    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and with the conductor on so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
-    "fewer": "long holds: every eight bars or more when very calm, every bar or two when very intense.",
-    "normal": "every two or three bars when very calm, down to every half bar when intense.",
-    "more": "every bar or two when very calm, down to every beat or two when intense.",
+    "fewer": "long holds, so each wipe stands out: eight bars or more when very calm, a bar or two when very intense.",
+    "normal": "holds of two or three bars when very calm, down to a beat or two when intense.",
+    "more": "short holds: a bar or two when very calm, and almost none when intense.",
 }
 _OPACITY_HELP = (
     "The layer's opacity on Layout > Mixer, which multiplies the opacity of its clips.",
@@ -749,7 +751,7 @@ class TimelinePresetController:
             return None
         tl = self.session.timeline
         slots = list(self.session.layer_z_order)
-        markers = list(self.session.song_markers.markers)
+        markers = self._markers_on_grid(self._cue_snap_grid(grid), duration_sec)
         marker_times = [m.time for m in markers]
         rng = random.Random()
         builder_kwargs: dict = {
@@ -781,6 +783,7 @@ class TimelinePresetController:
                     self.session.song_tempo,
                 ),
                 changes=tl.timeline_preset_mask_changes,
+                whole_bars=tl.timeline_preset_cue_snap == "bars",
                 **builder_kwargs,
             )
             message = "Generated split timeline"
@@ -797,7 +800,7 @@ class TimelinePresetController:
         built = {
             slot: copy_lane(built.get(slot, empty_lane())) for slot in slots
         }
-        self._apply_cue_snap(built, grid)
+        self._apply_cue_snap(built, grid, duration_sec)
         self._apply_timeline_cuts(
             built,
             marker_times,
@@ -836,16 +839,32 @@ class TimelinePresetController:
             return self._beat_times
         return bar_grid if cue_snap == "bars" else ()
 
+    def _markers_on_grid(
+        self, snap_grid: Sequence[float], duration_sec: float
+    ) -> list[SongMarker]:
+        """The song markers where clip edges will snap to, so none is moved later.
+
+        A change planned near a marker could otherwise snap onto it and undo it.
+        """
+        out: list[SongMarker] = []
+        for marker in self.session.song_markers.markers:
+            t = snap_time_to_beats(marker.time, snap_grid)
+            out.append(replace(marker, time=t) if t < duration_sec else marker)
+        return out
+
     def _apply_cue_snap(
         self,
         lanes: dict[str, TimelineLane],
         bar_grid: Sequence[float],
+        duration_sec: float,
     ) -> None:
         grid = self._cue_snap_grid(bar_grid)
         if not grid:
             return
         for slot in list(lanes):
-            lanes[slot] = snap_lane_to_beats(lanes[slot], grid)
+            lanes[slot] = snap_lane_to_beats(
+                lanes[slot], grid, duration_sec=duration_sec
+            )
 
     def _apply_timeline_cuts(
         self,

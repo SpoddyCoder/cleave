@@ -9,17 +9,19 @@ on, at markers and at a steady pace between them, offset from layer to layer.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 
 from cleave.cue_roles import CueRole
 from cleave.timeline_presets.plan import ACCENT_SEC, Plan, Target, accent_slot
-from cleave.timeline_presets.shapes import INTENSITY_STEP
+from cleave.timeline_presets.shapes import INTENSITY_STEP, quantize
 
 _EPS = 1e-6
 # Opacity changes smaller than this are left alone.
 _LEVEL_EPS = 0.025
 _FULL = 0.999
+# How far a layer's opacity steps at a marker that has nothing else to change.
+_MARKER_STEP = 0.25
 
 
 @dataclass
@@ -78,18 +80,32 @@ def _grid_after(t: float, bars: Sequence[float], bar_sec: float, count: int) -> 
 
 
 def weave(
-    slots: Sequence[str], plan: Plan, duration_sec: float
+    slots: Sequence[str],
+    plan: Plan,
+    duration_sec: float,
+    recast_slots: Collection[str] | None = None,
 ) -> dict[str, SlotEvents]:
-    """Every layer's changes over the whole song."""
+    """Every layer's changes over the whole song.
+
+    Only layers in *recast_slots* (every layer when None) change preset. Every
+    song marker shows: as a layer change, or else a preset or opacity change.
+    """
+    recastable = [s for s in slots if recast_slots is None or s in recast_slots]
     events = {slot: SlotEvents() for slot in slots}
     targets = _merged(plan.targets)
     current: dict[str, float] = {}
     for index, target in enumerate(targets):
         until = targets[index + 1].t if index + 1 < len(targets) else duration_sec
         groups = _moves(current, target)
+        at_marker = target.t > 0.0 and target.t == target.part.section.start
+        if at_marker and not groups and not any(s in current for s in recastable):
+            groups = [[_step_opacity(current, target.lead)]]
         # Layers over what the target allows leave at once.
         surplus = max(0, len(current) - len(target.levels))
-        times = _move_times(target, len(groups), until, plan, surplus)
+        # Layers whose stem comes in or drops out change with it.
+        times = _move_times(
+            target, len(groups), until, plan, surplus, _groups_on_event(groups, target)
+        )
         for group, t in zip(groups, times):
             for move in group:
                 events[move.slot].levels.append((t, move.level))
@@ -97,11 +113,48 @@ def weave(
                     current[move.slot] = move.level
                 else:
                     current.pop(move.slot, None)
+        for slot, slot_events in events.items() if target.roles else ():
+            # A layer still waiting to leave no longer leads.
+            waiting = slot not in target.roles and slot_events.level_at(target.t) > 0.0
+            if waiting and _role_now(slot_events) == "lead":
+                slot_events.roles.append((target.t, "bed"))
         for slot, role in target.roles.items():
             events[slot].roles.append((target.t, role))
     _place_accents(events, targets, duration_sec)
-    _place_preset_changes(events, targets, plan, duration_sec)
+    _place_preset_changes(events, recastable, targets, plan, duration_sec)
     return events
+
+
+def _step_opacity(current: dict[str, float], lead: str) -> _Move:
+    """A clear step in one layer's opacity, the lead's only when it is alone."""
+    slot = min(current, key=lambda s: (s == lead, s))
+    level = current[slot]
+    if level - _MARKER_STEP >= 0.5:
+        return _Move(slot, quantize(level - _MARKER_STEP), 3)
+    return _Move(slot, quantize(level + _MARKER_STEP), 2)
+
+
+def _groups_on_event(groups: Sequence[Sequence[_Move]], target: Target) -> int:
+    """How many of the first *groups* land with the stems that cause them.
+
+    Every stem that comes in brings its layer in, but no other layer comes in
+    or brightens beside them.
+    """
+    count = 0
+    rising = False
+    for group in groups:
+        if not any(move.slot in target.on_event for move in group):
+            break
+        rises = [move for move in group if move.kind in (0, 2)]
+        if rising and any(move.slot not in target.on_event for move in rises):
+            break
+        rising = rising or bool(rises)
+        count += 1
+    return count
+
+
+def _role_now(slot_events: SlotEvents) -> CueRole | None:
+    return slot_events.roles[-1][1] if slot_events.roles else None
 
 
 def _merged(targets: Sequence[Target]) -> list[Target]:
@@ -134,7 +187,19 @@ def _moves(current: dict[str, float], target: Target) -> list[list[_Move]]:
             moves.append(_Move(slot, 0.0, 1))
     surplus = len(current) > len(target.levels)
     order = {0: 1, 1: 0, 2: 2, 3: 3} if surplus else {0: 0, 1: 1, 2: 2, 3: 3}
-    moves.sort(key=lambda m: (m.slot != target.lead, order[m.kind], m.slot))
+    first = {m.slot for m in moves if m.slot in target.on_event and m.kind in (0, 1)}
+    if any(current.get(slot, 0.0) >= _FULL for slot in first):
+        # The leaver takes full opacity with it, so the lead takes over at once.
+        first.add(target.lead)
+    moves.sort(
+        key=lambda m: (
+            m.slot not in first,
+            not (m.kind == 0 and m.slot in target.on_event),
+            m.slot != target.lead,
+            order[m.kind],
+            m.slot,
+        )
+    )
     # Layers at full now that will not be: each can hand over to one reaching full.
     handing = [
         m for m in moves if m.kind in (1, 3) and current.get(m.slot, 0.0) >= _FULL
@@ -150,14 +215,56 @@ def _moves(current: dict[str, float], target: Target) -> list[list[_Move]]:
         elif move in handing:
             handing.remove(move)
         groups.append(group)
-    return groups
+    enters = next(
+        (g for g in groups if any(m.kind == 0 and m.slot in target.on_event for m in g)),
+        None,
+    )
+    if enters is not None:
+        # Layers over the target make way for a stem's entrance as it lands.
+        leaving = [g for g in groups if g is not enters and all(m.kind == 1 for m in g)]
+        joining = sum(m.kind == 0 and m.slot in target.on_event for m in moves)
+        for group in leaving[: max(0, len(current) + joining - len(target.levels))]:
+            groups.remove(group)
+            enters.extend(group)
+    return _never_dark(groups, current)
+
+
+def _never_dark(
+    groups: Sequence[list[_Move]], current: dict[str, float]
+) -> list[list[_Move]]:
+    """*groups*, with the next layer to come in beside a leaver that was alone."""
+    out: list[list[_Move]] = []
+    waiting = list(groups)
+    on = set(current)
+    while waiting:
+        group = waiting.pop(0)
+        after = _on_after(on, group)
+        if on and not after:
+            arrival = next((g for g in waiting if _on_after(set(), g)), None)
+            if arrival is not None:
+                waiting.remove(arrival)
+                group = [*group, *arrival]
+                after = _on_after(on, group)
+        on = after
+        out.append(group)
+    return out
+
+
+def _on_after(on: set[str], group: Sequence[_Move]) -> set[str]:
+    left = {move.slot for move in group if move.level <= 0.0}
+    return (on | {move.slot for move in group}) - left
 
 
 def _move_times(
-    target: Target, count: int, until: float, plan: Plan, surplus: int = 0
+    target: Target,
+    count: int,
+    until: float,
+    plan: Plan,
+    surplus: int = 0,
+    on_event: int = 0,
 ) -> list[float]:
     """When each of *count* groups of moves lands: up to ``together`` at the
-    target, then one per gap.
+    target, or all *on_event* groups if more, then one per gap.
 
     At a marker, *surplus* leavers also land at the target.
     """
@@ -165,7 +272,7 @@ def _move_times(
         return []
     at_marker = target.t == target.part.section.start
     together = target.together + (surplus if at_marker else 0)
-    times = [target.t] * min(count, together)
+    times = [target.t] * min(count, max(together, on_event))
     gap = _gap_bars(target)
     t = target.t
     while len(times) < count:
@@ -208,6 +315,7 @@ def _preset_bars(target: Target, density_bias: int = 0) -> float:
 
 def _place_preset_changes(
     events: dict[str, SlotEvents],
+    slots: Sequence[str],
     targets: Sequence[Target],
     plan: Plan,
     duration_sec: float,
@@ -219,7 +327,6 @@ def _place_preset_changes(
     markers each layer keeps its own clock, offset from the others so they
     rarely change together.
     """
-    slots = list(events)
     bar_sec = plan.bar_sec
     taken: set[float] = set()
 

@@ -32,8 +32,9 @@ TIMELINE_PRESET_MASK_CHANGES_OPTIONS: tuple[TimelinePresetMaskChanges, ...] = (
 class MaskChangesPace:
     """How a layer changes option spaces the changes between markers.
 
-    ``scale`` multiplies the section's bars between changes; ``grid_bars`` is
-    the step changes land on (half a bar, or a beat), and the shortest gap.
+    ``scale`` multiplies the bars the frame holds still after each wipe;
+    ``grid_bars`` is the step changes land on (half a bar, or a beat) when the
+    wipe is no longer than that.
     """
 
     scale: float

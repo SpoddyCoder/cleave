@@ -67,6 +67,17 @@ def plain_shape(loudness: float) -> SectionShape:
     return SectionShape((count, count), pace, 8, 2, 16 if pace == "slow" else 8, 0.5)
 
 
+def plain_count(busy: float) -> float:
+    """A plain section's layers from how full the music is, 0 to 1.
+
+    One in the quietest parts, most often two where the music is as usual, and
+    three or four only as it nears its fullest.
+    """
+    if busy <= 0.5:
+        return 1.0 + 1.5 * busy
+    return 1.75 + 4.0 * (busy - 0.5)
+
+
 # Layers on, by intensity, before the layer count caps it.
 INTENSITY_LAYERS: dict[SongIntensity, tuple[int, int]] = {
     "very calm": (1, 1),
@@ -158,11 +169,6 @@ class Part:
         """How far through the run *t* is, 0 to 1."""
         span = self.run_end - self.run_start
         return 0.0 if span <= 0.0 else max(0.0, min(1.0, (t - self.run_start) / span))
-
-
-def part_at(parts: Sequence[Part], t: float) -> Part | None:
-    """The part holding *t*, or None outside the song."""
-    return next((part for part in parts if part.section.contains(t)), None)
 
 
 def section_parts(sections: Sequence[SongSection]) -> list[Part]:
