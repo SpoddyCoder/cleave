@@ -55,9 +55,9 @@ SONG_MARKER_TYPE_HELP: dict[SongMarkerType, str] = {
     "build": (
         "rises from one layer to the full stack, brightening as it goes. Several build markers in a row make one longer build. Follow it with a drop or a chorus."
     ),
-    "chorus": "three layers, with an accent when the conductor is on.",
+    "chorus": "three layers, with an accent on one in stack mode.",
     "drop": (
-        "the biggest moment: three or four layers, changing fast, with an accent when the conductor is on."
+        "the biggest moment: three or four layers, changing fast, with an accent on one in stack mode."
     ),
     "breakdown": "the music strips back, to one or two layers.",
     "bridge": "two or three layers, led by a different layer than before.",

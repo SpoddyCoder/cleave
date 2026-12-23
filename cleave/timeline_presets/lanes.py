@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from collections.abc import Collection, Mapping, Sequence
 
-from cleave.cue_roles import CUE_ROLE_BLEND, CueRole
+from cleave.cue_roles import CueRole
 from cleave.signals import Signals
 from cleave.song_markers import SongMarker, resolve_sections
 from cleave.stems import StemSource
@@ -30,9 +30,10 @@ def compose_stack_timeline(
 ) -> dict[str, TimelineLane]:
     """A layers timeline for the song's sections.
 
-    Without signals and stems there are no roles, so each layer keeps its own
-    blend mode. Only layers in ``recast_slots`` (every layer when None) get
-    planned preset changes; on the others they would only split clips.
+    Without signals and stems there are no roles. Clips never set a blend mode,
+    so each layer keeps its own. Only layers in ``recast_slots`` (every layer
+    when None) get planned preset changes; on the others they would only split
+    clips.
     """
     slot_list = list(slots)
     if not slot_list or duration_sec <= 0.0:
@@ -76,7 +77,6 @@ def lane_from_events(events: SlotEvents, duration_sec: float) -> TimelineLane:
             SlotCue(
                 t=t,
                 level=new_level,
-                blend=None if new_role is None else CUE_ROLE_BLEND[new_role],
                 role=new_role,
                 cut="none",
                 recast=recast,

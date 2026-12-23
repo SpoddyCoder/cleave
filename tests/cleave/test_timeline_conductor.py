@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cleave.cue_roles import CUE_ROLE_BLEND
 from cleave.stems import StemSource
 from cleave.signals import Signals
 from cleave.timeline import (
@@ -21,10 +20,8 @@ from cleave.timeline_presets.conductor import (
     CONDUCTOR_ACTIVITY_MIDPOINT,
     CONDUCTOR_GAIN_MAX,
     CONDUCTOR_GAIN_MIN,
-    DEFAULT_TIMELINE_PRESET_CONDUCTOR,
     PhraseWeights,
     StemConductor,
-    timeline_preset_conductor_display,
 )
 from cleave.timeline_presets.emit import cues_from_states
 
@@ -158,9 +155,7 @@ def test_cast_for_state_near_silent_all_bed() -> None:
     active = frozenset({"layer_1", "layer_2", "layer_3"})
     cast = conductor.cast_for_state(active, weights)
     assert set(cast) == active
-    for role, blend in cast.values():
-        assert role == "bed"
-        assert blend == CUE_ROLE_BLEND["bed"]
+    assert set(cast.values()) == {"bed"}
 
 
 def test_cast_for_state_drums_pulse_and_one_lead() -> None:
@@ -171,10 +166,10 @@ def test_cast_for_state_drums_pulse_and_one_lead() -> None:
     assert weights.slot_activity["layer_1"] > 0.0
     active = frozenset({"layer_1", "layer_2", "layer_3", "layer_4"})
     cast = conductor.cast_for_state(active, weights)
-    assert cast["layer_1"] == ("pulse", CUE_ROLE_BLEND["pulse"])
-    roles = {role for role, _blend in cast.values()}
+    assert cast["layer_1"] == "pulse"
+    roles = set(cast.values())
     assert roles == {"pulse", "lead", "bed"}
-    leads = [slot for slot, (role, _) in cast.items() if role == "lead"]
+    leads = [slot for slot, role in cast.items() if role == "lead"]
     assert len(leads) == 1
     lead = leads[0]
     assert lead != "layer_1"
@@ -185,7 +180,7 @@ def test_cast_for_state_drums_pulse_and_one_lead() -> None:
     assert lead == expected_lead
     for slot in non_pulse:
         if slot != lead:
-            assert cast[slot] == ("bed", CUE_ROLE_BLEND["bed"])
+            assert cast[slot] == "bed"
     assert "accent" not in roles
 
 
@@ -195,9 +190,9 @@ def test_cast_for_state_solo_is_lead() -> None:
     weights = conductor.phrase_at(15.0)
     # Solo drums still casts as lead (solo overrides pulse).
     cast = conductor.cast_for_state(frozenset({"layer_1"}), weights)
-    assert cast == {"layer_1": ("lead", CUE_ROLE_BLEND["lead"])}
+    assert cast == {"layer_1": "lead"}
     cast_bass = conductor.cast_for_state(frozenset({"layer_2"}), weights)
-    assert cast_bass == {"layer_2": ("lead", CUE_ROLE_BLEND["lead"])}
+    assert cast_bass == {"layer_2": "lead"}
 
 
 def test_cast_for_state_silent_drums_not_pulse() -> None:
@@ -210,8 +205,8 @@ def test_cast_for_state_silent_drums_not_pulse() -> None:
     cast = conductor.cast_for_state(
         frozenset({"layer_1", "layer_2", "layer_3"}), weights
     )
-    assert cast["layer_1"][0] != "pulse"
-    leads = [slot for slot, (role, _) in cast.items() if role == "lead"]
+    assert cast["layer_1"] != "pulse"
+    leads = [slot for slot, role in cast.items() if role == "lead"]
     assert len(leads) == 1
 
 
@@ -223,22 +218,22 @@ def test_cues_from_states_writes_cast_on_on_transitions() -> None:
         (8.0, {"layer_1": 0.0, "layer_2": 1.0}),
     ]
     casts = [
-        {"layer_1": ("lead", "screen")},
-        {"layer_2": ("pulse", "add")},
-        {"layer_2": ("pulse", "add")},
+        {"layer_1": "lead"},
+        {"layer_2": "pulse"},
+        {"layer_2": "pulse"},
     ]
     lanes = cues_from_states(slots, states, casts)
     assert lanes["layer_1"].cues == [
-        SlotCue(t=0.0, level=1.0, blend="screen", role="lead", cut="none"),
+        SlotCue(t=0.0, level=1.0, role="lead", cut="none"),
         SlotCue(t=4.0, level=0.0, cut="none"),
     ]
     assert lanes["layer_2"].cues == [
-        SlotCue(t=4.0, level=0.5, blend="add", role="pulse", cut="none"),
-        SlotCue(t=8.0, level=1.0, blend="add", role="pulse", cut="none"),
+        SlotCue(t=4.0, level=0.5, role="pulse", cut="none"),
+        SlotCue(t=8.0, level=1.0, role="pulse", cut="none"),
     ]
 
 
-def test_cues_from_states_without_casts_omits_role_blend() -> None:
+def test_cues_from_states_without_casts_omits_role() -> None:
     slots = ["layer_1"]
     lanes = cues_from_states(slots, [(0.0, {"layer_1": 1.0})])
     assert lanes["layer_1"].cues == [SlotCue(t=0.0, level=1.0, cut="none")]

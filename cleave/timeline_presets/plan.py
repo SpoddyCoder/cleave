@@ -556,7 +556,7 @@ def _roles(
     weights: PhraseWeights | None,
     slot_stems: Mapping[str, StemSource] | None,
 ) -> dict[str, CueRole]:
-    """Roles when the conductor is on: the lead leads, drums pulse, the rest are bed."""
+    """Roles when there is a conductor: the lead leads, drums pulse, the rest are bed."""
     if conductor is None or weights is None:
         return {}
     levels, lead = target

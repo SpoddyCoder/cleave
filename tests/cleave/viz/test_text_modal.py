@@ -1293,7 +1293,7 @@ def test_prompt_confirm_passes_labeled_lines() -> None:
     modal = ModalHost()
     labeled = (
         ModalLabeledLine("character", "arc"),
-        ModalLabeledLine("conductor", "on"),
+        ModalLabeledLine("density", "normal"),
     )
     modal.prompt_confirm(
         "Apply timeline preset?",

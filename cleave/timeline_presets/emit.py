@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CueRole
 from cleave.timeline import (
     LEVEL_EPS,
@@ -27,16 +26,17 @@ def levels_from_active(
 def cues_from_states(
     slots: Sequence[str],
     states: Sequence[tuple[float, Mapping[str, float]]],
-    casts: Sequence[Mapping[str, tuple[CueRole, BlendMode]]] | None = None,
+    casts: Sequence[Mapping[str, CueRole]] | None = None,
 ) -> dict[str, TimelineLane]:
     """Build per-slot lanes from level states.
 
     Baseline is always ``0.0``. The first state's levels are emitted as cues at
-    ``t=0`` (so an opening on-section is selectable for cast/blend). Later
+    ``t=0`` (so an opening on-section is selectable). Later
     states use their own times. Absent slots in a state mapping are ``0.0``.
 
     When ``casts`` is provided (parallel to ``states``), on-transitions and
-    other non-zero level cues write ``blend`` and ``role`` from the cast entry.
+    other non-zero level cues write ``role`` from the cast entry.
+    ``blend`` is never written, so each layer keeps its own blend mode.
     Off-cues remain stripped by ``canonicalize``.
 
     All cues get cut ``none``; staged timeline-preset post-process owns cuts.
@@ -54,17 +54,13 @@ def cues_from_states(
         for slot in slot_list:
             now = float(levels.get(slot, 0.0))
             if not levels_equal(now, prev[slot]):
-                blend: BlendMode | None = None
                 role: CueRole | None = None
                 if cast_map is not None and now > LEVEL_EPS:
-                    entry = cast_map.get(slot)
-                    if entry is not None:
-                        role, blend = entry
+                    role = cast_map.get(slot)
                 cues_by_slot[slot].append(
                     SlotCue(
                         t=cue_t,
                         level=now,
-                        blend=blend,
                         role=role,
                         cut="none",
                     )

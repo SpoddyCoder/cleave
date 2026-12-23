@@ -47,7 +47,6 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal, TypeVar
 
-from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CueRole
 from cleave.signals import Signals
 from cleave.song_markers import SongIntensity, SongMarker, SongSection, resolve_sections
@@ -579,7 +578,7 @@ class _Planner:
         self.current: frozenset[str] = frozenset()
         self.airtime = {slot: 0.0 for slot in self.order}
         self.states: list[tuple[float, dict[str, float]]] = []
-        self.casts: list[dict[str, tuple[CueRole, BlendMode]]] = []
+        self.casts: list[dict[str, CueRole]] = []
         self._last_t = 0.0
 
     # -- decisions ------------------------------------------------------
@@ -846,7 +845,7 @@ class _Planner:
             return
         for slot in self.current:
             self.airtime[slot] += max(0.0, t - self._last_t)
-        cast: dict[str, tuple[CueRole, BlendMode]] = {}
+        cast: dict[str, CueRole] = {}
         if self.conductor is not None and weights is not None:
             cast = self.conductor.cast_for_state(active, weights)
         self.states.append((t, levels_from_active(active)))
@@ -935,7 +934,7 @@ def _pick_slots(
 ) -> list[str]:
     """*k* layers from *pool*: busy stems in (quiet ones out), fair on airtime.
 
-    Silent stems never come in while the conductor is on, and go out first.
+    With audio analysis, silent stems never come in, and go out first.
     """
     remaining = list(pool)
     picked: list[str] = []
@@ -998,7 +997,7 @@ def _apply_recasts(
     lanes: dict[str, TimelineLane],
     recasts: Sequence[tuple[str, float]],
 ) -> dict[str, TimelineLane]:
-    """A new preset on each layer at each time; the clip keeps its blend and role."""
+    """A new preset on each layer at each time; the clip keeps its role."""
     if not recasts:
         return lanes
     out = dict(lanes)
@@ -1014,7 +1013,6 @@ def _apply_recasts(
         cue = SlotCue(
             t=t,
             level=1.0,
-            blend=None if prior is None else prior.blend,
             role=None if prior is None else prior.role,
             cut="none",
             recast=True,

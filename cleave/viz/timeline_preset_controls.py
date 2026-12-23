@@ -40,7 +40,6 @@ from cleave.timeline_presets.layer_setup import (
     timer_durations,
 )
 from cleave.timeline_presets.split_arrange import compose_split_timeline
-from cleave.timeline_presets.conductor import timeline_preset_conductor_display
 from cleave.song_length import song_length_seconds
 from cleave.timeline_presets.mask_options import (
     KEEP,
@@ -99,7 +98,6 @@ from cleave.viz.edit_history import EditHistory, EditSnapshot
 
 _GENERATE_TITLE = "Generate timeline"
 _RESET_TITLE = "Reset timeline?"
-_CONDUCTOR_OPTIONS = (False, True)
 _RESET_LAYER_OPTIONS = ("off", "on")
 # Generate dialog sections: what the arrangement is, then how its cues are
 # tidied, then which layer settings it overrides.
@@ -155,14 +153,9 @@ _DIRECTORY_OPTION_HELP = {
     "favourites": "All favourites or one of your favourite tags. Offered once you have a favourite.",
     "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
 }
-_CONDUCTOR_HELP = (
-    "Uses the stems' audio to decide when layers come and go, which one leads each phrase, and what roles they play, which set their blend modes. A layer comes in as its stem does, and overlaps build where the song is fullest. In stack mode a chorus or drop opens with an accent on one layer. It needs the song's audio analysis and is skipped without it. It does not choose presets: to pick each clip's preset by its role, give presets roles and set preset list to new, by clip roles.",
+_MODE_HELP = (
+    "How the arrangement brings layers in and out. In both modes it follows the song: a layer comes in as its stem does and stays off while the stem is silent, overlaps build where the song is fullest, and the busiest layer leads. That needs the song's audio analysis; without it, layers take turns.",
 )
-_CONDUCTOR_OPTION_HELP = {
-    False: "layers take turns leading, and keep their own blend modes.",
-    True: "layers follow their stems, the busiest leads, and layers get roles.",
-}
-_MODE_HELP = ("How the arrangement brings layers in and out.",)
 _MODE_OPTION_HELP = {
     "stack": (
         "clips bring whole layers in and out, at the opacity each section calls "
@@ -185,7 +178,7 @@ _MASK_PATTERN_OPTION_HELP = {
     "plasma": "flowing blobs that dissolve from one layout to the next.",
 }
 _MASK_CHANGES_HELP = (
-    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and with the conductor on so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
+    "How often layers come and go between song markers. The section's intensity sets the pace, calm sections slower and intense ones faster; this sets how long the frame holds still between wipes. Markers always change, and so do the music's big moments, such as a stem coming in. Each change waits for the last wipe to finish, so a long Layout transition spaces them out.",
 )
 _MASK_CHANGES_OPTION_HELP = {
     "fewer": "long holds, so each wipe stands out: eight bars or more when very calm, a bar or two when very intense.",
@@ -371,16 +364,6 @@ class TimelinePresetController:
                         option_help=_MASK_CHANGES_OPTION_HELP,
                         section=_ARRANGEMENT_SECTION,
                         visible=_split_mode,
-                    ),
-                    _choice_field(
-                        "conductor",
-                        "conductor",
-                        _CONDUCTOR_OPTIONS,
-                        tl.timeline_preset_conductor,
-                        timeline_preset_conductor_display,
-                        help=_CONDUCTOR_HELP,
-                        option_help=_CONDUCTOR_OPTION_HELP,
-                        section=_ARRANGEMENT_SECTION,
                     ),
                     _choice_field(
                         "density",
@@ -659,7 +642,6 @@ class TimelinePresetController:
         tl.timeline_preset_timeline_cuts = self._cut_options()[values["timeline_cuts"]]
         tl.timeline_preset_repopulate = repopulate_options[values["preset_list"]]
         tl.timeline_preset_directory = directory_options[values["preset_directory"]]
-        tl.timeline_preset_conductor = _CONDUCTOR_OPTIONS[values["conductor"]]
         tl.timeline_preset_mode = TIMELINE_PRESET_MODE_OPTIONS[values["mode"]]
         tl.timeline_preset_mask_pattern = TIMELINE_PRESET_MASK_PATTERN_OPTIONS[
             values["mask_pattern"]
@@ -764,17 +746,10 @@ class TimelinePresetController:
             "bar_times": grid,
             "song_markers": markers,
             "density_bias": density_bias_for(tl.timeline_preset_density),
+            "signals": self._signals,
+            "slot_stems": {slot: self.session.layers[slot].stem for slot in slots},
         }
         recast_slots = self._recast_slots()
-        conductor_skipped = False
-        if tl.timeline_preset_conductor:
-            if self._signals is None:
-                conductor_skipped = True
-            else:
-                builder_kwargs["signals"] = self._signals
-                builder_kwargs["slot_stems"] = {
-                    slot: self.session.layers[slot].stem for slot in slots
-                }
         if tl.timeline_preset_mode == "split":
             self._use_split_layout()
             built = compose_split_timeline(
@@ -826,8 +801,8 @@ class TimelinePresetController:
         for slot in slots:
             tl.lanes[slot] = built[slot]
         self._set_up_layers(grid, rng)
-        if conductor_skipped:
-            return "No signals; conductor skipped"
+        if self._signals is None:
+            return f"{message} without audio analysis"
         return message
 
     def _use_split_layout(self) -> None:

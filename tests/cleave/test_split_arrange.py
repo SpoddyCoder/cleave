@@ -463,13 +463,14 @@ def test_conductor_never_shows_a_silent_stem() -> None:
         assert _airtime(lanes, "layer_3", 0.0, 0.45 * _DUR) == 0.0, seed
 
 
-def test_roles_only_with_the_conductor() -> None:
+def test_roles_only_with_signals() -> None:
     slots = _slots(4)
     assert _roles(_compose(slots, seed=2)) == {None}
     with_conductor = _compose(
         slots, seed=2, signals=_make_signals(), slot_stems=_SLOT_STEMS
     )
     assert "lead" in _roles(with_conductor)
+    assert all(c.blend is None for lane in with_conductor.values() for c in lane.cues)
 
 
 def _song_signals() -> Signals:
@@ -676,7 +677,6 @@ def test_apply_split_calls_builder_and_splits_the_layout() -> None:
             "cleave.viz.timeline_preset_controls.compose_stack_timeline"
         ) as mock_layers,
     ):
-        session.timeline.timeline_preset_conductor = False
         message = controller._apply(_DUR)
     mock_pm.assert_called_once()
     kwargs = mock_pm.call_args.kwargs
@@ -691,7 +691,7 @@ def test_apply_split_calls_builder_and_splits_the_layout() -> None:
     assert session.layout.pattern == "radial"
     assert session.layout.transition == 1.0
     assert session.layout.transition_unit == "beats"
-    assert message == "Generated split timeline"
+    assert message == "Generated split timeline without audio analysis"
     assert notes == []
 
 
@@ -737,10 +737,9 @@ def test_layout_mode_leaves_layer_opacity() -> None:
     assert all(session.layers[slot].opacity_pct == 50 for slot in slots)
 
 
-def test_apply_layout_passes_conductor_kwargs() -> None:
+def test_apply_split_passes_signals_and_stems() -> None:
     slots = ("layer_1", "layer_2", "layer_3", "layer_4")
     session = _session(slots, mode="split")
-    session.timeline.timeline_preset_conductor = True
     signals = _make_signals()
     controller, _notes = _controller(session, signals=signals)
     fake = {slot: TimelineLane(baseline=0.0, cues=[]) for slot in slots}
@@ -781,13 +780,12 @@ def test_apply_stack_mode_uses_the_planner() -> None:
             "cleave.viz.timeline_preset_controls.compose_split_timeline"
         ) as mock_pm,
     ):
-        session.timeline.timeline_preset_conductor = False
         message = controller._apply(_DUR)
     mock_pm.assert_not_called()
     assert "bar_times" in captured["kwargs"]
     assert session.layout.mode == "stack"
     assert session.layout.transition == 0.0
-    assert message == "Generated timeline"
+    assert message == "Generated timeline without audio analysis"
     assert notes == []
 
 

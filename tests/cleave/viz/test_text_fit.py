@@ -71,14 +71,14 @@ def test_wrap_text_to_width_preserves_explicit_newlines() -> None:
         "Apply timeline preset?\n"
         "character: arc\n"
         "density: normal\n"
-        "conductor: off"
+        "layer changes: normal"
     )
     max_px = max(font.size(part)[0] for part in text.split("\n")) + 10
     assert wrap_text_to_width(font, text, max_px) == [
         "Apply timeline preset?",
         "character: arc",
         "density: normal",
-        "conductor: off",
+        "layer changes: normal",
     ]
 
 

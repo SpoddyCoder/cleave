@@ -29,12 +29,17 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Settings > General** is a new page, first in the Settings menu. It holds **high precision rendering**, which was on Dev Tools, and **animated splash**, **splash preset**, and **check for updates at launch** (was **check for updates**), which were on UI. Your settings are kept.
 - **Reset blacklists** has moved from Settings > Dev Tools to **Presets > Library**, beside Import default blacklists.
 - New projects start in the **split** layout instead of stack. Existing projects keep their layout.
-- **Generate timeline** follows the music more closely when **conductor** is on. A layer comes in on the bar its stem does and leaves when the stem drops out, instead of waiting for the next four or eight bar phrase.
+- **Generate timeline** follows the music more closely. A layer comes in on the bar its stem does and leaves when the stem drops out, instead of waiting for the next four or eight bar phrase.
 - **Generate timeline** in stack mode overlaps fewer layers: usually one or two outside typed sections, with three or four saved for where the song is fullest.
-- **Generate timeline** in split mode puts wipes on the song's big moments, such as a stem coming in, when **conductor** is on, and holds the frame still before the biggest. A drop's wipe now finishes on the drop instead of starting there. The three **layer changes** choices are further apart with long transitions.
+- **Generate timeline** in split mode puts wipes on the song's big moments, such as a stem coming in, and holds the frame still before the biggest. A drop's wipe now finishes on the drop instead of starting there. The three **layer changes** choices are further apart with long transitions.
+- **Generate timeline** no longer sets a blend mode on its clips, so each layer keeps the one it has on Layout > Mixer. It used to set them all to colour.
 - **Generate timeline** opens with **mode** on the project's current layout, instead of always starting on stack. Generating used to switch a split project to stack unless you changed it.
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 - The Layout switch's split icon is now four vertical strips, like the default split of four layers.
+
+### Removed
+
+- The **conductor** setting in the Generate timeline dialog. Generate always follows the song now, and says so when a song has no audio analysis to follow.
 
 ### Fixed
 

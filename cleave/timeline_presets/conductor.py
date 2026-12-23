@@ -7,8 +7,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from cleave.blend_modes import BlendMode
-from cleave.cue_roles import CUE_ROLE_BLEND, CueRole
+from cleave.cue_roles import CueRole
 from cleave.stem_presence import STEM_PRESENCE_KEY
 from cleave.stems import StemSource
 from cleave.signals import Signals
@@ -22,8 +21,6 @@ CONDUCTOR_SILENCE_FLOOR = 0.08
 CONDUCTOR_ACTIVITY_MIDPOINT = 0.5
 # Penalty on a slot's share of accumulated airtime above an even share.
 AIRTIME_PENALTY = 1.0
-
-DEFAULT_TIMELINE_PRESET_CONDUCTOR = True
 
 _ENERGY_FLAT_EPS = 1e-9
 # Raw presence below this reads as absent, so a dead stem never ranks as a lead.
@@ -88,10 +85,6 @@ def _resting(
     return tuple(
         sorted(slots, key=lambda s: -activity.level(slot_stems[s], t0, t1))
     )
-
-
-def timeline_preset_conductor_display(conductor: bool) -> str:
-    return "on" if conductor else "off"
 
 
 class StemConductor:
@@ -195,13 +188,12 @@ class StemConductor:
             return self._phrase_weights[0]
         return self._phrase_weights[-1]
 
-
     def cast_for_state(
         self,
         active: frozenset[str] | set[str],
         weights: PhraseWeights,
-    ) -> dict[str, tuple[CueRole, BlendMode]]:
-        """Assign one role and blend per active slot for a state.
+    ) -> dict[str, CueRole]:
+        """Assign one role per active slot for a state.
 
         Near-silent phrases cast every active slot as bed. Otherwise drums with
         non-trivial activity become pulse; the highest-activity non-pulse slot
@@ -212,24 +204,21 @@ class StemConductor:
         if not active:
             return {}
 
-        def _role(role: CueRole) -> tuple[CueRole, BlendMode]:
-            return (role, CUE_ROLE_BLEND[role])
-
         if weights.near_silent:
-            return {slot: _role("bed") for slot in active}
+            return {slot: "bed" for slot in active}
 
         if len(active) == 1:
             slot = next(iter(active))
-            return {slot: _role("lead")}
+            return {slot: "lead"}
 
-        cast: dict[str, tuple[CueRole, BlendMode]] = {}
+        cast: dict[str, CueRole] = {}
         pulse_slots: set[str] = set()
         for slot in active:
             if (
                 self._slot_stems.get(slot) == "drums"
                 and weights.slot_activity.get(slot, 0.0) > 0.0
             ):
-                cast[slot] = _role("pulse")
+                cast[slot] = "pulse"
                 pulse_slots.add(slot)
 
         candidates = sorted(slot for slot in active if slot not in pulse_slots)
@@ -237,10 +226,10 @@ class StemConductor:
             lead = max(
                 candidates, key=lambda s: weights.slot_activity.get(s, 0.0)
             )
-            cast[lead] = _role("lead")
+            cast[lead] = "lead"
             for slot in candidates:
                 if slot != lead:
-                    cast[slot] = _role("bed")
+                    cast[slot] = "bed"
         return cast
 
 

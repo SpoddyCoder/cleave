@@ -188,9 +188,12 @@ def test_without_markers_or_bars(markers, bars) -> None:
         assert any(v > 0 for v in levels.values()), a
 
 
-def test_without_the_conductor_layers_keep_their_blends() -> None:
-    _slots, lanes = _lanes(1, 4, conductor=False)
-    assert all(c.role is None and c.blend is None for lane in lanes.values() for c in lane.cues)
+@pytest.mark.parametrize("conductor", [False, True])
+def test_layers_keep_their_blends(conductor) -> None:
+    _slots, lanes = _lanes(1, 4, conductor=conductor)
+    cues = [c for lane in lanes.values() for c in lane.cues]
+    assert all(c.blend is None for c in cues)
+    assert any(c.role is not None for c in cues) == conductor
 
 
 def test_conductor_casts_one_lead_and_accents_a_chorus() -> None:

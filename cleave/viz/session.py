@@ -118,7 +118,6 @@ from cleave.viz.timeline_view import StripView
 from cleave.blend_modes import BlendMode
 from cleave.signals import Signals
 from cleave.song_tempo import SongTempo
-from cleave.timeline_presets.conductor import DEFAULT_TIMELINE_PRESET_CONDUCTOR
 from cleave.timeline_presets.mask_options import (
     DEFAULT_TIMELINE_PRESET_MASK_CHANGES,
     DEFAULT_TIMELINE_PRESET_MASK_PATTERN,
@@ -485,7 +484,6 @@ class TimelineRuntime:
     timeline_preset_directory: TimelinePresetDirectory = (
         DEFAULT_TIMELINE_PRESET_DIRECTORY
     )
-    timeline_preset_conductor: bool = DEFAULT_TIMELINE_PRESET_CONDUCTOR
     timeline_preset_full_opacity: bool = DEFAULT_TIMELINE_PRESET_FULL_OPACITY
     timeline_preset_switching: TimelinePresetSwitching = (
         DEFAULT_TIMELINE_PRESET_SWITCHING

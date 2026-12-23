@@ -1646,7 +1646,6 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         (row.label, row.options[row.value]) for row in modal_view.form_rows
     ] == [
         ("mode", "stack"),
-        ("conductor", "on"),
         ("density", "normal"),
         ("opacity", "set to 100%"),
         ("preset folder", "anywhere in the library"),
@@ -1657,7 +1656,6 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     ]
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
-        None,
         "Layer density",
         None,
         "Presets",
@@ -2151,7 +2149,6 @@ def test_timeline_presets_mostly_soft_cuts_hard_on_phrase_starts() -> None:
         duration_sec=240.0,
     )
     tl = controls.session.timeline
-    tl.timeline_preset_conductor = False
     tl.timeline_preset_timeline_cuts = "mostly soft"
     tl.hard_cut_fades.enabled = False
     tl.soft_cut_fades.enabled = False
@@ -2310,12 +2307,11 @@ def test_timeline_presets_generate_with_a_typed_marker() -> None:
         SongMarker(150.0),
         SongMarker(200.0, "build"),
     ]
-    controls.session.timeline.timeline_preset_conductor = False
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Generated timeline"
+    assert view.notification_message == "Generated timeline without audio analysis"
 
 
 def test_timeline_presets_generate_with_plain_markers() -> None:
@@ -2328,12 +2324,11 @@ def test_timeline_presets_generate_with_plain_markers() -> None:
         duration_sec=240.0,
     )
     controls.session.song_markers.times = [30.0, 90.0, 150.0, 200.0]
-    controls.session.timeline.timeline_preset_conductor = False
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Generated timeline"
+    assert view.notification_message == "Generated timeline without audio analysis"
 
 
 def _focus_timeline_reset(controls: TuningControls) -> None:
@@ -2431,7 +2426,7 @@ def test_timeline_presets_refuse_without_bars() -> None:
     assert view.notification_message == "No bars available; re-run separate"
 
 
-def test_timeline_presets_conductor_passes_signals_to_builder() -> None:
+def test_timeline_presets_passes_signals_to_builder() -> None:
     from cleave.signals import Signals
     import numpy as np
 
@@ -2457,7 +2452,6 @@ def test_timeline_presets_conductor_passes_signals_to_builder() -> None:
         bar_times=bars,
         signals=signals,
     )
-    controls.session.timeline.timeline_preset_conductor = True
     captured: dict = {}
 
     def _fake_builder(slots, duration_sec, rng, **kwargs):
@@ -2481,7 +2475,7 @@ def test_timeline_presets_conductor_passes_signals_to_builder() -> None:
     assert view.notification_message == "Generated timeline"
 
 
-def test_timeline_presets_conductor_skips_without_signals() -> None:
+def test_timeline_presets_says_when_there_are_no_signals() -> None:
     beats = tuple(float(i) for i in range(241))
     bars = tuple(float(i) for i in range(0, 241, 4))
     controls = make_controls(
@@ -2490,7 +2484,6 @@ def test_timeline_presets_conductor_skips_without_signals() -> None:
         bar_times=bars,
         signals=None,
     )
-    controls.session.timeline.timeline_preset_conductor = True
     captured: dict = {}
 
     def _fake_builder(slots, duration_sec, rng, **kwargs):
@@ -2503,12 +2496,11 @@ def test_timeline_presets_conductor_skips_without_signals() -> None:
     ):
         _focus_timeline_presets(controls)
         _confirm_timeline_preset(controls)
-    assert "signals" not in captured["kwargs"]
-    assert "slot_stems" not in captured["kwargs"]
+    assert captured["kwargs"]["signals"] is None
     assert controls.session.timeline.enabled is True
     assert set(controls.session.timeline.lanes) == {"layer_1", "layer_2"}
     view = controls.build_view_state(paused=False)
-    assert view.notification_message == "No signals; conductor skipped"
+    assert view.notification_message == "Generated timeline without audio analysis"
 
 
 def test_timeline_presets_cancel_and_escape_leave_unchanged() -> None:
@@ -6166,7 +6158,6 @@ def test_generate_turns_on_the_clip_cuts_it_uses() -> None:
         duration_sec=240.0,
     )
     tl = controls.session.timeline
-    tl.timeline_preset_conductor = False
     tl.timeline_preset_timeline_cuts = "all soft"
     tl.hard_cut_fades.enabled = False
     tl.soft_cut_fades.enabled = False
@@ -6188,7 +6179,6 @@ def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:
     )
     controls.session.song_markers.times = [30.0, 90.0]
     tl = controls.session.timeline
-    tl.timeline_preset_conductor = False
     tl.timeline_preset_timeline_cuts = "by song marker"
     tl.hard_cut_fades.enabled = False
     tl.soft_cut_fades.enabled = False
