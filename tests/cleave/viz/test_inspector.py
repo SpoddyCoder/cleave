@@ -366,6 +366,8 @@ def test_dev_tools_page_rules_off_each_tool() -> None:
         (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 0),
         (None, ("settings.open_crash_log_folder",), 0),
         "divider",
+        (RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER, (), 0),
+        "divider",
         (RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH, (), 0),
         "divider",
         (RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN, (), 0),

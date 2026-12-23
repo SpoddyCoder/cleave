@@ -75,6 +75,7 @@ from cleave.viz.panel_notification import (
 from cleave.viz.playback import PlaybackState, current_sec, seek, seek_to
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.overlay_controls import OverlaysControls
+from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.layout_controls import LayoutControls
 from cleave.viz.mixer_controls import MixerControls
 from cleave.viz.mixer_meters import MixerMeters
@@ -237,6 +238,7 @@ class TuningControls:
         bar_times: Sequence[float] = (),
         signals: Signals | None = None,
         library: PresetLibrary | None = None,
+        overlay_profiler: OverlayProfiler | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
@@ -422,6 +424,7 @@ class TuningControls:
             get_notification=self._notification_host.active,
             layers_by_slot=layers_by_slot,
             get_screening_settings=self.screening_settings,
+            get_frame_timer=lambda: self.settings.frame_timer,
         )
         self.overlays = OverlaysControls(session, duration_sec)
         self.post_fx = PostFxControls(session)
@@ -434,6 +437,7 @@ class TuningControls:
             on_high_precision_changed=self._apply_render_color_format,
             screening_settings=self.screening_settings,
             save_screening_settings=self.save_screening_settings,
+            overlay_profiler=overlay_profiler,
         )
         self.theme_files = ThemeFileControls(
             cfg,

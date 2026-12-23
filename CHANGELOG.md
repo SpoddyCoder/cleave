@@ -11,6 +11,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 - A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
 - **View > Show FPS**, also **show FPS** on Settings > General, shows how many frames per second the editor is drawing, in the top right corner of the preview. It is off by default and is never part of a render or a grabbed still.
+- **frame timer** on **Settings > Dev Tools** turns the frame timer on and off, the same as F3.
 - The frame timer (F3) also shows how long the graphics card spends on each part of a frame, time spent waiting to read results back from it, the window, preview, and picture sizes, and whether vsync is on. Graphics card times read **GPU n/a** where the driver cannot give them.
 
 ### Changed

@@ -331,6 +331,7 @@ def init_gl_resources_heavy(
         post_process=post_process,
         catalog=seed.library,
     )
+    overlay_profiler = OverlayProfiler.from_env()
     controls = make_tuning_controls(
         session=seed.session,
         cfg=seed.cfg,
@@ -350,6 +351,7 @@ def init_gl_resources_heavy(
         post_process=post_process,
         masked_compositor=masked_compositor,
         library=seed.library,
+        overlay_profiler=overlay_profiler,
     )
     timeline_controls = make_timeline_controls(
         session=seed.session,
@@ -403,9 +405,9 @@ def init_gl_resources_heavy(
         playback=playback,
         timeline_overlay=TimelineOverlay(),
         overlay_surface=overlay_surface,
+        overlay_profiler=overlay_profiler,
     )
-    profiler = runtime.overlay_profiler
-    post_process.time_readback = lambda: profiler.time_section("readback")
+    post_process.time_readback = lambda: overlay_profiler.time_section("readback")
     return runtime
 
 

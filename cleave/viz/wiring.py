@@ -28,6 +28,7 @@ from cleave.viz.live_layer_binding_factory import (
     sync_mix_player_solo,
 )
 from cleave.viz.modal import ModalHost
+from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.session import (
     TuningSession,
     add_layer_to_session,
@@ -172,6 +173,7 @@ def make_tuning_controls(
     post_process: GlPostProcess | None = None,
     masked_compositor: GlMaskedCompositor | None = None,
     library: PresetLibrary | None = None,
+    overlay_profiler: OverlayProfiler | None = None,
 ) -> TuningControls:
     ctx = LiveLayerBindingContext(
         session=session,
@@ -214,6 +216,7 @@ def make_tuning_controls(
         "on_save_config": factory.on_save_config,
         "launch_config_path": cfg.config_path,
         "library": library,
+        "overlay_profiler": overlay_profiler,
     }
     if modal_host is not None:
         kwargs["modal_host"] = modal_host

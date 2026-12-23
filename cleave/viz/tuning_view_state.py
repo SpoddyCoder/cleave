@@ -725,6 +725,7 @@ class SettingsBlock:
     splash_preset: str = DEFAULT_SPLASH_PRESET
     check_for_updates: bool = DEFAULT_CHECK_FOR_UPDATES
     crash_log: bool = DEFAULT_CRASH_LOG
+    frame_timer: bool = False
     hold_splash: bool = DEFAULT_HOLD_SPLASH
     high_precision_rendering: str = DEFAULT_HIGH_PRECISION_RENDERING
     simulated_screen: str = DEFAULT_SIMULATED_SCREEN
@@ -754,6 +755,8 @@ class SettingsBlock:
         session: TuningSession,
         editor: EditorConfig,
         screening: ScreeningSettings | None = None,
+        *,
+        frame_timer: bool = False,
     ) -> SettingsBlock:
         checks = screening or ScreeningSettings()
         return cls(
@@ -768,6 +771,7 @@ class SettingsBlock:
             splash_preset=editor.splash_preset,
             check_for_updates=editor.check_for_updates,
             crash_log=editor.crash_log,
+            frame_timer=frame_timer,
             hold_splash=editor.hold_splash,
             high_precision_rendering=editor.high_precision_rendering,
             simulated_screen=editor.simulated_screen,
@@ -1045,6 +1049,7 @@ class TuningViewStateBuilder:
         get_notification: Callable[[], PanelNotificationActive],
         layers_by_slot: dict[str, StemLayer] | None = None,
         get_screening_settings: Callable[[], ScreeningSettings] | None = None,
+        get_frame_timer: Callable[[], bool] = lambda: False,
     ) -> None:
         self.session = session
         self.playback = playback
@@ -1058,6 +1063,7 @@ class TuningViewStateBuilder:
         self._get_notification = get_notification
         self._layers_by_slot = layers_by_slot
         self._get_screening_settings = get_screening_settings
+        self._get_frame_timer = get_frame_timer
         self._auto_display_cache: dict[Path, PresetPlaylist] = {}
         self._preset_list_label_cache: dict[
             tuple[PresetListEntry, ...], list[str]
@@ -1441,6 +1447,7 @@ class TuningViewStateBuilder:
                 None
                 if self._get_screening_settings is None
                 else self._get_screening_settings(),
+                frame_timer=self._get_frame_timer(),
             ),
             project=ProjectBlock.from_session(session),
             preset_library=self._library.overview(),

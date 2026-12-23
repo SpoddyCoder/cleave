@@ -43,6 +43,7 @@ from cleave.config_schema.editor import (
 )
 from cleave.user_config import persist_editor_settings
 from cleave.choice import step_choice
+from cleave.viz.overlay_profiler import OverlayProfiler
 from cleave.viz.session import TuningSession
 from cleave.viz.theme import (
     palette_for_theme,
@@ -65,6 +66,7 @@ class SettingsControls:
         on_high_precision_changed: Callable[[], None] | None = None,
         screening_settings: Callable[[], ScreeningSettings] | None = None,
         save_screening_settings: Callable[[ScreeningSettings], None] | None = None,
+        overlay_profiler: OverlayProfiler | None = None,
     ) -> None:
         self.session = session
         self.cfg = cfg
@@ -73,6 +75,7 @@ class SettingsControls:
         self._on_notification = on_notification
         self._on_notification_display_changed = on_notification_display_changed
         self._on_high_precision_changed = on_high_precision_changed
+        self._overlay_profiler = overlay_profiler or OverlayProfiler(enabled=False)
 
     def adjust_audio_latency_ms(self, *, forward: bool, large: bool) -> None:
         step = 50 if large else 10
@@ -313,6 +316,16 @@ class SettingsControls:
             return
         self.cfg.editor = replace(self.cfg.editor, crash_log=on)
         persist_editor_settings(self.cfg)
+
+    @property
+    def frame_timer(self) -> bool:
+        """Whether the frame timer shows over the preview."""
+        return self._overlay_profiler.enabled
+
+    def set_frame_timer(self, on: bool) -> None:
+        """Show or hide the frame timer, like F3. It is not saved: Cleave starts with it off."""
+        if self._overlay_profiler.enabled != on:
+            self._overlay_profiler.toggle()
 
     def set_hold_splash(self, on: bool) -> None:
         """Save the hold splash choice. The splash reads it the next time Cleave starts."""

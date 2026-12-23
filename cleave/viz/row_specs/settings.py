@@ -489,6 +489,16 @@ def _apply_settings_dev_tools_crash_log(
 ) -> None:
     controls.settings.set_crash_log(forward)
 
+def _format_settings_dev_tools_frame_timer(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return on_off_text(state.settings.frame_timer)
+
+def _apply_settings_dev_tools_frame_timer(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.set_frame_timer(forward)
+
 def _format_settings_dev_tools_hold_splash(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -1504,6 +1514,22 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "open the folder"),),
         help_description=(
             "Opens the folder holding crash.log and config.yaml. Once crash.log passes 1 MB, Cleave trims it to the newest entries on the next start.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="frame timer",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_dev_tools_frame_timer,
+        apply_horizontal=_apply_settings_dev_tools_frame_timer,
+        choice=bool_choice(lambda s, _d: s.settings.frame_timer),
+        help_title="Frame Timer",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "Shows how long each part of a frame takes, over the preview. The same as F3.",
+            "Not saved: it is off the next time a project opens.",
         ),
         is_pinned=True,
         parent_group="settings_dev_tools",

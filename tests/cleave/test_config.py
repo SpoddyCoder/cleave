@@ -2052,6 +2052,7 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("OverlaysBlock", "preview"),
         ("PostFxBlock", "solo"),
         ("SettingsBlock", "editor_mode"),
+        ("SettingsBlock", "frame_timer"),
         ("TuningViewState", "persistent_notification_elapsed_sec"),
         ("TuningViewState", "notification_remaining_sec"),
         ("TuningViewState", "notification_elapsed_sec"),

@@ -265,3 +265,35 @@ def test_report_rows_show_the_conditions() -> None:
         ("Picture", "1920x1080", ""),
         ("Vsync", "off", ""),
     ]
+
+
+def test_the_dev_tools_row_and_f3_are_one_switch() -> None:
+    from cleave.viz.row_kinds import RowDescriptor, RowKind
+    from cleave.viz.row_spec import format_row_value, row_spec
+    from cleave.viz.settings_controls import SettingsControls
+    from tests.support.viz import make_controls
+
+    controls = make_controls(("layer_1",))
+    profiler = OverlayProfiler(enabled=False)
+    controls.settings = SettingsControls(
+        controls.session, controls.cfg, overlay_profiler=profiler
+    )
+    editor = controls.cfg.editor
+    desc = RowDescriptor(RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER)
+    step = row_spec(desc.kind).apply_horizontal
+    assert step is not None
+
+    def shown() -> str:
+        return format_row_value(controls.build_view_state(paused=False), desc)
+
+    assert shown() == "off"
+    step(controls, desc, True, False)
+    assert profiler.enabled and shown() == "on"
+    # Stepping towards the end it is already at changes nothing.
+    step(controls, desc, True, False)
+    assert profiler.enabled
+    # F3 toggles the profiler itself, and the row follows.
+    profiler.toggle()
+    assert shown() == "off"
+    # It is for this session only.
+    assert controls.cfg.editor == editor
