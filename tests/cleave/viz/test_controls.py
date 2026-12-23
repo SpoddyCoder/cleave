@@ -79,8 +79,10 @@ from cleave.viz.key_repeat import mod_shift
 from cleave.viz.playback import format_mmss
 from cleave.user_config import load_user_config
 from cleave.viz.controls import (
-    NOTIFICATION_TIMELINE_DISABLED_TEXT,
+    NOTIFICATION_STEMS_VISIBILITY_TEXT,
+    NOTIFICATION_SWITCHES_VISIBILITY_TEXT,
     NOTIFICATION_TIMELINE_ENABLED_TEXT,
+    timeline_enabled_notification,
     SEEK_SHORT,
     TuningControls,
 )
@@ -3187,10 +3189,44 @@ def test_timeline_toggle_shows_notification() -> None:
         controls = make_controls(timeline_enabled=True)
         assert _press_timeline_hotkey(controls, pygame.K_e) is True
         view = controls.build_view_state(paused=False)
-        assert view.notification_message == NOTIFICATION_TIMELINE_DISABLED_TEXT
+        assert view.notification_message == NOTIFICATION_SWITCHES_VISIBILITY_TEXT
         assert _press_timeline_hotkey(controls, pygame.K_e) is True
         view = controls.build_view_state(paused=False)
         assert view.notification_message == NOTIFICATION_TIMELINE_ENABLED_TEXT
+
+
+def test_timeline_off_notification_names_what_controls_visibility() -> None:
+    session = make_controls(timeline_enabled=False).session
+    session.signals = object()
+    session.layout.auto_visibility = True
+    assert (
+        timeline_enabled_notification(session)
+        == NOTIFICATION_STEMS_VISIBILITY_TEXT
+    )
+    session.layout.auto_visibility = False
+    assert (
+        timeline_enabled_notification(session)
+        == NOTIFICATION_SWITCHES_VISIBILITY_TEXT
+    )
+
+
+def test_auto_visibility_toggle_shows_notification() -> None:
+    controls = make_controls(timeline_enabled=False)
+    controls.session.signals = object()
+    controls.session.layout.auto_visibility = True
+    spec = row_spec(RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED)
+    desc = RowDescriptor(RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED)
+    for enabled, text in (
+        (False, NOTIFICATION_SWITCHES_VISIBILITY_TEXT),
+        (True, NOTIFICATION_STEMS_VISIBILITY_TEXT),
+    ):
+        with patch.object(controls, "show_notification") as notify:
+            spec.apply_horizontal(controls, desc, enabled, False)
+            notify.assert_called_once_with(text)
+            # Setting it to what it already is says nothing.
+            spec.apply_horizontal(controls, desc, enabled, False)
+            notify.assert_called_once()
+        assert controls.session.layout.auto_visibility is enabled
 
 
 def test_panel_notification_expires_after_duration() -> None:

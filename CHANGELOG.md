@@ -29,6 +29,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Turning the timeline off now says what controls layer visibility: the stems, with where to find **Automatic layer visibility** on the Layout page, or each layer's on/off switch when that is off. The message used to name the layer panel either way. Switching **Automatic layer visibility** on or off shows it too.
 - The gaps either side of the transport's play / pause button are now the same width.
 - Typing a time or bar in the transport bar: the text box now has room above and below the value, and its border shows on every side.
 - **Split layout**: with the **strips**, **bars**, and **radial** patterns, a layer coming in to an empty frame, or the last layer going out, now wipes from or to black. Another layer's preset used to show in the empty part of the frame.

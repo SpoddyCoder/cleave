@@ -128,7 +128,7 @@ def _transition_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
 def _apply_auto_visibility(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
 ) -> None:
-    controls.layout.set_auto_visibility(forward)
+    controls.set_auto_visibility(forward)
 
 
 def _apply_stem_sensitivity(

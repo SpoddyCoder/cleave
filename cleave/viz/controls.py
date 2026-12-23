@@ -156,7 +156,12 @@ if TYPE_CHECKING:
     from cleave.viz.wiring import LayerManager
 
 NOTIFICATION_TIMELINE_ENABLED_TEXT = "Timeline controls layer visibility"
-NOTIFICATION_TIMELINE_DISABLED_TEXT = "Layer panel controls visibility"
+NOTIFICATION_STEMS_VISIBILITY_TEXT = (
+    "Stems control layer visibility (Layout > Automatic layer visibility)"
+)
+NOTIFICATION_SWITCHES_VISIBILITY_TEXT = (
+    "Each layer's on/off switch controls its visibility"
+)
 
 
 def _layer_numbers(session: TuningSession, slots: Sequence[str]) -> str:
@@ -166,23 +171,32 @@ def _layer_numbers(session: TuningSession, slots: Sequence[str]) -> str:
     return f"Layers {', '.join(numbers[:-1])} and {numbers[-1]}"
 
 
-def timeline_enabled_notification(
-    session: TuningSession, enabled: bool
-) -> str:
-    """What turning the timeline on or off did, in a toast."""
-    if enabled:
+def visibility_notification(session: TuningSession) -> str:
+    """What decides when layers show, in a toast."""
+    if session.timeline.enabled:
         return NOTIFICATION_TIMELINE_ENABLED_TEXT
+    # Same test as stem_presence_applies, for the project rather than one layer.
+    if session.layout.auto_visibility and session.signals is not None:
+        return NOTIFICATION_STEMS_VISIBILITY_TEXT
+    return NOTIFICATION_SWITCHES_VISIBILITY_TEXT
+
+
+def timeline_enabled_notification(session: TuningSession) -> str:
+    """What turning the timeline on or off did, in a toast."""
+    text = visibility_notification(session)
+    if session.timeline.enabled:
+        return text
     holding = [
         slot for slot in session.layer_z_order if is_each_clip(session, slot)
     ]
     if holding:
         verb = "holds its" if len(holding) == 1 else "hold their"
         return (
-            f"{NOTIFICATION_TIMELINE_DISABLED_TEXT}. "
+            f"{text}. "
             f"{_layer_numbers(session, holding)} {verb} current preset "
             "until the timeline is back on"
         )
-    return NOTIFICATION_TIMELINE_DISABLED_TEXT
+    return text
 
 # The page and switch row that hand layer visibility to each owner.
 _VISIBILITY_OWNER_ROWS: dict[VisibilityOwner, tuple[str, RowKind]] = {
@@ -1306,7 +1320,14 @@ class TuningControls:
 
     def _after_timeline_enabled_change(self, enabled: bool) -> None:
         self._show_timeline_enabled(enabled)
-        self.show_notification(timeline_enabled_notification(self.session, enabled))
+        self.show_notification(timeline_enabled_notification(self.session))
+
+    def set_auto_visibility(self, enabled: bool) -> None:
+        """Switch automatic layer visibility and say what decides now."""
+        if self.session.layout.auto_visibility == enabled:
+            return
+        self.layout.set_auto_visibility(enabled)
+        self.show_notification(visibility_notification(self.session))
 
     def _show_timeline_enabled(self, enabled: bool) -> None:
         """Open or close the strip and rebind layers for the timeline switch."""
