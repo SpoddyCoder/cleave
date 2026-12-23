@@ -16,6 +16,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Changed
 
 - The editor runs faster while **Layout > Mixer** is open. The light meters take less than half the time they did, and with eight layers about a quarter. They look the same.
+- Long preset lists no longer slow the editor down. On **Preset List**, a list of 250 presets now takes about as long to draw as one of 20.
 - The menus and the transport share one row across the top of the window: menus on the left, transport on the right. The navigator, inspector, help, and preview start right under it, so each is a row taller. The play / pause button shows only its icon, lit blue while playing, and the buttons stay put as the time and bar count up.
 - Warnings and errors show at the top of the preview, on a solid background, instead of in the transport bar. Click one to dismiss it, errors included.
 - The frame rate is off until you turn it on (see **Show FPS** above), and shows over the preview instead of in the transport bar.

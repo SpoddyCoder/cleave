@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
@@ -106,6 +107,15 @@ def _append_track_effect_rows(
         )
 
 
+@lru_cache(maxsize=64)
+def _preset_list_descriptors(slot: str, count: int) -> tuple[RowDescriptor, ...]:
+    """The rows of a list of *count* presets, kept because pages build every frame."""
+    return tuple(
+        RowDescriptor(RowKind.TRACK_PRESET_LIST_ITEM, slot=slot, preset_index=index)
+        for index in range(count)
+    )
+
+
 def _append_preset_list_rows(
     row_list: list[RowDescriptor],
     state: TuningViewState,
@@ -113,15 +123,9 @@ def _append_preset_list_rows(
 ) -> None:
     if slot is None:
         return
-    block = state.tracks[slot]
-    for index, _path in enumerate(block.runtime.preset_list):
-        row_list.append(
-            RowDescriptor(
-                RowKind.TRACK_PRESET_LIST_ITEM,
-                slot=slot,
-                preset_index=index,
-            )
-        )
+    row_list.extend(
+        _preset_list_descriptors(slot, len(state.tracks[slot].runtime.preset_list))
+    )
 
 
 def _append_song_marker_rows(

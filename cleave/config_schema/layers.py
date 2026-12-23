@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import re
 import warnings
+from collections.abc import Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -432,6 +434,22 @@ def persist_preset_list_entry(
     return out
 
 
+@lru_cache(maxsize=64)
+def _persisted_preset_list(
+    entries: tuple[PresetListEntry, ...], cfg_dir: Path | None
+) -> tuple[dict[str, str], ...]:
+    return tuple(persist_preset_list_entry(entry, cfg_dir) for entry in entries)
+
+
+def persist_preset_list(
+    entries: Sequence[PresetListEntry], cfg_dir: Path | None
+) -> list[dict[str, str]]:
+    """A preset list as saved, kept per list content for the dirty check, which
+    asks on every frame. Each call gets its own dicts, so YAML writes no aliases
+    where two layers hold the same list."""
+    return [dict(entry) for entry in _persisted_preset_list(tuple(entries), cfg_dir)]
+
+
 def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
     preset_root = ctx.cfg.paths.preset_root
     layers_out: dict[str, dict[str, Any]] = {}
@@ -497,10 +515,9 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         if preset_start_clean != DEFAULT_PRESET_START_CLEAN:
             layer_out["preset_start_clean"] = preset_start_clean
         if preset_switching_list:
-            layer_out["preset_switching_list"] = [
-                persist_preset_list_entry(entry, ctx.cfg_dir)
-                for entry in preset_switching_list
-            ]
+            layer_out["preset_switching_list"] = persist_preset_list(
+                preset_switching_list, ctx.cfg_dir
+            )
         layers_out[slot] = layer_out
 
     return layers_out

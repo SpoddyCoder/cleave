@@ -760,11 +760,7 @@ class InspectorPanel:
         _begin_inspector_rows()
         try:
             with padded_rows():
-                for row in build_inspector_rows(state, focus.selected_id):
-                    if row.divider:
-                        _draw_inspector_divider(double=row.double_rule)
-                        continue
-                    self.draw_row(state, row)
+                self._draw_rows(state, build_inspector_rows(state, focus.selected_id))
             self._row_drag.finish(DRAG_PRESET)
             self._row_drag.finish(DRAG_MIXER)
         finally:
@@ -808,6 +804,49 @@ class InspectorPanel:
     def light_meter_hits(self) -> tuple[tuple[FRect, str | None], ...]:
         """Each Mixer light meter's box last frame and its layer (None for Output)."""
         return tuple(self._mixer.light_meter_hits)
+
+    def _draw_rows(self, state: TuningViewState, rows: Sequence[InspectorRow]) -> None:
+        """Draw *rows* down the scrolling child, leaving out what is out of view.
+
+        Preset lists run to hundreds of rows, so a run of hidden entries only
+        takes up its height, as one item. The row the keys are on is always
+        drawn, so the list can scroll to it. A held item keeps every row
+        drawn: ImGui drops a held item that is not drawn, and a reorder needs
+        the place of every row in the list.
+        """
+        skip_hidden = not imgui.is_any_item_active()
+        focus = self._ctx.controls.shell_focus
+        height = two_line_row_height()
+        spacing = padded_row_spacing_y()
+        stride = height + spacing
+        # A selectable reaches half the row spacing past its text both ways.
+        view_top = imgui.get_window_pos().y - 0.5 * spacing
+        view_bottom = view_top + imgui.get_window_height() + spacing
+        y = imgui.get_cursor_screen_pos().y
+        hidden = 0
+        for row in rows:
+            desc = row.descriptor
+            if (
+                skip_hidden
+                and desc is not None
+                and desc.kind is RowKind.TRACK_PRESET_LIST_ITEM
+            ):
+                row_y = y + hidden * stride
+                if (
+                    row_y + height <= view_top or row_y >= view_bottom
+                ) and not _inspector_row_selected(focus, desc):
+                    hidden += 1
+                    continue
+            if hidden:
+                imgui.dummy(imgui.ImVec2(0.0, hidden * stride - spacing))
+                hidden = 0
+            if row.divider:
+                _draw_inspector_divider(double=row.double_rule)
+            else:
+                self.draw_row(state, row)
+            y = imgui.get_cursor_screen_pos().y
+        if hidden:
+            imgui.dummy(imgui.ImVec2(0.0, hidden * stride - spacing))
 
     def draw_row(self, state: TuningViewState, row: InspectorRow) -> None:
         """One inspector row: a button row, a heading, or a label with its value."""

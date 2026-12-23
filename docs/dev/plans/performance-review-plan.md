@@ -132,6 +132,19 @@ Main risk: a wrong reserved height makes the list jump while scrolling. Test one
 
 **Done when:** 250 entries cost within 1 ms of 20 entries in the benchmark.
 
+**Status: built.** `InspectorPanel._draw_rows` leaves out preset list entries that are out of view, and one spacer takes up the height of each run of them. Only those rows are skipped, since no other inspector list grows long; they are all two lines tall. While the mouse holds any item, every row is drawn, so a reorder drag costs what it did before.
+
+At 100 entries, drawing was most of the cost. Once hidden rows were skipped, the rest was per-frame bookkeeping over whole lists: the unsaved changes check, preset marks and tags, and the row objects. Those are now kept per list. Fitted text is not cached (step 4), since only visible rows fit any.
+
+ImGui build time, benchmark with four layers that each hold the list:
+
+| Entries | Before | After |
+| --- | --- | --- |
+| 20 | 3.3 ms | 2.4 to 2.6 ms |
+| 250 | 17.6 ms | 3.3 to 3.4 ms |
+
+Tests cover row positions at three scroll offsets and 100%, 150%, and 200% UI scale, keyboard focus on a hidden entry, and a reorder drag. Still to check by hand in Phase 6: wheel scrolling, right-click, Shift+F10, and dragging past the edge of a long list.
+
 ## Phase 6: Verify and close out
 
 1. Repeat the Phase 2 cases and add an "after" column to the results.

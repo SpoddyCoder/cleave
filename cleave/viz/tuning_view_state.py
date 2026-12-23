@@ -1211,17 +1211,6 @@ class TuningViewStateBuilder:
             self._preset_list_marker_cache[key] = cached
         return cached
 
-    def _preset_list_markers(self, entries: list[PresetListEntry]) -> list[str]:
-        return self._preset_list_curation(entries)[0]
-
-    def _preset_list_tags(self, entries: list[PresetListEntry]) -> list[tuple[str, ...]]:
-        return self._preset_list_curation(entries)[1]
-
-    def _preset_list_blacklist(
-        self, entries: list[PresetListEntry]
-    ) -> list[tuple[BlacklistReason, str] | None]:
-        return self._preset_list_curation(entries)[2]
-
     def _timeline_block(self) -> TimelineBlock:
         """The timeline block, with each selected clip's preset curation marks."""
         block = TimelineBlock.from_session(self.session, self.duration_sec)
@@ -1297,6 +1286,9 @@ class TuningViewStateBuilder:
                 self.preset_root,
                 browse_floor=layer.browse_floor,
             )
+            list_markers, list_tags, list_blacklist = self._preset_list_curation(
+                layer.preset_list
+            )
             tracks[slot] = TrackBlock(
                 runtime=layer,
                 preset_dir_label=directory.path,
@@ -1315,10 +1307,10 @@ class TuningViewStateBuilder:
                 preset_blacklist=self._preset_blacklist(display),
                 preset_empty=not display.paths,
                 visible=layer.enabled,
-                preset_list_labels=self._preset_list_labels(list(layer.preset_list)),
-                preset_list_markers=self._preset_list_markers(list(layer.preset_list)),
-                preset_list_tags=self._preset_list_tags(list(layer.preset_list)),
-                preset_list_blacklist=self._preset_list_blacklist(list(layer.preset_list)),
+                preset_list_labels=self._preset_list_labels(layer.preset_list),
+                preset_list_markers=list_markers,
+                preset_list_tags=list_tags,
+                preset_list_blacklist=list_blacklist,
                 preset_list_clip_starts=self._preset_list_clip_starts(slot),
                 preset_list_first_times=self._preset_list_first_times(slot),
                 preset_dir_problem=self.session.preset_health.dir_problem(
@@ -1353,6 +1345,9 @@ class TuningViewStateBuilder:
             display = self._display_playlist(layer)
             visible = effective_layer_enabled(self.session, slot, position_sec)
             channel = mixer_channel_state(self.session, slot, position_sec)
+            list_markers, list_tags, list_blacklist = self._preset_list_curation(
+                layer.preset_list
+            )
             tracks[slot] = replace(
                 base,
                 visible=visible,
@@ -1366,10 +1361,10 @@ class TuningViewStateBuilder:
                 preset_markers=self._preset_markers(layer, display),
                 preset_tags=self._preset_tags(display),
                 preset_blacklist=self._preset_blacklist(display),
-                preset_list_labels=self._preset_list_labels(list(layer.preset_list)),
-                preset_list_markers=self._preset_list_markers(list(layer.preset_list)),
-                preset_list_tags=self._preset_list_tags(list(layer.preset_list)),
-                preset_list_blacklist=self._preset_list_blacklist(list(layer.preset_list)),
+                preset_list_labels=self._preset_list_labels(layer.preset_list),
+                preset_list_markers=list_markers,
+                preset_list_tags=list_tags,
+                preset_list_blacklist=list_blacklist,
                 preset_list_clip_starts=self._preset_list_clip_starts(slot),
                 preset_list_first_times=self._preset_list_first_times(slot),
                 preset_dir_problem=self.session.preset_health.dir_problem(
