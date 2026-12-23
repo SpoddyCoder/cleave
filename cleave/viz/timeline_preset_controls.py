@@ -120,7 +120,7 @@ _CUE_SNAP_OPTION_HELP = {
     "bars": "move each clip edge to the nearest bar.",
 }
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. The fades play in stack only: in split the regions wipe on the cut instead.",
     "Every cut type but none also sets how layers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {

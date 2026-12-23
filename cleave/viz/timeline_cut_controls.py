@@ -31,7 +31,7 @@ _SCOPE_LABELS = ("all clips", "except song markers", "song markers only")
 _DEFAULT_CUT_INDEX = 1
 
 _SET_CUT_HELP = (
-    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there.",
+    "Sets the cut type on many clips in one go. Fade lengths for each type come from Timeline > Clip Cuts, and a hard or soft cut turns that type on there. The fades play in stack only: in split the regions wipe on the cut instead.",
 )
 _CUT_HELP = ("The cut type the clip edges get.",)
 _CUT_OPTION_HELP = (

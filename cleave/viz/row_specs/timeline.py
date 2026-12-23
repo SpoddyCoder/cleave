@@ -363,6 +363,11 @@ def _apply_timeline_snap_song_markers(
     command_by_id("timeline.snap_song_markers").run(controls)
 
 
+def _clip_fades_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    """Split wipes between layers on the cut, so clip edges fade only in stack."""
+    return not state.layout.split
+
+
 def _always_available(_state: TuningViewState, _desc: RowDescriptor) -> bool:
     return True
 
@@ -1088,7 +1093,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Clip Cuts",
         help_description=(
-            "Fade lengths at clip edges, set separately for hard and soft cuts.",
+            "Fade lengths at clip edges, set separately for hard and soft cuts. In split the regions wipe on the cut instead, over the transition on the Layout page, so the fades are dimmed.",
         ),
     ),
     RowKind.TIMELINE_HARD_CUTS: RowSpec(
@@ -1105,6 +1110,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_HARD_CUT_FADE_IN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1122,6 +1128,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_HARD_CUT_FADE_OUT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1139,6 +1146,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_HARD_CUT_CROSSFADE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1154,6 +1162,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_SOFT_CUTS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1169,6 +1178,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_SOFT_CUT_FADE_IN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1186,6 +1196,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_SOFT_CUT_FADE_OUT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1203,6 +1214,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.TIMELINE_GLIDE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1236,6 +1248,7 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         blocked_by_section_lock=True,
+        available=_clip_fades_available,
     ),
     RowKind.SONG_MARKERS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1442,7 +1455,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut In",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition into this clip. Fade lengths are set in Timeline > Clip Cuts.",
+            "The transition into this clip. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead.",
         ),
     ),
     RowKind.TIMELINE_CLIP_CUT_OUT: _clip_spec(
@@ -1458,7 +1471,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Clip Cut Out",
         help_entries=(("Left/Right", "choose none / hard / soft"),),
         help_description=(
-            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Cuts.",
+            "The transition out of this clip. Not available when the clip runs straight into the next one (use that clip's Cut in) or to the end of the song. Fade lengths are set in Timeline > Clip Cuts; in split the regions wipe instead.",
         ),
     ),
 }

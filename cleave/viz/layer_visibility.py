@@ -24,13 +24,14 @@ from cleave.timeline import (
     strip_lane_range,
 )
 from cleave.split_transition import transition_seconds
+from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
     stack_layout_active,
 )
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
-from cleave.viz.session import TimelineFadeGroupRuntime, TuningSession
+from cleave.viz.session import TuningSession
 from cleave.viz.timeline_strip_flash import (
     prune_expired_arm_flashes,
     prune_expired_selected_clip_flash,
@@ -280,15 +281,6 @@ def effective_layer_enabled(
     return timeline_committed_level(session, slot, t_sec) > LEVEL_EPS
 
 
-def _as_fade_group(group: TimelineFadeGroupRuntime) -> TimelineFadeGroup:
-    return TimelineFadeGroup(
-        enabled=group.enabled,
-        fade_in=group.fade_in,
-        fade_out=group.fade_out,
-        crossfade=group.crossfade,
-    )
-
-
 def timeline_levels_apply(frame: LimiterFrameState, slot: str) -> bool:
     """True when the timeline level envelope drives FBO enable/opacity for *slot*."""
     if frame.solo_slot is not None:
@@ -319,8 +311,7 @@ def timeline_level_multiplier(
     """Committed-lane level in ``[0, 1]`` (ignores solo/override/preview)."""
     tl = session.timeline
     lane = _lane_for_slot(session, slot)
-    hard_cut_fades = _as_fade_group(tl.hard_cut_fades)
-    soft_cut_fades = _as_fade_group(tl.soft_cut_fades)
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
     max_fade_out = 0.0
     if hard_cut_fades.enabled:
         max_fade_out = max(max_fade_out, hard_cut_fades.fade_out)
@@ -423,6 +414,7 @@ def build_timeline_view_state(
         for slot in session.layer_z_order
     }
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
     return TimelineViewState(
         layer_z_order=list(session.layer_z_order),
         lanes={
@@ -484,8 +476,8 @@ def build_timeline_view_state(
         song_marker_flash_start_ms=(
             markers.selected_flash_start_ms if selected_marker is not None else None
         ),
-        hard_cut_fades=_as_fade_group(tl.hard_cut_fades),
-        soft_cut_fades=_as_fade_group(tl.soft_cut_fades),
+        hard_cut_fades=hard_cut_fades,
+        soft_cut_fades=soft_cut_fades,
         clip_selection=tl.clip_selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,

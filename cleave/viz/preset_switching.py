@@ -25,11 +25,11 @@ from cleave.projectm import ProjectM
 from cleave.projectm_playlist import ProjectMPlaylist
 from cleave.timeline import (
     LEVEL_EPS,
-    TimelineFadeGroup,
     empty_lane,
     fold_lane_baseline,
     lane_on_transition_cues,
 )
+from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.layer import StemLayer
 
 EMPTY_PRESET_LIST_NOTIFICATION = "No presets in switching list"
@@ -260,23 +260,6 @@ def _load_list_preset(
     _record_auto_preset(layer, path)
 
 
-def _timeline_fade_groups(session) -> tuple[TimelineFadeGroup, TimelineFadeGroup]:
-    tl = session.timeline
-    hard_cut_fades = TimelineFadeGroup(
-        enabled=tl.hard_cut_fades.enabled,
-        fade_in=tl.hard_cut_fades.fade_in,
-        fade_out=tl.hard_cut_fades.fade_out,
-        crossfade=tl.hard_cut_fades.crossfade,
-    )
-    soft_cut_fades = TimelineFadeGroup(
-        enabled=tl.soft_cut_fades.enabled,
-        fade_in=tl.soft_cut_fades.fade_in,
-        fade_out=tl.soft_cut_fades.fade_out,
-        crossfade=tl.soft_cut_fades.crossfade,
-    )
-    return hard_cut_fades, soft_cut_fades
-
-
 def advance_preset_switching(
     session,
     layers_by_slot: dict[str, StemLayer],
@@ -316,7 +299,7 @@ def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
     any has started). The index is its place in the layer's preset list,
     which leads with the clips' presets in order.
     """
-    hard_cut_fades, soft_cut_fades = _timeline_fade_groups(session)
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
     runtime = session.layers[slot]
     lane = fold_lane_baseline(
         session.timeline.lanes.get(slot) or empty_lane(),

@@ -20,11 +20,11 @@ from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
 from cleave.preset_randomize import PresetSource
 from cleave.timeline import (
     SlotCue,
-    TimelineFadeGroup,
     empty_lane,
     fold_lane_baseline,
     lane_on_transition_cues,
 )
+from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.session import TuningSession
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
@@ -34,26 +34,9 @@ DEFAULT_POPULATE_ROLE: CueRole = "bed"
 DirectoryOrder = Literal["random", "sequential"]
 
 
-def _fade_groups(session: TuningSession) -> tuple[TimelineFadeGroup, TimelineFadeGroup]:
-    tl = session.timeline
-    hard = TimelineFadeGroup(
-        enabled=tl.hard_cut_fades.enabled,
-        fade_in=tl.hard_cut_fades.fade_in,
-        fade_out=tl.hard_cut_fades.fade_out,
-        crossfade=tl.hard_cut_fades.crossfade,
-    )
-    soft = TimelineFadeGroup(
-        enabled=tl.soft_cut_fades.enabled,
-        fade_in=tl.soft_cut_fades.fade_in,
-        fade_out=tl.soft_cut_fades.fade_out,
-        crossfade=tl.soft_cut_fades.crossfade,
-    )
-    return hard, soft
-
-
 def _switch_cues(session: TuningSession, slot: str) -> list[SlotCue]:
     """Start cues of the layer's clips that start a preset, in time order."""
-    hard, soft = _fade_groups(session)
+    hard, soft = clip_fade_groups(session)
     lane = fold_lane_baseline(
         session.timeline.lanes.get(slot) or empty_lane(),
         1.0 if session.layers[slot].enabled else 0.0,
