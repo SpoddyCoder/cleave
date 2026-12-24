@@ -343,7 +343,7 @@ Right-click a preset in the browser to favourite it, tag it, blacklist it, or gi
 
 ### Preset switching
 
-A layer can move through presets on its own. Two settings work together here: the [timeline](#the-timeline) decides **when** a layer is on screen, and preset switching decides **which preset** it shows. On the **Milkdrop Preset** page, below the preset rows, **preset switching** sets when the layer moves on to another preset:
+A layer can move through presets on its own. Two settings work together here: the [timeline](#the-timeline) decides **when** a layer is on screen, and preset switching decides **which preset** it shows. On the **Milkdrop Preset** page, **preset switching**, under **Switching**, sets when the layer moves on to another preset:
 
 | Preset switching | What happens |
 | --- | --- |

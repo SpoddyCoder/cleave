@@ -80,8 +80,10 @@ def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
         preset_switching_trigger="off",
     )
     assert kinds == [
+        RowKind.TRACK_PRESET_HEADER,
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
+        RowKind.TRACK_SWITCHING_HEADER,
         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
     ]
     page_id = layer_page_node_id("layer_1", "milkdrop_preset")
@@ -92,7 +94,8 @@ def test_milkdrop_preset_page_holds_preset_rows_then_switching() -> None:
         if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_PRESET
     )
     assert rows[preset + 1].divider
-    assert rows[preset + 2].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
+    assert rows[preset + 2].is_heading
+    assert rows[preset + 3].descriptor.kind is RowKind.TRACK_PRESET_SWITCHING_TRIGGER
     assert all(not row.command_ids for row in build_inspector_rows(state, page_id))
 
 
@@ -161,18 +164,19 @@ def _rows_after_switching(trigger: str) -> list[str]:
     return names[names.index("TRACK_PRESET_SWITCHING_TRIGGER") :]
 
 
-def test_start_clean_sits_under_switching_and_timing_rows_are_ruled_off() -> None:
+def test_only_projectm_hard_cut_is_ruled_off_inside_switching() -> None:
     assert _rows_after_switching("timer") == [
         "TRACK_PRESET_SWITCHING_TRIGGER",
         "TRACK_PRESET_START_CLEAN",
-        "-",
         "TRACK_PRESET_DURATION",
         "TRACK_SOFT_CUT_DURATION",
     ]
+    projectm = _rows_after_switching("projectm")
+    assert projectm.count("-") == 1
+    assert projectm[projectm.index("-") + 1] == "TRACK_HARD_CUT_ENABLED"
     assert _rows_after_switching("timeline") == [
         "TRACK_PRESET_SWITCHING_TRIGGER",
         "TRACK_PRESET_START_CLEAN",
-        "-",
         "TRACK_SOFT_CUT_DURATION",
     ]
 

@@ -35,14 +35,6 @@ _PAGES: dict[str, SectionDef] = {
     ),
 }
 
-# Pages not yet converted. Take a page off when it is; never add one.
-_PENDING_PAGES = frozenset(
-    {
-        "layer (curation)",
-        "milkdrop_preset",
-    }
-)
-
 # Pages that are one list or a stack of cards, with no groups to head.
 _LIST_PAGES = frozenset(
     {"layout.mixer", "timeline.song_markers", "preset_list", "effects"}
@@ -93,11 +85,7 @@ _EACH_GROUP = pytest.mark.parametrize(("page", "group"), _all_groups(), ids=_gro
 
 @pytest.mark.parametrize("page", sorted(_PAGES.keys() - _LIST_PAGES))
 def test_every_setting_sits_under_a_heading(page: str) -> None:
-    unheaded = _leaves(_PAGES[page])
-    if page in _PENDING_PAGES:
-        assert unheaded, f"{page} is converted: take it off _PENDING_PAGES"
-        return
-    assert unheaded == []
+    assert _leaves(_PAGES[page]) == []
 
 
 @pytest.mark.parametrize("page", sorted(_PAGES))
@@ -106,7 +94,7 @@ def test_general_group_comes_first(page: str) -> None:
     assert RowKind.PAGE_GENERAL_HEADER not in headers[1:]
 
 
-@pytest.mark.parametrize("page", sorted(_PAGES.keys() - _PENDING_PAGES))
+@pytest.mark.parametrize("page", sorted(_PAGES))
 def test_page_switches_sit_in_the_general_group(page: str) -> None:
     for group in _groups(_PAGES[page]):
         if group.header_kind is not RowKind.PAGE_GENERAL_HEADER:

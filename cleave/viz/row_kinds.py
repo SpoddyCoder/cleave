@@ -18,6 +18,8 @@ class RowKind(Enum):
     TRACK_LOCKED = auto()
     TRACK_AUDIO_HEADER = auto()
     TRACK_MILKDROP_PRESET_HEADER = auto()
+    TRACK_PRESET_HEADER = auto()
+    TRACK_SWITCHING_HEADER = auto()
     TRACK_PRESET_DIR = auto()
     TRACK_PRESET = auto()
     TRACK_PRESET_SWITCHING_TRIGGER = auto()

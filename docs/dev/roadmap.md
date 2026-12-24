@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Editor and UI:** Windows display scaling (high DPI), Consistent page layout in the navigator and inspector, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
+- **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset reactivity fingerprints, Preset rotation history, Named hardcut profiles
 - **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Split layout follow-ups
@@ -22,13 +22,9 @@ How the editor window looks and behaves.
 
 Cleave does not declare itself DPI aware, so at Windows display scaling above 100% (125-150% is the default on most 1080p laptops and 4K monitors) Windows stretches the whole window as a bitmap and the editor looks soft. SDL also reports the scaled-down desktop (1536 x 864 for 1080p at 125%), so the first-launch window size (`cleave/config_schema/window.py`, `first_launch_geometry`) and the minimum window size are worked out for a smaller screen than the user has. Declare per-monitor DPI awareness (SDL hint or the application manifest in `packaging/`), size the window and the GL framebuffer in physical pixels, and set the default UI scale from the display's scale on first launch. Check moving the window between monitors with different scaling, and the frozen build.
 
-### Consistent page layout in the navigator and inspector
+### Consistent navigator rows
 
-The inspector rules are written down under Page layout in `.claude/rules/live-tuning-ui.md`, and `tests/cleave/viz/test_page_layout.py` checks every page against them. Layout, Timeline, the clip pages, Post-FX, the Overlay cards, a layer's own page, Settings, Presets, and Project follow them. Convert the pages still in that test's `_PENDING_PAGES`, a few at a time:
-
-- Layers: Milkdrop Preset, whose switching rows depend on the trigger, and the preset curation layer page.
-
-Then do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named.
+The inspector's pages follow one set of rules (Page layout in `.claude/rules/live-tuning-ui.md`). Do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named. Write the rules beside the inspector's and test them.
 
 ### Theme follow-ups
 

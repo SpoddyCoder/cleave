@@ -443,17 +443,31 @@ LAYERS_SECTION = SectionDef(
     ),
 )
 
+TRACK_PRESET_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_PRESET_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET),
+    ),
+)
+
+TRACK_AUDIO_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_AUDIO_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_STEM),
+        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
+        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
+    ),
+)
+
 CURATION_LAYER_SECTION = SectionDef(
     header_kind=RowKind.TRACK_HEADER,
     context="per_slot",
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_STEM),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
-        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
+        SectionNode(subsection=TRACK_PRESET_SECTION),
+        SectionNode(subsection=TRACK_AUDIO_SECTION),
     ),
 )
 
@@ -1021,10 +1035,7 @@ TRACK_PRESET_LIST_SECTION = SectionDef(
 PRESET_SWITCHING_USES_DURATION = ConditionalRowsDef(
     name="preset_switching_uses_duration",
     predicate=_preset_switching_uses_duration,
-    children=(
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DURATION),
-    ),
+    children=(SectionNode(leaf_kind=RowKind.TRACK_PRESET_DURATION),),
 )
 
 PRESET_SWITCHING_PROJECTM_TRIGGER = ConditionalRowsDef(
@@ -1066,10 +1077,7 @@ PRESET_SWITCHING_TIMELINE_TRIGGER = ConditionalRowsDef(
     name="preset_switching_timeline_trigger",
     predicate=_preset_switching_timeline_trigger,
     # Soft cut ins between touching clips blend over this length.
-    children=(
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_SOFT_CUT_DURATION),
-    ),
+    children=(SectionNode(leaf_kind=RowKind.TRACK_SOFT_CUT_DURATION),),
 )
 
 PRESET_SWITCHING_PAUSED = ConditionalRowsDef(
@@ -1086,8 +1094,8 @@ PRESET_SWITCHING_PAUSED = ConditionalRowsDef(
 PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
     name="preset_switching_active",
     predicate=_preset_switching_active,
-    # Start clean sits under the trigger; the timing rows, when the
-    # trigger has any, follow under a divider.
+    # Start clean sits under the trigger, then the trigger's timing rows.
+    # A divider parts projectM's hard cut and its rows from the rest.
     children=(
         SectionNode(leaf_kind=RowKind.TRACK_PRESET_START_CLEAN),
         SectionNode(conditional=PRESET_SWITCHING_USES_DURATION),
@@ -1097,16 +1105,21 @@ PRESET_SWITCHING_ACTIVE = ConditionalRowsDef(
     ),
 )
 
+TRACK_SWITCHING_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_SWITCHING_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_TRIGGER),
+        SectionNode(conditional=PRESET_SWITCHING_ACTIVE),
+    ),
+)
+
 TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     header_kind=RowKind.TRACK_MILKDROP_PRESET_HEADER,
     context="per_slot",
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_TRIGGER),
-        SectionNode(conditional=PRESET_SWITCHING_ACTIVE),
+        SectionNode(subsection=TRACK_PRESET_SECTION),
+        SectionNode(subsection=TRACK_SWITCHING_SECTION),
         SectionNode(conditional=PRESET_SWITCHING_PAUSED),
     ),
 )
@@ -1121,16 +1134,6 @@ TRACK_EFFECTS_SECTION = SectionDef(
         SectionNode(divider=True),
     ),
     append_dynamic_children=_append_track_effect_rows,
-)
-
-TRACK_AUDIO_SECTION = SectionDef(
-    header_kind=RowKind.TRACK_AUDIO_HEADER,
-    context="per_slot",
-    children=(
-        SectionNode(leaf_kind=RowKind.TRACK_STEM),
-        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
-        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
-    ),
 )
 
 TRACK_SECTION = SectionDef(

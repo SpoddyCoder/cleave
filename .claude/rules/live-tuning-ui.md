@@ -26,7 +26,7 @@ A new field is a page child or a command. Pages are `SectionDef`s in `row_sectio
 - Post-FX: `POST_FX_PAGE_SECTION`, `POST_FX_FADE_SECTION`
 - Layout: `LAYOUT_PAGE_SECTION`, `LAYOUT_MIXER_SECTION` (one `MIXER_CHANNEL` card per layer, in navigator order, drawn by `shell_inspector_mixer.MixerCards`; edits go through `MixerControls`, `controls.mixer`, which refuses blend and opacity under split, where the card draws them off; its meters come from `MixerMeters`, `controls.mixer_meters`, only while the page shows: audio read in `app.tick_frame_core`, light sampled for every layer and the finished frame together in `measure_light`; then one `MIXER_OUTPUT` card, metering only, read from `MixerMeters.output()`: the frame after the Washout Guards and before the fade, sampled through the `ContentProbe` `finish_content_frame` takes, the limiter's `bus_gain` and envelope, and `GlMaskedCompositor.region_shares` under split; listed in both modes), `LAYOUT_WASHOUT_GUARDS_SECTION` (`STACK_HIGHLIGHT_ROLLOFF_SECTION`, `STACK_CHROMA_BOOST_SECTION`, `STACK_LIMITER_SECTION`; listed only while stack), `LAYOUT_REGIONS_SECTION` (listed only while split)
 - Timeline: `TIMELINE_PAGE_SECTION`, `BEAT_BAR_GRID_SECTION`, `TIMELINE_CUTS_SECTION`, `SONG_MARKERS_SECTION`
-- Layers: `LAYERS_SECTION`, and per layer `TRACK_SECTION` (preset curation uses `CURATION_LAYER_SECTION`), `TRACK_MILKDROP_PRESET_SECTION`, `TRACK_PRESET_LIST_SECTION`, `TRACK_EFFECTS_SECTION`
+- Layers: `LAYERS_SECTION`, and per layer `TRACK_SECTION` (preset curation uses `CURATION_LAYER_SECTION`), `TRACK_MILKDROP_PRESET_SECTION` (Preset, Switching), `TRACK_PRESET_LIST_SECTION`, `TRACK_EFFECTS_SECTION`
 
 A new page needs a navigator entry in `navigator.py` (or, for a Settings, Project, or Presets page, an entry in `config_pages.CONFIG_PAGES`, which adds its menu item), a section mapping in `inspector.py`, and a header mapping in `row_hotkeys.py`.
 
@@ -34,7 +34,7 @@ The inspector has no open or closed state. A block nested in a page through `Sec
 
 ### Page layout
 
-`tests/cleave/viz/test_page_layout.py` checks these over every page. `_PENDING_PAGES` there lists pages not yet converted; take a page off it when you convert it, and never add one.
+`tests/cleave/viz/test_page_layout.py` checks these over every page. Do not add an exception there without its reason here.
 
 - Every setting sits under a subheading, so no page mixes headed and unheaded rows. Pages that are one list or a stack of cards (Mixer, Song Markers, Preset List, Effects) have none, and buttons may stand outside a group.
 - The first group holds the page's on/off, solo, and lock rows, then any setting that belongs to no other group. Build it with `_general_section`, headed **General**.
@@ -44,7 +44,7 @@ The inspector has no open or closed state. A block nested in a page through `Sec
 - Rows shown only in one mode sit inside the group they belong to. A group that applies only in one mode is hidden whole, heading included (Mirror's **Turn**).
 - Subheadings use sentence case, row labels lower case (keep FPS, SDR, UI), and pages and tabs title case.
 - Every heading sets `help_title` and `help_description`.
-- Dividers come with the subheadings. Inside a group, use `SectionNode(divider=True)` only to part two sets of rows that need the same heading, such as Settings > Latency's two settings, each with its own button; it starts at the group's indent. If each part could have its own heading, make two groups.
+- Dividers come with the subheadings. Inside a group, use `SectionNode(divider=True)` only to part two sets of rows that need the same heading, such as Settings > Latency's two settings, each with its own button, or a switch and its rows from the settings above it, such as projectM's hard cut on Milkdrop Preset. It starts at the group's indent. If each part could have its own heading, make two groups.
 
 Conditional rows are siblings shown or hidden by a value predicate. The view-state structure includes or omits them at build time and rebuilds only when `view_state_structure_signature()` changes. A field that gates row presence belongs in that signature; leave value-only fields out. Add a `test_structure_signature_invalidates_on_*` test in `tests/cleave/viz/test_view_state_structure.py`.
 

@@ -844,6 +844,26 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="track",
     ),
+    RowKind.TRACK_PRESET_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Preset",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Preset",
+        help_description=(
+            "The preset the layer plays, and the folder it comes from.",
+        ),
+    ),
+    RowKind.TRACK_SWITCHING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Switching",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Switching",
+        help_description=(
+            "When the layer moves on to another preset, and how it changes over.",
+        ),
+    ),
     RowKind.TRACK_PRESET_DIR: RowSpec(
         affordance=RowAffordance.PATH_DIR,
         panel_label="preset directory",

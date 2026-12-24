@@ -733,11 +733,12 @@ def test_layers_root_holds_add_and_curation_omits_it() -> None:
     assert [
         "divider" if row.divider else row.descriptor.kind for row in layer_rows
     ] == [
-        RowKind.TRACK_STEM,
-        "divider",
+        RowKind.TRACK_PRESET_HEADER,
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET,
         "divider",
+        RowKind.TRACK_AUDIO_HEADER,
+        RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_MIX_BLEND,
     ]
