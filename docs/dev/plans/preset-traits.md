@@ -2,7 +2,7 @@
 
 Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing and see no new setting.
 
-Status: phase 1 is done. Phase 2 is next. Work in order:
+Status: phase 1 is done. Phase 2 is next, starting at its step 1; none of its code is written. Work in order:
 
 1. **Remove preset roles.** Done.
 2. **Try the fill budget** on real videos. This decides whether phase 3 happens.
@@ -27,8 +27,23 @@ A throwaway test rendered the 242 presets that had a role (52 bed, 53 pulse, 73 
 
 - Predicting the role from the measurements was right about 44% of the time (balanced accuracy; chance is 25%). Only lead was usable. Bed and pulse were hard to tell apart (AUC 0.64).
 - Only 38% of presets moved clearly more on synthetic kicks than in silence, against 75% on hi-hat ticks. Matching presets to drums by kick response is not a sound basis.
-- Frame fill was repeatable: correlation 0.97, and 88% of presets landed in the same of three bands on the second run. It partly agrees with the `lots-of-black` favourite tag (AUC 0.71 over all 242).
+- Frame fill was repeatable: correlation 0.97, and 88% of presets landed in the same of three bands on the second run.
 - Fill and reactivity are close to independent (correlation -0.09).
+
+### Fill against the author's tags
+
+The author's 262 favourites each carry exactly one tag. Two of the tags describe fill and were graded by eye: `lots-of-black` (98) and `full-colour-wash` (75). Both were measured in full, and the two tags separate well on fill (AUC 0.94, 95% interval 0.90 to 0.97).
+
+| Tag | Presets | Median fill | Below 0.35 | 0.35 to 0.75 | 0.75 and above |
+| --- | --- | --- | --- | --- | --- |
+| `lots-of-black` | 98 | 0.31 | 54 | 36 | 8 |
+| `full-colour-wash` | 75 | 0.93 | 1 | 13 | 61 |
+
+- The 0.35 cut-off looks too strict: it misses 44 of the 98 `lots-of-black` presets. The single cut that best separates the two tags is about 0.69, chosen and scored on the same presets, so treat it as a guide.
+- The other 89 favourites (`a-tier` and `b-tier`) range from nearly black to full. Those tags say nothing about fill, so there is no hand-graded medium group.
+- The tags check the measurement. They do not show that a fill budget makes better videos.
+
+### Stacking
 
 Layering 400 random sets of three presets, screen blend, every layer at full opacity:
 
@@ -39,7 +54,7 @@ Layering 400 random sets of three presets, screen blend, every layer at full opa
 | One full, two mostly black | 95% | 14% |
 | One medium, two mostly black | 75% | 2% |
 
-Limits of this evidence: one person's favourites rather than the whole library, brightness only (no colour), and not Cleave's default colour blend or Generate's varied opacities. Phase 2 closes those gaps.
+Limits of this evidence: mostly one person's picks rather than the whole library (135 of the 242 are current favourites), brightness only (no colour), and not Cleave's default colour blend or Generate's varied opacities. Phase 2 closes those gaps.
 
 ## Traits
 
@@ -53,7 +68,7 @@ Store raw numbers, never bands, so cut-offs can move without measuring again.
 | Motion in silence, on hits, and on music | Mean luma change between frames, per segment | Stored for tuning |
 | Colourfulness, main hue | Mean saturation and dominant hue of the visible area, on music | Stored; no use planned yet |
 
-Starting fill bands: **mostly black** below 0.35, **medium** from 0.35 to 0.75, **full** at 0.75 and above.
+Starting fill bands: **mostly black** below 0.35, **medium** from 0.35 to 0.75, **full** at 0.75 and above. Phase 2 sets the final cut-offs from the tags; the mostly black limit probably belongs nearer 0.5, but looser presets also cover more of the frame when stacked.
 
 ### Measuring
 
@@ -122,18 +137,27 @@ Left over: `preset-browser.png`, `preset-curation.png`, `screen-presets.png`, an
 
 ### Phase 2: prove the fill budget on real videos
 
-1. Add `scripts/measure_preset_traits.py` and measure all favourites (262 on the author's machine), colour included. Repeat about 60 in another order to check colour is repeatable too.
-2. Build the fill budget behind a temporary developer switch, not a setting.
-3. For at least four different songs, generate with **my favourites**, budget off and on, and render both offline at 1080p with the limiter off. Generate has no saved seed, so make one timeline and only re-deal its presets, passing the same seeded `rng` to `plan_repopulate` both times.
-4. Compare the share of sampled frames that `washout_fraction` ([cleave/washout.py](../../../cleave/washout.py)) reports as washed out, then watch the pairs without knowing which is which.
-5. Try the reactivity preference (livelier presets on drum layers) as a third version. Drop it if nobody can see it.
+The code and data behind the evidence above were throwaway, so step 1 starts from the "Measuring" section and measures every favourite again. The tags are in the `favourite_tags` table of the author's `cleave.db`, keyed by preset content hash; open it read-only.
 
-**Go ahead if** the budget at least halves the washed-out frames **and** is preferred in most pairs. Also check for the opposite failure: frames that now look empty. If it fails, tune the cut-offs once; if it still fails, drop the budget and skip phase 3.
+1. Add `scripts/measure_preset_traits.py` and measure all favourites (262 on the author's machine), colour included. Repeat about 60 in another order to check colour is repeatable too.
+2. Look at the clearest mismatches between tag and fill by eye, to learn whether the measurement or the tag is off. Start with "the adventures of prismo jenkins - water mix" (`lots-of-black`, fill 1.00) and "noysez award losing bennett" (`full-colour-wash`, fill 0.31).
+3. Set the cut-offs from part of the two tagged groups and check them on the rest. Repeat the stacking test with the new cut-offs before settling on them.
+4. Build the fill budget behind a temporary developer switch, not a setting.
+5. For at least four different songs, generate with **my favourites** in three versions, and render each offline at 1080p with the limiter off:
+   - **Off:** no budget.
+   - **Measured:** bands from measured fill.
+   - **Tags:** `lots-of-black` counts as mostly black and `full-colour-wash` as full, whatever they measured. Other favourites keep their measured band. This shows how good the budget can be when the bands match the author's eye.
+
+   Generate has no saved seed, so make one timeline per song and only re-deal its presets, passing an `rng` with the same seed to `plan_repopulate` each time.
+6. Compare the share of sampled frames that `washout_fraction` ([cleave/washout.py](../../../cleave/washout.py)) reports as washed out, then watch the versions without knowing which is which.
+7. Try the reactivity preference (livelier presets on drum layers) as a fourth version. Drop it if nobody can see it.
+
+**Go ahead if** the measured budget at least halves the washed-out frames **and** is preferred to no budget for most songs. Also check for the opposite failure: frames that now look empty. If neither the measured nor the tags version passes, the budget is the problem rather than the measuring: drop it and skip phase 3. If only the tags version passes, tune the cut-offs once; if the measured version still fails, drop the budget and skip phase 3.
 
 ### Phase 3: measure the library and ship
 
 1. Run the script once over the four packs. Write `assets/preset-screening/preset-traits.json`: a measurement version, then numbers by preset content hash. Add it to `packaging/cleave.spec`.
-2. Check the fill spread over the whole library, since the bands were set on favourites. Move the cut-offs if any band is too thin to pick from.
+2. Check the fill spread over the whole library, since the cut-offs were set on favourites. Move the cut-offs if any band is too thin to pick from.
 3. Remove the developer switch; the budget becomes how **new, shuffled from folder** picks.
 4. Record how to rerun it when projectM is updated, in the update-dependencies skill.
 5. Tests: bands, unknown presets, solo clips, presets that outlast clips, small folders, vet swaps, split, multiply, and a fixed seed giving the same result.
