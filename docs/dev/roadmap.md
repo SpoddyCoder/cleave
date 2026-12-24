@@ -6,7 +6,7 @@ Contents:
 
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
-- **Presets:** Preset screening follow-ups, Preset reactivity fingerprints, Preset rotation history, Named hardcut profiles
+- **Presets:** Preset screening follow-ups, Measured preset traits, Preset rotation history, Named hardcut profiles
 - **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Split layout follow-ups
 - **Audio and stems:** Deeper stem separation with Demucs, projectM audio gain, MIDI out
 - **Platforms and distribution:** Windows code signing, Linux AppImage, macOS app, Nuitka freeze, Web / browser port
@@ -111,7 +111,7 @@ Run `separate`, glance at suggested markers, Apply. Manual drop remains for stub
 
 ## Presets
 
-Screening, casting, and switching Milkdrop presets.
+Screening, choosing, and switching Milkdrop presets.
 
 ### Preset screening follow-ups
 
@@ -120,40 +120,9 @@ From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening
 - **Screen at 16-bit.** Move the screening render (`cleave/preset_screening/runner.py`, `GL_RGBA8` today) to the precision resolver so screening sees the same 10-bit projectM output as the editor. Feedback decays differently at 10 bits, so mean luma and whiteout over time move: recalibrate the render checks on the 720p calibration set, bump each `CHECK_VERSION`, and update the guide if thresholds or wording change.
 - **Low priority. New check: does not evolve.** Some presets load and render but barely change over time (a frozen or near-static image). First screen a large library with Compile errors on and see how many still-looking presets are left; build this only if enough remain. None of the render checks (too dark, whiteout, faded) measure motion. Add a render check that compares sampled frames across the check window (for example mean absolute luma difference between frames spaced about a second apart, on a downscaled frame) and fails a preset whose change stays below a threshold for most of the window. Calibrate on presets that pass Compile errors but look still, plus a sample of known-good slow presets, so gentle drifts and slow zooms still pass. Own `CheckReason`, `CHECK_VERSION`, settings threshold in `cache_key`, blacklist folder, tests, changelog, guide, and help.
 
-### Preset reactivity fingerprints
+### Measured preset traits
 
-Classify presets by how they **respond** to audio, not only by how they look, then cast presets to the stem driving that slot. A preset that erupts on kick drums is a great drums layer and a dead bass bed; a static luma histogram cannot tell those apart.
-
-From [plans-completed/improved-timeline-presets.md](plans-completed/improved-timeline-presets.md). Ship fingerprints first, then automatic casting.
-
-#### Intent
-
-- Stop three dense presets from lighting at once under screen (or any) blend.
-- Make `preset_switching: timeline` content-aware instead of a shuffled bag.
-- Know which presets can sit at low opacity as a bed without looking inert (needs a motion floor, not a brightness average).
-- Reuse curation (library favourites) rather than asking users to tag files.
-- Fill the library's role collections from fingerprints instead of hand curation; extend the generative arranger with automatic blend/role assignment on Apply.
-
-#### Design sketch
-
-Classify each preset by how it responds to audio (silence, bass, transients, sustained tone) into a small vector: bass response, transient response, motion floor under silence, brightness, screen coverage, busyness. Derive pools from that vector, favourites first, then directory:
-
-| Role | Vector signature | Casting rule |
-| --- | --- | --- |
-| Bed | low busyness, non-zero motion floor, mostly black | bass or other foundation slots |
-| Pulse | high transient response, mid coverage | drums slots |
-| Lead | high busyness or brightness | at most one hot at a time |
-| Accent | short bright bursts, high delta | chorus hits, marker edges |
-
-Cast on each on-transition in [cleave/viz/preset_switching.py](../../cleave/viz/preset_switching.py) through the cue `role` field: when set, index `role_rotations[role]` by per-role occurrence; when unset or the pool is empty, use the main rotation.
-
-Timeline rotation advance already keys off committed on-transitions.
-
-Optional: CLIP or similar embeddings on short clips if heuristics mislabel calm versus chaotic too often.
-
-#### User effort
-
-Curate favourites once. Casting is automatic on Apply and playback.
+Measure how much of the frame each preset fills, and how it moves, once for the whole library, and ship the results. Generate uses them to stop layers that play together from all filling the frame. The first step removes hand-assigned preset roles. Plan: [plans/preset-traits.md](plans/preset-traits.md).
 
 ### Preset rotation history
 
