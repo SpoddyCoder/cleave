@@ -41,7 +41,6 @@ def _ship(folder: Path, failing: dict[str, list[str]], screened: list[str]) -> N
                 name=f"{digest[:4]}.milk",
                 favourite=False,
                 blacklisted=True,
-                role=None,
                 tags=(),
                 blacklist_reason=check,
                 blacklist_detail="detail",

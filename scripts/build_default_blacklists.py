@@ -84,7 +84,6 @@ def main() -> int:
                         name=names.get(v.hash, v.hash),
                         favourite=False,
                         blacklisted=True,
-                        role=None,
                         tags=(),
                         blacklist_reason=check,
                         blacklist_detail=v.detail,

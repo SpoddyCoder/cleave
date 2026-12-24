@@ -80,7 +80,7 @@ def test_back_up_with_nothing_curated_says_so(tmp_path: Path) -> None:
 
 def test_back_up_writes_file_and_offers_folder(tmp_path: Path) -> None:
     library, a, _ = _library(tmp_path)
-    library.set_role(a, "lead")
+    library.set_favourite(a, True)
     backups = tmp_path / "backups"
     harness = _Harness(library, backups)
 
@@ -91,7 +91,7 @@ def test_back_up_writes_file_and_offers_folder(tmp_path: Path) -> None:
     assert confirm.options == (BACK_UP_LABEL, "Cancel")
     lines = {line.label: line.value for line in confirm.labeled_lines}
     assert lines == {
-        "Contains": "1 preset: 0 favourites, 1 role, 0 blacklisted",
+        "Contains": "1 preset: 1 favourite, 0 blacklisted",
         "Folder": str(backups),
     }
     assert not backups.exists()
@@ -107,10 +107,10 @@ def test_back_up_writes_file_and_offers_folder(tmp_path: Path) -> None:
 
 def test_restore_previews_then_merges(tmp_path: Path) -> None:
     library, a, b = _library(tmp_path)
-    library.set_role(a, "bed")
+    library.set_favourite(a, True)
     backups = tmp_path / "backups"
     source, _ = back_up_library(library, tmp_path / "elsewhere")
-    library.set_role(a, "lead")
+    library.set_favourite(a, False)
     library.set_favourite(b, True)
     harness = _Harness(library, backups)
 
@@ -123,11 +123,10 @@ def test_restore_previews_then_merges(tmp_path: Path) -> None:
     assert view.options == (MERGE_LABEL, REPLACE_LABEL, "Cancel")
     lines = {line.label: line.value for line in view.labeled_lines}
     assert lines["In your presets"] == "1 of 1"
-    assert "1 preset gets a different role" in lines["Role changes"]
 
     harness.press(MERGE_LABEL)
 
-    assert library.role_of(a) == "bed"
+    assert library.is_favourite(a)
     assert library.is_favourite(b)
     assert len(list(backups.glob("*.json"))) == 1
     assert harness.notes and harness.notes[0].startswith("Preset curation merged")
@@ -135,7 +134,7 @@ def test_restore_previews_then_merges(tmp_path: Path) -> None:
 
 def test_restore_replace_and_cancel(tmp_path: Path) -> None:
     library, a, b = _library(tmp_path)
-    library.set_role(a, "bed")
+    library.set_favourite(a, True)
     source, _ = back_up_library(library, tmp_path / "elsewhere")
     library.set_favourite(b, True)
     harness = _Harness(library, tmp_path / "backups")
@@ -147,7 +146,7 @@ def test_restore_replace_and_cancel(tmp_path: Path) -> None:
     harness.controller.restore_from(source)
     harness.press(REPLACE_LABEL)
     assert not library.is_favourite(b)
-    assert library.role_of(a) == "bed"
+    assert library.is_favourite(a)
 
 
 def test_restore_bad_file_shows_error(tmp_path: Path) -> None:

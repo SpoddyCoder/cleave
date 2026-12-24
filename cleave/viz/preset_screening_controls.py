@@ -2,7 +2,7 @@
 
 The dialog picks a scope (``preset_screening_scope``) and tests and shows how
 long they will take. Presets > Screening opens it on a choice of scope
-groups (all presets, layers, packs, favourites, roles), each with a second
+groups (all presets, layers, packs, favourites), each with a second
 field for which one; a right-click on a layer's folder or preset list, or on
 a folder or collection in the preset browser, opens it on that alone. The
 scan runs the checker child process (``cleave.preset_screening.scan``) on a
@@ -347,8 +347,8 @@ class PresetScreeningController:
                     "The presets this screening looks at."
                     if scope is not None
                     else "Which presets to screen: your whole library, the layers' "
-                    "folders and preset lists, one preset pack, your favourites, "
-                    "or a role. The field under it picks which one.",
+                    "folders and preset lists, one preset pack, or your "
+                    "favourites. The field under it picks which one.",
                 ),
             ),
             *(

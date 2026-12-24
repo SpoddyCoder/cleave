@@ -46,6 +46,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Removed
 
 - The **conductor** setting in the Generate timeline dialog. Generate always follows the song now, and says so when a song has no audio analysis to follow.
+- **Preset roles** (bed, pulse, lead, and accent). A `cleave.db` from an earlier version does not open in this one: back up your preset curation in the old version first, then delete the file and restore the backup. Favourites, tags, the blacklist, and screening results come back; roles do not. The Role menu and C key on presets, the role folders in the preset browser, **clip roles** in Populate list, and **new, by clip roles** in Generate timeline have gone.
+- The **role** setting on timeline clips, with its menu and the O key. Generate still works out which layer leads, and the visual limiter still dims the others first. **Pick another** for a clip's preset now always picks from the layer's preset folder.
 
 ### Fixed
 

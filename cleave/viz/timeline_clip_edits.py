@@ -22,7 +22,6 @@ import numpy as np
 import pygame
 
 from cleave.blend_modes import BlendMode
-from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.timeline import (
     LEVEL_EDIT_MIN,
@@ -544,12 +543,6 @@ class ClipEditor:
             None if clip.blend == blend else replace(clip, blend=blend)
         ))
 
-    def set_role(self, slot: str, role: CueRole | None) -> None:
-        """Set the selected clips' role, or clear it with None."""
-        self._update_each(slot, "Clip role", "role", lambda clip: (
-            None if clip.role == role else replace(clip, role=role)
-        ))
-
     def set_cut_in(self, slot: str, cut: CutType) -> None:
         """Set how the selected clips start."""
         self._update_each(slot, "Clip cut", "cut_in", lambda clip: (
@@ -584,8 +577,7 @@ class ClipEditor:
         """Make the selected clip start a preset of its own, or continue the one before.
 
         Only a clip butting the one before can continue it. Starting one takes
-        the list's first spare, else picks a preset by the clip's role, else
-        from the layer's folder.
+        the list's first spare, else picks a preset from the layer's folder.
         """
         clip = self._editable(slot)
         if clip is None:
@@ -608,12 +600,12 @@ class ClipEditor:
             with self.history.recording(label):
                 self._write_preset(slot, clip, spare)
             return
-        preset = None if self._pick_preset is None else self._pick_preset(slot, clip.role)
+        preset = None if self._pick_preset is None else self._pick_preset(slot)
         if preset is not None:
             self._set_preset(slot, clip, preset, label)
 
     def pick_another_preset(self, slot: str) -> None:
-        """Give the selected clip another preset, by its role, else from the layer's folder."""
+        """Give the selected clip another preset from the layer's folder."""
         clip = self._editable(slot)
         if clip is None or self._pick_preset is None:
             return
@@ -622,7 +614,7 @@ class ClipEditor:
             return
         if not clip_starts_preset(self.clips(slot), clip):
             return
-        preset = self._pick_preset(slot, clip.role)
+        preset = self._pick_preset(slot)
         if preset is None:
             return
         self._set_preset(slot, clip, preset, "Pick clip preset")

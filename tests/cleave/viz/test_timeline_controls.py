@@ -1301,8 +1301,8 @@ def test_arrows_select_the_clip_of_an_inherited_lane() -> None:
     assert controls.clip_editor.selected("layer_1") is None
 
 
-def test_o_casts_opening_baseline_materializing_cue_at_zero() -> None:
-    from cleave.cue_roles import CUE_ROLES
+def test_b_on_opening_baseline_materializes_cue_at_zero() -> None:
+    from cleave.blend_modes import BLEND_MODES
 
     lanes = {
         "layer_1": TimelineLane(
@@ -1322,10 +1322,10 @@ def test_o_casts_opening_baseline_materializing_cue_at_zero() -> None:
     )
     controls.handle_keydown(keydown(pygame.K_RIGHT))
     assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
-    controls.handle_keydown(keydown(pygame.K_o))
+    controls.handle_keydown(keydown(pygame.K_b))
     lane = session.timeline.lanes["layer_1"]
     assert lane.baseline == 0.0
-    assert lane.cues[0] == SlotCue(t=0.0, level=0.5, role=CUE_ROLES[0])
+    assert lane.cues[0] == SlotCue(t=0.0, level=0.5, blend=BLEND_MODES[0])
     assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
 
 
@@ -1473,33 +1473,6 @@ def test_b_cycles_selected_clip_blend_including_none() -> None:
         controls.handle_keydown(keydown(pygame.K_b))
     cue = session.timeline.lanes["layer_1"].cues[0]
     assert cue.blend is None
-
-
-def test_o_cycles_selected_clip_role_including_none() -> None:
-    from cleave.cue_roles import CUE_ROLES
-
-    lanes = {
-        "layer_1": TimelineLane(
-            baseline=0.0,
-            cues=canonicalize(
-                0.0,
-                [SlotCue(t=5.0, level=1.0)],
-            ),
-        ),
-    }
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes=lanes,
-        position_sec=5.0,
-    )
-    controls.handle_keydown(keydown(pygame.K_RIGHT))
-    assert session.timeline.lanes["layer_1"].cues[0].role is None
-
-    controls.handle_keydown(keydown(pygame.K_o))
-    assert session.timeline.lanes["layer_1"].cues[0].role == CUE_ROLES[0]
-
-    for _ in range(len(CUE_ROLES)):
-        controls.handle_keydown(keydown(pygame.K_o))
-    assert session.timeline.lanes["layer_1"].cues[0].role is None
 
 
 def test_c_and_shift_c_cycle_cut_in_and_cut_out() -> None:
@@ -1733,11 +1706,9 @@ def test_cue_edit_keys_refused_when_locked() -> None:
     controls.handle_keydown(keydown(pygame.K_RIGHT))
     assert session.timeline.clip_selection.sole_start("layer_1") == 5.0
     controls.handle_keydown(keydown(pygame.K_b))
-    controls.handle_keydown(keydown(pygame.K_o))
     controls.handle_keydown(keydown(pygame.K_c))
     controls.handle_keydown(keydown(pygame.K_COMMA))
     assert session.timeline.lanes["layer_1"].cues[0].blend is None
-    assert session.timeline.lanes["layer_1"].cues[0].role is None
     assert session.timeline.lanes["layer_1"].cues[0].cut is None
     assert session.timeline.lanes["layer_1"].cues[0].level == 1.0
 
@@ -1755,11 +1726,9 @@ def test_cue_edit_keys_refused_when_recording() -> None:
     controls.handle_keydown(keydown(pygame.K_PERIOD))
     assert session.timeline.clip_selection.empty
     controls.handle_keydown(keydown(pygame.K_b))
-    controls.handle_keydown(keydown(pygame.K_o))
     controls.handle_keydown(keydown(pygame.K_c))
     controls.handle_keydown(keydown(pygame.K_PERIOD, mod=pygame.KMOD_CTRL))
     assert session.timeline.lanes["layer_1"].cues[0].blend is None
-    assert session.timeline.lanes["layer_1"].cues[0].role is None
     assert session.timeline.lanes["layer_1"].cues[0].cut is None
     assert session.timeline.lanes["layer_1"].cues[0].level == 1.0
 

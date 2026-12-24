@@ -10,7 +10,6 @@ from cleave.config_schema.layers import (
     preset_start_clean_display,
     preset_switching_trigger_display,
 )
-from cleave.cue_roles import CUE_ROLE_MARKER_HELP_ENTRIES
 from cleave.preset_library import PRESET_FLAG_MARKERS, BlacklistReason
 from cleave.stems import stem_control_label
 from cleave.viz.commands import command_by_id
@@ -339,9 +338,8 @@ _PRESET_MARKER_HELP_TEXT: dict[str, str] = {
     "[B]": "blacklisted",
     "[L]": "in this layer's preset list (not in preset curation)",
 }
-_PRESET_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = (
-    *((token, _PRESET_MARKER_HELP_TEXT[token]) for token, _ in PRESET_FLAG_MARKERS),
-    *CUE_ROLE_MARKER_HELP_ENTRIES,
+_PRESET_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = tuple(
+    (token, _PRESET_MARKER_HELP_TEXT[token]) for token, _ in PRESET_FLAG_MARKERS
 )
 PRESET_LIST_MARKER_HELP_ENTRIES: tuple[tuple[str, str], ...] = tuple(
     entry for entry in _PRESET_MARKER_HELP_ENTRIES if entry[0] != "[L]"
@@ -922,7 +920,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Milkdrop Preset File",
         help_description=(
-            "The Milkdrop preset this layer is rendering. Enter or a double-click opens the preset browser, to see every folder and preset and filter them by name. While preset switching is on, the + button left of the arrows adds this preset to the layer's preset list (P does the same from any row of the layer); while previewing, that is the one you are previewing, and the file is copied into the project so it travels with it. Markers after the name show its curation status and role; hover over one for a reminder (a favourite's lists its tags):",
+            "The Milkdrop preset this layer is rendering. Enter or a double-click opens the preset browser, to see every folder and preset and filter them by name. While preset switching is on, the + button left of the arrows adds this preset to the layer's preset list (P does the same from any row of the layer); while previewing, that is the one you are previewing, and the file is copied into the project so it travels with it. Markers after the name show its curation status; hover over one for a reminder (a favourite's lists its tags):",
         ),
         help_mode_entries=_PRESET_MARKER_HELP_ENTRIES,
         repeatable=True,
@@ -1013,7 +1011,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "A preset in this layer's switching list. The highlighted entry is the one scheduled for this point in the song.",
             "Timer: the time is when the entry first plays. Timeline clip: it is when its clip starts; a spare is on no clip.",
             "Right-click for more ways to edit the list.",
-            "Markers after the name show its curation status and role; hover over one for a reminder (a favourite's lists its tags):",
+            "Markers after the name show its curation status; hover over one for a reminder (a favourite's lists its tags):",
         ),
         help_mode_entries=PRESET_LIST_MARKER_HELP_ENTRIES,
         can_enter_move_mode=True,

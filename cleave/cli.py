@@ -995,7 +995,7 @@ def build_parser() -> argparse.ArgumentParser:
     backup.add_argument(
         "--presets",
         action="store_true",
-        help="Back up preset curation (favourites, blacklist, roles, screening results) instead of a project",
+        help="Back up preset curation (favourites, tags, blacklist, screening results) instead of a project",
     )
     backup.add_argument(
         "-f",

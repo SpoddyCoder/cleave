@@ -32,7 +32,6 @@ from cleave.song_markers import (
 from cleave.timeline_presets import TIMELINE_RESET_HELP_ENTRIES
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES, BlendMode
 from cleave.choice import choice_index
-from cleave.cue_roles import CUE_ROLE_HELP_BLURB, CUE_ROLES, CueRole
 from cleave.cut_types import CUT_TYPES, CutType
 from cleave.timeline import ClipEdge, TimelineClip
 from cleave.preset_library import BlacklistReason
@@ -599,16 +598,11 @@ def _cut_value(cut: CutType | None) -> CutType:
 
 
 _BLEND_OPTIONS: tuple[BlendMode | None, ...] = (None, *BLEND_MODES)
-_ROLE_OPTIONS: tuple[CueRole | None, ...] = (None, *CUE_ROLES)
 
 
 def _blend_display(blend: BlendMode | None) -> str:
     # No clip blend holds the layer's own blend mode.
     return "layer" if blend is None else blend
-
-
-def _role_display(role: CueRole | None) -> str:
-    return "none" if role is None else role
 
 
 def _clip_cut_in(clip: TimelineClip | None) -> CutType:
@@ -621,10 +615,6 @@ def _clip_cut_out(clip: TimelineClip | None) -> CutType:
 
 def _clip_blend(clip: TimelineClip | None) -> BlendMode | None:
     return None if clip is None else clip.blend
-
-
-def _clip_role(clip: TimelineClip | None) -> CueRole | None:
-    return None if clip is None else clip.role
 
 
 def _clip_field(
@@ -705,9 +695,6 @@ _apply_clip_blend, _jump_clip_blend = _clip_option_rows(
     _BLEND_OPTIONS,
     _clip_blend,
     lambda editor, slot, blend: editor.set_blend(slot, blend),
-)
-_apply_clip_role, _jump_clip_role = _clip_option_rows(
-    _ROLE_OPTIONS, _clip_role, lambda editor, slot, role: editor.set_role(slot, role)
 )
 
 
@@ -1360,7 +1347,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Preset",
         help_description=(
-            "What plays during the clip, and the part it plays.",
+            "What plays during the clip.",
         ),
     ),
     RowKind.TIMELINE_CLIP_TIMING_HEADER: RowSpec(
@@ -1415,16 +1402,15 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Enter", "choose a preset in the browser"),
             ("F", "favourite / unfavourite preset"),
             ("B", "blacklist / unblacklist preset"),
-            ("C", "set preset role (bed/pulse/lead/accent/none)"),
             ("T", "tag preset (tagging favourites it)"),
         ),
         help_description=(
             "The preset playing during this clip. Enter or a double-click opens the preset browser at the preset's folder, to replace it with any preset. On projectM, it opens the layer's Milkdrop Preset page instead.",
-            "Timeline clip: the clip's own preset. Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. A clip that continues the clip before it shows that clip's preset after an arrow.",
+            "Timeline clip: the clip's own preset. Left/Right picks another from the layer's preset folder. A clip that continues the clip before it shows that clip's preset after an arrow.",
             "Timer: the preset the timer plays as the clip starts, and its place in the preset list. Replacing it replaces that preset list entry.",
             "Never: the layer's own preset, on every clip. Left/Right steps through its folder.",
             "projectM: projectM picks from the preset list as it plays.",
-            "Markers after the label show the preset's curation status and role:",
+            "Markers after the label show the preset's curation status:",
         ),
         help_mode_entries=PRESET_LIST_MARKER_HELP_ENTRIES,
     ),
@@ -1512,27 +1498,6 @@ SPECS: dict[RowKind, RowSpec] = {
         help_mode_entries=(
             ("layer", "uses the blend mode of the layer."),
             *BLEND_MODE_HELP_ENTRIES,
-        ),
-    ),
-    RowKind.TIMELINE_CLIP_ROLE: _clip_spec(
-        "role",
-        _clip_field_text(_clip_role, _role_display, mixed="role"),
-        _apply_clip_role,
-        _clip_edits_available,
-        choice=options_choice(
-            _ROLE_OPTIONS,
-            _clip_field(_clip_role),
-            _role_display,
-            jump=_jump_clip_role,
-        ),
-        help_title="Clip Role",
-        help_entries=(("Left/Right", "choose role"),),
-        help_description=(
-            "The part this layer plays during the clip. While the layout is stack, the visual limiter uses it to decide which layers give way when the picture washes out.",
-        ),
-        help_mode_entries=(
-            ("none", "no role."),
-            *((role, f"{CUE_ROLE_HELP_BLURB[role]}.") for role in CUE_ROLES),
         ),
     ),
     RowKind.TIMELINE_CLIP_CUT_IN: _clip_spec(

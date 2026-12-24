@@ -835,11 +835,10 @@ def test_preset_position_counts_within_browsed_collection(tmp_path: Path) -> Non
     library.index(tmp_path)
     fav = (pack / "b.milk").resolve()
     library.set_favourite(fav, True)
-    library.set_role(fav, "pulse")
     library.set_blacklisted((pack / "c.milk").resolve(), True)
     layer = controls.session.layers["layer_1"]
 
-    for collection in ("all_favourites", "pulse", "blacklisted"):
+    for collection in ("all_favourites", "blacklisted"):
         layer.playlist = playlist_at_collection(
             collection, current_dir=pack, catalog=library
         )

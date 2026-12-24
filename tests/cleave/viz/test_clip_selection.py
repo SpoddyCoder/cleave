@@ -143,18 +143,18 @@ def test_opacity_keys_step_every_selected_clip_as_one_undo_step() -> None:
     assert _levels(session, "layer_2") == [1.0, 1.0]
 
 
-def test_role_cycles_from_the_anchor_onto_every_clip() -> None:
+def test_blend_cycles_from_the_anchor_onto_every_clip() -> None:
     controls, session = _controls()
     _select_two(session)
-    controls.handle_keydown(keydown(pygame.K_o))
-    roles = {
+    controls.handle_keydown(keydown(pygame.K_b))
+    blends = {
         slot: lane_clips(
             session.timeline.lanes[slot], inherit=0.0, duration_sec=100.0
-        )[0].role
+        )[0].blend
         for slot in ("layer_1", "layer_2")
     }
-    assert roles["layer_1"] is not None
-    assert roles["layer_1"] == roles["layer_2"]
+    assert blends["layer_1"] is not None
+    assert blends["layer_1"] == blends["layer_2"]
 
 
 def test_keys_leave_a_selection_on_other_rows_alone() -> None:
@@ -246,7 +246,7 @@ def test_group_view_marks_differing_values_mixed() -> None:
     assert group.slots == {"layer_1", "layer_2"}
     assert (group.start, group.end) == (4.0, 20.0)
     assert "level" in group.mixed
-    assert "role" not in group.mixed
+    assert "blend" not in group.mixed
 
 
 def test_row_title_names_several_clips() -> None:
@@ -271,7 +271,7 @@ def test_group_menu_lists_only_items_for_every_clip() -> None:
         split_at_playhead=lambda: None,
     )
     labels = [entry.label for entry in entries]
-    assert labels == ["Split at playhead", "Cut in", "Cut out", "Role", "Delete clips"]
+    assert labels == ["Split at playhead", "Cut in", "Cut out", "Delete clips"]
     delete = entries[-1]
     assert isinstance(delete, ContextMenuItem)
     assert clip_edits_allowed(session)

@@ -194,7 +194,7 @@ def test_dialog_offers_scope_kinds_then_a_choice_within_one(tmp_path: Path) -> N
         ("Presets", "Scope"),
         ("Re-screen presets screened before", None),
     ]
-    assert rows[0].options == ("All presets", "Layers", "Pack", "Favourites", "Role")
+    assert rows[0].options == ("All presets", "Layers", "Pack", "Favourites")
     assert rows[0].kind is ChoiceKind.COMBO
     assert not rows[0].locked
     assert rows[2].heading == "Error screening"
@@ -233,7 +233,7 @@ def test_pack_scope_screens_one_top_level_folder(tmp_path: Path) -> None:
     assert _to_screen(harness) == "2 presets"
 
 
-def test_favourites_and_role_scopes_list_empty_choices(tmp_path: Path) -> None:
+def test_favourites_scope_counts_favourites(tmp_path: Path) -> None:
     harness, library, _session_ = _harness(tmp_path)
     one = (tmp_path / "presets" / "a" / "one.milk").resolve()
     library.set_favourite(one, True)
@@ -243,11 +243,6 @@ def test_favourites_and_role_scopes_list_empty_choices(tmp_path: Path) -> None:
     row = harness.modal.view_state().form_rows[1]
     assert (row.label, row.options[0]) == ("Favourites", "All favourites")
     assert _to_screen(harness) == "1 preset"
-
-    harness.modal.set_form_value(0, 4)
-    row = harness.modal.view_state().form_rows[1]
-    assert (row.label, row.options) == ("Role", ("bed", "pulse", "lead", "accent"))
-    assert _to_screen(harness) == "No presets here"
 
 
 def test_dialog_remembers_both_scope_fields(tmp_path: Path) -> None:
@@ -277,7 +272,6 @@ def test_without_layers_the_dialog_leaves_out_layers(tmp_path: Path) -> None:
     assert harness.modal.view_state().form_rows[0].options == (
         "All presets",
         "Favourites",
-        "Role",
     )
 
 

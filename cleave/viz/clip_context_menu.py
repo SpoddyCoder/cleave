@@ -6,14 +6,14 @@ sets whether the clip starts
 a new preset or continues the one before. On a timer layer, Replace preset
 changes the list entry that plays at the clicked time, and Convert to timeline
 clip makes the timer's presets clips. Go to the clip's start, split it from a Split submenu (at the playhead or at
-the right-clicked time), set its cut in, cut out, and role from submenus, and
+the right-clicked time), set its cut in and cut out from submenus, and
 delete it. Each
 choice calls the same ``ClipEditor`` method as the strip's clip keys and the
 inspector's clip rows. Blend is left to the inspector. ``add_clip_entry`` is the row's item for adding a clip at a clicked
 time in a gap. Cut out needs an end cue of the clip's own, so it is disabled
 on a clip that butts the next one or runs to the song end. With several
 clips selected, ``clip_group_menu_entries`` lists only the items that act on
-all of them: Split at playhead, Cut in, Cut out, Role, and Delete clips.
+all of them: Split at playhead, Cut in, Cut out, and Delete clips.
 ``clipboard_entries`` adds Cut, Copy, Duplicate, and Paste here.
 """
 
@@ -22,7 +22,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TypeVar
 
-from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.cut_types import CUT_TYPES, CutType
 from cleave.timeline import MIN_CLIP_SEC, TimelineClip
 from cleave.viz.clip_presets import (
@@ -49,8 +48,6 @@ from cleave.viz.timeline_clip_edits import (
 
 # The most spares the Preset submenu lists; the Preset List page has them all.
 MAX_SPARE_ITEMS = 12
-
-_ROLE_OPTIONS: tuple[CueRole | None, ...] = (None, *CUE_ROLES)
 
 T = TypeVar("T")
 
@@ -183,20 +180,6 @@ def clip_menu_entries(
             shortcut="Shift+C",
             hint=cut_out_hint,
         ),
-        ContextSubmenu(
-            id="timeline.clip.role",
-            label="Role",
-            items=_options(
-                "timeline.clip.role",
-                _ROLE_OPTIONS,
-                clip.role,
-                _role_label,
-                lambda role: editor.set_role(slot, role),
-            ),
-            enabled=editable,
-            shortcut="O",
-            hint=edit_hint,
-        ),
         ContextMenuItem(
             id="timeline.clip.delete",
             label="Delete clip",
@@ -282,20 +265,6 @@ def clip_group_menu_entries(
             enabled=editable and any_end_cue,
             shortcut="Shift+C",
             hint=cut_out_hint,
-        ),
-        ContextSubmenu(
-            id="timeline.clip.role",
-            label="Role",
-            items=_options(
-                "timeline.clip.role",
-                _ROLE_OPTIONS,
-                lead.role,
-                _role_label,
-                lambda role: editor.set_role(slot, role),
-            ),
-            enabled=editable,
-            shortcut="O",
-            hint=edit_hint,
         ),
         ContextMenuItem(
             id="timeline.clip.delete",
@@ -577,7 +546,3 @@ def _cut_value(cut: CutType | None) -> CutType:
 
 def _cut_label(cut: CutType) -> str:
     return cut.capitalize()
-
-
-def _role_label(role: CueRole | None) -> str:
-    return "None" if role is None else role.capitalize()

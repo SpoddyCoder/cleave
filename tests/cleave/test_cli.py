@@ -1481,19 +1481,19 @@ def test_cli_preset_curation_backup_and_restore_round_trip(
     preset.write_text("a", encoding="utf-8")
     library = PresetLibrary.open(library_db_path())
     library.index(default_preset_root())
-    library.set_role(preset, "accent")
+    library.set_favourite(preset, True)
     library.close()
 
     cmd_backup(build_parser().parse_args(["backup", "--presets"]))
     (backup,) = backups_dir().glob("*.json")
-    assert "1 preset: 0 favourites, 1 role, 0 blacklisted" in capsys.readouterr().out
+    assert "1 preset: 1 favourite, 0 blacklisted" in capsys.readouterr().out
 
     monkeypatch.setenv("CLEAVE_DATA", str(tmp_path / "new"))
     cmd_restore(build_parser().parse_args(["restore", str(backup)]))
     assert "Merged 1 preset" in capsys.readouterr().out
     library = PresetLibrary.open(library_db_path())
     try:
-        assert [entry.role for entry in library.curation_entries()] == ["accent"]
+        assert [entry.favourite for entry in library.curation_entries()] == [True]
     finally:
         library.close()
 

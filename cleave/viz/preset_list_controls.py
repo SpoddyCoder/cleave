@@ -42,11 +42,9 @@ from cleave.viz.layer_mutations import move_layer_browse
 from cleave.viz.preset_list_populate import (
     browse_pool,
     browse_source,
-    catalog_has_role_presets,
     on_segment_populate_count,
     apply_picks,
     apply_repopulate,
-    plan_from_cue_marker_roles,
     plan_from_directory,
     plan_repopulate,
     repopulate_folder_slots,
@@ -211,10 +209,6 @@ class PresetListController:
         if self._layer_bindings is not None:
             self._layer_bindings.on_preset_switching_change(slot)
 
-    def has_role_presets(self) -> bool:
-        """Whether the preset library gives any preset a clip role."""
-        return catalog_has_role_presets(self._catalog)
-
     def _vet(self, picks: list[Pick], then: Callable[[VetResult], None]) -> None:
         if self._vetter is None:
             then(VetResult(aligned=[pick.source for pick in picks]))
@@ -240,7 +234,6 @@ class PresetListController:
         plan = plan_repopulate(
             self.session,
             mode=tl.timeline_preset_repopulate,
-            catalog=self._catalog,
             duration_sec=self.duration_sec,
         )
         picks = repopulate_picks(plan)
@@ -332,15 +325,6 @@ class PresetListController:
         sources: list[tuple[str, str, str]] = []
         if layer.preset_switching_trigger == "timeline":
             populate_count = on_segment_populate_count(self.session, slot)
-            if self.has_role_presets():
-                sources.append(
-                    (
-                        "clip roles",
-                        "cue_roles",
-                        "one preset for each clip, picked at random from "
-                        "presets with that clip's role.",
-                    )
-                )
         else:
             needed = needed_preset_count(
                 song_duration_sec=self.duration_sec,
@@ -468,19 +452,17 @@ class PresetListController:
 
     def _plan_populate(self, slot: str, mode: str) -> list[Pick]:
         layer = self.session.layers[slot]
-        if mode in ("directory_random", "directory_sequential"):
-            max_count: int | None = None
-            if layer.preset_switching_trigger != "timeline":
-                max_count = needed_preset_count(
-                    song_duration_sec=self.duration_sec,
-                    preset_duration=layer.preset_duration,
-                    trigger=layer.preset_switching_trigger,
-                )
-            order = "sequential" if mode == "directory_sequential" else "random"
-            return plan_from_directory(
-                self.session, slot, max_count=max_count, order=order
+        max_count: int | None = None
+        if layer.preset_switching_trigger != "timeline":
+            max_count = needed_preset_count(
+                song_duration_sec=self.duration_sec,
+                preset_duration=layer.preset_duration,
+                trigger=layer.preset_switching_trigger,
             )
-        return plan_from_cue_marker_roles(self.session, slot, catalog=self._catalog)
+        order = "sequential" if mode == "directory_sequential" else "random"
+        return plan_from_directory(
+            self.session, slot, max_count=max_count, order=order
+        )
 
     def active_list_index(self, slot: str) -> int | None:
         """List entry scheduled to play now, or None when switching is not running."""

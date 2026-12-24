@@ -1,19 +1,19 @@
 """Right-click menu for a preset row in the inspector or the preset browser.
 
 The directory row offers Browse presets, a Jump to directory submenu of the
-library collections (favourites and their tags, roles, blacklisted), and Check
+library collections (favourites and their tags, blacklisted), and Check
 presets in this folder. A preset list entry
 offers Audition; Cut, Copy, a Paste submenu (over, before, after), and
 Duplicate; Replace with (the browser), a Current preset submenu (replace this
 entry, insert after it, add to the end of the list); Populate and Clear list
 (after a confirmation); Screen presets in this list; Move up and down, and
 Remove; then Favourite, Tags (the
-tag picker), Blacklist, and a Role submenu. The layer's current preset row offers Browse
+tag picker), and Blacklist. The layer's current preset row offers Browse
 presets, Copy and Paste, Add to preset list, and the same curation items. A
 selected clip's preset row offers the strip clip menu's preset items for the
 layer's switching, then Copy and the curation items. A
 preset in the browser offers Copy and the curation items. A browser folder,
-the Favourites folder or one of its tags, or a role folder offers Screen
+or the Favourites folder or one of its tags, offers Screen
 presets in this folder (blacklisted folders do not). Inside the
 browser's Favourites folder, a tag folder offers Rename and Delete, and
 anywhere there offers New tag. A right-click on the
@@ -29,7 +29,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.preset_library import (
     FavouriteTag,
     PresetCollection,
@@ -278,21 +277,16 @@ def browser_tag_menu(controls: TuningControls, tag: str | None) -> ContextMenuPr
     return entries
 
 
-_SCREENABLE_COLLECTIONS: frozenset[PresetCollection] = frozenset(
-    {"all_favourites", *CUE_ROLES}
-)
-
-
 def browser_folder_scope(library: PresetLibrary, row: BrowserRow) -> ScreeningScope | None:
     """What Screen presets in this folder screens for a browser folder row: a
-    folder and the folders under it, Favourites or one tag, or a role.
+    folder and the folders under it, or Favourites or one tag.
     Blacklisted folders and preset rows have none."""
     if row.kind is BrowserRowKind.FOLDER and row.path is not None:
         return folder_scope(library, row.path, row.path.name)
     if row.kind is not BrowserRowKind.COLLECTION or row.collection is None:
         return None
     collection = "all_favourites" if row.collection == "favourites" else row.collection
-    if isinstance(collection, FavouriteTag) or collection in _SCREENABLE_COLLECTIONS:
+    if isinstance(collection, FavouriteTag) or collection == "all_favourites":
         return collection_scope(library, collection)
     return None
 
@@ -685,7 +679,7 @@ def _fill_hint(controls: TuningControls, desc: RowDescriptor) -> str | None:
 def _curate_items(
     controls: TuningControls, desc: RowDescriptor, slot: str
 ) -> tuple[ContextMenuEntry, ...]:
-    """Favourite, Tags, Blacklist, and Role for the row's preset file."""
+    """Favourite, Tags, and Blacklist for the row's preset file."""
     src = controls.preset_list.resolve_file_path(slot, desc.kind, desc)
     return _curate_path_items(controls, desc, slot, src)
 
@@ -693,7 +687,7 @@ def _curate_items(
 def _curate_path_items(
     controls: TuningControls, desc: RowDescriptor, slot: str, src: Path | None
 ) -> tuple[ContextMenuEntry, ...]:
-    """Favourite, Tags, Blacklist, and Role for *src*; each one undoes itself."""
+    """Favourite, Tags, and Blacklist for *src*; each one undoes itself."""
     curation = controls.preset_curation
     if section_lock_blocks_mutation(controls.session, desc):
         hint: str | None = _LOCK_HINT
@@ -704,13 +698,11 @@ def _curate_path_items(
     ready = hint is None and src is not None
     favourited = ready and curation.is_favourite(src)
     blacklisted = ready and curation.is_blacklisted(src)
-    role = curation.role_of(src) if ready else None
 
     def act(run_with_src: Callable[[Path], None]) -> None:
         if src is not None:
             run_with_src(src)
 
-    role_options: tuple[CueRole | None, ...] = (*CUE_ROLES, None)
     return (
         ContextMenuItem(
             id="preset.favourite",
@@ -734,24 +726,6 @@ def _curate_path_items(
             run=lambda: act(lambda path: curation.toggle_blacklist(slot, path)),
             enabled=ready,
             shortcut="B",
-            hint=hint,
-        ),
-        ContextSubmenu(
-            id="preset.role",
-            label="Role",
-            items=tuple(
-                ContextMenuItem(
-                    id=f"preset.role.{option if option is not None else 'none'}",
-                    label="None" if option is None else option.capitalize(),
-                    run=lambda option=option: act(
-                        lambda path: curation.set_role(path, option)
-                    ),
-                    checked=option == role,
-                )
-                for option in role_options
-            ),
-            enabled=ready,
-            shortcut="C",
             hint=hint,
         ),
     )

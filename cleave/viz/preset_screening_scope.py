@@ -4,7 +4,7 @@ A ``ScreeningScope`` names a set of presets and gathers their paths when asked,
 so the dialog's estimate follows the library as it is when the dialog opens.
 ``dialog_scope_groups`` lists the choices the Screen presets dialog offers
 when it is opened from a menu or button, as groups: the dialog picks a group
-(All presets, Layers, Pack, Favourites, Role), then one of its options.
+(All presets, Layers, Pack, Favourites), then one of its options.
 ``layer_folder_scope``, ``layer_list_scope``, ``folder_scope``, and
 ``collection_scope`` are the fixed scopes a right-click opens it on.
 """
@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cleave.cue_roles import CUE_ROLES
 from cleave.preset_library import (
     FavouriteTag,
     PresetCollection,
@@ -99,7 +98,7 @@ def folder_scope(library: PresetLibrary, folder: Path, label: str) -> ScreeningS
 
 
 def collection_scope(library: PresetLibrary, collection: PresetCollection) -> ScreeningScope:
-    """The presets in a library collection: favourites, a tag, or a role."""
+    """The presets in a library collection: favourites or a tag."""
     key = collection.name if isinstance(collection, FavouriteTag) else collection
     return ScreeningScope(
         f"collection:{key}",
@@ -148,8 +147,8 @@ def dialog_scope_groups(
     session: TuningSession, library: PresetLibrary, preset_root: Path
 ) -> tuple[ScopeGroup, ...]:
     """All presets; Layers (all, then each); Pack (each top-level folder);
-    Favourites (all, then each tag); Role (each). Layers and Pack are left
-    out when there are none."""
+    Favourites (all, then each tag). Layers and Pack are left out when there
+    are none."""
     groups = [
         ScopeGroup(
             ALL_PRESETS_ID,
@@ -201,15 +200,6 @@ def dialog_scope_groups(
             ),
             field_label="Favourites",
             help="Your favourites, all of them or those with one tag.",
-        )
-    )
-    groups.append(
-        ScopeGroup(
-            "role",
-            "Role",
-            tuple((role, collection_scope(library, role)) for role in CUE_ROLES),
-            field_label="Role",
-            help="The presets you gave one role.",
         )
     )
     return tuple(groups)

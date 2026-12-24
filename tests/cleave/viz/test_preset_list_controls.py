@@ -239,13 +239,12 @@ def test_confirm_move_mode_keeps_order_and_notifies_bindings() -> None:
         assert switched == ["layer_1"]
 
 
-def test_prompt_populate_timeline_trigger_includes_cue_roles() -> None:
+def test_prompt_populate_timeline_trigger_offers_folder_choices() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "presets"
         _write(root / "pack" / "demo.milk", "milk")
         library = PresetLibrary.in_memory()
         library.index(root)
-        library.set_role(root / "pack" / "demo.milk", "bed")
         controller, session, modal = _make_controller(
             preset_root=root, catalog=library
         )
@@ -258,33 +257,12 @@ def test_prompt_populate_timeline_trigger_includes_cue_roles() -> None:
         assert view.body == "Gives the layer's clip a new preset."
         assert view.options == ("Populate", "Cancel")
         assert view.form_rows[0].options == (
-            "clip roles",
             "shuffled (current directory)",
             "in order (current directory)",
         )
 
 
-def test_prompt_populate_timeline_trigger_omits_cue_roles_without_role_presets() -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp) / "presets"
-        _write(root / "pack" / "demo.milk", "milk")
-        library = PresetLibrary.in_memory()
-        library.index(root)
-        controller, session, modal = _make_controller(
-            preset_root=root, catalog=library
-        )
-        session.layers["layer_1"].preset_switching_trigger = "timeline"
-        session.timeline.enabled = False
-        controller.prompt_populate("layer_1")
-        view = modal.view_state()
-        assert view is not None
-        assert view.form_rows[0].options == (
-            "shuffled (current directory)",
-            "in order (current directory)",
-        )
-
-
-def test_prompt_populate_timer_omits_cue_roles() -> None:
+def test_prompt_populate_timer_offers_folder_choices() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "presets"
         _write(root / "pack" / "demo.milk", "milk")

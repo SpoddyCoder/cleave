@@ -45,14 +45,13 @@ def _library(tmp_path: Path) -> tuple[PresetLibrary, Path, Path, Path]:
 def test_backup_round_trip_keeps_every_kind(tmp_path: Path) -> None:
     library, a, b, c = _library(tmp_path)
     library.set_favourite(a, True)
-    library.set_role(a, "lead")
     library.set_blacklisted(b, True)
-    library.set_role(c, "bed")
+    library.set_favourite(c, True)
 
     path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
 
     assert path.name == backup_filename(_NOW) == "cleave-curation-2026-11-28-140512.json"
-    assert counts.summary() == "3 presets: 1 favourite, 2 roles, 1 blacklisted"
+    assert counts.summary() == "3 presets: 2 favourites, 1 blacklisted"
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["format"] == FORMAT
     assert all("path" not in entry for entry in payload["presets"])
@@ -61,7 +60,7 @@ def test_backup_round_trip_keeps_every_kind(tmp_path: Path) -> None:
 
 def test_fresh_library_restores_before_presets_exist(tmp_path: Path) -> None:
     library, a, _, _ = _library(tmp_path)
-    library.set_role(a, "pulse")
+    library.set_favourite(a, True)
     path, _ = back_up_library(library, tmp_path / "backups", now=_NOW)
 
     fresh = PresetLibrary.in_memory()
@@ -72,37 +71,51 @@ def test_fresh_library_restores_before_presets_exist(tmp_path: Path) -> None:
     fresh_root = tmp_path / "fresh"
     copy = _write(fresh_root / "renamed.milk", "a")
     fresh.index(fresh_root)
-    assert fresh.role_of(copy) == "pulse"
-    assert fresh.collection_paths("pulse") == (copy.resolve(),)
-    assert fresh.marker(copy) == " [R:P]"
+    assert fresh.collection_paths("all_favourites") == (copy.resolve(),)
+    assert fresh.marker(copy) == " [F]"
 
 
-def test_merge_adds_flags_and_backup_role_wins(tmp_path: Path) -> None:
+def test_merge_adds_flags(tmp_path: Path) -> None:
     library, a, b, c = _library(tmp_path)
     library.set_favourite(a, True)
-    library.set_role(b, "bed")
-    library.set_role(c, "accent")
+    library.set_favourite(c, True)
     entries = Curation(
         (
-            CurationEntry(hash=preset_hash(b), name="b.milk", role="lead"),
-            CurationEntry(
-                hash=preset_hash(c), name="c.milk", role="accent", blacklisted=True
-            ),
+            CurationEntry(hash=preset_hash(b), name="b.milk", favourite=True),
+            CurationEntry(hash=preset_hash(c), name="c.milk", blacklisted=True),
         )
     )
 
     preview = preview_restore(library, entries)
-    assert preview.role_changes == 1
     assert preview.installed == 2
     safety = restore_into(library, entries, replace=False, safety_dir=tmp_path / "s", now=_NOW)
 
     assert library.is_favourite(a)
-    assert library.role_of(b) == "lead"
-    assert library.is_blacklisted(c) and library.role_of(c) == "accent"
+    assert library.is_favourite(b)
+    assert library.is_blacklisted(c) and library.is_favourite(c)
     assert safety is not None
     saved = {entry.hash: entry for entry in read_backup(safety).entries}
-    assert saved[preset_hash(b)].role == "bed"
+    assert preset_hash(b) not in saved
     assert saved[preset_hash(a)].favourite
+
+
+def test_older_backup_restores_without_its_roles(tmp_path: Path) -> None:
+    library, a, b, _ = _library(tmp_path)
+    presets = [
+        {"hash": preset_hash(a), "name": "a.milk", "favourite": True, "role": "lead"},
+        {"hash": preset_hash(b), "name": "b.milk", "role": "bed"},
+    ]
+    path = _write(
+        tmp_path / "old.json",
+        json.dumps({"format": FORMAT, "version": 4, "presets": presets}),
+    )
+
+    curation = read_backup(path)
+    # A preset that had only a role has nothing left to restore.
+    assert preview_restore(library, curation).counts.presets == 1
+    restore_into(library, curation, replace=False, safety_dir=tmp_path / "s")
+    assert library.is_favourite(a)
+    assert [entry.hash for entry in library.curation_entries()] == [preset_hash(a)]
 
 
 def test_replace_clears_current_curation(tmp_path: Path) -> None:
@@ -135,12 +148,6 @@ def test_backup_never_overwrites(tmp_path: Path) -> None:
         (json.dumps({"format": "other", "version": 1, "presets": []}), "not a preset"),
         (json.dumps({"format": FORMAT, "version": 99, "presets": []}), "newer Cleave"),
         (json.dumps({"format": FORMAT, "version": 1, "presets": [{"hash": "zz"}]}), "valid hash"),
-        (
-            json.dumps(
-                {"format": FORMAT, "version": 1, "presets": [{"hash": "a" * 32, "role": "solo"}]}
-            ),
-            "unknown role",
-        ),
         (
             json.dumps(
                 {
@@ -178,7 +185,7 @@ def test_backup_round_trip_keeps_tags(tmp_path: Path) -> None:
 
     path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
 
-    assert counts.summary() == "2 presets: 2 favourites, 0 roles, 0 blacklisted, 2 tags"
+    assert counts.summary() == "2 presets: 2 favourites, 0 blacklisted, 2 tags"
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload["version"] == FORMAT_VERSION
     assert payload["tags"] == ["a-tier", "unused"]
@@ -239,7 +246,7 @@ def test_format_3_keeps_reasons_and_exemptions(tmp_path: Path) -> None:
 
     path, counts = back_up_library(library, tmp_path / "backups", now=_NOW)
     assert counts.summary() == (
-        "3 presets: 0 favourites, 0 roles, 1 blacklisted by you, 1 by screening"
+        "3 presets: 0 favourites, 1 blacklisted by you, 1 by screening"
     )
     restored = read_backup(path)
     assert set(restored.entries) == set(library.curation_entries())

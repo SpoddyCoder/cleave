@@ -79,9 +79,6 @@ def _format_library_favourites(state: TuningViewState, _desc: RowDescriptor) -> 
 def _format_library_tags(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"{state.preset_library.tags:,}"
 
-def _format_library_roles(state: TuningViewState, _desc: RowDescriptor) -> str:
-    return f"{state.preset_library.with_role:,}"
-
 def _format_blacklisted_total(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"{state.preset_library.blacklisted_total:,}"
 
@@ -100,10 +97,6 @@ def _browse_library_in(
         controls.browse_library(collection)
 
     return action
-
-def _browse_library_roles(controls: TuningControls, _desc: RowDescriptor) -> None:
-    # Roles are four top-level folders, not one, so show them side by side.
-    controls.browse_library(None, select="bed")
 
 LIBRARY_COUNT_TOOLTIP = "Double-click to open in the preset browser"
 
@@ -999,7 +992,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Library",
         help_description=(
             "What your presets folder holds: how many presets, favourites, "
-            "tags, and roles, then how many presets are blacklisted and why. A "
+            "and tags, then how many presets are blacklisted and why. A "
             "preset with copies in several packs counts once.",
             "Double-click a count to look through those presets in the preset "
             "browser.",
@@ -1018,7 +1011,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Presets",
         help_description=(
             "How many presets your presets folder holds. The rows under it count "
-            "your favourites, their tags, and the presets with a role.",
+            "your favourites and their tags.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -1037,14 +1030,6 @@ SPECS: dict[RowKind, RowSpec] = {
         "preset browser.",
         _format_library_tags,
         _browse_library_in("favourites"),
-    ),
-    RowKind.PRESETS_LIBRARY_ROLES: _library_count_spec(
-        "with a role",
-        "With A Role",
-        "Presets you have given a role (bed, pulse, lead, or accent), which "
-        "Generate timeline can pick presets by.",
-        _format_library_roles,
-        _browse_library_roles,
     ),
     RowKind.PRESETS_BLACKLISTED_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -1155,7 +1140,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Generate timeline, Randomize presets) for code, "
             "shaders, or textures that are broken or missing. It reads the "
             "preset without playing it, so it is quick. A preset that fails is "
-            "blacklisted and swapped for another from the same folder or role.",
+            "blacklisted and swapped for another from the same folder.",
             "Recommended: load errors, shader errors, and missing textures on. "
             "Compile errors off: many of the presets it finds still look fine.",
         ),
@@ -1173,7 +1158,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "screen for a few seconds and judging the picture: too dark, washed "
             "out to white, or faded. It is slower than screening for errors, but "
             "a preset screened before costs nothing. A preset that fails is "
-            "blacklisted and swapped for another from the same folder or role.",
+            "blacklisted and swapped for another from the same folder.",
             "A few of the presets it finds still look fine, but the vast "
             "majority are not worth using. Recommended: all on.",
             "The Too dark, Whiteout, and Faded settings below say what counts.",

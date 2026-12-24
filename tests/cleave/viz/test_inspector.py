@@ -305,7 +305,6 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_LIBRARY_PRESETS_HEADER, ()),
         (RowKind.PRESETS_LIBRARY_FAVOURITES, ()),
         (RowKind.PRESETS_LIBRARY_TAGS, ()),
-        (RowKind.PRESETS_LIBRARY_ROLES, ()),
         "divider",
         (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
@@ -808,7 +807,6 @@ def test_paused_switching_button_moves_below_preset_fields() -> None:
 
 _CLIP_KINDS = [
     RowKind.TIMELINE_CLIP_PRESET,
-    RowKind.TIMELINE_CLIP_ROLE,
     RowKind.TIMELINE_CLIP_START,
     RowKind.TIMELINE_CLIP_END,
     RowKind.TIMELINE_CLIP_CUT_IN,
@@ -859,7 +857,7 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
     assert _clip_page(state, "layer_1") == (
         "01:05 - 01:20",
         _CLIP_KINDS,
-        ["Aurora", "lead", "01:05.00", "01:20.50", "soft", "hard", "25%", "add"],
+        ["Aurora", "01:05.00", "01:20.50", "soft", "hard", "25%", "add"],
     )
     rows = [
         row
@@ -954,10 +952,10 @@ def _clip_groups(state: TuningViewState, slot: str) -> list[list[RowKind]]:
 def test_timeline_clip_rows_sit_under_preset_timing_cuts_and_mix() -> None:
     state = _clip_view()
     groups = [
-        [RowKind.TIMELINE_CLIP_PRESET_HEADER, *_CLIP_KINDS[:2]],
-        [RowKind.TIMELINE_CLIP_TIMING_HEADER, *_CLIP_KINDS[2:4]],
-        [RowKind.TIMELINE_CLIP_CUTS_HEADER, *_CLIP_KINDS[4:6]],
-        [RowKind.TIMELINE_CLIP_MIX_HEADER, *_CLIP_KINDS[6:]],
+        [RowKind.TIMELINE_CLIP_PRESET_HEADER, *_CLIP_KINDS[:1]],
+        [RowKind.TIMELINE_CLIP_TIMING_HEADER, *_CLIP_KINDS[1:3]],
+        [RowKind.TIMELINE_CLIP_CUTS_HEADER, *_CLIP_KINDS[3:5]],
+        [RowKind.TIMELINE_CLIP_MIX_HEADER, *_CLIP_KINDS[5:]],
     ]
     assert _clip_groups(state, "layer_1") == groups
     state.layout.mode = "split"
@@ -979,7 +977,6 @@ def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
         RowKind.TIMELINE_CLIP_PRESET_HEADER,
         RowKind.TIMELINE_CLIP_PRESET,
         RowKind.TIMELINE_CLIP_STARTS,
-        RowKind.TIMELINE_CLIP_ROLE,
     ]
     starts = RowDescriptor(RowKind.TIMELINE_CLIP_STARTS, slot="layer_1")
     assert row_label(state, starts) == "at clip start"

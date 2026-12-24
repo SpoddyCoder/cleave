@@ -75,7 +75,6 @@ def test_flags_persist_and_follow_a_moved_preset(tmp_path: Path) -> None:
     library = PresetLibrary.open(db)
     library.index(root)
     library.set_favourite(src, True)
-    library.set_role(src, "pulse")
     library.close()
 
     moved = root / "other" / "renamed.milk"
@@ -84,9 +83,8 @@ def test_flags_persist_and_follow_a_moved_preset(tmp_path: Path) -> None:
     library = PresetLibrary.open(db)
     library.index(root)
     assert library.is_favourite(moved)
-    assert library.role_of(moved) == "pulse"
     assert library.collection_paths("all_favourites") == (moved.resolve(),)
-    assert library.marker(moved) == " [F] [R:P]"
+    assert library.marker(moved) == " [F]"
 
 
 def test_collection_dedupes_by_hash_and_stays_under_root(tmp_path: Path) -> None:
@@ -143,20 +141,19 @@ def test_top_level_browse_steps_through_collections(tmp_path: Path) -> None:
     playlist = playlist_at_dir(root / "alpha", catalog=library)
 
     display = playlist.directory_display(root)
-    assert (display.path, display.position) == ("alpha/", "7/8")
+    assert (display.path, display.position) == ("alpha/", "3/4")
 
     assert playlist.step_sibling(-1, preset_root=root)
     assert playlist.collection == "blacklisted"
     assert playlist.paths == ()
     assert playlist.config_preset_path(root) == "alpha/"
 
-    for _ in range(5):
-        playlist.step_sibling(-1, preset_root=root)
+    assert playlist.step_sibling(-1, preset_root=root)
     # Favourites is a folder: it holds All favourites and the tags, no presets.
     assert playlist.collection == "favourites"
     assert playlist.paths == ()
     display = playlist.directory_display(root)
-    assert (display.path, display.position) == ("Favourites", "1/8")
+    assert (display.path, display.position) == ("Favourites", "1/4")
     assert (display.can_go_up, display.can_go_down) == (False, True)
     assert not playlist.go_parent(root)
     assert playlist.enter_child(root)
@@ -194,18 +191,16 @@ def test_enter_collection_jumps_from_a_nested_folder(tmp_path: Path) -> None:
     assert playlist.current_dir == (root / "alpha" / "deep").resolve()
     assert not playlist.enter_collection("all_favourites")
 
-    assert playlist.enter_collection("bed")
-    assert playlist.collection == "bed"
+    assert playlist.enter_collection("blacklisted")
+    assert playlist.collection == "blacklisted"
     assert playlist.paths == ()
 
 
-def test_marker_tooltip_names_flags_and_roles() -> None:
+def test_marker_tooltip_names_flags() -> None:
     assert marker_tooltip("[F]") == "Favourite"
     assert marker_tooltip("[B]") == "Blacklisted"
     assert marker_tooltip("[L]") == "In the preset list"
     assert marker_tooltip("[FB]") is None
-    assert marker_tooltip("[R:B]") == "Role: bed (calm, dark background)"
-    assert marker_tooltip("[R:Z]") is None
     assert marker_tooltip("[X]") is None
     assert marker_tooltip("F") is None
 
@@ -307,40 +302,6 @@ def test_cancelled_index_leaves_no_fingerprint(tmp_path: Path) -> None:
 
     assert library.index(root, lambda done, total: False) is False
     assert not library.load_index(root)
-
-
-def test_open_upgrades_version_1_and_keeps_curation(tmp_path: Path) -> None:
-    db = tmp_path / "cleave.db"
-    conn = sqlite3.connect(db)
-    conn.executescript(
-        """
-        CREATE TABLE files (path TEXT PRIMARY KEY, size INTEGER NOT NULL,
-            mtime_ns INTEGER NOT NULL, hash TEXT NOT NULL);
-        CREATE INDEX files_hash ON files(hash);
-        CREATE TABLE favourites (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
-        CREATE TABLE blacklist (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
-        CREATE TABLE roles (hash TEXT PRIMARY KEY, role TEXT NOT NULL
-            CHECK (role IN ('bed', 'pulse', 'lead', 'accent')), name TEXT NOT NULL);
-        PRAGMA user_version = 1;
-        """
-    )
-    fav = _write(tmp_path / "presets" / "fav.milk", "fav")
-    conn.execute(
-        "INSERT INTO favourites (hash, name) VALUES (?, ?)", (preset_hash(fav), "fav.milk")
-    )
-    conn.commit()
-    conn.close()
-
-    library = PresetLibrary.open(db)
-    assert library.is_favourite(fav)
-    assert not library.load_index(tmp_path / "presets")
-    library.index(tmp_path / "presets")
-    assert library.load_index(tmp_path / "presets")
-    library.close()
-
-    conn = sqlite3.connect(db)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == preset_library.SCHEMA_VERSION
-    conn.close()
 
 
 def test_indexed_paths_sorted_and_follow_reindex(tmp_path: Path) -> None:
@@ -521,39 +482,6 @@ def test_rename_and_delete_tag_keep_the_favourites(tmp_path: Path) -> None:
     library.close()
 
 
-def test_open_upgrades_version_3_and_keeps_blacklist_as_manual(tmp_path: Path) -> None:
-    db = tmp_path / "cleave.db"
-    conn = sqlite3.connect(db)
-    conn.executescript(
-        """
-        CREATE TABLE files (path TEXT PRIMARY KEY, size INTEGER NOT NULL,
-            mtime_ns INTEGER NOT NULL, hash TEXT NOT NULL);
-        CREATE INDEX files_hash ON files(hash);
-        CREATE TABLE favourites (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
-        CREATE TABLE blacklist (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
-        CREATE TABLE roles (hash TEXT PRIMARY KEY, role TEXT NOT NULL
-            CHECK (role IN ('bed', 'pulse', 'lead', 'accent')), name TEXT NOT NULL);
-        CREATE TABLE index_state (root TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);
-        CREATE TABLE tags (name TEXT PRIMARY KEY COLLATE NOCASE);
-        CREATE TABLE favourite_tags (hash TEXT NOT NULL,
-            tag TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY (hash, tag));
-        PRAGMA user_version = 3;
-        """
-    )
-    bad = _write(tmp_path / "presets" / "bad.milk", "bad")
-    conn.execute(
-        "INSERT INTO blacklist (hash, name) VALUES (?, ?)", (preset_hash(bad), "bad.milk")
-    )
-    conn.commit()
-    conn.close()
-
-    library = PresetLibrary.open(db)
-    assert library.blacklist_reason(bad) == ("manual", "")
-    library.set_blacklisted(bad, False)
-    assert not library.is_check_exempt(bad)
-    library.close()
-
-
 def _checked_library(tmp_path: Path) -> tuple[PresetLibrary, Path, Path]:
     root = tmp_path / "presets"
     a = _write(root / "a.milk", "a")
@@ -711,7 +639,6 @@ def test_overview_counts_indexed_presets_once_each(tmp_path: Path) -> None:
     library.set_favourite(a, True)
     library.set_favourite(outside, True)
     library.add_tag("a-tier")
-    library.set_role(b, "pulse")
     library.set_blacklisted(b, True)
     library.set_blacklisted(c, True, reason="load_error")
 
@@ -719,7 +646,6 @@ def test_overview_counts_indexed_presets_once_each(tmp_path: Path) -> None:
     assert overview.presets == 3
     assert overview.favourites == 1
     assert overview.tags == 1
-    assert overview.with_role == 1
     assert overview.blacklisted == {
         "manual": 1,
         "load_error": 1,

@@ -249,7 +249,6 @@ PRESETS_LIBRARY_PRESETS_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_FAVOURITES),
         SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_TAGS),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_ROLES),
     ),
 )
 
@@ -1233,7 +1232,6 @@ TIMELINE_CLIP_PRESET_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
         SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
     ),
 )
 
@@ -1254,7 +1252,6 @@ TIMELINE_CLIP_GROUP = ConditionalRowsDef(
     name="timeline_clip_group",
     predicate=_timeline_clip_group,
     children=(
-        _general_section(RowKind.TIMELINE_CLIP_ROLE, context="per_slot"),
         SectionNode(subsection=TIMELINE_CLIP_CUTS_SECTION),
         SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
     ),
@@ -1480,7 +1477,6 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_CLIP_END,
         RowKind.TIMELINE_CLIP_OPACITY,
         RowKind.TIMELINE_CLIP_BLEND,
-        RowKind.TIMELINE_CLIP_ROLE,
         RowKind.TIMELINE_CLIP_CUT_IN,
         RowKind.TIMELINE_CLIP_CUT_OUT,
         RowKind.TIMELINE_CLIP_PRESET,

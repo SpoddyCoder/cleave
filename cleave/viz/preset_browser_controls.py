@@ -26,7 +26,6 @@ import pygame
 from cleave.preset_library import (
     PresetCollection,
     PresetLibrary,
-    collection_parent,
     marker_tooltip,
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -247,16 +246,12 @@ class PresetBrowserControls:
         replace_index: int | None = None,
         on_choose: Callable[[Path], None] | None = None,
         collection: PresetCollection | None = None,
-        at_root: bool = False,
-        select_collection: PresetCollection | None = None,
     ) -> None:
         """Browse *slot*'s presets from the folder or collection it is on.
 
         With *replace_index*, start at that preset list entry's folder, and
         Enter replaces the entry with the chosen preset. *on_choose* runs with
         the preset Enter keeps. *collection* starts in that collection instead.
-        *at_root* starts at the top level. *select_collection* starts in the
-        listing that holds that collection, with its row selected.
         """
         if slot not in self._session.layers:
             return
@@ -272,13 +267,6 @@ class PresetBrowserControls:
             collection = playlist.collection
         elif collection != playlist.collection:
             select = None
-        if select_collection is not None:
-            at_root = True
-            collection = collection_parent(select_collection)
-        if at_root:
-            folder, select = self._preset_root, None
-            if select_collection is None:
-                collection = None
         if replace_index is not None:
             if not 0 <= replace_index < len(layer.preset_list):
                 return
@@ -292,7 +280,6 @@ class PresetBrowserControls:
             folder=folder,
             collection=collection,
             select=select,
-            select_collection=select_collection,
             marker=self._marker(slot),
             synchronous=self._synchronous,
             blacklist_folder=is_preset_curation_mode(self._session.settings.editor_mode),

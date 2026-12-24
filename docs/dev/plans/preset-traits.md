@@ -2,16 +2,16 @@
 
 Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing and see no new setting.
 
-Status: nothing built yet. Work in order:
+Status: phase 1 is done. Phase 2 is next. Work in order:
 
-1. **Remove preset roles.** Decided. Does not depend on the rest.
+1. **Remove preset roles.** Done.
 2. **Try the fill budget** on real videos. This decides whether phase 3 happens.
 3. **Measure the whole library once and ship the results.** Only if phase 2 succeeds.
 
 ## Decisions
 
 - Users never assign or see roles or traits, and Generate gets no new setting for them.
-- Preset roles go completely, from existing installs too. No backward compatibility, no migration of role data, no automatic backup.
+- Preset roles go completely. No backward compatibility, no migration of role data, no automatic backup.
 - A clip's own role stays as internal data only, because the visual limiter and Generate need it.
 - The author runs the long measurement once; its results ship with Cleave.
 
@@ -108,54 +108,17 @@ Where it goes: a pure module `cleave/preset_traits.py` (load, bands) and `cleave
 
 ## Phases
 
-### Phase 1: remove preset roles
+### Phase 1: remove preset roles (done)
 
-A preset stops having a role anywhere. Two different things are called role in the code; keep them apart:
+Presets have no role anywhere: not in the library, backups, editor, help, or guide. What phase 2 needs to know:
 
-| | Preset role | Clip role |
-| --- | --- | --- |
-| What | A label a user gave a preset | What a layer is doing during one clip, such as lead |
-| Lives in | `roles` table in `cleave.db` | `SlotCue.role`, saved as `role` on a cue in the project YAML |
-| Set by | The user | Generate (and, today, the user) |
-| This phase | Delete it all | Keep the data, remove every control and label |
+- **Clip roles remain as internal data.** `SlotCue.role` (`CueRole` in [cleave/cue_roles.py](../../../cleave/cue_roles.py)) is still written by Generate, saved in the project YAML, carried by copy and paste, and read by the visual limiter, where unset counts as pulse. Nothing in the editor shows or changes it. The fill budget reads its lead from here.
+- **`plan_repopulate` picks only from folders.** Its modes are `directory random`, `directory sequential`, `keep`, and `top up`, and it no longer takes a `catalog`. It still takes `rng`, and still plans each layer on its own.
+- **`ClipPresetPicker`** (new clips and Pick another) picks from the layer's folder, without the budget.
+- **The library is schema version 5, with no upgrade steps.** An older `cleave.db` does not open. The author's is already converted. Older curation backups restore without their roles, and a preset that had only a role is skipped.
+- The 242 role labels used in the evidence above survive only in curation backups made before this phase.
 
-**Delete: library and backups**
-
-- [cleave/preset_library.py](../../../cleave/preset_library.py): the `roles` table, `role_of`, `set_role`, `CurationEntry.role`, `with_role`, the role collections, the `[R:x]` markers and their tooltip. Raise `SCHEMA_VERSION` to 5 with an upgrade step that drops the table; the step is what removes roles from existing installs while keeping everything else.
-- [cleave/preset_curation.py](../../../cleave/preset_curation.py): role entries, counts, and role changes. The reader stops looking for a role, so older backups still restore their favourites, tags, and blacklist with no special handling. Same for the shipped `default-*.json` files, whose empty `role` values can go when they are next rebuilt.
-
-**Delete: editor**
-
-- Preset right-click menu: the Role submenu, and Screen presets in this folder on a role folder (`preset_context_menu.py`).
-- Preset curation: the C key and its role dialog (`preset_curation_controls.py`, `help_content.py`). C on the timeline is a different key binding (cut in) and stays.
-- Preset browser: the role folders at the top level, with their help text.
-- Screen presets: the Role scope (`preset_screening_scope.py`, `preset_screening_controls.py`).
-- Presets > Library: the **with a role** row (`PRESETS_LIBRARY_ROLES` in `row_kinds.py`, `row_sections.py`, `row_specs/settings.py`).
-- Populate list: **clip roles** (`preset_list_controls.py`; `plan_from_cue_marker_roles`, `populate_from_cue_marker_roles`, `catalog_has_role_presets`, and `DEFAULT_POPULATE_ROLE` in `preset_list_populate.py`).
-- Generate: **new, by clip roles** (`cue roles` in `timeline_presets/repopulate.py`, `timeline_preset_controls.py`, `plan_repopulate`, and `_takes_folder_picks`).
-- New clips and "another preset": `ClipPresetPicker` in `clip_presets.py` always picks from the layer's folder, and its callers in `timeline_clip_edits.py` stop passing a role.
-- Text that lists roles among the things kept or saved: `curation_backup_controls.py` (including its Role changes line), `blacklist_reset_controls.py`, `new_presets_controls.py`, `cli.py` (`backup --presets`), and the pick-vetting help in `row_specs/settings.py` and `row_specs/track.py`.
-
-**Hide: clip role**
-
-- The clip inspector's **role** row (`TIMELINE_CLIP_ROLE`), for one clip and for several.
-- The Role submenu in the clip right-click menu, for one clip and for several (`clip_context_menu.py`).
-- The O key on the timeline (`timeline_controls.py`, `help_content.py`), and `set_role` in `timeline_clip_edits.py`.
-- `CUE_ROLE_HELP_BLURB`, the marker letters, and the marker help in [cleave/cue_roles.py](../../../cleave/cue_roles.py), once nothing uses them.
-
-Keep `CueRole` and `CUE_ROLES`, `SlotCue.role` and its YAML, the generator's use of roles (`conductor.py`, `plan.py`, `weave.py`, `lanes.py`, `emit.py`, `split_arrange.py`), copy and paste carrying it, and the visual limiter. The limiter dims layers by clip role, unset counting as pulse. The cost of hiding it is that nobody can choose by hand which layer the limiter protects; that is accepted.
-
-**Docs and tests**
-
-- User guide: the Roles section and every other mention, including the marker table, curation keys, clip editing, Populate, Generate, Screen presets, and backup. README: the two mentions, under `backup` and `cleave.db`.
-- [.claude/rules/live-tuning-ui.md](../../../.claude/rules/live-tuning-ui.md): the clip inspector groups, clip menu, and `prompt_buttons` example.
-- Changelog: a Removed bullet saying roles given to presets are deleted.
-- Screenshots likely to go stale: `preset-browser.png`, `preset-curation.png`, `screen-presets.png`, `timeline-clip-menu.png`. Report them; do not retake them unless asked.
-- Tests: remove the role ones, and add one that upgrading a version 4 database drops roles and keeps favourites, tags, blacklist, and screening results.
-
-The first start after the update deletes the author's 242 labels. Older backups in the data folder still contain them.
-
-**Done when** the editor, help, dialogs, guide, and README never mention a role for a preset or clip, `[R:` appears nowhere in `cleave/`, a search for `cue_roles` finds only the generator, timeline data and its config, limiter, and clipboard, and the full test suite passes.
+Left over: `preset-browser.png`, `preset-curation.png`, `screen-presets.png`, and `timeline-clip-menu.png` in the user guide probably show roles and need retaking. The editor has not been checked by eye since the removal. Three tests open the real preset library (see [todos.md](../todos.md)).
 
 ### Phase 2: prove the fill budget on real videos
 

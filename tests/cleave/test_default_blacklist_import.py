@@ -28,7 +28,6 @@ def _entry(digest: str, check: str, name: str) -> CurationEntry:
         name=name,
         favourite=False,
         blacklisted=True,
-        role=None,
         tags=(),
         blacklist_reason=check,
         blacklist_detail=f"{check} detail",

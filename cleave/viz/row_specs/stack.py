@@ -637,7 +637,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Visual Limiter",
         help_entries=(("Left/Right", "off / on"),),
         help_description=(
-            "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked layers drain each other's colour, it pulls the layers down. With the timeline on, clip roles decide which layers give way most.",
+            "Works like an audio compressor for washout: when too much of the frame turns bright and grey, as stacked layers drain each other's colour, it pulls the layers down. With the timeline on, background layers give way first and the leading layer least.",
             "Switches the visual limiter on or off.",
         ),
         parent_group="layout",

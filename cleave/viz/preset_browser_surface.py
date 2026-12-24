@@ -71,7 +71,7 @@ class BrowserPointerIntent:
 
 
 def marker_token_at(measure, markers: str, x: int, pointer_x: float) -> str | None:
-    """The marker token (such as ``[F]`` or ``[R:B]``) under *pointer_x*.
+    """The marker token (such as ``[F]`` or ``[B]``) under *pointer_x*.
 
     *markers* is drawn starting at *x*; the spaces between tokens hit nothing.
     """

@@ -2,7 +2,7 @@
 
 The index is built on a worker thread with its own SQLite connection, under a
 progress dialog with Cancel. The finished index replaces the live one on the
-main thread, so favourites, roles, and the blacklist pick up new and changed
+main thread, so favourites and the blacklist pick up new and changed
 presets. Cancel leaves the previous index in use.
 """
 
@@ -30,7 +30,7 @@ CONFIRM_HELP = (
     "added while Cleave is open, are not seen until you check for new presets.",
     "Checking reads every preset folder again, so the preset browser, "
     "Populate list, and Generate timeline see what is on disk now. Your "
-    "favourites, tags, roles, blacklist, and screening results stay attached to "
+    "favourites, tags, blacklist, and screening results stay attached to "
     "their presets.",
     "Playback pauses while it runs, and a dialog shows progress. Cancel "
     "keeps the presets you had before. A large library can take a minute.",

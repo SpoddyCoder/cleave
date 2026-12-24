@@ -6,7 +6,6 @@ import random
 from pathlib import Path
 from unittest.mock import patch
 
-from cleave.preset_library import UNFILTERED_CATALOG, PresetLibrary
 from cleave.preset_playlist import PresetPlaylist
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.preset_list_fill import needed_preset_count
@@ -15,7 +14,6 @@ from cleave.preset_screening.vet import Pick
 from cleave.viz.preset_list_populate import (
     kept_list_for_clips,
     on_segment_populate_count,
-    populate_from_cue_marker_roles,
     populate_from_directory,
     repopulate_folder_slots,
     repopulate_preset_lists,
@@ -206,67 +204,6 @@ def test_populate_from_directory_timeline_sequential_cycles_sorted(
     assert [Path(path).name for path in out] == ["a.milk", "b.milk", "a.milk"]
 
 
-def test_populate_from_cue_marker_roles(tmp_path: Path) -> None:
-    session = _session(
-        tmp_path,
-        trigger="timeline",
-        timeline_enabled=True,
-        cues=(
-            SlotCue(t=1.0, level=1.0, role="pulse"),
-            SlotCue(t=2.0, level=0.0),
-            SlotCue(t=3.0, level=1.0, role="lead"),
-        ),
-    )
-    library = PresetLibrary.in_memory()
-    pack = tmp_path / "presets" / "role_pack"
-    pack.mkdir(parents=True)
-    for role in ("pulse", "lead"):
-        (pack / f"{role}.milk").write_text(f"MILK {role}")
-    library.index(tmp_path / "presets")
-    for role in ("pulse", "lead"):
-        library.set_role(pack / f"{role}.milk", role)
-    with patch(
-        "cleave.viz.preset_list_populate.copy_with_dedup",
-        side_effect=lambda dest, src: dest / src.name,
-    ):
-        out = populate_from_cue_marker_roles(
-            session,
-            "layer_1",
-            project_dir=tmp_path,
-            catalog=library,
-            rng=random.Random(0),
-        )
-    assert [Path(path).name for path in out] == ["pulse.milk", "lead.milk"]
-
-
-def test_repopulate_preset_lists_cue_roles(tmp_path: Path) -> None:
-    session = _session(
-        tmp_path,
-        trigger="timeline",
-        timeline_enabled=True,
-        cues=(SlotCue(t=1.0, level=1.0, role="accent"),),
-    )
-    library = PresetLibrary.in_memory()
-    pack = tmp_path / "presets" / "role_pack"
-    pack.mkdir(parents=True)
-    (pack / "accent.milk").write_text("MILK")
-    library.index(tmp_path / "presets")
-    library.set_role(pack / "accent.milk", "accent")
-    with patch(
-        "cleave.viz.preset_list_populate.copy_with_dedup",
-        side_effect=lambda dest, src: dest / src.name,
-    ):
-        repopulate_preset_lists(
-            session,
-            mode="cue roles",
-            project_dir=tmp_path,
-            catalog=library,
-            duration_sec=60.0,
-            rng=random.Random(0),
-        )
-    assert Path(session.layers["layer_1"].preset_list[0]).name == "accent.milk"
-
-
 def test_repopulate_skips_layers_with_switching_off(tmp_path: Path) -> None:
     session = _session(tmp_path, trigger="timeline", timeline_enabled=True)
     session.layers["layer_1"].preset_switching = "off"
@@ -276,7 +213,6 @@ def test_repopulate_skips_layers_with_switching_off(tmp_path: Path) -> None:
         session,
         mode="directory random",
         project_dir=tmp_path,
-        catalog=UNFILTERED_CATALOG,
         duration_sec=60.0,
         rng=random.Random(0),
     )
@@ -297,13 +233,12 @@ def test_repopulate_gives_a_timer_layer_the_presets_the_song_needs(
     ):
         repopulate_preset_lists(
             session,
-            mode="cue roles",
+            mode="directory random",
             project_dir=tmp_path,
-            catalog=UNFILTERED_CATALOG,
             duration_sec=60.0,
             rng=random.Random(0),
         )
-    # 60 s of song at 20 s a preset; clip roles fall back to the folder.
+    # 60 s of song at 20 s a preset.
     assert len(session.layers["layer_1"].preset_list) == 3
 
 
@@ -315,7 +250,6 @@ def test_repopulate_keep_leaves_a_timer_layers_list(tmp_path: Path) -> None:
         session,
         mode="keep",
         project_dir=tmp_path,
-        catalog=UNFILTERED_CATALOG,
         duration_sec=60.0,
         rng=random.Random(0),
     )
@@ -350,7 +284,6 @@ def test_repopulate_keep_loops_the_layers_own_list(tmp_path: Path) -> None:
         session,
         mode="keep",
         project_dir=tmp_path,
-        catalog=UNFILTERED_CATALOG,
         duration_sec=60.0,
         rng=random.Random(0),
     )
@@ -372,7 +305,6 @@ def test_repopulate_keep_fills_an_empty_list_from_the_folder(tmp_path: Path) -> 
             session,
             mode="keep",
             project_dir=tmp_path,
-            catalog=UNFILTERED_CATALOG,
             duration_sec=60.0,
             rng=random.Random(0),
         )
@@ -400,7 +332,6 @@ def test_top_up_adds_what_a_timer_layer_still_needs(tmp_path: Path) -> None:
             session,
             mode="top up",
             project_dir=tmp_path,
-            catalog=UNFILTERED_CATALOG,
             duration_sec=60.0,
             rng=random.Random(0),
         )
@@ -430,7 +361,6 @@ def test_top_up_gives_each_clip_left_over_a_new_preset(tmp_path: Path) -> None:
             session,
             mode="top up",
             project_dir=tmp_path,
-            catalog=UNFILTERED_CATALOG,
             duration_sec=60.0,
             rng=random.Random(0),
         )
@@ -450,10 +380,6 @@ def test_top_up_needs_no_folder_when_the_list_is_long_enough(tmp_path: Path) -> 
     assert repopulate_folder_slots(
         session, mode="directory random", duration_sec=60.0
     ) == ["layer_1"]
-    # Clip roles mean nothing off each clip, so a timer layer takes its folder.
-    assert repopulate_folder_slots(session, mode="cue roles", duration_sec=60.0) == [
-        "layer_1"
-    ]
 
 
 def test_an_empty_list_takes_presets_from_the_folder(tmp_path: Path) -> None:
@@ -476,7 +402,6 @@ def test_repopulate_leaves_a_locked_layers_list(tmp_path: Path) -> None:
             session,
             mode="directory random",
             project_dir=tmp_path,
-            catalog=UNFILTERED_CATALOG,
             duration_sec=60.0,
         )
     assert layer.preset_list == kept

@@ -62,7 +62,7 @@ def test_top_level_lists_collections_then_folders_with_counts(
     ]
     assert browser.rows[0].kind is not BrowserRowKind.PARENT
     collections = [row for row in browser.rows if row.kind is BrowserRowKind.COLLECTION]
-    assert len(collections) == (6 if indexed else 0)
+    assert len(collections) == (2 if indexed else 0)
     assert browser.crumbs()[0].label == "presets"
 
 

@@ -95,7 +95,6 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
             "preset.favourite",
             "preset.tags",
             "preset.blacklist",
-            "preset.role",
         ]
         items = _entries(controls, _item_desc(1))
         assert [(item.id, item.label) for item in items["preset.paste"].items] == [
@@ -117,7 +116,7 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
         assert all(
             entry.enabled
             for item_id, entry in items.items()
-            if item_id not in paste_ids and not item_id.startswith("preset.role.")
+            if item_id not in paste_ids
         )
         for item_id in paste_ids:
             assert items[item_id].enabled is False
@@ -131,17 +130,10 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
         assert items["preset.paste_after"].shortcut == "Ctrl+Shift+V"
         assert [
             items[i].shortcut
-            for i in ("preset.favourite", "preset.tags", "preset.blacklist", "preset.role")
-        ] == ["F", "T", "B", "C"]
+            for i in ("preset.favourite", "preset.tags", "preset.blacklist")
+        ] == ["F", "T", "B"]
         assert items["preset.favourite"].label == "Favourite"
         assert items["preset.blacklist"].label == "Blacklist…"
-        role = items["preset.role"]
-        assert [item.label for item in role.items] == [
-            "Bed", "Pulse", "Lead", "Accent", "None",
-        ]
-        assert [item.checked for item in role.items] == [
-            False, False, False, False, True,
-        ]
 
 
 def test_curation_items_undo_themselves() -> None:
@@ -163,16 +155,6 @@ def test_curation_items_undo_themselves() -> None:
         items["preset.blacklist"].run()
         assert not library.is_blacklisted(Path(a))
         assert not controls.modal_host.active
-
-        role = _entries(controls, desc)["preset.role"]
-        role.items[2].run()
-        assert library.role_of(Path(a)) == "lead"
-        role = _entries(controls, desc)["preset.role"]
-        assert [item.checked for item in role.items] == [
-            False, False, True, False, False,
-        ]
-        role.items[4].run()
-        assert library.role_of(Path(a)) is None
 
 
 def test_tags_item_opens_the_tag_picker() -> None:
@@ -256,9 +238,7 @@ def test_lock_disables_edits_but_not_audition() -> None:
         ):
             assert items[item_id].enabled is False, item_id
             assert items[item_id].hint == "Locked: unlock to change"
-        for item_id in (
-            "preset.favourite", "preset.tags", "preset.blacklist", "preset.role"
-        ):
+        for item_id in ("preset.favourite", "preset.tags", "preset.blacklist"):
             assert items[item_id].enabled is False, item_id
             assert items[item_id].hint == "Locked: unlock to change"
 
@@ -415,7 +395,7 @@ def test_current_preset_row_offers_add_and_curate() -> None:
     controls = make_controls(("layer_1",))
     desc = RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
     items = _entries(controls, desc)
-    assert [item_id for item_id in items if not item_id.startswith("preset.role.")] == [
+    assert list(items) == [
         "preset.browse",
         "preset.copy",
         "preset.paste_preview",
@@ -423,7 +403,6 @@ def test_current_preset_row_offers_add_and_curate() -> None:
         "preset.favourite",
         "preset.tags",
         "preset.blacklist",
-        "preset.role",
     ]
     assert items["preset.add_current"].label == "Add to preset list"
 
@@ -473,10 +452,6 @@ def test_directory_row_jumps_to_a_collection() -> None:
         assert [item.label for item in jump.items] == [
             "Favourites",
             "Favourites / All favourites",
-            "Role: bed",
-            "Role: pulse",
-            "Role: lead",
-            "Role: accent",
             "Blacklisted",
         ]
         assert not any(item.checked for item in jump.items)
@@ -486,7 +461,7 @@ def test_directory_row_jumps_to_a_collection() -> None:
         assert playlist.collection == "favourites"
         jump = _entries(controls, _dir_desc())["preset.jump"]
         assert [item.checked for item in jump.items] == [
-            True, False, False, False, False, False, False,
+            True, False, False,
         ]
 
         jump.items[-1].run()
@@ -551,7 +526,7 @@ def test_screen_items_open_the_dialog_on_their_scope() -> None:
         assert empty.hint == "The preset list is empty"
 
 
-def test_browser_folder_scope_covers_folders_favourites_tags_and_roles() -> None:
+def test_browser_folder_scope_covers_folders_favourites_and_tags() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_library(tmp)
         library = controls.library
@@ -568,7 +543,6 @@ def test_browser_folder_scope_covers_folders_favourites_tags_and_roles() -> None
 
         assert scope(collection("favourites")) == scope(collection("all_favourites"))
         assert scope(collection(FavouriteTag("dark"))) is not None
-        assert scope(collection("bed")) is not None
         assert scope(collection("blacklisted")) is None
         assert scope(collection("blacklisted_faded")) is None
         assert scope(BrowserRow(BrowserRowKind.PRESET, "a.milk", path=Path(tmp) / "a.milk")) is None
@@ -631,7 +605,7 @@ def test_clip_preset_row_menu_replaces_and_curates_the_clip_preset() -> None:
         ids = [
             i
             for i in items
-            if not i.startswith(("preset.role.", "timeline.clip.preset.spare"))
+            if not i.startswith("timeline.clip.preset.spare")
         ]
         assert ids == [
             "timeline.clip.preset.browse",
@@ -642,7 +616,6 @@ def test_clip_preset_row_menu_replaces_and_curates_the_clip_preset() -> None:
             "preset.favourite",
             "preset.tags",
             "preset.blacklist",
-            "preset.role",
         ]
         assert items["preset.favourite"].enabled
         items["preset.favourite"].run()

@@ -1,4 +1,4 @@
-"""Preset favourite, tag, blacklist, and cue-role curation for live tuning.
+"""Preset favourite, tag, and blacklist curation for live tuning.
 
 Curation flips flags in the preset library; preset files are never touched.
 """
@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
-from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.modal import (
@@ -15,13 +14,11 @@ from cleave.viz.modal import (
     ListRow,
     ListSpec,
     ModalHost,
-    ModalLabeledLine,
     ModalOption,
 )
 from cleave.viz.session import TuningSession
 
 _CANCEL_LABEL = "Cancel"
-_NO_ROLE_LABEL = "None"
 NEW_TAG_LABEL = "New tag…"
 TAGS_LABEL = "Tags…"
 TAG_CONFIRM_LABEL = "Confirm"
@@ -84,10 +81,9 @@ def delete_tag_body(count: int) -> str:
     )
 
 class PresetCurationController:
-    """Route favourite / tag / blacklist / role actions from the tuning panel.
+    """Route favourite / tag / blacklist actions from the tuning panel.
 
-    Each action undoes itself: F, B, and each tag toggle, and the role choice
-    includes None.
+    Each action undoes itself: F, B, and each tag toggle.
     """
 
     def __init__(
@@ -110,9 +106,6 @@ class PresetCurationController:
 
     def is_blacklisted(self, src: Path) -> bool:
         return self._library.is_blacklisted(src)
-
-    def role_of(self, src: Path) -> CueRole | None:
-        return self._library.role_of(src)
 
     def tags(self) -> tuple[str, ...]:
         return self._library.tags()
@@ -371,43 +364,6 @@ class PresetCurationController:
             lambda: self._unlock_preset(slot),
         )
 
-    def prompt_cast(self, slot: str, src: Path) -> None:
-        """Choose the cue role for *src*, or None (hotkey **c**).
-
-        One button per role. The current role is filled and starts focused.
-        """
-        current = self._library.role_of(src)
-        self._lock_preset(slot)
-        dismiss = lambda: self._unlock_preset(slot)
-        options: list[ModalOption] = [
-            ModalOption(
-                role,
-                lambda r=role: self._confirm_cast(slot, src, r),
-                ButtonRole.PRIMARY if role == current else ButtonRole.PLAIN,
-            )
-            for role in CUE_ROLES
-        ]
-        if current is not None:
-            options.append(
-                ModalOption(
-                    _NO_ROLE_LABEL, lambda: self._confirm_cast(slot, src, None)
-                )
-            )
-        options.append(ModalOption(_CANCEL_LABEL, dismiss))
-        self._modal.prompt_buttons(
-            f"Cast preset: {src.name}?",
-            options,
-            on_dismiss=dismiss,
-            initial_focus_index=(
-                0 if current is None else CUE_ROLES.index(current)
-            ),
-            labeled_lines=(
-                ModalLabeledLine(
-                    "role", _NO_ROLE_LABEL if current is None else current
-                ),
-            ),
-        )
-
     def _confirm_blacklist(self, slot: str, src: Path) -> None:
         try:
             self._library.set_blacklisted(src, True)
@@ -419,33 +375,12 @@ class PresetCurationController:
         finally:
             self._unlock_preset(slot)
 
-    def set_role(self, src: Path, role: CueRole | None) -> None:
-        """Cast *src* as *role*, or clear its role with None."""
-        if self._library.role_of(src) == role:
-            return
-        self._library.set_role(src, role)
-        self._refresh_collections()
-        self._rebuild_timeline_role_rotations()
-
-    def _confirm_cast(self, slot: str, src: Path, role: CueRole | None) -> None:
-        try:
-            self.set_role(src, role)
-        finally:
-            self._unlock_preset(slot)
-
     def _refresh_collections(self) -> None:
         """Re-read membership for layers browsing a collection."""
         for layer_slot, layer in self.session.layers.items():
             if layer.playlist.refresh_collection():
                 if self._layer_bindings is not None:
                     self._layer_bindings.on_preset_change(layer_slot, layer.playlist)
-
-    def _rebuild_timeline_role_rotations(self) -> None:
-        if self._layer_bindings is None:
-            return
-        for layer_slot, layer in self.session.layers.items():
-            if layer.preset_switching == "on":
-                self._layer_bindings.on_preset_switching_change(layer_slot)
 
     def _lock_preset(self, slot: str | None) -> None:
         if slot is not None and self._layer_bindings is not None:

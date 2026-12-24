@@ -318,7 +318,7 @@ class TuningControls:
         layers_by_slot = (
             layer_manager.layers_by_slot if layer_manager is not None else {}
         )
-        self._clip_preset_pick = ClipPresetPicker(session, project_dir, self.library)
+        self._clip_preset_pick = ClipPresetPicker(session, project_dir)
         self.edit_history = EditHistory(
             session,
             on_preset_list_change=lambda slot: self.preset_list.refresh_switching(slot),
@@ -386,7 +386,6 @@ class TuningControls:
             signals=signals,
             on_notification=self.show_notification,
             on_repopulate=self.preset_list.repopulate,
-            has_role_presets=self.preset_list.has_role_presets,
             has_favourites=self.preset_list.has_favourites,
             history=self.edit_history,
             on_timeline_on=lambda: self._show_timeline_enabled(True),
@@ -1023,23 +1022,11 @@ class TuningControls:
         if slot is not None:
             self.preset_browser.open(slot, collection=tag)
 
-    def browse_library(
-        self,
-        collection: PresetCollection | None,
-        *,
-        select: PresetCollection | None = None,
-    ) -> None:
-        """Open the preset browser in *collection*, or at the top level with
-        *select*'s row selected, on the layer in view."""
+    def browse_library(self, collection: PresetCollection) -> None:
+        """Open the preset browser in *collection*, on the layer in view."""
         slot = self._browser_slot()
-        if slot is None:
-            return
-        if collection is not None:
+        if slot is not None:
             self.preset_browser.open(slot, collection=collection)
-        elif select is not None:
-            self.preset_browser.open(slot, select_collection=select)
-        else:
-            self.preset_browser.open(slot, at_root=True)
 
     def build_view_state(
         self,

@@ -190,7 +190,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
         (
             ("Click the filter", "edit it; Enter keeps the results, Esc cancels"),
             ("Double-click", "open folder / keep preset"),
-            ("Right-click preset", "favourite, blacklist, role"),
+            ("Right-click preset", "favourite, blacklist, tags"),
             ("Right-click folder", "tag: rename, delete; blacklist reason: restore all"),
             ("Back arrow", "close without keeping changes, as Esc"),
         ),
@@ -296,7 +296,6 @@ _PRESET_DIR_SECTION = HelpSection(
 _PRESET_CURATION_SHORTCUTS = (
     ("F", "favourite / unfavourite preset"),
     ("B", "blacklist / unblacklist preset"),
-    ("C", "set preset role (bed/pulse/lead/accent/none)"),
     ("T", "tag preset (tagging favourites it)"),
 )
 
@@ -436,7 +435,6 @@ def timeline_strip_section(
                 (", / .", "nudge clip opacity -/+ 1%"),
                 ("Ctrl + , / .", "nudge clip opacity -/+ 10%"),
                 ("B", "cycle clip blend"),
-                ("O", "cycle clip role"),
                 ("C / Shift + C", "cycle clip cut in / cut out"),
                 ("Ctrl + K", "split clip at playhead"),
                 ("Delete", "delete clip"),

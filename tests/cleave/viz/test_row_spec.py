@@ -1385,7 +1385,6 @@ def test_library_overview_rows_format_counts() -> None:
             presets=12_345,
             favourites=40,
             tags=3,
-            with_role=7,
             blacklisted={"manual": 2, "load_error": 1_204, "too_dark": 30},
         ),
     )
@@ -1396,7 +1395,6 @@ def test_library_overview_rows_format_counts() -> None:
     assert value(RowKind.PRESETS_LIBRARY_PRESETS_HEADER) == "12,345"
     assert value(RowKind.PRESETS_LIBRARY_FAVOURITES) == "40"
     assert value(RowKind.PRESETS_LIBRARY_TAGS) == "3"
-    assert value(RowKind.PRESETS_LIBRARY_ROLES) == "7"
     assert value(RowKind.PRESETS_BLACKLISTED_HEADER) == "1,236"
     assert value(RowKind.PRESETS_BLACKLISTED_MANUAL) == "2"
     assert value(RowKind.PRESETS_BLACKLISTED_LOAD_ERROR) == "1,204"

@@ -1,7 +1,7 @@
 """Presets > Back up / Restore preset curation.
 
 Back up says what it will save and where, then on confirm writes the
-library's favourites, tags, blacklist, roles, and screening results to the
+library's favourites, tags, blacklist, and screening results to the
 backups folder (no file dialog) and says what it wrote. Restore picks a backup
 in the file picker, warns when its screening results were made with other
 settings than now, previews it, and applies it as Merge or Replace on the live
@@ -31,7 +31,7 @@ from cleave.viz.modal import ButtonRole, ModalHost, ModalLabeledLine, ModalOptio
 BACK_UP_TITLE = "Back up preset curation"
 BACK_UP_LABEL = "Back up"
 BACK_UP_BODY = (
-    "Saves your favourites, tags, blacklist marks, roles, and screening results "
+    "Saves your favourites, tags, blacklist marks, and screening results "
     "to a new file in the backups folder. Nothing in your presets or curation changes. Copy the "
     "file to another computer and use Restore preset curation there to bring "
     "them back."
@@ -39,7 +39,7 @@ BACK_UP_BODY = (
 BACKED_UP_TITLE = "Preset curation backed up"
 NOTHING_TITLE = "Nothing to back up"
 NOTHING_BODY = (
-    "No preset is a favourite, blacklisted, or given a role yet. "
+    "No preset is a favourite or blacklisted yet. "
     "Curate some presets first."
 )
 BACKUP_FAILED_TITLE = "Could not back up preset curation"
@@ -69,9 +69,9 @@ def restore_body(preview: RestorePreview) -> str:
         else "You have no curation yet, so Merge and Replace do the same."
     )
     return (
-        "Merge adds this backup's favourites, tags, blacklist marks, roles, and "
+        "Merge adds this backup's favourites, tags, blacklist marks, and "
         "screening results to yours; a tag joins one of yours with the same "
-        "name; where a preset already has a different role or screening "
+        "name; where a preset already has a different screening "
         "result, the backup's wins. "
         f"{replace} Your current curation is saved as a backup before anything "
         "changes."
@@ -84,18 +84,11 @@ def restore_lines(path: Path, preview: RestorePreview) -> tuple[ModalLabeledLine
     installed = f"{preview.installed:,} of {total:,}"
     if missing:
         installed += "; the rest apply when you add those presets"
-    lines = [
+    return (
         ModalLabeledLine("File", path.name),
         ModalLabeledLine("Contains", preview.counts.summary()),
         ModalLabeledLine("In your presets", installed),
-    ]
-    changes = preview.role_changes
-    if changes:
-        who = "1 preset gets" if changes == 1 else f"{changes:,} presets get"
-        lines.append(
-            ModalLabeledLine("Role changes", f"{who} a different role on Merge")
-        )
-    return tuple(lines)
+    )
 
 
 def mismatch_lines(preview: RestorePreview) -> tuple[ModalLabeledLine, ...]:

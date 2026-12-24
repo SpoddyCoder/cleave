@@ -20,8 +20,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cleave.cue_roles import CueRole
-from cleave.preset_library import PresetCatalog
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import (
     TimelineClip,
@@ -48,8 +46,8 @@ def preset_label(name: str) -> str:
     return name[:-5] if name.lower().endswith(".milk") else name
 
 
-# Picks a preset for a new clip on ``slot`` with ``role``; None when none is found.
-ClipPresetPick = Callable[[str, CueRole | None], PresetListEntry | None]
+# Picks a preset for a new clip on ``slot``; None when none is found.
+ClipPresetPick = Callable[[str], PresetListEntry | None]
 
 
 def is_each_clip(session: TuningSession, slot: str) -> bool:
@@ -441,17 +439,16 @@ def sync_each_clip_layers(
 
 @dataclass
 class ClipPresetPicker:
-    """Picks a new clip's preset: one with the clip's role, else the layer's folder.
+    """Picks a new clip's preset from the layer's folder.
 
     The pick is copied into the project's presets folder, like a list preset.
     """
 
     session: TuningSession
     project_dir: Path | None
-    catalog: PresetCatalog | None
     rng: random.Random = field(default_factory=random.Random)
 
-    def __call__(self, slot: str, role: CueRole | None) -> PresetListEntry | None:
+    def __call__(self, slot: str) -> PresetListEntry | None:
         from cleave.viz.preset_list_populate import (
             browse_pool,
             copy_into_user_presets,
@@ -459,11 +456,7 @@ class ClipPresetPicker:
 
         if self.project_dir is None:
             return None
-        pool: Sequence[Path] = ()
-        if role is not None and self.catalog is not None:
-            pool = tuple(self.catalog.collection_paths(role))
-        if not pool:
-            pool = tuple(browse_pool(self.session.layers[slot].playlist))
+        pool = browse_pool(self.session.layers[slot].playlist)
         if not pool:
             return None
         copied = copy_into_user_presets(self.project_dir, [self.rng.choice(pool)])

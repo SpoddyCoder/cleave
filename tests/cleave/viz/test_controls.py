@@ -703,8 +703,6 @@ def test_timeline_row_page_edits_the_selected_clip() -> None:
     assert cues()[1].cut == "hard"
     apply_field_choice(controls, desc(RowKind.TIMELINE_CLIP_BLEND), 3)
     assert cues()[0].blend == "add"
-    apply_field_horizontal(controls, desc(RowKind.TIMELINE_CLIP_ROLE), True, False)
-    assert cues()[0].role == "bed"
     assert not tl.clip_selection.on_slot("layer_1")
 
     # With no snap grid, Start and End trim in tenths of a second.
@@ -1667,9 +1665,8 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     assert all(row.indented for row in modal_view.form_rows)
 
 
-def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
+def test_generate_refill_defaults_to_a_new_shuffled_list() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.timeline_preset_repopulate = "cue roles"
     _focus_timeline_presets(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     _set_form_field(controls, "preset switching", "timeline clip")
@@ -1678,7 +1675,6 @@ def test_generate_refill_omits_clip_roles_without_role_presets() -> None:
     refill = next(
         row for row in modal_view.form_rows if row.label == "preset list"
     )
-    assert "new, by clip roles" not in refill.options
     assert "use current list" not in refill.options
     assert refill.options[refill.value] == "new, shuffled from folder"
 
@@ -5204,18 +5200,6 @@ def test_f_on_preset_file_toggles_favourite() -> None:
     mock_curation.toggle_favourite.assert_called_once_with(current)
 
 
-def test_c_on_preset_file_prompts_cast() -> None:
-    controls = make_controls(("layer_1",))
-    current = _focus_preset_file_row(controls)
-    mock_curation = MagicMock()
-    controls._preset_curation = mock_curation
-
-    preset = RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
-    assert press_layer_row(controls, preset, keydown(pygame.K_c)) is True
-
-    mock_curation.prompt_cast.assert_called_once_with("layer_1", current)
-
-
 def test_b_on_preset_file_prompts_blacklist() -> None:
     controls = make_controls(("layer_1",))
     current = _focus_preset_file_row(controls)
@@ -5288,19 +5272,6 @@ def test_f_b_allowed_in_projectm_mode() -> None:
     assert press_layer_row(controls, preset, keydown(pygame.K_f)) is True
 
     mock_curation.toggle_favourite.assert_called_once_with(current)
-
-
-def test_c_on_preset_file_in_curation_mode_prompts_cast() -> None:
-    controls = make_controls(("layer_1",))
-    controls.session.settings.editor_mode = "preset_curation"
-    current = _focus_preset_file_row(controls)
-    mock_curation = MagicMock()
-    controls._preset_curation = mock_curation
-
-    preset = RowDescriptor(RowKind.TRACK_PRESET, slot="layer_1")
-    assert press_layer_row(controls, preset, keydown(pygame.K_c)) is True
-
-    mock_curation.prompt_cast.assert_called_once_with("layer_1", current)
 
 
 def test_f_b_ignored_on_non_preset_rows() -> None:
@@ -5766,7 +5737,6 @@ def test_populate_modal_options_keyed_by_timeline_trigger() -> None:
     assert view is not None
     assert view.message == "Populate preset list"
     assert view.body == "Gives the layer's clip a new preset."
-    # No preset in the library has a role, so clip roles is not offered.
     labels = list(view.form_rows[0].options)
     assert labels == [
         "shuffled (current directory)",
@@ -5789,7 +5759,6 @@ def test_populate_modal_options_keyed_by_timeline_trigger() -> None:
         "shuffled (current directory)",
         "in order (current directory)",
     ]
-    assert "cue roles" not in labels
 
 
 def test_step_preset_duration_toasts_when_list_too_short() -> None:

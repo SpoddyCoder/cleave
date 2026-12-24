@@ -1,5 +1,5 @@
 """Back up and restore preset curation as JSON: favourites, tags, blacklist,
-roles, and stored screening results.
+and stored screening results.
 
 Format 4 adds every stored screening result; format 3 added each blacklist
 mark's reason and detail and the presets checks skip. Older backups still
@@ -27,7 +27,6 @@ from datetime import datetime
 from pathlib import Path
 
 from cleave import __version__
-from cleave.cue_roles import CUE_ROLES
 from cleave.preset_library import (
     BLACKLIST_REASON_LABEL,
     CHECK_REASONS,
@@ -79,7 +78,6 @@ class CurationCounts:
 
     presets: int
     favourites: int
-    roles: int
     blacklisted_manual: int
     blacklisted_by_screening: int = 0
     tags: int = 0
@@ -91,7 +89,7 @@ class CurationCounts:
         return self.blacklisted_manual + self.blacklisted_by_screening
 
     def summary(self) -> str:
-        """Such as ``312 presets: 40 favourites, 242 roles, 30 blacklisted, 4 tags``.
+        """Such as ``312 presets: 40 favourites, 30 blacklisted, 4 tags``.
 
         With marks from screening the blacklist splits, as in ``30 blacklisted by
         you, 12 by screening``. Tags and screening results are left out when
@@ -107,7 +105,6 @@ class CurationCounts:
         text = (
             f"{_plural(self.presets, 'preset')}: "
             f"{_plural(self.favourites, 'favourite')}, "
-            f"{_plural(self.roles, 'role')}, "
             f"{blacklisted}"
         )
         if self.tags:
@@ -126,7 +123,6 @@ def count_curation(curation: Curation) -> CurationCounts:
     return CurationCounts(
         presets=len(entries),
         favourites=sum(entry.favourite for entry in entries),
-        roles=sum(entry.role is not None for entry in entries),
         blacklisted_manual=sum(
             entry.blacklisted and entry.blacklist_reason == "manual" for entry in entries
         ),
@@ -145,8 +141,6 @@ class RestorePreview:
     counts: CurationCounts
     installed: int
     """Entries whose preset is in the library's current index."""
-    role_changes: int
-    """Presets whose current role a merge would replace with a different one."""
     current: CurationCounts
     """The library's curation now (what Replace clears)."""
     mismatches: tuple[ResultMismatch, ...] = ()
@@ -190,7 +184,6 @@ def _entry_json(entry: CurationEntry) -> dict[str, object]:
         "name": entry.name,
         "favourite": entry.favourite,
         "blacklisted": entry.blacklisted,
-        "role": entry.role,
         "tags": list(entry.tags),
         "blacklist_reason": entry.blacklist_reason,
         "blacklist_detail": entry.blacklist_detail,
@@ -280,9 +273,6 @@ def _parse_entry(index: int, raw: object, version: int) -> CurationEntry:
     blacklisted = raw.get("blacklisted", False)
     if not isinstance(favourite, bool) or not isinstance(blacklisted, bool):
         raise CurationBackupError(f"{where} has a favourite or blacklisted value that is not true/false")
-    role = raw.get("role")
-    if role is not None and role not in CUE_ROLES:
-        raise CurationBackupError(f"{where} has an unknown role {role!r}")
     tags = _parse_tags(raw.get("tags", []), where)
     if tags and not favourite:
         raise CurationBackupError(f"{where} has tags but is not a favourite")
@@ -302,7 +292,6 @@ def _parse_entry(index: int, raw: object, version: int) -> CurationEntry:
         name=name or digest,
         favourite=favourite,
         blacklisted=blacklisted,
-        role=role,
         tags=tags,
         blacklist_reason=reason if blacklisted else "manual",
         blacklist_detail=detail if blacklisted else "",
@@ -385,6 +374,8 @@ def read_backup(path: Path) -> Curation:
     by_hash: dict[str, CurationEntry] = {}
     for index, raw in enumerate(presets):
         entry = _parse_entry(index, raw, version)
+        if not (entry.favourite or entry.blacklisted or entry.check_exempt):
+            continue  # Nothing to restore.
         by_hash[entry.hash] = entry
         for name in entry.tags:
             tags.setdefault(name.casefold(), name)
@@ -451,15 +442,9 @@ def preview_restore(
     entries = curation.entries
     installed = library.indexed_hashes()
     current = library_curation(library)
-    current_roles = {entry.hash: entry.role for entry in current.entries if entry.role}
     return RestorePreview(
         counts=count_curation(curation),
         installed=sum(entry.hash in installed for entry in entries),
-        role_changes=sum(
-            entry.role is not None
-            and current_roles.get(entry.hash) not in (None, entry.role)
-            for entry in entries
-        ),
         current=count_curation(current),
         mismatches=result_mismatches(curation, check_keys) if check_keys else (),
     )

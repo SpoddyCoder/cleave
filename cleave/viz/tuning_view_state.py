@@ -664,7 +664,7 @@ class ClipGroupView:
 
     # The anchor clip, whose values the rows show and cycle from.
     lead: TimelineClip
-    # Fields that differ across the clips: level, blend, role, cut_in, cut_out.
+    # Fields that differ across the clips: level, blend, cut_in, cut_out.
     mixed: frozenset[str]
     slots: frozenset[str]
     count: int
@@ -692,7 +692,6 @@ def clip_group_view(session: TuningSession, duration_sec: float) -> ClipGroupVie
         for name, values in (
             ("level", {round(clip.level, 2) for clip in clips}),
             ("blend", {clip.blend for clip in clips}),
-            ("role", {clip.role for clip in clips}),
             ("cut_in", {clip.cut_in or "none" for clip in clips}),
             ("cut_out", {clip.cut_out or "none" for clip in ended}),
         )

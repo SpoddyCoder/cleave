@@ -140,12 +140,11 @@ _PRESET_LIST_HELP = (
 _PRESET_LIST_OPTION_HELP = {
     "directory random": "a new list from the folder, shuffled.",
     "directory sequential": "a new list from the folder, in order.",
-    "cue roles": "a new list with a preset picked for each clip's role; a timer or projectM layer gets a shuffled one from its folder.",
     "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
     "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
 }
 _DIRECTORY_HELP = (
-    "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, an empty list, or clip roles on a timer or projectM layer. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
+    "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, or an empty list. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
     "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
 )
 _DIRECTORY_OPTION_HELP = {
@@ -264,7 +263,6 @@ class TimelinePresetController:
             [Callable[[str | None], None], Callable[[Exception], None]], None
         ]
         | None = None,
-        has_role_presets: Callable[[], bool] | None = None,
         has_favourites: Callable[[], bool] | None = None,
         history: EditHistory | None = None,
         on_timeline_on: Callable[[], None] | None = None,
@@ -277,7 +275,6 @@ class TimelinePresetController:
         self._signals = signals
         self._on_notification = on_notification
         self._on_repopulate = on_repopulate
-        self._has_role_presets = has_role_presets
         self._has_favourites = has_favourites
         self._on_timeline_on = on_timeline_on
         # Reset's last "layers after reset" choice, for this session.
@@ -285,8 +282,7 @@ class TimelinePresetController:
 
     def _repopulate_options(self) -> tuple[TimelinePresetRepopulate, ...]:
         """Refill choices: the current list ones only when an unlocked layer
-        has a list, clip roles only when the library gives any preset a role."""
-        has_roles = self._has_role_presets is not None and self._has_role_presets()
+        has a list."""
         has_list = any(
             layer.preset_list and not layer.locked
             for layer in self.session.layers.values()
@@ -294,8 +290,7 @@ class TimelinePresetController:
         return tuple(
             option
             for option in TIMELINE_PRESET_REPOPULATE_OPTIONS
-            if (has_roles or option != "cue roles")
-            and (has_list or option not in KEEP_LIST_REPOPULATES)
+            if has_list or option not in KEEP_LIST_REPOPULATES
         )
 
     def _directory_options(self) -> tuple[TimelinePresetDirectory, ...]:
@@ -485,8 +480,7 @@ class TimelinePresetController:
         self, values: FormValues, mode: TimelinePresetRepopulate
     ) -> bool:
         """Whether no layer would take new presets from a folder: every
-        switching layer keeps a list it has, or picks by its clips' roles.
-        A top up depends on the clips Generate builds, so it never says so."""
+        switching layer keeps a list it has. A top up depends on the clips Generate builds, so it never says so."""
         choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
         switching = {
             slot: trigger
@@ -498,8 +492,6 @@ class TimelinePresetController:
             return False
         if mode == "keep":
             return all(self.session.layers[slot].preset_list for slot in switching)
-        if mode == "cue roles":
-            return all(trigger == "timeline" for trigger in switching.values())
         return False
 
     def _cuts_given(self, values: FormValues) -> tuple[CutType, ...]:

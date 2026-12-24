@@ -1,6 +1,6 @@
 """Preset library: content-hash index and curation state in a SQLite database.
 
-Curation (favourite, favourite tags, blacklist, cue role) is state keyed by a
+Curation (favourite, favourite tags, blacklist) is state keyed by a
 hash of each preset's contents. Nothing under the preset tree is moved, copied, or deleted.
 """
 
@@ -17,14 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
-from cleave.cue_roles import (
-    CUE_ROLE_HELP_BLURB,
-    CUE_ROLE_MARKER_LETTER,
-    CUE_ROLES,
-    CueRole,
-)
-
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 CheckReason = Literal[
     "load_error",
@@ -77,10 +70,6 @@ BLACKLIST_REASON_LABEL: dict[BlacklistReason, str] = {
 BuiltinCollection = Literal[
     "favourites",
     "all_favourites",
-    "bed",
-    "pulse",
-    "lead",
-    "accent",
     "blacklisted",
     "all_blacklisted",
     "blacklisted_manual",
@@ -120,20 +109,12 @@ PresetCollection = BuiltinCollection | FavouriteTag
 
 PRESET_COLLECTIONS: tuple[BuiltinCollection, ...] = (  # the top level
     "favourites",
-    "bed",
-    "pulse",
-    "lead",
-    "accent",
     "blacklisted",
 )
 
 _BUILTIN_LABEL: dict[BuiltinCollection, str] = {
     "favourites": "Favourites",
     "all_favourites": "All favourites",
-    "bed": "Role: bed",
-    "pulse": "Role: pulse",
-    "lead": "Role: lead",
-    "accent": "Role: accent",
     "blacklisted": "Blacklisted",
     "all_blacklisted": "All blacklisted",
     "blacklisted_manual": "Blacklisted by you",
@@ -163,17 +144,8 @@ def in_blacklisted(collection: PresetCollection | None) -> bool:
     return collection == "all_blacklisted" or collection in _COLLECTION_REASON
 
 
-def collection_parent(collection: PresetCollection) -> PresetCollection | None:
-    """The collection whose listing holds *collection*; None for the top level."""
-    if in_favourites(collection):
-        return "favourites"
-    if in_blacklisted(collection):
-        return "blacklisted"
-    return None
-
-
 def collection_label(collection: PresetCollection, *, full: bool = False) -> str:
-    """Display name: ``Favourites``, ``All favourites``, ``Role: bed``, or a tag's name.
+    """Display name: ``Favourites``, ``All favourites``, or a tag's name.
 
     *full* names a collection inside Favourites or Blacklisted with its parent,
     such as ``Favourites / a-tier``, for places that show it away from that
@@ -236,19 +208,14 @@ def marker_tooltip(
 
     ``"[F]"``, ``"[B]"``, and ``"[L]"`` name their flag, ``"[F]"`` lists
     the preset's *tags*, and ``"[B]"`` names a check's *blacklist* reason and
-    detail; ``"[R:B]"`` names the role. Unknown tokens give None.
+    detail. Unknown tokens give None.
     """
     meaning = _MARKER_MEANING.get(token)
-    if meaning is not None:
-        if token == "[F]" and tags:
-            return f"{meaning}. Tags: {', '.join(tags)}"
-        if token == "[B]" and blacklist is not None and blacklist[0] != "manual":
-            return f"{meaning}: {blacklist_reason_text(*blacklist)}"
-        return meaning
-    for role in CUE_ROLES:
-        if token == f"[R:{CUE_ROLE_MARKER_LETTER[role]}]":
-            return f"Role: {role} ({CUE_ROLE_HELP_BLURB[role]})"
-    return None
+    if token == "[F]" and tags:
+        return f"{meaning}. Tags: {', '.join(tags)}"
+    if token == "[B]" and blacklist is not None and blacklist[0] != "manual":
+        return f"{meaning}: {blacklist_reason_text(*blacklist)}"
+    return meaning
 
 
 _SCHEMA = """
@@ -265,11 +232,6 @@ CREATE TABLE blacklist (
     name TEXT NOT NULL,
     reason TEXT NOT NULL DEFAULT 'manual',
     detail TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE roles (
-    hash TEXT PRIMARY KEY,
-    role TEXT NOT NULL CHECK (role IN ('bed', 'pulse', 'lead', 'accent')),
-    name TEXT NOT NULL
 );
 CREATE TABLE index_state (root TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);
 CREATE TABLE tags (name TEXT PRIMARY KEY COLLATE NOCASE);
@@ -289,25 +251,6 @@ CREATE TABLE check_verdicts (
 );
 """
 
-_UPGRADES: dict[int, str] = {
-    1: "CREATE TABLE index_state (root TEXT PRIMARY KEY, fingerprint TEXT NOT NULL);",
-    2: (
-        "CREATE TABLE tags (name TEXT PRIMARY KEY COLLATE NOCASE); "
-        "CREATE TABLE favourite_tags (hash TEXT NOT NULL, "
-        "tag TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY (hash, tag));"
-    ),
-    3: (
-        "ALTER TABLE blacklist ADD COLUMN reason TEXT NOT NULL DEFAULT 'manual'; "
-        "ALTER TABLE blacklist ADD COLUMN detail TEXT NOT NULL DEFAULT ''; "
-        "CREATE TABLE check_exempt (hash TEXT PRIMARY KEY, name TEXT NOT NULL); "
-        "CREATE TABLE check_verdicts (hash TEXT NOT NULL, check_id TEXT NOT NULL, "
-        "cache_key TEXT NOT NULL, passed INTEGER NOT NULL, detail TEXT NOT NULL, "
-        "PRIMARY KEY (hash, check_id));"
-    ),
-}
-"""Script that takes a database from the keyed version to the next one."""
-
-
 class PresetLibraryError(RuntimeError):
     """The preset library database cannot be opened."""
 
@@ -324,7 +267,6 @@ class CurationEntry:
     name: str
     favourite: bool = False
     blacklisted: bool = False
-    role: CueRole | None = None
     tags: tuple[str, ...] = ()
     """Tag names; only a favourite carries tags."""
     blacklist_reason: BlacklistReason = "manual"
@@ -341,7 +283,6 @@ class LibraryOverview:
     presets: int = 0
     favourites: int = 0
     tags: int = 0
-    with_role: int = 0
     blacklisted: dict[BlacklistReason, int] = field(
         default_factory=lambda: {reason: 0 for reason in BLACKLIST_REASON_LABEL}
     )
@@ -566,7 +507,7 @@ def _is_under(path: Path, root: Path) -> bool:
 
 
 class PresetLibrary:
-    """Hash index of presets plus favourite / tag / blacklist / role state.
+    """Hash index of presets plus favourite / tag / blacklist state.
 
     ``database_uri`` opens another connection to the same database, for a
     worker thread running :func:`build_index`.
@@ -585,7 +526,6 @@ class PresetLibrary:
         self._blacklist: set[str] = set()
         self._blacklist_why: dict[str, tuple[BlacklistReason, str]] = {}
         self._check_exempt: set[str] = set()
-        self._roles: dict[str, CueRole] = {}
         self._tags: tuple[str, ...] = ()
         self._tag_members: dict[str, set[str]] = {}
         self.revision = 0
@@ -626,11 +566,6 @@ class PresetLibrary:
             conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             conn.commit()
             version = SCHEMA_VERSION
-        while version in _UPGRADES:
-            conn.executescript(
-                f"BEGIN; {_UPGRADES[version]} PRAGMA user_version = {version + 1}; COMMIT;"
-            )
-            version += 1
         if version != SCHEMA_VERSION:
             conn.close()
             raise PresetLibraryError(
@@ -657,10 +592,6 @@ class PresetLibrary:
         self._blacklist = set(self._blacklist_why)
         self._check_exempt = {
             row[0] for row in self._conn.execute("SELECT hash FROM check_exempt")
-        }
-        self._roles = {
-            row[0]: row[1]
-            for row in self._conn.execute("SELECT hash, role FROM roles")
         }
         self._tags = tuple(
             sorted(
@@ -759,12 +690,6 @@ class PresetLibrary:
 
     def is_blacklisted(self, path: Path) -> bool:
         return self.hash_of(path) in self._blacklist
-
-    def role_of(self, path: Path) -> CueRole | None:
-        digest = self.hash_of(path)
-        if digest is None:
-            return None
-        return self._roles.get(digest)
 
     def _set_flag(self, table: str, members: set[str], path: Path, on: bool) -> None:
         digest = self.hash_of(path)
@@ -1070,27 +995,11 @@ class PresetLibrary:
         self.revision += 1
         return blacklisted
 
-    def set_role(self, path: Path, role: CueRole | None) -> None:
-        digest = self.hash_of(path)
-        if digest is None:
-            return
-        with self._db_lock, self._conn:
-            if role is None:
-                self._conn.execute("DELETE FROM roles WHERE hash = ?", (digest,))
-                self._roles.pop(digest, None)
-            else:
-                self._conn.execute(
-                    "INSERT OR REPLACE INTO roles (hash, role, name) VALUES (?, ?, ?)",
-                    (digest, role, path.name),
-                )
-                self._roles[digest] = role
-        self.revision += 1
-
     def curation_entries(self) -> tuple[CurationEntry, ...]:
         """Every curated preset, sorted by name then hash."""
         names: dict[str, str] = {}
         with self._db_lock:
-            for table in ("check_exempt", "roles", "blacklist", "favourites"):
+            for table in ("check_exempt", "blacklist", "favourites"):
                 for digest, name in self._conn.execute(
                     f"SELECT hash, name FROM {table}"
                 ):
@@ -1101,7 +1010,6 @@ class PresetLibrary:
                 name=name,
                 favourite=digest in self._favourites,
                 blacklisted=digest in self._blacklist,
-                role=self._roles.get(digest),
                 tags=self._tags_of_hash(digest),
                 blacklist_reason=self._blacklist_why.get(digest, ("manual", ""))[0],
                 blacklist_detail=self._blacklist_why.get(digest, ("manual", ""))[1],
@@ -1140,16 +1048,15 @@ class PresetLibrary:
         transaction.
 
         *replace* clears every favourite, tag, blacklist mark, check
-        exemption, role, and stored check result first. Otherwise flags and
-        tags are added (never cleared), a tag matches an existing one ignoring
-        case, and an entry's role and blacklist reason, and a verdict, replace
-        the preset's current ones. Verdicts never add or remove blacklist marks
+        exemption, and stored check result first. Otherwise flags and tags are
+        added (never cleared), a tag matches an existing one ignoring case, and
+        an entry's blacklist reason and a verdict replace the preset's current
+        ones. Verdicts never add or remove blacklist marks
         here: the entries carry those.
         """
         favourites: list[tuple[str, str]] = []
         blacklist: list[tuple[str, str, str, str]] = []
         exempt: list[tuple[str, str]] = []
-        roles: list[tuple[str, str, str]] = []
         tag_names: dict[str, str] = {}
         memberships: list[tuple[str, str]] = []
         for name in tags:
@@ -1166,15 +1073,12 @@ class PresetLibrary:
                 )
             if entry.check_exempt:
                 exempt.append((entry.hash, entry.name))
-            if entry.role is not None:
-                roles.append((entry.hash, entry.role, entry.name))
         with self._db_lock, self._conn:
             if replace:
                 for table in (
                     "favourites",
                     "blacklist",
                     "check_exempt",
-                    "roles",
                     "tags",
                     "favourite_tags",
                     "check_verdicts",
@@ -1202,10 +1106,6 @@ class PresetLibrary:
                 exempt,
             )
             self._conn.executemany(
-                "INSERT OR REPLACE INTO roles (hash, role, name) VALUES (?, ?, ?)",
-                roles,
-            )
-            self._conn.executemany(
                 "INSERT OR REPLACE INTO check_verdicts "
                 "(hash, check_id, cache_key, passed, detail) VALUES (?, ?, ?, ?, ?)",
                 [
@@ -1225,11 +1125,8 @@ class PresetLibrary:
             return False
         if collection in ("blacklisted", "all_blacklisted"):
             return digest in self._blacklist
-        reason = _COLLECTION_REASON.get(collection)
-        if reason is not None:
-            why = self._blacklist_why.get(digest)
-            return why is not None and why[0] == reason
-        return self._roles.get(digest) == collection
+        why = self._blacklist_why.get(digest)
+        return why is not None and why[0] == _COLLECTION_REASON[collection]
 
     def collections(self) -> tuple[PresetCollection, ...]:
         """Collections offered beside top-level preset folders."""
@@ -1303,7 +1200,7 @@ class PresetLibrary:
         return self._dir_counts
 
     def overview(self) -> LibraryOverview:
-        """Preset, favourite, tag, role, and blacklist counts for the indexed library."""
+        """Preset, favourite, tag, and blacklist counts for the indexed library."""
         if self._overview_revision != self.revision:
             hashes = set(self._path_hash.values())
             blacklisted: dict[BlacklistReason, int] = {
@@ -1316,14 +1213,13 @@ class PresetLibrary:
                 presets=len(hashes),
                 favourites=len(hashes & self._favourites),
                 tags=len(self._tags),
-                with_role=len(hashes & self._roles.keys()),
                 blacklisted=blacklisted,
             )
             self._overview_revision = self.revision
         return self._overview
 
     def marker(self, path: Path, *, in_preset_list: bool = False) -> str:
-        """Panel marker such as ``" [F] [L] [R:B]"``; empty when uncurated.
+        """Panel marker such as ``" [F] [L]"``; empty when uncurated.
 
         *in_preset_list* adds ``[L]``: the layer's preset list holds this preset.
         """
@@ -1335,9 +1231,6 @@ class PresetLibrary:
             parts.append("[B]")
         if in_preset_list:
             parts.append("[L]")
-        role = self._roles.get(digest) if digest is not None else None
-        if role is not None:
-            parts.append(f"[R:{CUE_ROLE_MARKER_LETTER[role]}]")
         if not parts:
             return ""
         return " " + " ".join(parts)

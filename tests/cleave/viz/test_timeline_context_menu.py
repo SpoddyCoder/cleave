@@ -128,16 +128,15 @@ def test_no_selected_clip_means_no_clip_items() -> None:
     assert entries[0].id == "timeline.row.override"
 
 
-def test_selected_clip_leads_with_go_to_splits_cuts_role_delete() -> None:
+def test_selected_clip_leads_with_go_to_splits_cuts_delete() -> None:
     controls, session, _, _, seeks, _ = _clip_controls()
     session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     entries = timeline_row_menu_entries(controls, session, 0)
-    assert [getattr(entry, "id", None) for entry in entries[:7]] == [
+    assert [getattr(entry, "id", None) for entry in entries[:6]] == [
         "timeline.clip.go_to",
         "timeline.clip.split_menu",
         "timeline.clip.cut_in",
         "timeline.clip.cut_out",
-        "timeline.clip.role",
         "timeline.clip.delete",
         None,
     ]
@@ -156,16 +155,11 @@ def test_selected_clip_leads_with_go_to_splits_cuts_role_delete() -> None:
     ]
     cut_out = by_id["timeline.clip.cut_out"]
     assert cut_out.enabled and cut_out.shortcut == "Shift+C"
-    role = by_id["timeline.clip.role"]
-    assert [item.label for item in role.items] == [
-        "None", "Bed", "Pulse", "Lead", "Accent"
-    ]
 
     cut_in.items[1].run()
     cut_out.items[2].run()
-    role.items[3].run()
     start, end = session.timeline.lanes["layer_1"].cues
-    assert (start.cut, start.role) == ("hard", "lead")
+    assert start.cut == "hard"
     assert end.cut == "soft"
     assert _entries_by_id(controls, session, 0)["timeline.clip.cut_in"].items[1].checked
 
@@ -236,7 +230,6 @@ def test_locked_timeline_greys_out_clip_edits_but_keeps_go_to() -> None:
     for key in (
         "timeline.clip.cut_in",
         "timeline.clip.cut_out",
-        "timeline.clip.role",
         "timeline.clip.split_menu",
         "timeline.clip.split",
         "timeline.clip.split_here",

@@ -122,7 +122,7 @@ From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening
 
 ### Measured preset traits
 
-Measure how much of the frame each preset fills, and how it moves, once for the whole library, and ship the results. Generate uses them to stop layers that play together from all filling the frame. The first step removes hand-assigned preset roles. Plan: [plans/preset-traits.md](plans/preset-traits.md).
+Measure how much of the frame each preset fills, and how it moves, once for the whole library, and ship the results. Generate uses them to stop layers that play together from all filling the frame. Plan: [plans/preset-traits.md](plans/preset-traits.md).
 
 ### Preset rotation history
 

@@ -35,7 +35,7 @@ HELP = (
     "Resetting a screening test's list also forgets that test's results, so "
     "the next Screen presets looks at every preset again. Presets that still fail are "
     "blacklisted again.",
-    "Favourites, tags, and roles are not touched. Restore preset curation "
+    "Favourites and tags are not touched. Restore preset curation "
     "brings the reset marks back from the backup.",
 )
 NOTHING_TITLE = "Nothing to reset"

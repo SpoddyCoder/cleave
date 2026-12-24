@@ -315,7 +315,7 @@ Under **Switching**, the same page holds the layer's [preset switching](#preset-
 
 Many preset packs keep their presets in subfolders. When the folder you are in has none of its own, the **preset** row says how many subfolders are below and how many presets they hold: press Enter (or the down arrow) on **preset directory** to open the first one. Hover over either row, or the arrows, for a reminder of what they do.
 
-At the top level of the preset folders, Left/Right also reaches your collections: **Favourites**, one per **Role**, and **Blacklisted**. Favourites is a folder holding **All favourites** (every favourite) and one folder per favourite tag. Like a pack folder that only holds folders, it plays nothing itself: the down arrow goes from Favourites into All favourites, Left/Right then moves through All favourites and the tags, and the up arrow goes back to Favourites. To go straight to a collection or a tag, right-click the preset directory row and choose **Jump to directory**. The same menu has **Screen presets in this folder**. See [Curating your presets](#curating-your-presets).
+At the top level of the preset folders, Left/Right also reaches your collections: **Favourites** and **Blacklisted**. Favourites is a folder holding **All favourites** (every favourite) and one folder per favourite tag. Like a pack folder that only holds folders, it plays nothing itself: the down arrow goes from Favourites into All favourites, Left/Right then moves through All favourites and the tags, and the up arrow goes back to Favourites. To go straight to a collection or a tag, right-click the preset directory row and choose **Jump to directory**. The same menu has **Screen presets in this folder**. See [Curating your presets](#curating-your-presets).
 
 ### Browsing presets
 
@@ -323,7 +323,7 @@ The preset browser shows every folder and preset at once, so you can see what a 
 
 ![The preset browser showing a folder's subfolders](images/preset-browser.png)
 
-The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites, Roles, Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. In preset curation mode, Blacklisted is a folder too, sorted by why each preset was blacklisted (see [Screening presets for problems](#screening-presets-for-problems)). The path along the top shows where you are; click a part of it to jump back up. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
+The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites and Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. In preset curation mode, Blacklisted is a folder too, sorted by why each preset was blacklisted (see [Screening presets for problems](#screening-presets-for-problems)). The path along the top shows where you are; click a part of it to jump back up. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
 
 Click a row to select it, or double-click a folder to open it. Moving to a preset plays it on the layer straight away, so you can step through a folder and watch each one. This works while the song is paused too: the preview shows each preset as it would look at the paused position. When you find one you like, press Enter (or double-click it) to keep it; the layer then browses that preset's folder. Esc puts back the preset and folder you started with. The Back button at the right of the browser's title bar does the same as Esc, so with the mouse alone you can double-click a preset to keep it or click Back to leave without changes. Choosing a page from the menu bar, or going Back or Forward, also closes the browser, as Esc does, and shows that page.
 
@@ -339,7 +339,7 @@ To search, click the **Filter** line under the path, or press Up from the top of
 
 The line along the bottom of the browser is a reminder of the main keys.
 
-Right-click a preset in the browser to favourite it, tag it, blacklist it, or give it a role. Right-click a folder, **Favourites**, a tag, or a role folder to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work. While you are typing, Ctrl+X, Ctrl+C, Ctrl+V, and Ctrl+A cut, copy, paste, and select text in the filter ([Editing text](#editing-text)) rather than acting on presets.
+Right-click a preset in the browser to favourite it, tag it, or blacklist it. Right-click a folder, **Favourites**, or a tag to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work. While you are typing, Ctrl+X, Ctrl+C, Ctrl+V, and Ctrl+A cut, copy, paste, and select text in the filter ([Editing text](#editing-text)) rather than acting on presets.
 
 ### Preset switching
 
@@ -384,7 +384,7 @@ The page opens on the layer's preset directory row, under **General**, the same 
 Below the directory, **preset switching** shows how the layer changes presets: **timer** or **projectM**, each with its preset duration (for example **timer (43s)**), or **timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row. The list itself is under **Presets**.
 
 - The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The page's **List** tab, under its title, opens the Preset List page.
-- **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset, and once at least one preset in your library has a role you can also choose **clip roles**, which picks each clip's preset by that clip's role.
+- **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset.
 - **Click** an entry, or press **Enter** on it, to preview it; click the layer's pause icon, or **Resume switching**, to return to the schedule. A double-click opens the preset browser to replace the entry instead. The highlighted entry is the one scheduled for this point in the song, and, while you preview another preset, the one switching goes back to. Enter on it does not preview it, since it is already playing; during a preview it resumes switching.
 - **Drag** an entry's handle, or press M, to reorder it, and press **Delete** to remove it (Ctrl+Z puts it back).
 - **Clear list**, in the right-click menu of any entry or of the page itself, empties the whole list after asking you to confirm (Ctrl+Z puts it back).
@@ -407,7 +407,7 @@ Right-click an entry to rework the list without starting over:
 | Screen presets in this list | Screen every preset in the list for problems. See [Screening presets for problems](#screening-presets-for-problems). |
 | Move up / Move down / Remove from list (Delete) | Reorder or remove the entry. |
 
-The menu ends with the curation items, Favourite, Tags, Blacklist, and Role, which act on the entry's preset (see [Curating your presets](#curating-your-presets)).
+The menu ends with the curation items, Favourite, Tags, and Blacklist, which act on the entry's preset (see [Curating your presets](#curating-your-presets)).
 
 To paste into an empty list, or at the end of any list, right-click the Preset List page away from its entries: that menu has **Paste** (to the end of the list), **Add current preset**, **Populate list**, **Clear list**, and **Screen presets in this list**.
 
@@ -462,14 +462,13 @@ A preset that fails to load shows black on its layer, and a message names it and
 
 ### Preset markers
 
-Markers after a preset's name show its curation status and role, on the preset rows and in the preset browser. Hover over one for a reminder; on a favourite, the `[F]` reminder also lists its tags, and on a preset screening blacklisted, the `[B]` reminder says why.
+Markers after a preset's name show its curation status, on the preset rows and in the preset browser. Hover over one for a reminder; on a favourite, the `[F]` reminder also lists its tags, and on a preset screening blacklisted, the `[B]` reminder says why.
 
 | Marker | Meaning |
 | --- | --- |
 | `[F]` | Favourite. |
 | `[B]` | Blacklisted. On a preset screening blacklisted, the reminder says why, such as *load error (parse error)*. |
 | `[L]` | In this layer's preset list. |
-| `[R:B]` `[R:P]` `[R:L]` `[R:A]` | Role: bed, pulse, lead, or accent. |
 
 ---
 
@@ -485,19 +484,9 @@ Curation mode reduces the editor to a single layer playing the full song, so eac
 | --- | --- |
 | F | Toggle favourite. |
 | B | Toggle blacklist. Blacklisted presets are excluded from browsing, Populate, and random picks. Taking a preset that screening blacklisted off the blacklist also tells screening to leave it alone from now on. |
-| C | Assign a role, or None to clear it. |
 | T | Choose the preset's tags: tick or untick them, then Confirm. |
 
 The same actions are in the preset's context menu.
-
-**Roles** describe the job a preset does well, and timeline generation uses them to cast the right preset for each part of the song:
-
-| Role | Best for |
-| --- | --- |
-| bed | Calm, dark backgrounds. |
-| pulse | Beat-reactive visuals in the middle of the stack. |
-| lead | Busy, bright main visuals. |
-| accent | Short, bright hits. |
 
 Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** under the layer list in the navigator, or choose **View > Preset curation mode** again.
 
@@ -525,7 +514,7 @@ Choose **Presets > Screening > Screen presets**. The dialog asks which presets t
 
 | Option | What it does |
 | --- | --- |
-| Presets | **All presets** screens your whole library. The other choices add a field under this one to pick which: **Layers** screens the folder a layer is browsing (and the folders inside it) plus its preset list, for **All layers** or one layer. **Pack** screens one preset pack, a folder at the top of your presets folder. **Favourites** screens **All favourites** or the favourites with one tag. **Role** screens the presets you gave one role. The dialog remembers both choices until you close Cleave. |
+| Presets | **All presets** screens your whole library. The other choices add a field under this one to pick which: **Layers** screens the folder a layer is browsing (and the folders inside it) plus its preset list, for **All layers** or one layer. **Pack** screens one preset pack, a folder at the top of your presets folder. **Favourites** screens **All favourites** or the favourites with one tag. The dialog remembers both choices until you close Cleave. |
 | Re-screen presets screened before | Screens presets again even when they already have a result, for example after updating Cleave. Off by default. |
 | **Error screening** | Tests that read each preset without playing it, so they are quick. |
 | Load errors | Presets that cannot be loaded: a parse error, an unreadable file, or one that crashes projectM or is still loading after 15 seconds. These are rare, and a preset that fails to load shows nothing. Recommended: on. |
@@ -553,7 +542,7 @@ Highlight any of these settings and press H to see typical lenient, normal, and 
 
 If a test took presets you wanted, loosen its settings and run Screen presets again with **Re-screen presets screened before** off: presets it no longer counts come off the blacklist, since changing the setting makes Cleave look at them again.
 
-To screen just what you are working on, right-click a layer's preset directory row and choose **Screen presets in this folder**, or right-click its preset list (an entry or the page) and choose **Screen presets in this list**. In the preset browser, right-click a folder or pack, **Favourites** or one of its tags, or a role folder and choose **Screen presets in this folder** (folders inside it are screened too). The dialog then names what it will screen in place of the choice.
+To screen just what you are working on, right-click a layer's preset directory row and choose **Screen presets in this folder**, or right-click its preset list (an entry or the page) and choose **Screen presets in this list**. In the preset browser, right-click a folder or pack, or **Favourites** or one of its tags, and choose **Screen presets in this folder** (folders inside it are screened too). The dialog then names what it will screen in place of the choice.
 
 Under its settings the dialog says how many presets it will screen, then about how long each test and the whole run will take. A test that screened some of them before says how many it has left. Presets screened before are skipped, so a second run is usually quick, and the estimate learns your computer's speed after each run. Choose **Screen** to start. Each preset plays off screen for a moment in a separate process, so a preset that crashes projectM cannot close the editor. On a computer with several cores, a few presets are screened at once. A progress dialog shows how far it has got, the preset it is on, how many presets it has blacklisted so far and why (load errors, timeouts, crashes), and the time left. **Cancel** keeps everything screened so far; the next run carries on from there.
 
@@ -561,7 +550,7 @@ When it finishes, Cleave says how many presets it screened and how many it black
 
 **Reviewing what was found.** In preset curation mode, **Blacklisted** is a folder in the preset browser, holding **All blacklisted**, **Blacklisted by you**, and one folder per test (**Load errors**, **Compile errors**, **Shader errors**, **Missing textures**, **Too dark**, **Whiteout**, and **Faded**), each with how many presets it holds. Outside curation mode it stays one list. Hover over a preset's `[B]` marker to see why screening blacklisted it. A preset in Load errors plays black when you step to it, and the yellow message at the top of the preview says why it failed. A preset in Compile errors plays without its broken code, and the message names the code that failed. A preset in Shader errors, Missing textures, Too dark, Whiteout, or Faded plays as you step to it, so you can judge it by eye; for Shader errors and Missing textures the message names the broken shader and its first error, or the textures not found. Shader errors, Missing textures, and Compile errors are partly matters of taste: step through those folders and unblacklist the presets you like. If screening got one wrong, take it off the blacklist the usual way (B, or its right-click menu): screening will skip it from then on, though you can still blacklist it yourself. To restore a whole folder, right-click it in the browser and choose **Restore all in this folder**, or highlight it and press Delete; Cleave asks first.
 
-**Screening as you go.** Screen presets is a one-off sweep of your library. To keep new problems out as you work, **Presets > Screening** has a switch for each test, grouped the same way: **load errors**, **shader errors**, **missing textures**, and **compile errors** under **Screen errors as you go**, and **too dark**, **whiteout**, and **faded** under **Screen visuals as you go**. The recommended ones are on to start with: every test but compile errors. Whenever Cleave chooses presets for you (Populate list, Generate timeline, or Randomize presets), each switched-on test runs on the presets it chose, and any that fail are blacklisted and swapped for another from the same folder or role. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each chosen preset not screened before (more for too dark, whiteout, and faded, which play each preset for several seconds faster than real time). The **Too dark**, **Whiteout**, and **Faded** settings below them apply here too.
+**Screening as you go.** Screen presets is a one-off sweep of your library. To keep new problems out as you work, **Presets > Screening** has a switch for each test, grouped the same way: **load errors**, **shader errors**, **missing textures**, and **compile errors** under **Screen errors as you go**, and **too dark**, **whiteout**, and **faded** under **Screen visuals as you go**. The recommended ones are on to start with: every test but compile errors. Whenever Cleave chooses presets for you (Populate list, Generate timeline, or Randomize presets), each switched-on test runs on the presets it chose, and any that fail are blacklisted and swapped for another from the same folder. A message says how many it replaced; if a folder runs out of good presets the list comes out shorter, and the message says so. It costs a few seconds to start, plus a fraction of a second for each chosen preset not screened before (more for too dark, whiteout, and faded, which play each preset for several seconds faster than real time). The **Too dark**, **Whiteout**, and **Faded** settings below them apply here too.
 
 **From the command line.** `cleave screen-presets` runs the same screening without the editor (close the editor first). It needs a display, since presets play off screen.
 
@@ -605,7 +594,7 @@ If the blacklist no longer fits, for instance after an update to projectM fixes 
 | Faded | The same for the presets Screen presets found faded. |
 | Restored from screening | Forgets which presets you took off a screening blacklist, so screening looks at them again. |
 
-A list with nothing in it shows Exclude. The yellow line under the settings says how many presets your choice frees. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Favourites, tags, and roles stay as they are.
+A list with nothing in it shows Exclude. The yellow line under the settings says how many presets your choice frees. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Favourites and tags stay as they are.
 
 Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get the marks back, choose it in **Restore preset curation** (see [Backing up your curation](#backing-up-your-curation)).
 
@@ -619,13 +608,13 @@ Before anything changes, Cleave saves your whole preset curation to the `backups
 
 ### Backing up your curation
 
-Your favourites, tags, blacklist, roles, and screening results can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
+Your favourites, tags, blacklist, and screening results can take a long time to build up. Keep a copy, or carry them to a new computer or a fresh install of Cleave:
 
-1. Choose **Presets > Back up preset curation**. A dialog says how many favourites, roles, blacklist marks (yours and the ones screening made), tags, and screening results it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` (a few MB once you have screened a large library) in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
+1. Choose **Presets > Back up preset curation**. A dialog says how many favourites, blacklist marks (yours and the ones screening made), tags, and screening results it will save, and the folder it saves to; nothing changes until you choose **Back up**. Cleave then saves a small file named like `cleave-curation-2026-11-28-140512.json` (a few MB once you have screened a large library) in the `backups` folder (see [Where your files live](#where-your-files-live)) and tells you what it holds. **Show in folder** opens the folder so you can copy the file.
 2. On the other computer, choose **Presets > Restore preset curation** and pick the file. The picker starts in the `backups` folder; use Home, Drives, or Windows files to find a copy saved elsewhere.
 3. If the backup's screening results were made with different settings from yours (a different Too dark, Whiteout, or Faded setting, a newer version of a test, or a different projectM build), Cleave first lists each test that differs and how, such as "threshold 90% in the backup, 80% here". Choose **Import anyway** to carry on, or **Cancel**.
-4. Cleave shows what the backup holds, how many of its presets are in your presets folder, and how many would change role. Choose:
-   - **Merge** to add the backup's favourites, tags, blacklist marks, roles, and screening results to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different role or screening result, the backup's wins.
+4. Cleave shows what the backup holds and how many of its presets are in your presets folder. Choose:
+   - **Merge** to add the backup's favourites, tags, blacklist marks, and screening results to yours. A tag in the backup joins your tag of the same name, ignoring capital letters. Where a preset already has a different screening result, the backup's wins.
    - **Replace** to clear your current curation first, so you end up with exactly what the backup holds.
 
 Before either one changes anything, Cleave saves your current curation as another backup in the same folder, so you can always go back by restoring that file.
@@ -667,7 +656,7 @@ The fastest way to get started is to let Cleave build an arrangement. Choose **G
 **Arrangement** decides which layers play when:
 
 - **mode:** **stack** brings whole layers in and out on top of one another; **split** wipes them in and out of their own regions of the frame (see [Split mode](#split-mode)), and adds the split **pattern** and **layer changes**. It starts on the project's current [Layout](#layout-stack-or-split), and Generate sets the layout to match your choice.
-The arrangement follows the song, using its audio analysis. A layer comes in on the bar its stem does and leaves when the stem drops out, so a vocal layer waits for the vocals. A layer whose stem is silent stays off, even if the section asks for more layers than are playing. Busier stems come in first and quieter ones go out first. Each clip gets a role from what its stem is doing: the busiest layer leads. Roles alone do not choose presets: to have each clip's preset picked by its role, [give your presets roles](#curating-your-presets) and set **preset list** to **new, by clip roles**. If the song has no audio analysis, layers take turns instead and clips get no roles, and the message after Generate says so.
+The arrangement follows the song, using its audio analysis. A layer comes in on the bar its stem does and leaves when the stem drops out, so a vocal layer waits for the vocals. A layer whose stem is silent stays off, even if the section asks for more layers than are playing. Busier stems come in first and quieter ones go out first. If the song has no audio analysis, layers take turns instead, and the message after Generate says so.
 
 Generated clips leave **blend** alone, so each layer keeps the blend mode it has on Layout > [Mixer](#mixer).
 
@@ -693,10 +682,10 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 |---|---|---|
 | **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 | **preset switching** | Milkdrop Preset > preset switching | **timeline clip** plans a new preset at song markers and every few bars. **projectM** lets projectM switch on its own, so no preset changes are planned. **timer** gives each layer its own timer, a whole number of bars long and picked at random so the layers seldom switch on the same bar (denser timelines get shorter timers); no preset changes are planned. **keep current** leaves each layer's switching and timer as they are, and plans preset changes only on layers already set to timeline clip. |
-| **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, an empty list, or clip roles on a layer set to timer or projectM. **anywhere in the library** (the default) picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites or one of your tags (offered once you have a favourite). **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
-| **preset list** | Preset List | The first choices build a new list: shuffled from the folder (the default), in order from the folder, or by clip roles (offered once at least one preset in your library has a role). **use current list** deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets. **use current list, top up from folder** keeps those presets and gives each clip left over a new one from the folder instead. Both come last, are offered only when a layer has presets in its list, and give an empty list a new shuffled one. On a layer set to timer or projectM, use current list keeps the list as it is, top up adds as many presets as the song still needs, the new lists hold as many presets as the song needs, and by clip roles gives a shuffled list from the folder. Shown only when some layer switches presets. |
+| **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** (the default) picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites or one of your tags (offered once you have a favourite). **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
+| **preset list** | Preset List | The first choices build a new list: shuffled from the folder (the default) or in order from the folder. **use current list** deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets. **use current list, top up from folder** keeps those presets and gives each clip left over a new one from the folder instead. Both come last, are offered only when a layer has presets in its list, and give an empty list a new shuffled one. On a layer set to timer or projectM, use current list keeps the list as it is, top up adds as many presets as the song still needs, and the new lists hold as many presets as the song needs. Shown only when some layer switches presets. |
 
-The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity, presets, and preset directory. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) and [assign roles to your presets](#curating-your-presets) first.
+The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity, presets, and preset directory. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
 
 In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
@@ -759,7 +748,7 @@ To move around the strip:
 
 ### Editing clips
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, what happens to it at the clip's start, and the clip's role), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
+Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, and what happens to it at the clip's start), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -775,7 +764,7 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 
 The pointer shows what a drag will do: a four-way arrow moves a clip, a bracket with an arrow trims one end, and a left-right arrow rolls a join.
 
-Each clip also has its own **blend** mode and **role**, set in the inspector or from the context menu. The role says what part the layer plays during the clip, so it sits with the preset: Left/Right on the preset row and Populate list (clip roles) pick presets by it.
+Each clip also has its own **blend** mode, set in the inspector.
 
 #### Selecting several clips
 
@@ -789,9 +778,9 @@ Select several clips to edit them together, on one layer or across layers. Every
 | Clear the selection | Click a gap. Clicking a clip on its own selects just that clip. |
 | Move them together | Drag any selected clip. They keep their spacing and stop together when one meets another clip or the start or end of the song. |
 
-The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, O, C, and Shift+C set them all to the next blend, role, cut in, or cut out after the clip you clicked last, Delete deletes them all, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
+The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists role, cut in, cut out, and, while the layout is stack, opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, Role, and Delete clips.
+The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack, opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 #### Copying and pasting clips
 
@@ -806,7 +795,7 @@ With the strip focused, the clipboard keys act on clips:
 
 Clips copied from several layers paste the same number of layers down and the same distance apart, so a run of clips across the drums and bass lands on the same pair of rows when you paste on the drums. If the copy reaches below the bottom layer, Paste says so and does nothing. A paste goes over whatever is there: clips under it are cut where it starts and ends, and the parts outside it stay. Afterwards the pasted clips are selected and the playhead sits at their end, so pressing Ctrl+V again lays another copy straight after. With placement snap on, the paste snaps like any clip.
 
-A pasted clip keeps its opacity, blend, role, and cuts. On a layer whose presets change on each clip it also keeps its preset, which joins that layer's preset list; on other layers the layer's own presets play. Right-click a clip for Cut, Copy, and Duplicate, or a clip or a gap for **Paste here**, which pastes at the time you clicked. **Edit > Cut**, **Copy**, **Paste**, and **Duplicate** do the same while the strip is focused. Each is one step for Ctrl+Z.
+A pasted clip keeps its opacity, blend, and cuts. On a layer whose presets change on each clip it also keeps its preset, which joins that layer's preset list; on other layers the layer's own presets play. Right-click a clip for Cut, Copy, and Duplicate, or a clip or a gap for **Paste here**, which pastes at the time you clicked. **Edit > Cut**, **Copy**, **Paste**, and **Duplicate** do the same while the strip is focused. Each is one step for Ctrl+Z.
 
 ### Presets on clips
 
@@ -832,7 +821,7 @@ Select a clip and the inspector's **preset** row shows what plays during it, on 
 | projectM | projectM. | Nothing to replace: projectM picks from the preset list as it plays. Double-click or Enter opens the layer's Milkdrop Preset page instead, to change its preset switching or preset list. |
 | timeline clip | The clip's own preset. See [Choosing a preset for each clip](#choosing-a-preset-for-each-clip). | Gives the clip the new preset. |
 
-Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on a timeline clip layer, **Replace preset** and **Convert to timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, **Blacklist**, and **Role**. F, T, B, and C on the highlighted row do the same as on the Milkdrop Preset page's preset row.
+Right-click the clip's preset row for the same preset choices as the clip's own right-click menu on the strip (the **Preset** items on a timeline clip layer, **Replace preset** and **Convert to timeline clip** on a timer layer, **Browse presets** when switching is never), plus **Copy** and the curation items: **Favourite**, **Tags**, and **Blacklist**. F, T, and B on the highlighted row do the same as on the Milkdrop Preset page's preset row.
 
 The timer follows the song, including while the layer is off, so a preset whose time falls wholly in a gap is not seen, and a short list starts again from the top. Right-click a timer layer's clip to **Replace preset** (the list entry that plays where you clicked) or **Convert to timeline clip** (below).
 
@@ -844,7 +833,7 @@ Select a clip to edit its preset in the inspector:
 
 | Row | What it does |
 | --- | --- |
-| preset | The preset the clip plays, shortened to fit (hover for the full name). Enter or a double-click opens the preset browser to choose another; Left/Right picks another with the clip's role, or from the layer's preset folder when no preset has that role. |
+| preset | The preset the clip plays, shortened to fit (hover for the full name). Enter or a double-click opens the preset browser to choose another; Left/Right picks another from the layer's preset folder. |
 | at clip start | **new preset** starts a preset of the clip's own, and **keep preset** carries on the preset of the clip before. Only a clip touching the one before can keep its preset. |
 
 The same choices are in the clip's right-click menu, under **Preset**, which also lists the spares: choose one to give it to the clip, and the clip's own preset becomes the last spare.
@@ -1071,7 +1060,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 
 | Reading | Where | What it tells you |
 |---|---|---|
-| Limiter figure (stack) | under blend mode, first line | How much opacity the visual limiter is taking off the layers, such as `-28%`, or `limiter off` when it is not running. It is averaged over each half second and updated once per half second so you can read it. A layer whose clip role makes it give way first can lose more than this, and one that holds its ground less |
+| Limiter figure (stack) | under blend mode, first line | How much opacity the visual limiter is taking off the layers, such as `-28%`, or `limiter off` when it is not running. It is averaged over each half second and updated once per half second so you can read it. A background layer, which gives way first, can lose more than this, and the leading layer less |
 | Light | under opacity, first line | How bright the frame is on average. The meter and its peak tick move with every frame, and a red line holds the highest it has read until you right-click the meter and choose **Reset this peak** or **Reset all peaks**; hover it for the percentage, averaged over each half second and updated once per half second so you can read it |
 | Limiter bar (stack) | under blend mode, second line | The same cut as a bar that grows from the right with every frame, like a compressor's gain reduction meter, full when the layers have lost all their opacity |
 | Drive (stack) | under opacity, second line | How much of the frame is washed out before the limiter dims it, which is what the limiter reacts to, against its threshold in yellow. The part past the line shows in orange |
@@ -1087,7 +1076,7 @@ While the Layout is split the Washout Guards stand down, so the card leaves out 
 
 While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
 
-- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. With the timeline on, clip roles decide which layers give way most. The Mixer's [Output](#output) card shows how hard it is working.
+- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. With the timeline on, background layers give way first and the leading layer least. The Mixer's [Output](#output) card shows how hard it is working.
 - **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
 
@@ -1293,13 +1282,13 @@ A **Render project** dialog tracks progress and tells you when the render is don
 
 The **Presets** menu looks after your preset library, which every project shares:
 
-- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import default blacklists** and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites**, how many **tags** you have, and how many presets have a role (**with a role**). **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), **with a role** at the top of your presets folder on the first role folder, since each role has its own folder, and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back. The **Import default blacklists** button at the foot of the page opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import default blacklists** and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites** and how many **tags** you have. **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back. The **Import default blacklists** button at the foot of the page opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
 - **Screening:** two buttons at the top, then five groups. **Screen errors as you go** (**load errors**, **shader errors**, **missing textures**, **compile errors**) and **Screen visuals as you go** (**too dark**, **whiteout**, **faded**) have a switch for each test, which runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the top of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Import default blacklists:** imports the blacklists Cleave ships for the four preset packs projectM hosts, one per screening test, merged with your own or in their place (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
 - **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
 - **Check for new presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
-- **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, roles, and screening results, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
+- **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, and screening results, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 
 ---
 
@@ -1403,7 +1392,7 @@ Many thousands of Milkdrop presets are available online. Copy preset folders int
 
 When you add a new pack folder, Cleave picks it up the next time you open a project, showing "New Milkdrop presets found, re-indexing" while it reads the folder. A very large collection can take a while, but only the first time.
 
-Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Presets > Check for new presets** for those, and your favourites, roles, blacklist, and collections will include them. Cleave asks first; choose **Check** to go ahead (the help column explains it in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
+Presets added to an existing pack folder, or added while Cleave is open, are not picked up automatically. Choose **Presets > Check for new presets** for those, and your favourites, blacklist, and collections will include them. Cleave asks first; choose **Check** to go ahead (the help column explains it in full). A dialog then shows progress, and Cancel leaves everything as it was. When it finishes, a message says how many presets Cleave found and how many of them are new.
 
 ### Testing other screens and a fresh install
 

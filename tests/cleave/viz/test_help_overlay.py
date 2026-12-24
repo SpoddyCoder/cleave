@@ -10,7 +10,6 @@ from cleave.viz.modal import ModalHelpSection, ModalHost
 from cleave.viz.context_menu import ContextMenuState
 from cleave.choice import ChoiceKind
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES
-from cleave.cue_roles import CUE_ROLE_MARKER_HELP_ENTRIES
 from cleave.config_schema.layers import (
     PRESET_SWITCHING_TRIGGER_HELP_ENTRIES,
 )
@@ -414,17 +413,12 @@ def test_preset_file_help_titles() -> None:
         "[F]": "favourite",
         "[B]": "blacklisted",
         "[L]": "in this layer's preset list (not in preset curation)",
-        "[R:B]": "bed (calm, dark background)",
-        "[R:P]": "pulse (reacts to the beat, middle depth)",
-        "[R:L]": "lead (busy, bright main visual)",
-        "[R:A]": "accent (short, bright hits)",
     }
     entries = dict(keyboard.entries)
     assert entries["Left/Right"] == "next/previous preset"
     assert entries["PgUp/PgDn"] == "next/previous, large step"
     assert entries["F"] == "favourite / unfavourite preset"
     assert entries["B"] == "blacklist / unblacklist preset"
-    assert entries["C"] == "set preset role (bed/pulse/lead/accent/none)"
     assert "R" not in entries
     assert "Shift + +" not in entries
 
@@ -518,7 +512,6 @@ def test_preset_list_entry_help() -> None:
     assert description.entries == (
         ("[F]", "favourite"),
         ("[B]", "blacklisted"),
-        *CUE_ROLE_MARKER_HELP_ENTRIES,
     )
     assert "Delete" not in " ".join(description.lines)
     assert keyboard.title == CONTROLS_SECTION_TITLE
@@ -534,7 +527,6 @@ def test_preset_list_entry_help() -> None:
         "Ctrl + Z": "undo a list edit",
         "F": "favourite / unfavourite preset",
         "B": "blacklist / unblacklist preset",
-        "C": "set preset role (bed/pulse/lead/accent/none)",
         "T": "tag preset (tagging favourites it)",
     }
     assert dict(keyboard.mouse_entries) == {
@@ -908,7 +900,6 @@ def test_timeline_strip_help_paused() -> None:
     assert entries["Ctrl + Space / R"] == "start record"
     assert entries["B"] == "cycle clip blend"
     assert entries["C / Shift + C"] == "cycle clip cut in / cut out"
-    assert entries["O"] == "cycle clip role"
     assert entries["Left/Right"] == "previous / next clip"
     assert entries["Enter"] == "seek to clip start"
     assert entries[", / ."] == "nudge clip opacity -/+ 1%"

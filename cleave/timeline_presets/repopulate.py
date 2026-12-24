@@ -13,7 +13,6 @@ from typing import Literal
 TimelinePresetRepopulate = Literal[
     "directory random",
     "directory sequential",
-    "cue roles",
     "keep",
     "top up",
 ]
@@ -24,7 +23,6 @@ DEFAULT_TIMELINE_PRESET_REPOPULATE: TimelinePresetRepopulate = "directory random
 TIMELINE_PRESET_REPOPULATE_OPTIONS: tuple[TimelinePresetRepopulate, ...] = (
     "directory random",
     "directory sequential",
-    "cue roles",
     "keep",
     "top up",
 )
@@ -40,7 +38,6 @@ _DISPLAY: dict[TimelinePresetRepopulate, str] = {
     "top up": "use current list, top up from folder",
     "directory random": "new, shuffled from folder",
     "directory sequential": "new, in order from folder",
-    "cue roles": "new, by clip roles",
 }
 
 

@@ -8,7 +8,6 @@ from pathlib import Path
 import pygame
 
 from cleave.blend_modes import BLEND_MODES, BlendMode
-from cleave.cue_roles import CUE_ROLES, CueRole
 from cleave.cut_types import CUT_TYPES, CutType
 from cleave.timeline import (
     LEVEL_EPS,
@@ -309,10 +308,6 @@ class TimelineControls:
 
         if event.key == pygame.K_b:
             self._cycle_selected_clip_blend()
-            return True
-
-        if event.key == pygame.K_o:
-            self._cycle_selected_clip_role()
             return True
 
         if event.key == pygame.K_c:
@@ -723,14 +718,6 @@ class TimelineControls:
             return
         options: tuple[BlendMode | None, ...] = (None, *BLEND_MODES)
         self.clip_editor.set_blend(slot, _next_option(options, clip.blend))
-
-    def _cycle_selected_clip_role(self) -> None:
-        slot = self._focused_slot()
-        clip = self.clip_editor.lead(slot)
-        if clip is None:
-            return
-        options: tuple[CueRole | None, ...] = (None, *CUE_ROLES)
-        self.clip_editor.set_role(slot, _next_option(options, clip.role))
 
     def _cycle_selected_clip_cut(self, *, out: bool) -> None:
         """Cycle the selected clips' cut in, or cut out when *out*, from the anchor clip's."""
