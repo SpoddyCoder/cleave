@@ -768,17 +768,24 @@ LAYOUT_PLASMA_SEED = ConditionalRowsDef(
     ),
 )
 
-# The Regions page, listed in the navigator only while the layout is split.
-LAYOUT_REGIONS_SECTION = SectionDef(
-    header_kind=RowKind.LAYOUT_REGIONS_HEADER,
+LAYOUT_SHAPE_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_SHAPE_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.LAYOUT_PATTERN),
         SectionNode(leaf_kind=RowKind.LAYOUT_DENSITY),
         SectionNode(leaf_kind=RowKind.LAYOUT_INVERT),
         SectionNode(conditional=LAYOUT_PLASMA_SEED),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.LAYOUT_FEATHER),
+    ),
+)
+
+# The Regions page, listed in the navigator only while the layout is split.
+LAYOUT_REGIONS_SECTION = SectionDef(
+    header_kind=RowKind.LAYOUT_REGIONS_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=LAYOUT_SHAPE_SECTION),
     ),
 )
 
@@ -1116,15 +1123,47 @@ def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
     return not state.layout.split
 
 
-# Clip opacity and blend mode apply only while layers stack. They mix the
-# clip into the frame, so they sit under a divider of their own.
+TIMELINE_CLIP_TIMING_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CLIP_TIMING_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
+    ),
+)
+
+TIMELINE_CLIP_CUTS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CLIP_CUTS_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
+    ),
+)
+
+TIMELINE_CLIP_MIX_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CLIP_MIX_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_OPACITY),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_BLEND),
+    ),
+)
+
+# Clip opacity and blend mode apply only while layers stack.
 TIMELINE_CLIP_STACK_ROWS = ConditionalRowsDef(
     name="timeline_clip_stack",
     predicate=_layout_stack,
+    children=(SectionNode(subsection=TIMELINE_CLIP_MIX_SECTION),),
+)
+
+TIMELINE_CLIP_PRESET_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CLIP_PRESET_HEADER,
+    context="per_slot",
     children=(
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_OPACITY),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_BLEND),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
+        SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
+        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
     ),
 )
 
@@ -1132,15 +1171,9 @@ TIMELINE_CLIP_SELECTED = ConditionalRowsDef(
     name="timeline_clip_selected",
     predicate=_timeline_clip_selected,
     children=(
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_PRESET),
-        SectionNode(divider=True),
-        SectionNode(conditional=TIMELINE_CLIP_STARTS_ROWS),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_START),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_END),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
+        SectionNode(subsection=TIMELINE_CLIP_PRESET_SECTION),
+        SectionNode(subsection=TIMELINE_CLIP_TIMING_SECTION),
+        SectionNode(subsection=TIMELINE_CLIP_CUTS_SECTION),
         SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
     ),
 )
@@ -1151,10 +1184,8 @@ TIMELINE_CLIP_GROUP = ConditionalRowsDef(
     name="timeline_clip_group",
     predicate=_timeline_clip_group,
     children=(
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_ROLE),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_IN),
-        SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_CUT_OUT),
+        _general_section(RowKind.TIMELINE_CLIP_ROLE, context="per_slot"),
+        SectionNode(subsection=TIMELINE_CLIP_CUTS_SECTION),
         SectionNode(conditional=TIMELINE_CLIP_STACK_ROWS),
     ),
 )
@@ -1178,14 +1209,30 @@ SONG_MARKERS_SECTION = SectionDef(
     append_dynamic_children=_append_song_marker_rows,
 )
 
-BEAT_BAR_GRID_SECTION = SectionDef(
-    header_kind=RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
+TIMELINE_SNAPPING_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_SNAPPING_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_PLACEMENT_SNAP),
         SectionNode(leaf_kind=RowKind.TIMELINE_MARKER_SNAP),
+    ),
+)
+
+TIMELINE_BARS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_BARS_HEADER,
+    context="global",
+    children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_GRID),
         SectionNode(leaf_kind=RowKind.TIMELINE_BAR_PHASE),
+    ),
+)
+
+BEAT_BAR_GRID_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=TIMELINE_SNAPPING_SECTION),
+        SectionNode(subsection=TIMELINE_BARS_SECTION),
         SectionNode(commands=("timeline.snap_clips", "timeline.snap_song_markers")),
     ),
 )
@@ -1225,18 +1272,40 @@ TIMELINE_SOFT_CUTS_ACTIVE = ConditionalRowsDef(
     ),
 )
 
-TIMELINE_CUTS_SECTION = SectionDef(
-    header_kind=RowKind.TIMELINE_CUTS_HEADER,
+TIMELINE_HARD_CUTS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_HARD_CUTS_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_HARD_CUTS),
         SectionNode(conditional=TIMELINE_HARD_CUTS_ACTIVE),
-        SectionNode(divider=True),
+    ),
+)
+
+TIMELINE_SOFT_CUTS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_SOFT_CUTS_HEADER,
+    context="global",
+    children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_SOFT_CUTS),
         SectionNode(conditional=TIMELINE_SOFT_CUTS_ACTIVE),
-        SectionNode(divider=True),
+    ),
+)
+
+TIMELINE_GLIDE_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_GLIDE_HEADER,
+    context="global",
+    children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_GLIDE_UNIT),
         SectionNode(leaf_kind=RowKind.TIMELINE_GLIDE),
+    ),
+)
+
+TIMELINE_CUTS_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_CUTS_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=TIMELINE_HARD_CUTS_SECTION),
+        SectionNode(subsection=TIMELINE_SOFT_CUTS_SECTION),
+        SectionNode(subsection=TIMELINE_GLIDE_SECTION),
         SectionNode(commands=("timeline.set_cut_type",)),
     ),
 )

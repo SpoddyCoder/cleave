@@ -13,7 +13,8 @@ from cleave.viz.row_kinds import RowKind
 from cleave.viz.row_sections import (
     CURATION_LAYER_SECTION,
     SECTION_SWITCH_KINDS,
-    TIMELINE_ROW_SECTION,
+    TIMELINE_CLIP_GROUP,
+    TIMELINE_CLIP_SELECTED,
     TRACK_SECTION,
     SectionDef,
     SectionNode,
@@ -25,7 +26,13 @@ _PAGES: dict[str, SectionDef] = {
     **inspector._LAYER_PAGE_SECTIONS,
     "layer": TRACK_SECTION,
     "layer (curation)": CURATION_LAYER_SECTION,
-    "timeline.row": TIMELINE_ROW_SECTION,
+    # One clip selected, or several: the strip row page shows one or the other.
+    "clip": SectionDef(
+        header_kind=None, context="per_slot", children=TIMELINE_CLIP_SELECTED.children
+    ),
+    "clips": SectionDef(
+        header_kind=None, context="per_slot", children=TIMELINE_CLIP_GROUP.children
+    ),
 }
 
 # Pages not yet converted. Take a page off when it is; never add one.
@@ -35,10 +42,6 @@ _PENDING_PAGES = frozenset(
         "settings.ui",
         "settings.latency",
         "settings.dev_tools",
-        "layout.regions",
-        "timeline.grid",
-        "timeline.clip_cuts",
-        "timeline.row",
         "layer (curation)",
         "milkdrop_preset",
     }

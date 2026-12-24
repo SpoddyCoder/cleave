@@ -18,7 +18,6 @@ from cleave.config_schema.editor import (
     UI_SCALE_MIN,
     notification_display_label,
 )
-from cleave.config_schema.layers import hard_cut_enabled_display
 from cleave.song_markers import format_marker_time
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import ADD_GLYPH
@@ -925,10 +924,10 @@ def test_format_row_value_timeline_cuts() -> None:
     )
     assert format_row_value(
         state, RowDescriptor(RowKind.TIMELINE_HARD_CUTS)
-    ) == hard_cut_enabled_display(True)
+    ) == "on"
     assert format_row_value(
         state, RowDescriptor(RowKind.TIMELINE_SOFT_CUTS)
-    ) == hard_cut_enabled_display(False)
+    ) == "off"
     assert (
         format_row_value(state, RowDescriptor(RowKind.TIMELINE_HARD_CUT_FADE_IN))
         == "1.5s"

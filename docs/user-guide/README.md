@@ -759,7 +759,7 @@ To move around the strip:
 
 ### Editing clips
 
-Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its preset comes first, under its own divider, then the rest of its settings in groups ruled off by dividers: what happens to the preset at the clip's start and the clip's role, its timing (start, end, cut in, and cut out), and, while the layout is stack, how it mixes into the frame (opacity and blend).
+Click a clip to select it and edit its details in the inspector. The inspector's title names the layer, such as Timeline > 3  Vocals > Clip, with the clip's start and end under it. Its settings sit under headings: **Preset** (the preset, what happens to it at the clip's start, and the clip's role), **Timing** (start and end), **Cuts** (cut in and cut out), and, while the layout is stack, **Mix** (opacity and blend).
 
 | To do this | Do this |
 | --- | --- |
@@ -887,7 +887,7 @@ Each clip begins and ends with a **cut**:
 - **soft:** a longer, gentler fade, 4 beats to start with.
 - **none:** instant, with no fade.
 
-Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where each type has its own switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
+Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
 These fades are for the stack layout. In split a layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on the [Layout page](#layout-stack-or-split), so the fade settings are dimmed.
 
@@ -899,7 +899,7 @@ Each type has these settings:
 
 On a layer whose presets change on each timeline clip, the cut in also sets how the preset changes where two clips touch. A soft cut in blends the old preset into the new one over the layer's **soft cut length** (on its Milkdrop Preset page), so one picture morphs into the next; a hard cut or none switches at once. A clip after a gap always starts its preset at once, since the layer is coming in from nothing. If you move the playhead into a clip past the end of its blend, its preset starts at once.
 
-When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. **glide** on the same page sets how long that takes (4 beats to start with; 0 jumps), and **glide in** counts it in beats, bars, or time, with the same lengths as the fades. A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
+When two touching clips on one layer have different opacity, the layer glides from one to the other instead of jumping, whatever their cut. Under **Glide** on the same page, **length** sets how long that takes (4 beats to start with; 0 jumps), and **length in** counts it in beats, bars, or time, with the same lengths as the fades. A rise ends on the clip edge, so a drop still lands on its marker, and a fall starts there.
 
 ### Recording a take
 
@@ -969,11 +969,11 @@ Press H on the Song Markers page for this list in the editor.
 
 ### Beats and bars
 
-Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**:
+Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**, under the headings **Snapping** and **Bars**:
 
-- **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
 - **placement snap** puts clips and markers on the nearest beat or bar as you place or drag them. It is off in a new project; leave it off if detection got the song wrong.
 - **snap to song markers** catches dragged clips on song markers. It is off in a new project.
+- **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
 - **bar phase** shifts the grid, and any clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Ctrl+Z undoes it, clips included.
 
 The first three are also in the menu of the strip's grid button (see [Snapping](#snapping)).
@@ -1097,7 +1097,7 @@ None of these run while the Layout is split. Each pixel of a split is a mix of t
 
 ### Regions
 
-While the Layout is split, its **Regions** page holds the shape of the split:
+While the Layout is split, its **Regions** page holds the shape of the split, under **Shape**:
 
 - **pattern:** the shape of the regions: strips, bars, radial, checker, or plasma. Radial cuts the frame into slices from the centre, sized so that each covers the same area whatever the shape of the video. Checker gives every layer the same number of tiles.
 - **density:** how many times the pattern repeats across the frame. At 1.0x each layer gets a single region. Checker may use more tiles than that, to keep them close to square. Plasma starts at 5.0x and the other patterns at 1.0x: changing the pattern moves density to its starting value, unless you have set your own.

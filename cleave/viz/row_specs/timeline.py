@@ -6,7 +6,6 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from cleave.choice import step_choice
-from cleave.config_schema.layers import hard_cut_enabled_display
 from cleave.config_schema.timeline import (
     step_timeline_placement_snap,
     timeline_crossfade_display,
@@ -170,7 +169,7 @@ def _apply_timeline_marker_snap(
 def _format_timeline_hard_cut_fades_enabled(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return hard_cut_enabled_display(state.timeline.hard_cut_fades.enabled)
+    return on_off_text(state.timeline.hard_cut_fades.enabled)
 
 def _apply_timeline_hard_cut_fades_enabled(
     controls: TuningControls,
@@ -265,7 +264,7 @@ def _cut_fade_row(cut: FadeCut, edge: FadeEdge) -> RowSpec:
 def _format_timeline_soft_cut_fades_enabled(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
-    return hard_cut_enabled_display(state.timeline.soft_cut_fades.enabled)
+    return on_off_text(state.timeline.soft_cut_fades.enabled)
 
 def _apply_timeline_soft_cut_fades_enabled(
     controls: TuningControls,
@@ -1050,6 +1049,26 @@ SPECS: dict[RowKind, RowSpec] = {
             "The beat and bar grid detected by Beat This!, used to snap clips and song markers.",
         ),
     ),
+    RowKind.TIMELINE_SNAPPING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Snapping",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Snapping",
+        help_description=(
+            "What clips and song markers land on as you place or drag them.",
+        ),
+    ),
+    RowKind.TIMELINE_BARS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Bars",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Bars",
+        help_description=(
+            "Shows the detected bars on the timeline strip, and moves them when the downbeat is wrong.",
+        ),
+    ),
     RowKind.TIMELINE_BAR_PHASE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="bar phase",
@@ -1147,15 +1166,45 @@ SPECS: dict[RowKind, RowSpec] = {
             "Fade lengths at clip edges, set separately for hard and soft cuts. In split the regions wipe on the cut instead, over the transition on the Layout page, so the fades are dimmed.",
         ),
     ),
+    RowKind.TIMELINE_HARD_CUTS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Hard cuts",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Hard Cuts",
+        help_description=(
+            "The fades at clip edges with a hard cut.",
+        ),
+    ),
+    RowKind.TIMELINE_SOFT_CUTS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Soft cuts",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Soft Cuts",
+        help_description=(
+            "The fades at clip edges with a soft cut.",
+        ),
+    ),
+    RowKind.TIMELINE_GLIDE_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Glide",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Glide",
+        help_description=(
+            "How a layer moves from one opacity to another where two of its clips touch.",
+        ),
+    ),
     RowKind.TIMELINE_HARD_CUTS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="hard cuts",
+        panel_label="enabled",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_hard_cut_fades_enabled,
         apply_horizontal=_apply_timeline_hard_cut_fades_enabled,
-        choice=bool_choice(lambda s, _d: s.timeline.hard_cut_fades.enabled, hard_cut_enabled_display),
+        choice=bool_choice(lambda s, _d: s.timeline.hard_cut_fades.enabled),
         help_title="Hard Cuts",
-        help_entries=(("Left/Right", "enabled / disabled"),),
+        help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Applies a fade at hard-cut clip edges. Off makes them instant.",
         ),
@@ -1184,13 +1233,13 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_SOFT_CUTS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="soft cuts",
+        panel_label="enabled",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_soft_cut_fades_enabled,
         apply_horizontal=_apply_timeline_soft_cut_fades_enabled,
-        choice=bool_choice(lambda s, _d: s.timeline.soft_cut_fades.enabled, hard_cut_enabled_display),
+        choice=bool_choice(lambda s, _d: s.timeline.soft_cut_fades.enabled),
         help_title="Soft Cuts",
-        help_entries=(("Left/Right", "enabled / disabled"),),
+        help_entries=(("Left/Right", "off / on"),),
         help_description=(
             "Applies a fade at soft-cut clip edges. Off makes them instant.",
         ),
@@ -1203,7 +1252,7 @@ SPECS: dict[RowKind, RowSpec] = {
     RowKind.TIMELINE_SOFT_CUT_FADE_OUT: _cut_fade_row("soft", "fade_out"),
     RowKind.TIMELINE_GLIDE_UNIT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="glide in",
+        panel_label="length in",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=lambda s, _d: song_length_unit_display(s.timeline.glide_unit),
         apply_horizontal=lambda c, d, forward, _large: _jump_timeline_glide_unit(
@@ -1225,7 +1274,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TIMELINE_GLIDE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="glide",
+        panel_label="length",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_timeline_glide,
         apply_horizontal=_apply_timeline_glide,
@@ -1303,6 +1352,46 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES,
         blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_CLIP_PRESET_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Preset",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Preset",
+        help_description=(
+            "What plays during the clip, and the part it plays.",
+        ),
+    ),
+    RowKind.TIMELINE_CLIP_TIMING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Timing",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Timing",
+        help_description=(
+            "Where the clip starts and ends.",
+        ),
+    ),
+    RowKind.TIMELINE_CLIP_CUTS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Cuts",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Cuts",
+        help_description=(
+            "How the layer comes in and goes out at the clip's edges.",
+        ),
+    ),
+    RowKind.TIMELINE_CLIP_MIX_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Mix",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Mix",
+        help_description=(
+            "How the clip is laid over the layers below it.",
+        ),
     ),
     RowKind.TIMELINE_CLIP_PRESET: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

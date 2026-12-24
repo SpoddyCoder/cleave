@@ -355,6 +355,17 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="layout",
     ),
+    RowKind.LAYOUT_SHAPE_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Shape",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Shape",
+        help_description=(
+            "The shape of the regions, which layer gets which, and how soft their edges are.",
+        ),
+        parent_group="layout",
+    ),
     RowKind.LAYOUT_AUTO_VISIBILITY_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Automatic layer visibility",

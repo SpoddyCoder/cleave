@@ -780,16 +780,16 @@ def test_buttons_sit_at_page_bottom_under_one_divider(node_id: str) -> None:
     )
 
 
-def test_clip_cuts_divider_sits_between_hard_and_soft_cuts() -> None:
-    rows = build_inspector_rows(_layer_view(("layer_1",)), "timeline.clip_cuts")
-    soft = next(
-        i
-        for i, row in enumerate(rows)
-        if row.descriptor is not None and row.descriptor.kind == RowKind.TIMELINE_SOFT_CUTS
-    )
-    assert rows[soft - 1].divider
-    # A third sets glide apart from both.
-    assert sum(row.divider for row in rows) == 3
+def test_clip_cuts_page_heads_hard_cuts_soft_cuts_and_glide() -> None:
+    rows = build_inspector_rows(_view_state(), "timeline.clip_cuts")
+    assert _headings(rows) == [
+        RowKind.TIMELINE_HARD_CUTS_HEADER,
+        RowKind.TIMELINE_SOFT_CUTS_HEADER,
+        RowKind.TIMELINE_GLIDE_HEADER,
+    ]
+    for index, row in enumerate(rows):
+        if row.is_heading and index:
+            assert rows[index - 1].divider
 
 
 def test_paused_switching_button_moves_below_preset_fields() -> None:
@@ -820,7 +820,6 @@ _CLIP_KINDS = [
 def _clip_page(state: TuningViewState, slot: str) -> tuple[str, list[RowKind], list[str]]:
     """Title span, shown clip row kinds, and their values."""
     rows = build_inspector_rows(state, timeline_row_node_id(slot))
-    assert not any(row.is_heading for row in rows)
     kinds = _kinds(rows)
     values = [format_row_value(state, RowDescriptor(k, slot=slot)) for k in kinds]
     return selected_clip_span(state, slot), kinds, values
@@ -867,7 +866,7 @@ def test_timeline_row_page_shows_every_field_of_a_clip() -> None:
         if row.descriptor is not None
     ]
     assert all(row.descriptor.slot == "layer_1" for row in rows)
-    assert all(row.navigable for row in rows)
+    assert all(row.navigable for row in rows if not row.is_heading)
     _label, value = inspector_field_colors(
         state, RowDescriptor(RowKind.TIMELINE_CLIP_START, slot="layer_1")
     )
@@ -941,7 +940,7 @@ def test_timeline_row_page_for_a_missing_layer_is_empty() -> None:
 
 
 def _clip_groups(state: TuningViewState, slot: str) -> list[list[RowKind]]:
-    """Clip row kinds, split where a divider rules them off."""
+    """Clip row kinds with their headings, split where a divider rules them off."""
     groups: list[list[RowKind]] = [[]]
     for row in build_inspector_rows(state, timeline_row_node_id(slot)):
         if row.descriptor is None:
@@ -951,15 +950,17 @@ def _clip_groups(state: TuningViewState, slot: str) -> list[list[RowKind]]:
     return groups
 
 
-def test_timeline_clip_rows_rule_off_preset_its_source_timing_and_mix() -> None:
+def test_timeline_clip_rows_sit_under_preset_timing_cuts_and_mix() -> None:
     state = _clip_view()
-    assert _clip_groups(state, "layer_1") == [
-        _CLIP_KINDS[:1], _CLIP_KINDS[1:2], _CLIP_KINDS[2:6], _CLIP_KINDS[6:]
+    groups = [
+        [RowKind.TIMELINE_CLIP_PRESET_HEADER, *_CLIP_KINDS[:2]],
+        [RowKind.TIMELINE_CLIP_TIMING_HEADER, *_CLIP_KINDS[2:4]],
+        [RowKind.TIMELINE_CLIP_CUTS_HEADER, *_CLIP_KINDS[4:6]],
+        [RowKind.TIMELINE_CLIP_MIX_HEADER, *_CLIP_KINDS[6:]],
     ]
+    assert _clip_groups(state, "layer_1") == groups
     state.layout.mode = "split"
-    assert _clip_groups(state, "layer_1") == [
-        _CLIP_KINDS[:1], _CLIP_KINDS[1:2], _CLIP_KINDS[2:6]
-    ]
+    assert _clip_groups(state, "layer_1") == groups[:3]
 
 
 def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
@@ -973,9 +974,11 @@ def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:
         },
     )
     groups = _clip_groups(state, "layer_1")
-    assert groups[:2] == [
-        [RowKind.TIMELINE_CLIP_PRESET],
-        [RowKind.TIMELINE_CLIP_STARTS, RowKind.TIMELINE_CLIP_ROLE],
+    assert groups[0] == [
+        RowKind.TIMELINE_CLIP_PRESET_HEADER,
+        RowKind.TIMELINE_CLIP_PRESET,
+        RowKind.TIMELINE_CLIP_STARTS,
+        RowKind.TIMELINE_CLIP_ROLE,
     ]
     starts = RowDescriptor(RowKind.TIMELINE_CLIP_STARTS, slot="layer_1")
     assert row_label(state, starts) == "at clip start"
