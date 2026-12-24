@@ -26,7 +26,7 @@ A new field is a page child or a command. Pages are `SectionDef`s in `row_sectio
 - Post-FX: `POST_FX_PAGE_SECTION`, `POST_FX_FADE_SECTION`
 - Layout: `LAYOUT_PAGE_SECTION`, `LAYOUT_MIXER_SECTION` (one `MIXER_CHANNEL` card per layer, in navigator order, drawn by `shell_inspector_mixer.MixerCards`; edits go through `MixerControls`, `controls.mixer`, which refuses blend and opacity under split, where the card draws them off; its meters come from `MixerMeters`, `controls.mixer_meters`, only while the page shows: audio read in `app.tick_frame_core`, light sampled for every layer and the finished frame together in `measure_light`; then one `MIXER_OUTPUT` card, metering only, read from `MixerMeters.output()`: the frame after the Washout Guards and before the fade, sampled through the `ContentProbe` `finish_content_frame` takes, the limiter's `bus_gain` and envelope, and `GlMaskedCompositor.region_shares` under split; listed in both modes), `LAYOUT_WASHOUT_GUARDS_SECTION` (`STACK_HIGHLIGHT_ROLLOFF_SECTION`, `STACK_CHROMA_BOOST_SECTION`, `STACK_LIMITER_SECTION`; listed only while stack), `LAYOUT_REGIONS_SECTION` (listed only while split)
 - Timeline: `TIMELINE_PAGE_SECTION`, `BEAT_BAR_GRID_SECTION`, `TIMELINE_CUTS_SECTION`, `SONG_MARKERS_SECTION`
-- Layers: `LAYERS_SECTION`, and per layer `TRACK_SECTION` (preset curation uses `CURATION_LAYER_SECTION`), `TRACK_MILKDROP_PRESET_SECTION` (Preset, Switching), `TRACK_PRESET_LIST_SECTION`, `TRACK_EFFECTS_SECTION`
+- Layers: `LAYERS_SECTION`, and per layer `TRACK_SECTION` (preset curation uses `CURATION_LAYER_SECTION`), `TRACK_MILKDROP_PRESET_SECTION` (Preset, Switching), `TRACK_PRESET_LIST_SECTION` (General, Presets), `TRACK_EFFECTS_SECTION` (General with the mixer row, Cleave effects)
 
 A new page needs a navigator entry in `navigator.py` (or, for a Settings, Project, or Presets page, an entry in `config_pages.CONFIG_PAGES`, which adds its menu item), a section mapping in `inspector.py`, and a header mapping in `row_hotkeys.py`.
 
@@ -36,7 +36,7 @@ The inspector has no open or closed state. A block nested in a page through `Sec
 
 `tests/cleave/viz/test_page_layout.py` checks these over every page. Do not add an exception there without its reason here.
 
-- Every setting sits under a subheading, so no page mixes headed and unheaded rows. Pages that are one list or a stack of cards (Mixer, Song Markers, Preset List, Effects) have none, and buttons may stand outside a group.
+- Every setting sits under a subheading, so no page mixes headed and unheaded rows. Pages that are one list or a stack of cards (Mixer, Song Markers) have none, and buttons may stand outside a group.
 - The first group holds the page's on/off, solo, and lock rows, then any setting that belongs to no other group. Build it with `_general_section`, headed **General**.
 - In any group, the switches come first.
 - Every other group has at least two rows. Put a lone setting in General, or in the nearest group.

@@ -984,6 +984,16 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="track",
     ),
+    RowKind.TRACK_PRESET_LIST_ENTRIES_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Presets",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Presets",
+        help_description=(
+            "The presets the layer moves through, in order.",
+        ),
+    ),
     RowKind.TRACK_PRESET_LIST_ITEM: RowSpec(
         affordance=RowAffordance.PATH_PRESET,
         panel_label="preset",
@@ -1192,6 +1202,16 @@ SPECS: dict[RowKind, RowSpec] = {
             "The Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem. The layer's blend mode and opacity are on Layout > Mixer.",
         ),
         parent_group="track",
+    ),
+    RowKind.TRACK_CLEAVE_EFFECTS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Cleave effects",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Cleave Effects",
+        help_description=(
+            "Audio-reactive effects added on top of the preset, each with the part of the audio that drives it.",
+        ),
     ),
     RowKind.TRACK_EFFECT: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

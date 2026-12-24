@@ -283,7 +283,7 @@ To manage layers:
 
 ### Effects
 
-The page opens with a **mixer** row that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead. Below a divider line are the layer's Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead. Under **Cleave effects** are the layer's Cleave Effects.
 
 #### Cleave Effects
 
@@ -311,7 +311,7 @@ On a layer's **Milkdrop Preset** page:
 - **preset directory** is the folder the layer browses. Left/Right steps to the neighbouring folder, Enter (or the down arrow) opens the first subfolder, and Backspace (or the up arrow) goes up a level. Click any folder in the path to go straight back to it. In a folder with no subfolders, Enter or a double-click opens the [preset browser](#browsing-presets) instead.
 - **preset** is the preset currently rendering. Left/Right steps through the folder, and PgUp/PgDn jumps further. Enter or a double-click opens the [preset browser](#browsing-presets).
 
-Below a divider line, the same page holds the layer's [preset switching](#preset-switching) settings.
+Under **Switching**, the same page holds the layer's [preset switching](#preset-switching) settings.
 
 Many preset packs keep their presets in subfolders. When the folder you are in has none of its own, the **preset** row says how many subfolders are below and how many presets they hold: press Enter (or the down arrow) on **preset directory** to open the first one. Hover over either row, or the arrows, for a reminder of what they do.
 
@@ -379,9 +379,9 @@ The **Preset List** page holds the presets the layer cycles through, in order. I
 
 A new project starts with each layer's list already filled: enough presets to last the song at the layer's preset duration, shuffled from the layer's preset folder. It leaves out your blacklisted presets, and also a list of presets that come with Cleave already known to be broken, so a new project avoids them even before you screen your presets. The lists are a starting point, so Screening as you go does not check them: creating a project never stops to screen presets. Every layer of a new project starts on the Milkdrop Original folder, which the Welcome to Cleave step always downloads.
 
-The page opens on the layer's preset directory row, the same row as on the Milkdrop Preset page: it shows the folder (or collection) **Populate list** fills the list from, and works the same way: its arrows and clickable folders change folder, and Enter or a double-click (in a folder with no subfolders) or right-click > **Browse presets** opens the preset browser.
+The page opens on the layer's preset directory row, under **General**, the same row as on the Milkdrop Preset page: it shows the folder (or collection) **Populate list** fills the list from, and works the same way: its arrows and clickable folders change folder, and Enter or a double-click (in a folder with no subfolders) or right-click > **Browse presets** opens the preset browser.
 
-Under it, **preset switching** shows how the layer changes presets: **timer** or **projectM**, each with its preset duration (for example **timer (43s)**), or **timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row.
+Below the directory, **preset switching** shows how the layer changes presets: **timer** or **projectM**, each with its preset duration (for example **timer (43s)**), or **timeline clip**. Press Enter on it, or double-click it, to open the Milkdrop Preset page on the preset switching row. The list itself is under **Presets**.
 
 - The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The page's **List** tab, under its title, opens the Preset List page.
 - **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset, and once at least one preset in your library has a role you can also choose **clip roles**, which picks each clip's preset by that clip's role.

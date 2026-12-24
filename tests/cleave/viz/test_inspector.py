@@ -679,17 +679,20 @@ def test_dynamic_effect_and_preset_rows_keep_slot_identity() -> None:
     rows = build_inspector_rows(
         state, layer_page_node_id("layer_1", "preset_list")
     )
-    assert _headings(rows) == []
-    # The page opens on the layer's preset directory, then its switching
-    # with Populate list under it, each ruled off.
-    assert rows[0].descriptor == RowDescriptor(RowKind.TRACK_PRESET_DIR, slot="layer_1")
-    assert rows[0].navigable
-    assert rows[1].divider
+    assert _headings(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
+        RowKind.TRACK_PRESET_LIST_ENTRIES_HEADER,
+    ]
+    # General holds the layer's preset directory, then its switching with
+    # Populate list under it.
+    assert rows[1].descriptor == RowDescriptor(RowKind.TRACK_PRESET_DIR, slot="layer_1")
+    assert rows[1].navigable
     assert rows[2].descriptor == RowDescriptor(
         RowKind.TRACK_PRESET_SWITCHING_SUMMARY, slot="layer_1"
     )
     assert rows[3].command_ids == ("layers.populate_presets",)
     assert rows[4].divider
+    assert rows[5].is_heading
     items = [
         row.descriptor
         for row in rows

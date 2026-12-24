@@ -1015,19 +1015,31 @@ HARD_CUT_ENABLED = ConditionalRowsDef(
     ),
 )
 
+# The layer's preset directory, as on the Milkdrop Preset page (the folder
+# Populate list fills the list from), and its switching summary.
+TRACK_PRESET_LIST_GENERAL_SECTION = SectionDef(
+    header_kind=RowKind.PAGE_GENERAL_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
+        SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_SUMMARY),
+        SectionNode(commands=("layers.populate_presets",)),
+    ),
+)
+
+TRACK_PRESET_LIST_ENTRIES_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_PRESET_LIST_ENTRIES_HEADER,
+    context="per_slot",
+    append_dynamic_children=_append_preset_list_rows,
+)
+
 TRACK_PRESET_LIST_SECTION = SectionDef(
     header_kind=RowKind.TRACK_PRESET_LIST,
     context="per_slot",
-    # The layer's preset directory, as on the Milkdrop Preset page: the
-    # folder Populate list fills the list from.
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_DIR),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_PRESET_SWITCHING_SUMMARY),
-        SectionNode(commands=("layers.populate_presets",)),
-        SectionNode(divider=True),
+        SectionNode(subsection=TRACK_PRESET_LIST_GENERAL_SECTION),
+        SectionNode(subsection=TRACK_PRESET_LIST_ENTRIES_SECTION),
     ),
-    append_dynamic_children=_append_preset_list_rows,
     # Populate list sits under the switching summary, above the list it fills.
     commands_in_place=True,
 )
@@ -1124,16 +1136,21 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     ),
 )
 
+TRACK_CLEAVE_EFFECTS_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_CLEAVE_EFFECTS_HEADER,
+    context="per_slot",
+    append_dynamic_children=_append_track_effect_rows,
+)
+
 # Blend mode and opacity live on Layout > Mixer; the note row says what they
 # are for this layer and opens that page.
 TRACK_EFFECTS_SECTION = SectionDef(
     header_kind=RowKind.TRACK_EFFECTS_HEADER,
     context="per_slot",
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_MIXER_NOTE),
-        SectionNode(divider=True),
+        _general_section(RowKind.TRACK_MIXER_NOTE, context="per_slot"),
+        SectionNode(subsection=TRACK_CLEAVE_EFFECTS_SECTION),
     ),
-    append_dynamic_children=_append_track_effect_rows,
 )
 
 TRACK_SECTION = SectionDef(

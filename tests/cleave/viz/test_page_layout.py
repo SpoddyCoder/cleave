@@ -37,7 +37,7 @@ _PAGES: dict[str, SectionDef] = {
 
 # Pages that are one list or a stack of cards, with no groups to head.
 _LIST_PAGES = frozenset(
-    {"layout.mixer", "timeline.song_markers", "preset_list", "effects"}
+    {"layout.mixer", "timeline.song_markers"}
 )
 
 # Headings that repeat their page's name, each with its reason in the rules.
@@ -86,6 +86,7 @@ _EACH_GROUP = pytest.mark.parametrize(("page", "group"), _all_groups(), ids=_gro
 @pytest.mark.parametrize("page", sorted(_PAGES.keys() - _LIST_PAGES))
 def test_every_setting_sits_under_a_heading(page: str) -> None:
     assert _leaves(_PAGES[page]) == []
+    assert _PAGES[page].append_dynamic_children is None
 
 
 @pytest.mark.parametrize("page", sorted(_PAGES))
@@ -109,6 +110,8 @@ def test_switches_come_first_in_their_group(page: str, group: SectionDef) -> Non
 
 @_EACH_GROUP
 def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
+    if group.append_dynamic_children is not None:
+        return
     if group.header_kind is not RowKind.PAGE_GENERAL_HEADER:
         assert len(_leaves(group)) >= 2
 

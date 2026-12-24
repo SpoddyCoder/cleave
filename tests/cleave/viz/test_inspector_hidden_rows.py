@@ -130,7 +130,10 @@ def test_skipping_moves_no_row_at_any_scroll(scale: int) -> None:
             page.skip = True
             page.scroll_to(share * page.scroll_max)
             skipped, scroll_max = dict(page.tops), page.scroll_max
-            assert 0 < len(_drawn_entries(page)) < _ENTRIES
+            entries = _drawn_entries(page)
+            assert len(entries) < _ENTRIES
+            # At a large scale the rows above the list fill the unscrolled view.
+            assert entries or (share == 0.0 and scale == 200)
             rects = dict(page.panel.row_rects)
 
             page.skip = False

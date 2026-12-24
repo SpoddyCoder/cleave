@@ -187,8 +187,10 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
         preset_switching_trigger="off",
         preset_list=["a.milk", "b.milk"],
     ) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.TRACK_PRESET_DIR,
         RowKind.TRACK_PRESET_SWITCHING_SUMMARY,
+        RowKind.TRACK_PRESET_LIST_ENTRIES_HEADER,
         RowKind.TRACK_PRESET_LIST_ITEM,
         RowKind.TRACK_PRESET_LIST_ITEM,
     ]
@@ -196,12 +198,17 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
 
 def test_effects_page_holds_mixer_note_then_effects() -> None:
     assert _page_kinds(layer_page_node_id("layer_1", "effects")) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.TRACK_MIXER_NOTE,
+        RowKind.TRACK_CLEAVE_EFFECTS_HEADER,
     ] + [RowKind.TRACK_EFFECT] * len(effect_roster("drums"))
     state = minimal_view_state(tracks={"layer_1": _track_block()})
     rows = build_inspector_rows(state, layer_page_node_id("layer_1", "effects"))
-    assert rows[1].divider
-    assert rows[2].descriptor.kind is RowKind.TRACK_EFFECT
+    assert rows[2].divider
+    assert rows[3].is_heading
+    assert rows[4].descriptor.kind is RowKind.TRACK_EFFECT
+    assert rows[4].descriptor.slot == "layer_1"
+    assert rows[4].depth == 1
 
 
 def test_mixer_page_lists_one_card_per_layer_in_order_then_output() -> None:
