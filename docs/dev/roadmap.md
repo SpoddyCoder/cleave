@@ -24,9 +24,8 @@ Cleave does not declare itself DPI aware, so at Windows display scaling above 10
 
 ### Consistent page layout in the navigator and inspector
 
-The inspector rules are written down under Page layout in `.claude/rules/live-tuning-ui.md`, and `tests/cleave/viz/test_page_layout.py` checks every page against them. Layout, Timeline, the clip pages, Post-FX, the Overlay cards, a layer's own page, Presets, and Project follow them. Convert the pages still in that test's `_PENDING_PAGES`, a few at a time:
+The inspector rules are written down under Page layout in `.claude/rules/live-tuning-ui.md`, and `tests/cleave/viz/test_page_layout.py` checks every page against them. Layout, Timeline, the clip pages, Post-FX, the Overlay cards, a layer's own page, Settings, Presets, and Project follow them. Convert the pages still in that test's `_PENDING_PAGES`, a few at a time:
 
-- Settings: General, UI, Latency, and Dev Tools.
 - Layers: Milkdrop Preset, whose switching rows depend on the trigger, and the preset curation layer page.
 
 Then do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named.

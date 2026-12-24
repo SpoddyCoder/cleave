@@ -160,9 +160,8 @@ def build_inspector_rows(
     not yet in *state* (added this frame, after the view state was built) is
     empty until the next frame. Button rows, and leaf rows marked
     ``with_commands``, go to the bottom of the page in their page order, under
-    a divider when other rows sit above them, unless the section sets
-    ``commands_divider=False``. A section with ``commands_in_place`` keeps
-    its buttons where it lists them.
+    a divider when other rows sit above them. A section with
+    ``commands_in_place`` keeps its buttons where it lists them.
     """
     section = page_section(state, node_id)
     if section is None:
@@ -174,15 +173,13 @@ def build_inspector_rows(
     _append_section_children(rows, section, state, 0, slot)
     if section.commands_in_place:
         return tuple(rows)
-    return _commands_last(rows, divider=section.commands_divider)
+    return _commands_last(rows)
 
 
-def _commands_last(
-    rows: list[InspectorRow], *, divider: bool
-) -> tuple[InspectorRow, ...]:
+def _commands_last(rows: list[InspectorRow]) -> tuple[InspectorRow, ...]:
     fields = [row for row in rows if not _in_command_group(row)]
     commands = [replace(row, depth=0) for row in rows if _in_command_group(row)]
-    if divider and fields and commands:
+    if fields and commands:
         return (*fields, DIVIDER_ROW, *commands)
     return (*fields, *commands)
 
@@ -317,7 +314,8 @@ def _append_nodes(
         elif child.commands is not None:
             rows.append(_command_row(child.commands, depth, child.status))
         elif child.divider:
-            rows.append(DIVIDER_ROW)
+            # Inside a group the rule starts at the group's indent.
+            rows.append(replace(DIVIDER_ROW, depth=depth) if depth else DIVIDER_ROW)
         elif child.subsection is not None:
             _append_subsection(rows, child.subsection, state, depth, slot)
         elif child.conditional is not None:

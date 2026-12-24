@@ -80,9 +80,6 @@ class SectionDef:
     # True: a divider between each pair of dynamic rows (Layout > Mixer cards).
     divide_dynamic_children: bool = False
     card: str | None = None
-    # False: the page's buttons join its last group of rows instead of
-    # sitting under a divider of their own.
-    commands_divider: bool = True
     # True: buttons stay where the page lists them, under the row they act
     # on, instead of moving to the bottom of the page.
     commands_in_place: bool = False
@@ -155,23 +152,37 @@ def _general_section(
     )
 
 
-SETTINGS_GENERAL_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_GENERAL_HEADER,
+SETTINGS_GENERAL_RENDERING_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_GENERAL_RENDERING_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_HIGH_PRECISION),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_SHOW_FPS),
-        SectionNode(divider=True),
+    ),
+)
+
+SETTINGS_GENERAL_STARTUP_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_GENERAL_STARTUP_HEADER,
+    context="global",
+    children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH),
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_SPLASH_PRESET),
-        SectionNode(divider=True),
         SectionNode(leaf_kind=RowKind.SETTINGS_GENERAL_CHECK_FOR_UPDATES),
     ),
 )
 
-SETTINGS_LATENCY_SECTION = SectionDef(
-    header_kind=RowKind.SETTINGS_LATENCY_HEADER,
+SETTINGS_GENERAL_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_GENERAL_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=SETTINGS_GENERAL_RENDERING_SECTION),
+        SectionNode(subsection=SETTINGS_GENERAL_STARTUP_SECTION),
+    ),
+)
+
+# Each latency has its own button, so a divider parts them inside the group.
+SETTINGS_LATENCY_TIMING_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_LATENCY_TIMING_HEADER,
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.SETTINGS_AUDIO_LATENCY_MS),
@@ -180,30 +191,56 @@ SETTINGS_LATENCY_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.SETTINGS_TAP_LATENCY_MS),
         SectionNode(commands=("settings.calibrate_tap_timing",)),
     ),
+)
+
+SETTINGS_LATENCY_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_LATENCY_HEADER,
+    context="global",
+    children=(
+        SectionNode(subsection=SETTINGS_LATENCY_TIMING_SECTION),
+    ),
     commands_in_place=True,
+)
+
+SETTINGS_UI_APPEARANCE_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_UI_APPEARANCE_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_SCALE),
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_THEME),
+        SectionNode(commands=("settings.open_themes_folder", "settings.reload_themes")),
+    ),
+)
+
+SETTINGS_UI_PANELS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_UI_PANELS_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK),
+        SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SIDE),
+        SectionNode(leaf_kind=RowKind.SETTINGS_HELP_SIDE),
+    ),
+)
+
+SETTINGS_UI_MESSAGES_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_UI_MESSAGES_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY),
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE),
+        SectionNode(leaf_kind=RowKind.SETTINGS_UI_SHOW_TOOLTIPS),
+    ),
 )
 
 SETTINGS_UI_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_UI_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_SCALE),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_SHOW_TOOLTIPS),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK),
-        SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SIDE),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_HELP_SIDE),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_UI_THEME),
-        SectionNode(
-            commands=("settings.open_themes_folder", "settings.reload_themes")
-        ),
+        SectionNode(subsection=SETTINGS_UI_APPEARANCE_SECTION),
+        SectionNode(subsection=SETTINGS_UI_PANELS_SECTION),
+        SectionNode(subsection=SETTINGS_UI_MESSAGES_SECTION),
     ),
-    commands_divider=False,
+    commands_in_place=True,
 )
 
 PRESETS_LIBRARY_PRESETS_SECTION = SectionDef(
@@ -306,18 +343,31 @@ PRESETS_SCREENING_SECTION = SectionDef(
     commands_in_place=True,
 )
 
+SETTINGS_DEV_TOOLS_DIAGNOSTICS_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_DEV_TOOLS_DIAGNOSTICS_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER),
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
+        SectionNode(commands=("settings.open_crash_log_folder",)),
+    ),
+)
+
+SETTINGS_DEV_TOOLS_TESTING_SECTION = SectionDef(
+    header_kind=RowKind.SETTINGS_DEV_TOOLS_TESTING_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH),
+        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN),
+    ),
+)
+
 SETTINGS_DEV_TOOLS_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_DEV_TOOLS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG),
-        SectionNode(commands=("settings.open_crash_log_folder",)),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN),
+        SectionNode(subsection=SETTINGS_DEV_TOOLS_DIAGNOSTICS_SECTION),
+        SectionNode(subsection=SETTINGS_DEV_TOOLS_TESTING_SECTION),
         SectionNode(divider=True),
         SectionNode(commands=("settings.reset_fresh_install",)),
     ),

@@ -238,46 +238,6 @@ def test_child_pages_omit_the_root_switches(node_id: str) -> None:
     assert not kinds & SECTION_SWITCH_KINDS
 
 
-def test_settings_pages() -> None:
-    state = _view_state()
-    latency = build_inspector_rows(state, "settings.latency")
-    assert _kinds(latency) == [
-        RowKind.SETTINGS_AUDIO_LATENCY_MS,
-        RowKind.SETTINGS_TAP_LATENCY_MS,
-    ]
-    assert latency[0].descriptor.kind is RowKind.SETTINGS_AUDIO_LATENCY_MS
-    assert latency[1].command_ids == ("settings.measure_latency",)
-    assert latency[2].divider
-    assert latency[3].descriptor.kind is RowKind.SETTINGS_TAP_LATENCY_MS
-    assert latency[4].command_ids == ("settings.calibrate_tap_timing",)
-    assert len(latency) == 5
-    ui = build_inspector_rows(state, "settings.ui")
-    assert _kinds(ui) == [
-        RowKind.SETTINGS_UI_SCALE,
-        RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY,
-        RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE,
-        RowKind.SETTINGS_UI_SHOW_TOOLTIPS,
-        RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK,
-        RowKind.SETTINGS_NAVIGATOR_SIDE,
-        RowKind.SETTINGS_HELP_SIDE,
-        RowKind.SETTINGS_UI_THEME,
-    ]
-    # UI scale is first, alone in its group. Theme and the theme buttons share
-    # the last group: one divider above Theme, none before the buttons.
-    assert ui[0].descriptor.kind is RowKind.SETTINGS_UI_SCALE
-    assert ui[1].divider
-    theme = next(
-        i
-        for i, row in enumerate(ui)
-        if not row.divider and row.descriptor.kind is RowKind.SETTINGS_UI_THEME
-    )
-    assert ui[theme - 1].divider
-    assert ui[theme + 1].command_ids == (
-        "settings.open_themes_folder",
-        "settings.reload_themes",
-    )
-
-
 def _page_layout(node_id: str) -> list[object]:
     return [
         "divider"
@@ -290,17 +250,54 @@ def _page_layout(node_id: str) -> list[object]:
     ]
 
 
-def test_settings_general_page_groups_rendering_splash_and_updates() -> None:
+def test_settings_general_page_groups_rendering_and_startup() -> None:
     assert _page_layout("settings.general") == [
+        (RowKind.SETTINGS_GENERAL_RENDERING_HEADER, ()),
         (RowKind.SETTINGS_GENERAL_HIGH_PRECISION, ()),
-        "divider",
         (RowKind.SETTINGS_GENERAL_SHOW_FPS, ()),
         "divider",
+        (RowKind.SETTINGS_GENERAL_STARTUP_HEADER, ()),
         (RowKind.SETTINGS_GENERAL_ANIMATED_SPLASH, ()),
         (RowKind.SETTINGS_GENERAL_SPLASH_PRESET, ()),
-        "divider",
         (RowKind.SETTINGS_GENERAL_CHECK_FOR_UPDATES, ()),
     ]
+
+
+def test_settings_ui_page_keeps_the_theme_buttons_under_theme() -> None:
+    assert _page_layout("settings.ui") == [
+        (RowKind.SETTINGS_UI_APPEARANCE_HEADER, ()),
+        (RowKind.SETTINGS_UI_SCALE, ()),
+        (RowKind.SETTINGS_UI_THEME, ()),
+        (None, ("settings.open_themes_folder", "settings.reload_themes")),
+        "divider",
+        (RowKind.SETTINGS_UI_PANELS_HEADER, ()),
+        (RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK, ()),
+        (RowKind.SETTINGS_NAVIGATOR_SIDE, ()),
+        (RowKind.SETTINGS_HELP_SIDE, ()),
+        "divider",
+        (RowKind.SETTINGS_UI_MESSAGES_HEADER, ()),
+        (RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY, ()),
+        (RowKind.SETTINGS_UI_HIGHLIGHT_NEW_PAGE, ()),
+        (RowKind.SETTINGS_UI_SHOW_TOOLTIPS, ()),
+    ]
+
+
+def test_settings_latency_page_parts_each_latency_and_its_button() -> None:
+    assert _page_layout("settings.latency") == [
+        (RowKind.SETTINGS_LATENCY_TIMING_HEADER, ()),
+        (RowKind.SETTINGS_AUDIO_LATENCY_MS, ()),
+        (None, ("settings.measure_latency",)),
+        "divider",
+        (RowKind.SETTINGS_TAP_LATENCY_MS, ()),
+        (None, ("settings.calibrate_tap_timing",)),
+    ]
+
+
+def test_divider_inside_a_group_takes_the_group_indent() -> None:
+    inside = build_inspector_rows(_view_state(), "settings.latency")
+    between = build_inspector_rows(_view_state(), "settings.general")
+    assert [row.depth for row in inside if row.divider] == [1]
+    assert [row.depth for row in between if row.divider] == [0]
 
 
 def test_presets_library_page_heads_each_block_with_its_count() -> None:
@@ -357,7 +354,7 @@ def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> No
     ]
 
 
-def test_dev_tools_page_rules_off_each_tool() -> None:
+def test_dev_tools_page_groups_diagnostics_and_testing() -> None:
     rows = build_inspector_rows(_view_state(), "settings.dev_tools")
     layout = [
         "divider"
@@ -370,14 +367,14 @@ def test_dev_tools_page_rules_off_each_tool() -> None:
         for row in rows
     ]
     assert layout == [
-        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 0),
-        (None, ("settings.open_crash_log_folder",), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_DIAGNOSTICS_HEADER, (), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER, (), 1),
+        (RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG, (), 1),
+        (None, ("settings.open_crash_log_folder",), 1),
         "divider",
-        (RowKind.SETTINGS_DEV_TOOLS_FRAME_TIMER, (), 0),
-        "divider",
-        (RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH, (), 0),
-        "divider",
-        (RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN, (), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_TESTING_HEADER, (), 0),
+        (RowKind.SETTINGS_DEV_TOOLS_HOLD_SPLASH, (), 1),
+        (RowKind.SETTINGS_DEV_TOOLS_SIMULATED_SCREEN, (), 1),
         "divider",
         (None, ("settings.reset_fresh_install",), 0),
     ]

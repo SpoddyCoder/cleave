@@ -38,10 +38,6 @@ _PAGES: dict[str, SectionDef] = {
 # Pages not yet converted. Take a page off when it is; never add one.
 _PENDING_PAGES = frozenset(
     {
-        "settings.general",
-        "settings.ui",
-        "settings.latency",
-        "settings.dev_tools",
         "layer (curation)",
         "milkdrop_preset",
     }

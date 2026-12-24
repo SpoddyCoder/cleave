@@ -414,6 +414,11 @@ def inspector_row_stepped(state: object, desc: RowDescriptor) -> bool:
     )
 
 
+def _row_indent(row: InspectorRow) -> float:
+    """One character of indent per nesting level."""
+    return row.depth * imgui.calc_text_size(" ").x
+
+
 def _draw_inspector_divider(*, double: bool = False) -> None:
     """Thin rule across the inspector, shorter than a row; takes no input.
 
@@ -872,7 +877,12 @@ class InspectorPanel:
                 imgui.dummy(imgui.ImVec2(0.0, hidden * stride - spacing))
                 hidden = 0
             if row.divider:
+                indent = _row_indent(row)
+                if indent:
+                    imgui.indent(indent)
                 _draw_inspector_divider(double=row.double_rule)
+                if indent:
+                    imgui.unindent(indent)
             else:
                 self.draw_row(state, row)
             y = imgui.get_cursor_screen_pos().y
@@ -881,8 +891,7 @@ class InspectorPanel:
 
     def draw_row(self, state: TuningViewState, row: InspectorRow) -> None:
         """One inspector row: a button row, a heading, or a label with its value."""
-        # One character of indent per nesting level.
-        indent = row.depth * imgui.calc_text_size(" ").x
+        indent = _row_indent(row)
         # A focused row's band runs the full width, under its indent.
         band_left = imgui.get_cursor_screen_pos().x - math.floor(
             imgui.get_style().item_spacing.x * 0.5

@@ -770,6 +770,30 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
+    RowKind.SETTINGS_GENERAL_RENDERING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Rendering",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Rendering",
+        help_description=(
+            "How the picture is drawn, and how fast.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
+    RowKind.SETTINGS_GENERAL_STARTUP_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Startup",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Startup",
+        help_description=(
+            "What Cleave shows and checks when it opens.",
+        ),
+        is_pinned=True,
+        parent_group="settings_general",
+    ),
     RowKind.SETTINGS_GENERAL_HIGH_PRECISION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="high precision rendering",
@@ -869,6 +893,42 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         is_pinned=True,
         parent_group="settings",
+    ),
+    RowKind.SETTINGS_UI_APPEARANCE_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Appearance",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Appearance",
+        help_description=(
+            "The editor's size and colours.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_UI_PANELS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Panels",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Panels",
+        help_description=(
+            "Where the panels sit, and what a click in the navigator opens.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_UI_MESSAGES_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Messages and tips",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Messages And Tips",
+        help_description=(
+            "How the editor tells you things: notifications, new pages, and tooltips.",
+        ),
+        is_pinned=True,
+        parent_group="settings_ui",
     ),
     RowKind.SETTINGS_UI_NOTIFICATION_DISPLAY: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1486,6 +1546,30 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="settings",
     ),
+    RowKind.SETTINGS_DEV_TOOLS_DIAGNOSTICS_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Diagnostics",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Diagnostics",
+        help_description=(
+            "Records and measurements for tracking down a problem.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
+    RowKind.SETTINGS_DEV_TOOLS_TESTING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Testing",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Testing",
+        help_description=(
+            "Checks how Cleave opens, on your screen or another size.",
+        ),
+        is_pinned=True,
+        parent_group="settings_dev_tools",
+    ),
     RowKind.SETTINGS_DEV_TOOLS_CRASH_LOG: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="crash log",
@@ -1656,6 +1740,18 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         repeatable=True,
         parent_group="settings_ui",
+    ),
+    RowKind.SETTINGS_LATENCY_TIMING_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Timing",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Timing",
+        help_description=(
+            "How late you hear the song, and how late your taps land.",
+        ),
+        is_pinned=True,
+        parent_group="settings_latency",
     ),
     RowKind.SETTINGS_AUDIO_LATENCY_MS: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
