@@ -822,6 +822,16 @@ SPECS: dict[RowKind, RowSpec] = {
         parent_group="track",
         blocked_by_section_lock=False,
     ),
+    RowKind.TRACK_AUDIO_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Audio",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Audio",
+        help_description=(
+            "What the layer's preset hears: the stem that drives it, how loud, and how much of the full mix is blended in.",
+        ),
+    ),
     RowKind.TRACK_MILKDROP_PRESET_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="milkdrop preset",

@@ -20,6 +20,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Inspector pages are being laid out the same way. On Layout, Washout Guards, Timeline, Post-FX, Overlay, and each layer's own page, every setting now sits under a heading: **General** first, with the on/off and lock rows, then the rest in groups. A layer's stem, gain, and mix blend are under **Audio**. Headings all start with a capital.
 - **Timeline > Clip Cuts** counts fades and glide in beats, bars, or time, like the Layout page's transition. **fade lengths in** sets it for each cut type and **glide in** for the glide. Hard cut fades now start at 1 beat instead of 0.2 seconds. Soft cut fades and glide start at 4 beats, one bar in most songs, instead of 2 and 4 seconds. Lengths saved in seconds read as that many beats, up to 4, until you set **fade lengths in** or **glide in** to time and enter them again.
 - The editor runs faster while **Layout > Mixer** is open. The light meters take less than half the time they did, and with eight layers about a quarter. They look the same.
 - Long preset lists no longer slow the editor down. On **Preset List**, a list of 250 presets now takes about as long to draw as one of 20.

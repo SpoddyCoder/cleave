@@ -323,6 +323,17 @@ _SEED_ENTRY = NumericEntry(
 
 
 SPECS: dict[RowKind, RowSpec] = {
+    # Heads the first group of any page: see row_sections._general_section.
+    RowKind.PAGE_GENERAL_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="General",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="General",
+        help_description=(
+            "The switches and settings that apply to the whole page.",
+        ),
+    ),
     RowKind.LAYOUT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Layout",

@@ -429,9 +429,13 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.STACK_HIGHLIGHT_ROLLOFF_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="highlight rolloff",
+        panel_label="Highlight rolloff",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
+        help_title="Highlight Rolloff",
+        help_description=(
+            "Brings bright highlights down so stacked layers do not clip to flat white.",
+        ),
         toggle_enabled=_toggle_stack_highlight_rolloff_enabled,
         parent_group="layout",
     ),
@@ -540,9 +544,13 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.STACK_CHROMA_BOOST_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="chroma boost",
+        panel_label="Chroma boost",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
+        help_title="Chroma Boost",
+        help_description=(
+            "Wins back the colour that stacking layers drains out.",
+        ),
         toggle_enabled=_toggle_stack_chroma_boost_enabled,
         parent_group="layout",
     ),
@@ -609,9 +617,13 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.STACK_LIMITER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="visual limiter",
+        panel_label="Visual limiter",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
+        help_title="Visual Limiter",
+        help_description=(
+            "Pulls the layers down when too much of the frame turns bright and grey.",
+        ),
         toggle_enabled=_toggle_stack_limiter_enabled,
         parent_group="layout",
     ),

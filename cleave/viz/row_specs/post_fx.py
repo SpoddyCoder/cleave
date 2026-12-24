@@ -564,7 +564,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_FADE_IN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="fade in",
+        panel_label="Fade in",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Fade In",
@@ -619,7 +619,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_FADE_OUT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="fade out",
+        panel_label="Fade out",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Fade Out",
@@ -701,7 +701,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_BLOOM_GLOW_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="glow",
+        panel_label="Glow",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Glow",
@@ -712,7 +712,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_BLOOM_MIX_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="mix",
+        panel_label="Mix",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Mix",
@@ -809,7 +809,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_MIRROR_PATTERN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="pattern",
+        panel_label="Pattern",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Pattern",
@@ -820,7 +820,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_MIRROR_TURN_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="turn",
+        panel_label="Turn",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Turn",
@@ -944,7 +944,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_COLOUR_LIGHT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="light",
+        panel_label="Light",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Light",
@@ -955,7 +955,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_COLOUR_COLOUR_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="colour",
+        panel_label="Colour",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Colour",
@@ -966,7 +966,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.POST_FX_COLOUR_TONES_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="tones",
+        panel_label="Tones",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Tones",

@@ -683,7 +683,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_ANIMATION_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="animation",
+        panel_label="Animation",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Card Animation",
@@ -710,7 +710,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="slide-direction",
+        panel_label="slide direction",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_overlay_card_slide_direction,
         apply_horizontal=_apply_overlay_card_slide_direction,
@@ -770,7 +770,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_TITLE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="title",
+        panel_label="Title",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Card Title",
@@ -868,7 +868,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BODY_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="body",
+        panel_label="Body",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Card Body",
@@ -952,7 +952,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BACKGROUND_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="background",
+        panel_label="Background",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Card Background",
@@ -1020,7 +1020,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.OVERLAY_CARD_BORDER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="border",
+        panel_label="Border",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Card Border",

@@ -115,16 +115,22 @@ def test_root_pages_list_their_own_rows(
     node_id: str, kinds: tuple[RowKind, ...]
 ) -> None:
     rows = build_inspector_rows(_view_state(), node_id)
-    fields = tuple(row for row in rows if not row.command_ids and not row.divider)
+    assert _headings(rows) == [RowKind.PAGE_GENERAL_HEADER]
+    fields = tuple(
+        row
+        for row in rows
+        if not (row.command_ids or row.divider or row.is_heading)
+    )
     assert tuple(row.descriptor.kind for row in fields) == kinds
-    assert all(row.navigable for row in rows if not row.divider)
+    assert all(row.navigable for row in rows if not (row.divider or row.is_heading))
 
 
 def test_layer_page_opens_with_its_switches() -> None:
     state = _layer_view(("layer_1",))
     slot = "layer_1"
     rows = build_inspector_rows(state, layer_node_id(slot))
-    assert tuple(row.descriptor for row in rows[:3]) == (
+    assert tuple(row.descriptor for row in rows[:4]) == (
+        RowDescriptor(RowKind.PAGE_GENERAL_HEADER, slot=slot),
         RowDescriptor(RowKind.TRACK_ENABLED, slot=slot),
         RowDescriptor(RowKind.TRACK_SOLO, slot=slot),
         RowDescriptor(RowKind.TRACK_LOCKED, slot=slot),
@@ -141,14 +147,15 @@ def test_layer_page_opens_with_its_switches() -> None:
 @pytest.mark.parametrize("card", ("opening_card", "closing_card"))
 def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
     rows = build_inspector_rows(_view_state(), f"overlay.{card}")
-    assert rows[0].descriptor == RowDescriptor(RowKind.OVERLAY_CARD_ENABLED, card=card)
+    assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, card=card)
+    assert rows[1].descriptor == RowDescriptor(RowKind.OVERLAY_CARD_ENABLED, card=card)
     switches = [
         row
         for row in rows
         if row.descriptor is not None
         and row.descriptor.kind in SECTION_SWITCH_KINDS
     ]
-    assert switches == [rows[0]]
+    assert switches == [rows[1]]
 
 
 def test_layout_page_opens_with_its_switches() -> None:
@@ -444,18 +451,15 @@ def test_headings_are_static_and_show_their_rows() -> None:
     rows = build_inspector_rows(state, "post_fx.fade")
 
     assert _headings(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_FADE_IN_HEADER,
         RowKind.POST_FX_FADE_OUT_HEADER,
     ]
     assert all(not row.navigable for row in rows if row.is_heading)
     assert all(row.depth == 0 for row in rows if row.is_heading)
-    assert rows[0].descriptor.kind == RowKind.POST_FX_FADE_ENABLED
+    assert rows[1].descriptor.kind == RowKind.POST_FX_FADE_ENABLED
     assert all(
-        row.depth == 1
-        for row in rows
-        if not row.is_heading
-        and not row.divider
-        and row.descriptor.kind != RowKind.POST_FX_FADE_ENABLED
+        row.depth == 1 for row in rows if not row.is_heading and not row.divider
     )
     assert RowKind.POST_FX_FADE_IN_START in _kinds(rows)
     assert RowKind.POST_FX_FADE_OUT_TYPE in _kinds(rows)
@@ -486,6 +490,7 @@ def test_card_page_has_headings_and_card_identity() -> None:
     rows = build_inspector_rows(state, "overlay.opening_card")
 
     assert _headings(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
@@ -981,6 +986,7 @@ def test_layout_page_headings() -> None:
     rows = build_inspector_rows(_view_state(), "layout")
     headings = [row for row in rows if row.is_heading]
     assert [row.descriptor.kind for row in headings] == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
         RowKind.LAYOUT_LAYER_IN_OUT_HEADER,
     ]
@@ -998,13 +1004,14 @@ def test_colour_page_groups_its_settings_under_headings() -> None:
     rows = build_inspector_rows(state, "post_fx.colour")
 
     assert _headings(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_COLOUR_LIGHT_HEADER,
         RowKind.POST_FX_COLOUR_COLOUR_HEADER,
         RowKind.POST_FX_COLOUR_TONES_HEADER,
     ]
-    assert rows[0].descriptor.kind == RowKind.POST_FX_COLOUR_ENABLED
     kinds = [row.descriptor.kind for row in rows if not row.divider]
     assert kinds == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_COLOUR_ENABLED,
         RowKind.POST_FX_COLOUR_LIGHT_HEADER,
         RowKind.POST_FX_COLOUR_BRIGHTNESS,
@@ -1028,6 +1035,7 @@ def test_bloom_page_groups_its_settings_under_headings() -> None:
     rows = build_inspector_rows(_view_state(), "post_fx.bloom")
 
     assert _page_kinds(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_BLOOM_ENABLED,
         RowKind.POST_FX_BLOOM_GLOW_HEADER,
         RowKind.POST_FX_BLOOM_THRESHOLD,
@@ -1042,6 +1050,7 @@ def test_mirror_page_shows_flip_under_pattern_outside_kaleidoscope() -> None:
     rows = build_inspector_rows(_view_state(), "post_fx.mirror")
 
     assert _page_kinds(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_MIRROR_ENABLED,
         RowKind.POST_FX_MIRROR_PATTERN_HEADER,
         RowKind.POST_FX_MIRROR_MODE,
@@ -1055,6 +1064,7 @@ def test_mirror_page_adds_a_turn_heading_in_kaleidoscope() -> None:
     rows = build_inspector_rows(state, "post_fx.mirror")
 
     assert _page_kinds(rows) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.POST_FX_MIRROR_ENABLED,
         RowKind.POST_FX_MIRROR_PATTERN_HEADER,
         RowKind.POST_FX_MIRROR_MODE,

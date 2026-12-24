@@ -277,7 +277,7 @@ To manage layers:
 - **Shake up the presets** with **Randomize presets** on the Layers page; see [Randomizing presets](#randomizing-presets).
 - **Reorder** by dragging the dotted handle in front of a layer's name, or by pressing M and moving it with Up/Down.
 - **Jump** to a layer with its number key, 1 to 8.
-- **Change the stem** with the **driving stem** setting on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
+- **Change the stem** with the **driving stem** setting, under **Audio** on the layer's page. It lists the project's stems, and a layer can also follow the full mix.
 - **Set the audio gain** with the **audio gain** setting under it. It sets how loud the layer's stem is when it reaches the preset: higher values draw bigger waveforms and spectrum shapes. 1.0 leaves the audio as it is. A layer starts at the project's default for the full mix or for stems (see [Settings](#settings)). Pushing gain above 1.0 can help improve preset reactivity for some audio and preset combinations, such as a quiet stem driving a preset that barely moves. Above 1.0 the preset's waveforms and shapes can grow past what it was designed for, so judge it by eye. The sound you hear is never changed. The gain fader on the Mixer's [audio controls](#audio-controls) line sets the same gain.
 - **Blend in the full mix** with the **mix blend** setting under audio gain. Presets are written for a whole song, so a stem on its own can leave them short: a vocal stem has almost no bass, and when a stem drops out the preset idles. Mix blend feeds the preset a share of the full mix on top of the stem, from 0% (the stem alone, the default) to 100% (the stem plus the whole mix). A little, 10 to 30%, fills those gaps while the stem still leads. Like gain, it changes what the preset hears, never the sound you hear. A layer that follows the full mix has nothing to blend. The Mixer's [audio controls](#audio-controls) set it too, while you watch.
 
@@ -821,7 +821,7 @@ While the timeline is on, every row shows what its layer's presets do, depending
 
 Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Hover over a clip to see the full name. With the timeline off, only timeline clip layers show names on the strip.
 
-To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide on the **Timeline** page. The lines between presets stay, and hovering over a clip still shows its preset.
+To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and hovering over a clip still shows its preset.
 
 Select a clip and the inspector's **preset** row shows what plays during it, on every layer, with the preset's markers and its place in the preset list. Double-click it, or press Enter, to open the preset browser at that preset's folder and replace it with any preset, from that folder or any other:
 
@@ -1091,7 +1091,7 @@ While the Layout is stack, its **Washout Guards** page holds what keeps bright l
 - **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
 
-The page opens with an **enabled** row that switches all four at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
+The **enabled** row under **General**, at the top of the page, switches all three at once, as does the on/off icon on the Washout Guards row in the navigator (or E on the page). Turn the guards off to see the layers stacked raw; each guard keeps its own setting, so turning them back on restores them as they were.
 
 None of these run while the Layout is split. Each pixel of a split is a mix of the layers that meet there, never brighter than the brightest of them, so there is nothing to pile up, no colour lost to win back, and dimming a layer would only darken its region. Their settings are kept, and come back when you switch to stack.
 
@@ -1143,7 +1143,7 @@ Cards normally appear only at their set times. Turn on **preview** (the icon on 
 | Bloom | A soft glow around the bright parts of the picture. |
 | Mirror | Reflects the picture into a symmetric pattern, or turns it into a kaleidoscope. |
 
-Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Its settings sit under two headings: **glow** for what glows and how far (threshold and radius), and **mix** for how the glow is laid back over the picture (strength and blend).
+Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Under the **General** heading that holds that switch, its settings sit under two more: **Glow** for what glows and how far (threshold and radius), and **Mix** for how the glow is laid back over the picture (strength and blend).
 
 | Setting | What it does |
 | --- | --- |
@@ -1154,7 +1154,7 @@ Bloom makes waveforms, sparks, and bright shapes spill light into the dark aroun
 
 If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
 
-Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode** under **pattern**:
+Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode** under **Pattern**:
 
 | Mode | What it does |
 | --- | --- |
@@ -1163,7 +1163,7 @@ Mirror folds the picture onto itself for a symmetric, mandala-like look. It work
 | quad | The top-left quarter mirrored into all four corners. |
 | kaleidoscope | A wedge from the centre of the picture repeated around it, like a kaleidoscope. |
 
-In horizontal, vertical, and quad, **flip** under the mode keeps the other side instead: the right half, the bottom half, or the bottom-right quarter. In kaleidoscope, **segments** and **zoom** take its place under **pattern**, and a **turn** heading adds **rotation** and **spin**:
+In horizontal, vertical, and quad, **flip** under the mode keeps the other side instead: the right half, the bottom half, or the bottom-right quarter. In kaleidoscope, **segments** and **zoom** take its place under **Pattern**, and a **Turn** heading adds **rotation** and **spin**:
 
 | Setting | What it does |
 | --- | --- |
@@ -1174,7 +1174,7 @@ In horizontal, vertical, and quad, **flip** under the mode keeps the other side 
 
 Many Milkdrop presets swirl out from the centre of the screen, which is where the kaleidoscope folds, so they make strong patterns. A spin of a few degrees a second keeps the pattern moving without fighting the preset's own motion; if the middle of a preset is too busy, raise the zoom.
 
-Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Its settings sit under three headings: **light** for the whole picture's brightness and contrast, **colour** for saturation, hue, and temperature, and **tones** for the shadows, midtones, and highlights on their own.
+Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Under the **General** heading that holds that switch, its settings sit under three more: **Light** for the whole picture's brightness and contrast, **Colour** for saturation, hue, and temperature, and **Tones** for the shadows, midtones, and highlights on their own.
 
 | Setting | What it does |
 | --- | --- |

@@ -139,6 +139,22 @@ def _append_song_marker_rows(
         )
 
 
+def _general_section(
+    *kinds: RowKind,
+    context: Literal["global", "per_slot"] = "global",
+    card: str | None = None,
+) -> SectionNode:
+    """The General group that heads a page: its switches, then lone settings."""
+    return SectionNode(
+        subsection=SectionDef(
+            header_kind=RowKind.PAGE_GENERAL_HEADER,
+            context=context,
+            card=card,
+            children=tuple(SectionNode(leaf_kind=kind) for kind in kinds),
+        )
+    )
+
+
 SETTINGS_GENERAL_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_GENERAL_HEADER,
     context="global",
@@ -469,8 +485,11 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         context="global",
         card=card,
         children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ENABLED),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_POSITION),
+            _general_section(
+                RowKind.OVERLAY_CARD_ENABLED,
+                RowKind.OVERLAY_CARD_POSITION,
+                card=card,
+            ),
             SectionNode(subsection=animation_section),
             SectionNode(subsection=title_section),
             SectionNode(subsection=body_section),
@@ -491,8 +510,10 @@ OVERLAY_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.OVERLAYS_PREVIEW),
-        SectionNode(leaf_kind=RowKind.OVERLAYS_LOCKED),
+        _general_section(
+            RowKind.OVERLAYS_PREVIEW,
+            RowKind.OVERLAYS_LOCKED,
+        ),
     ),
 )
 
@@ -589,7 +610,7 @@ POST_FX_FADE_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_FADE_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_FADE_ENABLED),
+        _general_section(RowKind.POST_FX_FADE_ENABLED),
         SectionNode(subsection=POST_FX_FADE_IN_SECTION),
         SectionNode(subsection=POST_FX_FADE_OUT_SECTION),
     ),
@@ -619,7 +640,7 @@ POST_FX_BLOOM_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_BLOOM_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_BLOOM_ENABLED),
+        _general_section(RowKind.POST_FX_BLOOM_ENABLED),
         SectionNode(subsection=POST_FX_BLOOM_GLOW_SECTION),
         SectionNode(subsection=POST_FX_BLOOM_MIX_SECTION),
     ),
@@ -672,7 +693,7 @@ POST_FX_MIRROR_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_MIRROR_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_MIRROR_ENABLED),
+        _general_section(RowKind.POST_FX_MIRROR_ENABLED),
         SectionNode(subsection=POST_FX_MIRROR_PATTERN_SECTION),
         SectionNode(conditional=POST_FX_MIRROR_TURN_ROWS),
     ),
@@ -713,7 +734,7 @@ POST_FX_COLOUR_SECTION = SectionDef(
     header_kind=RowKind.POST_FX_COLOUR_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_COLOUR_ENABLED),
+        _general_section(RowKind.POST_FX_COLOUR_ENABLED),
         SectionNode(subsection=POST_FX_COLOUR_LIGHT_SECTION),
         SectionNode(subsection=POST_FX_COLOUR_COLOUR_SECTION),
         SectionNode(subsection=POST_FX_COLOUR_TONES_SECTION),
@@ -724,7 +745,7 @@ POST_FX_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.POST_FX_LOCKED),
+        _general_section(RowKind.POST_FX_LOCKED),
     ),
 )
 
@@ -770,7 +791,7 @@ LAYOUT_WASHOUT_GUARDS_SECTION = SectionDef(
     header_kind=RowKind.WASHOUT_GUARDS_HEADER,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.WASHOUT_GUARDS_ENABLED),
+        _general_section(RowKind.WASHOUT_GUARDS_ENABLED),
         SectionNode(subsection=STACK_LIMITER_SECTION),
         SectionNode(subsection=STACK_HIGHLIGHT_ROLLOFF_SECTION),
         SectionNode(subsection=STACK_CHROMA_BOOST_SECTION),
@@ -854,8 +875,10 @@ LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.LAYOUT_MODE),
-        SectionNode(leaf_kind=RowKind.LAYOUT_LOCKED),
+        _general_section(
+            RowKind.LAYOUT_MODE,
+            RowKind.LAYOUT_LOCKED,
+        ),
         SectionNode(subsection=LAYOUT_AUTO_VISIBILITY_SECTION),
         SectionNode(subsection=LAYOUT_LAYER_IN_OUT_SECTION),
     ),
@@ -1043,17 +1066,27 @@ TRACK_EFFECTS_SECTION = SectionDef(
     append_dynamic_children=_append_track_effect_rows,
 )
 
+TRACK_AUDIO_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_AUDIO_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_STEM),
+        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
+        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
+    ),
+)
+
 TRACK_SECTION = SectionDef(
     header_kind=RowKind.TRACK_HEADER,
     context="per_slot",
     children=(
-        SectionNode(leaf_kind=RowKind.TRACK_ENABLED),
-        SectionNode(leaf_kind=RowKind.TRACK_SOLO),
-        SectionNode(leaf_kind=RowKind.TRACK_LOCKED),
-        SectionNode(divider=True),
-        SectionNode(leaf_kind=RowKind.TRACK_STEM),
-        SectionNode(leaf_kind=RowKind.TRACK_AUDIO_GAIN),
-        SectionNode(leaf_kind=RowKind.TRACK_MIX_BLEND),
+        _general_section(
+            RowKind.TRACK_ENABLED,
+            RowKind.TRACK_SOLO,
+            RowKind.TRACK_LOCKED,
+            context="per_slot",
+        ),
+        SectionNode(subsection=TRACK_AUDIO_SECTION),
         SectionNode(commands=("layers.delete",)),
     ),
 )
@@ -1250,9 +1283,11 @@ TIMELINE_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
-        SectionNode(leaf_kind=RowKind.TIMELINE_ENABLED),
-        SectionNode(leaf_kind=RowKind.TIMELINE_LOCKED),
-        SectionNode(leaf_kind=RowKind.TIMELINE_PRESET_NAMES),
+        _general_section(
+            RowKind.TIMELINE_ENABLED,
+            RowKind.TIMELINE_LOCKED,
+            RowKind.TIMELINE_PRESET_NAMES,
+        ),
         SectionNode(commands=("timeline.generate", "timeline.reset")),
     ),
 )

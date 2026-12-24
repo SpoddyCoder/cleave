@@ -11,10 +11,12 @@ from enum import Enum, auto
 
 
 class RowKind(Enum):
+    PAGE_GENERAL_HEADER = auto()
     TRACK_HEADER = auto()
     TRACK_ENABLED = auto()
     TRACK_SOLO = auto()
     TRACK_LOCKED = auto()
+    TRACK_AUDIO_HEADER = auto()
     TRACK_MILKDROP_PRESET_HEADER = auto()
     TRACK_PRESET_DIR = auto()
     TRACK_PRESET = auto()

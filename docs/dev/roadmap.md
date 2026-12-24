@@ -24,7 +24,14 @@ Cleave does not declare itself DPI aware, so at Windows display scaling above 10
 
 ### Consistent page layout in the navigator and inspector
 
-Pages are laid out differently from one another. Write down one set of rules and bring every page into line: a page's on/off (and lock) rows come first, on their own with no heading; related settings are grouped under a subheading (`SectionNode(subsection=...)`), and a setting that stands alone stays ungrouped above the groups; a subheading does not repeat the page name, except where that name is the clearest one for the group: Post-FX > Colour keeps its **colour** subheading (saturation, hue, temperature), since the page grades colour as a whole and those rows are the colour itself; write such exceptions into the rules with their reason; rows that show only in one mode sit inside the group they belong to, and a group that only applies in one mode is hidden whole, heading included (as Mirror's **turn** is); each subheading has help text; and headings, labels, and tab names follow one case and wording style. Do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named. Post-FX (Fade, Colour, Bloom, Mirror) already follows the inspector part. Audit Settings, Presets, Project, Layout (Mixer, Washout Guards, Regions), Timeline (Grid, Cuts, Markers, clip pages), each layer's pages, and the Overlay cards; record the rules in `.claude/rules/live-tuning-ui.md`, and add a test over every `SectionDef` that checks the switch-first rule, so new pages keep to it.
+The inspector rules are written down under Page layout in `.claude/rules/live-tuning-ui.md`, and `tests/cleave/viz/test_page_layout.py` checks every page against them. Layout (with Mixer and Washout Guards), the Timeline page, Post-FX, the Overlay cards, a layer's own page, Presets, and Project follow them. Convert the pages still in that test's `_PENDING_PAGES`, a few at a time:
+
+- Timeline: Beat / Bar Grid, Clip Cuts, and the clip pages.
+- Layout: Regions.
+- Settings: General, UI, Latency, and Dev Tools.
+- Layers: Milkdrop Preset, whose switching rows depend on the trigger, and the preset curation layer page.
+
+Then do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named.
 
 ### Theme follow-ups
 

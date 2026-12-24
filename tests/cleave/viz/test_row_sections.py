@@ -53,9 +53,11 @@ def _switching_kinds(**overrides: object) -> list[RowKind]:
 
 def test_layer_page_holds_only_its_own_rows() -> None:
     assert _page_kinds(layer_node_id("layer_1")) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.TRACK_ENABLED,
         RowKind.TRACK_SOLO,
         RowKind.TRACK_LOCKED,
+        RowKind.TRACK_AUDIO_HEADER,
         RowKind.TRACK_STEM,
         RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_MIX_BLEND,
@@ -65,8 +67,9 @@ def test_layer_page_holds_only_its_own_rows() -> None:
         i for i, row in enumerate(rows)
         if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_STEM
     )
-    assert rows[stem - 1].divider
-    assert rows[stem - 2].descriptor.kind is RowKind.TRACK_LOCKED
+    assert rows[stem - 1].is_heading
+    assert rows[stem - 2].divider
+    assert rows[stem - 3].descriptor.kind is RowKind.TRACK_LOCKED
     assert rows[stem + 1].descriptor.kind is RowKind.TRACK_AUDIO_GAIN
 
 
@@ -293,23 +296,24 @@ def test_overlay_body_colour_follows_body_text() -> None:
 
 def test_overlay_card_page_order() -> None:
     children = OVERLAY_OPENING_CARD_SECTION.children
-    assert [child.leaf_kind for child in children[:2]] == [
-        RowKind.OVERLAY_CARD_ENABLED,
-        RowKind.OVERLAY_CARD_POSITION,
-    ]
     blocks = {
         child.subsection.header_kind: [
             node.leaf_kind for node in child.subsection.children
         ]
-        for child in children[2:]
+        for child in children
         if child.subsection is not None
     }
     assert list(blocks) == [
+        RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
         RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
         RowKind.OVERLAY_CARD_BORDER_HEADER,
+    ]
+    assert blocks[RowKind.PAGE_GENERAL_HEADER] == [
+        RowKind.OVERLAY_CARD_ENABLED,
+        RowKind.OVERLAY_CARD_POSITION,
     ]
     assert blocks[RowKind.OVERLAY_CARD_BACKGROUND_HEADER] == [
         RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
@@ -321,7 +325,7 @@ def test_overlay_card_page_order() -> None:
         RowKind.OVERLAY_CARD_BORDER_WIDTH,
         RowKind.OVERLAY_CARD_BORDER_COLOUR,
     ]
-    assert all(child.subsection is not None for child in children[2:])
+    assert all(child.subsection is not None for child in children)
 
 
 def test_overlay_body_text_is_first_body_child() -> None:
