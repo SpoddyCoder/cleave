@@ -21,6 +21,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Generate timeline** no longer picks new presets from the list of known-broken presets that comes with Cleave, even if you have not imported the default blacklists. Presets you took off a screening blacklist can still be picked.
 - Every inspector page is laid out the same way, with its settings under headings. Pages that are one list or a set of cards, such as Song Markers and Mixer, stay as they were. On/off and lock rows come first, under **General**. On Settings > UI, **theme** and its buttons have moved up beside **UI scale**. A layer's stem, gain, and mix blend are under **Audio**, which follows the preset rows in preset curation mode. Headings all start with a capital. On Clip Cuts, **hard cuts** and **soft cuts** are now headings with an **enabled** switch under each, and **glide** is **length** under **Glide**.
 - **Timeline > Clip Cuts** counts fades and glide in beats, bars, or time, like the Layout page's transition. **fade lengths in** sets it for each cut type, and **length in**, under **Glide**, for the glide. Hard cut fades now start at 1 beat instead of 0.2 seconds. Soft cut fades and glide start at 4 beats, one bar in most songs, instead of 2 and 4 seconds. Lengths saved in seconds read as that many beats, up to 4, until you set **fade lengths in** or **length in** to time and enter them again.
 - The editor runs faster while **Layout > Mixer** is open. The light meters take less than half the time they did, and with eight layers about a quarter. They look the same.
@@ -53,6 +54,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Fixed
 
 - **Generate timeline** now makes a visible change at every song marker. Markers could pass with nothing happening where only one stem was playing, in a project with one layer, or when layers do not change preset on each clip.
+- Blacklisted presets that are also favourites are no longer picked when a layer uses Favourites or a favourite tag, by **Generate timeline**, Populate list, Randomize presets, or **Pick another** on a clip.
 - Snapping clip edges to the grid near the end of a song, after its last detected beat, now follows on from that beat. Edges could land up to half a bar off, or past the end of the song.
 - **Generate timeline** in split mode no longer leaves the frame empty at a chorus, drop, or bridge marker where only one stem plays.
 - **Generate timeline** in split mode: one-bar transitions now start on downbeats. They used to drift off the bar, a beat later each time.

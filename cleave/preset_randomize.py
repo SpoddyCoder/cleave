@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from cleave.default_blacklist import without_default_blacklisted
 from cleave.preset_library import PresetCatalog, PresetCollection
 
 RandomizeWhat = Literal["both", "presets", "directory"]
@@ -70,17 +71,20 @@ def preset_folders(paths: Iterable[Path]) -> dict[Path, tuple[Path, ...]]:
 
 
 def library_preset_folders(
-    catalog: PresetCatalog, preset_root: Path
+    catalog: PresetCatalog, preset_root: Path, *, skip_defaults: bool = False
 ) -> dict[Path, tuple[Path, ...]]:
     """Every folder under *preset_root* that holds presets, blacklist excluded.
 
     Reads the library index; with no index (a headless catalog) it walks the
-    folders on disk.
+    folders on disk. *skip_defaults* leaves out the default blacklist too.
     """
     paths = catalog.indexed_paths()
     if not paths:
         paths = tuple(_walk_milk_files(preset_root))
-    return preset_folders(catalog.visible(paths))
+    visible = catalog.visible(paths)
+    if skip_defaults:
+        visible = without_default_blacklisted(visible, catalog)
+    return preset_folders(visible)
 
 
 def _walk_milk_files(root: Path) -> Iterable[Path]:
@@ -91,11 +95,18 @@ def _walk_milk_files(root: Path) -> Iterable[Path]:
                 yield Path(folder) / name
 
 
-def favourite_sources(catalog: PresetCatalog) -> tuple[PresetSource, ...]:
-    """All favourites and each favourite tag that holds a visible preset."""
+def favourite_sources(
+    catalog: PresetCatalog, *, skip_defaults: bool = False
+) -> tuple[PresetSource, ...]:
+    """All favourites and each favourite tag that holds a visible preset.
+
+    *skip_defaults* leaves out the default blacklist too.
+    """
     sources: list[PresetSource] = []
     for collection in catalog.favourite_collections():
         presets = catalog.visible(catalog.collection_paths(collection))
+        if skip_defaults:
+            presets = without_default_blacklisted(presets, catalog)
         if presets:
             sources.append(PresetSource(presets, collection=collection))
     return tuple(sources)

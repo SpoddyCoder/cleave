@@ -6,14 +6,18 @@ import random
 from pathlib import Path
 from unittest.mock import patch
 
-from cleave.preset_playlist import PresetPlaylist
+from cleave.preset_library import PresetLibrary, preset_hash
+from cleave.preset_playlist import PresetPlaylist, playlist_at_collection, playlist_at_dir
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_screening.vet import Pick
 from cleave.viz.preset_list_populate import (
+    browse_pool,
+    generate_pool,
     kept_list_for_clips,
     on_segment_populate_count,
+    plan_repopulate,
     populate_from_directory,
     repopulate_folder_slots,
     repopulate_preset_lists,
@@ -416,3 +420,74 @@ def test_vetted_picks_keep_listed_entries_in_place() -> None:
     out = with_vetted_picks(plan, [None, Path("z.milk")])
     assert out["layer_1"][0] == a
     assert [item.source for item in out["layer_1"][1:]] == [Path("z.milk")]
+
+
+def _pack(tmp: Path, *names: str) -> tuple[Path, dict[str, Path], PresetLibrary]:
+    folder = (tmp / "presets" / "pack").resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    files = {name: folder / f"{name}.milk" for name in names}
+    for name, path in files.items():
+        path.write_text(f"MILK {name}")
+    library = PresetLibrary.in_memory()
+    library.index(tmp / "presets")
+    return folder, files, library
+
+
+def _defaults(*paths: Path):
+    return patch(
+        "cleave.default_blacklist.default_blacklist",
+        return_value=frozenset(preset_hash(path) for path in paths),
+    )
+
+
+def test_pools_leave_blacklisted_presets_out_of_favourites(tmp_path: Path) -> None:
+    folder, files, library = _pack(tmp_path, "good", "bad")
+    tag = library.add_tag("tagged")
+    for path in files.values():
+        library.set_tagged(path, tag, True)
+    library.set_blacklisted(files["bad"], True)
+    for collection in library.favourite_collections():
+        playlist = playlist_at_collection(collection, current_dir=folder, catalog=library)
+        assert browse_pool(playlist) == (files["good"],)
+        assert generate_pool(playlist) == (files["good"],)
+
+
+def test_a_layer_browsing_blacklisted_still_gets_those_presets(tmp_path: Path) -> None:
+    folder, files, library = _pack(tmp_path, "good", "bad")
+    library.set_blacklisted(files["bad"], True)
+    with _defaults(files["bad"]):
+        for collection in ("blacklisted", "all_blacklisted", "blacklisted_manual"):
+            playlist = playlist_at_collection(
+                collection, current_dir=folder, catalog=library
+            )
+            assert generate_pool(playlist) == (files["bad"],)
+
+
+def test_generate_pool_skips_the_default_blacklist_unless_exempt(tmp_path: Path) -> None:
+    folder, files, library = _pack(tmp_path, "good", "shipped", "exempt")
+    # Taking a screening mark off exempts the preset from checks.
+    library.set_blacklisted(files["exempt"], True, "too_dark")
+    library.set_blacklisted(files["exempt"], False)
+    playlist = playlist_at_dir(folder, catalog=library)
+    with _defaults(files["shipped"], files["exempt"]):
+        assert generate_pool(playlist) == (files["exempt"], files["good"])
+        assert set(browse_pool(playlist)) == set(files.values())
+
+
+def test_generate_never_picks_or_swaps_in_a_default_blacklisted_preset(
+    tmp_path: Path,
+) -> None:
+    session = _session(tmp_path)
+    folder, files, library = _pack(tmp_path, "a", "b", "shipped")
+    layer = session.layers["layer_1"]
+    layer.playlist = playlist_at_dir(folder, catalog=library)
+    layer.preset_duration = 10.0
+    kept = PresetListEntry("/project/presets/a.milk", str(files["a"]))
+    with _defaults(files["shipped"]):
+        for mode in ("directory random", "directory sequential", "top up"):
+            layer.preset_list = [kept] if mode == "top up" else []
+            plan = plan_repopulate(session, mode=mode, duration_sec=60.0)
+            picks = [item for item in plan["layer_1"] if isinstance(item, Pick)]
+            assert picks
+            for pick in picks:
+                assert files["shipped"] not in (pick.source, *pick.pool)

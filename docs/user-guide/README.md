@@ -483,7 +483,7 @@ Curation mode reduces the editor to a single layer playing the full song, so eac
 | Key | What it does |
 | --- | --- |
 | F | Toggle favourite. |
-| B | Toggle blacklist. Blacklisted presets are excluded from browsing, Populate, and random picks. Taking a preset that screening blacklisted off the blacklist also tells screening to leave it alone from now on. |
+| B | Toggle blacklist. Blacklisted presets are excluded from browsing preset folders, and from Populate and random picks, even when they are also favourites. A layer set to browse Blacklisted still picks from there. Taking a preset that screening blacklisted off the blacklist also tells screening to leave it alone from now on. |
 | T | Choose the preset's tags: tick or untick them, then Confirm. |
 
 The same actions are in the preset's context menu.
@@ -506,7 +506,7 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 ### Screening presets for problems
 
-Some presets in big packs are simply broken: they fail to load, crash or hang projectM, load with some of their code broken, show nothing at all, wash out to a white screen, or sit on a pale, featureless picture. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them.
+Some presets in big packs are simply broken: they fail to load, crash or hang projectM, load with some of their code broken, show nothing at all, wash out to a white screen, or sit on a pale, featureless picture. Cleave can find them for you and blacklist them, so Populate list, Generate timeline, and a new project's first fill never pick them. Generate timeline and a new project's first fill also skip a list of known-broken presets that comes with Cleave, even before you screen or import anything, unless you took the preset off a screening blacklist yourself.
 
 Choose **Presets > Screening > Screen presets**. The dialog asks which presets to screen, under **Scope**, and which tests to run, under **Error screening** and **Visual screening**, then estimates how long it will take:
 

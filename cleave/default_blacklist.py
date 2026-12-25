@@ -1,8 +1,9 @@
 """The default blacklists: presets Cleave ships as known to fail.
 
 ``assets/preset-screening/default-blacklist.txt`` applies to every project's
-first preset fill and to the splash, on top of the user's own blacklist, so a
-first run before any screening still avoids them. A preset the user has
+first preset fill, to the new presets Generate timeline picks, and to the
+splash, on top of the user's own blacklist, so a first run before any
+screening still avoids them. A preset the user has
 exempted from the checks is not skipped.
 
 ``assets/preset-screening/default-<test>.json`` are the same presets as one
@@ -31,6 +32,7 @@ from cleave.preset_library import (
     BLACKLIST_REASON_LABEL,
     CheckVerdict,
     CurationEntry,
+    PresetCatalog,
     PresetLibrary,
 )
 from cleave.preset_screening.checks import CHECK_LABEL, SCREENING_ORDER, CheckId
@@ -70,6 +72,19 @@ def is_blocked(
     if library.blacklist_reason_of_hash(digest) is not None:
         return True
     return digest in defaults and not library.is_check_exempt_hash(digest)
+
+
+def without_default_blacklisted(
+    paths: Iterable[Path], catalog: PresetCatalog
+) -> tuple[Path, ...]:
+    """*paths* minus the default blacklist, keeping presets exempt from checks."""
+    defaults = default_blacklist()
+
+    def blocked(path: Path) -> bool:
+        digest = catalog.hash_of(path)
+        return digest in defaults and not catalog.is_check_exempt_hash(digest)
+
+    return tuple(path for path in paths if not blocked(path))
 
 
 def load_default_lists(folder: Path | None = None) -> dict[CheckId, Curation]:

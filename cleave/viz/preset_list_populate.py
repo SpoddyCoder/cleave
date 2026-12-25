@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from cleave.default_blacklist import without_default_blacklisted
+from cleave.preset_library import in_blacklisted
 from cleave.preset_screening.vet import Pick
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
@@ -72,17 +74,35 @@ def copy_into_user_presets(
     return [copy_with_dedup(dest_dir, src) for src in sources if src.is_file()]
 
 
+def _browses_blacklisted(playlist: PresetPlaylist) -> bool:
+    """True on Blacklisted itself or a collection inside it."""
+    return playlist.collection == "blacklisted" or in_blacklisted(playlist.collection)
+
+
 def browse_pool(playlist: PresetPlaylist) -> tuple[Path, ...]:
-    """Presets the layer is browsing (folder or collection), blacklist excluded."""
-    if playlist.collection is not None:
-        return playlist.catalog.collection_paths(playlist.collection)
-    return playlist.catalog.visible(milk_files_in_dir(playlist.current_dir))
+    """Presets the layer is browsing (folder or collection), blacklist excluded.
+
+    A layer browsing a Blacklisted collection asked for those presets, so it
+    gets them.
+    """
+    if playlist.collection is None:
+        return playlist.catalog.visible(milk_files_in_dir(playlist.current_dir))
+    paths = playlist.catalog.collection_paths(playlist.collection)
+    return paths if _browses_blacklisted(playlist) else playlist.catalog.visible(paths)
+
+
+def generate_pool(playlist: PresetPlaylist) -> tuple[Path, ...]:
+    """:func:`browse_pool` for Generate: the default blacklist excluded too."""
+    pool = browse_pool(playlist)
+    if _browses_blacklisted(playlist):
+        return pool
+    return without_default_blacklisted(pool, playlist.catalog)
 
 
 def browse_source(playlist: PresetPlaylist) -> PresetSource:
     """Where the layer browses now, with its presets (blacklist excluded)."""
     return PresetSource(
-        tuple(browse_pool(playlist)),
+        browse_pool(playlist),
         folder=None if playlist.collection is not None else playlist.current_dir,
         collection=playlist.collection,
     )
@@ -155,19 +175,21 @@ def plan_from_directory(
     order: DirectoryOrder = "random",
     rng: random.Random | None = None,
     budget: FillBudget | None = None,
+    pool: tuple[Path, ...] | None = None,
 ) -> list[Pick]:
-    """Picks from the layer's browse folder or collection.
+    """Picks from *pool*, by default the layer's :func:`browse_pool`.
 
     Timeline trigger: one pick per on-segment (from lane cues if any).
-    Other triggers: ``*.milk`` in the browse dir (``max_count`` limits the
-    selection; ``None`` uses the full pool).
+    Other triggers: the pool's presets (``max_count`` limits the selection;
+    ``None`` uses them all).
 
     ``order="random"`` shuffles or samples; ``order="sequential"`` walks the
     sorted directory order (cycling when more picks than files). A *budget*
     narrows what each random pick may draw from.
     """
     layer = session.layers[slot]
-    pool = tuple(browse_pool(layer.playlist))
+    if pool is None:
+        pool = browse_pool(layer.playlist)
     if not pool:
         return []
     rng = rng or random.Random()
@@ -324,7 +346,7 @@ def _plan_top_up(
         _unique(layer.preset_list) if each_clip else list(layer.preset_list)
     )
     need = top_up_count(session, slot, duration_sec)
-    pool = tuple(browse_pool(layer.playlist))
+    pool = generate_pool(layer.playlist)
     if need == 0 or not pool:
         return list(kept)
     held = {Path(entry.source) for entry in kept if entry.source is not None}
@@ -410,7 +432,7 @@ def plan_repopulate(
     projectM it leaves the list as it is. ``"top up"`` keeps the list and
     adds new presets from the folder where it runs short. A layer with an
     empty list gets a shuffled one from its folder under either. Locked
-    layers keep their lists.
+    layers keep their lists. New presets come from :func:`generate_pool`.
 
     With *band_of*, shuffled picks keep to the fill budget for *frame_fill*
     (``cleave.timeline_presets.fill_budget``); picks in folder order do not,
@@ -457,6 +479,7 @@ def plan_repopulate(
                 order="sequential" if mode == "directory sequential" else "random",
                 rng=rng,
                 budget=budget,
+                pool=generate_pool(runtime.playlist),
             )
         )
     return plan

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
-from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog, PresetLibrary
+from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog, PresetLibrary, preset_hash
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.layer_mutations import move_layer_browse
@@ -684,3 +685,33 @@ def test_generate_current_directory_picks_below_a_folder_of_subfolders() -> None
         controller.repopulate()
         assert layer.playlist.current_dir == child.resolve()
         assert [Path(e.source).name for e in layer.preset_list] == ["c.milk"]
+
+
+def test_generate_skips_folders_and_favourites_on_the_default_blacklist() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve() / "presets"
+        demo = root / "pack" / "demo.milk"
+        good = root / "good" / "g.milk"
+        shipped = root / "broken" / "x.milk"
+        for path in (demo, good, shipped):
+            _write(path, path.stem)
+        library = PresetLibrary.in_memory()
+        library.index(root)
+        library.set_favourite(shipped, True)
+        controller, session, _modal = _make_controller(
+            preset_root=root, project_dir=Path(tmp) / "project", catalog=library
+        )
+        layer = session.layers["layer_1"]
+        layer.playlist.catalog = library
+        layer.preset_switching_trigger = "timer"
+        session.timeline.timeline_preset_repopulate = "directory random"
+        session.timeline.timeline_preset_directory = "library"
+        with patch(
+            "cleave.default_blacklist.default_blacklist",
+            return_value=frozenset({preset_hash(shipped)}),
+        ):
+            assert not controller.has_favourites()
+            for _ in range(8):
+                controller.repopulate()
+                assert layer.playlist.current_dir in (demo.parent, good.parent)
+                assert layer.preset_list

@@ -262,8 +262,8 @@ class PresetListController:
         self._vet(picks, apply)
 
     def has_favourites(self) -> bool:
-        """Whether any favourite collection holds a preset to pick from."""
-        return bool(favourite_sources(self._catalog))
+        """Whether any favourite collection holds a preset Generate may pick."""
+        return bool(favourite_sources(self._catalog, skip_defaults=True))
 
     def _move_generate_folders(
         self, mode: TimelinePresetRepopulate, directory: TimelinePresetDirectory
@@ -287,11 +287,17 @@ class PresetListController:
             source="within" if directory == "current" else directory,
             same_directory=False,
             folders=(
-                library_preset_folders(self._catalog, self.preset_root)
+                library_preset_folders(
+                    self._catalog, self.preset_root, skip_defaults=True
+                )
                 if directory != "favourites"
                 else {}
             ),
-            favourites=favourite_sources(self._catalog) if directory == "favourites" else (),
+            favourites=(
+                favourite_sources(self._catalog, skip_defaults=True)
+                if directory == "favourites"
+                else ()
+            ),
             prefer_roomy=False,
         )
         for layer_plan in plans:

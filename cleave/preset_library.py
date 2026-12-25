@@ -318,6 +318,8 @@ class PresetCatalog(Protocol):
 
     def hash_of(self, path: Path) -> str | None: ...
 
+    def is_check_exempt_hash(self, digest: str) -> bool: ...
+
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]: ...
 
     def collection_paths(self, collection: PresetCollection) -> tuple[Path, ...]: ...
@@ -344,6 +346,10 @@ class UnfilteredCatalog:
             return preset_hash(path)
         except OSError:
             return None
+
+    def is_check_exempt_hash(self, digest: str) -> bool:
+        del digest
+        return False
 
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]:
         return tuple(paths)
