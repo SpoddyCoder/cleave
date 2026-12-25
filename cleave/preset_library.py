@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Protocol
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 CheckReason = Literal[
     "load_error",
@@ -240,6 +240,7 @@ CREATE TABLE favourite_tags (
     tag TEXT NOT NULL COLLATE NOCASE,
     PRIMARY KEY (hash, tag)
 );
+CREATE TABLE imported_favourites (hash TEXT PRIMARY KEY);
 CREATE TABLE check_exempt (hash TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE check_verdicts (
     hash TEXT NOT NULL,
@@ -540,6 +541,7 @@ class PresetLibrary:
         self._blacklist: set[str] = set()
         self._blacklist_why: dict[str, tuple[BlacklistReason, str]] = {}
         self._check_exempt: set[str] = set()
+        self._imported_favourites: frozenset[str] = frozenset()
         self._tags: tuple[str, ...] = ()
         self._tag_members: dict[str, set[str]] = {}
         self.revision = 0
@@ -607,6 +609,9 @@ class PresetLibrary:
         self._check_exempt = {
             row[0] for row in self._conn.execute("SELECT hash FROM check_exempt")
         }
+        self._imported_favourites = frozenset(
+            row[0] for row in self._conn.execute("SELECT hash FROM imported_favourites")
+        )
         self._tags = tuple(
             sorted(
                 (row[0] for row in self._conn.execute("SELECT name FROM tags")),
@@ -1050,19 +1055,25 @@ class PresetLibrary:
         """Hashes of the presets in the current index."""
         return frozenset(self._path_hash.values())
 
+    def imported_favourites(self) -> frozenset[str]:
+        """Hashes of the Cleave favourites imported so far, whether or not they
+        are still favourites (see ``cleave.shipped_favourites``)."""
+        return self._imported_favourites
+
     def apply_curation(
         self,
         entries: Iterable[CurationEntry],
         *,
         tags: Iterable[str] = (),
         verdicts: Iterable[CheckVerdict] = (),
+        imported_favourites: Iterable[str] = (),
         replace: bool,
     ) -> None:
-        """Write *entries*, the tag names *tags*, and the check *verdicts* in one
-        transaction.
+        """Write *entries*, the tag names *tags*, the check *verdicts*, and the
+        *imported_favourites* hashes in one transaction.
 
         *replace* clears every favourite, tag, blacklist mark, check
-        exemption, and stored check result first. Otherwise flags and tags are
+        exemption, stored check result, and imported favourite record first. Otherwise flags and tags are
         added (never cleared), a tag matches an existing one ignoring case, and
         an entry's blacklist reason and a verdict replace the preset's current
         ones. Verdicts never add or remove blacklist marks
@@ -1096,6 +1107,7 @@ class PresetLibrary:
                     "tags",
                     "favourite_tags",
                     "check_verdicts",
+                    "imported_favourites",
                 ):
                     self._conn.execute(f"DELETE FROM {table}")
             self._conn.executemany(
@@ -1118,6 +1130,10 @@ class PresetLibrary:
             self._conn.executemany(
                 "INSERT OR REPLACE INTO check_exempt (hash, name) VALUES (?, ?)",
                 exempt,
+            )
+            self._conn.executemany(
+                "INSERT OR IGNORE INTO imported_favourites (hash) VALUES (?)",
+                [(digest,) for digest in imported_favourites],
             )
             self._conn.executemany(
                 "INSERT OR REPLACE INTO check_verdicts "

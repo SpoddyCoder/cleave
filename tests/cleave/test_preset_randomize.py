@@ -85,6 +85,24 @@ def test_favourite_sources_skip_empty_collections() -> None:
     assert favourite_sources(catalog) == (PresetSource((fav,), collection="all_favourites"),)
 
 
+def test_favourite_sources_leave_out_small_tags_only_when_asked() -> None:
+    few = tuple(ROOT / "a" / f"{n}.milk" for n in range(2))
+    many = tuple(ROOT / "b" / f"{n}.milk" for n in range(3))
+    catalog = _Catalog(
+        (),
+        favourites={
+            "all_favourites": few,
+            FavouriteTag("few"): few,
+            FavouriteTag("many"): many,
+        },
+    )
+    assert len(favourite_sources(catalog)) == 3
+    assert [s.collection for s in favourite_sources(catalog, min_tag_presets=3)] == [
+        "all_favourites",
+        FavouriteTag("many"),
+    ]
+
+
 def test_both_gives_each_layer_a_new_folder_that_holds_enough_presets() -> None:
     small, big, current = _folder("small", 2), _folder("big", 10), _folder("current", 10)
     folders = dict([small, big, current])

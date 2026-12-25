@@ -1074,6 +1074,25 @@ SPECS: dict[RowKind, RowSpec] = {
         "whiteout", "Whiteout", "whiteout"
     ),
     RowKind.PRESETS_BLACKLISTED_FADED: _blacklisted_spec("faded", "Faded", "faded"),
+    RowKind.PRESETS_IMPORT_FAVOURITES: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Import Cleave favourites",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("presets.import_favourites"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Import Cleave Favourites",
+        help_entries=(("Enter", "see what it adds and import"),),
+        help_description=(
+            "Adds the presets Cleave's author likes best to your favourites, "
+            "so Generate timeline has good ones to pick from before you have "
+            "curated any. They come from Milkdrop Original, Cream of the "
+            "Crop, and projectM Classic.",
+            "Later versions of Cleave may ship more. Import again to add just "
+            "the new ones; any you have unfavourited stay off.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
     RowKind.PRESETS_IMPORT_DEFAULT_BLACKLISTS: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Import default blacklists",

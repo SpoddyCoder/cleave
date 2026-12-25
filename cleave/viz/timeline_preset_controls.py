@@ -66,13 +66,14 @@ from cleave.timeline_presets.frame_fill import (
     timeline_preset_frame_fill_display,
 )
 from cleave.timeline_presets.repopulate import (
-    DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
+    ENOUGH_FAVOURITES,
     KEEP_LIST_REPOPULATES,
     TIMELINE_PRESET_DIRECTORY_OPTIONS,
     TIMELINE_PRESET_REPOPULATE_OPTIONS,
     TimelinePresetDirectory,
     TimelinePresetRepopulate,
+    default_timeline_preset_directory,
     timeline_preset_directory_display,
     timeline_preset_repopulate_display,
 )
@@ -157,13 +158,17 @@ _PRESET_LIST_OPTION_HELP = {
     "keep": "the layer's own presets, starting again from the top when there are more clips than presets; an empty list gets a new shuffled one.",
     "top up": "the layer's own presets, then new ones from the folder for the clips left over (or, on a timer or projectM layer, as many more as the song needs); an empty list gets a new shuffled one.",
 }
+SHIPPED_FAVOURITES_HINT = (
+    "For better presets, import Cleave's: Presets > Import Cleave favourites"
+)
 _DIRECTORY_HELP = (
     "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, or an empty list. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
     "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
+    f"It starts on my favourites once you have {ENOUGH_FAVOURITES} favourites Cleave can use (in your presets folder and not blacklisted), and on anywhere in the library until then. Your own choice is kept until you close Cleave.",
 )
 _DIRECTORY_OPTION_HELP = {
     "library": "any folder in the whole library that holds presets, however deep.",
-    "favourites": "All favourites or one of your favourite tags. Offered once you have a favourite.",
+    "favourites": f"All favourites, or one of your favourite tags that holds at least {ENOUGH_FAVOURITES} presets Cleave can use. Offered once you have a favourite.",
     "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
 }
 _MODE_HELP = (
@@ -277,7 +282,8 @@ class TimelinePresetController:
             [Callable[[str | None], None], Callable[[Exception], None]], None
         ]
         | None = None,
-        has_favourites: Callable[[], bool] | None = None,
+        usable_favourites: Callable[[], int] | None = None,
+        new_shipped_favourites: Callable[[], int] | None = None,
         history: EditHistory | None = None,
         on_timeline_on: Callable[[], None] | None = None,
     ) -> None:
@@ -289,7 +295,8 @@ class TimelinePresetController:
         self._signals = signals
         self._on_notification = on_notification
         self._on_repopulate = on_repopulate
-        self._has_favourites = has_favourites
+        self._usable_favourites = usable_favourites or (lambda: 0)
+        self._new_shipped_favourites = new_shipped_favourites or (lambda: 0)
         self._on_timeline_on = on_timeline_on
         # Reset's last "layers after reset" choice, for this session.
         self._last_reset_layers = 0
@@ -307,13 +314,14 @@ class TimelinePresetController:
             if has_list or option not in KEEP_LIST_REPOPULATES
         )
 
-    def _directory_options(self) -> tuple[TimelinePresetDirectory, ...]:
-        """Folder sources; my favourites only once there is a favourite."""
-        has_favourites = self._has_favourites is not None and self._has_favourites()
+    def _directory_options(
+        self, favourites: int
+    ) -> tuple[TimelinePresetDirectory, ...]:
+        """Folder sources; my favourites only once there is a usable favourite."""
         return tuple(
             option
             for option in TIMELINE_PRESET_DIRECTORY_OPTIONS
-            if has_favourites or option != "favourites"
+            if favourites or option != "favourites"
         )
 
     def _cut_options(self) -> tuple[TimelinePresetTimelineCuts, ...]:
@@ -331,11 +339,16 @@ class TimelinePresetController:
             if tl.timeline_preset_repopulate in repopulate_options
             else DEFAULT_TIMELINE_PRESET_REPOPULATE
         )
-        directory_options = self._directory_options()
+        favourites = self._usable_favourites()
+        directory_options = self._directory_options(favourites)
+        directory_default = default_timeline_preset_directory(favourites)
+        offer_shipped = (
+            favourites < ENOUGH_FAVOURITES and self._new_shipped_favourites() > 0
+        )
         directory_current = (
             tl.timeline_preset_directory
             if tl.timeline_preset_directory in directory_options
-            else DEFAULT_TIMELINE_PRESET_DIRECTORY
+            else directory_default
         )
 
         self._modal.prompt_form(
@@ -464,10 +477,18 @@ class TimelinePresetController:
                 ),
                 confirm_label="Generate",
                 on_confirm=lambda values: self._confirm_generate(
-                    values, duration_sec, repopulate_options, directory_options
+                    values,
+                    duration_sec,
+                    repopulate_options,
+                    directory_options,
+                    directory_default,
                 ),
                 info=lambda values: self._generate_info(
-                    values, duration_sec, repopulate_options, directory_options
+                    values,
+                    duration_sec,
+                    repopulate_options,
+                    directory_options,
+                    offer_shipped,
                 ),
                 help=_GENERATE_HELP,
             )
@@ -487,9 +508,11 @@ class TimelinePresetController:
         duration_sec: float,
         repopulate_options: Sequence[TimelinePresetRepopulate],
         directory_options: Sequence[TimelinePresetDirectory],
+        offer_shipped: bool,
     ) -> str | None:
         """How many clips Generate would replace, the Clip Cuts it turns on,
-        and when the preset folder would change nothing."""
+        when the preset folder would change nothing, and where to get more
+        favourites (*offer_shipped*)."""
         lines: list[str] = []
         count = self._clip_count(duration_sec)
         if count:
@@ -501,6 +524,8 @@ class TimelinePresetController:
             self._folder_unused(values, repopulate_options[values["preset_list"]])
         ):
             lines.append("No layer takes new presets from the preset folder")
+        elif offer_shipped and self._preset_list_used(values):
+            lines.append(SHIPPED_FAVOURITES_HINT)
         return "\n".join(lines) or None
 
     def _folder_unused(
@@ -662,6 +687,7 @@ class TimelinePresetController:
         duration_sec: float,
         repopulate_options: Sequence[TimelinePresetRepopulate],
         directory_options: Sequence[TimelinePresetDirectory],
+        directory_default: TimelinePresetDirectory,
     ) -> None:
         if self._refuse_locked_layers():
             return
@@ -675,7 +701,10 @@ class TimelinePresetController:
         ]
         tl.timeline_preset_timeline_cuts = self._cut_options()[values["timeline_cuts"]]
         tl.timeline_preset_repopulate = repopulate_options[values["preset_list"]]
-        tl.timeline_preset_directory = directory_options[values["preset_directory"]]
+        directory = directory_options[values["preset_directory"]]
+        # Left on the default, it keeps following how many favourites there are.
+        if tl.timeline_preset_directory is not None or directory != directory_default:
+            tl.timeline_preset_directory = directory
         tl.timeline_preset_mode = TIMELINE_PRESET_MODE_OPTIONS[values["mode"]]
         tl.timeline_preset_mask_pattern = TIMELINE_PRESET_MASK_PATTERN_OPTIONS[
             values["mask_pattern"]

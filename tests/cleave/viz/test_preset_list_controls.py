@@ -710,7 +710,7 @@ def test_generate_skips_folders_and_favourites_on_the_default_blacklist() -> Non
             "cleave.default_blacklist.default_blacklist",
             return_value=frozenset({preset_hash(shipped)}),
         ):
-            assert not controller.has_favourites()
+            assert controller.usable_favourites() == 0
             for _ in range(8):
                 controller.repopulate()
                 assert layer.playlist.current_dir in (demo.parent, good.parent)

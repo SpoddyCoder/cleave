@@ -389,6 +389,9 @@ def init_gl_resources_heavy(
         controls.preview_quality_setup.request()
     if not saved_first_run_state().latency_setup_done:
         controls.latency_setup.request()
+    elif not offer_preview_quality and controls.notification_active().message is None:
+        # Waits for a launch with no setup dialog or other message to hide it.
+        controls.shipped_favourites.announce_new()
     controls.updates.start_launch_check()
 
     runtime = LiveVisualizerRuntime(

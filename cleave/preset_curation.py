@@ -53,11 +53,14 @@ class CurationBackupError(ValueError):
 @dataclass(frozen=True)
 class Curation:
     """Curated presets, every tag name (a tag may have no presets yet), and
-    stored screening results."""
+    stored screening results. ``imported_favourites`` records the Cleave
+    favourites already imported, so a restored library is not offered them
+    again."""
 
     entries: tuple[CurationEntry, ...]
     tags: tuple[str, ...] = ()
     results: tuple[CheckVerdict, ...] = ()
+    imported_favourites: tuple[str, ...] = ()
 
     @property
     def empty(self) -> bool:
@@ -69,6 +72,7 @@ def library_curation(library: PresetLibrary) -> Curation:
         entries=library.curation_entries(),
         tags=library.tags(),
         results=library.check_verdicts(),
+        imported_favourites=tuple(sorted(library.imported_favourites())),
     )
 
 
@@ -237,6 +241,8 @@ def write_backup(
         "tags": list(curation.tags),
         "presets": [_entry_json(entry) for entry in curation.entries],
     }
+    if curation.imported_favourites:
+        payload["imported_favourites"] = list(curation.imported_favourites)
     text = json.dumps(payload, indent=1)
     if curation.results:
         text = text[: text.rindex("}")].rstrip() + ",\n" + _results_json(curation.results) + "\n}"
@@ -345,6 +351,14 @@ def _parse_results(raw: object) -> tuple[CheckVerdict, ...]:
     return tuple(out.values())
 
 
+def _parse_imported_favourites(raw: object) -> tuple[str, ...]:
+    if not isinstance(raw, list) or not all(
+        isinstance(item, str) and _HASH_RE.match(item) for item in raw
+    ):
+        raise CurationBackupError("the imported favourites are not a list of hashes")
+    return tuple(dict.fromkeys(raw))
+
+
 def read_backup(path: Path) -> Curation:
     """Read and validate a backup. Raises :class:`CurationBackupError`."""
     try:
@@ -384,6 +398,9 @@ def read_backup(path: Path) -> Curation:
         entries=tuple(by_hash.values()),
         tags=tuple(sorted(tags.values(), key=str.casefold)),
         results=results,
+        imported_favourites=_parse_imported_favourites(
+            payload.get("imported_favourites", [])
+        ),
     )
 
 
@@ -479,6 +496,7 @@ def restore_into(
         curation.entries,
         tags=curation.tags,
         verdicts=curation.results,
+        imported_favourites=curation.imported_favourites,
         replace=replace,
     )
     return safety

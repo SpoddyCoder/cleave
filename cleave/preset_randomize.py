@@ -96,18 +96,20 @@ def _walk_milk_files(root: Path) -> Iterable[Path]:
 
 
 def favourite_sources(
-    catalog: PresetCatalog, *, skip_defaults: bool = False
+    catalog: PresetCatalog, *, skip_defaults: bool = False, min_tag_presets: int = 1
 ) -> tuple[PresetSource, ...]:
     """All favourites and each favourite tag that holds a visible preset.
 
-    *skip_defaults* leaves out the default blacklist too.
+    *skip_defaults* leaves out the default blacklist too. A tag with fewer
+    than *min_tag_presets* visible presets is left out.
     """
     sources: list[PresetSource] = []
     for collection in catalog.favourite_collections():
         presets = catalog.visible(catalog.collection_paths(collection))
         if skip_defaults:
             presets = without_default_blacklisted(presets, catalog)
-        if presets:
+        least = 1 if collection == "all_favourites" else min_tag_presets
+        if presets and len(presets) >= least:
             sources.append(PresetSource(presets, collection=collection))
     return tuple(sources)
 

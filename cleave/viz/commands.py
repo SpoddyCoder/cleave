@@ -436,6 +436,10 @@ def _run_import_default_blacklists(controls: TuningControls) -> None:
     controls.default_blacklists.prompt()
 
 
+def _run_import_favourites(controls: TuningControls) -> None:
+    controls.shipped_favourites.prompt()
+
+
 def _run_download_packages(controls: TuningControls) -> None:
     controls.prompt_download_packages()
 
@@ -1134,6 +1138,14 @@ _SCREEN_PRESETS = Command(
     run=_run_screen_presets,
 )
 
+_IMPORT_FAVOURITES = Command(
+    id="presets.import_favourites",
+    label="Import Cleave favourites…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_import_favourites,
+)
+
 _IMPORT_DEFAULT_BLACKLISTS = Command(
     id="presets.import_default_blacklists",
     label="Import default blacklists…",
@@ -1526,6 +1538,7 @@ def build_menus(
                     _MANAGE_TAGS,
                     SEPARATOR,
                     _CURATION,
+                    _IMPORT_FAVOURITES,
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
                     _IMPORT_DEFAULT_BLACKLISTS,

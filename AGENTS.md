@@ -25,6 +25,7 @@ Do not glob `**/*.py`, grep the repo root, or spawn an explore subagent to find 
 - Live state / YAML: `cleave/viz/session.py`, `cleave/config.py`, `config_schema/<section>.py`, `config_schema/persist.py`
 - Frame / GPU: `cleave/viz/layer_pipeline.py`, `frame_finish.py`, `cleave/gl_*.py`, `layer_composite.py`
 - Effect: `cleave/effects/registry.py`, `handlers.py`, handler module
+- Shipped preset lists: `cleave/default_blacklist.py`, `cleave/shipped_favourites.py`, their dialogs in `cleave/viz/default_blacklist_controls.py` and `shipped_favourites_controls.py`, builders in `scripts/build_*.py`
 - Timeline generate: `cleave/timeline_presets/`
 - Timeline strip UI: `cleave/viz/timeline_overlay.py` (compose and caches), then `timeline_strip_state.py` (view state, per-row data), `timeline_strip_layout.py` (geometry, row header buttons), `timeline_strip_static.py` (cached panel), `timeline_strip_live.py` (playhead, flashes, transport, role glyphs), `timeline_strip_flash.py` (blink timing), `timeline_strip_hit.py` (hit testing)
 - Context menu: `cleave/viz/context_menu.py` (state), `menu_rows.py` (draw), provider modules (`timeline_context_menu.py`)

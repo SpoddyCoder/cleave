@@ -22,6 +22,7 @@ Copy this checklist and tick it as you go:
 Cut progress:
 - [ ] Choose X.Y.Z
 - [ ] Changelog + version
+- [ ] Shipped favourites up to date
 - [ ] Summary + highlights (draft for the user to edit)
 - [ ] Docs drift + completed plans
 - [ ] Tests + release-notes preview
@@ -99,6 +100,10 @@ One sentence naming the release's biggest changes, in plain words.
 - **Highlights:** five to eight bullets, most important first, grouping related bullets into one area (Mixer, timeline, presets, rendering). End-user language and ASCII, per [documentation-style](../../rules/documentation-style.md); bold the feature or menu path, as the bullets do. Leave out fixes unless one is the headline, and leave out CLI-only and dev-tool items.
 - A patch release with only fixes still gets a summary sentence; one or two highlight bullets, or none, is fine.
 - `test_changelog_has_section_for_current_version` fails on a release `__version__` whose section has no summary, and `changelog_section.py --release-notes` refuses one, so the release workflow cannot publish without it.
+
+### Shipped favourites
+
+Run `scripts/build_shipped_favourites.py` (it only reports). If it lists anything added, removed, or retagged, tell the user what has changed since the list last shipped and ask whether to ship it in this release, with the `ship-favourites` skill ([.claude/skills/ship-favourites/SKILL.md](../ship-favourites/SKILL.md)), before going on. Skip this when the machine has no `cleave.db`, and say so.
 
 ## 3. Documentation
 

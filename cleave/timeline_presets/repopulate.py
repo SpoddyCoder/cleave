@@ -52,6 +52,18 @@ TimelinePresetDirectory = Literal["library", "favourites", "current"]
 
 DEFAULT_TIMELINE_PRESET_DIRECTORY: TimelinePresetDirectory = "library"
 
+ENOUGH_FAVOURITES = 30
+"""From this many usable favourites, preset folder starts on my favourites; a
+tag needs as many for Generate to pick it. Fewer would repeat too often."""
+
+
+def default_timeline_preset_directory(favourites: int) -> TimelinePresetDirectory:
+    """The preset folder Generate starts on with *favourites* usable favourites."""
+    if favourites >= ENOUGH_FAVOURITES:
+        return "favourites"
+    return DEFAULT_TIMELINE_PRESET_DIRECTORY
+
+
 TIMELINE_PRESET_DIRECTORY_OPTIONS: tuple[TimelinePresetDirectory, ...] = (
     "library",
     "favourites",

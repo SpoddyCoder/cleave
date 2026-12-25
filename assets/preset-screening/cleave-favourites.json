@@ -1,0 +1,3050 @@
+{
+ "format": "cleave-preset-curation",
+ "version": 4,
+ "created": "2026-12-25T13:15:45",
+ "cleave_version": "0.6.0.dev0",
+ "tags": [
+  "a-tier",
+  "b-tier",
+  "full-colour-wash",
+  "lots-of-black"
+ ],
+ "presets": [
+  {
+   "hash": "04664b20b7a49577081a91835f36bcc7",
+   "name": "$$$ Royal - Mashup (244).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "34ba31c82c91233295cc0437aeb2d21d",
+   "name": "$$$ Royal - Mashup (249).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0eb01deca469b98a2a336f1023544a20",
+   "name": "$$$ Royal - Mashup (253).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7ec1347cba64c0490c7959cdedac8921",
+   "name": "$$$ Royal - Mashup (257).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "68f61b1ffb6a7d90fd62860fb8a7b64f",
+   "name": "$$$ Royal - Mashup (259).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "05abef15f5afe93ee0b1dbe8eb060a95",
+   "name": "$$$ Royal - Mashup (276) --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b62ae023ecc44f41ab6468bc096e56cb",
+   "name": "$$$ Royal - Mashup (279).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "599a0408282ad6432e262b3e4e217d47",
+   "name": "$$$ Royal - Mashup (342).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e1a18fe628b423ee36e4e371e1a791e4",
+   "name": "$$$ Royal - Mashup (372).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "663d4ee54618de3abe465ebdeec6c029",
+   "name": "$$$ Royal - Mashup (40).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c0848547188d29ada59449d024a54a8d",
+   "name": "$$$ Royal - Mashup (412).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "99c139a9c852bfa5d4fa67bc836154b6",
+   "name": "$$$ Royal - Mashup (69).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "098c1e4868d43d8f97123877e669aa5e",
+   "name": "118.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3a3fdd1e8d23af73f9a96bb049246970",
+   "name": "119.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ef129fbe73cb73975a57ad2ef23e71d3",
+   "name": "124.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "162d15bdfde620710611eb44ba574e43",
+   "name": "128.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "71c7993f4d9a263ade06254071b3d549",
+   "name": "186.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6afafb6feb9cd0c8956e4c976b40e7b0",
+   "name": "239.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "93087a72b2d305c4822edfc2a57af65e",
+   "name": "271 nz+ m1 w2 i love life so much i can't stand it.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5616d82b7b6f94edeac02a9ee8117ade",
+   "name": "321.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "78a7137bf0b9ae9ca91da27988c9e790",
+   "name": "322.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e1ad637e886b5261ba5e35be7c7b9a2d",
+   "name": "358.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5f40b26d671dacaea7c1ed0e948878ba",
+   "name": "359.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c726967e4edb97f3995b41997dc21f8a",
+   "name": "360.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "694b2f0ec9478dee0597c518b1d2324a",
+   "name": "363.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "46dac52e6dcc74892904c2353db285c8",
+   "name": "364.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "913759484e9439f1e84493805f6e681a",
+   "name": "375.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4b62cfa535616e331a962747fdbfdb94",
+   "name": "379.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7fd7d2d7ace13a20be6d5162030f4e71",
+   "name": "3dRaGoNs & Unchained - Dragon Science.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d72ec9e7c583bbc03c49cbed2d6b6998",
+   "name": "415.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "25f134bdc5ab022a337abb73eaa426ed",
+   "name": "432.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "05ccf721670c106f54988ee7e6c5cfa0",
+   "name": "64.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c35cb1c810993c4b68993315f2e90cc4",
+   "name": "A Ultimate AdamFX 2 Martin - disco mix 6 (UFO RMX)Inside the ship (thereShooting)Flexi,Fishbrain,Hexoco3.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8a220fc71eaae267c3aac78cbb5504d5",
+   "name": "A Ultimate AdamFX 2 Martin - disco mix 6 (UFO RMX)Inside the ship (thereShooting)Flexi,Fishbrain,Hexocollie Che.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0adef662dc67dd56a2a112c8e418a2c4",
+   "name": "Adam Eatit Mashup FX 2 martin - disco mix + Lodus + Geiss + Ludicrous speed + Aderrasi 2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "77500e00b8bf68f8cdb37f23355eeb1b",
+   "name": "Adam Eatit Mashup FX 2 martin - disco mix + Lodus + Geiss + Ludicrous speed + Baked Ft another AdamFX 20.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6b6da77ed0a99e68e85fa45eee647543",
+   "name": "Adam Eatit Mashup FX 2 martin - disco mix + Lodus + Geiss + Ludicrous speed 2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "40937df357900c1fbe7b787c24f8b446",
+   "name": "AdamFX Enterz Tha Mash With Martin + stahlregen - AdamFX - In Tha Mash Effectz E.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "bd7515512ceef4853f4a373c2fba64bb",
+   "name": "Aderrasi - Bitterfeld (Crystal Border Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4e5bf230beb738232e1b327443121e84",
+   "name": "Aderrasi - Contortion (Escher's Tunnel Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "09f9af3a8dad314744321a1428e6e889",
+   "name": "Aderrasi - Ert (Wary Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "eb32453f9b5b5c208df75cd4f873b877",
+   "name": "Aderrasi - Ghast Entity.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "75c62021de1b8b91c5e9c63fa8f243be",
+   "name": "Aderrasi - Hard Drink (Half-Infinitea).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ee7e9d9160b2b716b213d699ab2dbf9e",
+   "name": "Aderrasi - Party Mutant.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "be45c73c03205d62fe0a03b55ce7319e",
+   "name": "Aderrasi - Potion of Spirits.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7911fdfa8d4f0483a2020a21a80e1986",
+   "name": "Aderrasi - See.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1a9d21c60dc29027ec84776359bf1951",
+   "name": "Aderrasi - Songflower (Moss Posy).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "42964542e1b570acd918eaab048902d2",
+   "name": "Aderrasi - Spillswirl ap3+ roam2 nz+.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3baf1d2add3e56abce9b1569253b46f3",
+   "name": "Aderrasi - Visitor.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cb6cd62ed800d4d831396a83b1063066",
+   "name": "Aderrasi - What Cannot Be Undone.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b8369199ef63c93bb1409f0f5b8c7219",
+   "name": "amandio c - log tower 1 pig vomit 2uqle4 dorqstre demoleistia.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5520d33cc10996e2f75970974ea56109",
+   "name": "amandio c - pole - shf fab candiria pull ap5+ telethon electrical management.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5bbd787ec0a8e1822ae0aaca18df8719",
+   "name": "amandio c - pulse.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0104e90b01faf7ab9737025908ef62a6",
+   "name": "Benski - Atom Smasher.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e264758c2a02f338048c43591f6ed002",
+   "name": "beta106i - Potion of Ink - mrt cope n777.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7a396dd6d9264f37350b4e2ca4cafba4",
+   "name": "bleeding like a horsey nz+.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8ccef3d0ba21bb2970d4adb27f14dbe8",
+   "name": "Bmelgren & Krash - Rainbow Orb Peacock (Lonely Signal Gone Mad Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "40978663d1a4e7e50362a196911260a7",
+   "name": "Bmelgren - Pentultimate Nerual Slipstream (Tweak 2).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "56e156f5f23b0b4113e355fa13c76d48",
+   "name": "c lesions.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "62decdbb726ca83c9a34846ccb66e37b",
+   "name": "carved in skin nz+ --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "eabc5a5ad1668ea67963cbb5f1e38dd0",
+   "name": "CatalystTheElder - Hal's_Nigtmare_Halo_Mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c10c104b8145532e598a37a888c6cf2f",
+   "name": "Che - Escape.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8428cd905d38c5dfde38d403c0131916",
+   "name": "cleave and cleave to thine w cleavage.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "66c2a7d39ef1eab19a46fd61da967398",
+   "name": "cleave and cleave to thine w maid in spain.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "96ea6baf414550fd9a7593f8aab986e0",
+   "name": "cleave and cleave to thine w njak.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8bdd8d1b728729f121965f020042617f",
+   "name": "cleave and cleave to thine w pandora's.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "913a5add7d98a02e1b1ad16f0af9abe2",
+   "name": "cope + flexi - mother-of-whirl [mr understatement] - if is a language.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2841ce6eef13b0f9c612c511480194d7",
+   "name": "cope + flexi - mother-of-whirl [walking on new grounds].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cff385850ce14bc294039849fac6cf0c",
+   "name": "cope + geiss + stahlregen - cartune (bending gelatine mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "24c2e32d9cbdfdc91966ef91425cf6ec",
+   "name": "cope + martin - noysez award losing bennett.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9c993452bb6d6b4eacc688271daaba16",
+   "name": "cope - the drain to heaven.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "655394c26f4b56379ab39191efa4189c",
+   "name": "Cope - The Neverending Explosion of Red Liquid Fire.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "07cd26f7d8edf3e1e2dc6665aadc90be",
+   "name": "empty flow - collab.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "168750f97f4c142fb174263fdc61abaa",
+   "name": "Eo.S. + Geiss - glowsticks v2 02 (Relief Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6378b71bdb008425d088879eca6cb2ff",
+   "name": "Eo.S. + Geiss - glowsticks v2 03 music shifter edit b (water mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7956304750d659c2b4a8d50db3a183d0",
+   "name": "Eo.S. + Geiss - sarc c_Phats Zoom Mix Reflecto.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "da7b0730dfd12d2e2fdab1cfa075f081",
+   "name": "Eo.S. + Phat - chasers 11 sentinel C_poltergeist_mix response daemon.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7d44882a4c004560a36e96af0d1b1259",
+   "name": "Eo.S. + Phat - chasers 14 sentinel 616.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a7e2337cbadac399442398a9a22c31dc",
+   "name": "Eo.S. + Phat - chasers 18 hallway.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d322b4265b892a3c3557a6eecf8af0b9",
+   "name": "Eo.S. + Phat - cubetrace - v2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1903bec1b69b1ab8a9acd44957c80edc",
+   "name": "Eo.S. + Phat - Emergent factors.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "89de8c25ba2c1b0016d99a4197ab4d7d",
+   "name": "Eo.S. + Phat - vacuum deity watching you.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e6f0b81709220c0089e87d6c995b1c67",
+   "name": "Eo.S. - ddg_phat_mix - Bitcore Tweak.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "32f69a16e9e105d005c63053124b6965",
+   "name": "Eo.S. - glowsticks v2 03 music shifter edit b (Stahl's Reactive RMX V2i2 - feat. flexi + phat).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "462d5027d5241d4a623d0764e15b16a2",
+   "name": "Eo.S. - glowsticks v2 03 music.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a319eff7456f23a63cdc774f31488cf3",
+   "name": "Eo.S. - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix07 recursive demons.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "79928caad752bbc9b27658d406e96675",
+   "name": "Eo.S. - multisphere 01 B_Phat_Ra_mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "42a72ef658f6d547b4414c757dcd813e",
+   "name": "Eo.S. - pointfield 04 arcs demon_phat edit_v3.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7caa5c2df1e97b09a23e3392820dbea2",
+   "name": "Eo.S. - pointfield 09 the gases beyond 85c.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f2482816bed5cc15835baac287b24b20",
+   "name": "Eo.S.+Phat - detached centerpoint.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ce0af803dbd29c46f820ffe55f36df77",
+   "name": "Eo.S.+Phat - Flare_dig_mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2ae6b334dd846be3f4d2ed47266dba77",
+   "name": "Eo.S.+Phat - spectrum bubble new colors_v2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a1a61d63dc1c2917a3a2768b2626ee3e",
+   "name": "Eo.S.+Phat Cool Bug v2 + (Krash's beat detection).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "11d85a7641202b5641b1b24a060ed935",
+   "name": "Eo.S.+Phat Cool Bug.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8b9699caf3c6b4c524bae498d607c536",
+   "name": "Eo.S.+Phat Emergent factors - Bitcore Tweak.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e92fd5251cc8cc3189e670f1aa4c648b",
+   "name": "Eo.S.+Phat Fractical_dancer_v2d.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f8ca4ebea3d81e18d1ce964a92d3b2af",
+   "name": "Eo.S.+Phat Speak with the orb_rotation_mix_time_mod.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3649cfbf34b370a2c0deb59067b3ce20",
+   "name": "Eo.S.+Phat trail_of_darkness.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "bb6cbc0d7f777f85e325a90977d93077",
+   "name": "EVET + martin- Zy-grams.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3366fc682e66db3b067b77f612757da4",
+   "name": "EVET - Fire Continuum.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c9d7ad99dffe5b698daf5268c5ba5052",
+   "name": "EVET - flexi + geiss - tokamak fractal 2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "bdc24a4f7e19e72fd937aa59f3745291",
+   "name": "EVET - Mindmelt Responsive mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2d454f02356f4d6dd19001684e1b5aa2",
+   "name": "fed's FASTBLUR -frost -neural.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fefdbe3c3aba99c9e011105f6495cd4e",
+   "name": "fiShbRaiN + geiss + goody + stahlregen + martin + others - a butterfly dreaming it was a demon.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fa63ff53a0f41e9e8454dc620044ff87",
+   "name": "fiShbRaiN + Geiss - the adventures of prismo jenkins - water mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "41fa5fa122f9dfbe3b1584f416b1a9e2",
+   "name": "fiShbRaiN - swarming glory (geomancy remix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "64480e6e4e7d9d0e160b94d1827b6cf8",
+   "name": "Flexi + bdrv - what to do [Phat edit].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "51bac8cb1f7a2de8ff5c66386e19ee1b",
+   "name": "Flexi + fiShbRaiN - operation fatcap II.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8da0cf771a151f8eef6248d292f64ccb",
+   "name": "Flexi + fiShbRaiN - witchcraft [complex terraforming - fiddling twists in the fabric of space].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "72bcd1c5179a76fd47869a2553a68d99",
+   "name": "Flexi + Geiss - Bipolar vs. Reaction Diffusion mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1b31b7d4e21801d83c77cfe0511d5006",
+   "name": "Flexi + Geiss - pogo-cubes on tokamak matter [mind over matter remix].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "40533426f7bc9a4a4c5bfa0077e0b552",
+   "name": "Flexi + Geiss - pogo-cubes on tokamak matter.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c7963ed1078dbc1744aa0868378ea1e0",
+   "name": "Flexi + Martin - astral projection.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e04267c8ca63bc3370a5f12d30f6b065",
+   "name": "Flexi + Martin - dive.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "df929308342fb50ad9bea39c7dbc86a6",
+   "name": "Flexi + Rovastar - postcard from Fractopia.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "520548c0b291c2de5cb76ef2877de88a",
+   "name": "Flexi - alien complex 00.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2122d427b5a119d706262b951f35ed94",
+   "name": "Flexi - alien complex 02.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f68701f4552f4e3ca625107561a7c34f",
+   "name": "Flexi - alien complex 03.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fc1af4980c300d6debb19646ba68c16e",
+   "name": "Flexi - alien complex 04.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "091b59e5fac7e207a2cb8c66f4c65b15",
+   "name": "Flexi - dawn has broken.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1ff80dfd6eef72577ae949ef27ea7406",
+   "name": "Flexi - dont ask.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f6c425b915314431f0c090338a8e3b8e",
+   "name": "Flexi - evolution 3 - mash0000 - orbiting satellite coral reef time lapse.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "08cc74fc6eb4c98c4fae3ef0fbbba3a4",
+   "name": "Flexi - gold plated maelstrom of chaos [mirrorized].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6c020921a9176ddfd8f0b4f257275d72",
+   "name": "Flexi - gold plated maelstrom of chaos.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "967276a27d1727c00994e94b076e405d",
+   "name": "Flexi - hue burst.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c63c716719d69ea6781f728d7020ddac",
+   "name": "Flexi - infused with the spiral.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "900ecd17060e1bf2af2fbed1e025a0cf",
+   "name": "Flexi - jellyfish jam.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1e8f5ad684a07f4b39c010228f52ef2a",
+   "name": "Flexi - lorenz attractor.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "75faf2c007992cc9c74d59515c11b4e5",
+   "name": "Flexi - meta4free 3 - my time is not your time.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cf4217b8c397cc8979da39828be20b88",
+   "name": "Flexi - Milkcore [Martin's ripple on water insertion].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6a6b1ac566c134b54a59315da424e611",
+   "name": "Geiss - Artifact 6b.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a1ea7e336e4794013d7e4f43d4495a61",
+   "name": "Geiss - Artifact 6d (junky warp distortion).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7d71eeb7cc9dca1e893472b28c5c58ec",
+   "name": "Geiss - Calligraphy (Jelly V3).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8d91e348bfdca0448419c71659cc678c",
+   "name": "Geiss - Cauldron - painterly 2 (saturation remix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f72c07de16c855c51dcf4924a9ab3f58",
+   "name": "Geiss - Cauldron - Tendrils (saturation remix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "550455a51dd927b179107603d21b3532",
+   "name": "Geiss - Skin Dots 9.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c71cc4da5bd7442cbcecf1ef3aa46f92",
+   "name": "geite' - spooksville roams.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "15c4e617e87183a9f141827c18c64f4b",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ crockeries vitherphorque.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fe9851d5cbe891b2f7b7eb3e39e3134e",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ dean koontz is a right wing eunuch.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1e7b5535d88c0799ea84dd6fdaa76d6b",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ man behind curtain is actually the god behind the satan.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d85ca9ed557a8faff490c750e1fc0371",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ mechanize.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "98e7f42f5d67143e7fe93610d6eee3c7",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ peewee's playhouse is everything.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "776a1d7b27da3b048dbb966fb77e8a9c",
+   "name": "Goody + martin - crystal palace - Schizotoxin - The Wild Iris Bloom - mess2 nz+ severe inability to disable existence.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1e73a6386a5bc1eb36de3a192b3b3743",
+   "name": "Halfbreak - BIOS Technology 2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a7702c6b626be5ea7e1e057fd5f884e0",
+   "name": "HALFBREAK - Kinetic Mantra.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b20426b79a79ee2acf5f87ae92ce630e",
+   "name": "Hexcollie, TI@N, Suksma n Zylot - BLARFFFF --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "808f025b9e37cb5b6b6e7b288e58ea54",
+   "name": "Isosceles mashup06.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ce154f5fd7d9cf4742d5d51b0ddeed6c",
+   "name": "Isosceles mashup07.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8e153c36b24b323494c4f571c9cbcd7b",
+   "name": "Isosceles mashup15.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5952b59d28ab504722fb33476ab1b302",
+   "name": "Isosceles mashup17.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c528f2907ed5d96476fdb30f3823dcfe",
+   "name": "Jc - Crystal Shards.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "533b1c3edadd508926a4f73834bde185",
+   "name": "Krash + Rovastar - Rainbow Orb 2 Peacock (Bmelgren's Compelling Vision).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d4c79bc197f2316fd114cf202969edbc",
+   "name": "LuX_exi, Redi Jedi + Geiss - dual random textured tokamak b.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "77b9a163ec5bded7d88dbcd2a0bcbb26",
+   "name": "LuxXx - active dark matter magma surface i.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d95f64f182e417cfc844dffecd1a527f",
+   "name": "LuxXx - Carnivirous Star I.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6edb30bfc3ad67838280e0fe9f424ea4",
+   "name": "LuxXx - geological terriformation,  and other technological bullshit .milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "dbd4d207cbde29bc5a7ad83aa8297799",
+   "name": "LuxXx - Little Pink Vibrator v1.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f9373fae2195b35fd854c49a88c36ba2",
+   "name": "LuxXx - Molton Bouncybugs.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2b0c5a547f57b8fc26e76ffc8abaa3a5",
+   "name": "LuxXx - Play v2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8a9b08118f01538c79d2ee0a85a930fc",
+   "name": "LuxXx - Play v3 (the war within all of us).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d96508e8f0e9b2c84a6e993ca9f96396",
+   "name": "LuxXx - Storm on the Surface of the Wasteland War War never Changes i.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "86e65c8a990098eca9a3e96bc40bd94a",
+   "name": "LuxXx - the lottery is for i.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1c3d3fd5ad71257452b8240d27f8d641",
+   "name": "LuxXx - WIP --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7fd2edb6d370caa07c74a31ba9f1a9e9",
+   "name": "LuxXx - WIP.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "912e8cf25eccb7e4613f0f1dcf8e1331",
+   "name": "martin + flexi - the bridge of khazad-dum [alien composite] spher.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "81dc30574ef18ae513ce3bef91556d34",
+   "name": "martin + RLP - don't drink and drive (police mix) - too fucked up to run away from the cops.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0c83a0edf6e7d92b68044ef1d0b45193",
+   "name": "martin - dark galaxy.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "23dc31add18b993eb2d1b013787fbd82",
+   "name": "martin - diamond cutter.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8adedb78a348570fed3a02eaf848e9ae",
+   "name": "martin - organic light.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c16eb1a0f0398756fb6d0dfdf2c8ba3e",
+   "name": "Martin - QBikal - Surface Turbulence II hakanh mash-up k.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2f769551cb7ac9d49e10b591fa9f42d8",
+   "name": "Martin - QBikal - Surface Turbulence II hakanh mash-up k2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3ebcce390695d3d5b719c7da7b81169e",
+   "name": "Martin - QBikal - Surface Turbulence IIe3 (by hakanh mash-up).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "86518a9ab9d1a00d8628ee1893f486a7",
+   "name": "Martin - QBikal - Surface Turbulence IIe4 (by hakanh mash-up).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "91739b9bce68330b26accbcda325eaae",
+   "name": "Martin - QBikal - Surface Turbulence IIzzzzz hakanh mash-up k FLEXI.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4792b82af576c661293234897b0feb63",
+   "name": "martin - starfield sectors.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3b1d60c871595b22a2e538f768462680",
+   "name": "more linqvursch.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6a6c826050dcacfcf84c30985852ea4d",
+   "name": "my gums are bleeding.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "024da058523f909b4b1200d04a2d150c",
+   "name": "never trust bdrv martin or flexi rnz.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "eed9d38dd1caf5e6c5c31d5e8e02c160",
+   "name": "New Creation Sensation -  AdamFx,Flexi,Amandio c n Martin - Star to Another World ft Hexocollie  n Shad8.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cfc320c3baf093cbfe970929c049c7b7",
+   "name": "New MilkTrend Trend Setters - Amandio c + flexi - Ft AdamFX n Stahlregen Martin - Starfeild Sectors .milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1790be3c4b2de80525c38afe42a5008a",
+   "name": "ORB - Acid Bubbles.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "958c104c53823f39bb86966706b185d4",
+   "name": "pestilential vibrhatorik.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ce007d0d81786d4e1f1bbb0b4752948c",
+   "name": "Phat_shifter - Angel.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3261b0e1186d0cca7ba8a7c3c6fd3d70",
+   "name": "Phat_shifter - Angel2 fingre.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "41222bfa235dc1969ffde2f5c76c10be",
+   "name": "Phat_shifter - Angel4 (Jelly 5-55).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "40d39cd873bb1c3ecd089b8ebe57affc",
+   "name": "Phat_shifter - sinkhole web_remix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7d4a7ac3752a61c1fd97d67773f9dae0",
+   "name": "pork blouse qun hog rot rnz spher.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "058ddedb6c4e15d95dfc59f9b7ab530c",
+   "name": "prbdaian zerzan vs fresco.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "672968c9d5d72f05760d7fbc64702aee",
+   "name": "raron - simple frequency spectrum 3 (Jelly V3).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f6821eff737d38855eb6182a332c3f5b",
+   "name": "rce-ordinary - melt spinner (particle only).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9a4cf3e61548825a94d97f58c2673cb4",
+   "name": "repressed americans - mess roam.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ed1431c43c1bb3fe6566f545c9e32c7e",
+   "name": "Rovastar - Harlequin's Fractal Encounter - flinch for twoing.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "154fceb51e6fbd6748ee7eb8af6d66b1",
+   "name": "sawtooth grin nz+ m12 w5.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d86c4e811b431aacadde3f12811d34ef",
+   "name": "Serge + 158 000.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6efb57f8e9965069d3b79d8386de722b",
+   "name": "Serge + 158 001.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "97b9a7b851e8c5fe3db2e466cb90f82b",
+   "name": "Serge + 158 003.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "30babd91fc2e36ab5e1615482e3da8c8",
+   "name": "Serge + martin - crystal palace tunnel003.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e0260814eb3dc3921fcc82c16076334f",
+   "name": "Serge + martin - crystal palace004.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "007f5dab7074e283658380faead10fba",
+   "name": "Serge + martin - crystal palace005.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "aa620542c553b3ea6985d37f06e1dba0",
+   "name": "Serge + martin - crystal palace010.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "24b105da6d29db9f8fbb6893390bc635",
+   "name": "shadowharlequin - gracefull sunshine smiles.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2dfbfa391ecda5b650bd67786ee950ca",
+   "name": "shifter + Flexi - liquid circuitry from the pataoblivion hive galactic atomism xfr.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "74955d7dd3d6f977e8792b61f6991e53",
+   "name": "shifter - mosaique simple - foobar2000 - payst.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cd76536f169f79ad6d0da425e7460935",
+   "name": "shifter - spectro - aell plaeather.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5ab3b08e9cf73caa98235fb5cf74b670",
+   "name": "shifter - spectro nz+ dick clarque is the antekrist.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d612c78cbaf3f10c3bec473ff3891beb",
+   "name": "shifter - urchin kali b.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4a2620720db27d22995cd197cfec27f6",
+   "name": "shifter - urchin kali echos.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e7ca827334f49f8ddaf4b610200668c6",
+   "name": "shifter - urchin kali mod.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0b6f6859f684d8fcde84aa9b71e14479",
+   "name": "shifter - urchin mod deli + nz+.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "df52b16493112120bf5c0284903c79e7",
+   "name": "shifter - urchin mod.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "86d4ec11bd42c6195ef5a58a69e09d48",
+   "name": "shifter - urchin mod_1.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b8aeb5e6790e9299ed4e081d698e04a5",
+   "name": "shifter - urchin.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1cdbe74f21ac0ffb082d88acc4ad12d7",
+   "name": "Stahlregen & Flexi + Geiss - Liquidity (Dynamic Swirls) - fsh mess - of grammatology.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "48f6cc185ac85e9727bd0c531b54c07d",
+   "name": "Stahlregen & Flexi + Geiss - Liquidity (Dynamic Swirls) - fsh mess - on vixen only.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2368d61deb66db8b0fb9376833a152e7",
+   "name": "Stahlregen & Flexi + Geiss - Liquidity (Dynamic Swirls) - fsh mess - pinkerton.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3cd9eb2cabb24cb0639d57e18b4e7b5d",
+   "name": "suksma - absolute loon coming your way.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "73d783202741246c87344ef5acf9af76",
+   "name": "suksma - amazing mundanities quintillionth you.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "62332cec07c4dc908a5a0b14f1338db3",
+   "name": "suksma - christ, the first famous psychologist.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0573b48a3779e24775ed63560c5fb8ae",
+   "name": "suksma - circle of the taeyrunts, phairess imbularse deign offal.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "30af47bc3d39debc2c1075f15cf8ab6c",
+   "name": "suksma - Dark One - Clouds - i forcibly shoved the crowbar down my skeletal remain.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e3510441adcfc0f2a22f42d4977500e8",
+   "name": "suksma - daryl feels my hellish lonliness - i agree in full awareness of my foolishness.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e8855c2f5fbe88dcf747b272992baa95",
+   "name": "suksma - daryl feels my hellish lonliness - illusive backdrop.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b2ec0d75922b3a2d34598eabb7ea526e",
+   "name": "suksma - daryl feels my hellish lonliness - then i must be crooked.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8bc70ecc7983cf0c13ec87782f9abd98",
+   "name": "suksma - dotes hostile undertake + demonlord - blood in your eyes again - flacc nz+ neg.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "55e974a73ac3af4ff1541b3434a422a7",
+   "name": "suksma - ed geining hateops - flx DddDddDddDdd die.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "75be8a5f8400464b927c4c72023d9a77",
+   "name": "suksma - ed geining hateops - flx entertainment value extremist.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3c51a29d6d683b15e45ca21e0667d6de",
+   "name": "suksma - exflouwzhun hassledhoffa deboguoulbare.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "39cd0165738dfa0eafc84922a3b9a727",
+   "name": "suksma - farming equipment - flexi's balls temp - grab her blonde.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "2f0819b973c22b881d4e6bd77475d0a5",
+   "name": "suksma - g-aderrasi m-eos,phat w-rovastar wp-martin c-m - angelic white trash dumpheap rations.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fd03d25432a3f81934b28263316f77ae",
+   "name": "suksma - Geiss - Dynamic Swirls 1 - mash0000 - superball factory churning vat of toxic future toys.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "52e1d006f99091051542132a6dd387f3",
+   "name": "suksma - hatch equals trash --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "822b9bd40fca33f5bb3be720fa0d3773",
+   "name": "suksma - i'm alive (omniversal disappointment).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0b711f5b68fa2e2d6d8fa8bc87390ec4",
+   "name": "suksma - mensa long bus - stahl.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "dc4907ffdbe6093d872d49e1aad41181",
+   "name": "suksma - mensa long bus.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9dcdcefc12e3314daf5be19136ca22ad",
+   "name": "suksma - more pathetic attempts justifying my ignominious end - miniature stallion.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "21a830555d3f61155c89d18837306118",
+   "name": "suksma - movement within the trout.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "281413fe28073a5deeef06eb930210f4",
+   "name": "suksma - negative infinity for not flinching - ring2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8b8ca35b45f3485dfe24369aec5ca144",
+   "name": "suksma - phairess weale + mrt,flx - dezi vs dari in hate obligate babysit triplet towrez (kyler sees the other side of addiction) bennett.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9dd8ce3625c08e2a71083e2fa447ae94",
+   "name": "suksma - piloting the abyssal ion sled.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fff699bcf0c43f57e6f9bb23c298921d",
+   "name": "suksma - pointing that out took a lot more energy.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "71bb788bc1d36f4fbd0a1397e8b7ddf3",
+   "name": "suksma - practice hump take 43.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4970626d4e0d527b8b84026f4939636a",
+   "name": "suksma - shiny-bladed homicide machine at dusk - sunset misanthrope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9b315ab9730ecb444ee3e918994b2a3d",
+   "name": "suksma - time is a prison.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a80fc245e099999f9afb20c2b957c427",
+   "name": "suksma - why not k it all.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8fe436d409901de25111cdabb1c8c601",
+   "name": "The NG + Flexi + AdamFX + shifter + LuxXx + Many Others - My Final Wish.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9673d6adb501a03c2605263160f58831",
+   "name": "TonyMilkdrop - Angels Of Glory [Flexi - made-up objectification + alien complex] --- Isosceles edit.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f8cc08400c68f18e9c549c36bc6c3724",
+   "name": "undulate harque - brit tlee nz.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a9117031232163ef40a1e00cc397291c",
+   "name": "undulate harque - pain tthe nz.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b2b332ab21fc90dd35af30cc4e704365",
+   "name": "undulate harque - shit broo.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4f43c889083424e46284d49a60023194",
+   "name": "unformatted hard.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1a73132523876f1e39924ce531feddf6",
+   "name": "va ultramix2 - 159 - splitting my personality infinitely.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0966f1e18daa2941a320fea692c2a6d7",
+   "name": "Various artists - Goo.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d33c10420535a04d59fa4be0043d641f",
+   "name": "Waltra - Square Orgy.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  }
+ ]
+}

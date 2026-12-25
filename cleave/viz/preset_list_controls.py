@@ -18,13 +18,16 @@ from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_traits import band_lookup, shipped_fill
 from cleave.preset_randomize import (
     LayerRequest,
+    PresetSource as FolderSource,
     favourite_sources,
     library_preset_folders,
     plan_randomize,
 )
 from cleave.timeline_presets.repopulate import (
+    ENOUGH_FAVOURITES,
     TimelinePresetDirectory,
     TimelinePresetRepopulate,
+    default_timeline_preset_directory,
 )
 from cleave.preset_playlist import scan_preset_playlist
 from cleave.viz.edit_history import EditHistory, EditOutcome, preset_list_scope
@@ -231,7 +234,11 @@ class PresetListController:
             return
         project_dir = self.project_dir
         tl = self.session.timeline
-        self._move_generate_folders(tl.timeline_preset_repopulate, tl.timeline_preset_directory)
+        self._move_generate_folders(
+            tl.timeline_preset_repopulate,
+            tl.timeline_preset_directory
+            or default_timeline_preset_directory(self.usable_favourites()),
+        )
         plan = plan_repopulate(
             self.session,
             mode=tl.timeline_preset_repopulate,
@@ -261,9 +268,15 @@ class PresetListController:
 
         self._vet(picks, apply)
 
-    def has_favourites(self) -> bool:
-        """Whether any favourite collection holds a preset Generate may pick."""
-        return bool(favourite_sources(self._catalog, skip_defaults=True))
+    def _generate_favourites(self) -> tuple[FolderSource, ...]:
+        """All favourites, then each tag with enough presets for Generate."""
+        return favourite_sources(
+            self._catalog, skip_defaults=True, min_tag_presets=ENOUGH_FAVOURITES
+        )
+
+    def usable_favourites(self) -> int:
+        """How many installed favourites Generate may pick."""
+        return max((len(s.presets) for s in self._generate_favourites()), default=0)
 
     def _move_generate_folders(
         self, mode: TimelinePresetRepopulate, directory: TimelinePresetDirectory
@@ -294,7 +307,7 @@ class PresetListController:
                 else {}
             ),
             favourites=(
-                favourite_sources(self._catalog, skip_defaults=True)
+                self._generate_favourites()
                 if directory == "favourites"
                 else ()
             ),

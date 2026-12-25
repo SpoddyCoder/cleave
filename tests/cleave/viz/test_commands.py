@@ -54,6 +54,7 @@ _PRESETS_MENU_IDS = (
     "page.presets.library",
     "presets.manage_tags",
     "presets.curation_mode",
+    "presets.import_favourites",
     "page.presets.screening",
     "presets.import_default_blacklists",
     "presets.download_packs",
@@ -192,6 +193,7 @@ def _fake_controls(
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
         default_blacklists=SimpleNamespace(prompt=MagicMock()),
+        shipped_favourites=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
         user_guide=SimpleNamespace(prompt=MagicMock()),
         updates=SimpleNamespace(check_now=MagicMock(), checking=False),
@@ -279,6 +281,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "presets.manage_tags",
         None,
         "presets.curation_mode",
+        "presets.import_favourites",
         None,
         "page.presets.screening",
         "presets.import_default_blacklists",
@@ -535,6 +538,8 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("presets.reset_blacklists", menus).run(controls)
     command_by_id("presets.import_default_blacklists", menus).run(controls)
+    command_by_id("presets.import_favourites", menus).run(controls)
+    controls.shipped_favourites.prompt.assert_called_once_with()
     command_by_id("file.download_packages", menus).run(controls)
     command_by_id("presets.download_packs", menus).run(controls)
     command_by_id("help.about", menus).run(controls)

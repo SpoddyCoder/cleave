@@ -147,7 +147,6 @@ from cleave.timeline_presets.layer_setup import (
     TimelinePresetSwitching,
 )
 from cleave.timeline_presets.repopulate import (
-    DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
     TimelinePresetDirectory,
     TimelinePresetRepopulate,
@@ -491,9 +490,9 @@ class TimelineRuntime:
     timeline_preset_repopulate: TimelinePresetRepopulate = (
         DEFAULT_TIMELINE_PRESET_REPOPULATE
     )
-    timeline_preset_directory: TimelinePresetDirectory = (
-        DEFAULT_TIMELINE_PRESET_DIRECTORY
-    )
+    # None until the user picks one in the dialog: the default then follows how
+    # many favourites they have (``default_timeline_preset_directory``).
+    timeline_preset_directory: TimelinePresetDirectory | None = None
     timeline_preset_full_opacity: bool = DEFAULT_TIMELINE_PRESET_FULL_OPACITY
     timeline_preset_switching: TimelinePresetSwitching = (
         DEFAULT_TIMELINE_PRESET_SWITCHING

@@ -108,6 +108,7 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.inspector_controls import run_inspector_command
+from cleave.viz.timeline_preset_controls import SHIPPED_FAVOURITES_HINT
 from cleave.viz.theme import palette, set_ui_scale_percent
 from cleave.viz.material_icons import (
     FILE_GLYPH,
@@ -1771,7 +1772,8 @@ def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
     modal_view = controls.modal_host.view_state()
     assert modal_view is not None
     assert modal_view.form_info == (
-        "Replaces 1 clip on the timeline\nTurns on soft cuts in Timeline > Clip Cuts"
+        "Replaces 1 clip on the timeline\nTurns on soft cuts in Timeline > Clip Cuts\n"
+        f"{SHIPPED_FAVOURITES_HINT}"
     )
 
 
@@ -1791,7 +1793,7 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _set_form_field(controls, "opacity", "set to 100%")
     _set_form_field(controls, "preset switching", "timeline clip")
     _set_form_field(controls, "cut type", "none")
-    assert controls.modal_host.view_state().form_info is None
+    assert controls.modal_host.view_state().form_info == SHIPPED_FAVOURITES_HINT
     choose_modal_option(controls, "Generate")
     for slot in ("layer_1", "layer_2"):
         layer = session.layers[slot]
