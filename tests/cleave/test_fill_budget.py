@@ -86,3 +86,46 @@ def test_a_layer_that_switches_by_itself_never_gets_a_full_preset() -> None:
         chorus,
     )
     assert bands == {"timer": ("medium",), "other": DARK}
+
+
+def test_airy_never_offers_a_full_preset() -> None:
+    chorus = (SongSection(0.0, 100.0, "chorus"),)
+    bands = plan_fill_bands(
+        [_span("lead", 0, 20, leads=[(0, 20)]), _span("bed", 0, 20), _span("alone", 30, 40)],
+        chorus,
+        "airy",
+    )
+    assert bands == {"lead": ("medium",), "bed": DARK, "alone": ("mostly black", "medium")}
+
+
+def test_full_lets_the_lead_fill_the_frame_in_any_section() -> None:
+    spans = [_span("lead", 0, 20, leads=[(0, 20)]), _span("bed", 0, 20)]
+    for kind in ("intro", "verse", "drop"):
+        sections = (SongSection(0.0, 100.0, kind),)
+        assert plan_fill_bands(spans, sections, "full") == {
+            "lead": ("medium", "full"),
+            "bed": DARK,
+        }
+
+
+def test_full_adds_one_medium_preset_while_the_song_is_intense() -> None:
+    sections = (
+        SongSection(0.0, 40.0, "drop", "very intense"),
+        SongSection(40.0, 100.0, "verse"),
+    )
+    spans = [
+        _span("lead", 0, 90, leads=[(0, 90)]),
+        _span("second", 0, 30),
+        _span("third", 10, 38),
+        _span("after", 32, 43),  # fades out a little past the drop
+        _span("long", 35, 80),
+    ]
+    bands = plan_fill_bands(spans, sections, "full")
+    assert bands == {
+        "lead": ("medium", "full"),
+        "second": ("medium",),
+        "third": DARK,
+        "after": ("medium",),
+        "long": DARK,
+    }
+    assert set(plan_fill_bands(spans, sections).values()) == {("medium",), DARK}

@@ -24,6 +24,7 @@ from cleave.timeline import (
     fold_lane_baseline,
     lane_on_transition_cues,
 )
+from cleave.timeline_presets.frame_fill import DEFAULT_TIMELINE_PRESET_FRAME_FILL, FrameFill
 from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.fill_budget_spans import SpanKey, budget_bands
 from cleave.viz.session import TuningSession
@@ -363,7 +364,12 @@ def _budgeted_top_up(
 
 
 def _fill_budget(
-    session: TuningSession, *, mode: str, duration_sec: float, band_of: BandOf
+    session: TuningSession,
+    *,
+    mode: str,
+    duration_sec: float,
+    band_of: BandOf,
+    frame_fill: FrameFill,
 ) -> FillBudget:
     kept: dict[str, list[PresetListEntry]] = {}
     for slot in repopulate_slots(session):
@@ -379,6 +385,7 @@ def _fill_budget(
         session,
         duration_sec=duration_sec,
         band_of=band_of,
+        frame_fill=frame_fill,
         picked_slots=repopulate_folder_slots(
             session, mode=mode, duration_sec=duration_sec
         ),
@@ -394,6 +401,7 @@ def plan_repopulate(
     duration_sec: float,
     rng: random.Random | None = None,
     band_of: BandOf | None = None,
+    frame_fill: FrameFill = DEFAULT_TIMELINE_PRESET_FRAME_FILL,
 ) -> RepopulatePlan:
     """What Generate timeline gives the preset lists of layers that switch.
 
@@ -404,13 +412,22 @@ def plan_repopulate(
     empty list gets a shuffled one from its folder under either. Locked
     layers keep their lists.
 
-    With *band_of*, shuffled picks keep to the fill budget
-    (``cleave.timeline_presets.fill_budget``); picks in folder order do not.
+    With *band_of*, shuffled picks keep to the fill budget for *frame_fill*
+    (``cleave.timeline_presets.fill_budget``); picks in folder order do not,
+    and ``"anything"`` has no budget.
     """
     rng = rng or random.Random()
     budget = (
-        _fill_budget(session, mode=mode, duration_sec=duration_sec, band_of=band_of)
-        if band_of is not None and mode != "directory sequential"
+        _fill_budget(
+            session,
+            mode=mode,
+            duration_sec=duration_sec,
+            band_of=band_of,
+            frame_fill=frame_fill,
+        )
+        if band_of is not None
+        and frame_fill != "anything"
+        and mode != "directory sequential"
         else None
     )
     plan: RepopulatePlan = {}

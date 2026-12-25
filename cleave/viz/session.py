@@ -137,6 +137,10 @@ from cleave.timeline_presets.density import (
     DEFAULT_TIMELINE_PRESET_DENSITY,
     TimelinePresetDensity,
 )
+from cleave.timeline_presets.frame_fill import (
+    DEFAULT_TIMELINE_PRESET_FRAME_FILL,
+    FrameFill,
+)
 from cleave.timeline_presets.layer_setup import (
     DEFAULT_TIMELINE_PRESET_FULL_OPACITY,
     DEFAULT_TIMELINE_PRESET_SWITCHING,
@@ -479,6 +483,7 @@ class TimelineRuntime:
     # (``placement_snap.toggle_snap``). Not persisted.
     last_snap: tuple[TimelinePlacementSnap, bool] = ("beat", False)
     timeline_preset_density: TimelinePresetDensity = DEFAULT_TIMELINE_PRESET_DENSITY
+    timeline_preset_frame_fill: FrameFill = DEFAULT_TIMELINE_PRESET_FRAME_FILL
     timeline_preset_cue_snap: TimelinePresetCueSnap = DEFAULT_TIMELINE_PRESET_CUE_SNAP
     timeline_preset_timeline_cuts: TimelinePresetTimelineCuts = (
         DEFAULT_TIMELINE_PRESET_TIMELINE_CUTS

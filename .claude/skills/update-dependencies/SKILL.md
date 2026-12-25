@@ -45,6 +45,7 @@ Dependency update:
 - [ ] 5. Local Linux / WSL env + native libs   (user)
 - [ ] 6. Windows libprojectM DLLs              (user, then agent docs edits)
 - [ ] 7. projectM minimum version (only if raised)
+- [ ] 7a. Measure preset traits again (only if projectM changed)
 - [ ] 8. Tests, freeze dispatch, GPU check     (agent tests, user CI + GPU)
 - [ ] 9. Changelog bullet
 ```
@@ -103,6 +104,26 @@ Wait for them to report back, then:
 ## 7. projectM minimum version (agent, only if needed)
 
 Compare the upstream changelog between the old and new projectM versions against [docs/dev/projectm-api-coverage.md](../../../docs/dev/projectm-api-coverage.md) and `_REQUIRED_SYMBOLS` in [cleave/projectm.py](../../../cleave/projectm.py). Report removed or changed functions Cleave uses, and any new ones worth knowing about. Only raise the minimum if the user wants to use a new API; then follow the doc's section 7 list.
+
+## 7a. Measure preset traits again (agent, only if projectM changed)
+
+Generate's **frame fill** reads [assets/preset-screening/preset-traits.json](../../../assets/preset-screening/preset-traits.json): how each preset in the four packs looks, measured with the projectM version of the day. A new projectM can render presets differently.
+
+1. Tell the user this takes hours with the machine otherwise idle, and that nothing else heavy should run meanwhile. First check whether it is needed: measure the favourites (minutes) and compare their `fill` with the shipped file.
+
+   ```bash
+   cd /home/fernpa/cleave && GALLIUM_DRIVER=d3d12 /home/fernpa/anaconda3/envs/cleave/bin/python scripts/measure_preset_traits.py --favourites --out tmp/preset-traits/check.jsonl
+   ```
+
+   A few presets always differ, because some presets are random. If nearly all are within 0.05, skip the full run.
+2. For the full run, use a results file that does not exist yet, or everything already in it is skipped. If the run stops, the same command carries on from there.
+
+   ```bash
+   cd /home/fernpa/cleave && GALLIUM_DRIVER=d3d12 /home/fernpa/anaconda3/envs/cleave/bin/python scripts/measure_preset_traits.py --out tmp/preset-traits/traits-<projectM version>.jsonl --jobs 5 --ship
+   ```
+
+   `--ship` writes the shipped file at the end. Do not raise `--jobs` past 5: more saves little time and can change the numbers.
+3. Report how many presets failed and how many moved between the bands in [cleave/preset_traits.py](../../../cleave/preset_traits.py).
 
 ## 8. Verify in CI (user)
 

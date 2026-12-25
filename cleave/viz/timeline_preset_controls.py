@@ -61,6 +61,10 @@ from cleave.timeline_presets.density import (
     density_bias_for,
     timeline_preset_density_display,
 )
+from cleave.timeline_presets.frame_fill import (
+    TIMELINE_PRESET_FRAME_FILL_OPTIONS,
+    timeline_preset_frame_fill_display,
+)
 from cleave.timeline_presets.repopulate import (
     DEFAULT_TIMELINE_PRESET_DIRECTORY,
     DEFAULT_TIMELINE_PRESET_REPOPULATE,
@@ -108,7 +112,7 @@ _SWITCHING_SECTION = "Switching"
 _CLIP_TIMING_SECTION = "Clip timing"
 
 _GENERATE_HELP = (
-    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
+    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play, how much of the frame they cover, and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
@@ -116,6 +120,16 @@ _GENERATE_HELP = (
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
+_FRAME_FILL_HELP = (
+    "How much of the frame the layers' new presets cover together. Several presets that each fill the frame wash out when they stack, so Generate picks a fuller one for the layer that leads and mostly black ones for the layers around it.",
+    "It chooses among the presets in each layer's folder, so a folder where every preset fills the frame still gives full ones. Presets Cleave did not come with count as medium. Shown only in stack mode, when some layer takes shuffled presets from a folder.",
+)
+_FRAME_FILL_OPTION_HELP = {
+    "airy": "the most black. The leading layer fills part of the frame at most, even in a chorus or drop.",
+    "balanced": "the leading layer fills part of the frame, and may fill all of it in a chorus or drop.",
+    "full": "the leading layer may fill the frame anywhere, and intense sections may add a second layer that fills part of it.",
+    "anything": "any preset on any layer, however full.",
+}
 _CUE_SNAP_HELP = ("Moves the edges of every generated clip onto the beat or bar grid.",)
 _CUE_SNAP_OPTION_HELP = {
     "none": "keep the generated clip times.",
@@ -370,6 +384,19 @@ class TimelinePresetController:
                         section=_LAYER_DENSITY_SECTION,
                     ),
                     _choice_field(
+                        "frame_fill",
+                        "frame fill",
+                        TIMELINE_PRESET_FRAME_FILL_OPTIONS,
+                        tl.timeline_preset_frame_fill,
+                        timeline_preset_frame_fill_display,
+                        help=_FRAME_FILL_HELP,
+                        option_help=_FRAME_FILL_OPTION_HELP,
+                        section=_LAYER_DENSITY_SECTION,
+                        visible=lambda values: self._frame_fill_used(
+                            values, repopulate_options[values["preset_list"]]
+                        ),
+                    ),
+                    _choice_field(
                         "opacity",
                         "opacity",
                         TIMELINE_PRESET_OPACITY_OPTIONS,
@@ -493,6 +520,18 @@ class TimelinePresetController:
         if mode == "keep":
             return all(self.session.layers[slot].preset_list for slot in switching)
         return False
+
+    def _frame_fill_used(
+        self, values: FormValues, mode: TimelinePresetRepopulate
+    ) -> bool:
+        """Whether frame fill could change what Generate picks: stacked layers
+        taking shuffled presets from a folder."""
+        return (
+            not _split_mode(values)
+            and mode != "directory sequential"
+            and self._preset_list_used(values)
+            and not self._folder_unused(values, mode)
+        )
 
     def _cuts_given(self, values: FormValues) -> tuple[CutType, ...]:
         """The fading cut types Generate would give clip edges."""
@@ -628,6 +667,9 @@ class TimelinePresetController:
             return
         tl = self.session.timeline
         tl.timeline_preset_density = TIMELINE_PRESET_DENSITY_OPTIONS[values["density"]]
+        tl.timeline_preset_frame_fill = TIMELINE_PRESET_FRAME_FILL_OPTIONS[
+            values["frame_fill"]
+        ]
         tl.timeline_preset_cue_snap = TIMELINE_PRESET_CUE_SNAP_OPTIONS[
             values["cue_snap"]
         ]

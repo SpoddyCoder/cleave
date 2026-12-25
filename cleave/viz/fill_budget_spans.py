@@ -18,6 +18,7 @@ from cleave.timeline import (
     lane_on_transition_cues,
 )
 from cleave.timeline_presets.fill_budget import Interval, PresetSpan, plan_fill_bands
+from cleave.timeline_presets.frame_fill import FrameFill
 from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.session import TuningSession
 
@@ -129,6 +130,7 @@ def budget_bands(
     *,
     duration_sec: float,
     band_of: BandOf,
+    frame_fill: FrameFill,
     picked_slots: Collection[str],
     kept: Mapping[str, Sequence[PresetListEntry]],
 ) -> dict[SpanKey, tuple[FillBand, ...]]:
@@ -180,5 +182,7 @@ def budget_bands(
         bright = next((band for band in playing if band != "mostly black"), None)
         spans.append(PresetSpan((slot, 0), shown=shown, fixed=bright or "mostly black"))
     return plan_fill_bands(
-        spans, resolve_sections(session.song_markers.markers, duration_sec)
+        spans,
+        resolve_sections(session.song_markers.markers, duration_sec),
+        frame_fill,
     )

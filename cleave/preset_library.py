@@ -316,6 +316,8 @@ class PresetCatalog(Protocol):
 
     def blacklist_collections(self) -> tuple[PresetCollection, ...]: ...
 
+    def hash_of(self, path: Path) -> str | None: ...
+
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]: ...
 
     def collection_paths(self, collection: PresetCollection) -> tuple[Path, ...]: ...
@@ -336,6 +338,12 @@ class UnfilteredCatalog:
 
     def blacklist_collections(self) -> tuple[PresetCollection, ...]:
         return ()
+
+    def hash_of(self, path: Path) -> str | None:
+        try:
+            return preset_hash(path)
+        except OSError:
+            return None
 
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]:
         return tuple(paths)

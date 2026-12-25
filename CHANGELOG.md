@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- **frame fill** in the **Generate timeline** dialog sets how much of the frame the layers' new presets cover together, so stacked layers no longer wash each other out. Cleave now knows how much of the frame each preset it comes with fills. Under **balanced**, the default, the leading layer gets a fuller preset and the layers around it mostly black ones. **airy** leaves more black, **full** covers more of the frame, and **anything** picks any preset for any layer, as before. It applies in stack mode, to presets shuffled from a folder.
 - A **grid** button beside play and record on the timeline strip. Its menu shows or hides the grid, sets clips to snap to beats or bars, and opens the Beat / Bar Grid page. The button is lit blue while snap is on, and pointing at it says what clips snap to.
 - **Snap to song markers**, in the grid button's menu and on **Timeline > Beat / Bar Grid**: a clip dragged close to a song marker lands on it, by either end. It works with beat or bar snap or on its own, and is off by default.
 - **G** on the timeline strip turns snap off, and back on as you last had it.

@@ -2,7 +2,7 @@
 
 Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing; Generate gets one new choice, **frame fill**.
 
-Status: phases 1 and 2 are done, and the fill budget passed (see [Phase 2 results](#phase-2-results)). Phase 3 is next, starting at its step 1; none of it is written. Work in order:
+Status: phases 1 and 2 are done, and the fill budget passed (see [Phase 2 results](#phase-2-results)). Phase 3 is part done: frame fill is built, and the library measurement is paused (see [Phase 3 progress](#phase-3-progress)). Work in order:
 
 1. **Remove preset roles.** Done.
 2. **Try the fill budget** on real videos. Done: go ahead.
@@ -226,6 +226,27 @@ Built: [scripts/measure_preset_traits.py](../../../scripts/measure_preset_traits
 7. Tests: the four choices and loading the shipped file. The budget's own rules are covered already.
 8. Changelog, README, and the guide's Generate section.
 9. Delete `tmp/fill-budget/` (12 GB), once the author agrees.
+
+#### Phase 3 progress
+
+Done: steps 3, 5, 6, and 8, the spec entry in step 1, and the tests in step 7. Blacklisted presets are measured too, since they are not blacklisted for everyone. Airy never picks a full preset, even for a clip that plays alone. The second medium preset under Full goes only to one that shows within intense sections, give or take a fade.
+
+**The measurement (step 1) is paused** at 513 of 12,705 presets, none failed. At 1.24 seconds each, the rest takes about 4 hours 15 minutes. Progress is saved after every preset in `/home/fernpa/.local/share/cleave/preset-traits/traits.jsonl`, on the author's machine only. Keep that file: without it the run starts again from nothing.
+
+To resume, run this with the machine otherwise idle. It skips what is already measured, so it can be stopped with Ctrl+C and run again at any time:
+
+```bash
+cd /home/fernpa/cleave && GALLIUM_DRIVER=d3d12 /home/fernpa/anaconda3/envs/cleave/bin/python scripts/measure_preset_traits.py --out /home/fernpa/.local/share/cleave/preset-traits/traits.jsonl --jobs 5 --ship
+```
+
+Keep `--jobs` at 5, as phase 2 did: 9 and 14 saved little time, and with 14 one preset's fill changed completely. At the end, `--ship` writes `assets/preset-screening/preset-traits.json`. Until then that file is a placeholder with 131 presets, on the author's machine only: do not commit it. Generate fails in a checkout without the file, so commit the full one as soon as it exists. Meanwhile expect `test_the_shipped_traits_cover_the_library_in_every_band` to fail; every other test passes.
+
+Then, in order:
+
+1. Step 2, the fill spread. Check single folders as well as the whole library: Generate gives each layer one folder, and a themed folder may hold no mostly black presets. Compare the favourites with phase 2 (`tmp/fill-budget/traits.jsonl`).
+2. Run the full test suite again and commit the traits file.
+3. Step 4, the videos. `tmp/preset-traits/deal.py` deals all four choices onto buttercup-24, sights-and-sounds-26, and lofiopus from random library folders, and saves them as `<song>--ff-<choice>.yaml` in `tmp/fill-budget/data/projects/`. Run it again once the measurement is done, since its first run used the placeholder. `render.sh`, `metrics.py`, and `make_watch.py` still use phase 2's version names and need adapting.
+4. Step 9, and retake any guide screenshot that shows the Generate dialog.
 
 ### Later, not in this plan
 

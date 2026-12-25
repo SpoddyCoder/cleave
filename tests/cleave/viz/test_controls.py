@@ -1645,6 +1645,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     ] == [
         ("mode", "stack"),
         ("density", "normal"),
+        ("frame fill", "balanced"),
         ("opacity", "set to 100%"),
         ("preset folder", "anywhere in the library"),
         ("preset list", "new, shuffled from folder"),
@@ -1655,6 +1656,7 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
         "Layer density",
+        None,
         None,
         "Presets",
         None,
@@ -2061,14 +2063,36 @@ def test_generate_shows_split_options_only_in_split_mode() -> None:
     assert "opacity" in labels()
     _set_form_field(controls, "mode", "split")
     assert mask_fields <= set(labels())
-    # Opacity applies only to stacked layers.
-    assert "opacity" not in labels()
+    # Opacity and frame fill apply only to stacked layers.
+    assert not {"opacity", "frame fill"} & set(labels())
     _set_form_field(controls, "pattern", "plasma")
     _set_form_field(controls, "layer changes", "fewer")
     choose_modal_option(controls, "Generate")
     tl = controls.session.timeline
     assert tl.timeline_preset_mask_pattern == "plasma"
     assert tl.timeline_preset_mask_changes == "fewer"
+
+
+def test_generate_offers_frame_fill_for_shuffled_presets_and_keeps_the_choice() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+
+    def shown() -> dict[str, str]:
+        modal_view = controls.modal_host.view_state()
+        assert modal_view is not None
+        return {row.label: row.options[row.value] for row in modal_view.form_rows}
+
+    _set_form_field(controls, "frame fill", "airy")
+    _set_form_field(controls, "preset list", "new, in order from folder")
+    assert "frame fill" not in shown()
+    _set_form_field(controls, "preset list", "new, shuffled from folder")
+    assert shown()["frame fill"] == "airy"
+    choose_modal_option(controls, "Generate")
+    assert controls.session.timeline.timeline_preset_frame_fill == "airy"
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    assert shown()["frame fill"] == "airy"
 
 
 def test_generate_writes_values_only_on_confirm() -> None:

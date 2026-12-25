@@ -10,7 +10,8 @@ import pytest
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_playlist import PresetPlaylist
 from cleave.preset_screening.vet import Pick
-from cleave.preset_traits import FillBand, band_lookup, fill_band
+from cleave.preset_traits import FillBand, band_lookup, fill_band, shipped_fill
+from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.preset_list_populate import plan_repopulate
 from cleave.viz.session import LayerRuntime, TuningSession
@@ -53,9 +54,14 @@ def _session(
     return session
 
 
-def _bands(session: TuningSession, *, mode: str = "directory random", seed: int = 0):
+def _bands(session: TuningSession, *, mode: str = "directory random", seed: int = 0, frame_fill="balanced"):
     plan = plan_repopulate(
-        session, mode=mode, duration_sec=_DUR, rng=random.Random(seed), band_of=_band_of
+        session,
+        mode=mode,
+        duration_sec=_DUR,
+        rng=random.Random(seed),
+        band_of=_band_of,
+        frame_fill=frame_fill,
     )
     return {
         slot: [_band_of(e.source if isinstance(e, Pick) else e.file) for e in entries]
@@ -166,6 +172,33 @@ def test_split_multiply_and_folder_order_have_no_budget(tmp_path: Path) -> None:
 
 def test_an_unmeasured_preset_counts_as_medium(tmp_path: Path) -> None:
     preset = tmp_path / "new.milk"
-    preset.write_text("new")
-    assert band_lookup({})(preset) == "medium"
+    band_of = band_lookup({"known": 0.9}, {preset: "new", tmp_path: "known"}.get)
+    assert (band_of(preset), band_of(tmp_path / "gone.milk")) == ("medium", "medium")
+    assert band_of(tmp_path) == "full"
     assert (fill_band(0.0), fill_band(1.0)) == ("mostly black", "full")
+
+
+@pytest.mark.parametrize(
+    ("frame_fill", "lead", "bed"),
+    [
+        ("airy", {"medium"}, {"mostly black"}),
+        ("balanced", {"medium", "full"}, {"mostly black"}),
+        ("full", {"medium", "full"}, {"medium"}),
+        ("anything", set(_BANDS.values()), set(_BANDS.values())),
+    ],
+)
+def test_frame_fill_sets_what_an_intense_drop_may_hold(
+    tmp_path: Path, frame_fill, lead: set[str], bed: set[str]
+) -> None:
+    session = _session(tmp_path, {"layer_1": _whole("bed"), "layer_2": _whole("lead")})
+    session.song_markers.markers = [SongMarker(0.0, "drop", "intense")]
+    dealt = [_bands(session, seed=seed, frame_fill=frame_fill) for seed in range(30)]
+    assert {band for bands in dealt for band in bands["layer_2"]} == lead
+    assert {band for bands in dealt for band in bands["layer_1"]} == bed
+
+
+def test_the_shipped_traits_cover_the_library_in_every_band() -> None:
+    fill = shipped_fill()
+    assert len(fill) > 10_000
+    assert all(len(digest) == 32 and 0.0 <= value <= 1.0 for digest, value in fill.items())
+    assert {fill_band(value) for value in fill.values()} == {"mostly black", "medium", "full"}

@@ -660,7 +660,18 @@ The arrangement follows the song, using its audio analysis. A layer comes in on 
 
 Generated clips leave **blend** alone, so each layer keeps the blend mode it has on Layout > [Mixer](#mixer).
 
-**Layer density** sets how many layers play at once (**density**) and, in stack mode, whether they show at full **opacity**.
+**Layer density** sets how many layers play at once (**density**) and, in stack mode, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
+
+Some presets light up the whole frame and others leave most of it black. Stack two or three full ones and the picture washes out, so Generate picks a fuller preset for the layer that leads and mostly black ones for the layers around it. **frame fill** sets how far it goes:
+
+| frame fill | What the layers cover |
+|---|---|
+| **airy** | The most black. The leading layer fills part of the frame at most, even in a chorus or drop. |
+| **balanced** (the default) | The leading layer fills part of the frame, and may fill all of it in a chorus or drop. |
+| **full** | The leading layer may fill the frame anywhere, and sections marked intense or very intense may add a second layer that fills part of it. |
+| **anything** | Any preset on any layer, however full. |
+
+Frame fill chooses among the presets in each layer's folder, so a folder of nothing but full presets still gives you full ones. Presets you have added yourself count as filling part of the frame. Layers whose blend mode is multiply or difference may get any preset. The setting shows when some layer takes shuffled presets from a folder; presets you keep from a layer's own list stay as they are.
 
 **Presets** sets where new presets come from (**preset folder**) and which presets the layers play (**preset list**).
 

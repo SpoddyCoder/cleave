@@ -5,11 +5,14 @@ it hears a fixed sequence: music to warm up, silence, kicks, hi-hat ticks, a
 sustained tone, then music again. The numbers are raw means, never bands, so
 cut-offs can move without measuring again.
 
-    python scripts/measure_preset_traits.py --favourites --out traits.jsonl
+    python scripts/measure_preset_traits.py --out traits.jsonl --ship
 
 The output has one JSON line per preset, keyed by content hash. Running again
-with the same --out measures only what is missing. The preset library is
-opened read only. On WSL set GALLIUM_DRIVER=d3d12, or it renders on the CPU.
+with the same --out measures only what is missing. --ship then writes what was
+measured to assets/preset-screening/preset-traits.json, which Cleave reads.
+Blacklisted presets are measured too: they are not blacklisted for everyone.
+The preset library is opened read only. On WSL set GALLIUM_DRIVER=d3d12, or it
+renders on the CPU.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ import sqlite3
 import sys
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
 
@@ -45,9 +48,27 @@ from cleave.preset_screening.protocol import (  # noqa: E402
 )
 from cleave.preset_screening.runner import PresetRunner  # noqa: E402
 from cleave.preset_screening.scan import _Child  # noqa: E402
+from cleave.preset_traits import traits_path  # noqa: E402
 
 MEASURE_VERSION = 1
 """Raise it when the sequence, the size, or a formula changes."""
+
+TRAITS = (
+    "fill",
+    "brightness",
+    "near_white",
+    "detail",
+    "motion_silence",
+    "motion_kicks",
+    "motion_hats",
+    "motion_tone",
+    "motion_music",
+    "reactivity",
+    "saturation",
+    "hue",
+    "hue_share",
+)
+"""The numbers each preset ships with, in the shipped file's order."""
 
 SAMPLE_RATE = 44100
 SAMPLES = SAMPLE_RATE // CHECK_FPS
@@ -379,16 +400,12 @@ def _lane(
 
 
 def library_jobs(db: Path, *, favourites: bool) -> list[PresetJob]:
-    """One job per preset content hash, skipping blacklisted presets."""
+    """One job per preset content hash, blacklisted presets included."""
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
-        where = (
-            "hash IN (SELECT hash FROM favourites)"
-            if favourites
-            else "hash NOT IN (SELECT hash FROM blacklist)"
-        )
+        where = "WHERE hash IN (SELECT hash FROM favourites)" if favourites else ""
         rows = conn.execute(
-            f"SELECT hash, MIN(path) FROM files WHERE {where} GROUP BY hash ORDER BY hash"
+            f"SELECT hash, MIN(path) FROM files {where} GROUP BY hash ORDER BY hash"
         ).fetchall()
     finally:
         conn.close()
@@ -403,6 +420,19 @@ def read_results(path: Path) -> dict[str, dict[str, object]]:
     return {row["hash"]: row for row in rows if row.get("version") == MEASURE_VERSION}
 
 
+def write_shipped(results: Mapping[str, Mapping[str, object]], path: Path) -> int:
+    """Write the traits file Cleave ships from *results*; how many presets it
+    holds. Presets that could not be measured are left out."""
+    rows = [
+        f"{json.dumps(digest)}:{json.dumps([row[name] for name in TRAITS], separators=(',', ':'))}"
+        for digest, row in sorted(results.items())
+        if "error" not in row
+    ]
+    head = f'{{"version":{MEASURE_VERSION},"traits":{json.dumps(TRAITS)},"presets":{{\n'
+    path.write_text(head + ",\n".join(rows) + "\n}}\n", encoding="utf-8")
+    return len(rows)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
@@ -412,6 +442,7 @@ def main() -> int:
     parser.add_argument("--shuffle", type=int, metavar="SEED", help="measure in another order")
     parser.add_argument("--limit", type=int, help="stop after this many presets")
     parser.add_argument("--jobs", type=int, default=4, help="renders at once (default 4)")
+    parser.add_argument("--ship", action="store_true", help="then write the traits file Cleave ships")
     parser.add_argument("--stills", type=Path, metavar="DIR", help="also keep small frames here")
     args = parser.parse_args()
     if args.worker:
@@ -427,9 +458,16 @@ def main() -> int:
     held = read_results(args.out)
     jobs = [job for job in jobs if job.hash not in held]
     print(f"{len(jobs):,} presets to measure, {len(held):,} already done", file=sys.stderr)
-    if not jobs:
-        return 0
+    if jobs and not measure_all(jobs, args):
+        return 1
+    if args.ship:
+        count = write_shipped(read_results(args.out), traits_path())
+        print(f"wrote {count:,} presets to {traits_path()}", file=sys.stderr)
+    return 0
 
+
+def measure_all(jobs: Sequence[PresetJob], args: argparse.Namespace) -> bool:
+    """Measure *jobs* into ``args.out``; False when the renderer would not start."""
     command = [sys.executable, str(Path(__file__).resolve()), "--worker"]
     if args.stills is not None:
         args.stills.mkdir(parents=True, exist_ok=True)
@@ -474,8 +512,7 @@ def main() -> int:
                 )
     if fatal:
         print(f"error: {fatal}", file=sys.stderr)
-        return 1
-    return 0
+    return not fatal
 
 
 if __name__ == "__main__":

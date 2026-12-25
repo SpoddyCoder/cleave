@@ -151,6 +151,7 @@ datas = [
     (str(REPO / "assets" / "branding" / "cleave-logo-square.png"), "assets/branding"),
     (str(REPO / "assets" / "preset-screening" / "preset-screening-audio.flac"), "assets/preset-screening"),
     (str(REPO / "assets" / "preset-screening" / "default-blacklist.txt"), "assets/preset-screening"),
+    (str(REPO / "assets" / "preset-screening" / "preset-traits.json"), "assets/preset-screening"),
     *(
         (str(path), "assets/preset-screening")
         for path in sorted((REPO / "assets" / "preset-screening").glob("default-*.json"))

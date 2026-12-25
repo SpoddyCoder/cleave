@@ -1,20 +1,20 @@
 """Measured preset traits and the fill bands Generate's fill budget reads from them.
 
-``scripts/measure_preset_traits.py`` measures them. Fill is the mean share of
-the frame a preset lights up on music. Bands are worked out here, never
-stored, so the cut-offs can move without measuring again.
+``scripts/measure_preset_traits.py`` measures them once, and the results ship
+with Cleave. Fill is the mean share of the frame a preset lights up on music.
+Bands are worked out here, never stored, so the cut-offs can move without
+measuring again.
 """
 
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable, Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from cleave.preset_library import preset_hash
+from cleave.paths import resource_dir
 
 FillBand = Literal["mostly black", "medium", "full"]
 
@@ -30,11 +30,12 @@ FULL_FILL = 0.75
 UNKNOWN_BAND: FillBand = "medium"
 """What a preset nobody has measured counts as."""
 
-FILL_BUDGET_ENV = "CLEAVE_FILL_BUDGET"
-"""Developer switch for the fill budget trial: the path of a traits file. Unset
-means Generate has no budget."""
-
 BandOf = Callable[[Path], FillBand]
+
+
+def traits_path() -> Path:
+    """The traits file that ships with Cleave."""
+    return resource_dir() / "assets" / "preset-screening" / "preset-traits.json"
 
 
 def fill_band(fill: float | None) -> FillBand:
@@ -45,38 +46,21 @@ def fill_band(fill: float | None) -> FillBand:
     return "medium" if fill >= MEDIUM_FILL else "mostly black"
 
 
-def load_fill(path: Path) -> dict[str, float]:
-    """Fill by preset content hash, from the measuring script's results file.
-    Presets it could not measure are left out."""
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-    return {row["hash"]: float(row["fill"]) for row in rows if "fill" in row}
-
-
-@lru_cache(maxsize=None)
-def _hash_of(path: Path) -> str | None:
-    try:
-        return preset_hash(path)
-    except OSError:
-        return None
+@lru_cache(maxsize=1)
+def shipped_fill() -> Mapping[str, float]:
+    """Fill by preset content hash, for every preset measured."""
+    data = json.loads(traits_path().read_text(encoding="utf-8"))
+    column = data["traits"].index("fill")
+    return {digest: float(row[column]) for digest, row in data["presets"].items()}
 
 
 def band_lookup(
-    fill: Mapping[str, float], tagged: Mapping[str, FillBand] | None = None
+    fill: Mapping[str, float], hash_of: Callable[[Path], str | None]
 ) -> BandOf:
-    """Each preset file's band: from *tagged* first, else from its *fill*."""
+    """Each preset file's band, from the *fill* measured for its content hash."""
 
     def band(path: Path) -> FillBand:
-        digest = _hash_of(path)
-        if digest is None:
-            return UNKNOWN_BAND
-        if tagged is not None and digest in tagged:
-            return tagged[digest]
-        return fill_band(fill.get(digest))
+        digest = hash_of(path)
+        return UNKNOWN_BAND if digest is None else fill_band(fill.get(digest))
 
     return band
-
-
-def budget_bands_from_env() -> BandOf | None:
-    """The bands to budget with, or None while the developer switch is off."""
-    source = os.environ.get(FILL_BUDGET_ENV)
-    return band_lookup(load_fill(Path(source))) if source else None

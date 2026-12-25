@@ -60,7 +60,7 @@ def test_only_results_of_this_measurement_count_as_done(tmp_path: Path) -> None:
     assert measure.read_results(tmp_path / "none.jsonl") == {}
 
 
-def test_each_preset_is_measured_once_and_blacklisted_ones_never(tmp_path: Path) -> None:
+def test_each_preset_is_measured_once_blacklisted_ones_included(tmp_path: Path) -> None:
     db = tmp_path / "cleave.db"
     conn = sqlite3.connect(db)
     conn.executescript(
@@ -74,5 +74,16 @@ def test_each_preset_is_measured_once_and_blacklisted_ones_never(tmp_path: Path)
         """
     )
     conn.close()
-    assert [j.hash for j in measure.library_jobs(db, favourites=False)] == ["a", "b"]
+    assert [j.hash for j in measure.library_jobs(db, favourites=False)] == ["a", "b", "c"]
     assert [j.hash for j in measure.library_jobs(db, favourites=True)] == ["b"]
+
+
+def test_the_shipped_file_holds_every_trait_of_the_presets_measured(tmp_path: Path) -> None:
+    row = {name: index / 10 for index, name in enumerate(measure.TRAITS)}
+    results = {"b": {**row, "hue": None}, "a": row, "broken": {"error": "failed to load"}}
+    path = tmp_path / "preset-traits.json"
+    assert measure.write_shipped(results, path) == 2
+    data = json.loads(path.read_text())
+    assert data["version"] == measure.MEASURE_VERSION
+    assert list(data["presets"]) == ["a", "b"]
+    assert dict(zip(data["traits"], data["presets"]["a"])) == row
