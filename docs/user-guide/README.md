@@ -474,7 +474,7 @@ Markers after a preset's name show its curation status, on the preset rows and i
 
 ## Curating your presets
 
-Preset packs run to thousands of presets of very mixed quality. **Preset curation mode** is built for working through them quickly and marking the keepers. Choose **View > Preset curation mode** to enter it. It switches straight away, unless you have unsaved changes, when Cleave asks whether to save them first.
+Preset packs run to thousands of presets of very mixed quality. **Preset curation mode** is built for working through them quickly and marking the keepers. Choose **Presets > Preset curation mode** to enter it. It switches straight away, unless you have unsaved changes, when Cleave asks whether to save them first.
 
 ![Preset curation mode](images/preset-curation.png)
 
@@ -488,7 +488,7 @@ Curation mode reduces the editor to a single layer playing the full song, so eac
 
 The same actions are in the preset's context menu.
 
-Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** under the layer list in the navigator, or choose **View > Preset curation mode** again.
+Curation never moves, copies, or deletes preset files, and your marks survive renaming or moving a preset. To return to your project, click **Back to editor** under the layer list in the navigator, or choose **Presets > Preset curation mode** again.
 
 ### Tagging favourites
 
@@ -1295,6 +1295,7 @@ The **Presets** menu looks after your preset library, which every project shares
 
 - **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import default blacklists** and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites** and how many **tags** you have. **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to open the preset browser on Layer 1 there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), and each Blacklisted count on the presets blacklisted for that reason. Layer 1 plays each preset you move to; Esc puts its preset back. The **Import default blacklists** button at the foot of the page opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
+- **Preset curation mode:** opens the mode for working through your presets and marking the keepers. It is ticked while you are in it; choose it again to go back to your project (see [Curating your presets](#curating-your-presets)).
 - **Screening:** two buttons at the top, then five groups. **Screen errors as you go** (**load errors**, **shader errors**, **missing textures**, **compile errors**) and **Screen visuals as you go** (**too dark**, **whiteout**, **faded**) have a switch for each test, which runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the top of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Import default blacklists:** imports the blacklists Cleave ships for the four preset packs projectM hosts, one per screening test, merged with your own or in their place (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
 - **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.

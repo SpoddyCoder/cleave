@@ -23,7 +23,7 @@ from tests.support.viz import (
 
 
 def _switch_editor_mode(controls) -> None:
-    command_by_id("view.preset_curation").run(controls)
+    command_by_id("presets.curation_mode").run(controls)
 
 
 def test_structure_signature_invalidates_on_editor_mode() -> None:

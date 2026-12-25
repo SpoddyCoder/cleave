@@ -35,6 +35,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The navigator has a title bar, matching the inspector's, with the project's name on it and a `*` while there are unsaved changes. The name is no longer at the right of the menu bar. In preset curation mode the bar reads **Preset curation**. It stays in view while the rows scroll.
 - Every part of the inspector title is now a link, including the page you are on. In Layers > 1  Drums > Milkdrop Preset > Preset List, **Milkdrop Preset** takes you up one page. On Settings, Project, and Presets pages the first part opens the first page in that menu.
 - **Settings > General** is a new page, first in the Settings menu. It holds **high precision rendering**, which was on Dev Tools, and **animated splash**, **splash preset**, and **check for updates at launch** (was **check for updates**), which were on UI. Your settings are kept.
+- **Preset curation mode** has moved from the View menu to the **Presets** menu, below Manage preset tags.
 - **Reset blacklists** has moved from Settings > Dev Tools to **Presets > Library**, beside Import default blacklists.
 - New projects start in the **split** layout instead of stack. Existing projects keep their layout.
 - **Generate timeline** follows the music more closely. A layer comes in on the bar its stem does and leaves when the stem drops out, instead of waiting for the next four or eight bar phrase.

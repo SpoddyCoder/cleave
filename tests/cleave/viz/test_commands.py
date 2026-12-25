@@ -53,6 +53,7 @@ _SETTINGS_PAGE_IDS = (
 _PRESETS_MENU_IDS = (
     "page.presets.library",
     "presets.manage_tags",
+    "presets.curation_mode",
     "page.presets.screening",
     "presets.import_default_blacklists",
     "presets.download_packs",
@@ -86,7 +87,6 @@ _STATIC_IDS = (
     "view.preview_quality.ultra-performance",
     "view.show_fps",
     "view.reset_panel_layout",
-    "view.preset_curation",
     *_PROJECT_PAGE_IDS,
     "project.separate",
     "project.render",
@@ -255,8 +255,6 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "edit.select_all",
     ]
     assert _row_ids(menus[2]) == [
-        "view.preset_curation",
-        None,
         "view.page_back",
         "view.page_forward",
         None,
@@ -279,6 +277,8 @@ def test_menus_list_taxonomy_ids_once() -> None:
     assert _row_ids(menus[4]) == [
         "page.presets.library",
         "presets.manage_tags",
+        None,
+        "presets.curation_mode",
         None,
         "page.presets.screening",
         "presets.import_default_blacklists",
@@ -527,7 +527,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("file.save", menus).run(controls)
     command_by_id("file.quit", menus).run(controls)
     command_by_id("project.render", menus).run(controls)
-    command_by_id("view.preset_curation", menus).run(controls)
+    command_by_id("presets.curation_mode", menus).run(controls)
     command_by_id("settings.measure_latency", menus).run(controls)
     command_by_id("settings.calibrate_tap_timing", menus).run(controls)
     command_by_id("presets.check_new", menus).run(controls)
@@ -557,7 +557,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.tap_sync.prompt_start.assert_called_once_with()
     controls.av_sync.prompt_start.assert_called_once_with()
 
-    curation = command_by_id("view.preset_curation", menus)
+    curation = command_by_id("presets.curation_mode", menus)
     assert curation.kind == "check"
     assert curation.checked is not None
     assert curation.checked(CommandContext()) is False

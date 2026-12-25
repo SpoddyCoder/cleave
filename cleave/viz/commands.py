@@ -956,7 +956,7 @@ _RESUME_SWITCHING = Command(
     locked=_layer_locked,
 )
 _CURATION = Command(
-    id="view.preset_curation",
+    id="presets.curation_mode",
     label="Preset curation mode",
     kind="check",
     enabled=_enabled,
@@ -1496,8 +1496,6 @@ def build_menus(
             Menu(
                 "View",
                 (
-                    _CURATION,
-                    SEPARATOR,
                     _PAGE_BACK,
                     _PAGE_FORWARD,
                     SEPARATOR,
@@ -1526,6 +1524,8 @@ def build_menus(
                 (
                     _PRESETS_LIBRARY_PAGE,
                     _MANAGE_TAGS,
+                    SEPARATOR,
+                    _CURATION,
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
                     _IMPORT_DEFAULT_BLACKLISTS,
