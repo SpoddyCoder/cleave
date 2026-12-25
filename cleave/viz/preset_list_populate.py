@@ -8,7 +8,8 @@ runs between the two and swaps out presets that fail checks.
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -16,6 +17,7 @@ from cleave.preset_screening.vet import Pick
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
 from cleave.preset_randomize import PresetSource
+from cleave.preset_traits import FILL_BANDS, BandOf, FillBand
 from cleave.timeline import (
     SlotCue,
     empty_lane,
@@ -23,6 +25,7 @@ from cleave.timeline import (
     lane_on_transition_cues,
 )
 from cleave.viz.clip_fades import clip_fade_groups
+from cleave.viz.fill_budget_spans import SpanKey, budget_bands
 from cleave.viz.session import TuningSession
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
@@ -84,10 +87,40 @@ def browse_source(playlist: PresetPlaylist) -> PresetSource:
     )
 
 
-def _pick_random(pool: Sequence[Path], rng: random.Random) -> Path | None:
-    if not pool:
-        return None
-    return rng.choice(list(pool))
+@dataclass(frozen=True)
+class FillBudget:
+    """The bands each new pick may draw from, by layer and pick.
+
+    A pick with no entry in *bands* draws from the whole folder.
+    """
+
+    bands: Mapping[SpanKey, tuple[FillBand, ...]]
+    band_of: BandOf
+
+    def pool(
+        self, slot: str, index: int, pool: tuple[Path, ...], rng: random.Random
+    ) -> tuple[Path, ...]:
+        """The part of *pool* the layer's pick *index* may come from.
+
+        One of its bands, picked evenly among those the folder has, so a thin
+        band is as likely as a thick one. A folder with none of them gives its
+        nearest band, the darker of two.
+        """
+        wanted = self.bands.get((slot, index), FILL_BANDS)
+        if len(wanted) == len(FILL_BANDS) or not pool:
+            return pool
+        by_band: dict[FillBand, list[Path]] = {}
+        for path in pool:
+            by_band.setdefault(self.band_of(path), []).append(path)
+        held = [band for band in FILL_BANDS if band in by_band]
+        offered = [band for band in held if band in wanted]
+        if offered:
+            return tuple(by_band[rng.choice(offered)])
+        places = [FILL_BANDS.index(band) for band in wanted]
+        nearest = min(
+            held, key=lambda band: min(abs(FILL_BANDS.index(band) - at) for at in places)
+        )
+        return tuple(by_band[nearest])
 
 
 def apply_picks(
@@ -120,6 +153,7 @@ def plan_from_directory(
     max_count: int | None = None,
     order: DirectoryOrder = "random",
     rng: random.Random | None = None,
+    budget: FillBudget | None = None,
 ) -> list[Pick]:
     """Picks from the layer's browse folder or collection.
 
@@ -128,7 +162,8 @@ def plan_from_directory(
     selection; ``None`` uses the full pool).
 
     ``order="random"`` shuffles or samples; ``order="sequential"`` walks the
-    sorted directory order (cycling when more picks than files).
+    sorted directory order (cycling when more picks than files). A *budget*
+    narrows what each random pick may draw from.
     """
     layer = session.layers[slot]
     pool = tuple(browse_pool(layer.playlist))
@@ -140,8 +175,11 @@ def plan_from_directory(
         if order == "sequential":
             sources = [pool[i % len(pool)] for i in range(count)]
         else:
-            picks = [_pick_random(pool, rng) for _ in range(count)]
-            sources = [path for path in picks if path is not None]
+            pools = [
+                pool if budget is None else budget.pool(slot, index, pool, rng)
+                for index in range(count)
+            ]
+            return [Pick(rng.choice(part), part) for part in pools]
     elif order == "sequential":
         sources = list(pool)
         if max_count is not None:
@@ -150,6 +188,8 @@ def plan_from_directory(
         sources = list(pool)
         rng.shuffle(sources)
     else:
+        if budget is not None:
+            pool = budget.pool(slot, 0, pool, rng)
         sources = rng.sample(pool, min(max_count, len(pool)))
     return [Pick(source, pool) for source in sources]
 
@@ -263,7 +303,12 @@ def _takes_folder_picks(
 
 
 def _plan_top_up(
-    session: TuningSession, slot: str, *, duration_sec: float, rng: random.Random
+    session: TuningSession,
+    slot: str,
+    *,
+    duration_sec: float,
+    rng: random.Random,
+    budget: FillBudget | None = None,
 ) -> list[Pick | PresetListEntry]:
     """The layer's own list, then new presets from its folder to fill it.
 
@@ -282,6 +327,10 @@ def _plan_top_up(
     if need == 0 or not pool:
         return list(kept)
     held = {Path(entry.source) for entry in kept if entry.source is not None}
+    if budget is not None and each_clip:
+        return [*kept, *_budgeted_top_up(slot, len(kept), need, pool, held, rng, budget)]
+    if budget is not None:
+        pool = budget.pool(slot, 0, pool, rng)
     fresh = [path for path in pool if path not in held]
     rng.shuffle(fresh)
     if each_clip:
@@ -292,12 +341,59 @@ def _plan_top_up(
     return [*kept, *(Pick(source, pool) for source in sources)]
 
 
+def _budgeted_top_up(
+    slot: str,
+    first: int,
+    need: int,
+    pool: tuple[Path, ...],
+    held: set[Path],
+    rng: random.Random,
+    budget: FillBudget,
+) -> list[Pick]:
+    """New presets for the layer's clips from the *first* on, each from its own
+    bands, and none twice while its bands have another."""
+    used = set(held)
+    picks: list[Pick] = []
+    for index in range(first, first + need):
+        part = budget.pool(slot, index, pool, rng)
+        source = rng.choice([path for path in part if path not in used] or part)
+        used.add(source)
+        picks.append(Pick(source, part))
+    return picks
+
+
+def _fill_budget(
+    session: TuningSession, *, mode: str, duration_sec: float, band_of: BandOf
+) -> FillBudget:
+    kept: dict[str, list[PresetListEntry]] = {}
+    for slot in repopulate_slots(session):
+        entries = session.layers[slot].preset_list
+        each_clip = session.layers[slot].preset_switching_trigger == "timeline"
+        if mode == "keep" and each_clip:
+            kept[slot] = kept_list_for_clips(
+                entries, on_segment_populate_count(session, slot)
+            )
+        elif mode in ("keep", "top up"):
+            kept[slot] = _unique(entries) if each_clip else list(entries)
+    bands = budget_bands(
+        session,
+        duration_sec=duration_sec,
+        band_of=band_of,
+        picked_slots=repopulate_folder_slots(
+            session, mode=mode, duration_sec=duration_sec
+        ),
+        kept=kept,
+    )
+    return FillBudget(bands, band_of)
+
+
 def plan_repopulate(
     session: TuningSession,
     *,
     mode: str,
     duration_sec: float,
     rng: random.Random | None = None,
+    band_of: BandOf | None = None,
 ) -> RepopulatePlan:
     """What Generate timeline gives the preset lists of layers that switch.
 
@@ -307,8 +403,16 @@ def plan_repopulate(
     adds new presets from the folder where it runs short. A layer with an
     empty list gets a shuffled one from its folder under either. Locked
     layers keep their lists.
+
+    With *band_of*, shuffled picks keep to the fill budget
+    (``cleave.timeline_presets.fill_budget``); picks in folder order do not.
     """
     rng = rng or random.Random()
+    budget = (
+        _fill_budget(session, mode=mode, duration_sec=duration_sec, band_of=band_of)
+        if band_of is not None and mode != "directory sequential"
+        else None
+    )
     plan: RepopulatePlan = {}
     for slot in repopulate_slots(session):
         runtime = session.layers[slot]
@@ -317,7 +421,7 @@ def plan_repopulate(
         if mode in ("keep", "top up") and runtime.preset_list:
             if mode == "top up":
                 plan[slot] = _plan_top_up(
-                    session, slot, duration_sec=duration_sec, rng=rng
+                    session, slot, duration_sec=duration_sec, rng=rng, budget=budget
                 )
             elif each_clip:
                 plan[slot] = list(
@@ -335,6 +439,7 @@ def plan_repopulate(
                 max_count=None if each_clip else _list_size(session, slot, duration_sec),
                 order="sequential" if mode == "directory sequential" else "random",
                 rng=rng,
+                budget=budget,
             )
         )
     return plan

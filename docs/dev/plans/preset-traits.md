@@ -1,16 +1,19 @@
 # Measured preset traits
 
-Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing and see no new setting.
+Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing; Generate gets one new choice, **frame fill**.
 
-Status: phase 1 is done. Phase 2 is next, starting at its step 1; none of its code is written. Work in order:
+Status: phases 1 and 2 are done, and the fill budget passed (see [Phase 2 results](#phase-2-results)). Phase 3 is next, starting at its step 1; none of it is written. Work in order:
 
 1. **Remove preset roles.** Done.
-2. **Try the fill budget** on real videos. This decides whether phase 3 happens.
-3. **Measure the whole library once and ship the results.** Only if phase 2 succeeds.
+2. **Try the fill budget** on real videos. Done: go ahead.
+3. **Measure the whole library once, add the frame fill choice, and ship.**
 
 ## Decisions
 
-- Users never assign or see roles or traits, and Generate gets no new setting for them.
+- Users never assign or see roles or traits.
+- The fill budget ships, using measured fill. The trial's tags version is not needed.
+- Generate gets one new choice, **frame fill** (see [Frame fill](#frame-fill)). This replaces an earlier decision to add no setting: the author's rankings differed by taste, not by quality. There is no second knob for emptiness, because nothing measured matched what the author called empty.
+- No preference for livelier presets on drum layers. It showed no clear benefit.
 - Preset roles go completely. No backward compatibility, no migration of role data, no automatic backup.
 - A clip's own role stays as internal data only, because the visual limiter and Generate need it.
 - The author runs the long measurement once; its results ship with Cleave.
@@ -63,22 +66,22 @@ Store raw numbers, never bands, so cut-offs can move without measuring again.
 | Trait | Measured as | Used for |
 | --- | --- | --- |
 | Fill | Mean share of the frame with luma above 0.08, on music | The fill budget |
-| Reactivity | Motion on music against motion in silence | A mild preference (phase 2 decides whether to keep it) |
+| Reactivity | Motion on music against motion in silence | Stored; the preference tried in phase 2 was dropped |
 | Brightness, near-white share, detail | Means on music | Stored for tuning |
 | Motion in silence, on hits, and on music | Mean luma change between frames, per segment | Stored for tuning |
 | Colourfulness, main hue | Mean saturation and dominant hue of the visible area, on music | Stored; no use planned yet |
 
-Starting fill bands: **mostly black** below 0.35, **medium** from 0.35 to 0.75, **full** at 0.75 and above. Phase 2 sets the final cut-offs from the tags; the mostly black limit probably belongs nearer 0.5, but looser presets also cover more of the frame when stacked.
+Starting fill bands: **mostly black** below 0.35, **medium** from 0.35 to 0.75, **full** at 0.75 and above. Phase 2 moved the mostly black limit to 0.45 (`MEDIUM_FILL` in [cleave/preset_traits.py](../../../cleave/preset_traits.py)) and kept full at 0.75.
 
 ### Measuring
 
 - 1280x720 at 30 fps, like preset screening. Fill depends on render size ([.claude/rules/projectm-render-size.md](../../../.claude/rules/projectm-render-size.md)), so do not lower it.
-- 36 seconds per preset: 4 of music to warm up, 5 of silence, 6 of kicks, 6 of hi-hat ticks, 5 of sustained tone, 10 of music. Ignore the first second of each segment after the warm-up. Keep the sequence whole, since the cut-offs come from it.
+- 40 seconds per preset: 4 of music to warm up, 5 of silence, 6 of kicks, 6 of hi-hat ticks, 5 of sustained tone, 14 of music. Ignore the first second of each segment after the warm-up, and the first 4 of the last music: after the quiet tone, many presets flash white for a few seconds. Keep the sequence whole, since the cut-offs come from it.
 - Read back at 160x90, averaged down on the GPU (mipmap level 3 of the 720p texture).
 - Lock the preset, turn hard cuts off, and advance projectM's clock by 1/30 second a frame, as `PresetRunner` ([cleave/preset_screening/runner.py](../../../cleave/preset_screening/runner.py)) does.
 - On WSL, set `GALLIUM_DRIVER=d3d12`, or it renders on the CPU and takes many times longer.
 - Reuse the checker's child processes, crash and hang recovery, and resume ([cleave/preset_screening/scan.py](../../../cleave/preset_screening/scan.py)). Traits are numbers, not pass or fail, so they need their own result message and storage rather than a new `CheckId`.
-- The test took about 0.8 seconds of wall time per preset with four processes, so about 3 hours for the 12,705 presets here. Screening caps itself at three (`MAX_JOBS`), which would be nearer 4.
+- Phase 2 took 1.1 to 1.2 seconds of wall time per preset with four or five processes on an otherwise idle machine, for the shorter 36 second sequence. Allow 4 to 5 hours for the 12,705 presets here. Run nothing else heavy meanwhile: software video encoding alongside made good presets time out.
 
 Test signals, stereo at the clip's rate, peaks held to -1 to 1:
 
@@ -119,7 +122,20 @@ Rules for the awkward cases:
 - **Split layout.** Layers in different regions do not cover each other. Budget only layers that share pixels.
 - **Multiply and difference.** Black blacks out the layers under a multiply layer, so the budget is wrong there. Leave multiply and difference layers out of it.
 
-Where it goes: a pure module `cleave/preset_traits.py` (load, bands) and `cleave/timeline_presets/fill_budget.py` (spans and lead in, wanted band per pick out), called from `plan_repopulate` in [cleave/viz/preset_list_populate.py](../../../cleave/viz/preset_list_populate.py). It must plan all layers together; today each is planned on its own.
+Where it is: [cleave/preset_traits.py](../../../cleave/preset_traits.py) (load, bands), [cleave/timeline_presets/fill_budget.py](../../../cleave/timeline_presets/fill_budget.py) (spans and lead in, bands per pick out), and [cleave/viz/fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py) (the session as spans), called from `plan_repopulate` in [cleave/viz/preset_list_populate.py](../../../cleave/viz/preset_list_populate.py) when it is given `band_of`.
+
+### Frame fill
+
+A choice in the Generate dialog, beside density. Density sets how many layers play; frame fill sets how much of the frame they cover.
+
+| Choice | The budget |
+| --- | --- |
+| Airy | The lead is medium at most, even in a chorus or drop |
+| Balanced (default) | The rules above, as tried in phase 2 |
+| Full | The lead may be medium or full anywhere, and an intense or very intense section allows a second medium preset |
+| Anything | No budget: Generate as it was |
+
+Airy and Full are untested. Render both for the author before settling them; the names and rules may change.
 
 ## Phases
 
@@ -152,16 +168,64 @@ The code and data behind the evidence above were throwaway, so step 1 starts fro
 6. Compare the share of sampled frames that `washout_fraction` ([cleave/washout.py](../../../cleave/washout.py)) reports as washed out, then watch the versions without knowing which is which.
 7. Try the reactivity preference (livelier presets on drum layers) as a fourth version. Drop it if nobody can see it.
 
-**Go ahead if** the measured budget at least halves the washed-out frames **and** is preferred to no budget for most songs. Also check for the opposite failure: frames that now look empty. If neither the measured nor the tags version passes, the budget is the problem rather than the measuring: drop it and skip phase 3. If only the tags version passes, tune the cut-offs once; if the measured version still fails, drop the budget and skip phase 3.
+**The test was to go ahead if** the measured budget at least halves the washed-out frames **and** is preferred to no budget for most songs. Also check for the opposite failure: frames that now look empty. If neither the measured nor the tags version passes, the budget is the problem rather than the measuring: drop it and skip phase 3. If only the tags version passes, tune the cut-offs once; if the measured version still fails, drop the budget and skip phase 3.
+
+#### Phase 2 results
+
+Built: [scripts/measure_preset_traits.py](../../../scripts/measure_preset_traits.py), [cleave/preset_traits.py](../../../cleave/preset_traits.py), [cleave/timeline_presets/fill_budget.py](../../../cleave/timeline_presets/fill_budget.py), and [cleave/viz/fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py). The developer switch is the environment variable `CLEAVE_FILL_BUDGET`, set to a results file from the script. The trial's own scripts, results, and videos are in `tmp/fill-budget/`, which git ignores.
+
+**Measuring.** All 262 favourites measured. Fill repeated at 0.99 over 60 presets in another order, and saturation at 0.96. Main hue is weaker: within 30 degrees for 88% of 60 presets measured twice (same order, separate runs), so treat it as rough.
+
+**Mismatches.** Many `lots-of-black` presets that measured full were flashing white just after the tone, which the longer settling time fixes. With it the tags separate at AUC 0.95, up from 0.94. Others are a real difference of meaning: a dim grey or dim colour background counts as filled (prismo jenkins), and a busy but dark preset counts as mostly black (noysez award).
+
+**Cut-offs.** Below 0.45 are 77% of `lots-of-black` and 1% of `full-colour-wash`; at or above 0.75 are 5% and 83%. The single cut that best separates the tags, chosen on half of them, was right for 87.5% of the other half (balanced). The 0.45 limit itself was picked from the table of all of them, not held out.
+
+| Three favourites, screen blend | Frame covered | Stacks with over 20% near white |
+| --- | --- | --- |
+| Random | 94% | 30% |
+| One full, two mostly black | 96% | 23% |
+| One medium, two mostly black | 81% | 3% |
+| Three mostly black | 56% | 0% |
+
+**Videos.** Four songs, one timeline and one deal each, every layer drawing from all favourites, 1080p, limiter off, other Washout Guards on. Three songs have a "very intense" drop: section types were guessed from loudness, on the author's marker times in sights-and-sounds-26. buttercup-24 has no markers. Frames were sampled four times a second. A frame is washed out when `washout_fraction` passes 0.45, where the Mixer's lamp lights.
+
+| Version | Washed-out frames | Mean washout share | Frame visible | Under 15% visible | Under 5% visible |
+| --- | --- | --- | --- | --- | --- |
+| Off | 1.8% | 3.9% | 75% | 7% | 4% |
+| Measured | 0.0% | 0.8% | 55% | 11% | 3% |
+| Tags | 0.5% | 1.9% | 57% | 10% | 4% |
+| Measured, livelier drum layers | 0.4% | 1.1% | 53% | 12% | 4% |
+
+- The measured budget passes the first test: washed-out frames fell in every song. They were rare to begin with, though (0.1%, 0.6%, 3.2%, and 4.7% by song), so this is weak evidence on its own.
+- The cost is a darker, emptier picture: mean brightness fell by about 40%.
+- The rules leave no medium or full preset on screen for 36% to 51% of each song. A lead whose preset overlaps a longer lead has to be mostly black, and then nothing takes its place. If the budget ever looks empty, let a layer be medium when nothing it overlaps is.
+- With the real **my favourites** choice each layer gets one favourite collection at random, so a layer given only `full-colour-wash` cannot follow the budget. The trial did not cover this. The same limit applies to any single folder.
+
+**Blind viewing.** The author ranked three of the songs without knowing the versions, and skipped drumwah-24 as not indicative.
+
+| Song | 1st | 2nd | 3rd | 4th |
+| --- | --- | --- | --- | --- |
+| buttercup-24 | Measured | Off | Livelier drums | Tags |
+| sights-and-sounds-26 | Measured | Tags and livelier drums (tied) | | Off |
+| lofiopus | Livelier drums | Tags | Measured | Off |
+
+- **Outcome: go ahead.** Measured beat no budget in all three songs, and also passed on washed-out frames.
+- The author marked "washed out" for too busy as well as too bright. Only no budget got a full "yes" (sights-and-sounds-26). Busy moments were short and mostly suited the intense parts of the song, so they are a matter of taste, not a fault.
+- The only full "yes" for empty was no budget on lofiopus, which had the most of its frame lit (81%). How much of the frame is lit does not predict what looks empty.
+- The author found every version good and curated, and expects some rankings would change on another viewing. With three songs and one deal each, treat the order as encouraging, not proven.
+- Every version drew from favourites, no budget included, so part of that quality comes from the favourites. The default Generate draws from the whole library, which has not been tried.
 
 ### Phase 3: measure the library and ship
 
-1. Run the script once over the four packs. Write `assets/preset-screening/preset-traits.json`: a measurement version, then numbers by preset content hash. Add it to `packaging/cleave.spec`.
+1. Decide whether to include the author's blacklisted presets, then run the script once over the four packs, on an otherwise idle machine. The script skips them today, and a preset with no traits counts as medium for everyone else. Write `assets/preset-screening/preset-traits.json`: a measurement version, then numbers by preset content hash. Add it to `packaging/cleave.spec`.
 2. Check the fill spread over the whole library, since the cut-offs were set on favourites. Move the cut-offs if any band is too thin to pick from.
-3. Remove the developer switch; the budget becomes how **new, shuffled from folder** picks.
-4. Record how to rerun it when projectM is updated, in the update-dependencies skill.
-5. Tests: bands, unknown presets, solo clips, presets that outlast clips, small folders, vet swaps, split, multiply, and a fixed seed giving the same result.
-6. Changelog and the guide's Generate section.
+3. Add **frame fill** to the Generate dialog, with the four choices, and keep the last choice as the dialog's other choices are kept.
+4. Render Airy, Balanced, and Full for the author to watch, on songs from phase 2. Include presets from the whole library, not only favourites, against Anything. If the budget does not help there, stop and rethink before shipping. The trial scripts in `tmp/fill-budget/` (`deal.py`, `render.sh`, `metrics.py`, `make_watch.py`) do most of this; git ignores them, so they exist only on the author's machine.
+5. Remove the developer switch (`CLEAVE_FILL_BUDGET`); the budget becomes how **new, shuffled from folder** and **top up** pick.
+6. Record how to rerun the measuring when projectM is updated, in the update-dependencies skill.
+7. Tests: the four choices and loading the shipped file. The budget's own rules are covered already.
+8. Changelog, README, and the guide's Generate section.
+9. Delete `tmp/fill-budget/` (12 GB), once the author agrees.
 
 ### Later, not in this plan
 
@@ -172,4 +236,5 @@ The code and data behind the evidence above were throwaway, so step 1 starts fro
 
 ## Open questions
 
-- Is one medium preset too sparse for a "very intense" section, where five layers can play? Phase 2 should include one.
+- Do whole-library picks gain as much from the budget as favourites did? Phase 3 step 4 checks.
+- Is one medium preset too sparse for a "very intense" section with five layers? With four layers nobody complained, and Full allows a second.

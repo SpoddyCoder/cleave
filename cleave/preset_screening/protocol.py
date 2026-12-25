@@ -59,6 +59,7 @@ class WorkerEvent:
     message: str = ""
     """``ready``: the libprojectM version; ``error``: what went wrong."""
     extra: dict[str, object] = field(default_factory=dict)
+    """``result``: numbers that are no check's verdict (preset traits)."""
 
 
 class ProtocolError(ValueError):
@@ -139,6 +140,8 @@ def encode_event(event: WorkerEvent) -> str:
         payload["elapsed"] = round(event.elapsed, 4)
     if event.message:
         payload["message"] = event.message
+    if event.extra:
+        payload["extra"] = event.extra
     return json.dumps(payload)
 
 
@@ -162,6 +165,7 @@ def decode_event(line: str) -> WorkerEvent:
             outcomes=outcomes,
             elapsed=float(raw.get("elapsed", 0.0)),
             message=str(raw.get("message", "")),
+            extra=dict(raw.get("extra", {})),
         )
     except (json.JSONDecodeError, KeyError, TypeError, ValueError, AttributeError) as exc:
         if isinstance(exc, ProtocolError):

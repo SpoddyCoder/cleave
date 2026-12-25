@@ -15,6 +15,7 @@ from pathlib import Path
 from cleave.preset_screening.vet import Pick, VetResult, vet_notification
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog
 from cleave.preset_list_entry import PresetListEntry
+from cleave.preset_traits import budget_bands_from_env
 from cleave.preset_randomize import (
     LayerRequest,
     favourite_sources,
@@ -235,6 +236,7 @@ class PresetListController:
             self.session,
             mode=tl.timeline_preset_repopulate,
             duration_sec=self.duration_sec,
+            band_of=budget_bands_from_env(),
         )
         picks = repopulate_picks(plan)
 

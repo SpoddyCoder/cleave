@@ -108,7 +108,7 @@ class PresetRunner:
         end = max((a.end_frame for a in analysers), default=LOAD_ERROR_FRAMES)
         frame = 0
         while frame < end:
-            self._step(frame)
+            self._step(frame_pcm(frame, CHECK_FPS))
             if frame == LOAD_ERROR_FRAMES - 1:
                 lines.extend(pm.drain_log_lines())
                 for item in pm.drain_preset_failures():
@@ -174,7 +174,8 @@ class PresetRunner:
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
         return np.frombuffer(raw, dtype=np.uint8).reshape(CHECK_HEIGHT, CHECK_WIDTH, 4)
 
-    def _step(self, frame: int) -> None:
+    def _step(self, pcm: np.ndarray) -> None:
+        """Render one frame hearing *pcm* (interleaved stereo)."""
         from OpenGL.GL import (
             GL_COLOR_BUFFER_BIT,
             GL_FRAMEBUFFER,
@@ -185,7 +186,7 @@ class PresetRunner:
         )
 
         pm = self._pm
-        pm.feed_pcm(frame_pcm(frame, CHECK_FPS), channels=2)
+        pm.feed_pcm(pcm, channels=2)
         self._time += 1.0 / CHECK_FPS
         pm.set_frame_time(self._time)
         glBindFramebuffer(GL_FRAMEBUFFER, self._fbo)
