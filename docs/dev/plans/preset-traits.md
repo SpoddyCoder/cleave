@@ -2,11 +2,11 @@
 
 Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing; Generate gets one new choice, **frame fill**.
 
-Status: phases 1 and 2 are done, and the fill budget passed (see [Phase 2 results](#phase-2-results)). Phase 3 is part done: frame fill is built and the library is measured; the author has still to compare the choices on video (see [Phase 3 progress](#phase-3-progress)). Work in order:
+Status: done. The fill budget passed on favourites (see [Phase 2 results](#phase-2-results)) and on the whole library (see [Phase 3 results](#phase-3-results)), and frame fill ships with balanced as the default. All that is left is retaking the guide's `help-in-dialog.png`, which shows the Generate dialog without frame fill. The phases were:
 
 1. **Remove preset roles.** Done.
 2. **Try the fill budget** on real videos. Done: go ahead.
-3. **Measure the whole library once, add the frame fill choice, and ship.**
+3. **Measure the whole library once, add the frame fill choice, and ship.** Done.
 
 ## Decisions
 
@@ -135,7 +135,7 @@ A choice in the Generate dialog, beside density. Density sets how many layers pl
 | Full | The lead may be medium or full anywhere, and an intense or very intense section allows a second medium preset |
 | Anything | No budget: Generate as it was |
 
-Airy and Full are untested. Render both for the author before settling them; the names and rules may change.
+Airy never picks a full preset, even for a clip that plays alone. The second medium preset under Full goes only to one that shows within intense sections, give or take a fade. The author compared all four on video in phase 3, and the names and rules stand.
 
 ## Phases
 
@@ -172,7 +172,7 @@ The code and data behind the evidence above were throwaway, so step 1 starts fro
 
 #### Phase 2 results
 
-Built: [scripts/measure_preset_traits.py](../../../scripts/measure_preset_traits.py), [cleave/preset_traits.py](../../../cleave/preset_traits.py), [cleave/timeline_presets/fill_budget.py](../../../cleave/timeline_presets/fill_budget.py), and [cleave/viz/fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py). The developer switch is the environment variable `CLEAVE_FILL_BUDGET`, set to a results file from the script. The trial's own scripts, results, and videos are in `tmp/fill-budget/`, which git ignores.
+Built: [scripts/measure_preset_traits.py](../../../scripts/measure_preset_traits.py), [cleave/preset_traits.py](../../../cleave/preset_traits.py), [cleave/timeline_presets/fill_budget.py](../../../cleave/timeline_presets/fill_budget.py), and [cleave/viz/fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py). The developer switch is the environment variable `CLEAVE_FILL_BUDGET`, set to a results file from the script. Phase 3 removed it. The trial's own scripts, results, and videos have been deleted.
 
 **Measuring.** All 262 favourites measured. Fill repeated at 0.99 over 60 presets in another order, and saturation at 0.96. Main hue is weaker: within 30 degrees for 88% of 60 presets measured twice (same order, separate runs), so treat it as rough.
 
@@ -215,21 +215,21 @@ Built: [scripts/measure_preset_traits.py](../../../scripts/measure_preset_traits
 - The author found every version good and curated, and expects some rankings would change on another viewing. With three songs and one deal each, treat the order as encouraging, not proven.
 - Every version drew from favourites, no budget included, so part of that quality comes from the favourites. The default Generate draws from the whole library, which has not been tried.
 
-### Phase 3: measure the library and ship
+### Phase 3: measure the library and ship (done)
 
 1. Decide whether to include the author's blacklisted presets, then run the script once over the four packs, on an otherwise idle machine. The script skips them today, and a preset with no traits counts as medium for everyone else. Write `assets/preset-screening/preset-traits.json`: a measurement version, then numbers by preset content hash. Add it to `packaging/cleave.spec`.
 2. Check the fill spread over the whole library, since the cut-offs were set on favourites. Move the cut-offs if any band is too thin to pick from.
 3. Add **frame fill** to the Generate dialog, with the four choices, and keep the last choice as the dialog's other choices are kept.
-4. Render Airy, Balanced, and Full for the author to watch, on songs from phase 2. Include presets from the whole library, not only favourites, against Anything. If the budget does not help there, stop and rethink before shipping. The trial scripts in `tmp/fill-budget/` (`deal.py`, `render.sh`, `metrics.py`, `make_watch.py`) do most of this; git ignores them, so they exist only on the author's machine.
+4. Render Airy, Balanced, and Full for the author to watch, on songs from phase 2. Include presets from the whole library, not only favourites, against Anything. If the budget does not help there, stop and rethink before shipping.
 5. Remove the developer switch (`CLEAVE_FILL_BUDGET`); the budget becomes how **new, shuffled from folder** and **top up** pick.
 6. Record how to rerun the measuring when projectM is updated, in the update-dependencies skill.
 7. Tests: the four choices and loading the shipped file. The budget's own rules are covered already.
 8. Changelog, README, and the guide's Generate section.
-9. Delete `tmp/fill-budget/` (12 GB), once the author agrees.
+9. Delete the trial files, once the author agrees.
 
-#### Phase 3 progress
+#### Phase 3 results
 
-Done: steps 1, 2, 3, 5, 6, 7, and 8. Step 4 is under way: the videos are rendering, then the author watches them. Blacklisted presets are measured too, since they are not blacklisted for everyone. Airy never picks a full preset, even for a clip that plays alone. The second medium preset under Full goes only to one that shows within intense sections, give or take a fade.
+Every step is done. Blacklisted presets are measured too, since they are not blacklisted for everyone.
 
 **The measurement.** All 12,705 presets measured, none failed, at 1.18 seconds each with five processes. The raw results are in `/home/fernpa/.local/share/cleave/preset-traits/traits.jsonl` on the author's machine. Against phase 2, the 262 favourites' fill has a correlation of 0.97, and 92% stay in the same band.
 
@@ -243,9 +243,22 @@ Done: steps 1, 2, 3, 5, 6, 7, and 8. Step 4 is under way: the videos are renderi
 
 Of the 197 folders that hold presets, 15 have none that are mostly black and 18 have none that are medium. A layer given one of those gets the nearest band. 43 folders have fewer than three mostly black presets, so a layer there repeats them.
 
-**The videos.** `tmp/preset-traits/` (ignored by git) holds the trial: `deal.py` deals the four choices onto buttercup-24, sights-and-sounds-26, and lofiopus from the same random library folders, `render.sh 3` renders them, `metrics.py` measures them, and `make_watch.py` builds the blind viewing page. There are 11 videos rather than 12: on buttercup-24, which has no song markers, airy and balanced pick the same presets.
+**The videos.** Each song kept one timeline and one random library folder per layer, and only its presets were dealt again for each choice. Rendered at 1080p with the limiter off. There were 11 videos rather than 12: on buttercup-24, which has no song markers, airy and balanced picked the same presets.
 
-Left after that: step 9, and retake any guide screenshot that shows the Generate dialog.
+**Blind viewing.** The author ranked the versions of each song without knowing which was which.
+
+| Song | 1st | 2nd | 3rd | 4th |
+| --- | --- | --- | --- | --- |
+| buttercup-24 | Balanced (same as airy) | Full | Anything | |
+| sights-and-sounds-26 | Airy | Balanced | Full and anything (tied) | |
+| lofiopus | Anything | Full | Airy | Balanced (void: the video froze) |
+
+- Balanced beat anything in both songs where it could be judged. In lofiopus anything also beat airy and full, so the budget helps on library picks but does not always win. With three songs and one deal each, this is encouraging, not proven.
+- Nothing looked empty or too dark, in any version. Only anything got a full "yes" for washed out (two songs of three).
+- If anything, the videos were too busy, always in step with the song. Frame fill does not measure busyness; detail and motion are stored if that is ever worth trying.
+- **Outcome: ship as built**, with balanced as the default.
+- The author liked these much less than phase 2's, which drew from favourites. Curated presets matter at least as much as how they are layered (see Author's favourites in the [roadmap](../roadmap.md)).
+- lofiopus balanced froze completely at 3:10, all layers at once, and stayed frozen to the end. The same stretch rendered again on its own was fine, so it was not a preset or the budget. Three renders were sharing the GPU under WSL; losing the graphics device is the likely cause, not a proven one. The render still reported success (see [todos.md](../todos.md)).
 
 ### Later, not in this plan
 
@@ -256,5 +269,4 @@ Left after that: step 9, and retake any guide screenshot that shows the Generate
 
 ## Open questions
 
-- Do whole-library picks gain as much from the budget as favourites did? Phase 3 step 4 checks.
 - Is one medium preset too sparse for a "very intense" section with five layers? With four layers nobody complained, and Full allows a second.

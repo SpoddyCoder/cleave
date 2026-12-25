@@ -6,7 +6,7 @@ Contents:
 
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
-- **Presets:** Preset screening follow-ups, Measured preset traits, Preset rotation history, Named hardcut profiles
+- **Presets:** Preset screening follow-ups, Author's favourites, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
 - **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Split layout follow-ups
 - **Audio and stems:** Deeper stem separation with Demucs, projectM audio gain, MIDI out
 - **Platforms and distribution:** Windows code signing, Linux AppImage, macOS app, Nuitka freeze, Web / browser port
@@ -120,9 +120,19 @@ From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening
 - **Screen at 16-bit.** Move the screening render (`cleave/preset_screening/runner.py`, `GL_RGBA8` today) to the precision resolver so screening sees the same 10-bit projectM output as the editor. Feedback decays differently at 10 bits, so mean luma and whiteout over time move: recalibrate the render checks on the 720p calibration set, bump each `CHECK_VERSION`, and update the guide if thresholds or wording change.
 - **Low priority. New check: does not evolve.** Some presets load and render but barely change over time (a frozen or near-static image). First screen a large library with Compile errors on and see how many still-looking presets are left; build this only if enough remain. None of the render checks (too dark, whiteout, faded) measure motion. Add a render check that compares sampled frames across the check window (for example mean absolute luma difference between frames spaced about a second apart, on a downscaled frame) and fails a preset whose change stays below a threshold for most of the window. Calibrate on presets that pass Compile errors but look still, plus a sample of known-good slow presets, so gentle drifts and slow zooms still pass. Own `CheckReason`, `CHECK_VERSION`, settings threshold in `cache_key`, blacklist folder, tests, changelog, guide, and help.
 
-### Measured preset traits
+### Author's favourites
 
-Measure how much of the frame each preset fills, and how it moves, once for the whole library, and ship the results. Generate uses them to stop layers that play together from all filling the frame. Plan: [plans/preset-traits.md](plans/preset-traits.md).
+Ship the author's favourite presets, with their tags, as a list users can import into their own favourites, the way **Import default blacklists** works. Then **my favourites** in Generate timeline gives good results before a user has curated anything. In blind viewing the author liked videos drawn from favourites much more than ones drawn from the whole library ([plans/preset-traits.md](plans/preset-traits.md)), so which presets are picked matters at least as much as how they are layered. Decide whether imported favourites stay separate from the user's own, and whether Generate should use them by default.
+
+### Preset traits follow-ups
+
+Cleave ships how much of the frame each library preset fills, how it moves, and its colour, and Generate's **frame fill** uses the fill ([plans/preset-traits.md](plans/preset-traits.md)). More uses:
+
+- **Presets that did not ship with Cleave.** Measure them alongside screening as you go; today they count as medium.
+- **Randomize presets and a new project's first fill.** Apply the same budget.
+- **Busyness.** Videos made from the whole library tended to be too busy. Try the stored detail and motion as a second limit.
+- **Clashing colours.** Use hue to keep layers apart.
+- **Preset browser.** Filter by fill.
 
 ### Preset rotation history
 
