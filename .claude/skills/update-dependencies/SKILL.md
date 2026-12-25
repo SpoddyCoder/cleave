@@ -115,7 +115,7 @@ Generate's **frame fill** reads [assets/preset-screening/preset-traits.json](../
    cd /home/fernpa/cleave && GALLIUM_DRIVER=d3d12 /home/fernpa/anaconda3/envs/cleave/bin/python scripts/measure_preset_traits.py --favourites --out tmp/preset-traits/check.jsonl
    ```
 
-   A few presets always differ, because some presets are random. If nearly all are within 0.05, skip the full run.
+   Some presets are random, so two runs never match exactly. Two runs on the same projectM had a correlation of 0.97, with 92% of the favourites in the same band and 28% more than 0.05 apart. If the check does about as well, skip the full run.
 2. For the full run, use a results file that does not exist yet, or everything already in it is skipped. If the run stops, the same command carries on from there.
 
    ```bash
