@@ -40,7 +40,7 @@ Run `separate` (or open an existing project). Agent or MCP client proposes chang
 3. **Phase 2:** MCP stdio server over those tools (`describe_signals`, `patch_config`, `compose_timeline`, `render_preview`).
 4. **Later:** live editor bridge or in-window BYOK prompt sharing the same tool layer; handle YAML write conflicts with reload or main-thread queue.
 
-Couples naturally with [measured preset traits](preset-traits.md) (smarter preset lists for agents) and [reprise and auto form](../roadmap.md#reprise-and-auto-form) (richer section context in summaries).
+Couples naturally with [measured preset traits](../plans-completed/preset-traits.md) (smarter preset lists for agents) and [reprise and auto form](../roadmap.md#reprise-and-auto-form) (richer section context in summaries).
 
 See [Phases](#phases) for Phase 1 (`ai_tools` implementation) and Phase 3/4 breakdown.
 
@@ -99,7 +99,7 @@ Rough contract; names are illustrative.
 
 - **Project discovery:** resolve `CLEAVE_DATA`, list slugs, load project + viz paths.
 - **`describe_signals`:** JSON summary (duration, bpm, sections from markers, per-bar stem activity, climax hints).
-- **`list_presets`:** roots, favourites, and fill and motion once [measured preset traits](preset-traits.md) exist.
+- **`list_presets`:** roots, favourites, and fill and motion once [measured preset traits](../plans-completed/preset-traits.md) exist.
 - **`get_config` / `patch_config`:** read or merge validated partial YAML (layers, timeline, one section at a time).
 - **`compose_timeline`:** expose generator params (profile, density, seed) matching Apply in the panel.
 - **`render_preview`:** `t0`, `t1`, few frames or a contact sheet; return image paths or bytes for the client.
@@ -147,7 +147,7 @@ Transport: MCP over stdio for dev; document frozen-Windows constraints ([win_con
 
 ### Phase 4 -- Smarter preset picks (optional coupling)
 
-- When [measured preset traits](preset-traits.md) and reprise land, extend `list_presets` and compose defaults so agents get the fill budget without hand-picking every milk file.
+- When [measured preset traits](../plans-completed/preset-traits.md) and reprise land, extend `list_presets` and compose defaults so agents get the fill budget without hand-picking every milk file.
 
 ---
 

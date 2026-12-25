@@ -2,7 +2,7 @@
 
 Replace hand-assigned preset roles with traits measured once and shipped with Cleave. Generate uses them to stop layers that play together from filling the frame at the same time. Users assign nothing; Generate gets one new choice, **frame fill**.
 
-Status: done. The fill budget passed on favourites (see [Phase 2 results](#phase-2-results)) and on the whole library (see [Phase 3 results](#phase-3-results)), and frame fill ships with balanced as the default. All that is left is retaking the guide's `help-in-dialog.png`, which shows the Generate dialog without frame fill. The phases were:
+Status: done. The fill budget passed on favourites (see [Phase 2 results](#phase-2-results)) and on the whole library (see [Phase 3 results](#phase-3-results)), and frame fill ships with balanced as the default. Remaining bugs are in [todos.md](../todos.md) and further ideas in the [roadmap](../roadmap.md#preset-traits-follow-ups). The phases were:
 
 1. **Remove preset roles.** Done.
 2. **Try the fill budget** on real videos. Done: go ahead.
@@ -149,7 +149,7 @@ Presets have no role anywhere: not in the library, backups, editor, help, or gui
 - **The library is schema version 5, with no upgrade steps.** An older `cleave.db` does not open. The author's is already converted. Older curation backups restore without their roles, and a preset that had only a role is skipped.
 - The 242 role labels used in the evidence above survive only in curation backups made before this phase.
 
-Left over: `preset-browser.png`, `preset-curation.png`, `screen-presets.png`, and `timeline-clip-menu.png` in the user guide probably show roles and need retaking. The editor has not been checked by eye since the removal. Three tests open the real preset library (see [todos.md](../todos.md)).
+The author has checked the editor by eye since the removal. Three tests open the real preset library (see [todos.md](../todos.md)).
 
 ### Phase 2: prove the fill budget on real videos
 
@@ -259,14 +259,3 @@ Of the 197 folders that hold presets, 15 have none that are mostly black and 18 
 - **Outcome: ship as built**, with balanced as the default.
 - The author liked these much less than phase 2's, which drew from favourites. Curated presets matter at least as much as how they are layered (see Author's favourites in the [roadmap](../roadmap.md)).
 - lofiopus balanced froze completely at 3:10, all layers at once, and stayed frozen to the end. The same stretch rendered again on its own was fine, so it was not a preset or the budget. Three renders were sharing the GPU under WSL; losing the graphics device is the likely cause, not a proven one. The render still reported success (see [todos.md](../todos.md)).
-
-### Later, not in this plan
-
-- Measure presets that did not ship with Cleave, alongside screening as you go.
-- Apply the budget to Randomize presets and a new project's first fill.
-- Use hue to keep layers from clashing.
-- Filter the preset browser by fill.
-
-## Open questions
-
-- Is one medium preset too sparse for a "very intense" section with five layers? With four layers nobody complained, and Full allows a second.

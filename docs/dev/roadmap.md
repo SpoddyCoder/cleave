@@ -122,17 +122,18 @@ From [plans-completed/preset-screening-plan.md](plans-completed/preset-screening
 
 ### Author's favourites
 
-Ship the author's favourite presets, with their tags, as a list users can import into their own favourites, the way **Import default blacklists** works. Then **my favourites** in Generate timeline gives good results before a user has curated anything. In blind viewing the author liked videos drawn from favourites much more than ones drawn from the whole library ([plans/preset-traits.md](plans/preset-traits.md)), so which presets are picked matters at least as much as how they are layered. Decide whether imported favourites stay separate from the user's own, and whether Generate should use them by default.
+Ship the author's favourite presets, with their tags, as a list users can import into their own favourites, the way **Import default blacklists** works. Then **my favourites** in Generate timeline gives good results before a user has curated anything. In blind viewing the author liked videos drawn from favourites much more than ones drawn from the whole library ([plans-completed/preset-traits.md](plans-completed/preset-traits.md)), so which presets are picked matters at least as much as how they are layered. Decide whether imported favourites stay separate from the user's own, and whether Generate should use them by default.
 
 ### Preset traits follow-ups
 
-Cleave ships how much of the frame each library preset fills, how it moves, and its colour, and Generate's **frame fill** uses the fill ([plans/preset-traits.md](plans/preset-traits.md)). More uses:
+Cleave ships how much of the frame each library preset fills, how it moves, and its colour, and Generate's **frame fill** uses the fill ([plans-completed/preset-traits.md](plans-completed/preset-traits.md)). More uses:
 
 - **Presets that did not ship with Cleave.** Measure them alongside screening as you go; today they count as medium.
 - **Randomize presets and a new project's first fill.** Apply the same budget.
 - **Busyness.** Videos made from the whole library tended to be too busy. Try the stored detail and motion as a second limit.
 - **Clashing colours.** Use hue to keep layers apart.
 - **Preset browser.** Filter by fill.
+- **Very intense sections with five or more layers.** Check whether one medium or full preset is too sparse there under balanced. Nobody complained with four layers, and **full** already allows a second.
 
 ### Preset rotation history
 
