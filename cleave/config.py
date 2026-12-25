@@ -177,7 +177,8 @@ from cleave.config_schema.render import (
 from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
 from cleave.config_schema.timeline import (
-    DEFAULT_TIMELINE_CROSSFADE,
+    DEFAULT_TIMELINE_HARD_CROSSFADE,
+    DEFAULT_TIMELINE_SOFT_CROSSFADE,
     DEFAULT_TIMELINE_ENABLED,
     DEFAULT_TIMELINE_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
@@ -464,13 +465,14 @@ class TimelineFadeGroupConfig:
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
     fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
-    crossfade: bool = DEFAULT_TIMELINE_CROSSFADE
+    crossfade: bool = DEFAULT_TIMELINE_SOFT_CROSSFADE
 
 
 def default_hard_timeline_fade_group_config() -> TimelineFadeGroupConfig:
     return TimelineFadeGroupConfig(
         fade_in=DEFAULT_TIMELINE_HARD_FADE_IN,
         fade_out=DEFAULT_TIMELINE_HARD_FADE_OUT,
+        crossfade=DEFAULT_TIMELINE_HARD_CROSSFADE,
     )
 
 
@@ -478,6 +480,7 @@ def default_soft_timeline_fade_group_config() -> TimelineFadeGroupConfig:
     return TimelineFadeGroupConfig(
         fade_in=DEFAULT_TIMELINE_SOFT_FADE_IN,
         fade_out=DEFAULT_TIMELINE_SOFT_FADE_OUT,
+        crossfade=DEFAULT_TIMELINE_SOFT_CROSSFADE,
     )
 
 

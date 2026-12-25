@@ -95,7 +95,9 @@ from cleave.viz.timeline_clip_edits import row_clips
 from cleave.cut_types import CutType
 from cleave.viz.timeline_cut_controls import (
     apply_cut_to_lanes,
+    centre_soft_fades,
     cut_fades_info,
+    soft_fades_off_centre,
     turn_on_cut_fades,
 )
 from cleave.viz.clip_presets import locked_each_clip_reason
@@ -138,7 +140,7 @@ _CUE_SNAP_OPTION_HELP = {
     "bars": "move each clip edge to the nearest bar.",
 }
 _TIMELINE_CUTS_HELP = (
-    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. The fades play in stack only: in split the regions wipe on the cut instead.",
+    "The cut type each generated clip edge gets. Fade lengths for each type come from Timeline > Clip Cuts, and Generate turns on the types it uses there. For soft cuts it also turns on shift for crossfade, so a layer is half in as its stem comes in. The fades play in stack only: in split the regions wipe on the cut instead.",
     "Every cut type but none also sets how layers change preset by themselves. all soft and by song marker turn projectM's hard cuts off on layers set to projectM, and gives a soft cut length of 0s the Clip Cuts soft fade in, so projectM and timer switches and touching clips blend. mostly soft does the same, but turns projectM's hard cuts on, so projectM still cuts hard on strong beats. all hard turns projectM's hard cuts on and sets soft cut length to 0s on projectM and timer layers.",
 )
 _TIMELINE_CUTS_OPTION_HELP = {
@@ -520,6 +522,8 @@ class TimelinePresetController:
         fades = cut_fades_info(self.session, self._cuts_given(values))
         if fades is not None:
             lines.append(fades)
+        if soft_fades_off_centre(self.session, self._cuts_given(values)):
+            lines.append("Turns on shift for crossfade for soft cuts")
         if directory_options[values["preset_directory"]] != "current" and (
             self._folder_unused(values, repopulate_options[values["preset_list"]])
         ):
@@ -855,10 +859,9 @@ class TimelinePresetController:
                 duration_sec,
             ),
         )
-        turn_on_cut_fades(
-            self.session,
-            timeline_cuts_given(tl.timeline_preset_timeline_cuts),
-        )
+        cuts_given = timeline_cuts_given(tl.timeline_preset_timeline_cuts)
+        turn_on_cut_fades(self.session, cuts_given)
+        centre_soft_fades(self.session, cuts_given)
         self._clear_timeline_state()
         self._switch_timeline_on()
         for slot in slots:

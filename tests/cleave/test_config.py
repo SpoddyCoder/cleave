@@ -1324,6 +1324,18 @@ def test_parse_timeline_defaults_enabled_true() -> None:
     assert timeline.placement_snap == "beat"
 
 
+def test_parse_timeline_centres_soft_fades_unless_told_not_to() -> None:
+    def cuts(raw: dict) -> TimelineCutsConfig:
+        timeline = parse_timeline_section(
+            {"timeline": {"cuts": {"hard": raw, "soft": raw}}}, _timeline_parse_ctx()
+        )
+        return timeline.cuts
+
+    unset = cuts({"enabled": True})
+    assert (unset.hard.crossfade, unset.soft.crossfade) == (False, True)
+    assert cuts({"crossfade": False}).soft.crossfade is False
+
+
 def test_parse_timeline_reads_cuts() -> None:
     timeline = parse_timeline_section(
         {

@@ -24,7 +24,7 @@ def _session() -> SimpleNamespace:
             bar_phase_offset=0,
             clip_selection=ClipSelection(),
             hard_cut_fades=SimpleNamespace(enabled=False),
-            soft_cut_fades=SimpleNamespace(enabled=False),
+            soft_cut_fades=SimpleNamespace(enabled=False, crossfade=False),
         ),
         layers={
             "layer_1": SimpleNamespace(

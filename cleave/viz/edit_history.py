@@ -75,8 +75,9 @@ class EditSnapshot:
     # duration, soft cut length, and projectM hard cuts. Restored like opacity.
     switch_timing: dict[str, tuple[float, float, bool]]
     # Timeline > Clip Cuts hard and soft switches, which Generate timeline and
-    # Set cut type on clips turn on for the cuts they give clip edges.
-    cut_fades_enabled: tuple[bool, bool]
+    # Set cut type on clips turn on for the cuts they give clip edges, and the
+    # soft cuts' shift for crossfade, which Generate timeline turns on.
+    cut_fades: tuple[bool, bool, bool]
     # Restored with the rest, but never counts as a change.
     clip_selection: ClipSelection
     # Each layer's own preset and browse position. Restored for a layer whose
@@ -93,7 +94,7 @@ class EditSnapshot:
             and self.layout == other.layout
             and self.opacities == other.opacities
             and self.switch_timing == other.switch_timing
-            and self.cut_fades_enabled == other.cut_fades_enabled
+            and self.cut_fades == other.cut_fades
         )
 
 
@@ -428,9 +429,10 @@ class EditHistory:
                 )
                 for slot, layer in session.layers.items()
             },
-            cut_fades_enabled=(
+            cut_fades=(
                 bool(session.timeline.hard_cut_fades.enabled),
                 bool(session.timeline.soft_cut_fades.enabled),
+                bool(session.timeline.soft_cut_fades.crossfade),
             ),
             clip_selection=session.timeline.clip_selection,
             browse={
@@ -477,7 +479,8 @@ class EditHistory:
         (
             session.timeline.hard_cut_fades.enabled,
             session.timeline.soft_cut_fades.enabled,
-        ) = snapshot.cut_fades_enabled
+            session.timeline.soft_cut_fades.crossfade,
+        ) = snapshot.cut_fades
         for slot, preset_list in snapshot.preset_lists.items():
             layer = session.layers[slot]
             trigger = snapshot.triggers.get(slot, layer.preset_switching_trigger)
@@ -538,7 +541,7 @@ def _changed_scopes(
         before.lanes != after.lanes
         or before.timeline_enabled != after.timeline_enabled
         or before.bar_phase_offset != after.bar_phase_offset
-        or before.cut_fades_enabled != after.cut_fades_enabled
+        or before.cut_fades != after.cut_fades
     ):
         scopes.add(TIMELINE_SCOPE)
     for slot, preset_list in after.preset_lists.items():

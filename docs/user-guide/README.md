@@ -695,7 +695,7 @@ Frame fill chooses among the presets in each layer's folder, so a folder of noth
 - **mostly soft** puts hard cuts where the music moves on to a new phrase and soft cuts everywhere else. A phrase is 4 bars in a build or a drop and 8 bars in any other section, counted from each song marker, so song markers get hard cuts too. It works with or without song markers.
 - **all hard** makes every clip edge a hard cut.
 
-On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play in stack (in split the regions wipe instead). Every cut type but **none** also sets how layers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that layers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
+On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play in stack (in split the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a layer is half in as its stem comes in; turn it off afterwards if you want layers fully in by then. Every cut type but **none** also sets how layers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that layers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
 
 **Clip timing** lines the clip edges up with the beat grid (**snap to grid**, beats by default). Generate starts every section's changes on its song marker, then spreads the other layers' changes over the next bar or two so the picture never jumps all at once. Changes also start where a stem comes in or drops out, or where the whole song jumps or falls away.
 
@@ -896,7 +896,7 @@ The button is lit blue while anything snaps, and pointing at it says what. **G**
 Each clip begins and ends with a **cut**:
 
 - **hard:** a short fade, 1 beat to start with.
-- **soft:** a longer, gentler fade, 4 beats to start with.
+- **soft:** a longer, gentler fade, 4 beats to start with, centred on the clip edge.
 - **none:** instant, with no fade.
 
 Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
@@ -907,7 +907,7 @@ Each type has these settings:
 
 - **fade lengths in:** what its fades are counted in. beats (the default) and bars follow the song's tempo, so a fade keeps time with the music; time counts in seconds. Switching keeps the lengths as close as it can.
 - **fade in duration** and **fade out duration:** 1/4, 1/2, 1, 2, 3, or 4 beats; 1/2, 1, 2, or 4 bars; or 0.0 to 30.0 seconds. 0 is instant. Hard cuts start at 1 beat and soft cuts at 4, which is one bar in most songs.
-- **shift for crossfade:** centres each fade on the clip edge, so a layer going out and one coming in overlap.
+- **shift for crossfade:** centres each fade on the clip edge, so a layer going out and one coming in overlap. With it off, a fade in ends on the edge and a fade out starts there. It starts on for soft cuts, so a layer begins to show 2 beats before its clip, is half in on the edge, and is full 2 beats after. It starts off for hard cuts.
 
 On a layer whose presets change on each timeline clip, the cut in also sets how the preset changes where two clips touch. A soft cut in blends the old preset into the new one over the layer's **soft cut length** (on its Milkdrop Preset page), so one picture morphs into the next; a hard cut or none switches at once. A clip after a gap always starts its preset at once, since the layer is coming in from nothing. If you move the playhead into a clip past the end of its blend, its preset starts at once.
 

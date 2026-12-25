@@ -1777,6 +1777,19 @@ def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
     )
 
 
+def test_generate_says_when_it_will_centre_soft_fades() -> None:
+    controls = make_controls(("layer_1",))
+    line = "Turns on shift for crossfade for soft cuts"
+    _focus_timeline_presets(controls)
+    for crossfade in (False, True):
+        controls.session.timeline.soft_cut_fades.crossfade = crossfade
+        _press_focused(controls, keydown(pygame.K_RETURN))
+        modal_view = controls.modal_host.view_state()
+        assert modal_view is not None
+        assert (line in (modal_view.form_info or "")) is not crossfade
+        choose_modal_option(controls, "Cancel")
+
+
 def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     beats = tuple(float(i) for i in range(241))
     controls = make_controls(
@@ -6162,6 +6175,29 @@ def test_generate_turns_on_the_clip_cuts_it_uses() -> None:
     assert tl.hard_cut_fades.enabled is False
     controls.edit_history.undo()
     assert tl.soft_cut_fades.enabled is False
+
+
+@pytest.mark.parametrize(
+    ("cuts", "centred"),
+    [("all soft", True), ("mostly soft", True), ("all hard", False), ("none", False)],
+)
+def test_generate_centres_the_soft_fades_it_uses(cuts: str, centred: bool) -> None:
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        ("layer_1", "layer_2"),
+        beat_times=beats,
+        bar_times=beats[::4],
+        duration_sec=240.0,
+    )
+    tl = controls.session.timeline
+    tl.timeline_preset_timeline_cuts = cuts
+    tl.soft_cut_fades.crossfade = False
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    assert tl.soft_cut_fades.crossfade is centred
+    assert tl.hard_cut_fades.crossfade is False
+    controls.edit_history.undo()
+    assert tl.soft_cut_fades.crossfade is False
 
 
 def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:

@@ -87,7 +87,8 @@ from cleave.config_schema.render import (
     default_render_post_fx_runtime_values,
 )
 from cleave.config_schema.timeline import (
-    DEFAULT_TIMELINE_CROSSFADE,
+    DEFAULT_TIMELINE_HARD_CROSSFADE,
+    DEFAULT_TIMELINE_SOFT_CROSSFADE,
     DEFAULT_TIMELINE_ENABLED,
     DEFAULT_TIMELINE_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
@@ -422,13 +423,14 @@ class TimelineFadeGroupRuntime:
     fade_in: float = DEFAULT_TIMELINE_SOFT_FADE_IN
     fade_out: float = DEFAULT_TIMELINE_SOFT_FADE_OUT
     fade_unit: SongLengthUnit = DEFAULT_TIMELINE_FADE_UNIT
-    crossfade: bool = DEFAULT_TIMELINE_CROSSFADE
+    crossfade: bool = DEFAULT_TIMELINE_SOFT_CROSSFADE
 
 
 def default_hard_timeline_fade_group_runtime() -> TimelineFadeGroupRuntime:
     return TimelineFadeGroupRuntime(
         fade_in=DEFAULT_TIMELINE_HARD_FADE_IN,
         fade_out=DEFAULT_TIMELINE_HARD_FADE_OUT,
+        crossfade=DEFAULT_TIMELINE_HARD_CROSSFADE,
     )
 
 
@@ -436,6 +438,7 @@ def default_soft_timeline_fade_group_runtime() -> TimelineFadeGroupRuntime:
     return TimelineFadeGroupRuntime(
         fade_in=DEFAULT_TIMELINE_SOFT_FADE_IN,
         fade_out=DEFAULT_TIMELINE_SOFT_FADE_OUT,
+        crossfade=DEFAULT_TIMELINE_SOFT_CROSSFADE,
     )
 
 

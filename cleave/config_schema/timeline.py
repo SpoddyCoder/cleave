@@ -41,7 +41,9 @@ DEFAULT_TIMELINE_HARD_FADE_IN = 1.0
 DEFAULT_TIMELINE_HARD_FADE_OUT = 1.0
 DEFAULT_TIMELINE_SOFT_FADE_IN = 4.0
 DEFAULT_TIMELINE_SOFT_FADE_OUT = 4.0
-DEFAULT_TIMELINE_CROSSFADE = False
+# Soft fades straddle the clip edge, so a layer is half in as its stem enters.
+DEFAULT_TIMELINE_HARD_CROSSFADE = False
+DEFAULT_TIMELINE_SOFT_CROSSFADE = True
 # The longest fade or glide counted in time, in seconds.
 TIMELINE_FADE_SECONDS_MAX = 30.0
 # How long an opacity change between touching clips takes; 0 steps at once.
@@ -121,6 +123,7 @@ def _parse_timeline_fade_group(
     *,
     fade_in_default: float,
     fade_out_default: float,
+    crossfade_default: bool,
 ) -> Any:
     from cleave.config import TimelineFadeGroupConfig
 
@@ -128,6 +131,7 @@ def _parse_timeline_fade_group(
         return TimelineFadeGroupConfig(
             fade_in=fade_in_default,
             fade_out=fade_out_default,
+            crossfade=crossfade_default,
         )
     group_map = as_mapping(raw, label)
     fade_unit = parse_song_length_unit(
@@ -150,7 +154,7 @@ def _parse_timeline_fade_group(
             fade_unit,
         ),
         fade_unit=fade_unit,
-        crossfade=bool(group_map.get("crossfade", DEFAULT_TIMELINE_CROSSFADE)),
+        crossfade=bool(group_map.get("crossfade", crossfade_default)),
     )
 
 
@@ -203,12 +207,14 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
                 "timeline.cuts.hard",
                 fade_in_default=DEFAULT_TIMELINE_HARD_FADE_IN,
                 fade_out_default=DEFAULT_TIMELINE_HARD_FADE_OUT,
+                crossfade_default=DEFAULT_TIMELINE_HARD_CROSSFADE,
             ),
             soft=_parse_timeline_fade_group(
                 cuts_map.get("soft"),
                 "timeline.cuts.soft",
                 fade_in_default=DEFAULT_TIMELINE_SOFT_FADE_IN,
                 fade_out_default=DEFAULT_TIMELINE_SOFT_FADE_OUT,
+                crossfade_default=DEFAULT_TIMELINE_SOFT_CROSSFADE,
             ),
         )
     lanes_raw = timeline_map.get("lanes")

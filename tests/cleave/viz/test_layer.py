@@ -386,12 +386,12 @@ def test_apply_layer_visibility_fades_enable_before_on_cue() -> None:
     session.timeline.soft_cut_fades.fade_out = 2.0
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
 
-    apply_layer_visibility(session, layers_by_slot, 9.0)
+    apply_layer_visibility(session, layers_by_slot, 9.5)
     assert layers_by_slot["layer_1"].fbo.enabled is True
     assert 0.0 < layers_by_slot["layer_1"].visibility_level < 1.0
-    assert effective_layer_enabled(session, "layer_1", 9.0) is False
+    assert effective_layer_enabled(session, "layer_1", 9.5) is False
 
-    apply_layer_visibility(session, layers_by_slot, 7.0)
+    apply_layer_visibility(session, layers_by_slot, 8.5)
     assert layers_by_slot["layer_1"].fbo.enabled is False
     assert layers_by_slot["layer_1"].visibility_level == pytest.approx(0.0)
 
@@ -516,8 +516,8 @@ def test_timeline_level_multiplier_matches_lane_math() -> None:
     session.timeline.soft_cut_fades.fade_unit = "seconds"
     session.timeline.soft_cut_fades.fade_in = 2.0
     session.timeline.soft_cut_fades.fade_out = 2.0
-    assert timeline_level_multiplier(session, "layer_1", 9.0) == pytest.approx(
-        smoothstep(0.5)
+    assert timeline_level_multiplier(session, "layer_1", 9.5) == pytest.approx(
+        smoothstep(0.25)
     )
 
 

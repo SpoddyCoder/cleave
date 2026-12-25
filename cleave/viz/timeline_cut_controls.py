@@ -211,6 +211,18 @@ def turn_on_cut_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:
             tl.soft_cut_fades.enabled = True
 
 
+def soft_fades_off_centre(session: TuningSession, cuts: Iterable[CutType]) -> bool:
+    """Whether ``cuts`` has soft cuts while their fades end on the clip edge."""
+    return "soft" in cuts and not session.timeline.soft_cut_fades.crossfade
+
+
+def centre_soft_fades(session: TuningSession, cuts: Iterable[CutType]) -> None:
+    """Centre soft fades on the clip edge when ``cuts`` has soft cuts, so a
+    layer is half in as its stem enters rather than full before it."""
+    if soft_fades_off_centre(session, cuts):
+        session.timeline.soft_cut_fades.crossfade = True
+
+
 def cut_fades_info(session: TuningSession, cuts: Iterable[CutType]) -> str | None:
     """The info line saying which Clip Cuts switches a confirm turns on."""
     off = cut_fades_off(session, cuts)

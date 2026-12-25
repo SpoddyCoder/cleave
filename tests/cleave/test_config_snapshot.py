@@ -1447,7 +1447,7 @@ def test_write_session_snapshot_persists_timeline_disabled_without_cues(
                     "fade_in": 4.0,
                     "fade_out": 4.0,
                     "fade_unit": "beats",
-                    "crossfade": False,
+                    "crossfade": True,
                 },
             },
     }

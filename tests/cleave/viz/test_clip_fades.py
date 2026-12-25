@@ -104,7 +104,7 @@ def test_split_swap_is_one_wipe_on_the_cut_at_full_level(cut: str) -> None:
 
 
 def test_stack_still_fades_on_the_cut() -> None:
-    session = _session("stack", "soft")
+    session = _session("stack", "hard")
     layers = _layers()
     apply_layer_visibility(session, layers, CUT_AT - FADE / 2)
     assert layers["layer_2"].visibility_level == pytest.approx(0.5)
@@ -112,9 +112,31 @@ def test_stack_still_fades_on_the_cut() -> None:
     assert layers["layer_1"].visibility_level == pytest.approx(0.5)
 
 
-@pytest.mark.parametrize(("mode", "starts"), [("split", CUT_AT), ("stack", CUT_AT - FADE)])
-def test_clip_preset_starts_as_its_layer_starts_to_show(mode: str, starts: float) -> None:
-    session = _session(mode, "soft")
+def test_soft_cut_swap_crosses_half_way_on_the_cut() -> None:
+    session = _session("stack", "soft")
+    layers = _layers()
+    for t, leaving, arriving in (
+        (CUT_AT - FADE / 2, 1.0, 0.0),
+        (CUT_AT, 0.5, 0.5),
+        (CUT_AT + FADE / 2, 0.0, 1.0),
+    ):
+        apply_layer_visibility(session, layers, t)
+        assert layers["layer_1"].visibility_level == pytest.approx(leaving)
+        assert layers["layer_2"].visibility_level == pytest.approx(arriving)
+
+
+@pytest.mark.parametrize(
+    ("mode", "cut", "starts"),
+    [
+        ("split", "soft", CUT_AT),
+        ("stack", "soft", CUT_AT - FADE / 2),
+        ("stack", "hard", CUT_AT - FADE),
+    ],
+)
+def test_clip_preset_starts_as_its_layer_starts_to_show(
+    mode: str, cut: str, starts: float
+) -> None:
+    session = _session(mode, cut)
     assert clip_switch(session, "layer_2", CUT_AT).trigger == pytest.approx(starts)
 
 
