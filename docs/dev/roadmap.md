@@ -1,9 +1,10 @@
 # Roadmap
 
-Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.md); items here are not scheduled. Within each area, nearer and better-defined items come first.
+Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.md); items here are not scheduled. Within each area, nearer and better-defined items come first. Up next holds the latest priorities from every area.
 
 Contents:
 
+- **Up next:** Cleave presets, Preset browser review, Clearer way up a folder, Lyrics overlay cards
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -11,6 +12,38 @@ Contents:
 - **Audio and stems:** Deeper stem separation with Demucs, projectM audio gain, MIDI out
 - **Platforms and distribution:** Windows code signing, Linux AppImage, macOS app, Nuitka freeze, Web / browser port
 - **AI:** AI-assisted visual authoring
+
+---
+
+## Up next
+
+### Cleave presets
+
+Author a small set of original Milkdrop presets, starting with a couple of strong ideas already in mind, and ship them with Cleave.
+
+Open question: where they live. Either a repo of their own (such as `cleave-presets`) or the existing [cleave-resources](https://github.com/SpoddyCoder/cleave-resources) repo.
+
+### Preset browser review
+
+The [preset browser](../../cleave/viz/preset_browser_surface.py) does not make it clear how to keep a preset or how to leave without changing anything. A single click plays the preset on the layer, so it can look already chosen, but keeping it takes a double-click or Enter, and Back or Esc puts the old one back. The tooltips explain this, but the feature should be intuitive without them.
+
+- Make keeping and cancelling obvious on screen. One idea: keep the Back arrow, which some users will reach for, and add a confirm button beside it.
+- Settle this together with [Clearer way up a folder](#clearer-way-up-a-folder), so Back, confirm, and up read as three different actions.
+
+### Clearer way up a folder
+
+In many places the way up a folder is the `..` row, which is not intuitive. The clickable path above the list also does it, but that is not obvious either. Review whether an up arrow icon would be clearer, and whether it replaces `..` or sits alongside it. The layer's preset directory row already has an up arrow to match.
+
+Applies to the preset browser and the file picker ([cleave/viz/file_picker.py](../../cleave/viz/file_picker.py)), and to any other folder list, so they all work the same way.
+
+### Lyrics overlay cards
+
+Add a third type of overlay card, for lyrics, beside the opening and closing cards. The user places lyrics at a specific time, in any of the usual card positions, with the same kind of styling and animations. Unlike the opening and closing cards, a song will probably need several.
+
+Later: show lyrics in time with the vocal, as they are sung. This needs more thought.
+
+- **Timing.** One idea is to record it by hand: the user presses Enter as the song plays to step to the next word or line, and each press drops a marker.
+- **Line or word.** A line at a time may be better than a word at a time.
 
 ---
 
