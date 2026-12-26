@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pygame
 
 from cleave.viz.clip_selection import ClipSelection
@@ -457,3 +459,10 @@ def test_taller_band_grows_rows_and_keeps_icons_nominal() -> None:
     assert layout.slot_w == fit_layout.slot_w
     assert layout.panel_y + layout.panel_h == 720
     assert layout.panel_y - layout.badge_reserve >= 320
+
+
+def test_browsed_layer_row_lights_and_takes_over_from_the_focused_row() -> None:
+    state = strip_view_state(submenu_focused=True, focus_row=0)
+    browsing = replace(state, browse_slot="layer_2")
+    assert _static_sig(state) != _static_sig(browsing)
+    assert _static_sig(browsing) != _static_sig(replace(state, browse_slot="layer_3"))

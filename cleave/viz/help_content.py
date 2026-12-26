@@ -171,7 +171,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
     description_section(
         "Browse Presets",
         lines=(
-            "Folders, then presets, for this layer. The layer plays the preset you move to; Enter keeps it and Esc goes back to the one you started with.",
+            "Folders, then presets, for the layer named in the title. The layer plays the preset you move to, but nothing changes until you keep it. The bar under the list shows what the layer has now and what you are trying; its buttons keep the new preset or cancel.",
             "The filter searches every preset in this folder and the folders under it. Highlight it and press Enter, or click it, and the list follows as you type; Enter keeps the results and Esc puts back the filter you had.",
         ),
     ),
@@ -182,14 +182,16 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
             ("PgUp/PgDn, Home/End", "move further"),
             ("Right", "open folder"),
             ("Left/Backspace, Alt+Up", "parent folder"),
-            ("Enter", "open folder / keep preset / edit the filter"),
+            ("Enter", "open folder / use preset / edit the filter"),
             ("F2 / Delete", "rename / delete a tag folder"),
             ("Delete", "restore a blacklist reason folder (preset curation)"),
             ("Esc", "clear the filter, or go back and close"),
         ),
         (
             ("Click the filter", "edit it; Enter keeps the results, Esc cancels"),
-            ("Double-click", "open folder / keep preset"),
+            ("Double-click", "open folder / use preset"),
+            ("Use, Replace, or Preview button", "keep the preset you are trying"),
+            ("Cancel / Close button", "close without keeping changes, as Esc"),
             ("Right-click preset", "favourite, blacklist, tags"),
             ("Right-click folder", "tag: rename, delete; blacklist reason: restore all"),
             ("Up arrow, or a folder in the path", "go up to it"),

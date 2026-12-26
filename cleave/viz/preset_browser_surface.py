@@ -32,6 +32,7 @@ from cleave.viz.preset_browser import (
     BrowserFocus,
     BrowserRow,
     BrowserRowKind,
+    BrowserStatus,
     BrowserViewState,
 )
 from cleave.viz.text_edit import TextPointer
@@ -46,7 +47,17 @@ PRESET_BROWSER_WINDOW = "##preset-browser"
 PRESET_BROWSER_LIST = "##preset-browser-list"
 FILTER_LABEL = "Filter: "
 LOADING_LABEL = "Loading presets…"
-BACK_TOOLTIP = "Back to the inspector without keeping changes. Double-click a preset to keep it."
+BACK_TOOLTIP = "Back to the inspector without keeping changes"
+CLOSE_LABEL = "Close"
+CANCEL_LABEL = "Cancel"
+CLOSE_TOOLTIP = "Close the browser. Nothing has changed (Esc)"
+CANCEL_TOOLTIP = "Put back what the layer had and close (Esc)"
+CURRENT_LABEL = "Current: "
+TRYING_LABEL = "Trying:  "
+TRYING_HINT = "select a preset to try it"
+NOT_KEPT_LABEL = "not kept yet"
+# Tag on the row of the preset the layer has.
+CURRENT_TAG = "current"
 # Divider between the path and the filter, as a fraction of the text line.
 DIVIDER_LINES = 0.5
 SPINNER_TURNS_PER_SEC = 1.2
@@ -62,6 +73,8 @@ class BrowserPointerKind(Enum):
     # A press, drag, or double-click in the filter while it is being edited.
     FILTER_POINTER = "filter-pointer"
     CLOSE = "close"
+    # The main button: keep the preset on trial.
+    USE = "use"
 
 
 @dataclass(frozen=True)
@@ -148,6 +161,9 @@ class PresetBrowserSurface:
         self.crumb_indices: tuple[int, ...] = ()
         self.filter_rect: Rect | None = None
         self.list_rect: Rect | None = None
+        # The status bar's buttons; ``use_rect`` only while a preset is on trial.
+        self.use_rect: Rect | None = None
+        self.close_rect: Rect | None = None
 
     def row_at(self, x: float, y: float) -> int | None:
         """Row index under (*x*, *y*) in the last draw, if any."""
@@ -167,6 +183,8 @@ class PresetBrowserSurface:
         self.crumb_indices = ()
         self.filter_rect = None
         self.list_rect = None
+        self.use_rect = None
+        self.close_rect = None
         self._filter_pointer = None
         draw_fixed_window(
             PRESET_BROWSER_WINDOW,
@@ -223,13 +241,18 @@ class PresetBrowserSurface:
         )
         from cleave.viz.imgui_theme import heading_font
 
+        title_x = content_x
+        if view.status is not None:
+            title_x += self._paint_swatch(
+                draw, content_x, y, line_h, view.status.layer_index
+            )
         with heading_font():
             draw_text(
                 draw,
-                content_x,
+                title_x,
                 y,
                 fit_text_to_width(
-                    measure, view.title, max(1, int(back_x - 2 * icon_gap()) - content_x)
+                    measure, view.title, max(1, int(back_x - 2 * icon_gap()) - title_x)
                 ),
                 palette().on_accent,
             )
@@ -254,7 +277,12 @@ class PresetBrowserSurface:
         y += step + form_row_pad_y()
 
         legend_y = oy + height - pad_y - line_h
-        list_h = max(1, legend_y - metrics.line_gap - y)
+        list_bottom = legend_y - metrics.line_gap
+        if view.status is not None:
+            list_bottom = self._paint_status(
+                draw, measure, view.status, content_x, list_bottom, content_w, line_h, step
+            )
+        list_h = max(1, list_bottom - y)
         self._paint_list(
             measure,
             content_x,
@@ -268,6 +296,144 @@ class PresetBrowserSurface:
         if view.loading:
             self._paint_spinner(draw, measure, content_x, y, content_w, list_h)
         self._paint_legend(draw, measure, content_x, legend_y, content_w)
+
+    def _paint_swatch(self, draw: Any, x: int, y: int, line_h: int, index: int) -> int:
+        """The layer's strip row colour as a small square; returns the room it takes."""
+        from cleave.viz.shell_widgets import packed_color
+        from cleave.viz.theme import palette
+
+        imgui = _imgui()
+        colours = palette().timeline_track_colors
+        side = max(4, int(line_h * 0.6))
+        top = y + (line_h - side) // 2
+        low = imgui.ImVec2(float(x), float(top))
+        high = imgui.ImVec2(float(x + side), float(top + side))
+        draw.add_rect_filled(low, high, packed_color(colours[index % len(colours)]))
+        # An outline, so the square shows on the accent bar whatever its colour.
+        draw.add_rect(low, high, packed_color(palette().timeline_clip_text))
+        return side + max(4, line_h // 3)
+
+    def _paint_status(
+        self,
+        draw: Any,
+        measure,
+        status: BrowserStatus,
+        x: int,
+        bottom: int,
+        width: int,
+        line_h: int,
+        step: int,
+    ) -> int:
+        """The bar under the list, ending at *bottom*: layer, current, trying,
+        buttons. Always the same height, so the list does not jump. Returns
+        its top edge."""
+        from cleave.viz.modal_layout import button_height
+        from cleave.viz.shell_widgets import stroke_h_rule
+        from cleave.viz.theme import palette
+
+        gap = max(2, step - line_h)
+        buttons_y = bottom - gap - button_height(measure)
+        text_y = buttons_y - gap - 3 * step
+        top = text_y - 2 * gap
+        stroke_h_rule(
+            float(x), float(x + width), float(top + gap), palette().inspector_divider
+        )
+        name_x = x + self._paint_swatch(draw, x, text_y, line_h, status.layer_index)
+        draw_text(
+            draw,
+            name_x,
+            text_y,
+            fit_text_to_width(measure, status.layer, max(1, x + width - name_x)),
+            palette().subheading,
+        )
+        self._paint_status_line(
+            draw, measure, CURRENT_LABEL, status.current, palette().value,
+            x, text_y + step, width,
+        )
+        trying = status.trying
+        self._paint_status_line(
+            draw,
+            measure,
+            TRYING_LABEL,
+            TRYING_HINT if trying is None else trying,
+            palette().muted if trying is None else palette().highlight,
+            x,
+            text_y + 2 * step,
+            width,
+            note="" if trying is None else NOT_KEPT_LABEL,
+        )
+        self._paint_status_buttons(draw, measure, status, x, buttons_y, width)
+        return top
+
+    def _paint_status_line(
+        self,
+        draw: Any,
+        measure,
+        label: str,
+        text: str,
+        role: tuple[int, int, int],
+        x: int,
+        y: int,
+        width: int,
+        *,
+        note: str = "",
+    ) -> None:
+        """A label and value, the value shortened to fit, *note* flush right."""
+        from cleave.viz.theme import palette
+
+        label_w = measure.size(label)[0]
+        note_w = measure.size(f"  {note}")[0] if note else 0
+        draw_text(draw, x, y, label, palette().label)
+        room = max(1, width - label_w - note_w)
+        draw_text(draw, x + label_w, y, fit_text_to_width(measure, text, room), role)
+        if note:
+            draw_text(
+                draw, x + width - measure.size(note)[0], y, note, palette().muted
+            )
+
+    def _paint_status_buttons(
+        self, draw: Any, measure, status: BrowserStatus, x: int, y: int, width: int
+    ) -> None:
+        """The main button on the left while a preset is on trial; Cancel, or
+        Close with nothing to undo, stays put on the right."""
+        from cleave.viz.modal import ButtonRole
+        from cleave.viz.modal_layout import (
+            button_gap,
+            button_height,
+            button_widths,
+            option_text,
+        )
+        from cleave.viz.modal_surface import draw_modal_button
+        from cleave.viz.tooltips import show_tooltip
+
+        pointer = _imgui().get_io().mouse_pos
+        height = button_height(measure)
+        trying = status.trying is not None
+        # One width for both labels, so the button does not change size.
+        close_w = max(button_widths(measure, (CANCEL_LABEL, CLOSE_LABEL)))
+
+        def button(rect: Rect, label: str, role: ButtonRole, tooltip: str) -> None:
+            hovered = _contains(rect, float(pointer.x), float(pointer.y))
+            draw_modal_button(draw, rect, label, role, measure, focused=hovered)
+            if hovered:
+                show_tooltip(tooltip)
+
+        self.close_rect = (x + width - close_w, y, close_w, height)
+        button(
+            self.close_rect,
+            CANCEL_LABEL if trying else CLOSE_LABEL,
+            ButtonRole.PLAIN,
+            CANCEL_TOOLTIP if trying else CLOSE_TOOLTIP,
+        )
+        if not trying:
+            return
+        room = max(1, width - close_w - button_gap())
+        use_w = min(room, button_widths(measure, (status.use_label,))[0])
+        label = fit_text_to_width(
+            measure, status.use_label, max(1, use_w - measure.size(option_text(""))[0])
+        )
+        self.use_rect = (x, y, use_w, height)
+        button(self.use_rect, label, ButtonRole.PRIMARY, status.use_tooltip)
 
     def _paint_back_button(self, right: int, band: tuple[float, float]) -> float:
         """The Back button flush right on the title bar, drawn like the
@@ -502,13 +668,24 @@ class PresetBrowserSurface:
         detail = row.detail
         detail_w = measure.size(detail)[0] if detail else 0
         gap = measure.size("  ")[0] if detail else 0
-        label_room = max(1, width - detail_w - gap)
+        status = self.view.status
+        current = (
+            row.kind is BrowserRowKind.PRESET
+            and status is not None
+            and row.path is not None
+            and row.path == status.current_path
+        )
+        tag_w = measure.size(f"  {CURRENT_TAG}")[0] if current else 0
+        label_room = max(1, width - detail_w - gap - tag_w)
         label = fit_text_to_width(measure, row_label(row), label_room)
         if self.view.loading:
             role = palette().disabled
         else:
             role = palette().value if selected else _row_role(row)
         draw_text(draw, x, y, label, role)
+        if current:
+            tag_x = x + width - detail_w - gap - measure.size(CURRENT_TAG)[0]
+            draw_text(draw, tag_x, y, CURRENT_TAG, palette().label)
         if detail:
             detail_role = palette().muted if row.kind is BrowserRowKind.FOLDER else palette().highlight
             draw_text(draw, x + width - detail_w, y, detail, detail_role)
@@ -592,6 +769,12 @@ class PresetBrowserSurface:
         x, y = float(io.mouse_pos.x), float(io.mouse_pos.y)
         clicked = bool(io.mouse_clicked[0])
         double = bool(imgui.is_mouse_double_clicked(0))
+        if clicked and self.use_rect is not None and _contains(self.use_rect, x, y):
+            self.intent = BrowserPointerIntent(BrowserPointerKind.USE)
+            return
+        if clicked and self.close_rect is not None and _contains(self.close_rect, x, y):
+            self.intent = BrowserPointerIntent(BrowserPointerKind.CLOSE)
+            return
         row = self.row_at(x, y)
         if double and row is not None:
             self.intent = BrowserPointerIntent(BrowserPointerKind.OPEN_ROW, row)

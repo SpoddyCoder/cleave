@@ -25,10 +25,9 @@ Open question: where they live. Either a repo of their own (such as `cleave-pres
 
 ### Preset browser review
 
-The [preset browser](../../cleave/viz/preset_browser_surface.py) does not make it clear how to keep a preset or how to leave without changing anything. A single click plays the preset on the layer, so it can look already chosen, but keeping it takes a double-click or Enter, and Back or Esc puts the old one back. The tooltips explain this, but the feature should be intuitive without them.
+The [preset browser](../../cleave/viz/preset_browser_surface.py) now names its layer and shows what is on trial, with buttons to keep it or cancel. Still open:
 
-- Make keeping and cancelling obvious on screen. One idea: keep the Back arrow, which some users will reach for, and add a confirm button beside it.
-- The path line has an up arrow for the folder above, so Back, confirm, and up must read as three different actions.
+- **Opening it from the library picks a layer for you.** From the counts on Presets > Library it opens on the first layer, and from Manage preset tags on the layer in view, or else the first. The user went to look at favourites and is now trying presets on a layer they did not choose. One idea: open with no layer, play presets on their own in the preview, and pick the layer when keeping one (**Use on layer...**). A cheaper one: clickable layer numbers in the title.
 
 ### Lyrics overlay cards
 

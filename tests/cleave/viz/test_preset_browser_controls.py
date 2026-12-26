@@ -15,7 +15,11 @@ from cleave.viz.edit_history import EditHistory
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.modal import ModalHost
 from cleave.viz.preset_list_controls import PresetListController
-from cleave.viz.preset_browser_controls import PREVIEW_DELAY_SEC, PresetBrowserControls
+from cleave.viz.preset_browser_controls import (
+    PREVIEW_DELAY_SEC,
+    SCHEDULE_LABEL,
+    PresetBrowserControls,
+)
 from cleave.viz.preset_browser_surface import BrowserPointerIntent, BrowserPointerKind
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import (
@@ -102,7 +106,7 @@ def test_open_starts_on_the_playing_preset(rig: _Rig) -> None:
     browser = rig.controls.browser
     assert browser is not None
     assert browser.selected_preset() == rig.a1
-    assert browser.title == "Browse presets: Layer 1"
+    assert browser.title == "Layer 1 Drums > Browse presets"
     rig.text_input.start.assert_not_called()
 
 
@@ -525,7 +529,7 @@ def test_replace_mode_starts_on_the_entry_and_enter_replaces_it(tmp_path: Path) 
     rig.controls.open("layer_1", replace_index=1)
     browser = rig.controls.browser
     assert browser is not None
-    assert browser.title == "Replace preset 2: Layer 1"
+    assert browser.title == "Layer 1 Drums > Replace list preset 2"
     assert browser.selected_preset() == rig.b1
     rig.controls.apply_pointer(BrowserPointerIntent(BrowserPointerKind.GOTO_CRUMB, 0))
     rig.search("a2")
@@ -632,3 +636,147 @@ def test_clipboard_keys_edit_the_filter_and_never_reach_the_editor(rig: _Rig) ->
         assert browser.draft == "a"
     finally:
         system_clipboard.set_backend(None)
+
+
+def _status(rig: _Rig):
+    status = rig.controls.view_state().status
+    assert status is not None
+    return status
+
+
+def _use(rig: _Rig) -> None:
+    rig.controls.apply_pointer(BrowserPointerIntent(BrowserPointerKind.USE))
+
+
+def test_status_names_the_layer_what_it_has_and_what_is_on_trial(rig: _Rig) -> None:
+    rig.controls.open("layer_1")
+    status = _status(rig)
+    assert (status.layer, status.current, status.trying) == ("Layer 1 Drums", "a1", None)
+    assert status.current_path == rig.a1
+    assert status.use_label == "Use on Layer 1"
+    rig.key(pygame.K_DOWN)
+    assert _status(rig).trying == "a2"
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    assert (_status(rig).current, _status(rig).trying) == ("a1", "a2")
+    # Back on the preset the layer had: nothing is on trial.
+    rig.key(pygame.K_UP)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    assert _status(rig).trying is None
+
+
+def test_use_keeps_the_preset_on_trial_from_another_folder(rig: _Rig) -> None:
+    rig.controls.open("layer_1")
+    _use(rig)
+    assert rig.controls.active, "nothing on trial, so nothing to keep"
+    rig.key(pygame.K_DOWN)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    rig.key(pygame.K_LEFT)
+    assert rig.controls.browser.selected_preset() is None
+    assert _status(rig).trying == "a2"
+    _use(rig)
+    assert not rig.controls.active
+    assert rig.layer.playlist.current == rig.a2
+
+
+def test_use_replaces_the_list_entry(tmp_path: Path) -> None:
+    rig, _history = _replace_rig(tmp_path)
+    rig.controls.open("layer_1", replace_index=0)
+    assert _status(rig).current == "a1"
+    assert _status(rig).use_label == "Replace list preset 1"
+    rig.key(pygame.K_DOWN)
+    _use(rig)
+    assert rig.layer.preset_list[0].display_name == "a2.milk"
+
+
+def test_clip_browse_says_so(tmp_path: Path) -> None:
+    rig, _history = _replace_rig(tmp_path)
+    rig.controls.open("layer_1", replace_index=1, for_clip=True)
+    assert rig.controls.browser.title == "Layer 1 Drums > Clip preset"
+    assert _status(rig).use_label == "Use on this clip"
+    rig.controls.cancel()
+    rig.controls.open("layer_1")
+    assert rig.controls.browser.title == "Layer 1 Drums > Browse presets"
+
+
+def _switching_rig(tmp_path: Path, *, paused: bool) -> _Rig:
+    rig, _history = _replace_rig(tmp_path)
+    rig.layer.preset_switching = "on"
+    rig.layer.preset_switching_trigger = "timer"
+    rig.layer.switching_paused = paused
+    change = rig.bindings.on_preset_change.side_effect
+
+    def on_change(slot, playlist) -> None:
+        change(slot, playlist)
+        rig.layer.switching_paused = True
+
+    rig.bindings.on_preset_change.side_effect = on_change
+    return rig
+
+
+@pytest.mark.parametrize("replace_index", [None, 0])
+def test_cancel_sets_switching_going_again(tmp_path: Path, replace_index) -> None:
+    rig = _switching_rig(tmp_path, paused=False)
+    rig.controls.open("layer_1", replace_index=replace_index)
+    if replace_index is None:
+        assert _status(rig).current == SCHEDULE_LABEL
+        assert _status(rig).use_label == "Preview on Layer 1"
+    rig.key(pygame.K_DOWN)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    rig.key(pygame.K_ESCAPE)
+    rig.bindings.on_switching_resume.assert_called_once_with("layer_1")
+
+
+def test_cancel_goes_back_to_a_preview_that_was_already_on(tmp_path: Path) -> None:
+    rig = _switching_rig(tmp_path, paused=True)
+    rig.controls.open("layer_1")
+    assert _status(rig).current == "a1"
+    rig.key(pygame.K_DOWN)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    rig.key(pygame.K_ESCAPE)
+    rig.bindings.on_switching_resume.assert_not_called()
+    assert rig.layer.playlist.current == rig.a1
+
+
+def test_cancel_untouched_leaves_switching_alone(tmp_path: Path) -> None:
+    rig = _switching_rig(tmp_path, paused=False)
+    rig.controls.open("layer_1")
+    rig.key(pygame.K_ESCAPE)
+    rig.bindings.on_switching_resume.assert_not_called()
+    rig.bindings.on_preset_change.assert_not_called()
+
+
+def test_status_bar_buttons_take_clicks(rig: _Rig) -> None:
+    from cleave.viz.preset_browser_surface import PresetBrowserSurface
+    from tests.cleave.viz.test_file_picker_surface import _center, _down, _host, _motion
+
+    rig.controls.open("layer_1")
+
+    def frame(host, events=(), width: int = 500) -> PresetBrowserSurface:
+        surface = PresetBrowserSurface(rig.controls.view_state())
+        for event in events:
+            host.process_mouse_event(event)
+        host.begin_frame(1.0 / 60.0)
+        try:
+            surface.draw((100, 50, width, 600), active=True)
+        finally:
+            host.end_frame()
+        return surface
+
+    with _host() as host:
+        idle = frame(host)
+        assert idle.use_rect is None
+        rig.key(pygame.K_DOWN)
+        trying = frame(host)
+        assert trying.use_rect is not None
+        # Cancel stays where Close was, and the list keeps its height.
+        assert trying.close_rect == idle.close_rect
+        assert trying.list_rect == idle.list_rect
+        narrow = frame(host, width=220)
+        use, close = narrow.use_rect, narrow.close_rect
+        assert use is not None and close is not None
+        assert use[0] + use[2] <= close[0]
+        pos = _center(trying.use_rect)
+        rig.controls.apply_pointer(frame(host, (_motion(pos), _down(pos))).intent)
+
+    assert not rig.controls.active
+    assert rig.layer.playlist.current == rig.a2

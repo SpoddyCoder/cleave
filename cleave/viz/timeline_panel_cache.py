@@ -59,6 +59,7 @@ class TimelineStaticSignature:
     armed_slots: frozenset[str]
     recording: bool
     submenu_focused: bool
+    browse_slot: str | None
     hover_row_target: tuple[str, int] | None
     record_start_sec: float | None
     record_slot_start_sec: tuple[tuple[str, float], ...]
@@ -184,6 +185,7 @@ def timeline_static_signature(
         armed_slots=frozenset(state.armed_slots),
         recording=state.recording,
         submenu_focused=state.submenu_focused,
+        browse_slot=state.browse_slot,
         hover_row_target=state.hover_row_target,
         record_start_sec=state.record_start_sec,
         record_slot_start_sec=tuple(sorted(state.record_slot_start_sec.items())),

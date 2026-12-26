@@ -647,6 +647,7 @@ def draw_live_overlay(
             strip_focused=(
                 runtime.controls.shell_focus.region is ShellRegion.TIMELINE
             ),
+            browse_slot=runtime.controls.preset_browser.slot,
             song_marker_page_open=(
                 runtime.controls.shell_focus.selected_id
                 == "timeline.song_markers"

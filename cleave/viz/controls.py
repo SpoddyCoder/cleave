@@ -1418,10 +1418,14 @@ class TuningControls:
         view = clip_preset_view(self.session, slot, clip, self.duration_sec)
         if view.empty:
             self.preset_browser.open(
-                slot, on_choose=lambda path: self._choose_clip_preset(slot, path)
+                slot,
+                on_choose=lambda path: self._choose_clip_preset(slot, path),
+                for_clip=True,
             )
         elif view.list_index is not None:
-            self.preset_browser.open(slot, replace_index=view.list_index)
+            self.preset_browser.open(
+                slot, replace_index=view.list_index, for_clip=True
+            )
 
     def _choose_clip_preset(self, slot: str, path: Path) -> None:
         entry = self.preset_list.adopt(path)

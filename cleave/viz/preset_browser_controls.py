@@ -3,7 +3,9 @@
 Opening takes a snapshot of the layer's browse position. Moving the selection
 onto a preset plays it on the layer after :data:`PREVIEW_DELAY_SEC`, through
 the same path as stepping the preset row. Enter keeps the preset; Esc puts the
-snapshot back. Opened to replace a preset list entry, it starts in that
+snapshot back, and sets preset switching going again if the preview stopped it.
+The bar under the list (:class:`BrowserStatus`) names the layer, what it has,
+and what is on trial; its buttons keep the preset on trial or cancel. Opened to replace a preset list entry, it starts in that
 entry's folder, and Enter also puts the chosen preset in the entry's place.
 Inside Favourites, the New tag… row, F2 (rename) and Delete on a tag folder
 hand off to :class:`FolderActions`.
@@ -18,7 +20,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pygame
@@ -31,22 +33,26 @@ from cleave.preset_library import (
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import KeyRepeatController, mod_alt, mod_ctrl
 from cleave.viz.layer_mutations import LayerMutations
+from cleave.viz.navigator import layer_tab_label
 from cleave.viz.preset_browser import (
     BrowserAction,
     BrowserOutcome,
     BrowserRow,
     BrowserRowKind,
+    BrowserStatus,
     BrowserViewState,
     ListingRequest,
     PresetBrowser,
 )
 from cleave.viz.preset_browser_surface import BrowserPointerIntent, BrowserPointerKind
 from cleave.viz.preset_list_controls import PresetListController
-from cleave.viz.preset_switching import panel_layer_number
 from cleave.viz.session import BrowseSnapshot, TuningSession
 from cleave.viz.user_presets import preview_anchor
 
 PREVIEW_DELAY_SEC = 0.15
+
+# What the status bar calls a layer's preset while its preset list plays.
+SCHEDULE_LABEL = "preset list, switching"
 
 _KEY_ACTIONS: dict[int, BrowserAction] = {
     pygame.K_UP: BrowserAction.MOVE_UP,
@@ -183,6 +189,13 @@ class PresetBrowserControls:
         self._pending: Path | None = None
         self._pending_sec = 0.0
         self._previewed = False
+        # What the layer (or list entry) has, to compare a preview with. The
+        # path is None while preset switching runs: the list is what it has.
+        self._current: Path | None = None
+        self._current_name = SCHEDULE_LABEL
+        # Preset switching was running on opening, so Cancel resumes it.
+        self._was_switching = False
+        self._for_clip = False
         self._revision = -1
         self._jobs: list[_ListingJob] = []
         self._text_input_on = False
@@ -212,7 +225,46 @@ class PresetBrowserControls:
     def view_state(self) -> BrowserViewState | None:
         if self._browser is None:
             return None
-        return self._browser.view_state()
+        return replace(self._browser.view_state(), status=self._status())
+
+    def _trying(self) -> Path | None:
+        """The preset on trial: playing, or about to, and not what the layer has."""
+        path = self._pending or (self._shown if self._previewed else None)
+        return None if path == self._current else path
+
+    def _status(self) -> BrowserStatus | None:
+        slot = self._slot
+        if slot not in self._session.layers or slot not in self._session.layer_z_order:
+            return None
+        index = self._session.layer_z_order.index(slot)
+        use_label, use_tooltip = self._use_button(slot, index + 1)
+        trying = self._trying()
+        return BrowserStatus(
+            layer=f"Layer {layer_tab_label(self._session, slot)}",
+            layer_index=index,
+            current=self._current_name,
+            trying=None if trying is None else trying.stem,
+            use_label=use_label,
+            use_tooltip=use_tooltip,
+            current_path=self._current,
+        )
+
+    def _use_button(self, slot: str, number: int) -> tuple[str, str]:
+        """The main button's label and tooltip: what keeping a preset does here."""
+        if self._for_clip:
+            return "Use on this clip", "Give the clip this preset and close (Enter)"
+        if self._replace_index is not None:
+            return (
+                f"Replace list preset {self._replace_index + 1}",
+                "Put this preset in the list entry's place and close (Enter)",
+            )
+        if self._session.layers[slot].plays_list:
+            return (
+                f"Preview on Layer {number}",
+                "Close and keep previewing this preset (Enter). The preset list "
+                "is unchanged, and Resume switching goes back to it",
+            )
+        return f"Use on Layer {number}", "Keep this preset on the layer and close (Enter)"
 
     def _marker(self, slot: str) -> Callable[[Path], str]:
         def marker(path: Path) -> str:
@@ -246,12 +298,14 @@ class PresetBrowserControls:
         replace_index: int | None = None,
         on_choose: Callable[[Path], None] | None = None,
         collection: PresetCollection | None = None,
+        for_clip: bool = False,
     ) -> None:
         """Browse *slot*'s presets from the folder or collection it is on.
 
         With *replace_index*, start at that preset list entry's folder, and
         Enter replaces the entry with the chosen preset. *on_choose* runs with
         the preset Enter keeps. *collection* starts in that collection instead.
+        *for_clip* words the browser for the selected timeline clip.
         """
         if slot not in self._session.layers:
             return
@@ -259,8 +313,7 @@ class PresetBrowserControls:
             self.cancel()
         layer = self._session.layers[slot]
         playlist = layer.playlist
-        number = panel_layer_number(self._session.layer_z_order, slot)
-        title = f"Browse presets: Layer {number}"
+        task = "Clip preset" if for_clip else "Browse presets"
         folder = playlist.current_dir
         select = playlist.current
         if collection is None:
@@ -271,12 +324,13 @@ class PresetBrowserControls:
             if not 0 <= replace_index < len(layer.preset_list):
                 return
             anchor = preview_anchor(layer.preset_list[replace_index])
-            title = f"Replace preset {replace_index + 1}: Layer {number}"
+            if not for_clip:
+                task = f"Replace list preset {replace_index + 1}"
             folder, collection, select = anchor.parent, None, anchor
         self._browser = PresetBrowser(
             preset_root=self._preset_root,
             catalog=playlist.catalog,
-            title=title,
+            title=f"Layer {layer_tab_label(self._session, slot)} > {task}",
             folder=folder,
             collection=collection,
             select=select,
@@ -288,6 +342,17 @@ class PresetBrowserControls:
         self._replace_index = replace_index
         self._on_choose = on_choose
         self._snapshot = self._mutations.browse_snapshot(slot)
+        self._for_clip = for_clip
+        self._was_switching = layer.plays_list and not self._previewing(slot)
+        if replace_index is not None:
+            self._current = select
+            self._current_name = Path(layer.preset_list[replace_index].display_name).stem
+        elif self._was_switching:
+            self._current = None
+            self._current_name = SCHEDULE_LABEL
+        else:
+            self._current = playlist.current
+            self._current_name = "none" if self._current is None else self._current.stem
         self._shown = playlist.current
         self._pending = None
         self._pending_sec = 0.0
@@ -306,11 +371,26 @@ class PresetBrowserControls:
             and self._previewed
             and slot in self._session.layers
         ):
-            self._mutations.restore_browse(slot, snapshot)
+            if (
+                self._was_switching
+                and self._preset_list is not None
+                and self._previewing(slot)
+            ):
+                # The preview stopped the layer's switching; resuming also
+                # puts the browse position back.
+                self._preset_list.end_preview(slot)
+            else:
+                self._mutations.restore_browse(slot, snapshot)
         self._close()
 
-    def commit(self) -> None:
-        """Keep the selected preset (playing it now if the preview was pending).
+    def _previewing(self, slot: str) -> bool:
+        if self._preset_list is not None:
+            return self._preset_list.previewing(slot)
+        return self._session.layers[slot].switching_paused
+
+    def commit(self, path: Path | None = None) -> None:
+        """Keep *path*, or the selected preset (playing it now if the preview
+        was pending).
 
         In replace mode the preset also takes the entry's place in the list,
         and keeps playing as a preview.
@@ -319,8 +399,11 @@ class PresetBrowserControls:
         slot = self._slot
         replace_index = self._replace_index
         on_choose = self._on_choose
-        path = browser.selected_preset() if browser is not None else None
-        if path is not None and path != self._shown:
+        if path is None and browser is not None:
+            path = browser.selected_preset()
+        if path is not None and (
+            path != self._shown or (self._was_switching and not self._previewed)
+        ):
             self._show(path)
         self._close()
         if (
@@ -338,6 +421,9 @@ class PresetBrowserControls:
         self._slot = None
         self._replace_index = None
         self._on_choose = None
+        self._current = None
+        self._was_switching = False
+        self._for_clip = False
         self._snapshot = None
         self._pending = None
         self._jobs.clear()
@@ -514,8 +600,13 @@ class PresetBrowserControls:
         kind = intent.kind
         if kind is BrowserPointerKind.CLOSE:
             # Back puts the starting preset back, as Esc does; a double-click
-            # on a preset is the mouse's way to keep one.
+            # on a preset and the main button are the mouse's ways to keep one.
             self.cancel()
+            return
+        if kind is BrowserPointerKind.USE:
+            trying = self._trying()
+            if trying is not None:
+                self.commit(trying)
             return
         if kind is BrowserPointerKind.FILTER_POINTER:
             if intent.text_pointer is not None:

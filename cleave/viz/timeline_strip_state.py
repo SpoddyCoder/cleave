@@ -52,6 +52,8 @@ class TimelineViewState:
     record_high_water_mark: float | None = None
     enabled: bool = False
     submenu_focused: bool = False
+    # The layer an open preset browser plays on; its row shows as selected.
+    browse_slot: str | None = None
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
     show_bar_grid: bool = False
     # Something snaps, so the corner grid button is lit.

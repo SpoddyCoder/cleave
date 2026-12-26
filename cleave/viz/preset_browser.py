@@ -64,7 +64,7 @@ def browser_legend(*, editing: bool) -> tuple[tuple[str, str], ...]:
     if editing:
         return (("Enter", "done"), ("Esc", "cancel"))
     return (
-        ("Enter", "open / keep"),
+        ("Enter", "open / use"),
         ("Left", "parent"),
         ("Esc", "go back"),
     )
@@ -175,6 +175,24 @@ class ListingRequest:
 
 
 @dataclass(frozen=True)
+class BrowserStatus:
+    """The bar under the list: the layer, what it has, what is on trial, and
+    what the main button does with it."""
+
+    layer: str
+    # Position in the stack, which picks the layer's strip row colour.
+    layer_index: int
+    current: str
+    # The preset playing but not kept yet, or None while nothing has changed.
+    trying: str | None
+    use_label: str
+    use_tooltip: str
+    # The preset ``current`` names, marked in the list. None while the layer
+    # plays its preset list, which is no one preset.
+    current_path: Path | None = None
+
+
+@dataclass(frozen=True)
 class BrowserViewState:
     """Everything the surface needs to draw the browser."""
 
@@ -193,6 +211,8 @@ class BrowserViewState:
     loading: bool = False
     # The filter's selected span while editing, or None.
     selection: tuple[int, int] | None = None
+    # Set by the controller, which knows the layer.
+    status: BrowserStatus | None = None
 
 
 def _printable(text: str) -> str:

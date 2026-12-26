@@ -432,7 +432,7 @@ class PresetListController:
             if project_dir is None:
                 return
             layer = self.session.layers[slot]
-            if self._previewing(slot):
+            if self.previewing(slot):
                 # The list now comes from the folder browsed during the preview,
                 # so resuming stays there.
                 layer.resume_browse = layer.browse_snapshot()
@@ -498,7 +498,7 @@ class PresetListController:
                 return switching_list_index(stem)
         return self.session.layers[slot].switching_list_index
 
-    def _previewing(self, slot: str) -> bool:
+    def previewing(self, slot: str) -> bool:
         if isinstance(self._layers_by_slot, dict):
             stem = self._layers_by_slot.get(slot)
             if stem is not None:
@@ -510,10 +510,15 @@ class PresetListController:
         the scheduled entry, so the user sees where switching picked up."""
         if self._layer_bindings is None:
             return
-        self._layer_bindings.on_switching_resume(slot)
+        self.end_preview(slot)
         index = self.active_list_index(slot)
         if index is not None and self._on_move_preset_selection is not None:
             self._on_move_preset_selection(slot, index)
+
+    def end_preview(self, slot: str) -> None:
+        """Go back to the layer's schedule, leaving the selection alone."""
+        if self._layer_bindings is not None:
+            self._layer_bindings.on_switching_resume(slot)
 
     def audition(self, slot: str, index: int) -> None:
         """Preview list entry *index*. The scheduled entry is not a preview:
@@ -523,13 +528,13 @@ class PresetListController:
         if index < 0 or index >= len(layer.preset_list):
             return
         if index == self.active_list_index(slot):
-            if self._previewing(slot):
+            if self.previewing(slot):
                 self.resume(slot)
             return
         anchor = preview_anchor(layer.preset_list[index])
         current = layer.playlist.current
         if (
-            self._previewing(slot)
+            self.previewing(slot)
             and current is not None
             and current.resolve() == anchor.resolve()
         ):

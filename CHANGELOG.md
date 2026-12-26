@@ -27,6 +27,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The preset browser shows which layer you are choosing for and whether you have kept a preset. The layer's number, stem, and colour are in the title, and its row lights up on the timeline strip. A bar under the list shows the layer's current preset and the one you are trying, with a button that says what keeping it does, such as **Use on Layer 3** or **Replace list preset 4**, and a **Cancel** button. The current preset is marked in the list.
 - **Edit > Undo** and **Redo** (Ctrl+Z, Ctrl+Y) now cover song markers: dropping, moving, deleting, setting a type or intensity, and Snap song markers. You can go back 100 steps, up from 20.
 - **Generate timeline** starts with **preset folder** on **my favourites** once you have 30 favourites it can use, instead of always on anywhere in the library. Your own choice is kept until you close Cleave.
 - **my favourites** in **Generate timeline** only picks a tag that holds at least 30 presets it can use, so a layer no longer repeats the few presets in a small tag. Smaller tags still count under All favourites.
@@ -67,6 +68,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Leaving the preset browser with Esc or Back while a layer was switching presets left switching paused on a preview. Switching now carries on as before.
 - A render now stops with an error if the graphics driver stops drawing partway through. The video used to freeze on one frame to the end, and the render still reported success.
 - A project now remembers the folder each layer browses, including **All favourites** and your tags. Reopening one used to put a layer back in the folder its preset file is in, so **Populate list**, **Randomize presets**, and **Generate timeline** picked from there instead. If a layer's tag is not in your library, the layer keeps its preset, and an amber mark and its preset directory row say so. Projects saved before this keep opening in the preset's folder until you choose the tag again and save.
 - A layer with preset switching on but an empty preset list now keeps the preset you choose for it. Browsing counted as a preview, so saving kept the preset from before, and on the timeline the layer's clips had no name. The clips now name the preset.

@@ -429,7 +429,13 @@ def build_static_panel(
         row_rect = layout.row_rect(row_y)
         bar_rect = layout.bar_rect(row_y)
         armed = slot in state.armed_slots
-        focused = state.submenu_focused and row_index == state.focus_row
+        # An open preset browser has the keys, so its layer's row is the one lit.
+        browsed = slot == state.browse_slot
+        focused = (
+            state.browse_slot is None
+            and state.submenu_focused
+            and row_index == state.focus_row
+        )
 
         row_layout.append(
             (row_index, row_rect.x, row_rect.y, row_rect.w, row_rect.h, slot)
@@ -447,6 +453,10 @@ def build_static_panel(
 
         if focused:
             blit_row_band(panel, row_rect, _FOCUSED_LOOK, bar_px=int(row_bar_px()))
+        elif browsed:
+            blit_row_band(
+                panel, row_rect, row_look(RowState.SELECTED), bar_px=int(row_bar_px())
+            )
         # Shell hover washes a header button that is drawn: not the label
         # (it only selects) or the empty back-to-timeline slot.
         if hover_target in ("arm", "solo", "eye") or (
@@ -454,7 +464,7 @@ def build_static_panel(
         ):
             blit_hover(panel, layout.header_button_rect(hover_target, row_y))
 
-        if focused:
+        if focused or browsed:
             label_color = palette().value
         elif armed:
             label_color = palette().highlight
