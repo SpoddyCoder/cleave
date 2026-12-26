@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from cleave.preset_playlist import PresetPlaylist
 from cleave.projectm import ProjectM
 from cleave.timeline import SlotCue, TimelineLane
@@ -452,3 +454,122 @@ def test_audition_change_redraws_and_keeps_the_full_mix_playing() -> None:
     modifiers.assert_called_once()
     ctx.mix_player.set_solo_source.assert_not_called()
     assert solo_audio_source(ctx.session) is None
+
+
+def _borrow(ctx, factory, path: Path) -> None:
+    from cleave.viz.session import LayerAudition
+
+    ctx.session.audition = LayerAudition("layer_1", borrowed=True)
+    factory.on_borrow_preset("layer_1", path)
+
+
+def _give_back(ctx, factory, *, reload: bool = True) -> None:
+    ctx.session.audition = None
+    factory.on_borrow_end("layer_1", reload)
+
+
+_TRIAL = Path("/tmp/presets/other/x.milk")
+
+
+def test_borrow_leaves_the_session_alone_and_gives_back_the_layers_preset() -> None:
+    ctx, factory, layer = _make_factory()
+    runtime = ctx.session.layers["layer_1"]
+    runtime.preset_switching = "off"
+    runtime.audio_gain = 7.5
+    before = runtime.browse_snapshot()
+
+    _borrow(ctx, factory, _TRIAL)
+    layer.pm.load_preset.assert_called_with(_TRIAL, smooth=False)
+    layer.pm.set_audio_gain.assert_called_with(
+        ctx.session.project.default_audio_gain("full_mix")
+    )
+    assert runtime.browse_snapshot() == before
+    assert layer.switching_paused is False
+    # A gain edit waits, and a browse change does not play over the trial.
+    runtime.audio_gain = 8.5
+    layer.pm.set_audio_gain.reset_mock()
+    layer.pm.load_preset.reset_mock()
+    factory.on_audio_gain_change("layer_1", 8.5)
+    factory.on_preset_change("layer_1", runtime.playlist)
+    layer.pm.set_audio_gain.assert_not_called()
+    layer.pm.load_preset.assert_not_called()
+
+    _give_back(ctx, factory)
+    layer.pm.set_audio_gain.assert_called_once_with(8.5)
+    layer.pm.load_preset.assert_called_once_with(_MILK[0], smooth=False)
+
+
+@pytest.mark.parametrize("trigger", ["timer", "timeline"])
+def test_borrow_holds_song_time_switching_and_sets_it_going(trigger: str) -> None:
+    ctx, factory, layer = _make_factory()
+    notify = ctx.notification_sink = MagicMock()
+    ctx.session.layers["layer_1"].preset_switching_trigger = trigger
+    factory.on_preset_switching_change("layer_1")
+    layer.list_switch_index = 1
+
+    _borrow(ctx, factory, _TRIAL)
+    assert layer.switching_paused and layer.paused_by_borrow
+    layer.pm.load_preset.reset_mock()
+    # A list edit meanwhile keeps the trial on screen.
+    factory.on_preset_switching_change("layer_1")
+    layer.pm.load_preset.assert_not_called()
+
+    _give_back(ctx, factory)
+    assert not layer.switching_paused and not layer.paused_by_borrow
+    layer.pm.load_preset.assert_called_once_with(_MILK[1], smooth=False)
+    notify.assert_not_called()
+
+
+@patch("cleave.viz.preset_switching.ProjectMPlaylist")
+def test_borrow_resumes_projectm_switching_where_it_was(mock_cls: MagicMock) -> None:
+    mock_cls.create.side_effect = lambda: _stateful_projectm_playlist(_THREE)
+    ctx, factory, layer = _make_factory(preset_list=entries(*_THREE))
+    _stub_projectm_timing(layer)
+    factory.on_preset_switching_change("layer_1")
+    layer.projectm_playlist.set_position(2)
+    _borrow(ctx, factory, _TRIAL)
+    layer.pm.lock_preset.assert_called_with(True)
+    _give_back(ctx, factory)
+    layer.pm.lock_preset.assert_called_with(False)
+    assert layer.projectm_playlist.get_position() == 2
+
+
+def test_borrow_goes_back_to_a_preview() -> None:
+    ctx, factory, layer = _make_factory()
+    ctx.session.layers["layer_1"].preset_switching_trigger = "timer"
+    factory.on_preset_switching_change("layer_1")
+    factory.on_preset_change("layer_1", layer.playlist)
+    assert layer.switching_paused
+    _borrow(ctx, factory, _TRIAL)
+    assert not layer.paused_by_borrow
+    layer.pm.load_preset.reset_mock()
+    _give_back(ctx, factory)
+    assert layer.switching_paused
+    layer.pm.load_preset.assert_called_once_with(_MILK[0], smooth=False)
+
+
+def test_borrow_end_without_reload_leaves_the_next_preset_to_the_caller() -> None:
+    ctx, factory, layer = _make_factory()
+    ctx.session.layers["layer_1"].preset_switching_trigger = "timer"
+    factory.on_preset_switching_change("layer_1")
+    _borrow(ctx, factory, _TRIAL)
+    layer.pm.load_preset.reset_mock()
+    _give_back(ctx, factory, reload=False)
+    layer.pm.load_preset.assert_not_called()
+    assert not layer.switching_paused
+    # The next browse starts a preview, as it would have before.
+    factory.on_preset_change("layer_1", layer.playlist)
+    assert layer.switching_paused and not layer.paused_by_borrow
+
+
+def test_borrow_end_survives_a_reload_and_a_missing_layer() -> None:
+    ctx, factory, layer = _make_factory()
+    ctx.session.layers["layer_1"].preset_switching_trigger = "timer"
+    factory.on_preset_switching_change("layer_1")
+    _borrow(ctx, factory, _TRIAL)
+    ctx.session.settings.editor_mode = "preset_curation"
+    factory.on_preset_reload("layer_1", layer.playlist)
+    _give_back(ctx, factory)
+    assert not layer.switching_paused
+    del ctx.layers_by_slot["layer_1"]
+    factory.on_borrow_end("layer_1", True)

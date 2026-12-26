@@ -2101,6 +2101,7 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TuningViewState", "solo_active"),
         ("TuningViewState", "timeline_recording"),
         ("TuningViewState", "timeline_override_active"),
+        ("LayerAudition", "borrowed"),
         ("TuningViewState", "help_visible"),
     }
 )

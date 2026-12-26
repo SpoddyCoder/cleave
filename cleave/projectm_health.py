@@ -105,11 +105,13 @@ def drain_projectm_log_notifications(
     layer_z_order: Sequence[str] = (),
     on_notification: Callable[[str], None] | None = None,
     log_notify_tracker: ProjectMLogNotifyTracker | None = None,
+    unnamed_slot: str | None = None,
 ) -> None:
     """Drain queued Warning+ libprojectM logs as one-line toasts (:func:`log_toasts`);
     each toast shows once per layer and preset (unattributed ones once per session).
 
-    Lines emitted inside a layer's libprojectM call carry that layer's panel number.
+    Lines emitted inside a layer's libprojectM call carry that layer's panel number,
+    except *unnamed_slot* (a layer the preset browser borrows).
     """
     tracker = (
         log_notify_tracker
@@ -128,7 +130,7 @@ def drain_projectm_log_notifications(
             continue
         tracker.seen_messages.add(key)
         formatted = toast
-        if slot is not None and slot in layer_z_order:
+        if slot is not None and slot != unnamed_slot and slot in layer_z_order:
             formatted = layer_notification(layer_z_order, slot, formatted)
         if on_notification is not None:
             on_notification(formatted)
@@ -142,11 +144,13 @@ def drain_stem_layers_preset_failures(
     layer_z_order: Sequence[str],
     on_notification: Callable[[str], None] | None = None,
     failure_notify_tracker: PresetFailureNotifyTracker | None = None,
+    unnamed_slot: str | None = None,
 ) -> None:
     """Drain queued preset failures; toast each one with libprojectM's reason.
 
     A layer that fails on the same preset again within
-    :data:`PRESET_FAILURE_REPEAT_SEC` is not toasted again.
+    :data:`PRESET_FAILURE_REPEAT_SEC` is not toasted again. A failure on
+    *unnamed_slot* (a layer the preset browser borrows) names no layer.
     """
     tracker = (
         failure_notify_tracker
@@ -176,11 +180,10 @@ def drain_stem_layers_preset_failures(
                 and now - last[1] < PRESET_FAILURE_REPEAT_SEC
             ):
                 continue
+            text = preset_failure_text(failure.filename, failure.message)
             on_notification(
-                layer_notification(
-                    layer_z_order,
-                    layer.slot,
-                    preset_failure_text(failure.filename, failure.message),
-                )
+                text
+                if layer.slot == unnamed_slot
+                else layer_notification(layer_z_order, layer.slot, text)
             )
             tracker.last_notify[layer.slot] = (failure.filename, now)

@@ -36,7 +36,6 @@ from cleave.viz.layer_preview_resolution import (
     preview_sizes_for_session,
 )
 from cleave.viz.editor_mode_controls import (
-    is_preset_curation_mode,
     stack_layout_active,
     render_sections_active,
 )
@@ -56,7 +55,7 @@ from cleave.viz.session import (
 from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear, glClearColor, glViewport
 
 
-def _apply_curation_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> None:
+def _apply_plain_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> None:
     """Identity compositing for judging presets: full opacity, no effects, screen."""
     for layer in layers_by_slot.values():
         if not layer.fbo.enabled:
@@ -81,15 +80,12 @@ def apply_effect_modifiers(
     *,
     update: bool = True,
 ) -> None:
-    if is_preset_curation_mode(session.settings.editor_mode):
-        _apply_curation_layer_modifiers(layers_by_slot)
+    if not render_sections_active(session):
+        _apply_plain_layer_modifiers(layers_by_slot)
         return
     if update:
         effect_runtime.update(session.layers, signals, t_sec)
-    ignore_base_opacity = not stack_layout_active(
-        session.settings.editor_mode,
-        session.layout.mode,
-    )
+    ignore_base_opacity = not stack_layout_active(session)
     modifiers = effect_runtime.modifiers(
         session.layers,
         ignore_base_opacity=ignore_base_opacity,
@@ -117,7 +113,7 @@ def _split_live_slots(
 ) -> dict[str, bool] | None:
     if masked_compositor is None:
         return None
-    if not render_sections_active(session.settings.editor_mode):
+    if not render_sections_active(session):
         return None
     pm = session.layout
     if not pm.split:
@@ -178,8 +174,11 @@ def _feed_layer_pcm(
     n_pcm: int,
 ) -> None:
     runtime = session.layers[layer.slot]
-    stem = runtime.stem
-    pcm = pcm_bank.layer_feed(stem, runtime.mix_blend_pct, t_sec, n_pcm)
+    # A borrowed layer stands for none, so it hears the whole song.
+    borrowed = layer.slot == session.borrowed_slot
+    stem = "full_mix" if borrowed else runtime.stem
+    mix_blend_pct = 0 if borrowed else runtime.mix_blend_pct
+    pcm = pcm_bank.layer_feed(stem, mix_blend_pct, t_sec, n_pcm)
     ch = pcm_bank.channels(stem)
     max_pcm = pcm_max_samples_per_channel()
     if max_pcm > 0:
@@ -522,6 +521,7 @@ class LayerFramePipeline:
             layer_z_order=session.layer_z_order,
             on_notification=on_panel_notification,
             log_notify_tracker=session.projectm_log_notify_tracker,
+            unnamed_slot=session.borrowed_slot,
         )
         # After the log lines, so a failed load's own message is the one left
         # showing.
@@ -530,6 +530,7 @@ class LayerFramePipeline:
             layer_z_order=session.layer_z_order,
             on_notification=on_panel_notification,
             failure_notify_tracker=session.preset_failure_notify_tracker,
+            unnamed_slot=session.borrowed_slot,
         )
 
         live_by_slot = _split_live_slots(
@@ -556,7 +557,7 @@ class LayerFramePipeline:
 
         pp = session.post_fx
         output_width = session.project.resolution.width
-        sections_on = render_sections_active(session.settings.editor_mode)
+        sections_on = render_sections_active(session)
         hr = session.layout.highlight_rolloff
         cb = session.layout.chroma_boost
         per_layer_rolloff = (
@@ -641,7 +642,7 @@ class LayerFramePipeline:
         )
         pm = session.layout
         use_mask = (
-            render_sections_active(session.settings.editor_mode)
+            render_sections_active(session)
             and pm.split
             and masked_compositor is not None
         )

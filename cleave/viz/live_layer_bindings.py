@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from cleave.stems import StemSource
 from cleave.preset_playlist import PresetPlaylist
@@ -23,5 +24,7 @@ class LiveLayerBindings:
     on_timeline_enabled_change: Callable[[], None]
     on_solo_change: Callable[[], None]
     on_audition_change: Callable[[], None]
+    on_borrow_preset: Callable[[str, Path], None]
+    on_borrow_end: Callable[[str, bool], None]
     on_audio_gain_change: Callable[[str, float], None]
     on_seek: Callable[[float], None]

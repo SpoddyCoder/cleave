@@ -153,7 +153,7 @@ def _composite_overlay(
     song_duration: float | None,
 ) -> None:
     opening_cfg, closing_cfg = resolve_overlay_configs(session)
-    sections_on = render_sections_active(session.settings.editor_mode)
+    sections_on = render_sections_active(session)
     overlays = session.overlays
     opening_cache = None if panel_cache is None else panel_cache.opening
     closing_cache = None if panel_cache is None else panel_cache.closing
@@ -212,9 +212,8 @@ def finish_content_frame(
     duration_sec = core.seed.duration_sec if duration_sec is None else duration_sec
 
     compositor = core.compositor
-    editor_mode = session.settings.editor_mode
     pp = session.post_fx
-    sections_on = render_sections_active(editor_mode)
+    sections_on = render_sections_active(session)
     # The display transform, rolloff, chroma boost, the limiter sample,
     # mirror, bloom and colour are all GlPostProcess passes in a row: one GL
     # state save covers them.

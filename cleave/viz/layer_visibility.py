@@ -236,7 +236,7 @@ def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> floa
     lane = stem_presence_lane(session, slot)
     layout = session.layout
     fade = 0.0
-    if stack_layout_active(session.settings.editor_mode, layout.mode):
+    if stack_layout_active(session):
         fade = song_length_seconds(
             layout.transition, layout.transition_unit, session.song_tempo
         )
@@ -368,10 +368,7 @@ def apply_layer_visibility(
     from cleave.viz.visual_limiter import LimiterFrameState
 
     frame = LimiterFrameState.from_session(session)
-    compositing = stack_layout_active(
-        session.settings.editor_mode,
-        session.layout.mode,
-    )
+    compositing = stack_layout_active(session)
     for slot, layer in layers_by_slot.items():
         if session.audition is None and timeline_levels_apply(frame, slot):
             level = timeline_level_multiplier(session, slot, t_sec)

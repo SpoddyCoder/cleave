@@ -255,7 +255,7 @@ class PresetCurationController:
             on_done()
 
     def prompt_tag(
-        self, slot: str, src: Path, *, ticked: Collection[str] | None = None
+        self, slot: str | None, src: Path, *, ticked: Collection[str] | None = None
     ) -> None:
         """Tick the tags *src* should have, then Confirm (hotkey **t**).
 
@@ -312,7 +312,7 @@ class PresetCurationController:
             )
         )
 
-    def toggle_blacklist(self, slot: str, src: Path) -> None:
+    def toggle_blacklist(self, slot: str | None, src: Path) -> None:
         """Blacklist *src* after a confirm, or unblacklist it at once (hotkey **b**)."""
         if not self._library.is_blacklisted(src):
             self.prompt_blacklist(slot, src)
@@ -356,7 +356,7 @@ class PresetCurationController:
             body=restore_folder_body(len(paths), checks),
         )
 
-    def prompt_blacklist(self, slot: str, src: Path) -> None:
+    def prompt_blacklist(self, slot: str | None, src: Path) -> None:
         """Confirm, then hide *src* from browsing and picks."""
         if self._library.is_blacklisted(src):
             return
@@ -368,13 +368,14 @@ class PresetCurationController:
             lambda: self._unlock_preset(slot),
         )
 
-    def _confirm_blacklist(self, slot: str, src: Path) -> None:
+    def _confirm_blacklist(self, slot: str | None, src: Path) -> None:
         try:
             self._library.set_blacklisted(src, True)
-            playlist = self.session.layers[slot].playlist
-            if playlist.collection is None and playlist.remove_preset(src):
-                if self._layer_bindings is not None:
-                    self._layer_bindings.on_preset_change(slot, playlist)
+            if slot is not None:
+                playlist = self.session.layers[slot].playlist
+                if playlist.collection is None and playlist.remove_preset(src):
+                    if self._layer_bindings is not None:
+                        self._layer_bindings.on_preset_change(slot, playlist)
             self._refresh_collections()
         finally:
             self._unlock_preset(slot)

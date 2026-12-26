@@ -32,17 +32,22 @@ def is_preset_curation_mode(editor_mode: str) -> bool:
     return editor_mode == "preset_curation"
 
 
-def render_sections_active(editor_mode: str) -> bool:
-    """False in preset curation: overlay, post-FX, and timeline must not affect output."""
-    return not is_preset_curation_mode(editor_mode)
+def render_sections_active(session: TuningSession) -> bool:
+    """False while one preset is judged plainly: in preset curation, and on a
+    layer the preset browser borrows. Overlay, post-FX, and timeline must not
+    affect output then."""
+    return (
+        not is_preset_curation_mode(session.settings.editor_mode)
+        and session.borrowed_slot is None
+    )
 
 
-def stack_layout_active(editor_mode: str, layout_mode: str) -> bool:
+def stack_layout_active(session: TuningSession) -> bool:
     """True when layers stack with their own blend mode and base opacity.
 
     False under the split layout, where each layer fills its own region instead.
     """
-    return render_sections_active(editor_mode) and layout_mode == "stack"
+    return render_sections_active(session) and session.layout.mode == "stack"
 
 
 def preset_switching_active(editor_mode: str) -> bool:

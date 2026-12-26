@@ -129,8 +129,9 @@ def _library_count_spec(
     )
 
 _LIBRARY_BROWSE_HELP = (
-    "Enter or a double-click opens them in the preset browser on Layer 1, "
-    "which plays each preset you move to. Esc puts its preset back."
+    "Enter or a double-click opens them in the preset browser, which plays "
+    "each preset you move to on its own. Use on layer… puts one on a layer; "
+    "Esc goes back to your mix."
 )
 
 _KEEP_LOOKING = (

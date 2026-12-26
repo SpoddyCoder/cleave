@@ -7,7 +7,7 @@ Two changes to the preset browser, from [todos.md](../todos.md), Editor:
 
 Both rest on one new piece of state, so part 1 lands first. Each part is its own commit, with its tests and docs.
 
-**Status:** part 1 is built, except for the check in the editor. Part 2 is not started; it adds the `borrowed` field.
+**Status:** both parts are built. The check in the editor is still to do.
 
 ## Approach
 
@@ -98,10 +98,10 @@ Entering preset curation reloads every layer before the browser closes. `on_borr
 ### Bar and Use on layer
 
 - With no layer, the bar shows only the **Trying** line and the buttons. `BrowserStatus.layer` and `layer_index` become optional, and `solo` is None.
-- The main button, Enter, and a double-click all open **Use on which layer?**, a `prompt_list` dialog with one action per row. Rows name the layer as its tab does, with its current preset, or "preset list, switching", as the detail. It starts on the layer in view, if there is one.
+- The main button, Enter, and a double-click all open **Use on which layer?**, a `prompt_list` dialog with one action per row. Rows name the layer as its tab does, with its current preset, or "adds to its preset list (12)", as the detail. It starts on the layer in view, if there is one.
 - Locked layers are left out. With every layer locked, show a message instead.
 - Cancel in the dialog goes back to the browser with the preset still playing.
-- Choosing a layer ends the borrow (`reload=False` if it is the chosen layer, so its old preset is not compiled for nothing), clears the audition, calls `browse_to_preset`, and closes. On a layer that is switching through its list, this starts a preview, as **Preview on Layer N** does now.
+- Choosing a layer ends the borrow (`reload=False` if it is the chosen layer, so its old preset is not compiled for nothing), clears the audition, calls `browse_to_preset`, and closes. On a layer that is switching through its list, this starts a preview and adds the preset to the end of the list. The inspector then opens on that list entry, or on the layer's preset row.
 
 ### Loose ends that name a layer
 

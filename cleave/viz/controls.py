@@ -13,7 +13,7 @@ from cleave.config import CleaveConfig
 from cleave.file_manager import open_folder
 from cleave.paths import backups_dir
 from cleave.signals import Signals
-from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
+from cleave.preset_library import PresetCollection, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_screening.checks import CHECK_IDS
 from cleave.preset_screening.scan import current_cache_keys
@@ -123,6 +123,7 @@ from cleave.viz.focus_nav import (
 from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
+    LAYER_PAGE_PRESET_LIST,
     build_navigator,
     issue_target,
     initial_expanded_ids,
@@ -147,6 +148,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import VisualiserResolutionSync
 from cleave.viz.still_capture import StillCaptureController
+from cleave.viz.use_on_layer import ALL_LOCKED_TEXT, use_on_layer_spec
 from cleave.viz.update_controls import UpdateNotice
 from cleave.viz.user_guide_controls import UserGuideLink
 
@@ -584,12 +586,13 @@ class TuningControls:
                     self._preset_curation.prompt_restore_blacklist(folder)
                 ),
             ),
+            choose_layer=self._prompt_use_on_layer,
         )
         self.tag_manager = TagManagerController(
             self.library,
             self._modal_host,
             self._preset_curation,
-            show_tag=self._show_tag_in_browser,
+            show_tag=self.browse_library,
         )
         self.clip_clipboard = ClipClipboard(
             self.clip_editor,
@@ -1018,25 +1021,56 @@ class TuningControls:
         # rolloff follows it here (a no-op when nothing changed).
         self.layout.reconcile()
 
-    def _browser_slot(self) -> str | None:
-        """The layer the preset browser opens on from outside a layer page."""
-        return (
-            curation_focus_slot(self.session)
-            or layer_slot_of(self.shell_focus.selected_id)
-            or next(iter(self.session.layer_z_order), None)
-        )
-
-    def _show_tag_in_browser(self, tag: FavouriteTag) -> None:
-        """Open the preset browser in *tag* on the layer in view."""
-        slot = self._browser_slot()
-        if slot is not None:
-            self.preset_browser.open(slot, collection=tag)
-
     def browse_library(self, collection: PresetCollection) -> None:
-        """Open the preset browser in *collection*, on the layer in view."""
-        slot = self._browser_slot()
+        """Open the preset browser in *collection* with no layer chosen, or on
+        the layer being curated."""
+        slot = curation_focus_slot(self.session)
         if slot is not None:
             self.preset_browser.open(slot, collection=collection)
+        else:
+            self.preset_browser.open_library(collection)
+
+    def _prompt_use_on_layer(self, path: Path) -> None:
+        """Ask which layer gets *path*, kept in the library browser."""
+        spec = use_on_layer_spec(
+            self.session,
+            lambda slot: self._use_on_layer(slot, path),
+            focus=layer_slot_of(self.shell_focus.selected_id),
+        )
+        if spec is None:
+            self.show_notification(ALL_LOCKED_TEXT)
+            return
+        self._modal_host.prompt_list(spec)
+
+    def _use_on_layer(self, slot: str, path: Path) -> None:
+        """Put *path* on *slot* and show where it went: the end of the preset
+        list the layer plays, or else the layer's own preset row."""
+        if not self.preset_browser.use_on(slot, path):
+            return
+        layer = self.session.layers[slot]
+        index = len(layer.preset_list)
+        # It plays as a preview already, and stays on screen as the list grows.
+        if layer.plays_list and self.preset_list.insert(
+            slot, index, path, label="Add preset", verb="Added"
+        ):
+            page = LAYER_PAGE_PRESET_LIST
+            row = RowDescriptor(
+                RowKind.TRACK_PRESET_LIST_ITEM, slot=slot, preset_index=index
+            )
+        else:
+            page = LAYER_PAGE_MILKDROP_PRESET
+            row = RowDescriptor(RowKind.TRACK_PRESET, slot=slot)
+        self._show_inspector_row(layer_page_node_id(slot, page), row)
+
+    def _show_inspector_row(self, page_id: str, row: RowDescriptor) -> None:
+        """Open *page_id* in the inspector with *row* focused."""
+        self.navigator.select(page_id)
+        if self.shell_focus.selected_id != page_id:
+            return
+        self.set_shell_region(ShellRegion.INSPECTOR)
+        self._apply_focus_cursor(MainFocus(row))
+        self.shell_focus.inspector_cursor = row
+        self.shell_focus.inspector_command_id = None
 
     def build_view_state(
         self,
@@ -1103,14 +1137,9 @@ class TuningControls:
         slot = curation_focus_slot(self.session)
         if slot is None:
             return
-        self.navigator.select(layer_node_id(slot))
-        if self.shell_focus.selected_id != layer_node_id(slot):
-            return
-        descriptor = RowDescriptor(RowKind.TRACK_PRESET, slot=slot)
-        self.set_shell_region(ShellRegion.INSPECTOR)
-        self._apply_focus_cursor(MainFocus(descriptor))
-        self.shell_focus.inspector_cursor = descriptor
-        self.shell_focus.inspector_command_id = None
+        self._show_inspector_row(
+            layer_node_id(slot), RowDescriptor(RowKind.TRACK_PRESET, slot=slot)
+        )
 
     def _apply_render_color_format(self) -> None:
         """Reallocate every buffer at the format High precision rendering picks."""

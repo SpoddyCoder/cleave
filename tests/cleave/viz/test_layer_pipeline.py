@@ -781,3 +781,35 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
     assert toasts[-1] == "Layer 1: Failed to load bad.milk: Could not compile"
+
+
+def test_borrowed_layer_hears_the_full_mix_and_drops_its_look() -> None:
+    from cleave.viz.layer_pipeline import _feed_layer_pcm, apply_effect_modifiers
+    from cleave.viz.session import LayerAudition
+
+    session = _session(("layer_1", "layer_2"))
+    runtime = session.layers["layer_1"]
+    runtime.stem = "drums"
+    runtime.mix_blend_pct = 40
+    runtime.opacity_pct = 10
+    layer = _stem_layer("layer_1")
+    layer.fbo.enabled = True
+    bank = MagicMock()
+    bank.channels.return_value = 1
+    with patch(
+        "cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=0
+    ):
+        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        assert bank.layer_feed.call_args.args[:2] == ("drums", 40)
+        session.audition = LayerAudition("layer_1")
+        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        assert bank.layer_feed.call_args.args[:2] == ("drums", 40)
+        session.audition = LayerAudition("layer_1", borrowed=True)
+        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        assert bank.layer_feed.call_args.args[:2] == ("full_mix", 0)
+        assert runtime.stem == "drums"
+    effects = MagicMock()
+    apply_effect_modifiers(session, {"layer_1": layer}, effects, None, 1.0)
+    effects.modifiers.assert_not_called()
+    assert layer.fbo.opacity == 1.0
+    assert layer.fbo.blend_mode == "screen"

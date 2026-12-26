@@ -84,3 +84,15 @@ def test_drain_notifies_exhausted_rotation() -> None:
         on_notification=notify,
     )
     notify.assert_called_once_with("Layer 1: No presets in switching list")
+
+
+def test_a_borrowed_layer_is_not_named_in_its_failure() -> None:
+    layer = _layer_with_failures(PresetLoadFailure(filename="/tmp/a.milk", message="bad"))
+    notify = MagicMock()
+    drain_stem_layers_preset_failures(
+        [layer],
+        layer_z_order=("layer_1",),
+        on_notification=notify,
+        unnamed_slot="layer_1",
+    )
+    notify.assert_called_once_with("Failed to load a.milk: bad")

@@ -172,6 +172,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
         "Browse Presets",
         lines=(
             "Folders, then presets, for the layer named in the title. The layer plays the preset you move to, but nothing changes until you keep it. The bar under the list shows what the layer has now and what you are trying; its buttons keep the new preset or cancel.",
+            "Opened from the preset library there is no layer: each preset plays on its own to the full mix, and Use on layer… asks where to put the one you like.",
             "The filter searches every preset in this folder and the folders under it. Highlight it and press Enter, or click it, and the list follows as you type; Enter keeps the results and Esc puts back the filter you had.",
         ),
     ),
@@ -191,7 +192,7 @@ PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
         (
             ("Click the filter", "edit it; Enter keeps the results, Esc cancels"),
             ("Double-click", "open folder / use preset"),
-            ("Use, Replace, or Preview button", "keep the preset you are trying"),
+            ("Use, Replace, or Preview button", "keep the preset you are trying; Use on layer… asks which layer"),
             ("Solo button", "show only this layer, as the S key"),
             ("Cancel / Close button", "close without keeping changes, as Esc"),
             ("Right-click preset", "favourite, blacklist, tags"),

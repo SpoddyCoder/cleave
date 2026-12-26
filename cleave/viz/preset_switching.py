@@ -444,6 +444,16 @@ def load_manual_preset_clean(
     layer.auto_preset_path = current.resolve()
 
 
+def load_preset_clean(
+    layer: StemLayer, path: Path, *, preset_start_clean: bool
+) -> None:
+    """Load *path* with a clean (black) boot, away from the browse playlist."""
+    pm = layer.pm
+    pm.set_preset_start_clean(True)
+    pm.load_preset(path, smooth=False)
+    pm.set_preset_start_clean(preset_start_clean)
+
+
 def restart_projectm_preset_timer(layer: StemLayer) -> None:
     """Load the active auto-switch preset and restart projectM's duration timer."""
     path = active_auto_preset_path(layer)

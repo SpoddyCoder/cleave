@@ -55,6 +55,7 @@ CANCEL_TOOLTIP = "Put back what the layer had and close (Esc)"
 SOLO_LABEL = "Solo"
 SOLO_TOOLTIP = "Show only this layer while you try presets (S)"
 SOLO_LIT_TOOLTIP = "Show the other layers again (S)"
+LIBRARY_CLOSE_TOOLTIP = "Close and go back to the mix (Esc)"
 CURRENT_LABEL = "Current: "
 TRYING_LABEL = "Trying:  "
 TRYING_HINT = "select a preset to try it"
@@ -249,7 +250,7 @@ class PresetBrowserSurface:
         from cleave.viz.imgui_theme import heading_font
 
         title_x = content_x
-        if view.status is not None:
+        if view.status is not None and view.status.layer_index is not None:
             title_x += self._paint_swatch(
                 draw, content_x, y, line_h, view.status.layer_index
             )
@@ -330,7 +331,8 @@ class PresetBrowserSurface:
         step: int,
     ) -> int:
         """The bar under the list, ending at *bottom*: layer, current, trying,
-        buttons. Always the same height, so the list does not jump. Returns
+        buttons. With no layer, only what is on trial and the buttons. The
+        same height while the browser is open, so the list does not jump. Returns
         its top edge."""
         from cleave.viz.modal_layout import button_height, form_row_pad_y
         from cleave.viz.shell_widgets import stroke_h_rule
@@ -342,7 +344,8 @@ class PresetBrowserSurface:
         # The layer's line is as tall as its Solo button.
         head_h = line_h if status.solo is None else button_height(measure)
         head_y = text_y - gap - head_h
-        name_y = head_y + (head_h - line_h) // 2
+        if status.layer is None:
+            text_y = head_y = buttons_y - gap - step
         # The rule sits as clear of the list and the text as the one under the path.
         margin = int(line_h * DIVIDER_LINES) // 2 + form_row_pad_y() + gap
         rule_y = head_y - margin
@@ -350,23 +353,32 @@ class PresetBrowserSurface:
         stroke_h_rule(
             float(x), float(x + width), float(rule_y), palette().inspector_divider
         )
-        name_x = x + self._paint_swatch(draw, x, name_y, line_h, status.layer_index)
-        name_right = x + width
-        if status.solo is not None:
-            name_right = self._paint_solo_button(
-                draw, measure, x + width, head_y, lit=status.solo
+        if (
+            status.layer is not None
+            and status.layer_index is not None
+            and status.current is not None
+        ):
+            name_y = head_y + (head_h - line_h) // 2
+            name_x = x + self._paint_swatch(
+                draw, x, name_y, line_h, status.layer_index
             )
-        draw_text(
-            draw,
-            name_x,
-            name_y,
-            fit_text_to_width(measure, status.layer, max(1, name_right - name_x)),
-            palette().subheading,
-        )
-        self._paint_status_line(
-            draw, measure, CURRENT_LABEL, status.current, palette().value,
-            x, text_y, width,
-        )
+            name_right = x + width
+            if status.solo is not None:
+                name_right = self._paint_solo_button(
+                    draw, measure, x + width, head_y, lit=status.solo
+                )
+            draw_text(
+                draw,
+                name_x,
+                name_y,
+                fit_text_to_width(measure, status.layer, max(1, name_right - name_x)),
+                palette().subheading,
+            )
+            self._paint_status_line(
+                draw, measure, CURRENT_LABEL, status.current, palette().value,
+                x, text_y, width,
+            )
+            text_y += step
         trying = status.trying
         self._paint_status_line(
             draw,
@@ -375,9 +387,9 @@ class PresetBrowserSurface:
             TRYING_HINT if trying is None else trying,
             palette().muted if trying is None else palette().highlight,
             x,
-            text_y + step,
+            text_y,
             width,
-            note="" if trying is None else NOT_KEPT_LABEL,
+            note="" if trying is None or status.layer is None else NOT_KEPT_LABEL,
         )
         self._paint_status_buttons(draw, measure, status, x, buttons_y, width)
         return top
@@ -465,6 +477,11 @@ class PresetBrowserSurface:
         pointer = _imgui().get_io().mouse_pos
         height = button_height(measure)
         trying = status.trying is not None
+        # With no layer, trying a preset changes nothing to cancel.
+        changed = trying and status.layer is not None
+        close_tooltip = CANCEL_TOOLTIP if changed else CLOSE_TOOLTIP
+        if status.layer is None:
+            close_tooltip = LIBRARY_CLOSE_TOOLTIP
         # One width for both labels, so the button does not change size.
         close_w = max(button_widths(measure, (CANCEL_LABEL, CLOSE_LABEL)))
 
@@ -477,9 +494,9 @@ class PresetBrowserSurface:
         self.close_rect = (x + width - close_w, y, close_w, height)
         button(
             self.close_rect,
-            CANCEL_LABEL if trying else CLOSE_LABEL,
+            CANCEL_LABEL if changed else CLOSE_LABEL,
             ButtonRole.PLAIN,
-            CANCEL_TOOLTIP if trying else CLOSE_TOOLTIP,
+            close_tooltip,
         )
         if not trying:
             return

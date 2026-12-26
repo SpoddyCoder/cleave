@@ -696,9 +696,14 @@ class LayerAudition:
 
     Only the picture follows it: the strip, recording, and playback keep to
     the mix. Never saved.
+
+    A *borrowed* layer stands in for no layer at all, when the browser opened
+    from the preset library: it draws plainly and hears the full mix, and its
+    own session state is left alone.
     """
 
     slot: str
+    borrowed: bool = False
 
 
 @dataclass
@@ -742,6 +747,12 @@ class TuningSession:
     # not persisted.
     signals: Signals | None = None
     stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
+
+    @property
+    def borrowed_slot(self) -> str | None:
+        """The layer lent to the preset browser while it has none of its own."""
+        audition = self.audition
+        return audition.slot if audition is not None and audition.borrowed else None
 
     @property
     def has_bar_grid(self) -> bool:

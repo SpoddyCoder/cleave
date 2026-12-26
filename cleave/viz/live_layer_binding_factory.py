@@ -29,6 +29,7 @@ from cleave.viz.preset_switching import (
     apply_preset_switching,
     layer_notification,
     load_manual_preset_clean,
+    load_preset_clean,
     advance_preset_switching,
     switching_list_index,
 )
@@ -84,6 +85,8 @@ class LiveLayerBindingsFactory:
             on_timeline_enabled_change=self.on_timeline_enabled_change,
             on_solo_change=self.on_solo_change,
             on_audition_change=self.on_audition_change,
+            on_borrow_preset=self.on_borrow_preset,
+            on_borrow_end=self.on_borrow_end,
             on_audio_gain_change=self.on_audio_gain_change,
             on_seek=self.on_seek,
         )
@@ -104,6 +107,10 @@ class LiveLayerBindingsFactory:
         ctx = self.ctx
         layer = ctx.layers_by_slot[slot]
         layer.playlist = playlist
+        if slot == ctx.session.borrowed_slot:
+            # The preset browser's preset is playing; the layer goes back to
+            # this one when the browser gives it up.
+            return
         runtime = ctx.session.layers[slot]
         # With no list to switch through, browsing picks the layer's own preset
         # rather than previewing over the list.
@@ -135,6 +142,7 @@ class LiveLayerBindingsFactory:
         layer = self.ctx.layers_by_slot[slot]
         layer.playlist = playlist
         layer.switching_paused = False
+        layer.paused_by_borrow = False
         layer.resume_list_index = None
         _clear_switching_schedule(layer)
         if self._effective_preset_switching(slot) != "on":
@@ -145,6 +153,8 @@ class LiveLayerBindingsFactory:
         self._apply_preset_switching(slot)
 
     def on_preset_switching_change(self, slot: str) -> None:
+        if slot == self.ctx.session.borrowed_slot:
+            self._pause_for_borrow(slot)
         self._apply_preset_switching(slot)
 
     def on_switching_resume(self, slot: str) -> None:
@@ -219,7 +229,64 @@ class LiveLayerBindingsFactory:
         LayerFramePipeline.flush_pcm(ctx.layers)
         self._apply_effect_modifiers()
 
+    def _pause_for_borrow(self, slot: str) -> None:
+        """Hold a borrowed layer's switching, unless a preview already does."""
+        layer = self.ctx.layers_by_slot[slot]
+        runtime = self.ctx.session.layers[slot]
+        if (
+            layer.switching_paused
+            or not runtime.plays_list
+            or self._effective_preset_switching(slot) != "on"
+        ):
+            return
+        layer.resume_list_index = switching_list_index(layer)
+        layer.switching_paused = True
+        layer.paused_by_borrow = True
+
+    def on_borrow_preset(self, slot: str, path: Path) -> None:
+        """Play *path* on a borrowed layer. The layer's playlist and session
+        state stay as they are, so there is nothing to save or undo."""
+        session = self.ctx.session
+        layer = self.ctx.layers_by_slot[slot]
+        self._pause_for_borrow(slot)
+        layer.pm.lock_preset(True)
+        layer.pm.set_hard_cut_enabled(False)
+        layer.pm.set_audio_gain(session.project.default_audio_gain("full_mix"))
+        load_preset_clean(
+            layer,
+            path,
+            preset_start_clean=session.layers[slot].preset_start_clean,
+        )
+
+    def on_borrow_end(self, slot: str, reload: bool) -> None:
+        """Give a borrowed layer back its gain, its switching, and its preset.
+
+        Without *reload* the preset on screen stays, for a caller about to
+        load another.
+        """
+        layer = self.ctx.layers_by_slot.get(slot)
+        runtime = self.ctx.session.layers.get(slot)
+        if layer is None or runtime is None:
+            return
+        layer.pm.set_audio_gain(runtime.audio_gain)
+        layer.pm.flush_pcm()
+        held = layer.paused_by_borrow and layer.switching_paused
+        layer.paused_by_borrow = False
+        if not reload:
+            if held:
+                layer.switching_paused = False
+                layer.resume_list_index = None
+            return
+        if held:
+            self._apply_preset_switching(slot, resume=True)
+            return
+        load_manual_preset_clean(
+            layer, preset_start_clean=runtime.preset_start_clean
+        )
+
     def on_audio_gain_change(self, slot: str, gain: float) -> None:
+        if slot == self.ctx.session.borrowed_slot:
+            return
         self.ctx.layers_by_slot[slot].pm.set_audio_gain(gain)
 
     def on_seek(self, delta_sec: float) -> None:

@@ -2,20 +2,31 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pygame
 import pytest
 
-from cleave.preset_library import PresetLibrary
-from cleave.preset_playlist import preset_browse_floor, scan_preset_playlist
+from cleave.preset_library import FavouriteTag, PresetLibrary
+from cleave.preset_playlist import (
+    PresetPlaylist,
+    preset_browse_floor,
+    scan_preset_playlist,
+)
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.modal import ModalHost
+from cleave.viz.navigator import (
+    LAYER_PAGE_MILKDROP_PRESET,
+    LAYER_PAGE_PRESET_LIST,
+    layer_page_node_id,
+)
 from cleave.viz.preset_list_controls import PresetListController
 from cleave.viz.preset_browser_controls import (
+    LIBRARY_TITLE,
     PREVIEW_DELAY_SEC,
     SCHEDULE_LABEL,
     PresetBrowserControls,
@@ -29,6 +40,7 @@ from cleave.viz.row_spec import (
     row_spec,
 )
 from cleave.viz.session import LayerAudition, LayerRuntime, TuningSession
+from cleave.viz.shell_focus import ShellRegion
 from tests.support.viz import keydown, make_controls
 
 
@@ -558,27 +570,37 @@ def test_replace_mode_escape_leaves_the_list_alone(tmp_path: Path) -> None:
     assert not history.can_undo
 
 
-def test_library_count_rows_open_the_browser_where_they_point() -> None:
+@pytest.mark.parametrize("curating", [False, True])
+def test_library_count_rows_open_the_browser_where_they_point(curating: bool) -> None:
     controls = make_controls(("layer_1",))
-    browse = MagicMock()
-    controls.preset_browser.open = browse
+    browser = controls.preset_browser
+    browser.open = MagicMock()
+    browser.open_library = MagicMock()
+    if curating:
+        controls.session.settings.editor_mode = "preset_curation"
 
-    def press(kind: RowKind) -> None:
+    def check(collection) -> None:
+        if curating:
+            browser.open.assert_called_with("layer_1", collection=collection)
+            browser.open_library.assert_not_called()
+        else:
+            browser.open_library.assert_called_with(collection)
+            browser.open.assert_not_called()
+
+    for kind, collection in (
+        (RowKind.PRESETS_LIBRARY_FAVOURITES, "all_favourites"),
+        (RowKind.PRESETS_LIBRARY_TAGS, "favourites"),
+        (RowKind.PRESETS_BLACKLISTED_MANUAL, "blacklisted_manual"),
+        (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, "blacklisted_load_error"),
+        (RowKind.PRESETS_BLACKLISTED_TOO_DARK, "blacklisted_too_dark"),
+        (RowKind.PRESETS_BLACKLISTED_WHITEOUT, "blacklisted_whiteout"),
+    ):
         assert row_spec(kind).activate_on_double_click
         assert apply_field_action(controls, RowDescriptor(kind)) is True
-
-    press(RowKind.PRESETS_LIBRARY_FAVOURITES)
-    browse.assert_called_with("layer_1", collection="all_favourites")
-    press(RowKind.PRESETS_LIBRARY_TAGS)
-    browse.assert_called_with("layer_1", collection="favourites")
-    press(RowKind.PRESETS_BLACKLISTED_MANUAL)
-    browse.assert_called_with("layer_1", collection="blacklisted_manual")
-    press(RowKind.PRESETS_BLACKLISTED_LOAD_ERROR)
-    browse.assert_called_with("layer_1", collection="blacklisted_load_error")
-    press(RowKind.PRESETS_BLACKLISTED_TOO_DARK)
-    browse.assert_called_with("layer_1", collection="blacklisted_too_dark")
-    press(RowKind.PRESETS_BLACKLISTED_WHITEOUT)
-    browse.assert_called_with("layer_1", collection="blacklisted_whiteout")
+        check(collection)
+    # Manage preset tags > Show presets.
+    controls.tag_manager._show_tag(FavouriteTag("dark"))
+    check(FavouriteTag("dark"))
 
 
 def test_click_on_a_list_entry_auditions_it(tmp_path: Path) -> None:
@@ -882,3 +904,237 @@ def test_solo_button_takes_a_click(rig: _Rig) -> None:
         assert frame(host, (_up(pos),)).solo_rect == idle.solo_rect
         narrow = frame(host, width=220).solo_rect
         assert narrow is not None and narrow[0] + narrow[2] <= 320
+
+
+def _library_rig(tmp_path: Path) -> _Rig:
+    """A rig open on two favourites, with no layer."""
+    rig = _Rig(tmp_path / "presets")
+    for path in (rig.a1, rig.b1):
+        rig.library.set_favourite(path, True)
+    rig.controls._choose_layer = MagicMock()
+    rig.controls.open_library("all_favourites")
+    return rig
+
+
+def _borrowed(rig: _Rig) -> list[Path]:
+    return [call.args[1] for call in rig.bindings.on_borrow_preset.call_args_list]
+
+
+def test_library_plays_presets_on_a_borrowed_layer_and_changes_nothing(
+    tmp_path: Path,
+) -> None:
+    rig = _library_rig(tmp_path)
+    before = rig.layer.browse_snapshot()
+    status = _status(rig)
+    assert rig.controls.browser.title == LIBRARY_TITLE
+    assert rig.controls.slot is None
+    assert (status.layer, status.layer_index, status.current) == (None, None, None)
+    assert (status.solo, status.use_label) == (None, "Use on layer…")
+    # The mix stays on screen until a preset plays.
+    assert rig.session.audition is None
+    rig.key(pygame.K_HOME)
+    rig.key(pygame.K_DOWN)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    trial = rig.controls.browser.selected_preset()
+    assert _borrowed(rig) == [trial]
+    assert rig.session.audition == LayerAudition("layer_1", borrowed=True)
+    assert _status(rig).trying == trial.stem
+    # S has nothing to switch: the preset already plays alone.
+    assert rig.key(pygame.K_s) is True
+    assert rig.session.borrowed_slot == "layer_1"
+    rig.key(pygame.K_ESCAPE)
+    assert not rig.controls.active
+    assert rig.session.audition is None
+    rig.bindings.on_borrow_end.assert_called_once_with("layer_1", True)
+    rig.bindings.on_preset_change.assert_not_called()
+    assert rig.layer.browse_snapshot() == before
+
+
+def test_library_closed_untouched_borrows_nothing(tmp_path: Path) -> None:
+    rig = _library_rig(tmp_path)
+    rig.key(pygame.K_ESCAPE)
+    rig.bindings.on_borrow_preset.assert_not_called()
+    rig.bindings.on_borrow_end.assert_not_called()
+
+
+def test_library_plays_the_preset_the_borrowed_layer_already_has(tmp_path: Path) -> None:
+    rig = _library_rig(tmp_path)
+    rows = rig.controls.browser.rows
+    index = next(i for i, row in enumerate(rows) if row.path == rig.a1)
+    rig.controls.apply_pointer(
+        BrowserPointerIntent(BrowserPointerKind.SELECT_ROW, index)
+    )
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    assert _borrowed(rig) == [rig.a1]
+    assert _status(rig).trying == "a1"
+
+
+@pytest.mark.parametrize("on_borrowed", [True, False])
+def test_use_on_a_layer_keeps_the_preset_there(tmp_path: Path, on_borrowed: bool) -> None:
+    rig = _library_rig(tmp_path)
+    rig.session.layers["layer_2"] = replace(
+        rig.layer, playlist=scan_preset_playlist(rig.a2, catalog=rig.library)
+    )
+    rig.session.layer_z_order.append("layer_2")
+    slot = "layer_1" if on_borrowed else "layer_2"
+    rows = rig.controls.browser.rows
+    index = next(i for i, row in enumerate(rows) if row.path == rig.b1)
+    rig.controls.apply_pointer(BrowserPointerIntent(BrowserPointerKind.OPEN_ROW, index))
+    # Asking leaves the browser open and the preset playing.
+    rig.controls._choose_layer.assert_called_once_with(rig.b1)
+    assert rig.controls.active and _borrowed(rig) == [rig.b1]
+    # It keeps the collection it was tried in, wherever the list is now.
+    rig.controls.browser.goto_crumb(0)
+    rig.controls.wait_for_listing()
+    rig.controls.use_on(slot, rig.b1)
+    assert not rig.controls.active
+    assert rig.session.audition is None
+    rig.bindings.on_borrow_end.assert_called_once_with("layer_1", not on_borrowed)
+    playlist = rig.session.layers[slot].playlist
+    assert (playlist.current, playlist.collection) == (rig.b1, "all_favourites")
+    assert rig.loaded() == [rig.b1]
+
+
+def test_use_on_a_layer_after_the_preset_left_the_collection(tmp_path: Path) -> None:
+    rig = _library_rig(tmp_path)
+    rig.controls.commit(rig.b1)
+    rig.library.set_favourite(rig.b1, False)
+    rig.controls.use_on("layer_1", rig.b1)
+    assert rig.layer.playlist.current == rig.b1
+    assert rig.layer.playlist.collection is None
+
+
+def test_library_borrows_a_layer_with_a_preset_and_survives_its_removal(
+    tmp_path: Path,
+) -> None:
+    rig = _library_rig(tmp_path)
+    empty = PresetPlaylist(current_dir=rig.root, paths=(), index=0)
+    rig.session.layers["empty"] = replace(rig.layer, playlist=empty)
+    rig.session.layer_z_order.insert(0, "empty")
+    rig.controls.commit(rig.b1)
+    assert rig.session.borrowed_slot == "layer_1"
+    del rig.session.layers["layer_1"]
+    rig.controls.tick(0.0)
+    assert not rig.controls.active
+    assert rig.session.audition is None
+
+
+def test_library_trial_is_not_an_unsaved_change_and_use_asks_which_layer(
+    tmp_path: Path,
+) -> None:
+    from cleave.viz.modal import ModalKind
+    from cleave.viz.use_on_layer import ALL_LOCKED_TEXT, USE_ON_LAYER_TITLE
+
+    trial = _milk(tmp_path / "presets" / "Pack" / "x.milk")
+    controls = make_controls(("layer_1", "layer_2", "layer_3"))
+    controls.session.layers["layer_1"].locked = True
+    controls._config_save.clear_config_dirty()
+    controls.browse_library("all_favourites")
+    controls.preset_browser.commit(trial)
+    assert controls.session.borrowed_slot == "layer_1"
+    assert controls._config_save.compute_config_dirty() is False
+    assert not controls.edit_history.can_undo
+    view = controls.modal_host.view_state()
+    assert view.kind == ModalKind.LIST and view.message == USE_ON_LAYER_TITLE
+    assert [row.label.split()[1] for row in view.list_rows] == ["2", "3"]
+    # Cancel goes back to the browser, still playing.
+    controls.handle_modal_keydown(keydown(pygame.K_ESCAPE))
+    assert controls.preset_browser.active
+    assert controls.session.borrowed_slot == "layer_1"
+    controls.preset_browser.commit(trial)
+    controls.handle_modal_keydown(keydown(pygame.K_DOWN))
+    controls.handle_modal_keydown(keydown(pygame.K_RETURN))
+    assert not controls.preset_browser.active
+    assert controls.session.layers["layer_3"].playlist.current == trial
+    for layer in controls.session.layers.values():
+        layer.locked = True
+    controls.browse_library("all_favourites")
+    controls.show_notification = MagicMock()
+    controls.preset_browser.commit(trial)
+    controls.show_notification.assert_called_once_with(ALL_LOCKED_TEXT)
+    assert not controls.modal_host.active
+
+
+def test_library_bar_draws_what_is_on_trial(tmp_path: Path) -> None:
+    from cleave.viz.preset_browser_surface import PresetBrowserSurface
+    from tests.cleave.viz.test_file_picker_surface import _host
+
+    rig = _library_rig(tmp_path)
+    rects = []
+    with _host() as host:
+        for _ in range(2):
+            surface = PresetBrowserSurface(rig.controls.view_state())
+            host.begin_frame(1.0 / 60.0)
+            surface.draw((100, 50, 500, 600), active=True)
+            host.end_frame()
+            rects.append(surface)
+            rig.controls.commit(rig.b1)
+    idle, trying = rects
+    assert idle.solo_rect is None and trying.solo_rect is None
+    assert trying.use_rect is not None and trying.close_rect is not None
+    assert trying.close_rect[1] == trying.use_rect[1]
+
+
+def test_library_right_click_curates_with_no_layer(tmp_path: Path) -> None:
+    from cleave.viz.preset_context_menu import browser_preset_menu
+
+    preset = _milk(tmp_path / "presets" / "Pack" / "x.milk")
+    controls = make_controls(("layer_1",))
+    controls.session.layers["layer_1"].locked = True
+    items = {item.id: item for item in browser_preset_menu(controls, None, preset)()
+             if hasattr(item, "id")}
+    for name in ("preset.favourite", "preset.tags", "preset.blacklist"):
+        assert items[name].enabled
+    items["preset.tags"].run()
+    controls.handle_modal_keydown(keydown(pygame.K_ESCAPE))
+    items["preset.blacklist"].run()
+    controls.handle_modal_keydown(keydown(pygame.K_RETURN))
+    assert controls.library.is_blacklisted(preset)
+
+
+def _use_from_library(tmp_path: Path, *, setup) -> tuple:
+    trial = _milk(tmp_path / "presets" / "Pack" / "x.milk")
+    controls = make_controls(("layer_1", "layer_2"), project_dir=tmp_path / "project")
+    layer = controls.session.layers["layer_2"]
+    setup(layer)
+    controls.browse_library("all_favourites")
+    controls.preset_browser.commit(trial)
+    controls.handle_modal_keydown(keydown(pygame.K_DOWN))
+    controls.handle_modal_keydown(keydown(pygame.K_RETURN))
+    assert not controls.preset_browser.active
+    return controls, layer, trial
+
+
+def test_use_on_a_layer_opens_the_inspector_on_its_preset(tmp_path: Path) -> None:
+    controls, layer, trial = _use_from_library(tmp_path, setup=lambda _layer: None)
+    focus = controls.shell_focus
+    assert focus.selected_id == layer_page_node_id("layer_2", LAYER_PAGE_MILKDROP_PRESET)
+    assert focus.region is ShellRegion.INSPECTOR
+    assert focus.inspector_cursor == RowDescriptor(RowKind.TRACK_PRESET, slot="layer_2")
+    assert layer.playlist.current == trial
+    assert layer.preset_list == []
+
+
+@pytest.mark.parametrize("trigger", ["timer", "projectm"])
+def test_use_on_a_switching_layer_adds_to_its_list_and_opens_the_entry(
+    tmp_path: Path, trigger: str
+) -> None:
+    def setup(layer) -> None:
+        layer.preset_switching = "on"
+        layer.preset_switching_trigger = trigger
+        layer.preset_list = [
+            PresetListEntry(str(_milk(tmp_path / f"{name}.milk"))) for name in "ab"
+        ]
+
+    controls, layer, trial = _use_from_library(tmp_path, setup=setup)
+    assert len(layer.preset_list) == 3
+    assert layer.preset_list[2].display_name == trial.name
+    assert layer.playlist.current == trial
+    focus = controls.shell_focus
+    assert focus.selected_id == layer_page_node_id("layer_2", LAYER_PAGE_PRESET_LIST)
+    assert focus.region is ShellRegion.INSPECTOR
+    assert focus.inspector_cursor == RowDescriptor(
+        RowKind.TRACK_PRESET_LIST_ITEM, slot="layer_2", preset_index=2
+    )
+    controls.edit_history.undo()
+    assert len(layer.preset_list) == 2

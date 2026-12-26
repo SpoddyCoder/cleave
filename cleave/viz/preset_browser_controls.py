@@ -1,4 +1,4 @@
-"""The preset browser for one layer: keys, the filter field, live preview, keep or revert.
+"""The preset browser: keys, the filter field, live preview, keep or revert.
 
 Opening takes a snapshot of the layer's browse position. Moving the selection
 onto a preset plays it on the layer after :data:`PREVIEW_DELAY_SEC`, through
@@ -8,6 +8,9 @@ The bar under the list (:class:`BrowserStatus`) names the layer, what it has,
 and what is on trial; its buttons keep the preset on trial or cancel. Its Solo
 button, or S, shows the layer on its own until the browser closes. Opened to replace a preset list entry, it starts in that
 entry's folder, and Enter also puts the chosen preset in the entry's place.
+Opened from the preset library (:meth:`PresetBrowserControls.open_library`) it
+has no layer: presets play alone on a borrowed one, whose session state never
+changes, and keeping one asks which layer gets it.
 Inside Favourites, the New tag… row, F2 (rename) and Delete on a tag folder
 hand off to :class:`FolderActions`.
 
@@ -54,6 +57,8 @@ PREVIEW_DELAY_SEC = 0.15
 
 # What the status bar calls a layer's preset while its preset list plays.
 SCHEDULE_LABEL = "preset list, switching"
+
+LIBRARY_TITLE = "Browse library"
 
 _KEY_ACTIONS: dict[int, BrowserAction] = {
     pygame.K_UP: BrowserAction.MOVE_UP,
@@ -167,6 +172,7 @@ class PresetBrowserControls:
         stop_text_input: Callable[[], None],
         text_input_shared: Callable[[], bool],
         folder_actions: FolderActions | None = None,
+        choose_layer: Callable[[Path], None] | None = None,
         synchronous: bool = False,
     ) -> None:
         self._session = session
@@ -178,15 +184,21 @@ class PresetBrowserControls:
         self._stop_text_input = stop_text_input
         self._text_input_shared = text_input_shared
         self._folder_actions = folder_actions
+        # Asks which layer gets a preset kept with no layer; calls ``use_on``.
+        self._choose_layer = choose_layer
         self._synchronous = synchronous
         self._repeat = KeyRepeatController()
         self._browser: PresetBrowser | None = None
+        # The layer browsed, or None while closed or open on the library.
         self._slot: str | None = None
+        # The live layer that plays presets while there is no layer.
+        self._borrowed: str | None = None
         # The preset list entry Enter replaces, or None for a plain browse.
         self._replace_index: int | None = None
         self._on_choose: Callable[[Path], None] | None = None
         self._snapshot: BrowseSnapshot | None = None
         self._shown: Path | None = None
+        self._shown_collection: PresetCollection | None = None
         self._pending: Path | None = None
         self._pending_sec = 0.0
         self._previewed = False
@@ -235,6 +247,16 @@ class PresetBrowserControls:
 
     def _status(self) -> BrowserStatus | None:
         slot = self._slot
+        if slot is None:
+            trying = self._trying()
+            return BrowserStatus(
+                layer=None,
+                layer_index=None,
+                current=None,
+                trying=None if trying is None else trying.stem,
+                use_label="Use on layer…",
+                use_tooltip="Choose a layer for this preset (Enter)",
+            )
         if slot not in self._session.layers or slot not in self._session.layer_z_order:
             return None
         index = self._session.layer_z_order.index(slot)
@@ -287,9 +309,9 @@ class PresetBrowserControls:
             )
         return f"Use on Layer {number}", "Keep this preset on the layer and close (Enter)"
 
-    def _marker(self, slot: str) -> Callable[[Path], str]:
+    def _marker(self, slot: str | None) -> Callable[[Path], str]:
         def marker(path: Path) -> str:
-            layer = self._session.layers.get(slot)
+            layer = None if slot is None else self._session.layers.get(slot)
             in_list = (
                 layer is not None
                 and not is_preset_curation_mode(self._session.settings.editor_mode)
@@ -382,6 +404,57 @@ class PresetBrowserControls:
         self._repeat.disarm()
         self._pump()
 
+    def open_library(self, collection: PresetCollection) -> None:
+        """Browse *collection* with no layer chosen."""
+        if self._browser is not None:
+            self.cancel()
+        self._browser = PresetBrowser(
+            preset_root=self._preset_root,
+            catalog=self._library,
+            title=LIBRARY_TITLE,
+            folder=self._preset_root,
+            collection=collection,
+            select=None,
+            marker=self._marker(None),
+            synchronous=self._synchronous,
+        )
+        self._current = None
+        self._shown = None
+        self._pending = None
+        self._pending_sec = 0.0
+        self._previewed = False
+        self._revision = self._library.revision
+        self._repeat.disarm()
+        self._pump()
+
+    def _layer_to_borrow(self) -> str | None:
+        """The first layer with a preset to go back to; the top of the stack
+        previews at the highest resolution."""
+        slots = self._session.layer_z_order
+        layers = self._session.layers
+        return next(
+            (
+                slot
+                for slot in slots
+                if layers[slot].plays_list or layers[slot].playlist.current is not None
+            ),
+            next(iter(slots), None),
+        )
+
+    def use_on(self, slot: str, path: Path) -> bool:
+        """Close the library and play *path* on *slot*, as if browsed there.
+        False when the browser or the layer has gone."""
+        if self._browser is None or slot not in self._session.layers:
+            return False
+        collection = self._shown_collection
+        self._close(reload=slot != self._borrowed)
+        self._mutations.browse_to_preset(slot, path, collection=collection)
+        playlist = self._session.layers[slot].playlist
+        if collection is not None and playlist.current != path.resolve():
+            # It left the collection while it was on trial.
+            self._mutations.browse_to_preset(slot, path)
+        return True
+
     def cancel(self) -> None:
         """Close and put back the folder and preset the layer had on opening."""
         slot = self._slot
@@ -422,6 +495,14 @@ class PresetBrowserControls:
         on_choose = self._on_choose
         if path is None and browser is not None:
             path = browser.selected_preset()
+        if browser is not None and slot is None:
+            if path is None:
+                return
+            if path != self._shown:
+                self._show(path)
+            if self._choose_layer is not None:
+                self._choose_layer(path)
+            return
         if path is not None and (
             path != self._shown or (self._was_switching and not self._previewed)
         ):
@@ -437,8 +518,14 @@ class PresetBrowserControls:
         elif path is not None and on_choose is not None:
             on_choose(path)
 
-    def _close(self) -> None:
-        self._mutations.set_audition(None)
+    def _close(self, *, reload: bool = True) -> None:
+        """Close. A borrowed layer goes back as it was; without *reload* it
+        waits for the caller to load its next preset."""
+        if self._borrowed is not None:
+            self._mutations.end_borrow(self._borrowed, reload=reload)
+            self._borrowed = None
+        else:
+            self._mutations.set_audition(None)
         self._browser = None
         self._slot = None
         self._replace_index = None
@@ -495,10 +582,18 @@ class PresetBrowserControls:
     def _show(self, path: Path) -> None:
         browser = self._browser
         slot = self._slot
-        if browser is None or slot is None:
+        if browser is None:
             return
-        self._mutations.browse_to_preset(slot, path, collection=browser.collection)
+        if slot is not None:
+            self._mutations.browse_to_preset(slot, path, collection=browser.collection)
+        else:
+            if self._borrowed is None:
+                self._borrowed = self._layer_to_borrow()
+            if self._borrowed is None:
+                return
+            self._mutations.borrow_preset(self._borrowed, path)
         self._shown = path
+        self._shown_collection = browser.collection
         self._pending = None
         self._previewed = True
 
@@ -665,7 +760,8 @@ class PresetBrowserControls:
         browser = self._browser
         if browser is None:
             return
-        if self._slot not in self._session.layers:
+        live = self._slot if self._slot is not None else self._borrowed
+        if live is not None and live not in self._session.layers:
             self._close()
             return
         browser.tick(dt_sec)

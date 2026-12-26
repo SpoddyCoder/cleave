@@ -27,3 +27,5 @@ class StemLayer:
     switching_paused: bool = False
     # projectM trigger: list index to resume at when browsing ends the pause.
     resume_list_index: int | None = None
+    # The preset browser borrowed the layer, and that is what paused switching.
+    paused_by_borrow: bool = False

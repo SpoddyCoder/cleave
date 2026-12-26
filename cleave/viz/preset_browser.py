@@ -166,12 +166,16 @@ class ListingRequest:
 @dataclass(frozen=True)
 class BrowserStatus:
     """The bar under the list: the layer, what it has, what is on trial, and
-    what the main button does with it."""
+    what the main button does with it.
 
-    layer: str
+    Opened from the preset library there is no layer: ``layer``,
+    ``layer_index``, and ``current`` are None.
+    """
+
+    layer: str | None
     # Position in the stack, which picks the layer's strip row colour.
-    layer_index: int
-    current: str
+    layer_index: int | None
+    current: str | None
     # The preset playing but not kept yet, or None while nothing has changed.
     trying: str | None
     use_label: str
@@ -179,7 +183,8 @@ class BrowserStatus:
     # The preset ``current`` names, marked in the list. None while the layer
     # plays its preset list, which is no one preset.
     current_path: Path | None = None
-    # Whether the layer is shown on its own; None hides the Solo button.
+    # Whether the layer is shown on its own; None hides the Solo
+    # button.
     solo: bool | None = None
 
 

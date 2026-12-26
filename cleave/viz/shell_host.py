@@ -824,7 +824,7 @@ class ShellHost:
         controls = self.context.controls
         browser = controls.preset_browser.browser
         slot = controls.preset_browser.slot
-        if surface is None or browser is None or slot is None:
+        if surface is None or browser is None:
             return None
         index = surface.row_at(x, y)
         row = browser.rows[index] if index is not None and 0 <= index < len(browser.rows) else None

@@ -17,6 +17,7 @@ from tests.support.config import post_fx_runtime_all_off
 
 def _make_core() -> MagicMock:
     core = MagicMock()
+    core.seed.session.borrowed_slot = None
     core.seed.width = 1280
     core.seed.height = 720
     core.seed.duration_sec = 60.0
@@ -705,3 +706,16 @@ def test_hdr_finish_scales_the_display_transform_to_the_peak() -> None:
     )
     assert output.display_white == pytest.approx((1000 / 203) ** (1 / 2.2))
     core.post_process.apply_hdr_encode.assert_called_once_with(42, 1280, 720, output)
+
+
+def test_borrowed_layer_draws_plainly() -> None:
+    from cleave.viz.editor_mode_controls import render_sections_active, stack_layout_active
+    from cleave.viz.session import LayerAudition, TuningSession
+
+    session = TuningSession(layer_z_order=[])
+    assert render_sections_active(session) and stack_layout_active(session)
+    session.audition = LayerAudition("layer_1")
+    assert render_sections_active(session) and stack_layout_active(session)
+    session.audition = LayerAudition("layer_1", borrowed=True)
+    assert not render_sections_active(session)
+    assert not stack_layout_active(session)

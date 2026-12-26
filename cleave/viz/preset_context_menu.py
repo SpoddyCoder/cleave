@@ -225,13 +225,14 @@ def preset_list_page_menu(
 
 
 def browser_preset_menu(
-    controls: TuningControls, slot: str, path: Path
+    controls: TuningControls, slot: str | None, path: Path
 ) -> ContextMenuProvider:
-    """Provider for a preset listed in the preset browser."""
+    """Provider for a preset listed in the preset browser, open on *slot* or,
+    from the preset library, on no layer."""
     desc = RowDescriptor(RowKind.TRACK_PRESET, slot=slot)
 
     def entries() -> tuple[ContextMenuEntry, ...]:
-        if slot not in controls.session.layers:
+        if slot is not None and slot not in controls.session.layers:
             return ()
         copy = ContextMenuItem(
             id="preset.copy",
@@ -685,11 +686,11 @@ def _curate_items(
 
 
 def _curate_path_items(
-    controls: TuningControls, desc: RowDescriptor, slot: str, src: Path | None
+    controls: TuningControls, desc: RowDescriptor, slot: str | None, src: Path | None
 ) -> tuple[ContextMenuEntry, ...]:
     """Favourite, Tags, and Blacklist for *src*; each one undoes itself."""
     curation = controls.preset_curation
-    if section_lock_blocks_mutation(controls.session, desc):
+    if slot is not None and section_lock_blocks_mutation(controls.session, desc):
         hint: str | None = _LOCK_HINT
     elif src is None or not src.is_file():
         hint = "Preset file not found"

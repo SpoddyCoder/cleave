@@ -467,6 +467,22 @@ class LayerMutations:
         if bindings is not None:
             bindings.on_audition_change()
 
+    def borrow_preset(self, slot: str, path: Path) -> None:
+        """Play *path* alone on *slot*, lent to the preset browser while it has
+        no layer of its own. The layer's session state does not change."""
+        self.set_audition(LayerAudition(slot, borrowed=True))
+        bindings = self._bindings()
+        if bindings is not None:
+            bindings.on_borrow_preset(slot, path)
+
+    def end_borrow(self, slot: str, *, reload: bool = True) -> None:
+        """Put *slot* back as it was before ``borrow_preset``. Without *reload*
+        its preset is not loaded again, for a caller about to load another."""
+        self.set_audition(None)
+        bindings = self._bindings()
+        if bindings is not None:
+            bindings.on_borrow_end(slot, reload)
+
     def set_enabled(self, slot: str, enabled: bool) -> None:
         if self.session.timeline.enabled:
             self._notify("Timeline controls layer visibility")
