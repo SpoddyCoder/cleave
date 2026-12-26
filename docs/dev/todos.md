@@ -27,4 +27,5 @@ For consideration, together with the item above. While trying presets on a layer
 
 - **Control:** a solo button in the browser, such as on the layer's line in the bar under the list, and a key. The browser swallows plain letters while the list has the keys, so S needs letting through.
 - **On closing:** decide whether solo goes back to how it was when the browser opened. It probably should, on keeping a preset as well as on Cancel, so a solo turned on only to look is not left on.
+- **Sound:** solo also switches playback to the layer's stem (`solo_audio_source` in [live_layer_binding_factory.py](../../cleave/viz/live_layer_binding_factory.py)). Decide whether solo in the browser should do that too, or isolate only the picture and keep the full mix playing. Hearing the stem shows what the preset reacts to; the full mix shows how it sits with the song.
 - **Shared with the item above:** opening with no layer needs the same temporary solo, on a borrowed layer. Design the two together.
