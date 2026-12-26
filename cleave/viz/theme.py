@@ -123,7 +123,7 @@ Shell rules (not text roles):
   menu_rule_from, menu_rule_to - the gradient rule under the menu bar
   panel_edge - idle navigator, inspector, and strip outline
   panel_focus_edge - outline of the panel that holds the keys
-  transport_rule — ImGui separators
+  transport_rule - divider between groups of rows in a menu, on surface_bg
   navigator_tree_line — connector lines between navigator rows
   inspector_divider — thin rule under the inspector title and above its buttons,
     and between a dialog's fields and the summary under them
@@ -519,7 +519,7 @@ def _ultraviolet() -> Palette:
         menu_rule_to=(108, 72, 218),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=int(0.55 * 255),
-        transport_rule=(46, 42, 82),
+        transport_rule=(76, 69, 134),
         panel_edge=(46, 42, 82),
         panel_focus_edge=(56, 108, 205),
         navigator_tree_line=(76, 72, 132),
@@ -660,7 +660,7 @@ def _chocolate() -> Palette:
         menu_rule_to=(206, 148, 82),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=150,
-        transport_rule=(74, 52, 38),
+        transport_rule=(98, 69, 50),
         panel_edge=(74, 52, 38),
         panel_focus_edge=(200, 129, 62),
         navigator_tree_line=(106, 76, 56),
@@ -803,7 +803,7 @@ def _mint() -> Palette:
         menu_rule_to=(90, 190, 156),
         modal_scrim=(0, 0, 0),
         modal_scrim_alpha=150,
-        transport_rule=(36, 68, 60),
+        transport_rule=(44, 83, 73),
         panel_edge=(36, 68, 60),
         panel_focus_edge=(60, 207, 160),
         navigator_tree_line=(53, 96, 86),
@@ -955,7 +955,7 @@ def _daylight() -> Palette:
         menu_rule_to=(172, 146, 242),
         modal_scrim=(20, 22, 40),
         modal_scrim_alpha=int(0.35 * 255),
-        transport_rule=rule,
+        transport_rule=(178, 184, 202),
         panel_edge=rule,
         panel_focus_edge=(58, 110, 210),
         navigator_tree_line=(176, 184, 204),

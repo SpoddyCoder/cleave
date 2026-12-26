@@ -34,6 +34,8 @@ Rect = tuple[int, int, int, int]
 CHECK_MARK = "✓"
 # The ImGui atlas carries this for the navigator twisty.
 SUBMENU_MARK = "▸"
+# Extra space above and below a separator, so its groups read as sections.
+_SEPARATOR_PAD_PX = 3.0
 
 
 def _highlight_overhang_y(spacing_y: float) -> tuple[float, float]:
@@ -146,6 +148,7 @@ def draw_menu_rows(
     # each padded highlight reaches over and under its text, so only the
     # row highlights grow.
     above, below = _row_pad_extra_y()
+    separator_pad = round(ui_chrome_px(_SEPARATOR_PAD_PX))
     with padded_rows():
         draw_list = imgui.get_window_draw_list()
         clicked: int | None = None
@@ -153,9 +156,9 @@ def draw_menu_rows(
         rects: list[Rect | None] = []
         for index, row in enumerate(rows):
             if row is None:
-                imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - below)
+                imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - below + separator_pad)
                 imgui.separator()
-                imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - above)
+                imgui.set_cursor_pos_y(imgui.get_cursor_pos_y() - above + separator_pad)
                 rects.append(None)
                 continue
             is_highlighted = highlighted == index

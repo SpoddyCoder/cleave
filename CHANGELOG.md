@@ -53,6 +53,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Generate timeline** opens with **mode** on the project's current layout, instead of always starting on stack. Generating used to switch a split project to stack unless you changed it.
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 - The Layout switch's split icon is now four vertical strips, like the default split of four layers.
+- The divider lines in menus stand out more in every theme, with a little more space around them, so each group of items reads as its own section.
 
 ### Removed
 

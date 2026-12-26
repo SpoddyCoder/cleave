@@ -86,7 +86,7 @@ menu_rule_from: "#3062b4"
 menu_rule_to: "#6c48da"
 modal_scrim: "#000000"
 modal_scrim_alpha: 140
-transport_rule: "#2e2a52"
+transport_rule: "#4c4586"
 panel_edge: "#2e2a52"
 panel_focus_edge: "#386ccd"
 navigator_tree_line: "#4c4884"
