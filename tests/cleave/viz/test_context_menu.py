@@ -13,6 +13,7 @@ from cleave.viz.context_menu import (
 )
 from cleave.viz.menu_rows import (
     SUBMENU_MARK,
+    button_menu_origin,
     clamp_menu_origin,
     context_menu_row_views,
     submenu_origin,
@@ -227,3 +228,32 @@ def test_each_open_bumps_the_generation() -> None:
     assert state.generation == start + 1
     state.open(lambda: _menu([]), (5, 5))
     assert state.generation == start + 2
+
+
+def test_a_keeps_open_item_runs_again_and_again() -> None:
+    ran: list[str] = []
+    state = ContextMenuState()
+    state.open(
+        lambda: (
+            ContextMenuItem(
+                "a", "Alpha", lambda: ran.append("a"), shortcut="G", keeps_open=True
+            ),
+            ContextMenuItem("b", "Beta", lambda: ran.append("b"), shortcut="B"),
+        ),
+        (0, 0),
+    )
+    state.activate(0)
+    state.handle_keydown(keydown(pygame.K_g))
+    assert ran == ["a", "a"] and state.is_open
+    # Shortcuts of closing items stay swallowed.
+    state.handle_keydown(keydown(pygame.K_b))
+    assert ran == ["a", "a"] and state.is_open
+    state.activate(1)
+    assert ran == ["a", "a", "b"] and not state.is_open
+
+
+def test_button_menu_sits_above_its_button_or_below_without_room() -> None:
+    display = (800, 600)
+    assert button_menu_origin((10, 400, 30, 20), (200, 150), display) == (10, 250)
+    assert button_menu_origin((10, 50, 30, 20), (200, 150), display) == (10, 70)
+    assert button_menu_origin((700, 400, 30, 20), (200, 150), display) == (600, 250)

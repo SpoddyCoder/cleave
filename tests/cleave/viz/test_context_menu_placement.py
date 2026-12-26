@@ -125,3 +125,17 @@ def test_submenu_first_row_is_level_with_its_parent_row() -> None:
         assert parent is not None
         sub_top = sub_rect[1] + _edge_gaps(menu_rect, run.menu.row_rects)[0]
         assert sub_top == parent[1]
+
+
+def test_button_menu_follows_its_button() -> None:
+    button = [40, 500, 20, 20]
+    with _frames() as (state, run):
+        state.open_from_button(lambda: _BIG, lambda: tuple(button))
+        x, y, _w, h = run(3)[-1][0]
+        assert (x, y + h) == (40, 500)
+        button[1] = 480
+        x, y, _w, h = run(1)[-1][0]
+        assert (x, y + h) == (40, 480)
+        # A plain menu opened next goes back to its own anchor.
+        state.open(lambda: _SMALL, (100, 20))
+        assert run(3)[-1][0][:2] == (100, 20)

@@ -226,9 +226,11 @@ class ShellHost:
                 context_menu = self.context.controls.context_menu
                 if context_menu.is_open and not captured:
                     # A press outside an open menu only closes it. A
-                    # right-click goes on to open the menu under it.
+                    # right-click goes on to open the menu under it, except
+                    # on the button this menu belongs to.
+                    on_button = context_menu.on_button(x, y)
                     context_menu.close()
-                    if button != RIGHT_BUTTON:
+                    if button != RIGHT_BUTTON or on_button:
                         return
                 if button == RIGHT_BUTTON:
                     if not captured:
@@ -354,6 +356,10 @@ class ShellHost:
 
     def _open_context_menu(self, x: float, y: float) -> None:
         """Open the menu for whatever sits under (*x*, *y*), if it has one."""
+        pointer = self.strip.under(x, y)
+        if pointer is not None and pointer.open_button_menu(x, y):
+            self.context.menu_state.blur()
+            return
         provider = self._context_menu_at(x, y)
         if provider is None:
             return

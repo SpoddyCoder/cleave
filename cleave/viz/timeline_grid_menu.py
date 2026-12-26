@@ -1,4 +1,8 @@
-"""The menu of the timeline strip's grid button: show the grid, and what snaps."""
+"""The menu of the timeline strip's grid button: show the grid, and what snaps.
+
+Its settings keep the menu open, so several can be changed in one visit. Only
+the link to the settings page closes it.
+"""
 
 from __future__ import annotations
 
@@ -52,6 +56,7 @@ def timeline_grid_menu(
                 enabled=grid_hint is None,
                 checked=tl.placement_snap == mode,
                 hint=grid_hint,
+                keeps_open=True,
             )
 
         return (
@@ -62,6 +67,7 @@ def timeline_grid_menu(
                 enabled=grid_hint is None,
                 checked=tl.show_bar_grid,
                 hint=grid_hint,
+                keeps_open=True,
             ),
             CONTEXT_SEPARATOR,
             *(snap_item(mode) for mode in TIMELINE_PLACEMENT_SNAP_OPTIONS),
@@ -73,6 +79,7 @@ def timeline_grid_menu(
                 enabled=locked is None,
                 checked=tl.marker_snap,
                 hint=locked,
+                keeps_open=True,
             ),
             CONTEXT_SEPARATOR,
             ContextMenuItem(
@@ -86,6 +93,7 @@ def timeline_grid_menu(
                 enabled=locked is None,
                 shortcut="G",
                 hint=locked,
+                keeps_open=True,
             ),
             ContextMenuItem(
                 id="timeline.grid.settings",

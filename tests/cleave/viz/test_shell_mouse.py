@@ -1224,6 +1224,7 @@ def test_right_click_on_a_strip_row_opens_its_menu_and_outside_click_closes() ->
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
     pointer = MagicMock()
+    pointer.open_button_menu.return_value = False
     pointer.context_menu_at.return_value = lambda: (
         ContextMenuItem("x", "Item", lambda: None),
     )
@@ -1250,10 +1251,39 @@ def test_right_click_on_a_strip_row_opens_its_menu_and_outside_click_closes() ->
         pointer.press.assert_not_called()
 
 
+@pytest.mark.parametrize("button", (1, 3))
+def test_a_second_click_on_a_menu_button_closes_its_menu(button: int) -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.session.timeline.panel_open = True
+    menu = controls.context_menu
+    pointer = MagicMock()
+    with _host() as host:
+        host.context.controls = controls
+        host.strip.pointer = pointer
+        layout = _open_strip_layout()
+        host.set_layout(layout)
+        pos = _rect_center(layout.timeline)
+
+        def open_menu(x: float, y: float, *_args, **_mods) -> bool:
+            menu.open_from_button(
+                lambda: (ContextMenuItem("x", "Item", lambda: None),),
+                lambda: (int(x) - 5, int(y) - 5, 10, 10),
+            )
+            return True
+
+        pointer.press.side_effect = open_menu
+        pointer.open_button_menu.side_effect = open_menu
+        for is_open in (True, False, True):
+            host.process_event(_button(pygame.MOUSEBUTTONDOWN, pos, button=button))
+            host.process_event(_button(pygame.MOUSEBUTTONUP, pos, button=button))
+            assert menu.is_open is is_open
+
+
 def test_right_click_off_a_strip_row_opens_nothing() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
     pointer = MagicMock()
+    pointer.open_button_menu.return_value = False
     pointer.context_menu_at.return_value = None
     with _host() as host:
         host.context.controls = controls

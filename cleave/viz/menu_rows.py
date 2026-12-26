@@ -312,6 +312,25 @@ def clamp_menu_origin(
     return (x, y)
 
 
+def button_menu_origin(
+    button: Rect,
+    size: tuple[float, float],
+    display: tuple[float, float],
+) -> tuple[float, float]:
+    """Top-left for a menu of *size* above *button*, left edges level.
+
+    It opens below when there is no room above, so the button stays in view.
+    """
+    bx, by, _bw, bh = button
+    width, height = size
+    display_w, display_h = display
+    x = max(0.0, min(float(bx), display_w - width))
+    y = float(by) - height
+    if y < 0.0:
+        y = max(0.0, min(float(by + bh), display_h - height))
+    return (x, y)
+
+
 def submenu_origin(
     parent: Rect,
     size: tuple[float, float],
@@ -412,7 +431,7 @@ def _drawn_window_size() -> tuple[float, float]:
 
 
 class ContextMenuSurface:
-    """The open context menu as a top-layer window at its anchor.
+    """The open context menu as a top-layer window at its anchor or button.
 
     Non-modal: the top layer records its rect, so the shell under it does
     not take the pointer. A click on an enabled row runs it; hovering a row
@@ -441,10 +460,16 @@ class ContextMenuSurface:
             self._window.forget()
             return (0, 0, 0, 0)
         anchor = state.anchor
-        with self._window.begin(
-            state.generation,
-            lambda size, display: clamp_menu_origin(anchor, size, display),
-        ) as (visible, measuring, rect):
+        button = state.button_rect
+
+        def origin(
+            size: tuple[float, float], display: tuple[float, float]
+        ) -> tuple[float, float]:
+            if button is not None:
+                return button_menu_origin(button, size, display)
+            return clamp_menu_origin(anchor, size, display)
+
+        with self._window.begin(state.generation, origin) as (visible, measuring, rect):
             if not visible:
                 return rect
             result = draw_menu_rows(context_menu_row_views(entries), state.highlight)

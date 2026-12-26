@@ -48,7 +48,11 @@ from typing import Callable, Literal, Protocol
 
 from cleave.timeline import ClipGrip
 
-from cleave.viz.context_menu import ContextMenuEntry, ContextMenuProvider
+from cleave.viz.context_menu import (
+    ContextMenuEntry,
+    ContextMenuProvider,
+    MenuButtonRect,
+)
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
@@ -179,12 +183,11 @@ class TimelinePointer:
         markers: StripMarkers | None = None,
         time_menu: StripTimeMenu | None = None,
         grid_menu: ContextMenuProvider | None = None,
-        open_menu: Callable[[ContextMenuProvider, tuple[float, float]], None]
-        | None = None,
+        open_menu: Callable[[ContextMenuProvider, MenuButtonRect], None] | None = None,
         snap_bypassed: Callable[[], bool] = lambda: False,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """*open_menu* shows *grid_menu* under the grid button. *snap_bypassed*
+        """*open_menu* shows *grid_menu* against the grid button. *snap_bypassed*
         says whether the key that ignores snap while dragging a clip or song
         marker is held. Without *markers*, song markers cannot be dragged."""
         self._markers = markers
@@ -324,8 +327,6 @@ class TimelinePointer:
             return None
         time_menu = self._time_menu
         if hit.row is None:
-            if hit.target == "grid":
-                return self._grid_menu
             if hit.target is not None or hit.t_sec is None or time_menu is None:
                 return None
             t_sec = hit.t_sec
@@ -498,12 +499,21 @@ class TimelinePointer:
             self._pan_pending_x = x
         return True
 
+    def open_button_menu(self, x: float, y: float) -> bool:
+        """Open the menu of the strip button at a screen point, as a click would.
+
+        False when no button with a menu is there.
+        """
+        hit = self._geometry.hit_at(x, y)
+        if hit is None or hit.target != "grid":
+            return False
+        self.cancel()
+        self._open_grid_menu()
+        return True
+
     def _open_grid_menu(self) -> None:
-        rect = self._geometry.grid_button_rect()
-        if rect is None or self._grid_menu is None or self._open_menu is None:
-            return
-        x, y, _w, h = rect
-        self._open_menu(self._grid_menu, (float(x), float(y + h)))
+        if self._grid_menu is not None and self._open_menu is not None:
+            self._open_menu(self._grid_menu, self._geometry.grid_button_rect)
 
     def _drag_clip_to(self, x: float) -> None:
         t_sec = self._geometry.time_at_x(x)

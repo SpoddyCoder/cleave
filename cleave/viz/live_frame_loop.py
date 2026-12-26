@@ -121,7 +121,7 @@ class LiveFrameLoop:
             markers=rt.controls.song_markers,
             time_menu=TimelineTimeMenu(rt.controls, rt.timeline_controls),
             grid_menu=timeline_grid_menu(rt.controls, rt.timeline_controls),
-            open_menu=rt.controls.context_menu.open,
+            open_menu=rt.controls.context_menu.open_from_button,
             snap_bypassed=lambda: mod_alt(pygame.key.get_mods()),
         )
         self.shell = build_shell(rt, window, self.strip_pointer)

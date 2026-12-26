@@ -891,7 +891,7 @@ A right-click on the time ruler offers Drop song marker, Drop section here, Undo
 
 #### Snapping
 
-Snap keeps clips in time with the music. Click the **grid** button in the strip's top-left corner to choose what they snap to:
+Snap keeps clips in time with the music. Click the **grid** button in the strip's top-left corner to choose what they snap to. The menu stays open while you change settings: click outside it, click the button again, or press Esc to close it.
 
 - **Snap to beats** or **Snap to bars** puts clips and song markers on the nearest beat or bar as you place, drag, or record them. **No grid snap** turns that off. These are greyed out in a song with no detected beats.
 - **Snap to song markers** catches a clip on a song marker when you drag it, or one of its edges, close by. It works with either of the others or on its own, and a marker wins over a beat, so a clip can land on a marker that sits off the beat.

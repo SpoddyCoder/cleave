@@ -51,6 +51,11 @@ def test_menu_sets_grid_and_snap() -> None:
     assert tl.marker_snap is True and items()["snap.markers"].checked is True
 
 
+def test_only_the_settings_link_closes_the_menu() -> None:
+    _, _, items = _menu()
+    assert [i for i, item in items().items() if not item.keeps_open] == ["settings"]
+
+
 def test_menu_opens_the_settings_page() -> None:
     controls, _, items = _menu()
     items()["settings"].run()

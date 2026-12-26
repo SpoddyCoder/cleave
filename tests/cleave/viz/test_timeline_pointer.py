@@ -1173,7 +1173,7 @@ def test_holding_the_bypass_key_ignores_snap_without_moving_the_mouse() -> None:
     assert not pointer.ignoring_snap
 
 
-def test_grid_button_opens_its_menu_under_it_on_either_click() -> None:
+def test_grid_button_opens_its_menu_on_either_click() -> None:
     geometry = _Geometry(StripHit(None, None, 0.2, target="grid"))
     geometry.grid_button_rect = lambda: (10, 20, 30, 40)
     opened: list[tuple] = []
@@ -1183,11 +1183,14 @@ def test_grid_button_opens_its_menu_under_it_on_either_click() -> None:
         _Actions(),
         _session(),
         grid_menu=menu,
-        open_menu=lambda provider, anchor: opened.append((provider, anchor)),
+        open_menu=lambda provider, button: opened.append((provider, button())),
     )
     assert pointer.press(12, 22) is True
-    assert opened == [(menu, (10.0, 60.0))]
-    assert pointer.context_menu_at(12, 22) is menu
+    assert opened == [(menu, (10, 20, 30, 40))]
+    assert pointer.open_button_menu(12, 22) is True
+    assert opened == [(menu, (10, 20, 30, 40))] * 2
+    geometry = _Geometry(StripHit(None, 5.0, 0.2))
+    assert TimelinePointer(geometry, _Actions(), _session()).open_button_menu(0, 0) is False
 
 
 # Song marker drags, through a real ``SongMarkerController``.
