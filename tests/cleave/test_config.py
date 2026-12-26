@@ -2086,6 +2086,7 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TrackBlock", "preset_empty"),
         ("TrackBlock", "stem_silent"),
         ("TrackBlock", "visible"),
+        ("TrackBlock", "switched_off"),
         ("TrackBlock", "muted"),
         ("TrackBlock", "mute_override"),
         ("TrackBlock", "stem_out"),

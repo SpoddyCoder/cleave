@@ -40,7 +40,11 @@ from cleave.viz.tuning_view_state import TuningViewState
 
 
 def track_disabled(state: TuningViewState, slot: str) -> bool:
-    return not state.tracks[slot].visible
+    """Whether the user's own switch keeps *slot* out. A layer the timeline,
+    its stem, an override, or another layer's solo hides is not disabled: its
+    settings still apply when it next shows."""
+    track = state.tracks[slot]
+    return track.switched_off and not track.visible
 
 
 def _descriptor_in_move_mode(state: TuningViewState, desc: RowDescriptor) -> bool:
@@ -72,8 +76,7 @@ def row_value_color_for(
         return palette().locked if locked_blocked else palette().value
 
     if kind is RowKind.TIMELINE_CLIP_PRESET:
-        # Lit only while this clip is on screen: the playhead is inside it and
-        # the layer shows, whether or not Left/Right can step it.
+        # Lit whether or not Left/Right can step it: Enter still picks one.
         if locked_blocked:
             return palette().locked
         clip = (
@@ -81,13 +84,7 @@ def row_value_color_for(
             if desc.slot is None
             else state.timeline.selected_clips.get(desc.slot)
         )
-        if (
-            clip is None
-            or not state.timeline.enabled
-            or desc.slot not in state.tracks
-            or track_disabled(state, desc.slot)
-            or not clip.start <= state.position_sec < clip.end
-        ):
+        if clip is None or not state.timeline.enabled:
             return palette().disabled
         return palette().value
 

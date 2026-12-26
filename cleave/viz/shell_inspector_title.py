@@ -201,7 +201,7 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
     if toggle.owner is not None:
         return owned_toggle_tooltip(toggle)
     if toggle.inert:
-        return "Timeline controls layer visibility"
+        return toggle.detail or "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
         return preset_preview_tooltip(name)
     if toggle.id == TOGGLE_ENABLED:
@@ -212,6 +212,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
                 f"{name} is on, but these settings have no effect until "
                 f"{status.off_by} is turned on. Click to turn {name} off"
             )
+        if toggle.detail:
+            return f"{toggle.detail}. Click to turn {name} off"
         return f"{name} is on: click to turn off"
     if toggle.id == TOGGLE_SOLO:
         if toggle.active:

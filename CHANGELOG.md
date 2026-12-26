@@ -60,6 +60,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Split layout**: the **plasma** pattern starts at a **density** of 5.0x instead of 1.0x. Switching to or from plasma moves density to the new pattern's starting value, unless you have set your own. Saved projects keep their density.
 - The Layout switch's split icon is now four vertical strips, like the default split of four layers.
 - The divider lines in menus stand out more in every theme, with a little more space around them, so each group of items reads as its own section.
+- A layer's settings no longer grey out in the inspector while the timeline, its stem, or another layer's solo hides it. They still work, and apply when the layer next shows. The on/off icon under the inspector title says whether the layer is showing and what decides. Settings still dim on a layer you have turned off yourself. A clip's **preset** no longer greys out while the playhead is outside the clip.
+- Hovering over a layer's on/off icon now says when another layer's solo is hiding it, and when you have taken it over from the timeline.
 
 ### Removed
 

@@ -184,7 +184,7 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     if toggle.owner is not None:
         return owned_toggle_tooltip(toggle)
     if toggle.inert:
-        return "Timeline controls layer visibility"
+        return toggle.detail or "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
     if toggle.id == TOGGLE_LAYOUT_MODE:
@@ -199,7 +199,11 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
             if toggle.active
             else "Click to preview cards"
         )
-    return "On: click to turn off" if toggle.active else "Off: click to turn on"
+    if not toggle.active:
+        return "Off: click to turn on"
+    if toggle.detail:
+        return f"{toggle.detail}. Click to turn off"
+    return "On: click to turn off"
 
 
 def navigator_toggle_xs(right_x: float, side: float, gap: float) -> dict[str, float]:

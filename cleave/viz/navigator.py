@@ -77,7 +77,8 @@ class NavToggle:
     it has notices and no problem; all are always active, and a warn or
     notice toggle's ``detail`` is its tooltip, naming the one issue or
     saying there are several; a hold toggle's
-    names the layer. A layer's on/off carries an ``owner`` while the
+    names the layer. A layer's on/off has a ``detail`` while another layer's
+    solo hides it or an override holds it over the timeline. It carries an ``owner`` while the
     timeline or its stem decides when it shows. ``blocked`` is true
     while the section lock refuses the toggle, or Add has no room. ``inert``
     is true while a press is refused for another reason (the timeline owns
@@ -488,6 +489,8 @@ def owned_toggle_tooltip(toggle: NavToggle) -> str:
     through ``live_layer_toggle``: who decides, and whether it shows now."""
     from cleave.viz.layer_visibility import VisibilityOwner
 
+    if toggle.detail:
+        return f"{toggle.detail}: {'showing' if toggle.active else 'hidden'}"
     if toggle.owner is VisibilityOwner.TIMELINE:
         now = "showing" if toggle.active else "hidden at the playhead"
         return f"The timeline decides when this layer shows: {now}"
@@ -672,6 +675,28 @@ def preset_preview_tooltip(owner: str) -> str:
     return f"{owner} is previewing presets: click to resume preset switching."
 
 
+def _layer_name(session: TuningSession, slot: str) -> str:
+    """*slot*'s number and stem, such as "1 DRUMS"."""
+    header = stem_overlay_header(session.layers[slot].stem)
+    return f"{session.layer_z_order.index(slot) + 1} {header}"
+
+
+def _layer_switch_detail(session: TuningSession, slot: str) -> str:
+    """Why *slot*'s on/off does not tell the whole story: another layer's solo
+    hides it, or an override holds it over the timeline. Empty otherwise."""
+    timeline = session.timeline
+    if session.solo_slot is not None:
+        # A layer its own switch keeps out is hidden with or without the solo.
+        counts = timeline.enabled or session.layers[slot].enabled
+        if session.solo_slot == slot or not counts:
+            return ""
+        return f"Hidden while {_layer_name(session, session.solo_slot)} is soloed"
+    recorded = timeline.recording and slot in timeline.record_baseline
+    if timeline.enabled and slot in timeline.override_slots and not recorded:
+        return "Taken over from the timeline"
+    return ""
+
+
 def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
     from cleave.viz.layer_visibility import layer_visibility_owner
 
@@ -687,9 +712,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
             )
         )
     if switching_held(session, slot):
-        owner = (
-            f"{session.layer_z_order.index(slot) + 1} {stem_overlay_header(layer.stem)}"
-        )
+        owner = _layer_name(session, slot)
         lead.append(
             NavToggle(
                 TOGGLE_HOLD, True, layer.locked, detail=preset_preview_tooltip(owner)
@@ -701,6 +724,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
             layer.enabled,
             layer.locked,
             inert=session.timeline.enabled,
+            detail=_layer_switch_detail(session, slot),
             owner=layer_visibility_owner(session, slot),
         ),
         NavToggle(TOGGLE_SOLO, session.solo_slot == slot),

@@ -248,7 +248,7 @@ Many navigator rows carry icons on the right:
 - **Preview** (Overlay only) holds the credits cards on screen so you can style them without seeking.
 - **Problem** (a red exclamation mark, layers only) shows when the layer cannot do what it is set to do. See [When a layer has a problem](#when-a-layer-has-a-problem).
 
-The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible.
+The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
 
 ### Undo
 

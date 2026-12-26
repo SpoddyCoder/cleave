@@ -493,13 +493,15 @@ def test_layer_lock_and_visibility_badges() -> None:
     assert session.timeline.enabled is True
     nodes = {node.id: node for node in build_navigator(session, {"layers"})}
     assert nodes[layer_node_id("layer_2")].toggles[0] == NavToggle(
-        TOGGLE_ENABLED, False, inert=True
+        TOGGLE_ENABLED, False, inert=True, detail="Hidden while 3 VOCALS is soloed"
     )
     session.timeline.enabled = False
     nodes = {node.id: node for node in build_navigator(session, {"layers"})}
 
     assert nodes[layer_node_id("layer_1")].toggles == (
-        NavToggle(TOGGLE_ENABLED, True, True),
+        NavToggle(
+            TOGGLE_ENABLED, True, True, detail="Hidden while 3 VOCALS is soloed"
+        ),
         NavToggle(TOGGLE_SOLO, False),
         NavToggle(TOGGLE_LOCK, True),
     )

@@ -262,6 +262,8 @@ class TrackBlock:
     stem_silent: bool = False
     preset_empty: bool = False
     visible: bool = True
+    # The layer's own switch is off and counts (the timeline, while on, ignores it).
+    switched_off: bool = False
     # Layout > Mixer, while the timeline drives the layer at the playhead:
     # opacity times the clip level, and the clip's blend mode (None: the
     # layer's own). Both None while the timeline does not drive it.
@@ -1374,6 +1376,7 @@ class TuningViewStateBuilder:
             tracks[slot] = replace(
                 base,
                 visible=visible,
+                switched_off=not layer.enabled and not self.session.timeline.enabled,
                 mixer_level_pct=channel.level_pct,
                 mixer_clip_blend=channel.clip_blend,
                 muted=channel.muted,

@@ -212,6 +212,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
         "preset_list_first_times",
         "preset_empty",
         "visible",
+        "switched_off",
         "active_preset_list_index",
         "mixer_level_pct",
         "mixer_clip_blend",

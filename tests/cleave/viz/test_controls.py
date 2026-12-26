@@ -4424,6 +4424,27 @@ def test_locked_disabled_layer_sub_rows_prefer_locked_color() -> None:
     assert _row_value_color(view, preset_dir_row) == palette().locked
 
 
+def test_only_the_layers_own_switch_dims_its_rows() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    session = controls.session
+    session.layout.auto_visibility = False
+
+    def dir_color() -> tuple[int, int, int]:
+        view = controls.build_view_state(paused=False)
+        return _row_value_color(view, _row(view, "layer_1", RowKind.TRACK_PRESET_DIR))
+
+    session.solo_slot = "layer_2"
+    assert not controls.build_view_state(paused=False).tracks["layer_1"].visible
+    assert dir_color() == palette().value
+    session.solo_slot = None
+    session.layers["layer_1"].enabled = False
+    assert dir_color() == palette().disabled
+    # The timeline ignores the switch, and a layer it hides stays lit.
+    session.timeline.enabled = True
+    assert not controls.build_view_state(paused=False).tracks["layer_1"].visible
+    assert dir_color() == palette().value
+
+
 def test_locked_not_toggleable_during_move_mode() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_2")

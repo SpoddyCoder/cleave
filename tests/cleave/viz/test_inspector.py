@@ -911,18 +911,17 @@ def test_timeline_clip_preset_steps_only_where_the_clip_owns_its_preset() -> Non
     assert _clip_page(state, "layer_2")[2][0] == PROJECTM_LABEL
 
 
-def test_timeline_clip_preset_is_lit_only_while_its_clip_plays() -> None:
+def test_timeline_clip_preset_is_lit_wherever_the_playhead_is() -> None:
     state = _clip_view()
     state.timeline = replace(state.timeline, enabled=True)
     desc = RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
-    state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=True)
     # The clip runs 65-80.5 s: before it, in it, and after it.
-    for position, lit in ((10.0, False), (70.0, True), (90.0, False)):
-        state = replace(state, position_sec=position)
-        expected = palette().value if lit else palette().disabled
-        assert inspector_field_colors(state, desc)[1] == expected
-    state = replace(state, position_sec=70.0)
-    state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=False)
+    for position in (10.0, 70.0, 90.0):
+        for visible in (True, False):
+            state = replace(state, position_sec=position)
+            state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=visible)
+            assert inspector_field_colors(state, desc)[1] == palette().value
+    state.timeline = replace(state.timeline, enabled=False)
     assert inspector_field_colors(state, desc)[1] == palette().disabled
 
 

@@ -26,10 +26,13 @@ from cleave.viz.material_icons import (
 from cleave.viz.navigator import (
     TOGGLE_ENABLED,
     NavToggle,
+    PageStatus,
+    PageToggle,
     build_navigator,
     layer_node_id,
     live_layer_toggle,
 )
+from cleave.viz.shell_inspector_title import page_toggle_tooltip
 from cleave.viz.shell_navigator import (
     navigator_toggle_fill,
     navigator_toggle_glyph,
@@ -218,6 +221,32 @@ def test_timeline_owned_switch_names_the_timeline() -> None:
     assert navigator_toggle_tooltip(live_layer_toggle(owned, False)) == (
         "The timeline decides when this layer shows: hidden at the playhead"
     )
+
+
+def test_overridden_switch_says_the_layer_is_taken_over() -> None:
+    session = _session(timeline=True)
+    session.timeline.override_slots.add("layer_1")
+    owned = _enabled_toggle(session, "layer_1")
+    for active, now in ((True, "showing"), (False, "hidden")):
+        toggle = live_layer_toggle(owned, active)
+        assert navigator_toggle_tooltip(toggle) == f"Taken over from the timeline: {now}"
+    session.timeline.recording = True
+    session.timeline.record_baseline["layer_1"] = 1.0
+    assert _enabled_toggle(session, "layer_1").detail == ""
+
+
+@pytest.mark.parametrize("timeline", (False, True))
+def test_switch_names_the_solo_that_hides_the_layer(timeline: bool) -> None:
+    session = _session(timeline=timeline)
+    session.solo_slot = "layer_2"
+    hidden = _enabled_toggle(session, "layer_1")
+    suffix = "" if timeline else ". Click to turn off"
+    assert navigator_toggle_tooltip(hidden) == f"Hidden while 2 BASS is soloed{suffix}"
+    title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "1 DRUMS"), PageStatus())
+    assert title.startswith("Hidden while 2 BASS is soloed")
+    assert _enabled_toggle(session, "layer_2").detail == ""
+    session.layers["layer_1"].enabled = False
+    assert bool(_enabled_toggle(session, "layer_1").detail) is timeline
 
 
 def test_switch_the_user_owns_keeps_its_power_icon() -> None:

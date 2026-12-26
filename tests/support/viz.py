@@ -168,6 +168,7 @@ def make_track_block(**kwargs) -> TrackBlock:
         preset_list_labels=derived.get("preset_list_labels") or [],
         preset_empty=derived.get("preset_empty", False),
         visible=visible,
+        switched_off=derived.get("switched_off", not runtime.enabled),
         active_preset_list_index=derived.get("active_preset_list_index"),
     )
 
