@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Cleave presets, Preset browser review, Lyrics overlay cards
+- **Up next:** Cleave presets, Lyrics overlay cards
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -22,12 +22,6 @@ Contents:
 Author a small set of original Milkdrop presets, starting with a couple of strong ideas already in mind, and ship them with Cleave.
 
 Open question: where they live. Either a repo of their own (such as `cleave-presets`) or the existing [cleave-resources](https://github.com/SpoddyCoder/cleave-resources) repo.
-
-### Preset browser review
-
-The [preset browser](../../cleave/viz/preset_browser_surface.py) now names its layer and shows what is on trial, with buttons to keep it or cancel. Still open:
-
-- **Opening it from the library picks a layer for you.** From the counts on Presets > Library it opens on the first layer, and from Manage preset tags on the layer in view, or else the first. The user went to look at favourites and is now trying presets on a layer they did not choose. One idea: open with no layer, play presets on their own in the preview, and pick the layer when keeping one (**Use on layer...**). A cheaper one: clickable layer numbers in the title.
 
 ### Lyrics overlay cards
 

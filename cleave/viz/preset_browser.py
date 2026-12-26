@@ -59,17 +59,6 @@ PAGE_SIZE = 12
 NEW_TAG_ROW_LABEL = "New tag…"
 
 
-def browser_legend(*, editing: bool) -> tuple[tuple[str, str], ...]:
-    """Key hints under the list."""
-    if editing:
-        return (("Enter", "done"), ("Esc", "cancel"))
-    return (
-        ("Enter", "open / use"),
-        ("Left", "parent"),
-        ("Esc", "go back"),
-    )
-
-
 class BrowserAction(Enum):
     """Payload-free browser commands the controller can issue."""
 
@@ -201,7 +190,6 @@ class BrowserViewState:
     filter_text: str
     rows: tuple[BrowserRow, ...]
     selected_index: int
-    legend: tuple[tuple[str, str], ...]
     location_key: str
     focus: BrowserFocus = BrowserFocus.LIST
     editing: bool = False
@@ -637,7 +625,6 @@ class PresetBrowser:
             filter_text=self.filter_text,
             rows=self._rows,
             selected_index=self.selected_index,
-            legend=browser_legend(editing=self.editing),
             location_key=f"{location}?{self.filter_text}#{self._serial}",
             focus=self.focus,
             editing=self.editing,

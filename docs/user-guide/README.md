@@ -345,8 +345,6 @@ To search, click the **Filter** line under the path, or press Up from the top of
 | Backspace, Alt+Up | Go to the folder above |
 | Esc | Clear the filter, or close and go back to the starting preset |
 
-The line along the bottom of the browser is a reminder of the main keys.
-
 Right-click a preset in the browser to favourite it, tag it, or blacklist it. Right-click a folder, **Favourites**, or a tag to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work. While you are typing, Ctrl+X, Ctrl+C, Ctrl+V, and Ctrl+A cut, copy, paste, and select text in the filter ([Editing text](#editing-text)) rather than acting on presets.
 
 ### Preset switching

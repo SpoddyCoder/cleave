@@ -62,7 +62,6 @@ CURRENT_TAG = "current"
 DIVIDER_LINES = 0.5
 SPINNER_TURNS_PER_SEC = 1.2
 SPINNER_ARC = math.pi * 1.5
-_LEGEND_SEPARATOR = "   "
 
 
 class BrowserPointerKind(Enum):
@@ -276,8 +275,7 @@ class PresetBrowserSurface:
         self._paint_filter(draw, measure, content_x, y, content_w, line_h)
         y += step + form_row_pad_y()
 
-        legend_y = oy + height - pad_y - line_h
-        list_bottom = legend_y - metrics.line_gap
+        list_bottom = oy + height - pad_y
         if view.status is not None:
             list_bottom = self._paint_status(
                 draw, measure, view.status, content_x, list_bottom, content_w, line_h, step
@@ -295,7 +293,6 @@ class PresetBrowserSurface:
         )
         if view.loading:
             self._paint_spinner(draw, measure, content_x, y, content_w, list_h)
-        self._paint_legend(draw, measure, content_x, legend_y, content_w)
 
     def _paint_swatch(self, draw: Any, x: int, y: int, line_h: int, index: int) -> int:
         """The layer's strip row colour as a small square; returns the room it takes."""
@@ -327,16 +324,19 @@ class PresetBrowserSurface:
         """The bar under the list, ending at *bottom*: layer, current, trying,
         buttons. Always the same height, so the list does not jump. Returns
         its top edge."""
-        from cleave.viz.modal_layout import button_height
+        from cleave.viz.modal_layout import button_height, form_row_pad_y
         from cleave.viz.shell_widgets import stroke_h_rule
         from cleave.viz.theme import palette
 
         gap = max(2, step - line_h)
-        buttons_y = bottom - gap - button_height(measure)
+        buttons_y = bottom - button_height(measure)
         text_y = buttons_y - gap - 3 * step
-        top = text_y - 2 * gap
+        # The rule sits as clear of the list and the text as the one under the path.
+        margin = int(line_h * DIVIDER_LINES) // 2 + form_row_pad_y() + gap
+        rule_y = text_y - margin
+        top = rule_y - margin
         stroke_h_rule(
-            float(x), float(x + width), float(top + gap), palette().inspector_divider
+            float(x), float(x + width), float(rule_y), palette().inspector_divider
         )
         name_x = x + self._paint_swatch(draw, x, text_y, line_h, status.layer_index)
         draw_text(
@@ -553,22 +553,6 @@ class PresetBrowserSurface:
             LOADING_LABEL,
             palette().muted,
         )
-
-    def _paint_legend(self, draw: Any, measure, x: int, y: int, content_w: int) -> None:
-        from cleave.viz.theme import palette
-
-        cursor = x
-        right = x + content_w
-        gap = measure.size(_LEGEND_SEPARATOR)[0]
-        for index, (key, label) in enumerate(self.view.legend):
-            prefix = f"{key}: "
-            entry_w = measure.size(prefix)[0] + measure.size(label)[0]
-            start = cursor + (gap if index else 0)
-            if start + entry_w > right:
-                break
-            draw_text(draw, start, y, prefix, palette().label)
-            draw_text(draw, start + measure.size(prefix)[0], y, label, palette().value)
-            cursor = start + entry_w
 
     def _paint_list(
         self,
