@@ -62,6 +62,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The divider lines in menus stand out more in every theme, with a little more space around them, so each group of items reads as its own section.
 - A layer's settings no longer grey out in the inspector while the timeline, its stem, or another layer's solo hides it. They still work, and apply when the layer next shows. The on/off icon under the inspector title says whether the layer is showing and what decides. Settings still dim on a layer you have turned off yourself. A clip's **preset** no longer greys out while the playhead is outside the clip.
 - Hovering over a layer's on/off icon now says when another layer's solo is hiding it, and when you have taken it over from the timeline.
+- While the timeline or its stem is hiding a layer, the layer's on/off icon sits in a grey box instead of losing its background, so hidden is as easy to see as showing. Custom themes can set it with `nav_hidden_bg` and `nav_hidden_edge`.
 
 ### Removed
 

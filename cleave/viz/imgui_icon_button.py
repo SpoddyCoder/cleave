@@ -81,13 +81,15 @@ def paint_box(
     hovered: bool = False,
     fill: tuple[int, int, int] | None = None,
     fill_alpha: float = 1.0,
+    edge: tuple[int, int, int] | None = None,
     icon: bool = True,
 ) -> None:
     """Paint one button: its fill or the hover wash, then *text* centred.
 
     A hovered button with no fill takes the violet hover wash and outline and
     draws its text in the hover yellow. A hovered lit button brightens its own
-    fill and outlines it in a paler shade, keeping its glyph colour. With
+    fill and outlines it in a paler shade, keeping its glyph colour. *edge*
+    outlines a resting fill. With
     *icon*, a single glyph centres by its ink, so its own padding never shifts
     it; text centres on its line, to stay level with the text beside it.
     ``SPLIT_STRIPS_GLYPH`` is drawn as bars, not from the font.
@@ -99,6 +101,8 @@ def paint_box(
             paint_edge(box, shift(lit, palette().icon_lit_hover_edge_lift))
         else:
             paint_wash(box, fill, fill_alpha)
+            if edge is not None:
+                paint_edge(box, edge)
     elif hovered:
         paint_hover(box)
     text_color = palette().icon_hover_fg if hovered and fill is None else color
@@ -232,6 +236,7 @@ def icon_button(
     color: Color,
     fill: tuple[int, int, int] | None = None,
     fill_alpha: float = 1.0,
+    edge: tuple[int, int, int] | None = None,
     enabled: bool = True,
     inert: bool = False,
     pointer: PointerShape = PointerShape.HAND,
@@ -243,7 +248,13 @@ def icon_button(
         item_id, box, enabled=enabled, inert=inert, pointer=pointer, tooltip=tooltip
     )
     paint_box(
-        box, glyph, color=color, hovered=state.hovered, fill=fill, fill_alpha=fill_alpha
+        box,
+        glyph,
+        color=color,
+        hovered=state.hovered,
+        fill=fill,
+        fill_alpha=fill_alpha,
+        edge=edge,
     )
     return state
 

@@ -136,10 +136,25 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
     return POWER_GLYPH
 
 
+def navigator_toggle_hidden(toggle: NavToggle) -> bool:
+    """A layer on/off the timeline or its stem owns, while the layer is hidden
+    (drawn through ``live_layer_toggle``)."""
+    return toggle.owner is not None and not toggle.active
+
+
+def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
+    """Outline of a toggle's square: only the neutral hidden one has it."""
+    return palette().nav_hidden_edge if navigator_toggle_hidden(toggle) else None
+
+
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
     """Solid square behind a lit toggle: green on, red solo or preview, amber
     lock, yellow held switching (a manual override, as on the timeline strip),
-    red warning, amber notice."""
+    red warning, amber notice. A layer on/off the timeline or its stem owns
+    keeps a neutral square while the layer is hidden, so hidden reads as a
+    state and not as a button nobody pressed."""
+    if navigator_toggle_hidden(toggle):
+        return palette().nav_hidden_bg
     # Add and the layout switch are actions, not states: never lit.
     if toggle.id in (TOGGLE_ADD, TOGGLE_LAYOUT_MODE) or not toggle.active:
         return None
@@ -163,7 +178,10 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return palette().locked if toggle.blocked else palette().value
     if not toggle.active:
-        return palette().locked if toggle.blocked else palette().muted
+        if toggle.blocked:
+            return palette().locked
+        hidden = navigator_toggle_hidden(toggle)
+        return palette().off_control_text if hidden else palette().muted
     if toggle.id == TOGGLE_HOLD:
         return palette().override_glyph
     if toggle.id == TOGGLE_WARN:
@@ -784,6 +802,7 @@ class NavigatorPanel:
                 band,
                 color=navigator_toggle_color(toggle),
                 fill=navigator_toggle_fill(toggle),
+                edge=navigator_toggle_edge(toggle),
                 # A blocked toggle keeps its state readable at half strength.
                 fill_alpha=0.5 if toggle.blocked else 1.0,
                 enabled=not toggle.blocked,

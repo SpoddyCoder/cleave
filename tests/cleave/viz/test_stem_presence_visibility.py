@@ -32,8 +32,10 @@ from cleave.viz.navigator import (
     layer_node_id,
     live_layer_toggle,
 )
-from cleave.viz.shell_inspector_title import page_toggle_tooltip
+from cleave.viz.shell_inspector_title import page_toggle_buttons, page_toggle_tooltip
 from cleave.viz.shell_navigator import (
+    navigator_toggle_color,
+    navigator_toggle_edge,
     navigator_toggle_fill,
     navigator_toggle_glyph,
     navigator_toggle_tooltip,
@@ -207,7 +209,14 @@ def test_stem_owned_switch_shows_whether_the_layer_shows() -> None:
     assert navigator_toggle_glyph(owned) == STEM_OWNED_GLYPH
     hidden = live_layer_toggle(owned, False)
     showing = live_layer_toggle(owned, True)
-    assert navigator_toggle_fill(hidden) is None
+    assert navigator_toggle_fill(hidden) == palette().nav_hidden_bg
+    assert navigator_toggle_edge(hidden) == palette().nav_hidden_edge
+    assert navigator_toggle_color(hidden) == palette().off_control_text
+    assert navigator_toggle_edge(showing) is None
+    (title,) = page_toggle_buttons(
+        (PageToggle(hidden, "layer:layer_3", "3 VOCALS"),), PageStatus()
+    )
+    assert (title.fill, title.edge) == (palette().nav_hidden_bg, palette().nav_hidden_edge)
     assert navigator_toggle_fill(showing) == palette().nav_on_bg
     assert navigator_toggle_tooltip(hidden).startswith("Hidden while its stem is quiet")
     assert navigator_toggle_tooltip(showing).startswith("Shows while its stem plays")
@@ -256,6 +265,10 @@ def test_switch_the_user_owns_keeps_its_power_icon() -> None:
     assert toggle.owner is None
     assert navigator_toggle_glyph(toggle) == POWER_GLYPH
     assert live_layer_toggle(toggle, False) is toggle
+    session.layers["layer_3"].enabled = False
+    off = _enabled_toggle(session, "layer_3")
+    assert navigator_toggle_fill(off) is None
+    assert navigator_toggle_edge(off) is None
 
 
 def test_audition_shows_a_layer_whose_stem_is_out() -> None:

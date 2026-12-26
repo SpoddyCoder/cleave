@@ -63,6 +63,7 @@ from cleave.viz.progress_bar import accent_at
 from cleave.viz.row_paint import paint_look, row_look, RowState
 from cleave.viz.shell_navigator import (
     navigator_toggle_color,
+    navigator_toggle_edge,
     navigator_toggle_fill,
     navigator_toggle_glyph,
 )
@@ -186,6 +187,7 @@ class TitleButton:
     color: tuple[int, int, int] | None = None
     fill: tuple[int, int, int] | None = None
     fill_alpha: float = 1.0
+    edge: tuple[int, int, int] | None = None
     # Refuses a press for a reason other than being disabled; draws as usual.
     inert: bool = False
 
@@ -255,6 +257,7 @@ def page_toggle_buttons(
                 lambda item=item: page_toggle_tooltip(item, status),
                 color=navigator_toggle_color(toggle),
                 fill=navigator_toggle_fill(toggle),
+                edge=navigator_toggle_edge(toggle),
                 fill_alpha=0.5 if toggle.blocked or shadowed else 1.0,
                 inert=toggle.inert,
             )
@@ -493,6 +496,7 @@ def _draw_title_buttons(
             color=button.color or (palette().value if button.enabled else palette().disabled),
             fill=button.fill,
             fill_alpha=button.fill_alpha,
+            edge=button.edge,
             enabled=button.enabled,
             inert=button.inert,
             tooltip=button.tooltip,
