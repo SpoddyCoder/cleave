@@ -6,9 +6,9 @@ VOCALS = "layer_3"   # slot of the clip the overview selects; check the project 
 STEPS = setup(100.0) + opened("timeline") + [
     ("call", run("timeline.generate")), ("wait", 25), ("shot", "gen_dialog"),
     ("key", "return"), ("wait", 200), ("call", strip_open), ("wait", 20), ("call", clear_toast), ("wait", 10),
-    # Seeking can reload a preset and bring the warning toast back: clear it again.
-    ("call", click_clip(VOCALS, 185.0)), ("wait", 40), ("call", clear_toast), ("wait", 10), ("shot", "overview"),
-    ("call", click_clip(VOCALS, 185.0, button=3)), ("wait", 12), ("shot", "clip_menu"), *ESC,
+    # Seeking can reload a preset and bring the warning toast back: best_of clears it.
+    *best_of("clip", lambda t: click_clip(VOCALS, t), (120.0, 135.0, 170.0, 185.0, 220.0, 255.0)), ("shot", "overview"),
+    ("call", lambda rt, loop: click_clip(VOCALS, BEST["clip"], button=3)(rt, loop)), ("wait", 12), ("shot", "clip_menu"), *ESC,
     *menu("project"), ("shot", "menu_project"), *ESC,
     ("click", 300, 490, 3), ("wait", 12), ("shot", "preview_menu"), *ESC,
     ("call", run("project.render")), ("wait", 20), ("shot", "render_dialog"), *ESC,
@@ -16,6 +16,6 @@ STEPS = setup(100.0) + opened("timeline") + [
     *opened("layers"), ("call", run("layers.randomize_presets")), ("wait", 20), ("shot", "randomize_dialog"), *ESC,
     *opened("timeline.song_markers"), ("wait", 10), ("shot", "song_markers"),
     *opened(f"layer:{VOCALS}:milkdrop_preset"), ("wait", 10), ("shot", "help_focus"),
-    ("key", "down"), ("wait", 5), ("key", "return"), ("wait", 60),
+    ("call", lambda rt, loop: rt.controls.preset_browser.open(VOCALS)), ("wait", 60),
     ("key", "backspace"), ("wait", 60), ("shot", "browser"), *ESC, ("wait", 30),
 ]

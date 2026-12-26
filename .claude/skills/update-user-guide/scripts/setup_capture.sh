@@ -23,6 +23,16 @@ for d in presets textures models themes; do
   [ -e "$SRC/$d" ] && ln -sfn "$SRC/$d" "$WORK/data/$d"
 done
 cp "$SRC"/cleave.db "$WORK/data/"
+# Favourites and tags are the user's own: without them the browser shows the
+# packs, and Generate timeline picks from the whole library, as on a new install.
+"$PY" - "$WORK/data/cleave.db" <<'EOF'
+import sqlite3
+import sys
+
+with sqlite3.connect(sys.argv[1]) as db:
+    for table in ("favourite_tags", "tags", "favourites"):
+        db.execute(f"DELETE FROM {table}")
+EOF
 ln -sfn "$P/stems" "$D/stems"
 for f in "$P"/*.wav "$P"/*.mp3 "$P"/*.flac "$P"/*.m4a "$P"/*.ogg; do
   [ -e "$f" ] && ln -sfn "$f" "$D/$(basename "$f")"
@@ -43,6 +53,7 @@ editor = cfg.setdefault("editor", {})
 for key in ("inspector_width", "help_width", "navigator_height", "timeline_height",
             "navigator_side", "help_side", "theme", "ui_scale"):
     editor.pop(key, None)
+editor["show_fps"] = False
 editor["animated_splash"] = False
 editor["crash_log"] = False
 editor["hold_splash"] = False
@@ -51,8 +62,9 @@ cfg.setdefault("first_run", {}).update(
 cfg["window"] = {"width": 1800, "height": 1080, "maximised": False}
 yaml.safe_dump(cfg, open(dst, "w"), sort_keys=False)
 EOF
-# The guide shows a stack layout and a marked-up song, whatever state the
-# project was left in. Only the copy changes.
+# The guide shows a stack of the four stems, the timeline off until a script
+# generates one, and a marked-up song, whatever state the project was left in.
+# Only the copy changes.
 "$PY" - "$D/project.yaml" "$D/cleave-viz.yaml" <<'EOF'
 import sys
 import yaml
@@ -60,23 +72,34 @@ import yaml
 project, viz = sys.argv[1:]
 data = yaml.safe_load(open(viz))
 data["render"]["layout"]["mode"] = "stack"
+data["timeline"]["enabled"] = False
+data["mixer"]["audio_line"] = False
+for slot in [s for s, layer in data["layers"].items() if layer["stem"] == "full_mix"]:
+    del data["layers"][slot]
+    data["layer_z_order"].remove(slot)
+    data["timeline"]["lanes"].pop(slot, None)
+for slot, opacity in zip(data["layer_z_order"], (0.5, 0.6, 0.7, 1.0)):
+    layer = data["layers"][slot]
+    layer["opacity"] = opacity
+    # Off the timeline, a timer layer still plays its own list.
+    if layer.get("preset_switching") == "on":
+        layer["preset_switching_trigger"] = "timer"
 yaml.safe_dump(data, open(viz, "w"), sort_keys=False)
 data = yaml.safe_load(open(project))
-if not data.get("song-markers"):
-    data["song-markers"] = [
-        {"time": time, "type": kind, "intensity": intensity}
-        for time, kind, intensity in (
-            (0.0, "intro", "calm"),
-            (38.5, "verse", "normal"),
-            (77.0, "build", "normal"),
-            (96.2, "chorus", "intense"),
-            (134.7, "verse", "normal"),
-            (173.2, "build", "intense"),
-            (192.4, "drop", "very intense"),
-            (211.7, "breakdown", "calm"),
-            (240.5, "outro", "calm"),
-        )
-    ]
-    yaml.safe_dump(data, open(project, "w"), sort_keys=False)
+data["song-markers"] = [
+    {"time": time, "type": kind, "intensity": intensity}
+    for time, kind, intensity in (
+        (0.0, "intro", "calm"),
+        (38.5, "verse", "normal"),
+        (77.0, "build", "normal"),
+        (96.2, "chorus", "intense"),
+        (134.7, "verse", "normal"),
+        (173.2, "build", "intense"),
+        (192.4, "drop", "very intense"),
+        (211.7, "breakdown", "calm"),
+        (240.5, "outro", "calm"),
+    )
+]
+yaml.safe_dump(data, open(project, "w"), sort_keys=False)
 EOF
 echo "capture workspace ready: $WORK ($SLUG)"

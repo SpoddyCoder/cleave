@@ -1161,7 +1161,7 @@ How long the regions take to reshape when a layer comes or goes is the **transit
 
 The **Overlay** adds a credits card at the start of the song and another near the end, typically for the track title, artist, and year.
 
-![An opening card held on screen with preview](images/overlay-card.png)
+![The opening and closing cards held on screen with preview](images/overlay-card.png)
 
 Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card has its own on/off switch and settings for:
 

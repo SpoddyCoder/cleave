@@ -6,6 +6,11 @@ with the default layout: navigator and inspector column on the left (about
 Check a probe shot before trusting any x, y: the UI moves between releases.
 """
 
+import os
+from pathlib import Path
+
+from PIL import Image, ImageStat
+
 from cleave.viz.commands import command_by_id
 
 # Menu bar title centres at y=20 (File ... Help).
@@ -121,3 +126,44 @@ def click_clip(slot, near_sec, button=1):
         pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=pos, button=button, touch=False))
         pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONUP, pos=pos, button=button, touch=False))
     return _f
+
+
+# The preview's picture in a shot, for judging how it looks.
+PREVIEW_BOX = (10, 310, 590, 630)
+# The time each best_of settled on, by name.
+BEST = {}
+
+
+def colourfulness(shot):
+    """How vivid and varied the preview is in a saved shot: low for a washed-out,
+    flat, or black one."""
+    path = Path(os.environ["CAPTURE_DIR"]) / "out" / f"{shot}.png"
+    im = Image.open(path).convert("RGB").crop(PREVIEW_BOX)
+    _hue, saturation, value = ImageStat.Stat(im.convert("HSV")).mean
+    spread = sum(ImageStat.Stat(im).stddev) / 3
+    pale = max(0.0, value - saturation) / 255
+    return spread * (saturation / 255) * (value / 255) * (1.0 - pale)
+
+
+def best_of(name, go, times):
+    """Try *go(t)* (a ``call`` step) at each time and stay at the most colourful.
+
+    Shots of each try are left as try_<name>_<n>.png.
+    """
+    shots = {t: f"try_{name}_{i}" for i, t in enumerate(times)}
+    steps = []
+    for t, shot in shots.items():
+        steps += [("call", go(t)), ("wait", 40), ("call", clear_toast), ("wait", 5), ("shot", shot), ("wait", 2)]
+
+    def _best(rt, loop):
+        t = max(shots, key=lambda t: colourfulness(shots[t]))
+        BEST[name] = t
+        print("best", name, t, flush=True)
+        go(t)(rt, loop)
+
+    return [*steps, ("call", _best), ("wait", 40), ("call", clear_toast), ("wait", 10)]
+
+
+def preview_cards(rt, loop):
+    """Hold the credits cards on screen, as the Overlay row's eye icon does."""
+    rt.controls.overlays.enter_preview()
