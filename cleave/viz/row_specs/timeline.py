@@ -57,7 +57,7 @@ from cleave.config_schema.timeline import (
     TIMELINE_BAR_PHASE_BEATS,
     TIMELINE_FADE_SECONDS_MAX,
 )
-from cleave.viz.numeric_entry import Limits, NumericEntry
+from cleave.viz.numeric_entry import begin_numeric_entry, Limits, NumericEntry
 from cleave.viz.timeline_clip_edits import clip_level_min_pct
 from cleave.viz.row_spec import (
     ChoiceJump,
@@ -464,6 +464,43 @@ def _apply_song_marker_item(controls: TuningControls, desc: RowDescriptor) -> No
     if _section_lock_blocks(controls, desc):
         return
     controls.seek_song_marker(desc)
+
+
+def _read_song_marker_time(controls: TuningControls, desc: RowDescriptor) -> float:
+    assert desc.marker_index is not None
+    return controls.session.song_markers.times[desc.marker_index]
+
+
+def _write_song_marker_time(
+    controls: TuningControls, desc: RowDescriptor, value: float
+) -> None:
+    assert desc.marker_index is not None
+    controls.song_markers.set_time(desc.marker_index, value)
+
+
+def _song_marker_time_limits(controls: TuningControls, desc: RowDescriptor) -> Limits:
+    assert desc.marker_index is not None
+    return controls.song_markers.time_limits(desc.marker_index)
+
+
+_SONG_MARKER_TIME_ENTRY = NumericEntry(
+    read=_read_song_marker_time,
+    write=_write_song_marker_time,
+    decimals=2,
+    unit="s",
+    clock=True,
+    limits=_song_marker_time_limits,
+)
+
+
+def _edit_song_marker_time(controls: TuningControls, desc: RowDescriptor) -> None:
+    """Open a field over the marker's time, or say why the first one is fixed."""
+    index = desc.marker_index
+    if index is None or not 0 <= index < len(controls.session.song_markers.markers):
+        return
+    if controls.song_markers.refuse_fixed_time(index):
+        return
+    begin_numeric_entry(controls, desc, _SONG_MARKER_TIME_ENTRY)
 
 
 def _format_timeline_enabled(
@@ -1299,7 +1336,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Song Markers",
         help_description=(
             "Markers for the song's structure, such as drops, breakdowns, and builds. Ctrl+Enter drops one at the playhead.",
-            "A marker starts a section that runs to the next marker. Its type says how Generate timeline arranges that section, and its intensity, the second dropdown, how calm or intense it is:",
+            "A marker starts a section that runs to the next marker. Its type says how Generate timeline arranges that section, and its intensity how calm or intense it is:",
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES + SONG_INTENSITY_HELP_ENTRIES,
     ),
@@ -1314,6 +1351,8 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         apply_horizontal=_apply_song_marker_type,
         apply_action=_apply_song_marker_item,
+        click_action=_apply_song_marker_item,
+        double_click_action=_edit_song_marker_time,
         choice=options_choice(
             SONG_MARKER_TYPES,
             _song_marker_type,
@@ -1335,7 +1374,8 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Delete", "remove marker"),
         ),
         help_description=(
-            "A marker's time and type. The type says what Generate timeline does there:",
+            "A marker's time, type, and intensity. Click the time to go there. Double-click it to type a new one, as M:SS or seconds, between the markers either side. The marker at the start of the song cannot move.",
+            "The type says what Generate timeline does there:",
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES,
         blocked_by_section_lock=True,

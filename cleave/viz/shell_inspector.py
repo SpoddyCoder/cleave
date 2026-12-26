@@ -27,7 +27,7 @@ from cleave.viz.imgui_theme import (
     two_line_row_height,
 )
 from cleave.viz.inspector import build_inspector_rows, InspectorRow, page_section
-from cleave.viz.row_sections import LAYOUT_MIXER_SECTION
+from cleave.viz.row_sections import LAYOUT_MIXER_SECTION, SONG_MARKERS_SECTION
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.inspector_controls import (
     inspector_command_enabled,
@@ -78,7 +78,11 @@ from cleave.viz.row_specs.track import preset_row_problem
 from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.shell_inspector_values import ValueControls, stepper_value_box
+from cleave.viz.shell_inspector_values import (
+    list_item_choice_columns,
+    stepper_value_box,
+    ValueControls,
+)
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
@@ -133,7 +137,7 @@ DIVIDER_FADE_ALPHA = 0.15
 # Extra space between the rule under the page title and the first row, in
 # shell pixels at a factor of 1.0.
 _TITLE_RULE_GAP_PX = 4.0
-# The space between the Mixer's column headings and the rule above and below.
+# The space between a page's column headings and the rule above and below.
 _HEADINGS_MARGIN_PX = 4.0
 # Space between the audio switch's frame and the rules above and below it.
 _AUDIO_BUTTON_INSET_PX = 2.0
@@ -375,6 +379,19 @@ def _fit_value_after_label(look: _RowLook, cluster: str) -> str:
     return fit_text_to_width(ImguiTextSizer(), cluster.strip(), max(0, room))
 
 
+def _label_field_box(look: _RowLook) -> FRect:
+    """Where a list item's open field goes: over its label."""
+    x, _y = selectable_label_origin()
+    pad = imgui.get_style().frame_padding.x
+    top = imgui.get_item_rect_min().y
+    return (
+        x - pad,
+        top,
+        imgui.calc_text_size(f"{look.lead}{look.label}").x + 2.0 * pad,
+        imgui.get_item_rect_max().y - top,
+    )
+
+
 def inspector_row_click_outcome(
     *,
     double_click_row: bool,
@@ -515,11 +532,29 @@ def live_page_toggles(
     return tuple(live)
 
 
+def song_marker_headings(
+    state: TuningViewState,
+) -> tuple[tuple[float, str, None], ...]:
+    """The headings over the Song Markers rows, at the x offsets of their
+    columns. None on a page with no markers."""
+    if not state.timeline.song_marker_times:
+        return ()
+    desc = RowDescriptor(RowKind.SONG_MARKER_ITEM, marker_index=0)
+    choice = row_spec(desc.kind).choice
+    assert choice is not None
+    type_x, intensity_x = list_item_choice_columns(row_label(state, desc), choice)
+    return (
+        (0.0, "time", None),
+        (type_x, "type", None),
+        (intensity_x, "intensity", None),
+    )
+
+
 def _draw_column_headings(
-    headings: Sequence[tuple[float | None, str, MixerColumn]],
+    headings: Sequence[tuple[float | None, str, MixerColumn | None]],
     rule_y: float,
     *,
-    audio_on: bool,
+    audio_on: bool = False,
 ) -> tuple[tuple[tuple[FRect, MixerColumn], ...], tuple[FRect, MixerColumn] | None]:
     """Column labels on their own narrow row under the title's divider, each
     at an x offset from the rows' left edge, ruled off from the rows by a
@@ -530,7 +565,8 @@ def _draw_column_headings(
     *rule_y*, and the new rule as far under the text. The rows start as far
     under the new rule as they would under the title's.
 
-    Each heading is a button that opens its Set all to menu: the hand
+    A heading with no column is plain text. Any other is a button that opens
+    its Set all to menu: the hand
     pointer, and under it the lit row's fill (``RowState.LIT``, no bar) with
     its text in ``on_hover``. Returns each heading's box and column, for a
     right-click after the frame, and the pressed one, if any.
@@ -550,6 +586,7 @@ def _draw_column_headings(
     pressed: tuple[FRect, MixerColumn] | None = None
     for heading_x, heading, column in headings:
         if heading_x is None:
+            assert column is not None
             inset = float(round(ui_chrome_px(_AUDIO_BUTTON_INSET_PX)))
             button_w = imgui.calc_text_size(heading).x + 2.0 * space
             box = (
@@ -563,6 +600,11 @@ def _draw_column_headings(
                 pressed = (box, column)
             continue
         text_x = origin.x + heading_x
+        if column is None:
+            draw.add_text(
+                imgui.ImVec2(text_x, text_y), packed_color(palette().label), heading
+            )
+            continue
         box = (
             text_x - 0.5 * space,
             rule_y + 1.0,
@@ -788,6 +830,8 @@ class InspectorPanel:
                 )
         else:
             self.heading_hits = ()
+            if page_section(state, focus.selected_id) is SONG_MARKERS_SECTION:
+                _draw_column_headings(song_marker_headings(state), title_rule_y)
         self.values.choice_rects = {}
         self.row_rects = {}
         self._mixer.begin_frame()
@@ -1033,12 +1077,19 @@ class InspectorPanel:
             value = f"{value}*" if value else "*"
         cluster = format_row_position(state, desc) if two_line else value
         inline = self._ctx.controls.inline_edit
-        if inline.text_target == desc:
+        editing = inline.text_target == desc
+        if editing:
             self.draw_inline_field(
                 inline.text_view(),
-                self._numeric_field_box(state, look, value),
+                _label_field_box(look)
+                if list_item
+                else self._numeric_field_box(state, look, value),
             )
-            return True
+            if not list_item:
+                return True
+            # The field covers only the label. The row's dropdowns and buttons
+            # stay in view, and a press on one closes the field first.
+            item = replace(item, activated=False)
         labels = (
             spec.choice.labels() if spec.choice is not None and not two_line else ()
         )
@@ -1100,6 +1151,8 @@ class InspectorPanel:
                 activated=item.activated,
                 two_line=two_line,
             )
+        if editing:
+            return True
         if look.lead:
             self._preset_row_drag(
                 row,

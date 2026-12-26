@@ -943,7 +943,7 @@ Sometimes you want to see a layer the timeline has switched off. Click the row's
 
 Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them. Every marker inside the song gets a visible change, whatever its type: usually layers coming in or out, and where only one layer can play, a new preset or, in stack mode, a step in opacity. The one exception is a split project with a single layer whose presets do not change on each clip, which has nothing to change.
 
-Each marker starts a section that runs to the next marker, or to the end of the song. The first marker you drop also adds a plain one at 0:00, so the song opens with a section too; you can change or delete it like any other. A marker's **type** says what kind of section it is. Set it on **Timeline > Song Markers** or from the marker's right-click menu, or right-click where a section starts and choose **Drop section here**:
+Each marker starts a section that runs to the next marker, or to the end of the song. The first marker you drop also adds a plain one at 0:00, so the song opens with a section too; you can change its type and intensity or delete it like any other, but not move it by typing a time. A marker's **type** says what kind of section it is. Set it on **Timeline > Song Markers** or from the marker's right-click menu, or right-click where a section starts and choose **Drop section here**:
 
 | Type | What Generate timeline does |
 | --- | --- |
@@ -978,7 +978,9 @@ A marker also has an **intensity**, so a small first chorus and a huge last one 
 
 These are for four layers; with six or more, very intense can use five. In a build, a calm marker lowers the rise for its stretch and the next marker carries on from where the build has got to. Under the split layout every layer shows at full opacity, so there intensity sets how many layers play and how often they change; see [Split mode](#split-mode).
 
-Set it with the second dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
+Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
+
+**Moving a marker.** On **Timeline > Song Markers**, each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move. Ctrl+Z does not undo a typed time.
 
 On the timeline strip, each section with a type shows its name on the time ruler when there is room, and a tint on its rows that is fainter the calmer it is and stronger the more intense.
 

@@ -69,7 +69,7 @@ from cleave.viz.value_nudge import (
 if TYPE_CHECKING:
     from cleave.viz.preset_browser import BrowserCrumb
     from cleave.viz.controls import TuningControls
-    from cleave.viz.row_spec import RowSpec
+    from cleave.viz.row_spec import RowChoice, RowSpec
     from cleave.viz.tuning_view_state import TuningViewState
 
 # Extra space between the menu-bar rule and the first popup row.
@@ -173,6 +173,16 @@ def row_icon_boxes(
     """Square boxes for a row's icon buttons, left to right from *start_x*."""
     side = band[1] - band[0]
     return tuple(icon_box(x, band) for x in icon_row(start_x, count, side, icon_gap()))
+
+
+def list_item_choice_columns(
+    label: str, choice: RowChoice
+) -> tuple[float, float]:
+    """Where a list item's dropdowns start, from its label's left edge: the
+    first one, just after *label*, and the second, just after the first."""
+    first = imgui.calc_text_size(f"{label}  ").x
+    width = choice_width(ImguiTextSizer(), choice.labels(), combo=choice.combo)
+    return first, first + width + int(round(ui_chrome_px(_CHOICE_GAP_X)))
 
 
 class ValueControls:

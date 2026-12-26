@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
@@ -35,6 +36,7 @@ _SNAP_TARGET_OPTION_HELP = {
 }
 # A marker closer than this to its grid point counts as already there.
 _SNAP_EPS_SEC = 1e-6
+FIRST_MARKER_FIXED_TEXT = "The first song marker is fixed at the start of the song"
 
 
 class SongMarkerController:
@@ -94,6 +96,39 @@ class SongMarkerController:
         markers = self.session.song_markers.markers
         if 0 <= index < len(markers):
             markers[index] = replace(markers[index], intensity=intensity)
+
+    def time_fixed(self, index: int) -> bool:
+        """Whether marker *index* is the one that opens the song, at 0:00."""
+        times = self.session.song_markers.times
+        return index == 0 and bool(times) and times[0] < 0.005
+
+    def refuse_fixed_time(self, index: int) -> bool:
+        """Warn and return True when marker *index* cannot be moved."""
+        if not self.time_fixed(index):
+            return False
+        self._notify(FIRST_MARKER_FIXED_TEXT)
+        return True
+
+    def time_limits(self, index: int) -> tuple[float, float]:
+        """The earliest and latest time marker *index* can move to: a hundredth
+        clear of the markers either side, inside the song."""
+        times = self.session.song_markers.times
+        low = math.floor(times[index - 1] * 100.0 + 1e-6) + 1 if index > 0 else 0
+        high = (
+            math.ceil(times[index + 1] * 100.0 - 1e-6) - 1
+            if index + 1 < len(times)
+            else math.floor(self._duration_sec * 100.0 + 1e-6)
+        )
+        return low / 100.0, high / 100.0
+
+    def set_time(self, index: int, t_sec: float) -> None:
+        """Move marker *index* to exactly *t_sec*, unsnapped, keeping its order."""
+        markers = self.session.song_markers.markers
+        if not 0 <= index < len(markers) or self.refuse_fixed_time(index):
+            return
+        low, high = self.time_limits(index)
+        if low <= t_sec <= high:
+            markers[index] = replace(markers[index], time=float(t_sec))
 
     def drop(self) -> None:
         """Drop or replace a song marker where the user tapped (session until Save)."""
