@@ -13,6 +13,7 @@ everywhere. Geometry lives in ``icon_button``.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from imgui_bundle import imgui
@@ -28,8 +29,8 @@ from cleave.viz.icon_button import (
     tab_corner_px,
     tab_rule_px,
 )
-from cleave.viz.imgui_theme import rgba, shift, shift_brightness
-from cleave.viz.material_icons import SPLIT_STRIPS_GLYPH
+from cleave.viz.imgui_theme import heading_font, rgba, shift, shift_brightness
+from cleave.viz.material_icons import SPLIT_STRIPS_GLYPH, is_letter_icon
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.theme import palette
 from cleave.viz.tooltips import show_tooltip
@@ -93,6 +94,7 @@ def paint_box(
     the hover wash like a button with no fill. With
     *icon*, a single glyph centres by its ink, so its own padding never shifts
     it; text centres on its line, to stay level with the text beside it.
+    Letters standing in for an icon (S, M, FX) draw in the bold face.
     ``SPLIT_STRIPS_GLYPH`` is drawn as bars, not from the font.
     """
     if hovered and edge is not None:
@@ -116,11 +118,12 @@ def paint_box(
                 imgui.ImVec2(x, y), imgui.ImVec2(x + w, y + h), _u32(text_color)
             )
         return
-    if icon and len(text) == 1:
-        x, y = ink_origin(box, glyph_ink(text))
-    else:
-        x, y = glyph_x(box, imgui.calc_text_size(text).x), text_top(box)
-    imgui.get_window_draw_list().add_text(imgui.ImVec2(x, y), _u32(text_color), text)
+    with heading_font() if icon and is_letter_icon(text) else nullcontext():
+        if icon and len(text) == 1:
+            x, y = ink_origin(box, glyph_ink(text))
+        else:
+            x, y = glyph_x(box, imgui.calc_text_size(text).x), text_top(box)
+        imgui.get_window_draw_list().add_text(imgui.ImVec2(x, y), _u32(text_color), text)
 
 
 def paint_wash(

@@ -70,6 +70,7 @@ from cleave.viz.material_icons import (
     MIX_FADER_GLYPH,
     OPACITY_FADER_GLYPH,
     REGIONS_METER_GLYPH,
+    SOLO_GLYPH,
 )
 from cleave.viz.mixer_context_menu import MixerColumn
 from cleave.viz.mixer_meters import OutputReading
@@ -955,7 +956,7 @@ class MixerCards:
         lit = state.solo_slot == slot
         press = icon_button(
             f"##mixer-solo-{slot}",
-            "S",
+            SOLO_GLYPH,
             x,
             band,
             color=pal.on_lit_icon if lit else pal.label,

@@ -1439,6 +1439,21 @@ def test_overlay_title_collapse_refocuses_from_font_row() -> None:
     assert view.focus_descriptor == font_row
 
 
+def test_strip_solo_letter_sits_centred_in_its_box() -> None:
+    from cleave.viz.material_icons import SOLO_GLYPH, is_letter_icon
+    from cleave.viz.row_present_renderers import render_header_toggle
+
+    assert is_letter_icon(SOLO_GLYPH)
+    assert not is_letter_icon(VISIBILITY_OFF_GLYPH)
+    surf = render_header_toggle(SOLO_GLYPH, color=(255, 255, 255), line_height=24)
+    side = surf.get_width()
+    rects = pygame.mask.from_surface(surf).get_bounding_rects()
+    ink = rects[0].unionall(rects[1:])
+    assert ink.h >= side * 0.4
+    assert abs(ink.x - (side - ink.right)) <= 1
+    assert abs(ink.y - (side - ink.bottom)) <= 1
+
+
 def test_track_header_visibility_icon_color() -> None:
     line_height = 17
     enabled = render_glyph(

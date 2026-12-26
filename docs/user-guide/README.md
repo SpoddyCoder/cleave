@@ -243,9 +243,9 @@ Many navigator rows carry icons on the right. A coloured box means on, and a gre
 
 - **On/off** (power icon) enables or bypasses that part of the show. Green means on.
 - On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and a grey box means it is hidden. Hover it to see what is in control, or right-click the layer's row and choose **Go to Timeline** or **Go to Automatic layer visibility** to open the page with the switch that hands control back. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.
-- **Solo** isolates a layer so you can judge it on its own.
+- **Solo** (**S**) isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
-- **Preview** (Overlay only) holds the credits cards on screen so you can style them without seeking.
+- **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking.
 - **Problem** (a red exclamation mark, layers only) shows when the layer cannot do what it is set to do. See [When a layer has a problem](#when-a-layer-has-a-problem).
 
 The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
@@ -780,7 +780,7 @@ Each row's header holds:
 
 - the layer **number** and stem
 - **arm**, for recording takes (see below)
-- **solo**, to isolate the layer
+- **S** (solo), to isolate the layer
 - the **eye**, which shows whether the layer is visible right now
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).

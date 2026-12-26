@@ -10,9 +10,11 @@ from cleave.viz.icon_button import icon_box, ink_origin
 from cleave.viz.material_icons import (
     VISIBILITY_GLYPH,
     VISIBILITY_OFF_GLYPH,
+    is_letter_icon,
     material_font,
     visibility_icon_slot_width,
 )
+from cleave.viz.overlay_primitives import overlay_font
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import (
     FitStrategy,
@@ -170,11 +172,22 @@ def inspector_field_colors(
     return label, row_value_color_for(state, desc)
 
 
+# A letter's font size as a share of its box, for the weight of the icons beside it.
+_LETTER_ICON_SCALE = 0.82
+
+
+def _glyph_font(glyph: str, size: int) -> pygame.font.Font:
+    """The icon font at *size*, or the bold text face for a letter (S)."""
+    if is_letter_icon(glyph):
+        return overlay_font(round(size * _LETTER_ICON_SCALE), bold=True)
+    return material_font(size)
+
+
 @lru_cache(maxsize=256)
 def _glyph_ink(glyph: str, size: int) -> tuple[int, int, int, int]:
-    """Painted bounds of *glyph* at font *size*, relative to its draw origin."""
+    """Painted bounds of *glyph* in a box *size* tall, relative to its draw origin."""
     rects = pygame.mask.from_surface(
-        material_font(size).render(glyph, True, (255, 255, 255))
+        _glyph_font(glyph, size).render(glyph, True, (255, 255, 255))
     ).get_bounding_rects()
     if not rects:
         return 0, 0, 0, 0
@@ -199,7 +212,7 @@ def _icon_button_surface(
     if bg is not None:
         surf.fill(bg)
     x, y = ink_origin(box, _glyph_ink(glyph, side))
-    surf.blit(material_font(side).render(glyph, True, color), (int(x), int(y)))
+    surf.blit(_glyph_font(glyph, side).render(glyph, True, color), (int(x), int(y)))
     return surf
 
 

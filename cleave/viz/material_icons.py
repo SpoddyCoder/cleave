@@ -37,10 +37,12 @@ ADD_GLYPH = "\ue145"
 DELETE_GLYPH = "\ue872"
 EDIT_GLYPH = "\ue3c9"
 CHEVRON_RIGHT_GLYPH = "\ue5cc"
-SOLO_GLYPH = "\ue3b4"
-PREVIEW_GLYPH = "\uf1c5"
+# Solo is a letter, as on a mixing desk, drawn in the bold text face.
+SOLO_GLYPH = "S"
 SETTINGS_GLYPH = "\ue8b8"
 VISIBILITY_GLYPH = "\ue8f4"
+# Overlay's preview cards button is a plain eye too.
+PREVIEW_GLYPH = VISIBILITY_GLYPH
 VISIBILITY_OFF_GLYPH = "\ue8f5"
 # A layer's on/off icon while the timeline (timeline) or its stem (graphic_eq)
 # decides when it shows.
@@ -73,6 +75,11 @@ OPACITY_FADER_GLYPH = "\ue91c"
 # bold is faked in render_action_enter_icon via offset blits.
 RETURN_ARROW_GLYPH = "\ue5d9"
 _RETURN_ARROW_BOLD_PAD = 1
+
+
+def is_letter_icon(text: str) -> bool:
+    """True for a button marked with letters (S, M, FX), not an icon glyph."""
+    return text.isascii() and text.isalpha()
 
 
 _font_cache: dict[int, pygame.font.Font] = {}
