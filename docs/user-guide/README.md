@@ -359,7 +359,7 @@ The rows under it control how long each preset plays and how it transitions into
 
 Switching always starts at the first preset in the list when the song starts, in the editor and in renders. On the Preset List page, the entry scheduled for the current point in the song is highlighted.
 
-The layer's **preset** row is the layer's own preset while switching is off. Once switching is on, the list decides what plays, and the preset you chose with switching off is kept: browsing only previews (see below) and does not change what the project saves. Turning switching off again brings that preset back, in the favourite tag you were browsing if the preset has that tag, or else in its own folder.
+The layer's **preset** row is the layer's own preset while switching is off. Once switching is on, the list decides what plays, and the preset you chose with switching off is kept: browsing only previews (see below) and does not change what the project saves. Turning switching off again brings that preset back, in the favourite tag you were browsing if the preset has that tag, or else in its own folder. While the list is empty there is nothing to switch to, so the layer plays the preset you choose, and the project saves it.
 
 ### Previewing presets while switching is on
 
@@ -837,6 +837,8 @@ While the timeline is on, every row shows what its layer's presets do, depending
 | timer | Each preset at the time it plays, with a faint line inside a clip where the preset changes. A clip that opens partway through a preset already shown has the hooked arrow. The names follow the list, the preset duration, and your clips as you change them; your clips are never cut. |
 | projectM | "projectM" on the first clip, and the hooked arrow on the others. projectM's own timing can't be worked out ahead of time. |
 | timeline clip | The preset each clip holds. |
+
+A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
 Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Hover over a clip to see the full name. With the timeline off, only timeline clip layers show names on the strip.
 

@@ -616,9 +616,9 @@ class LayerRuntime:
     easter_egg: float = DEFAULT_EASTER_EGG
     preset_start_clean: bool = DEFAULT_PRESET_START_CLEAN
     preset_list: list[PresetListEntry] = field(default_factory=list)
-    # The layer's own preset (file or folder), saved as ``preset:``. Browsing
-    # sets it only while switching is off; with switching on, browsing is a
-    # preview and leaves it alone. None means "follow the browse playlist".
+    # The layer's own preset (file or folder), saved as ``preset:``. While a
+    # list plays (``plays_list``), browsing is a preview and leaves it alone.
+    # None means "follow the browse playlist".
     layer_preset: Path | None = None
     # Playing auto-switch preset (panel display); not persisted. Mirrored from
     # StemLayer.auto_preset_path while the live layer map is available.
@@ -637,6 +637,16 @@ class LayerRuntime:
     # libprojectM's reason; not persisted. Mirrored from the live ProjectM.
     failed_presets: dict[str, str] = field(default_factory=dict)
     failed_presets_revision: int = 0
+
+    @property
+    def plays_list(self) -> bool:
+        """True when switching plays the preset list. With switching off, or on
+        with an empty list, the layer plays the preset it browses."""
+        return (
+            self.preset_switching == "on"
+            and self.preset_switching_trigger != "off"
+            and bool(self.preset_list)
+        )
 
     def home_folder(self) -> Path | PresetCollection:
         """The folder or collection the layer browses, as saved with the project.

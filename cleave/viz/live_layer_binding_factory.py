@@ -104,7 +104,9 @@ class LiveLayerBindingsFactory:
         layer = ctx.layers_by_slot[slot]
         layer.playlist = playlist
         runtime = ctx.session.layers[slot]
-        mode = self._effective_preset_switching(slot)
+        # With no list to switch through, browsing picks the layer's own preset
+        # rather than previewing over the list.
+        mode = self._effective_preset_switching(slot) if runtime.plays_list else "off"
         if playlist.current is None:
             layer.auto_preset_path = None
         if mode != "on" and playlist.current is None:

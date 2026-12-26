@@ -107,6 +107,9 @@ class LayerMutations:
         layer = self.session.layers[slot]
         playlist = layer.playlist
         current = playlist.current
+        if layer.preset_switching == "on" and not layer.plays_list:
+            # No list to preview over: this is the layer's own preset.
+            layer.layer_preset = playlist.anchor
         if current is None:
             layer.auto_preset_path = None
         elif current.exists():
@@ -199,8 +202,8 @@ class LayerMutations:
 
     def show_restored_browse(self, slot: str) -> None:
         """After undo puts a layer's browse position back, play it when the
-        layer shows its own preset; a switching layer's list decides instead."""
-        if self.session.layers[slot].preset_switching != "on":
+        layer shows its own preset; a list that plays decides instead."""
+        if not self.session.layers[slot].plays_list:
             self._publish_browse_preset(slot)
 
     def move_browse(
@@ -276,9 +279,9 @@ class LayerMutations:
             layer.preset_switching = preset_switching_mode_for_trigger(
                 layer.preset_switching_trigger
             )
-            if previous == "off":
-                # The preset chosen with switching off stays the layer's
-                # preset; browsing from now on only previews.
+            if previous == "off" or not layer.preset_list:
+                # The preset chosen while no list plays stays the layer's
+                # preset; once one does, browsing only previews.
                 layer.layer_preset = layer.playlist.anchor
             if trigger == "timeline" and self._on_enter_each_clip is not None:
                 self._on_enter_each_clip(slot, previous)

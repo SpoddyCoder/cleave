@@ -5917,6 +5917,7 @@ def test_switching_on_keeps_the_layer_preset_and_off_restores_it(
     tmp_path: Path,
 ) -> None:
     from cleave.preset_playlist import scan_preset_playlist
+    from tests.support.preset_list import entries
 
     pack = tmp_path / "pack"
     pack.mkdir()
@@ -5932,11 +5933,40 @@ def test_switching_on_keeps_the_layer_preset_and_off_restores_it(
     assert layer.preset_switching_trigger == "timer"
     assert layer.layer_preset == (pack / "a.milk").resolve()
 
+    layer.preset_list = list(entries(str(pack / "a.milk")))
     layer.playlist.next()
     assert layer.playlist.current == (pack / "b.milk").resolve()
     controls.layer_mutations.step_preset_switching_trigger("layer_1", delta=-1)
     assert layer.preset_switching_trigger == "off"
     assert layer.playlist.current == (pack / "a.milk").resolve()
+
+
+def test_browsing_with_an_empty_list_picks_the_layer_preset(tmp_path: Path) -> None:
+    from cleave.config_schema.persist import persisted_session_payload
+    from cleave.preset_playlist import scan_preset_playlist
+    from tests.support.preset_list import entries
+
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    for name in ("a.milk", "b.milk", "c.milk"):
+        (pack / name).write_text(name)
+    controls = make_controls(("layer_1",), preset_root=tmp_path)
+    layer = controls.session.layers["layer_1"]
+    layer.playlist = scan_preset_playlist(pack / "a.milk")
+    layer.layer_preset = layer.playlist.anchor
+    layer.preset_switching, layer.preset_switching_trigger = "on", "projectm"
+
+    def saved() -> str:
+        payload = persisted_session_payload(controls.cfg, controls.session)
+        return payload["layers"]["layer_1"]["preset"]
+
+    controls.layer_mutations.step_preset("layer_1", forward=True, large=False)
+    assert saved() == "pack/b.milk"
+    # Once a list plays, browsing only previews.
+    layer.preset_list = list(entries(str(pack / "a.milk")))
+    controls.layer_mutations.step_preset("layer_1", forward=True, large=False)
+    assert layer.playlist.current.name == "c.milk"
+    assert saved() == "pack/b.milk"
 
 
 def test_switching_off_goes_back_to_the_tag_the_preset_is_in(tmp_path: Path) -> None:

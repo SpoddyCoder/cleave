@@ -13,6 +13,7 @@ from cleave.viz.clip_presets import CONTINUES_GLYPH
 from cleave.viz.preset_schedule import (
     PROJECTM_LABEL,
     RowPresets,
+    row_presets,
     bake_timer_slices,
     clip_preset_row,
     label_at,
@@ -101,6 +102,20 @@ def test_never_and_projectm_name_the_first_clip_only(presets, first) -> None:
 @pytest.mark.parametrize("trigger", ["timer", "projectm"])
 def test_an_empty_list_names_nothing(trigger) -> None:
     assert row_labels(_clips(), RowPresets(trigger, 10.0), timeline_enabled=True) == []
+
+
+@pytest.mark.parametrize("trigger", ["timer", "projectm"])
+def test_a_switching_layer_with_an_empty_list_names_its_own_preset(trigger) -> None:
+    session = make_controls(("layer_1",)).session
+    layer = session.layers["layer_1"]
+    layer.preset_switching, layer.preset_switching_trigger = "on", trigger
+    assert row_presets(session, "layer_1") == RowPresets(
+        layer_preset=layer.playlist.current.name
+    )
+    layer.preset_list = [A]
+    assert row_presets(session, "layer_1").trigger == trigger
+    layer.preset_list, layer.preset_switching_trigger = [], "timeline"
+    assert row_presets(session, "layer_1").trigger == "timeline"
 
 
 def test_each_clip_marks_empty_clips_apart_from_continuing_ones() -> None:

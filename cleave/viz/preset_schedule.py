@@ -173,7 +173,10 @@ class RowPresets:
 
 def row_presets(session: TuningSession, slot: str) -> RowPresets:
     layer = session.layers[slot]
-    if layer.preset_switching != "on":
+    if not layer.plays_list and not (
+        # A clip that should hold a preset says so when the list is empty.
+        layer.preset_switching == "on" and layer.preset_switching_trigger == "timeline"
+    ):
         current = layer.playlist.current
         return RowPresets(layer_preset=None if current is None else current.name)
     return RowPresets(
@@ -293,7 +296,7 @@ class ClipPresetRow:
     """The selected clip's preset as the inspector's Preset row shows it.
 
     ``trigger`` is the layer's switching trigger (``"off"`` while switching is
-    off). ``text`` is the row value. ``file``
+    off, or has no list to play). ``text`` is the row value. ``file``
     is the preset playing at the clip's start, for curation markers; None when
     projectM or there is none. ``list_index`` is the timer's preset
     list entry at the clip's start. ``position`` is where the preset sits in

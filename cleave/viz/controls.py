@@ -1371,7 +1371,7 @@ class TuningControls:
         """Open the preset browser to replace what plays during the selected clip.
 
         Timeline clip: the clip's own preset. Timer: the list entry the timer
-        plays as the clip starts. Never: the layer's own preset.
+        plays as the clip starts. Never, or an empty list: the layer's own preset.
         projectM has nothing to replace.
         """
         clip = self.clip_editor.selected(slot)

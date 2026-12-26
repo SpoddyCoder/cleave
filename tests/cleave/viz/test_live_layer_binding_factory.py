@@ -264,6 +264,16 @@ def test_on_preset_change_clears_auto_when_directory_has_no_presets() -> None:
     assert layer.switching_paused is True
 
 
+def test_browsing_with_an_empty_list_is_not_a_preview() -> None:
+    ctx, factory, layer = _make_factory()
+    seen: list[str] = []
+    ctx.notification_sink = seen.append
+    ctx.session.layers["layer_1"].preset_list = []
+    factory.on_preset_change("layer_1", layer.playlist)
+    assert layer.switching_paused is False
+    assert seen == []
+
+
 def test_on_preset_change_mode_off_clears_pause() -> None:
     ctx, factory, layer = _make_factory()
     ctx.session.layers["layer_1"].preset_switching = "off"

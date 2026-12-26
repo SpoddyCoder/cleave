@@ -792,10 +792,10 @@ def _apply_clip_preset(
 ) -> None:
     assert desc.slot is not None
     layer = controls.session.layers[desc.slot]
-    if layer.preset_switching != "on":
-        controls.layer_mutations.step_preset(desc.slot, forward=forward, large=large)
-    elif layer.preset_switching_trigger == "timeline":
+    if layer.preset_switching == "on" and layer.preset_switching_trigger == "timeline":
         controls.clip_editor.pick_another_preset(desc.slot)
+    elif not layer.plays_list:
+        controls.layer_mutations.step_preset(desc.slot, forward=forward, large=large)
 
 
 def _browse_clip_preset(controls: TuningControls, desc: RowDescriptor) -> None:
