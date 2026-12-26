@@ -546,6 +546,7 @@ def test_beat_bar_grid_page() -> None:
     assert _kinds(rows) == [
         RowKind.TIMELINE_PLACEMENT_SNAP,
         RowKind.TIMELINE_MARKER_SNAP,
+        RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
     ]

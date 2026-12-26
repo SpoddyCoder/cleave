@@ -58,7 +58,9 @@ TIMELINE_PLACEMENT_SNAP_OPTIONS: tuple[TimelinePlacementSnap, ...] = (
 )
 DEFAULT_TIMELINE_PLACEMENT_SNAP: TimelinePlacementSnap = "beat"
 # Dragged clip edges catch on song markers.
-DEFAULT_TIMELINE_MARKER_SNAP = False
+DEFAULT_TIMELINE_MARKER_SNAP = True
+# Clip edges on a song marker move with it when it is dragged or retimed.
+DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS = True
 
 TIMELINE_BAR_PHASE_BEATS = 4
 DEFAULT_TIMELINE_BAR_PHASE = 0
@@ -176,6 +178,9 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
     marker_snap = bool(
         timeline_map.get("marker_snap", DEFAULT_TIMELINE_MARKER_SNAP)
     )
+    markers_move_clips = bool(
+        timeline_map.get("markers_move_clips", DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS)
+    )
     bar_phase = parse_timeline_bar_phase(
         timeline_map.get("bar_phase", DEFAULT_TIMELINE_BAR_PHASE),
         "timeline.bar_phase",
@@ -226,6 +231,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             cuts=cuts,
             placement_snap=placement_snap,
             marker_snap=marker_snap,
+            markers_move_clips=markers_move_clips,
             bar_phase=bar_phase,
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
@@ -319,6 +325,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         cuts=cuts,
         placement_snap=placement_snap,
         marker_snap=marker_snap,
+        markers_move_clips=markers_move_clips,
         bar_phase=bar_phase,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,
@@ -344,6 +351,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "locked": runtime.locked,
         "placement_snap": runtime.placement_snap,
         "marker_snap": runtime.marker_snap,
+        "markers_move_clips": runtime.markers_move_clips,
         "bar_phase": runtime.bar_phase_offset,
         "show_bar_grid": runtime.show_bar_grid,
         "show_preset_names": runtime.show_preset_names,

@@ -43,6 +43,7 @@ from cleave.timeline import (
     empty_lane,
     lane_clips,
     lane_last_on_level,
+    matches_song_marker,
     levels_equal,
     move_clips,
     remove_clip,
@@ -129,6 +130,72 @@ def row_clips(
         inherit=_inherit(session, slot),
         duration_sec=duration_sec,
     )
+
+
+ClipEdgeRef = tuple[str, TimelineClip, ClipEdge]
+
+
+def clip_edges_at(
+    session: TuningSession, t_sec: float, duration_sec: float
+) -> list[ClipEdgeRef]:
+    """The clip edge on *t_sec* on each row that has one, as slot, clip, and edge.
+
+    A boundary two clips share is one edge, the later clip's start. A clip
+    that runs to the song end has no edge there.
+    """
+    edges: list[ClipEdgeRef] = []
+    for slot in session.layer_z_order:
+        clips = row_clips(session, slot, duration_sec)
+        for clip in clips:
+            if clip.start > 0.0 and matches_song_marker(clip.start, (t_sec,)):
+                edges.append((slot, clip, "start"))
+                break
+        else:
+            for clip in clips:
+                if clip.has_end_cue and matches_song_marker(clip.end, (t_sec,)):
+                    edges.append((slot, clip, "end"))
+                    break
+    return edges
+
+
+def move_clip_edges(
+    session: TuningSession,
+    edges: Sequence[ClipEdgeRef],
+    t_sec: float,
+    duration_sec: float,
+) -> int:
+    """Move *edges* to *t_sec*, each as far as its clips allow. Returns how many moved.
+
+    The lanes must be as they were when ``clip_edges_at`` found the edges. A
+    shared boundary rolls, and moved clips stay selected.
+    """
+    moved = 0
+    timeline = session.timeline
+    for slot, clip, edge in edges:
+        low, high = clip_trim_bounds(
+            row_clips(session, slot, duration_sec),
+            clip,
+            edge,
+            MIN_CLIP_SEC,
+            duration_sec,
+        )
+        target = max(low, min(high, t_sec))
+        if target == (clip.start if edge == "start" else clip.end):
+            continue
+        timeline.lanes[slot] = trim_clip(
+            _lane(session, slot),
+            clip,
+            edge,
+            target,
+            inherit=_inherit(session, slot),
+            duration_sec=duration_sec,
+        )
+        if edge == "start":
+            timeline.clip_selection = timeline.clip_selection.remapped(
+                slot, {clip.start: target}
+            )
+        moved += 1
+    return moved
 
 
 def selected_clip(

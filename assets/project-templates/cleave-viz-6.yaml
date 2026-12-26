@@ -202,4 +202,5 @@ layers:
 timeline:
   enabled: false
   placement_snap: "off"
-  marker_snap: false
+  marker_snap: true
+  markers_move_clips: true

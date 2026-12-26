@@ -980,9 +980,15 @@ These are for four layers; with six or more, very intense can use five. In a bui
 
 Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
 
-**Moving a marker.** Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](#snapping)), and stays between the markers either side of it. Esc during the drag puts it back. The playhead stays where it is, and so do your clips. Markers do not drag while the timeline is locked or recording.
+**Moving a marker.** Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](#snapping)), and stays between the markers either side of it. Clip edges sitting on the marker move with it, on every layer (see [Moving clips with markers](#moving-clips-with-markers)). Esc during the drag puts it all back. The playhead stays where it is. Markers do not drag while the timeline is locked or recording.
 
 To set an exact time, use **Timeline > Song Markers**, where each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move, by typing or dragging.
+
+#### Moving clips with markers
+
+Generate timeline starts each section's changes on its marker, so when you correct a marker the cuts on it should usually follow. **Move clips with song markers** does that, for dragging and for typed times. It is on to start with. Turn it off in the menu of the strip's **grid** button, or with **move clips with markers** on **Timeline > Beat / Bar Grid**, to move a marker by itself.
+
+Only clip edges on the marker move, not ones close to it. An edge stops where its clip would get too short or reach the next clip, and the marker carries on without it. A message says how many edges moved, and Ctrl+Z puts the marker and clips back together. Dropping a new marker near an old one, and **Snap song markers**, never move clips.
 
 On the timeline strip, each section with a type shows its name on the time ruler when there is room, and a tint on its rows that is fainter the calmer it is and stronger the more intense.
 
@@ -997,11 +1003,12 @@ Press H on the Song Markers page for this list in the editor.
 Cleave detects the beat and bar grid when it first prepares a song. On **Timeline > Beat / Bar Grid**, under the headings **Snapping** and **Bars**:
 
 - **placement snap** puts clips and markers on the nearest beat or bar as you place or drag them. It is off in a new project; leave it off if detection got the song wrong.
-- **snap to song markers** catches dragged clips on song markers. It is off in a new project.
+- **snap to song markers** catches dragged clips on song markers. It is on in a new project.
+- **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](#moving-clips-with-markers)). It is on in a new project.
 - **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
 - **bar phase** shifts the grid, and any clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Ctrl+Z undoes it, clips included.
 
-The first three are also in the menu of the strip's grid button (see [Snapping](#snapping)).
+The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
 **Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put.
 

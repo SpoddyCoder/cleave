@@ -37,7 +37,7 @@ _NO_BEATS_HINT = "No beats were detected in this song"
 def timeline_grid_menu(
     controls: TuningControls, timeline: TimelineControls
 ) -> ContextMenuProvider:
-    """Show grid, the grid snap choices, song marker snap, and the settings page."""
+    """Show grid, the grid snap choices, the song marker settings, and the page."""
 
     def entries() -> tuple[ContextMenuEntry, ...]:
         tl = controls.session.timeline
@@ -47,6 +47,9 @@ def timeline_grid_menu(
 
         def toggle_grid() -> None:
             tl.show_bar_grid = not tl.show_bar_grid
+
+        def toggle_move_clips() -> None:
+            tl.markers_move_clips = not tl.markers_move_clips
 
         def snap_item(mode: TimelinePlacementSnap) -> ContextMenuItem:
             return ContextMenuItem(
@@ -78,6 +81,15 @@ def timeline_grid_menu(
                 run=lambda: set_marker_snap(tl, not tl.marker_snap),
                 enabled=locked is None,
                 checked=tl.marker_snap,
+                hint=locked,
+                keeps_open=True,
+            ),
+            ContextMenuItem(
+                id="timeline.grid.markers_move_clips",
+                label="Move clips with song markers",
+                run=toggle_move_clips,
+                enabled=locked is None,
+                checked=tl.markers_move_clips,
                 hint=locked,
                 keeps_open=True,
             ),

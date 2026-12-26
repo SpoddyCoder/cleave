@@ -98,6 +98,7 @@ from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_LOCKED,
     DEFAULT_TIMELINE_BAR_PHASE,
     DEFAULT_TIMELINE_MARKER_SNAP,
+    DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS,
     DEFAULT_TIMELINE_PLACEMENT_SNAP,
     DEFAULT_TIMELINE_SHOW_BAR_GRID,
     DEFAULT_TIMELINE_FADE_UNIT,
@@ -481,9 +482,13 @@ class TimelineRuntime:
     glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
     marker_snap: bool = DEFAULT_TIMELINE_MARKER_SNAP
+    markers_move_clips: bool = DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS
     # Grid and marker snap to go back to when snap is turned on again
     # (``placement_snap.toggle_snap``). Not persisted.
-    last_snap: tuple[TimelinePlacementSnap, bool] = ("beat", False)
+    last_snap: tuple[TimelinePlacementSnap, bool] = (
+        "beat",
+        DEFAULT_TIMELINE_MARKER_SNAP,
+    )
     timeline_preset_density: TimelinePresetDensity = DEFAULT_TIMELINE_PRESET_DENSITY
     timeline_preset_frame_fill: FrameFill = DEFAULT_TIMELINE_PRESET_FRAME_FILL
     timeline_preset_cue_snap: TimelinePresetCueSnap = DEFAULT_TIMELINE_PRESET_CUE_SNAP
@@ -929,6 +934,11 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
     marker_snap = (
         DEFAULT_TIMELINE_MARKER_SNAP if timeline is None else timeline.marker_snap
     )
+    markers_move_clips = (
+        DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS
+        if timeline is None
+        else timeline.markers_move_clips
+    )
     bar_phase = DEFAULT_TIMELINE_BAR_PHASE if timeline is None else timeline.bar_phase
     show_bar_grid = (
         DEFAULT_TIMELINE_SHOW_BAR_GRID if timeline is None else timeline.show_bar_grid
@@ -956,6 +966,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
             panel_open=enabled,
             placement_snap=placement_snap,
             marker_snap=marker_snap,
+            markers_move_clips=markers_move_clips,
             bar_phase_offset=bar_phase,
             show_bar_grid=show_bar_grid,
             show_preset_names=show_preset_names,
@@ -969,6 +980,7 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
         panel_open=enabled,
         placement_snap=placement_snap,
         marker_snap=marker_snap,
+        markers_move_clips=markers_move_clips,
         bar_phase_offset=bar_phase,
         show_bar_grid=show_bar_grid,
         show_preset_names=show_preset_names,

@@ -47,8 +47,15 @@ def test_menu_sets_grid_and_snap() -> None:
         assert [m for m in ("off", "beat", "bar") if items()[f"snap.{m}"].checked] == [
             mode
         ]
+    assert items()["snap.markers"].checked is True
+    items()["snap.markers"].run()
+    assert tl.marker_snap is False and items()["snap.markers"].checked is False
     items()["snap.markers"].run()
     assert tl.marker_snap is True and items()["snap.markers"].checked is True
+    assert items()["markers_move_clips"].checked is True
+    items()["markers_move_clips"].run()
+    assert tl.markers_move_clips is False
+    assert items()["markers_move_clips"].checked is False
 
 
 def test_only_the_settings_link_closes_the_menu() -> None:
@@ -77,9 +84,10 @@ def test_locked_menu_leaves_only_settings() -> None:
 
 
 def test_toggle_goes_back_to_the_last_choice() -> None:
-    tl = TimelineRuntime(placement_snap="off")
+    tl = TimelineRuntime(placement_snap="off", marker_snap=False)
     assert toggle_snap(tl, has_grid=True)
-    assert tl.placement_snap == "beat"
+    # Nothing chosen yet: the defaults.
+    assert (tl.placement_snap, tl.marker_snap) == ("beat", True)
     set_placement_snap(tl, "bar")
     set_marker_snap(tl, True)
     toggle_snap(tl, has_grid=True)
@@ -94,7 +102,9 @@ def test_toggle_goes_back_to_the_last_choice() -> None:
 
 
 def test_without_beats_grid_snap_counts_as_off() -> None:
-    tl = TimelineRuntime(placement_snap="beat")
+    tl = TimelineRuntime(
+        placement_snap="beat", marker_snap=False, last_snap=("beat", False)
+    )
     assert not snap_active(tl, has_grid=False)
     assert snap_summary(tl, has_grid=False) == "Snap: off"
     assert not toggle_snap(tl, has_grid=False)
@@ -135,5 +145,6 @@ def test_strip_state_lights_the_grid_button_while_snap_acts() -> None:
 
     session = make_controls().session
     session.timeline.placement_snap = "beat"
+    session.timeline.marker_snap = False
     assert build_timeline_view_state(session, 0.0, 60.0, beat_times=_BEATS).snap_on
     assert not build_timeline_view_state(session, 0.0, 60.0).snap_on

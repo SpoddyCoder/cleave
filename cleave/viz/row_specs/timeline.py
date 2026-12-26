@@ -165,6 +165,19 @@ def _apply_timeline_marker_snap(
 ) -> None:
     set_marker_snap(controls.session.timeline, forward)
 
+def _format_timeline_markers_move_clips(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return _on_off_display(state.timeline.markers_move_clips)
+
+def _apply_timeline_markers_move_clips(
+    controls: TuningControls,
+    _desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    controls.session.timeline.markers_move_clips = forward
+
 def _format_timeline_hard_cut_fades_enabled(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -1154,6 +1167,22 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
+    RowKind.TIMELINE_MARKERS_MOVE_CLIPS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="move clips with markers",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_timeline_markers_move_clips,
+        apply_horizontal=_apply_timeline_markers_move_clips,
+        choice=bool_choice(
+            lambda s, _d: s.timeline.markers_move_clips, _on_off_display
+        ),
+        help_title="Move Clips With Markers",
+        help_entries=(("Left/Right", "off / on"),),
+        help_description=(
+            "When you drag a song marker or type a new time for it, clip edges sitting on it move with it, on every layer. An edge stops where its clip would get too short or reach the next clip. Off moves only the marker.",
+        ),
+        blocked_by_section_lock=True,
+    ),
     RowKind.TIMELINE_SNAP_CLIPS: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Snap clips…",
@@ -1374,7 +1403,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Delete", "remove marker"),
         ),
         help_description=(
-            "A marker's time, type, and intensity. Click the time to go there. Double-click it to type a new one, as M:SS or seconds, between the markers either side, or drag the marker on the timeline strip. The marker at the start of the song cannot move.",
+            "A marker's time, type, and intensity. Click the time to go there. Double-click it to type a new one, as M:SS or seconds, between the markers either side, or drag the marker on the timeline strip. Clip edges on it move too, unless move clips with markers is off on Beat / Bar Grid. The marker at the start of the song cannot move.",
             "The type says what Generate timeline does there:",
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES,

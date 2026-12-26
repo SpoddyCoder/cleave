@@ -177,6 +177,7 @@ class RowKind(Enum):
     TIMELINE_BAR_GRID = auto()
     TIMELINE_PLACEMENT_SNAP = auto()
     TIMELINE_MARKER_SNAP = auto()
+    TIMELINE_MARKERS_MOVE_CLIPS = auto()
     TIMELINE_SNAP_CLIPS = auto()
     TIMELINE_SNAP_SONG_MARKERS = auto()
     TIMELINE_CUTS_HEADER = auto()

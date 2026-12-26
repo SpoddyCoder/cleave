@@ -1473,6 +1473,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
             enabled=True,
             placement_snap="bar",
             marker_snap=True,
+            markers_move_clips=False,
             bar_phase_offset=3,
             show_bar_grid=True,
             show_preset_names=False,
@@ -1503,6 +1504,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     assert runtime.bar_phase_offset == 3
     assert runtime.show_bar_grid is True
     assert runtime.marker_snap is True
+    assert runtime.markers_move_clips is False
     assert runtime.show_preset_names is False
 
 

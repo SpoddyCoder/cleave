@@ -1283,6 +1283,7 @@ TIMELINE_SNAPPING_SECTION = SectionDef(
     children=(
         SectionNode(leaf_kind=RowKind.TIMELINE_PLACEMENT_SNAP),
         SectionNode(leaf_kind=RowKind.TIMELINE_MARKER_SNAP),
+        SectionNode(leaf_kind=RowKind.TIMELINE_MARKERS_MOVE_CLIPS),
     ),
 )
 
@@ -1456,6 +1457,7 @@ TIMELINE_SECTION_KINDS = frozenset(
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
         RowKind.TIMELINE_PLACEMENT_SNAP,
         RowKind.TIMELINE_MARKER_SNAP,
+        RowKind.TIMELINE_MARKERS_MOVE_CLIPS,
         RowKind.TIMELINE_BAR_GRID,
         RowKind.TIMELINE_BAR_PHASE,
         RowKind.TIMELINE_SNAP_CLIPS,
