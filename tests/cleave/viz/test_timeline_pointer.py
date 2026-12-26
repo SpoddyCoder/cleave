@@ -1363,6 +1363,62 @@ def test_a_marker_drag_ends_when_another_edit_changes_the_markers() -> None:
     pointer.motion(450, 0)
     pointer.release()
     assert session.song_markers.times == [0.0, 60.0]
+    # Both edits are steps: the delete, then the drag up to it.
+    assert markers._history.undo() == "Delete song marker"
+    assert session.song_markers.times == [0.0, 40.0, 60.0]
+    assert markers._history.undo() == "Move song marker"
+    assert session.song_markers.times == [0.0, 30.0, 60.0]
+
+
+def test_a_marker_drag_is_one_undo_step_and_a_cancelled_one_is_none() -> None:
+    pointer, _, session, markers, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1), [0.0, 30.0, 60.0]
+    )
+    history = markers._history
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    pointer.motion(450, 0)
+    assert history.can_undo is False  # still pending
+    pointer.release()
+    pointer.press(450, 0)
+    pointer.motion(500, 0)
+    pointer.cancel()
+    assert session.song_markers.times == [0.0, 45.0, 60.0]
+    assert history.undo() == "Move song marker"
+    assert session.song_markers.times == [0.0, 30.0, 60.0]
+    assert history.can_undo is False
+
+
+def test_a_take_started_mid_drag_keeps_its_own_step() -> None:
+    pointer, _, session, markers, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1), [0.0, 30.0, 60.0]
+    )
+    history = markers._history
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    take = history.begin("Record take")
+    pointer.motion(450, 0)
+    pointer.release()
+    assert history.holds(take)
+    assert session.song_markers.times == [0.0, 40.0, 60.0]
+
+
+def test_a_marker_dropped_mid_clip_drag_ends_the_drag_and_keeps_both_steps() -> None:
+    pointer, controls, session, _ = _drag_setup(
+        _ONE_CLIP, StripHit(0, 24.0, 0.2, clip_start=20.0)
+    )
+    history = controls.clip_editor.history
+    pointer.press(240, 0)
+    pointer.motion(340, 0)
+    with history.recording("Drop song marker"):
+        session.song_markers.times = [5.0]
+    assert controls.clip_editor.dragging is False
+    pointer.motion(440, 0)
+    pointer.release()
+    assert _spans(controls) == [(30.0, 40.0)]
+    assert history.undo() == "Drop song marker"
+    assert history.undo() == "Move clip"
+    assert _spans(controls) == [(20.0, 30.0)]
 
 
 @pytest.mark.parametrize("blocked", ["locked", "recording", "fixed"])

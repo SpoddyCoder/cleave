@@ -2820,6 +2820,46 @@ def test_timeline_bar_phase_undo_and_redo_restore_clips_and_offset() -> None:
     assert (tl.bar_phase_offset, tl.lanes["layer_1"].cues[0].t) == (2, 3.0)
 
 
+def test_marker_and_clip_edits_undo_in_order() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    session.timeline.lanes = {"layer_1": _lane(None, (1.0, True))}
+    controls.song_markers.drop_at(30.0)
+    with controls.edit_history.recording("Delete clip"):
+        session.timeline.lanes["layer_1"] = _lane(None)
+    controls.song_markers.set_type(1, "drop")
+    controls.undo()
+    assert session.song_markers.markers[1].marker_type == "standard"
+    controls.undo()
+    assert len(session.timeline.lanes["layer_1"].cues) == 1
+    session.timeline.locked = True
+    controls.undo()
+    assert controls.build_view_state(paused=False).notification_message == (
+        "Unlock the timeline to undo this step"
+    )
+    assert session.song_markers.times == [0.0, 30.0]
+    session.timeline.locked = False
+    controls.undo()
+    assert session.song_markers.times == []
+
+
+def test_undoing_a_drop_keeps_the_page_cursor_on_a_marker_and_the_region() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    focus = controls.shell_focus
+    session.song_markers.times = [0.0, 30.0]
+    controls.song_markers.drop_at(60.0)
+    controls.select_song_marker(2)
+    focus.region = ShellRegion.TIMELINE
+    controls.undo()
+    assert session.song_markers.times == [0.0, 30.0]
+    assert focus.inspector_cursor == RowDescriptor(
+        RowKind.SONG_MARKER_ITEM, marker_index=1
+    )
+    assert session.song_markers.selected_index == 1
+    assert focus.region is ShellRegion.TIMELINE
+
+
 def test_timeline_bar_phase_undo_steps_back_before_deleted_clips() -> None:
     controls = make_controls(
         ("layer_1",),

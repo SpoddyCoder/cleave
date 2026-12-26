@@ -11,6 +11,7 @@ from cleave.preset_playlist import PresetPlaylist
 from tests.support.viz import keydown, stub_playback_state
 
 import pygame
+import pytest
 from pathlib import Path
 
 
@@ -295,3 +296,70 @@ def test_type_and_intensity_keep_each_other() -> None:
     assert session.song_markers.markers == [SongMarker(10.0, "drop", "intense")]
     controller.set_intensity(5, "calm")
     assert session.song_markers.markers == [SongMarker(10.0, "drop", "intense")]
+
+
+def _undo_redo_restores(controller, session, label: str, before, after) -> None:
+    history = controller._history
+    assert session.song_markers.markers == after
+    assert history.undo() == label
+    assert session.song_markers.markers == before
+    assert history.redo() == label
+    assert session.song_markers.markers == after
+
+
+@pytest.mark.parametrize(
+    ("label", "edit"),
+    [
+        ("Drop song marker", lambda c: c.drop_at(50.0)),
+        ("Drop song marker", lambda c: c.drop_at(31.0, "chorus")),
+        ("Move song marker", lambda c: c.set_time(1, 31.5)),
+        ("Delete song marker", lambda c: c.confirm_delete(1)),
+        ("Song marker type", lambda c: c.set_type(1, "drop")),
+        ("Song marker intensity", lambda c: c.set_intensity(1, "calm")),
+        ("Snap song markers", lambda c: c._snap("bars")),
+    ],
+)
+def test_every_marker_edit_undoes_and_redoes(label, edit) -> None:
+    controller, session, _modal = _make_controller(
+        beat_times=(0.0, 32.0, 64.0), bar_times=(0.0, 32.0, 64.0)
+    )
+    session.timeline.placement_snap = "off"
+    # The last two merge when snapped to bars.
+    before = [SongMarker(0.0), SongMarker(30.0, "verse"), SongMarker(33.0)]
+    session.song_markers.markers = list(before)
+    edit(controller)
+    after = list(session.song_markers.markers)
+    assert after != before
+    _undo_redo_restores(controller, session, label, before, after)
+
+
+def test_undoing_the_first_drop_removes_the_marker_at_the_start_too() -> None:
+    controller, session, _modal = _make_controller()
+    controller.drop_at(15.0)
+    assert session.song_markers.times == [0.0, 15.0]
+    controller._history.undo()
+    assert session.song_markers.times == []
+
+
+def test_a_quick_run_of_type_changes_is_one_step() -> None:
+    controller, session, _modal = _make_controller()
+    session.song_markers.times = [0.0, 30.0]
+    for marker_type in ("intro", "verse", "build"):
+        controller.set_type(1, marker_type)
+    controller._history.undo()
+    assert session.song_markers.markers[1].marker_type == "standard"
+    assert not controller._history.can_undo
+
+
+def test_a_marker_edit_during_a_take_joins_its_step() -> None:
+    controller, session, _modal = _make_controller()
+    session.song_markers.times = [0.0, 30.0]
+    history = controller._history
+    take = history.begin("Record take")
+    session.timeline.recording = True
+    controller.set_type(1, "drop")
+    assert history.holds(take)
+    session.timeline.recording = False
+    history.commit()
+    assert history.undo() == "Record take"
+    assert session.song_markers.markers[1].marker_type == "standard"

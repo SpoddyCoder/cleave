@@ -252,7 +252,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline) and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo. A step that changes a locked layer's presets, or a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -982,7 +982,7 @@ Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Ma
 
 **Moving a marker.** Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](#snapping)), and stays between the markers either side of it. Esc during the drag puts it back. The playhead stays where it is, and so do your clips. Markers do not drag while the timeline is locked or recording.
 
-To set an exact time, use **Timeline > Song Markers**, where each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move, by typing or dragging. Ctrl+Z does not undo either kind of move.
+To set an exact time, use **Timeline > Song Markers**, where each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move, by typing or dragging.
 
 On the timeline strip, each section with a type shows its name on the time ruler when there is room, and a tint on its rows that is fainter the calmer it is and stronger the more intense.
 
@@ -1003,7 +1003,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 
 The first three are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
-**Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put, and Ctrl+Z does not undo it.
+**Snap song markers** on this page moves the markers you have already placed to the nearest beat or bar, which helps when you dropped them with placement snap off. The dialog says how many will move, and how many will merge because they land on the same time. Markers before or after the detected beats stay put.
 
 For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to markers** at the foot of the Song Markers page, and **Set cut type on clips** on the Clip Cuts page.
 

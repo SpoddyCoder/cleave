@@ -1,12 +1,14 @@
-"""Undo and redo of timeline and preset list edits."""
+"""Undo and redo of timeline, song marker, and preset list edits."""
 
 from __future__ import annotations
 
 from types import SimpleNamespace
 
-from cleave.viz.clip_selection import ClipSelection
+from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
+from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import TIMELINE_SCOPE, EditHistory, preset_list_scope
+from cleave.viz.session import SongMarkerRuntime
 from tests.support.preset_list import entries
 
 
@@ -26,6 +28,7 @@ def _session() -> SimpleNamespace:
             hard_cut_fades=SimpleNamespace(enabled=False),
             soft_cut_fades=SimpleNamespace(enabled=False, crossfade=False),
         ),
+        song_markers=SongMarkerRuntime(),
         layers={
             "layer_1": SimpleNamespace(
                 preset_list=entries("a.milk"),
@@ -134,13 +137,13 @@ def test_a_new_command_clears_redo() -> None:
 def test_history_is_bounded() -> None:
     session = _session()
     history = EditHistory(session)
-    for index in range(30):
+    for index in range(110):
         with history.recording("Snap clips"):
             session.timeline.lanes["layer_1"] = _lane(float(index + 2))
     undone = 0
     while history.undo() is not None:
         undone += 1
-    assert undone == 20
+    assert undone == 100
 
 
 def test_undo_and_redo_labels_name_the_command() -> None:
@@ -326,3 +329,53 @@ def test_a_merged_run_that_ends_where_it_began_is_dropped() -> None:
         with history.recording("Trim clip", merge_key="k"):
             session.timeline.lanes["layer_1"] = _lane(t)
     assert not history.can_undo
+
+
+def test_undo_and_redo_restore_song_markers_and_their_selection() -> None:
+    session = _session()
+    restored: list[bool] = []
+    history = EditHistory(
+        session, on_song_markers_restored=lambda: restored.append(True)
+    )
+    markers = session.song_markers
+    with history.recording("Drop song marker"):
+        markers.markers = [SongMarker(0.0), SongMarker(5.0)]
+        markers.selected_index = 1
+    assert history.undo_scopes == {TIMELINE_SCOPE}
+    assert history.undo() == "Drop song marker"
+    assert (markers.times, markers.selected_index) == ([], None)
+    assert history.redo() == "Drop song marker"
+    assert (markers.times, markers.selected_index) == ([0.0, 5.0], 1)
+    assert len(restored) == 2
+
+
+def test_an_unrecorded_marker_change_blocks_undo() -> None:
+    session = _session()
+    history = EditHistory(session)
+    with history.recording("Snap clips"):
+        session.timeline.lanes["layer_1"] = _lane(2.0)
+    session.song_markers.times = [5.0]
+    assert history.can_undo is False
+
+
+def test_marker_selection_is_no_edit_and_survives_undoing_a_clip_edit() -> None:
+    session = _session()
+    history = EditHistory(session)
+    session.song_markers.times = [0.0, 5.0]
+    with history.recording("Snap clips"):
+        session.timeline.lanes["layer_1"] = _lane(2.0)
+    with history.recording("Select"):
+        session.song_markers.selected_index = 1
+    assert history.undo() == "Snap clips"
+    assert session.song_markers.selected_index == 1
+
+
+def test_holds_until_another_edit_begins() -> None:
+    session = _session()
+    history = EditHistory(session)
+    before = history.begin("Move clip")
+    assert history.holds(before)
+    history.begin("Delete clip")
+    assert not history.holds(before)
+    history.cancel()
+    assert not history.holds(before)

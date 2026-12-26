@@ -66,7 +66,7 @@ from cleave.viz.clip_presets import (
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.session import TuningSession
-from cleave.viz.edit_history import EditHistory
+from cleave.viz.edit_history import EditHistory, EditSnapshot
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
 DEFAULT_BAR_SEC = 2.0
@@ -291,6 +291,8 @@ class _ClipDrag:
     grab_offset: float
     # The clips a move carries, by row; just the grabbed clip for a trim.
     moving: dict[str, tuple[TimelineClip, ...]]
+    # The history's state from before the drag, naming its pending edit.
+    before: EditSnapshot
 
 
 class ClipEditor:
@@ -690,12 +692,19 @@ class ClipEditor:
 
     @property
     def dragging(self) -> bool:
-        return self._drag is not None
+        return self._live_drag() is not None
 
     @property
     def drag_grip(self) -> ClipGrip | None:
         """The edge grip being dragged, or None for a move or no drag."""
-        return None if self._drag is None else self._drag.grip
+        drag = self._live_drag()
+        return None if drag is None else drag.grip
+
+    def _live_drag(self) -> _ClipDrag | None:
+        """The drag, dropped once another edit has begun, which recorded it."""
+        if self._drag is not None and not self.history.holds(self._drag.before):
+            self._drag = None
+        return self._drag
 
     def begin_drag(
         self, slot: str, clip_t: float, grip: ClipGrip | None, grab_t: float
@@ -709,8 +718,7 @@ class ClipEditor:
         gap at a boundary it shares with a neighbour; ``"roll"`` moves the
         clip's end and the next clip's start together.
         """
-        if self._drag is not None:
-            self.cancel_drag()
+        self.cancel_drag()
         session = self.session
         if not clip_edits_allowed(session):
             return False
@@ -727,7 +735,7 @@ class ClipEditor:
         label = {None: "Move clip", "roll": "Roll clips"}.get(grip, "Trim clip")
         if grip is None and sum(len(group) for group in moving.values()) > 1:
             label = "Move clips"
-        self.history.begin(label)
+        before = self.history.begin(label)
         lanes = session.timeline.lanes
         self._drag = _ClipDrag(
             slot=slot,
@@ -740,6 +748,7 @@ class ClipEditor:
             selection=selection,
             grab_offset=grab_t - clip.start,
             moving=moving,
+            before=before,
         )
         return True
 
@@ -772,7 +781,7 @@ class ClipEditor:
         Each update starts again from the lanes the drag began with, so
         snapping and clamping never accumulate.
         """
-        drag = self._drag
+        drag = self._live_drag()
         if drag is None:
             return
         self._restore_drag_lanes(drag)
@@ -791,14 +800,14 @@ class ClipEditor:
 
     def end_drag(self) -> None:
         """Keep the drag's result as one undo step."""
-        if self._drag is None:
+        if self._live_drag() is None:
             return
         self._drag = None
         self.history.commit()
 
     def cancel_drag(self) -> None:
         """Put the clips back where the drag began; nothing is recorded."""
-        drag = self._drag
+        drag = self._live_drag()
         if drag is None:
             return
         self._drag = None

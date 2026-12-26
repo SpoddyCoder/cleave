@@ -1,9 +1,9 @@
-"""Undo and redo for timeline and preset list edits.
+"""Undo and redo for timeline, song marker, and preset list edits.
 
-Each entry holds the timeline (with its bar phase) and every layer's preset
-list and switching trigger before and after one edit: a bulk command, a hand
-edit to a clip, a recorded take, a bar phase nudge, a preset list edit, or a
-change of when presets change. Undo runs only while that state still matches
+Each entry holds the timeline (with its bar phase), the song markers, and every
+layer's preset list and switching trigger before and after one edit: a bulk
+command, a hand edit to a clip or song marker, a recorded take, a bar phase
+nudge, a preset list edit, or a change of when presets change. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
@@ -15,7 +15,8 @@ changed. An edit a lock forbids is put back as it finishes, unrecorded.
 
 Edits that share a merge key and follow each other closely fold into one
 entry, so a held nudge key or a whole drag undoes as one step. The clip
-selection is restored with the lanes but does not count as a change.
+selection is restored with the lanes but does not count as a change. The
+selected song marker is the same, restored only when the markers change.
 
 Each layer's own preset and browse folder are captured too. Most edits
 restore them only for a layer whose switching they turn on or off; an edit
@@ -33,11 +34,12 @@ from pathlib import Path
 
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.preset_list_entry import PresetListEntry
+from cleave.song_markers import SongMarker
 from cleave.timeline import TimelineLane, copy_lane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.session import BrowseSnapshot, LayoutRuntime, TuningSession
 
-_MAX_ENTRIES = 20
+_MAX_ENTRIES = 100
 _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
@@ -63,6 +65,7 @@ class EditSnapshot:
     lanes: dict[str, TimelineLane]
     timeline_enabled: bool
     bar_phase_offset: int
+    song_markers: list[SongMarker]
     preset_lists: dict[str, list[PresetListEntry]]
     # Each layer's switching trigger: entering or leaving "timeline clip" moves
     # presets between the list and the clips in the same step.
@@ -80,6 +83,8 @@ class EditSnapshot:
     cut_fades: tuple[bool, bool, bool]
     # Restored with the rest, but never counts as a change.
     clip_selection: ClipSelection
+    # Restored when the markers are, but never counts as a change.
+    selected_marker: int | None
     # Each layer's own preset and browse position. Restored for a layer whose
     # switching the step turns on or off, but never count as a change.
     browse: dict[str, tuple[Path | None, BrowseSnapshot]]
@@ -89,6 +94,7 @@ class EditSnapshot:
             self.lanes == other.lanes
             and self.timeline_enabled == other.timeline_enabled
             and self.bar_phase_offset == other.bar_phase_offset
+            and self.song_markers == other.song_markers
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
             and self.layout == other.layout
@@ -152,6 +158,7 @@ class EditHistory:
         on_preset_list_change: Callable[[str], None] | None = None,
         on_trigger_restored: Callable[[str], None] | None = None,
         on_browse_restored: Callable[[str], None] | None = None,
+        on_song_markers_restored: Callable[[], None] | None = None,
         scope_locked: Callable[[EditScope], bool] | None = None,
         before_commit: Callable[[EditSnapshot], None] | None = None,
         refuse: Callable[[EditSnapshot], str | None] | None = None,
@@ -166,12 +173,14 @@ class EditHistory:
         ``on_trigger_restored`` for a layer whose switching trigger they
         change, else ``on_preset_list_change`` for one whose list they do,
         and ``on_browse_restored`` for one whose own preset or browse folder
-        a ``restores_browse`` edit puts back.
+        a ``restores_browse`` edit puts back. ``on_song_markers_restored`` runs
+        when they change the song markers.
         """
         self.session = session
         self._on_preset_list_change = on_preset_list_change
         self._on_trigger_restored = on_trigger_restored
         self._on_browse_restored = on_browse_restored
+        self._on_song_markers_restored = on_song_markers_restored
         self._before_commit = before_commit
         self._refuse = refuse
         self._on_refused = on_refused
@@ -208,6 +217,13 @@ class EditHistory:
     def pending(self) -> bool:
         """True between ``begin`` and ``commit`` or ``cancel``."""
         return self._pending is not None
+
+    def holds(self, before: EditSnapshot) -> bool:
+        """True while the edit whose ``begin`` returned *before* is still pending.
+
+        False once another edit has begun, which committed this one.
+        """
+        return self._pending is not None and self._pending.before is before
 
     def begin(
         self,
@@ -394,6 +410,7 @@ class EditHistory:
             session.timeline.lanes == snapshot.lanes
             and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
+            and session.song_markers.markers == snapshot.song_markers
             and _layout_state(layout)
             == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
@@ -411,6 +428,7 @@ class EditHistory:
             lanes={slot: copy_lane(lane) for slot, lane in session.timeline.lanes.items()},
             timeline_enabled=bool(session.timeline.enabled),
             bar_phase_offset=session.timeline.bar_phase_offset,
+            song_markers=list(session.song_markers.markers),
             preset_lists={
                 slot: list(layer.preset_list)
                 for slot, layer in session.layers.items()
@@ -435,6 +453,7 @@ class EditHistory:
                 bool(session.timeline.soft_cut_fades.crossfade),
             ),
             clip_selection=session.timeline.clip_selection,
+            selected_marker=session.song_markers.selected_index,
             browse={
                 slot: (layer.layer_preset, layer.browse_snapshot())
                 for slot, layer in session.layers.items()
@@ -449,6 +468,7 @@ class EditHistory:
         session.timeline.enabled = snapshot.timeline_enabled
         session.timeline.bar_phase_offset = snapshot.bar_phase_offset
         session.timeline.clip_selection = snapshot.clip_selection
+        self._restore_song_markers(snapshot)
         layout = session.layout
         (
             layout.mode,
@@ -509,6 +529,16 @@ class EditHistory:
         if restores_browse:
             self._restore_browse(snapshot)
 
+    def _restore_song_markers(self, snapshot: EditSnapshot) -> None:
+        markers = self.session.song_markers
+        if markers.markers == snapshot.song_markers:
+            return
+        markers.markers = list(snapshot.song_markers)
+        markers.selected_index = snapshot.selected_marker
+        markers.selected_flash_start_ms = None
+        if self._on_song_markers_restored is not None:
+            self._on_song_markers_restored()
+
     def _restore_browse(self, snapshot: EditSnapshot) -> None:
         for slot, (layer_preset, browse) in snapshot.browse.items():
             layer = self.session.layers.get(slot)
@@ -541,6 +571,7 @@ def _changed_scopes(
         before.lanes != after.lanes
         or before.timeline_enabled != after.timeline_enabled
         or before.bar_phase_offset != after.bar_phase_offset
+        or before.song_markers != after.song_markers
         or before.cut_fades != after.cut_fades
     ):
         scopes.add(TIMELINE_SCOPE)

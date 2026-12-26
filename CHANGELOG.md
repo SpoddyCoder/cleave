@@ -25,6 +25,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- **Edit > Undo** and **Redo** (Ctrl+Z, Ctrl+Y) now cover song markers: dropping, moving, deleting, setting a type or intensity, and Snap song markers. You can go back 100 steps, up from 20.
 - **Generate timeline** starts with **preset folder** on **my favourites** once you have 30 favourites it can use, instead of always on anywhere in the library. Your own choice is kept until you close Cleave.
 - **my favourites** in **Generate timeline** only picks a tag that holds at least 30 presets it can use, so a layer no longer repeats the few presets in a small tag. Smaller tags still count under All favourites.
 - **Generate timeline** no longer picks new presets from the list of broken and poor presets that comes with Cleave, even if you have not imported the default blacklists. Presets you took off a screening blacklist can still be picked.

@@ -1,9 +1,13 @@
-"""Song-marker drop, drag, snap, and delete for live tuning."""
+"""Song-marker drop, drag, snap, and delete for live tuning.
+
+Every change to the markers records one step in :class:`EditHistory`.
+"""
 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, replace
 
 import pygame
@@ -19,6 +23,7 @@ from cleave.song_markers import (
     snap_markers,
 )
 from cleave.timeline import phased_bar_times, snap_placement_time
+from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.playback import PlaybackState, tap_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -29,7 +34,7 @@ _TARGET_BEATS = "beats"
 _TARGET_BARS = "bars"
 _SNAP_TARGETS = (_TARGET_BEATS, _TARGET_BARS)
 _SNAP_HELP = (
-    "Moves the song markers you have already placed onto the grid. Markers before or after the detected beats stay put, and markers that land on the same time merge. Clips do not move. Ctrl+Z does not undo this.",
+    "Moves the song markers you have already placed onto the grid. Markers before or after the detected beats stay put, and markers that land on the same time merge. Clips do not move.",
 )
 _SNAP_TARGET_HELP = ("Where the song markers move to.",)
 _SNAP_TARGET_OPTION_HELP = {
@@ -51,6 +56,8 @@ class _MarkerDrag:
     placed: SongMarker
     # From the marker to where the pointer grabbed it, in seconds.
     grab_offset: float
+    # The history's state from before the drag, naming its pending edit.
+    before: EditSnapshot
 
 
 class SongMarkerController:
@@ -65,6 +72,7 @@ class SongMarkerController:
         playback: PlaybackState,
         duration_sec: float,
         *,
+        history: EditHistory | None = None,
         on_notification: Callable[[str], None] | None = None,
         on_focus_marker: Callable[[int | None], None] | None = None,
     ) -> None:
@@ -74,10 +82,19 @@ class SongMarkerController:
         self._bar_times = tuple(bar_times)
         self._playback = playback
         self._duration_sec = duration_sec
+        self._history = history if history is not None else EditHistory(session)
         self._on_notification = on_notification
         self._on_focus_marker = on_focus_marker
         self._last_snap_target = _TARGET_BARS
         self._drag: _MarkerDrag | None = None
+
+    def _recording(
+        self, label: str, *, merge_key: Hashable | None = None
+    ) -> AbstractContextManager[object]:
+        """Record a marker edit as one step. One made during a take joins the take's."""
+        if self.session.timeline.recording and self._history.pending:
+            return nullcontext()
+        return self._history.recording(label, merge_key=merge_key)
 
     def sync_focus(self, descriptor: RowDescriptor) -> None:
         if (
@@ -104,13 +121,19 @@ class SongMarkerController:
         current = markers.markers[index]
         if marker_type == current.marker_type:
             return
-        markers.markers[index] = replace(current, marker_type=marker_type)
+        with self._recording(
+            "Song marker type", merge_key=("song_marker_type", index)
+        ):
+            markers.markers[index] = replace(current, marker_type=marker_type)
 
     def set_intensity(self, index: int, intensity: SongIntensity) -> None:
         """Give marker *index* *intensity*."""
         markers = self.session.song_markers.markers
         if 0 <= index < len(markers):
-            markers[index] = replace(markers[index], intensity=intensity)
+            with self._recording(
+                "Song marker intensity", merge_key=("song_marker_intensity", index)
+            ):
+                markers[index] = replace(markers[index], intensity=intensity)
 
     def time_fixed(self, index: int) -> bool:
         """Whether marker *index* is the one that opens the song, at 0:00."""
@@ -143,7 +166,8 @@ class SongMarkerController:
             return
         low, high = self.time_limits(index)
         if low <= t_sec <= high:
-            markers[index] = replace(markers[index], time=float(t_sec))
+            with self._recording("Move song marker"):
+                markers[index] = replace(markers[index], time=float(t_sec))
 
     # A drag spans frames: begin on the first motion, update per motion, then
     # end on release or cancel on Esc.
@@ -167,7 +191,10 @@ class SongMarkerController:
         if not self.can_drag(index):
             return False
         marker = self.session.song_markers.markers[index]
-        self._drag = _MarkerDrag(index, marker, marker, grab_t - marker.time)
+        before = self._history.begin("Move song marker")
+        self._drag = _MarkerDrag(
+            index, marker, marker, grab_t - marker.time, before
+        )
         return True
 
     def update_drag(self, t_sec: float, *, snap: bool = True) -> None:
@@ -188,10 +215,13 @@ class SongMarkerController:
         self.session.song_markers.markers[drag.index] = drag.placed
 
     def end_drag(self) -> None:
-        """Keep the marker where the drag left it."""
+        """Keep the marker where the drag left it, as one undo step."""
         drag = self._live_drag()
         self._drag = None
-        if drag is None or drag.placed.time == drag.origin.time:
+        if drag is None:
+            return
+        self._history.commit()
+        if drag.placed.time == drag.origin.time:
             return
         self._notify(
             f"Song marker moved {format_marker_time(drag.origin.time)} -> "
@@ -204,14 +234,11 @@ class SongMarkerController:
         self._drag = None
         if drag is not None:
             self.session.song_markers.markers[drag.index] = drag.origin
+            self._history.cancel()
 
     def _live_drag(self) -> _MarkerDrag | None:
-        """The drag, dropped if another edit has changed its marker meanwhile."""
-        drag = self._drag
-        if drag is None:
-            return None
-        markers = self.session.song_markers.markers
-        if drag.index >= len(markers) or markers[drag.index] is not drag.placed:
+        """The drag, dropped once another edit has begun, which recorded it."""
+        if self._drag is not None and not self._history.holds(self._drag.before):
             self._drag = None
         return self._drag
 
@@ -271,29 +298,30 @@ class SongMarkerController:
         new_markers, replaced_index, replaced_time = place_marker(
             markers.markers, t, marker_type=marker_type
         )
-        markers.markers = list(new_markers)
-        # Never activate the newly placed marker; keep prior selection by time.
-        if prior_selected_time is None:
-            if markers.selected_index is not None and (
-                markers.selected_index < 0
-                or markers.selected_index >= len(markers.markers)
+        with self._recording("Drop song marker"):
+            markers.markers = list(new_markers)
+            # Never activate the newly placed marker; keep prior selection by time.
+            if prior_selected_time is None:
+                if markers.selected_index is not None and (
+                    markers.selected_index < 0
+                    or markers.selected_index >= len(markers.markers)
+                ):
+                    markers.selected_index = None
+            elif (
+                replaced_time is not None
+                and replaced_time == prior_selected_time
+                and replaced_index is not None
             ):
-                markers.selected_index = None
-        elif (
-            replaced_time is not None
-            and replaced_time == prior_selected_time
-            and replaced_index is not None
-        ):
-            markers.selected_index = replaced_index
-        else:
-            try:
-                markers.selected_index = next(
-                    i
-                    for i, m in enumerate(new_markers)
-                    if m.time == prior_selected_time
-                )
-            except StopIteration:
-                markers.selected_index = None
+                markers.selected_index = replaced_index
+            else:
+                try:
+                    markers.selected_index = next(
+                        i
+                        for i, m in enumerate(new_markers)
+                        if m.time == prior_selected_time
+                    )
+                except StopIteration:
+                    markers.selected_index = None
         if self._on_notification is None:
             return
         if replaced_index is not None:
@@ -393,12 +421,13 @@ class SongMarkerController:
         if moved == 0:
             self._notify(f"No song markers to move onto {target}")
             return
-        selected = markers.selected_index
-        if selected is not None:
-            markers.selected_index = (
-                new_indices[selected] if 0 <= selected < len(new_indices) else None
-            )
-        markers.markers = list(snapped)
+        with self._recording("Snap song markers"):
+            selected = markers.selected_index
+            if selected is not None:
+                markers.selected_index = (
+                    new_indices[selected] if 0 <= selected < len(new_indices) else None
+                )
+            markers.markers = list(snapped)
         noun = "song marker" if moved == 1 else "song markers"
         self._notify(f"Snapped {moved} {noun} to {target}")
 
@@ -426,16 +455,17 @@ class SongMarkerController:
         markers = self.session.song_markers
         if index < 0 or index >= len(markers.markers):
             return
-        removed = markers.markers.pop(index)
-        markers.selected_flash_start_ms = None
-        if not markers.markers:
-            markers.selected_index = None
-        elif markers.selected_index is None:
-            pass
-        elif markers.selected_index == index:
-            markers.selected_index = min(index, len(markers.markers) - 1)
-        elif markers.selected_index > index:
-            markers.selected_index -= 1
+        with self._recording("Delete song marker"):
+            removed = markers.markers.pop(index)
+            markers.selected_flash_start_ms = None
+            if not markers.markers:
+                markers.selected_index = None
+            elif markers.selected_index is None:
+                pass
+            elif markers.selected_index == index:
+                markers.selected_index = min(index, len(markers.markers) - 1)
+            elif markers.selected_index > index:
+                markers.selected_index -= 1
         if self._on_notification is not None:
             self._on_notification(
                 f"Song marker removed {format_marker_time(removed.time)}"

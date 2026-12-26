@@ -14,5 +14,4 @@ Outstanding bugs and issues.
 
 Follow-ups to dragging markers on the timeline strip.
 
-- Undo and redo for song marker changes. Ctrl+Z ignores them all today: drop, move (dragged or typed), delete, type, intensity, and Snap song markers. Markers are not in `EditSnapshot` (`cleave/viz/edit_history.py`), and undo refuses to run once state has changed outside the history, so every marker edit has to be recorded together, not only drags. Then remove the "Ctrl+Z does not undo" notes from the user guide and the Snap song markers dialog.
-- Carry clip edges along with a dragged song marker. Clip edges sitting on a marker stay put when it moves. Holding a modifier key during the drag (not Alt, which ignores snap) could move the edges on that marker with it, on every layer. Needs marker undo first, so the marker and clips undo as one step.
+- Carry clip edges along with a dragged song marker. Clip edges sitting on a marker stay put when it moves. Holding a modifier key during the drag (not Alt, which ignores snap) could move the edges on that marker with it, on every layer. The drag's undo step already covers clips, so both undo together.

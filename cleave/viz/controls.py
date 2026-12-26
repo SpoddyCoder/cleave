@@ -292,16 +292,6 @@ class TuningControls:
             on_focus_after_add=self._focus_added_layer,
             on_focus_after_delete=self._focus_deleted_layer,
         )
-        self.song_markers = SongMarkerController(
-            session,
-            self._modal_host,
-            beat_times,
-            bar_times,
-            playback,
-            duration_sec,
-            on_notification=lambda message: self.show_notification(message),
-            on_focus_marker=self._focus_song_marker,
-        )
         self._config_save = ConfigSaveController(
             session,
             cfg,
@@ -329,10 +319,22 @@ class TuningControls:
             on_browse_restored=lambda slot: (
                 self.layer_mutations.show_restored_browse(slot)
             ),
+            on_song_markers_restored=self._refocus_restored_marker,
             scope_locked=self._edit_scope_locked,
             before_commit=self._sync_each_clip_layers,
             refuse=lambda before: edit_refusal(session, duration_sec, before),
             on_refused=self.show_notification,
+        )
+        self.song_markers = SongMarkerController(
+            session,
+            self._modal_host,
+            beat_times,
+            bar_times,
+            playback,
+            duration_sec,
+            history=self.edit_history,
+            on_notification=lambda message: self.show_notification(message),
+            on_focus_marker=self._focus_song_marker,
         )
         self.pick_vet = PickVetController(
             self.library,
@@ -1253,10 +1255,31 @@ class TuningControls:
         self.song_markers.select(index)
         self._focus_song_marker(index)
 
-    def _focus_song_marker(self, marker_index: int | None) -> None:
+    def _refocus_restored_marker(self) -> None:
+        """Keep the Song Markers page's cursor on a marker undo or redo left."""
         focus = self.shell_focus
-        if focus.selected_id != "timeline.song_markers":
+        cursor = focus.inspector_cursor
+        if cursor is None or cursor.kind is not RowKind.SONG_MARKER_ITEM:
             return
+        markers = self.session.song_markers
+        if (
+            markers.selected_index is None
+            and markers.markers
+            and cursor.marker_index is not None
+        ):
+            markers.selected_index = min(
+                cursor.marker_index, len(markers.markers) - 1
+            )
+        self._set_song_marker_cursor(markers.selected_index)
+
+    def _focus_song_marker(self, marker_index: int | None) -> None:
+        if self.shell_focus.selected_id != "timeline.song_markers":
+            return
+        self._set_song_marker_cursor(marker_index)
+        self.set_shell_region(ShellRegion.INSPECTOR)
+
+    def _set_song_marker_cursor(self, marker_index: int | None) -> None:
+        focus = self.shell_focus
         if marker_index is None:
             focus.inspector_cursor = None
             focus.inspector_command_id = None
@@ -1266,7 +1289,6 @@ class TuningControls:
                 marker_index=marker_index,
             )
             focus.inspector_command_id = None
-        self.set_shell_region(ShellRegion.INSPECTOR)
 
     def toggle_layer_locked(self, slot: str) -> None:
         session = self.session
