@@ -1019,7 +1019,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Left/Right", "hide / show"),
         ),
         help_description=(
-            "Shows each clip's preset name, or the hooked arrow on a clip that continues the preset before it. When hidden, hover over a clip to see its preset.",
+            "Shows each clip's preset name, or the hooked arrow on a clip that continues the preset before it. When hidden, select a clip to see its preset in the inspector.",
         ),
         blocked_by_section_lock=True,
     ),

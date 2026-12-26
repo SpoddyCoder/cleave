@@ -11,7 +11,6 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.timeline_pointer import TimelinePointer
-from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.tooltips import show_tooltip
 
 
@@ -155,7 +154,6 @@ class StripPointerRouter:
             )
             return
         if target not in ("arm", "solo", "eye", "release") or row is None:
-            self._show_clip_tooltip()
             return
         z_order = session.layer_z_order
         if not 0 <= row < len(z_order):
@@ -192,29 +190,6 @@ class StripPointerRouter:
         if marker.marker_type != DEFAULT_SONG_MARKER_TYPE:
             text = f"{text} {marker.marker_type}"
         show_tooltip(text)
-
-    def _show_clip_tooltip(self) -> None:
-        """Name the preset that plays where the pointer is on a clip."""
-        controls = self._ctx.controls
-        session = controls.session
-        timeline = session.timeline
-        hovered = timeline.strip_hover_clip
-        if hovered is None or hovered[2] is not None:
-            return
-        row, start = hovered[0], hovered[1]
-        z_order = session.layer_z_order
-        if not 0 <= row < len(z_order):
-            return
-        slot = z_order[row]
-        labels = row_labels(
-            controls.clip_editor.clips(slot),
-            row_presets(session, slot),
-            timeline_enabled=timeline.enabled,
-        )
-        t_sec = timeline.strip_hover_t
-        label = label_at(labels, start if t_sec is None else t_sec)
-        if label is not None:
-            show_tooltip(label.tooltip)
 
     def pointer_shape(self) -> PointerShape | None:
         """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, move over a clip."""

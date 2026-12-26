@@ -1138,7 +1138,6 @@ def _strip_host(
         timeline=SimpleNamespace(
             panel_open=True,
             strip_hover=hover,
-            strip_hover_clip=None,
             strip_hover_marker=None,
             recording=False,
             armed_slots=set(),

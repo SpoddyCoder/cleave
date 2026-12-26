@@ -3,7 +3,7 @@
 ``timer_slices`` works out which preset an on-a-timer layer plays in each
 part of its clips. Slices are never stored: they follow the clips, the preset
 list, and the preset duration. ``row_labels`` gives the parts a row names, for
-every way a layer can change presets, so the strip and its tooltips agree.
+every way a layer can change presets, so the strip and the clip menu agree.
 ``bake_timer_slices`` turns the slices into clips when a timer layer moves to
 "timeline clip".
 """
@@ -200,7 +200,6 @@ class RowLabel:
     start: float
     end: float
     text: str
-    tooltip: str
     soft: bool = False
     empty: bool = False
     index: int | None = None
@@ -220,40 +219,25 @@ def row_labels(
     if presets.trigger == "timer":
         return _timer_labels(clips, presets)
     if presets.trigger == "projectm":
-        return _steady_labels(
-            clips, PROJECTM_LABEL, PROJECTM_LABEL
-        ) if presets.entries else []
+        return _steady_labels(clips, PROJECTM_LABEL) if presets.entries else []
     if presets.layer_preset is None:
         return []
-    return _steady_labels(
-        clips, preset_label(presets.layer_preset), presets.layer_preset
-    )
+    return _steady_labels(clips, preset_label(presets.layer_preset))
 
 
 def _each_clip_label(
     clips: Sequence[TimelineClip], clip: TimelineClip
 ) -> RowLabel:
-    shown = clip_shown_preset(clips, clip)
-    name = "no preset" if shown is None else shown.display_name
     if not clip_starts_preset(clips, clip):
-        return RowLabel(
-            clip, clip.start, clip.end, CONTINUES_GLYPH, f"Continues {name}", soft=True
-        )
+        return RowLabel(clip, clip.start, clip.end, CONTINUES_GLYPH, soft=True)
     if clip.preset is None:
-        tip = "No preset for this clip"
-        if shown is not None:
-            tip = f"{tip}: plays {name}"
-        return RowLabel(
-            clip, clip.start, clip.end, CONTINUES_GLYPH, tip, empty=True
-        )
+        return RowLabel(clip, clip.start, clip.end, CONTINUES_GLYPH, empty=True)
     return RowLabel(
-        clip, clip.start, clip.end, preset_label(name), f"Starts {name}"
+        clip, clip.start, clip.end, preset_label(clip.preset.display_name)
     )
 
 
-def _steady_labels(
-    clips: Sequence[TimelineClip], text: str, name: str
-) -> list[RowLabel]:
+def _steady_labels(clips: Sequence[TimelineClip], text: str) -> list[RowLabel]:
     """One thing plays throughout: the first clip names it, the rest continue it."""
     return [
         RowLabel(
@@ -261,7 +245,6 @@ def _steady_labels(
             clip.start,
             clip.end,
             text if position == 0 else CONTINUES_GLYPH,
-            name if position == 0 else f"Continues {name}",
             soft=clip_butts_previous(clips, clip),
         )
         for position, clip in enumerate(clips)
@@ -275,15 +258,17 @@ def _timer_labels(
     labels: list[RowLabel] = []
     for part in timer_slices(clips, presets.period, presets.entries):
         clip = by_start[part.clip_start]
-        name = part.entry.display_name
         inside = part.start > clip.start
         labels.append(
             RowLabel(
                 clip,
                 part.start,
                 part.end,
-                CONTINUES_GLYPH if part.continues else preset_label(name),
-                f"Continues {name}" if part.continues else f"Starts {name}",
+                (
+                    CONTINUES_GLYPH
+                    if part.continues
+                    else preset_label(part.entry.display_name)
+                ),
                 soft=inside or (part.continues and clip_butts_previous(clips, clip)),
                 index=part.index,
             )

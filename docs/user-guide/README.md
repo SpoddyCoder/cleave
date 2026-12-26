@@ -840,9 +840,9 @@ While the timeline is on, every row shows what its layer's presets do, depending
 
 A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Hover over a clip to see the full name. With the timeline off, only timeline clip layers show names on the strip.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. With the timeline off, only timeline clip layers show names on the strip.
 
-To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and hovering over a clip still shows its preset.
+To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and clicking a clip still shows its preset in the inspector.
 
 Select a clip and the inspector's **preset** row shows what plays during it, on every layer, with the preset's markers and its place in the preset list. Double-click it, or press Enter, to open the preset browser at that preset's folder and replace it with any preset, from that folder or any other:
 
