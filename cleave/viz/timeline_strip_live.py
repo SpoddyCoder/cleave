@@ -413,8 +413,14 @@ def _draw_song_markers(
         if marker_i == selected_index:
             selected_x = marker_x
             continue
+        # The one under the pointer thickens, to show a press or drag takes it.
+        hovered = marker_i == state.hover_song_marker_index
         pygame.draw.line(
-            upload, palette().song_marker, (marker_x, y0), (marker_x, y1), SONG_MARKER_WIDTH
+            upload,
+            palette().song_marker,
+            (marker_x, y0),
+            (marker_x, y1),
+            SONG_MARKER_SELECTED_WIDTH if hovered else SONG_MARKER_WIDTH,
         )
     # The selected marker draws last so a neighbour never covers it.
     if selected_x is not None:

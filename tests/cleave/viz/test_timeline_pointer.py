@@ -1188,3 +1188,217 @@ def test_grid_button_opens_its_menu_under_it_on_either_click() -> None:
     assert pointer.press(12, 22) is True
     assert opened == [(menu, (10.0, 60.0))]
     assert pointer.context_menu_at(12, 22) is menu
+
+
+# Song marker drags, through a real ``SongMarkerController``.
+
+_BEATS = tuple(float(t) for t in range(120))
+
+
+def _marker_drag_setup(
+    hit: StripHit,
+    times: list[float],
+    *,
+    beat_times: tuple[float, ...] = (),
+    bar_times: tuple[float, ...] = (),
+    snap: str = "off",
+    bypassed=lambda: False,
+    view: StripView | None = None,
+):
+    """A pointer over *times*' markers. Geometry maps ten pixels to a second."""
+    from cleave.song_markers import SongMarker
+    from cleave.viz.modal import ModalHost
+    from cleave.viz.song_marker_controls import SongMarkerController
+    from tests.support.viz import stub_playback_state
+
+    actions = _Actions()
+    _, session, *_ = _controls_session()
+    session.timeline.placement_snap = snap
+    if view is not None:
+        session.timeline.strip_view = view
+    session.song_markers.markers = [SongMarker(t) for t in times]
+    notes: list[str] = []
+    markers = SongMarkerController(
+        session,
+        ModalHost(),
+        beat_times,
+        bar_times,
+        stub_playback_state(),
+        120.0,
+        on_notification=notes.append,
+    )
+    pointer = TimelinePointer(
+        _Geometry(hit), actions, session, markers=markers, snap_bypassed=bypassed
+    )
+    return pointer, actions, session, markers, notes
+
+
+def _controls_session():
+    from tests.support.timeline import make_timeline_controls
+
+    return make_timeline_controls()
+
+
+@pytest.mark.parametrize("row", [None, 0])
+def test_dragging_a_marker_moves_it_without_seeking(row: int | None) -> None:
+    pointer, actions, session, _, notes = _marker_drag_setup(
+        StripHit(row, 30.2, 0.4, marker_index=1), [0.0, 30.0, 60.0]
+    )
+    pointer.press(302, 0)
+    assert ("marker", 1) in actions.calls
+    pointer.motion(304, 0)
+    assert session.song_markers.times[1] == 30.0
+    pointer.motion(402, 0)
+    # The marker keeps its place under the pointer, not its line.
+    assert session.song_markers.times == pytest.approx([0.0, 40.0, 60.0])
+    assert pointer.dragged_marker == 1
+    assert pointer.marker_grabbable
+    pointer.release()
+    assert session.song_markers.times == pytest.approx([0.0, 40.0, 60.0])
+    assert not [call for call in actions.calls if call[0] == "seek"]
+    assert notes == ["Song marker moved 00:30.00 -> 00:40.00"]
+
+
+def test_a_click_on_a_movable_marker_seeks_on_release() -> None:
+    pointer, actions, _, _, notes = _marker_drag_setup(
+        StripHit(None, 30.2, 0.4, marker_index=1), [0.0, 30.0]
+    )
+    pointer.press(302, 0)
+    assert actions.calls == [("marker", 1)]
+    pointer.release()
+    assert actions.calls == [("marker", 1), ("seek", 30.0)]
+    assert notes == []
+
+
+def test_a_dragged_marker_snaps_to_the_grid_unless_bypassed() -> None:
+    held = [False]
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1),
+        [0.0, 30.0],
+        beat_times=_BEATS,
+        bar_times=_BEATS[::4],
+        snap="bar",
+        bypassed=lambda: held[0],
+    )
+    pointer.press(300, 0)
+    pointer.motion(413, 0)
+    assert session.song_markers.times[1] == 40.0
+    assert not pointer.ignoring_snap
+    held[0] = True
+    pointer.tick()
+    assert session.song_markers.times[1] == pytest.approx(41.3)
+    assert pointer.ignoring_snap
+    held[0] = False
+    pointer.tick()
+    assert session.song_markers.times[1] == 40.0
+    session.timeline.placement_snap = "beat"
+    pointer.motion(413, 0)
+    assert session.song_markers.times[1] == 41.0
+
+
+def test_a_dragged_marker_stays_between_its_neighbours() -> None:
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1), [0.0, 30.0, 40.0]
+    )
+    pointer.press(300, 0)
+    pointer.motion(700, 0)
+    assert session.song_markers.times == [0.0, 39.99, 40.0]
+    pointer.motion(0, 0)
+    assert session.song_markers.times == [0.0, 0.01, 40.0]
+
+
+def test_a_snapped_marker_stops_on_the_last_grid_point_before_a_neighbour() -> None:
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1),
+        [0.0, 30.0, 40.0],
+        beat_times=_BEATS,
+        snap="beat",
+    )
+    pointer.press(300, 0)
+    pointer.motion(700, 0)
+    assert session.song_markers.times == [0.0, 39.0, 40.0]
+
+
+def test_a_snapped_marker_with_no_grid_point_free_stays_put() -> None:
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(None, 30.5, 0.4, marker_index=1),
+        [30.0, 30.5, 31.0],
+        beat_times=_BEATS,
+        snap="beat",
+    )
+    pointer.press(305, 0)
+    pointer.motion(309, 0)
+    assert session.song_markers.times == [30.0, 30.5, 31.0]
+
+
+def test_cancel_puts_a_dragged_marker_back() -> None:
+    pointer, actions, session, markers, notes = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1), [0.0, 30.0]
+    )
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    # Esc goes to the controller; the held mouse then moves nothing.
+    markers.cancel_drag()
+    pointer.motion(450, 0)
+    pointer.release()
+    assert session.song_markers.times == [0.0, 30.0]
+    assert notes == []
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    pointer.cancel()
+    assert session.song_markers.times == [0.0, 30.0]
+    assert not [call for call in actions.calls if call[0] == "seek"]
+
+
+def test_a_marker_drag_ends_when_another_edit_changes_the_markers() -> None:
+    pointer, _, session, markers, _ = _marker_drag_setup(
+        StripHit(None, 30.0, 0.4, marker_index=1), [0.0, 30.0, 60.0]
+    )
+    pointer.press(300, 0)
+    pointer.motion(400, 0)
+    markers.confirm_delete(1)
+    pointer.motion(450, 0)
+    pointer.release()
+    assert session.song_markers.times == [0.0, 60.0]
+
+
+@pytest.mark.parametrize("blocked", ["locked", "recording", "fixed"])
+def test_a_marker_that_cannot_move_scrubs_from_the_ruler(blocked: str) -> None:
+    index = 0 if blocked == "fixed" else 1
+    times = [0.0, 30.0]
+    pointer, actions, session, _, _ = _marker_drag_setup(
+        StripHit(None, times[index], 0.4, marker_index=index), times
+    )
+    if blocked != "fixed":
+        setattr(session.timeline, blocked, True)
+    pointer.motion(300, 0)
+    assert session.timeline.strip_hover_marker == index
+    assert not pointer.marker_grabbable
+    pointer.press(300, 0)
+    assert pointer.scrubbing
+    pointer.motion(400, 0)
+    pointer.tick()
+    assert session.song_markers.times == [0.0, 30.0]
+    assert actions.calls[-1] == ("seek", 40.0)
+
+
+def test_zoomed_drag_on_a_marker_in_a_gap_moves_it_and_does_not_pan() -> None:
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(0, 50.0, 0.4, marker_index=1), [0.0, 50.0], view=_zoomed_view()
+    )
+    pointer.press(500, 0)
+    pointer.motion(550, 0)
+    assert not pointer.panning
+    assert session.timeline.strip_view.start_sec == 40.0
+    assert session.song_markers.times[1] == 55.0
+    pointer.release()
+    assert not session.timeline.strip_view.held
+
+
+def test_a_clip_over_a_marker_hides_the_marker_hover() -> None:
+    pointer, _, session, _, _ = _marker_drag_setup(
+        StripHit(0, 30.0, 0.4, marker_index=1, clip_start=20.0), [0.0, 30.0]
+    )
+    pointer.motion(300, 0)
+    assert session.timeline.strip_hover_marker is None
+    assert not pointer.marker_grabbable

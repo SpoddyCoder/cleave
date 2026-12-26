@@ -1121,9 +1121,12 @@ def _strip_host(
     panning=False,
     scrollbar_active=False,
     clip_gesture=None,
+    marker_grabbable=False,
 ):
     host.strip.pointer = SimpleNamespace(
         clip_gesture=clip_gesture,
+        marker_grabbable=marker_grabbable,
+        dragged_marker=None,
         over_ruler=over_ruler,
         scrubbing=scrubbing,
         panning=panning,
@@ -1136,6 +1139,7 @@ def _strip_host(
             panel_open=True,
             strip_hover=hover,
             strip_hover_clip=None,
+            strip_hover_marker=None,
             recording=False,
             armed_slots=set(),
             locked=False,
@@ -1157,6 +1161,8 @@ def test_strip_buttons_ask_for_the_hand_and_the_ruler_for_left_right() -> None:
         assert _gesture_pointer(host) is PointerShape.ARROW
         _strip_host(host, over_ruler=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
+        _strip_host(host, marker_grabbable=True)
+        assert _gesture_pointer(host) is PointerShape.RESIZE_EW
         _strip_host(host, hover=("eye", 0), scrubbing=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
         host.context.controls.session.timeline.panel_open = False
@@ -1174,6 +1180,34 @@ def test_strip_clips_ask_for_move_trim_and_roll_pointers() -> None:
         assert _gesture_pointer(host) is PointerShape.TRIM_END
         _strip_host(host, clip_gesture="roll")
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
+
+
+def test_a_song_marker_shows_its_time_and_type_on_hover_and_while_dragged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from cleave.song_markers import SongMarker
+    from cleave.viz import shell_strip
+
+    shown: list[str] = []
+    monkeypatch.setattr(shell_strip, "show_tooltip", shown.append)
+    with _host() as host:
+        host.imgui.process_mouse_event(_motion((640, 400)))
+        _strip_host(host)
+        session = host.context.controls.session
+        session.song_markers = SimpleNamespace(
+            markers=[SongMarker(0.0), SongMarker(64.25, "chorus")]
+        )
+        _gesture_pointer(host)
+        assert shown == []
+        session.timeline.strip_hover_marker = 0
+        _gesture_pointer(host)
+        host.imgui.process_mouse_event(
+            _button(pygame.MOUSEBUTTONDOWN, (640, 400))
+        )
+        _gesture_pointer(host)
+        host.strip.pointer.dragged_marker = 1
+        _gesture_pointer(host)
+        assert shown == ["00:00.00", "01:04.25 chorus"]
 
 
 def test_modal_keeps_the_splitter_and_strip_pointers_away() -> None:

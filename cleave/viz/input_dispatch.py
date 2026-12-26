@@ -470,6 +470,14 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
         runtime.menu_bar.cancel_alt_tap()
         return True
 
+    if event.key == pygame.K_ESCAPE and (
+        runtime.controls.song_markers.drag_index is not None
+    ):
+        # Selecting the marker put focus on its inspector row, so Esc would
+        # not reach the strip.
+        runtime.controls.song_markers.cancel_drag()
+        return True
+
     if _open_focus_context_menu(event, runtime):
         runtime.menu_bar.cancel_alt_tap()
         return True

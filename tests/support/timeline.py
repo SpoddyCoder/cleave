@@ -133,6 +133,7 @@ def strip_view_state(
     song_marker_types: tuple[str, ...] = (),
     song_marker_intensities: tuple[str, ...] | None = None,
     selected_song_marker_index: int | None = None,
+    hover_song_marker_index: int | None = None,
     song_marker_flash_start_ms: int | None = None,
     hard_cut_fades_enabled: bool = False,
     hard_cut_fade_in: float = 2.0,
@@ -202,6 +203,7 @@ def strip_view_state(
             else song_marker_intensities
         ),
         selected_song_marker_index=selected_song_marker_index,
+        hover_song_marker_index=hover_song_marker_index,
         song_marker_flash_start_ms=song_marker_flash_start_ms,
         hard_cut_fades=TimelineFadeGroup(
             enabled=hard_cut_fades_enabled,

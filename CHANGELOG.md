@@ -16,7 +16,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Snap to song markers**, in the grid button's menu and on **Timeline > Beat / Bar Grid**: a clip dragged close to a song marker lands on it, by either end. It works with beat or bar snap or on its own, and is off by default.
 - **Timeline > Song Markers** has headings over its columns: **time**, **type**, and **intensity**. Double-click a marker's time to type a new one, so you can nudge it earlier or later. It can move anywhere between the markers either side. The marker at the start of the song stays put, and a message says so.
 - **G** on the timeline strip turns snap off, and back on as you last had it.
-- Hold **Alt** while dragging a clip to ignore snap.
+- Drag a song marker left or right on the timeline strip to move it, on the time ruler or in a gap on a row. It snaps to beats or bars while snap is on, stays between the markers either side, and shows its time as you drag. Esc puts it back. Clicking a marker still moves the playhead to it, but dragging one no longer scrubs.
+- Hold **Alt** while dragging a clip or song marker to ignore snap.
 - A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
 - **View > Show FPS**, also **show FPS** on Settings > General, shows how many frames per second the editor is drawing, in the top right corner of the preview. It is off by default and is never part of a render or a grabbed still.
 - **frame timer** on **Settings > Dev Tools** turns the frame timer on and off, the same as F3.

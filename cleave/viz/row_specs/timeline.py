@@ -1136,7 +1136,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Placement Snap",
         help_entries=(("Left/Right", "choose off / beat / bar"),),
         help_description=(
-            "Snaps song markers and clips to the nearest beat or bar as you place or drag them. Turn it off if beat detection has gone wrong for this song. G on the timeline turns snap off and on, and holding Alt while you drag a clip ignores it.",
+            "Snaps song markers and clips to the nearest beat or bar as you place or drag them. Turn it off if beat detection has gone wrong for this song. G on the timeline turns snap off and on, and holding Alt while you drag a clip or song marker ignores it.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -1374,7 +1374,7 @@ SPECS: dict[RowKind, RowSpec] = {
             ("Delete", "remove marker"),
         ),
         help_description=(
-            "A marker's time, type, and intensity. Click the time to go there. Double-click it to type a new one, as M:SS or seconds, between the markers either side. The marker at the start of the song cannot move.",
+            "A marker's time, type, and intensity. Click the time to go there. Double-click it to type a new one, as M:SS or seconds, between the markers either side, or drag the marker on the timeline strip. The marker at the start of the song cannot move.",
             "The type says what Generate timeline does there:",
         ),
         help_mode_entries=SONG_MARKER_TYPE_HELP_ENTRIES,

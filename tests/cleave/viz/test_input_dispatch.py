@@ -31,6 +31,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.controls import SEEK_LONG, SEEK_TINY, TuningControls
 from cleave.viz.layer_visibility import armed_recording_level
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.song_markers import SongMarker
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.modal import FormField, FormSpec, ModalHost, ModalKind
 from cleave.viz.timeline_controls import TimelineControls
@@ -152,6 +153,24 @@ def test_ctrl_enter_drops_song_marker_from_timeline_context() -> None:
     assert markers.selected_index is None
     assert runtime.seed.session.timeline.panel_open is True
     assert runtime.controls.focus_cursor == prior_focus
+
+
+def test_esc_during_a_marker_drag_puts_it_back_and_keeps_focus() -> None:
+    runtime = _make_runtime()
+    controls = runtime.controls
+    markers = runtime.seed.session.song_markers
+    markers.markers = [SongMarker(0.0), SongMarker(30.0)]
+    # A press on the strip selects the marker, which focuses the inspector.
+    controls.select_song_marker(1)
+    region = controls.shell_focus.region
+    assert region is ShellRegion.INSPECTOR
+    assert controls.song_markers.begin_drag(1, 30.0)
+    controls.song_markers.update_drag(40.0)
+    assert markers.times == [0.0, 40.0]
+    assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
+    assert markers.times == [0.0, 30.0]
+    assert controls.song_markers.drag_index is None
+    assert controls.shell_focus.region is region
 
 
 def test_ctrl_enter_refused_while_recording() -> None:

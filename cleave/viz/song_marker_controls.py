@@ -1,10 +1,10 @@
-"""Song-marker drop, snap, and delete for live tuning."""
+"""Song-marker drop, drag, snap, and delete for live tuning."""
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import pygame
 
@@ -14,14 +14,16 @@ from cleave.song_markers import (
     SongMarkerType,
     format_marker_time,
     marker_index_near,
+    nearest_index,
     place_marker,
     snap_markers,
 )
-from cleave.timeline import snap_placement_time
+from cleave.timeline import phased_bar_times, snap_placement_time
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 from cleave.viz.playback import PlaybackState, tap_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.session import TuningSession
+from cleave.viz.timeline_clip_edits import clip_edits_allowed, snap_for_session
 
 _TARGET_BEATS = "beats"
 _TARGET_BARS = "bars"
@@ -37,6 +39,18 @@ _SNAP_TARGET_OPTION_HELP = {
 # A marker closer than this to its grid point counts as already there.
 _SNAP_EPS_SEC = 1e-6
 FIRST_MARKER_FIXED_TEXT = "The first song marker is fixed at the start of the song"
+
+
+@dataclass
+class _MarkerDrag:
+    """A marker being dragged on the strip."""
+
+    index: int
+    # The marker as the drag began, and as the drag last placed it.
+    origin: SongMarker
+    placed: SongMarker
+    # From the marker to where the pointer grabbed it, in seconds.
+    grab_offset: float
 
 
 class SongMarkerController:
@@ -63,6 +77,7 @@ class SongMarkerController:
         self._on_notification = on_notification
         self._on_focus_marker = on_focus_marker
         self._last_snap_target = _TARGET_BARS
+        self._drag: _MarkerDrag | None = None
 
     def sync_focus(self, descriptor: RowDescriptor) -> None:
         if (
@@ -129,6 +144,100 @@ class SongMarkerController:
         low, high = self.time_limits(index)
         if low <= t_sec <= high:
             markers[index] = replace(markers[index], time=float(t_sec))
+
+    # A drag spans frames: begin on the first motion, update per motion, then
+    # end on release or cancel on Esc.
+
+    @property
+    def drag_index(self) -> int | None:
+        """The marker being dragged, or None."""
+        return None if self._drag is None else self._drag.index
+
+    def can_drag(self, index: int) -> bool:
+        """Whether marker *index* can be dragged now. The one at 0:00 never can."""
+        return (
+            0 <= index < len(self.session.song_markers.markers)
+            and clip_edits_allowed(self.session)
+            and not self.time_fixed(index)
+        )
+
+    def begin_drag(self, index: int, grab_t: float) -> bool:
+        """Start dragging marker *index*, grabbed at song time *grab_t*."""
+        self.cancel_drag()
+        if not self.can_drag(index):
+            return False
+        marker = self.session.song_markers.markers[index]
+        self._drag = _MarkerDrag(index, marker, marker, grab_t - marker.time)
+        return True
+
+    def update_drag(self, t_sec: float, *, snap: bool = True) -> None:
+        """Place the dragged marker for the pointer at *t_sec*, between its neighbours.
+
+        It lands on the placement snap grid unless *snap* is False.
+        """
+        drag = self._live_drag()
+        if drag is None:
+            return
+        low, high = self.time_limits(drag.index)
+        if low > high:
+            return
+        t = max(low, min(high, t_sec - drag.grab_offset))
+        if snap:
+            t = self._snap_between(t, low, high, drag.origin.time)
+        drag.placed = replace(drag.placed, time=float(t))
+        self.session.song_markers.markers[drag.index] = drag.placed
+
+    def end_drag(self) -> None:
+        """Keep the marker where the drag left it."""
+        drag = self._live_drag()
+        self._drag = None
+        if drag is None or drag.placed.time == drag.origin.time:
+            return
+        self._notify(
+            f"Song marker moved {format_marker_time(drag.origin.time)} -> "
+            f"{format_marker_time(drag.placed.time)}"
+        )
+
+    def cancel_drag(self) -> None:
+        """Put the marker back where the drag began."""
+        drag = self._live_drag()
+        self._drag = None
+        if drag is not None:
+            self.session.song_markers.markers[drag.index] = drag.origin
+
+    def _live_drag(self) -> _MarkerDrag | None:
+        """The drag, dropped if another edit has changed its marker meanwhile."""
+        drag = self._drag
+        if drag is None:
+            return None
+        markers = self.session.song_markers.markers
+        if drag.index >= len(markers) or markers[drag.index] is not drag.placed:
+            self._drag = None
+        return self._drag
+
+    def _snap_between(
+        self, t: float, low: float, high: float, fallback: float
+    ) -> float:
+        """*t* snapped as placement snaps, to a grid point from *low* to *high*.
+
+        *fallback* when the nearest point is past a neighbour and there is no
+        other in between.
+        """
+        snapped = snap_for_session(
+            self.session, t, self._beat_times, self._bar_times
+        )
+        if low <= snapped <= high:
+            return snapped
+        timeline = self.session.timeline
+        grid = (
+            self._beat_times
+            if timeline.placement_snap == "beat"
+            else phased_bar_times(
+                self._bar_times, self._beat_times, timeline.bar_phase_offset
+            )
+        )
+        inside = [point for point in grid if low <= point <= high]
+        return inside[nearest_index(inside, t)] if inside else fallback
 
     def drop(self) -> None:
         """Drop or replace a song marker where the user tapped (session until Save)."""

@@ -15,7 +15,10 @@ only that clip, opening a gap (``ClipGrip``, ``ClipEditor.begin_drag`` /
 result as one undo step; Esc puts the clip back. A
 double-click on a row seeks, and holding the second press scrubs. A press
 on a song marker selects it, shows it on the Song Markers page, and seeks
-to it, on the ruler or a row; on a row a clip under the pointer wins. A
+to it, on the ruler or a row; on a row a clip under the pointer wins.
+Dragging the marker moves it between its neighbours (``StripMarkers``), and
+the seek waits for a release without a drag, so a drag leaves the playhead
+alone. A marker that cannot move scrubs from a ruler press instead. A
 press on a row's label (layer number and stem) focuses it. Its header buttons act on one press: arm toggles arming,
 solo solos the layer, the eye toggles visibility as the number key does
 (taking the row over from the timeline, or recording an armed row during a
@@ -137,6 +140,21 @@ class StripActions(TimelineRowMenuActions, Protocol):
     def strip_target_pressable(self, target: str, row: int | None) -> bool: ...
 
 
+class StripMarkers(Protocol):
+    @property
+    def drag_index(self) -> int | None: ...
+
+    def can_drag(self, index: int) -> bool: ...
+
+    def begin_drag(self, index: int, grab_t: float) -> bool: ...
+
+    def update_drag(self, t_sec: float, *, snap: bool = True) -> None: ...
+
+    def end_drag(self) -> None: ...
+
+    def cancel_drag(self) -> None: ...
+
+
 class StripTimeMenu(Protocol):
     def entries(
         self,
@@ -158,6 +176,7 @@ class TimelinePointer:
         actions: StripActions,
         session: TuningSession,
         *,
+        markers: StripMarkers | None = None,
         time_menu: StripTimeMenu | None = None,
         grid_menu: ContextMenuProvider | None = None,
         open_menu: Callable[[ContextMenuProvider, tuple[float, float]], None]
@@ -166,15 +185,18 @@ class TimelinePointer:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """*open_menu* shows *grid_menu* under the grid button. *snap_bypassed*
-        says whether the key that ignores snap while dragging a clip is held."""
+        says whether the key that ignores snap while dragging a clip or song
+        marker is held. Without *markers*, song markers cannot be dragged."""
+        self._markers = markers
         self._geometry = geometry
         self._grid_menu = grid_menu
         self._open_menu = open_menu
         self._snap_bypassed = snap_bypassed
-        # Where a clip drag last put the pointer, and whether it ignored snap,
-        # so pressing or releasing the key acts without moving the mouse.
-        self._clip_drag_x: float | None = None
-        self._clip_drag_free = False
+        # Where a clip or marker drag last put the pointer, and whether it
+        # ignored snap, so pressing or releasing the key acts without moving
+        # the mouse.
+        self._snap_drag_x: float | None = None
+        self._snap_drag_free = False
         self._actions = actions
         self._session = session
         self._time_menu = time_menu
@@ -184,8 +206,9 @@ class TimelinePointer:
         self._over_scrollbar = False
         self._pending_t: float | None = None
         # Held drag: a pan or the scrollbar thumb move the window; "clip"
-        # moves or trims the selected clip through the clip editor.
-        self._drag: Literal["pan", "thumb", "clip"] | None = None
+        # moves or trims the selected clip through the clip editor, and
+        # "marker" moves a song marker.
+        self._drag: Literal["pan", "thumb", "clip", "marker"] | None = None
         self._drag_x = 0.0
         self._drag_start_sec = 0.0
         self._drag_sec_per_px = 0.0
@@ -194,6 +217,9 @@ class TimelinePointer:
         # Held press on a clip that has not yet moved far enough to drag:
         # (x, slot, grip or None for the body, the clip's start).
         self._clip_pending: tuple[float, str, ClipGrip | None, float] | None = None
+        # Held press on a song marker that can move: (x, index). A release
+        # without a drag seeks to it.
+        self._marker_pending: tuple[float, int] | None = None
         # A plain press on a clip inside a multi-selection keeps the
         # selection so it can be dragged; a release without a drag then
         # selects only that clip: (slot, time).
@@ -214,8 +240,23 @@ class TimelinePointer:
 
     @property
     def ignoring_snap(self) -> bool:
-        """True while a clip drag has the snap bypass key held."""
-        return self._drag == "clip" and self._clip_drag_free
+        """True while a clip or marker drag has the snap bypass key held."""
+        return self._drag in ("clip", "marker") and self._snap_drag_free
+
+    @property
+    def dragged_marker(self) -> int | None:
+        """The song marker a drag is moving, or None."""
+        return None if self._markers is None else self._markers.drag_index
+
+    @property
+    def marker_grabbable(self) -> bool:
+        """True while a song marker is dragged, or a drag from here would move one."""
+        if self.dragged_marker is not None or self._marker_pending is not None:
+            return True
+        if self._drag is not None or self._scrubbing:
+            return False
+        hover = self._session.timeline.strip_hover_marker
+        return hover is not None and self._can_drag_marker(hover)
 
     @property
     def panning(self) -> bool:
@@ -389,7 +430,9 @@ class TimelinePointer:
             elif hit.marker_index is not None:
                 marker_t = self._marker_time(hit.marker_index)
                 self._actions.select_song_marker(hit.marker_index)
-                if marker_t is not None:
+                if self._can_drag_marker(hit.marker_index):
+                    self._hold_marker(x, hit.marker_index)
+                elif marker_t is not None:
                     self._start_scrub(marker_t)
             elif hit.t_sec is not None:
                 self._start_scrub(hit.t_sec)
@@ -440,6 +483,9 @@ class TimelinePointer:
         self._last_row_press = (now, x, y, hit.row, hit.target)
         if marker_t is not None and hit.marker_index is not None:
             self._actions.select_song_marker(hit.marker_index)
+            if self._can_drag_marker(hit.marker_index):
+                self._hold_marker(x, hit.marker_index)
+                return True
             self._actions.seek_to(marker_t)
         if (
             on_clip
@@ -463,13 +509,29 @@ class TimelinePointer:
         t_sec = self._geometry.time_at_x(x)
         if t_sec is None:
             return
-        self._clip_drag_x = x
-        self._clip_drag_free = self._snap_bypassed()
+        self._snap_drag_x = x
+        self._snap_drag_free = self._snap_bypassed()
         self._actions.clip_editor.update_drag(
             t_sec,
             marker_tolerance_sec=MARKER_SNAP_PX * self._geometry.view_sec_per_px(),
-            snap=not self._clip_drag_free,
+            snap=not self._snap_drag_free,
         )
+
+    def _can_drag_marker(self, index: int) -> bool:
+        return self._markers is not None and self._markers.can_drag(index)
+
+    def _hold_marker(self, x: float, index: int) -> None:
+        self._marker_pending = (x, index)
+        self._session.timeline.strip_hover_marker = index
+        self._view.held = True
+
+    def _drag_marker_to(self, x: float) -> None:
+        t_sec = self._geometry.time_at_x(x)
+        if t_sec is None or self._markers is None:
+            return
+        self._snap_drag_x = x
+        self._snap_drag_free = self._snap_bypassed()
+        self._markers.update_drag(t_sec, snap=not self._snap_drag_free)
 
     def _marker_time(self, index: int) -> float | None:
         markers = self._session.song_markers.markers
@@ -575,8 +637,27 @@ class TimelinePointer:
             ):
                 self._drag = "clip"
                 self._view.held = True
+        marker_pending = self._marker_pending
+        if marker_pending is not None:
+            press_x, index = marker_pending
+            if abs(x - press_x) < PAN_DRAG_PX:
+                return
+            self._last_row_press = None
+            self._marker_pending = None
+            grab_t = self._geometry.time_at_x(press_x)
+            if (
+                grab_t is None
+                or self._markers is None
+                or not self._markers.begin_drag(index, grab_t)
+            ):
+                self._view.held = False
+                return
+            self._drag = "marker"
         if self._drag == "clip":
             self._drag_clip_to(x)
+            return
+        if self._drag == "marker":
+            self._drag_marker_to(x)
             return
         if self._drag is not None:
             self._drag_to(x)
@@ -589,8 +670,18 @@ class TimelinePointer:
         if self._drag == "clip":
             self._actions.clip_editor.end_drag()
             self._drag = None
+        elif self._drag == "marker" and self._markers is not None:
+            self._markers.end_drag()
+            self._drag = None
+        marker_t = (
+            self._marker_time(self._marker_pending[1])
+            if self._marker_pending is not None
+            else None
+        )
         select_only = self._select_only_on_release
         self.cancel()
+        if marker_t is not None:
+            self._actions.seek_to(marker_t)
         if select_only is not None:
             self._actions.select_only_clip_at(*select_only)
 
@@ -617,6 +708,14 @@ class TimelinePointer:
             if hit is not None and timeline.strip_hover_clip is not None
             else None
         )
+        # A clip under the pointer takes a press ahead of a marker.
+        timeline.strip_hover_marker = (
+            hit.marker_index
+            if hit is not None
+            and hit.target is None
+            and timeline.strip_hover_clip is None
+            else None
+        )
         self._over_ruler = (
             hit is not None
             and hit.row is None
@@ -627,39 +726,45 @@ class TimelinePointer:
     def clear_hover(self) -> None:
         self._session.timeline.strip_hover = None
         self._session.timeline.strip_hover_clip = None
+        self._session.timeline.strip_hover_marker = None
         self._over_ruler = False
         self._over_scrollbar = False
 
     def cancel(self) -> None:
         """Stop a scrub or drag without applying a pending scrub target.
 
-        A clip being dragged goes back where the drag began.
+        A clip or song marker being dragged goes back where the drag began.
         """
         if self._drag == "clip":
             self._actions.clip_editor.cancel_drag()
+        elif self._drag == "marker" and self._markers is not None:
+            self._markers.cancel_drag()
         self._scrubbing = False
         self._pending_t = None
         self._drag = None
         self._pan_pending_x = None
         self._clip_pending = None
-        self._clip_drag_x = None
-        self._clip_drag_free = False
+        self._marker_pending = None
+        self._snap_drag_x = None
+        self._snap_drag_free = False
         self._select_only_on_release = None
         self._view.held = False
 
     def tick(self) -> None:
         """Once per frame: apply the latest scrub target, and re-place a dragged
-        clip when the snap bypass key changes."""
+        clip or song marker when the snap bypass key changes."""
         if not self._session.timeline.panel_open:
             self.cancel()
             self.clear_hover()
             return
         if (
-            self._drag == "clip"
-            and self._clip_drag_x is not None
-            and self._snap_bypassed() != self._clip_drag_free
+            self._snap_drag_x is not None
+            and self._snap_bypassed() != self._snap_drag_free
         ):
-            self._drag_clip_to(self._clip_drag_x)
+            if self._drag == "clip":
+                self._drag_clip_to(self._snap_drag_x)
+            elif self._drag == "marker":
+                self._drag_marker_to(self._snap_drag_x)
         if self._pending_t is None:
             return
         t_sec = self._pending_t

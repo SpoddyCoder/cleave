@@ -118,6 +118,7 @@ class LiveFrameLoop:
             rt.timeline_overlay,
             rt.timeline_controls,
             rt.seed.session,
+            markers=rt.controls.song_markers,
             time_menu=TimelineTimeMenu(rt.controls, rt.timeline_controls),
             grid_menu=timeline_grid_menu(rt.controls, rt.timeline_controls),
             open_menu=rt.controls.context_menu.open,

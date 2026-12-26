@@ -455,6 +455,7 @@ def timeline_strip_section(
                 ("Ctrl + click clip", "add to / take from selection"),
                 ("Shift + click clip", "select clips from the last one"),
                 ("Drag selected clip", "move every selected clip"),
+                ("Drag song marker", "move it (on the ruler or in a gap)"),
                 ("Alt while dragging", "ignore snap"),
                 ("Dbl-click row", "add clip; on a clip, seek"),
                 row_menu,

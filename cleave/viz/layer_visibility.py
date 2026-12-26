@@ -484,6 +484,7 @@ def build_timeline_view_state(
         clip_selection=tl.clip_selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,
+        hover_song_marker_index=tl.strip_hover_marker,
         view_start_sec=view_start_sec,
         view_end_sec=view_end_sec,
     )

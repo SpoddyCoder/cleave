@@ -844,6 +844,25 @@ def test_song_markers_rise_through_ruler_and_rows() -> None:
     assert static.get_at((x_plain, static_y))[:3] != palette().song_marker
 
 
+def test_the_song_marker_under_the_pointer_thickens_and_settles_back() -> None:
+    pygame.init()
+    overlay = TimelineOverlay()
+
+    def beside_marker(hover: int | None) -> tuple[int, ...]:
+        state = strip_view_state(
+            duration_sec=100.0,
+            song_marker_times=(25.0, 75.0),
+            hover_song_marker_index=hover,
+        )
+        upload, bar_left, bar_width, tick_top = _marker_upload(overlay, state)
+        x = time_to_x(25.0, bar_left, bar_width, 0.0, 100.0)
+        return tuple(upload.get_at((x + 2, tick_top + 1))[:3])
+
+    assert beside_marker(None) != palette().song_marker
+    assert beside_marker(0) == palette().song_marker
+    assert beside_marker(1) != palette().song_marker
+
+
 def test_sections_tint_the_rows_and_name_themselves_in_the_ruler() -> None:
     from cleave.viz.timeline_strip_static import section_color
 

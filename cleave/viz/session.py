@@ -472,6 +472,8 @@ class TimelineRuntime:
     strip_hover_clip: tuple[int, float, ClipGrip | None] | None = None
     # Song time under the pointer while a clip is hovered.
     strip_hover_t: float | None = None
+    # Song marker under the mouse, or being dragged. Not persisted.
+    strip_hover_marker: int | None = None
     # Visible time window of the strip (zoom and pan). Not persisted.
     strip_view: StripView = field(default_factory=StripView)
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE

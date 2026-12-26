@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 from imgui_bundle import imgui
 
+from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
@@ -124,12 +125,21 @@ class StripPointerRouter:
         pointer = self.pointer
         if pointer is None or pointer.scrubbing or pointer.panning:
             return
+        dragged = pointer.dragged_marker
+        if dragged is not None:
+            self._show_marker_tooltip(dragged)
+            return
         if imgui.is_any_mouse_down():
             return
         session = self._ctx.controls.session
         timeline = session.timeline
         hover = timeline.strip_hover
-        if not timeline.panel_open or hover is None:
+        if not timeline.panel_open:
+            return
+        if timeline.strip_hover_marker is not None:
+            self._show_marker_tooltip(timeline.strip_hover_marker)
+            return
+        if hover is None:
             return
         target, row = hover
         if target == "grid":
@@ -172,6 +182,17 @@ class StripPointerRouter:
             return
         show_tooltip(text)
 
+    def _show_marker_tooltip(self, index: int) -> None:
+        """Say when song marker *index* is, and its type when it has one."""
+        markers = self._ctx.controls.session.song_markers.markers
+        if not 0 <= index < len(markers):
+            return
+        marker = markers[index]
+        text = format_marker_time(marker.time)
+        if marker.marker_type != DEFAULT_SONG_MARKER_TYPE:
+            text = f"{text} {marker.marker_type}"
+        show_tooltip(text)
+
     def _show_clip_tooltip(self) -> None:
         """Name the preset that plays where the pointer is on a clip."""
         controls = self._ctx.controls
@@ -196,7 +217,7 @@ class StripPointerRouter:
             show_tooltip(label.tooltip)
 
     def pointer_shape(self) -> PointerShape | None:
-        """Hand over a strip button, left-right over the ruler, a scrub, or a clip edge, move over a clip."""
+        """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, move over a clip."""
         pointer = self.pointer
         if pointer is None:
             return None
@@ -205,7 +226,12 @@ class StripPointerRouter:
             return None
         if pointer.panning:
             return PointerShape.MOVE
-        if pointer.scrubbing or pointer.over_ruler or pointer.scrollbar_active:
+        if (
+            pointer.scrubbing
+            or pointer.over_ruler
+            or pointer.scrollbar_active
+            or pointer.marker_grabbable
+        ):
             return PointerShape.RESIZE_EW
         # A clip body moves, a clip edge trims, and the middle of a boundary
         # two clips share rolls it, where clips can be edited.

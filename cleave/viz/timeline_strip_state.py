@@ -72,6 +72,8 @@ class TimelineViewState:
     selected_clip_flash_start_ms: int | None = None
     # Clip under the pointer: (row, clip start, edge or None for the body).
     hover_clip: tuple[int, float, ClipGrip | None] | None = None
+    # Song marker under the pointer or being dragged.
+    hover_song_marker_index: int | None = None
     # Visible time window mapped onto the bar. An end of None is the song end.
     view_start_sec: float = 0.0
     view_end_sec: float | None = None

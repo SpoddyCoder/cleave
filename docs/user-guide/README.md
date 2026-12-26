@@ -792,7 +792,7 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 | Nudge its opacity | `,` and `.` nudge it down and up. |
 | Change its transitions | C cycles the cut in, and Shift+C the cut out. |
 
-The pointer shows what a drag will do: a four-way arrow moves a clip, a bracket with an arrow trims one end, and a left-right arrow rolls a join.
+The pointer shows what a drag will do: a four-way arrow moves a clip, a bracket with an arrow trims one end, and a left-right arrow rolls a join or moves a song marker.
 
 Each clip also has its own **blend** mode, set in the inspector.
 
@@ -896,7 +896,7 @@ Snap keeps clips in time with the music. Click the **grid** button in the strip'
 - **Snap to beats** or **Snap to bars** puts clips and song markers on the nearest beat or bar as you place, drag, or record them. **No grid snap** turns that off. These are greyed out in a song with no detected beats.
 - **Snap to song markers** catches a clip on a song marker when you drag it, or one of its edges, close by. It works with either of the others or on its own, and a marker wins over a beat, so a clip can land on a marker that sits off the beat.
 
-The button is lit blue while anything snaps, and pointing at it says what. **G** on the strip turns snap off, and back on as you last had it. To place one clip freely, hold **Alt** while you drag it. On some Linux desktops Alt+drag moves the window, so start the drag first, then hold Alt.
+The button is lit blue while anything snaps, and pointing at it says what. **G** on the strip turns snap off, and back on as you last had it. To place one clip or song marker freely, hold **Alt** while you drag it. On some Linux desktops Alt+drag moves the window, so start the drag first, then hold Alt.
 
 **Show grid**, in the same menu, draws the bars over the rows. **Beat / Bar Grid settings** opens the page covered in [Beats and bars](#beats-and-bars).
 
@@ -943,7 +943,7 @@ Sometimes you want to see a layer the timeline has switched off. Click the row's
 
 Markers pay off in three ways: clips snap to them, you can jump between them, and Generate timeline builds its arrangement around them. Every marker inside the song gets a visible change, whatever its type: usually layers coming in or out, and where only one layer can play, a new preset or, in stack mode, a step in opacity. The one exception is a split project with a single layer whose presets do not change on each clip, which has nothing to change.
 
-Each marker starts a section that runs to the next marker, or to the end of the song. The first marker you drop also adds a plain one at 0:00, so the song opens with a section too; you can change its type and intensity or delete it like any other, but not move it by typing a time. A marker's **type** says what kind of section it is. Set it on **Timeline > Song Markers** or from the marker's right-click menu, or right-click where a section starts and choose **Drop section here**:
+Each marker starts a section that runs to the next marker, or to the end of the song. The first marker you drop also adds a plain one at 0:00, so the song opens with a section too; you can change its type and intensity or delete it like any other, but not move it. A marker's **type** says what kind of section it is. Set it on **Timeline > Song Markers** or from the marker's right-click menu, or right-click where a section starts and choose **Drop section here**:
 
 | Type | What Generate timeline does |
 | --- | --- |
@@ -980,7 +980,9 @@ These are for four layers; with six or more, very intense can use five. In a bui
 
 Set it with the **intensity** dropdown on a marker's row on **Timeline > Song Markers**, by pressing **I** on the row, or from **Intensity** in the marker's right-click menu. It takes effect the next time you generate.
 
-**Moving a marker.** On **Timeline > Song Markers**, each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move. Ctrl+Z does not undo a typed time.
+**Moving a marker.** Drag it left or right on the timeline strip, by its line on the time ruler or in a gap on a row. Where a clip covers the line, a drag moves the clip, so use the ruler. The line thickens under the pointer, and a label shows its time and type as you drag. It lands on the nearest beat or bar while the strip snaps to them (hold **Alt** to place it freely; see [Snapping](#snapping)), and stays between the markers either side of it. Esc during the drag puts it back. The playhead stays where it is, and so do your clips. Markers do not drag while the timeline is locked or recording.
+
+To set an exact time, use **Timeline > Song Markers**, where each row shows a marker's **time**, **type**, and **intensity**. Click the time to move the playhead there. Double-click it to type a new time, as minutes and seconds (`1:04.25`) or plain seconds (`64.25`), then press Enter; Esc keeps the old one. The marker goes exactly where you typed, whatever snap is set to, and stays between the markers either side of it. The marker at 0:00 cannot move, by typing or dragging. Ctrl+Z does not undo either kind of move.
 
 On the timeline strip, each section with a type shows its name on the time ruler when there is room, and a tint on its rows that is fainter the calmer it is and stronger the more intense.
 
