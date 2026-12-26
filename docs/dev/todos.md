@@ -20,3 +20,11 @@ Two options, not decided:
 
 - **Open with no layer.** The title reads Browse library, presets play on their own in the preview, and closing puts everything back. The main button becomes **Use on layer...** and asks which one. The preview has to borrow a layer and solo it for the time being, so this is the larger job.
 - **Clickable layer numbers in the title.** They show the layer and let the user change it. Smaller, but the browser still starts on a layer the user did not choose.
+
+### Preset browser: solo the layer while trying presets
+
+For consideration, together with the item above. While trying presets on a layer, the user sees each one mixed with the other layers, which shows how it fits. They may also want to see it on its own, without leaving the [preset browser](../../cleave/viz/preset_browser_surface.py), and switch between the two views as they go.
+
+- **Control:** a solo button in the browser, such as on the layer's line in the bar under the list, and a key. The browser swallows plain letters while the list has the keys, so S needs letting through.
+- **On closing:** decide whether solo goes back to how it was when the browser opened. It probably should, on keeping a preset as well as on Cancel, so a solo turned on only to look is not left on.
+- **Shared with the item above:** opening with no layer needs the same temporary solo, on a borrowed layer. Design the two together.
