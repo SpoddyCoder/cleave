@@ -124,13 +124,13 @@ def test_parallel_checkers_check_each_preset_once(tmp_path: Path) -> None:
     assert select_work(library, paths, ("load_error",), KEYS).total == 0
 
 
-def test_parallel_checkers_are_faster_than_one(tmp_path: Path) -> None:
-    library, paths = _library(tmp_path, *(f"slow{i}.milk" for i in range(6)))
-    _, one, _ = _run(library, paths, jobs=1)
-    library, paths = _library(tmp_path / "again", *(f"slow{i}.milk" for i in range(6)))
-    _, three, _ = _run(library, paths, jobs=3)
-    # Six 0.3 s presets: about 1.8 s on one checker, about 0.6 s on three.
-    assert three.elapsed < one.elapsed * 0.75
+def test_parallel_checkers_work_at_the_same_time(tmp_path: Path) -> None:
+    # No meet preset finishes until three checkers each hold one.
+    library, paths = _library(tmp_path, *(f"meet{i}.milk" for i in range(3)))
+    _, result, _ = _run(library, paths, jobs=3, timeout_sec=30)
+    assert result.checked == 3
+    assert result.failed == {}
+    assert result.restarts == 0
 
 
 @pytest.mark.parametrize("jobs", [1, 2])

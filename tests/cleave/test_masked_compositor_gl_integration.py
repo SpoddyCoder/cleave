@@ -31,7 +31,7 @@ W, H = 64, 32
 @pytest.fixture
 def gl_context():
     pygame.init()
-    pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(
         content_width=W,
         content_height=H,

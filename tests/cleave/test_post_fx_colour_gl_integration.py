@@ -25,7 +25,7 @@ SIZE = 64
 @pytest.fixture
 def gl_context():
     pygame.init()
-    pygame.display.set_mode((128, 128), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((128, 128), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(
         content_width=SIZE,
         content_height=SIZE,

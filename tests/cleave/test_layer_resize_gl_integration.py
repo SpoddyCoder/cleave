@@ -26,7 +26,7 @@ RED = (1.0, 0.0, 0.0, 1.0)
 @pytest.fixture
 def compositor():
     pygame.init()
-    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(content_width=W, content_height=H, color_format=RGBA8)
     comp.init()
     try:

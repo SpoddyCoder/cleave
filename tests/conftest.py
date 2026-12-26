@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
+import atexit
+import os
+import shutil
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
+
+# Set for the whole run, before any cleave import: a background thread can
+# outlive its test, and must not find the real folders once the per-test
+# overrides below are undone.
+_RUN_DIR = Path(tempfile.mkdtemp(prefix="cleave-tests-"))
+atexit.register(shutil.rmtree, _RUN_DIR, ignore_errors=True)
+os.environ["CLEAVE_DATA"] = str(_RUN_DIR / "data")
+os.environ["XDG_CONFIG_HOME"] = str(_RUN_DIR / "config")
+os.environ["APPDATA"] = str(_RUN_DIR / "config")
 
 import pygame
 import pytest
@@ -11,11 +24,28 @@ import pytest
 import cleave.viz.controls  # noqa: F401 - preload before effects.runtime imports
 from cleave.stems import FOUR_STEM_NAMES, stems_dir
 from cleave.signals import Signals
+from cleave.viz import material_icons, overlay_primitives
 from tests.support.config import write_minimal_config
 from tests.support.signals import make_onset_signals, make_signals
 from tests.support.viz import use_preset_root
 
 _FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+
+_pygame_quit = pygame.quit
+
+
+def _quit_and_drop_fonts() -> None:
+    """Quit pygame and empty the font caches, whose fonts stop working with it.
+
+    Done at the quit, not in a fixture: a module-scoped GL fixture can restart
+    pygame before any per-test fixture sees that it stopped.
+    """
+    overlay_primitives._font_cache.clear()
+    material_icons._font_cache.clear()
+    _pygame_quit()
+
+
+pygame.quit = _quit_and_drop_fonts
 
 
 @pytest.fixture(autouse=True)
@@ -35,8 +65,9 @@ def _pygame_ready() -> None:
 
 
 @pytest.fixture(autouse=True)
-def _isolated_user_config(tmp_path_factory, monkeypatch) -> None:
-    """Point the default user config at a temp dir, so tests never write the real one."""
+def _isolated_user_folders(tmp_path_factory, monkeypatch) -> None:
+    """Give each test its own data and config folders, so none sees another's files."""
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path_factory.mktemp("user_data") / "cleave"))
     config_home = tmp_path_factory.mktemp("user_config")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
     monkeypatch.setenv("APPDATA", str(config_home))
@@ -66,6 +97,14 @@ def _new_project_stem_prompt_picks_four(monkeypatch) -> None:
     monkeypatch.setattr(
         "cleave.viz.loading_modal.choose_split", lambda _window, default: default
     )
+
+
+@pytest.fixture
+def home_dir(tmp_path_factory, monkeypatch) -> Path:
+    """A temporary home folder, so a test never lists the real one."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setattr(Path, "home", lambda: home)
+    return home
 
 
 @pytest.fixture

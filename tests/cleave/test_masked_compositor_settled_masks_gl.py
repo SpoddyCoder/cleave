@@ -26,7 +26,7 @@ _TO = (True, False, True, True)
 @pytest.fixture
 def gl_context():
     pygame.init()
-    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(
         content_width=W, content_height=H, display_width=W, display_height=H
     )

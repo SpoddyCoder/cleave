@@ -23,7 +23,7 @@ from cleave.gl_post_process import GlPostProcess  # noqa: E402
 @pytest.fixture
 def gl_context():
     pygame.init()
-    pygame.display.set_mode((128, 128), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((128, 128), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(
         content_width=64,
         content_height=64,

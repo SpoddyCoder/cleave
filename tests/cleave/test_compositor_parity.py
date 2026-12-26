@@ -35,7 +35,7 @@ _F32_TOL = 0.02
 def gl_ready():
     pygame.init()
     try:
-        pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF)
+        pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     except pygame.error as exc:
         pygame.quit()
         pytest.skip(f"OpenGL context unavailable: {exc}")

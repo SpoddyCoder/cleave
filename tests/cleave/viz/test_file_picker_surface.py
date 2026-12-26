@@ -802,7 +802,7 @@ def test_wheel_outside_the_list_records_nothing(tmp_path: Path) -> None:
     assert picker.selected_index == 0
 
 
-def test_click_shortcut_jumps(tmp_path: Path) -> None:
+def test_click_shortcut_jumps(home_dir: Path, tmp_path: Path) -> None:
     picker = FilePicker(current=tmp_path)
     surface = FilePickerSurface(picker.view_state())
 
@@ -821,7 +821,7 @@ def test_click_shortcut_jumps(tmp_path: Path) -> None:
     assert surface.intent is not None
     assert surface.intent.kind is PickerPointerKind.GOTO_SHORTCUT
     assert apply_picker_pointer(picker, surface.intent) is None
-    assert picker.current == Path.home()
+    assert picker.current == home_dir
 
 
 def test_click_path_crumb_goes_up(tmp_path: Path) -> None:

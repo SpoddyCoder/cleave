@@ -4,7 +4,8 @@ Each preset's path names what it does: ``crash`` exits mid-preset, ``hang``
 sleeps forever, ``bad`` fails to load (only the load-error verdict, as the
 real runner answers), ``dark`` fails the too-dark check, ``broken`` fails the
 compile-error check, ``shader`` the shader-error check, ``notex`` the
-missing-texture check, anything else passes.
+missing-texture check, ``meet`` waits until three checkers each hold a
+``meet`` preset, anything else passes.
 """
 
 from __future__ import annotations
@@ -13,6 +14,16 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
+
+MEET_COUNT = 3
+
+
+def _meet(preset: Path) -> None:
+    """Return once ``MEET_COUNT`` checkers have arrived; one alone waits forever."""
+    preset.with_suffix(".arrived").touch()
+    while len(list(preset.parent.glob("*.arrived"))) < MEET_COUNT:
+        time.sleep(0.01)
 
 
 def main() -> None:
@@ -33,6 +44,8 @@ def main() -> None:
             time.sleep(60)
         if name.startswith("slow"):
             time.sleep(0.3)
+        if name.startswith("meet"):
+            _meet(Path(job["path"]))
         if name.startswith("bad"):
             outcomes = [{"check": "load_error", "passed": False, "detail": "parse error"}]
         else:

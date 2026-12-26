@@ -412,7 +412,7 @@ def _make_mgl_quad_vao(
 def pygame_gl():
     """Module-scoped pygame window with an OpenGL context."""
     pygame.init()
-    pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((W * 2, H * 2), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     yield
     pygame.quit()
 

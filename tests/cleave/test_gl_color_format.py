@@ -112,7 +112,7 @@ def test_rgba16f_constants() -> None:
 @pytest.fixture(scope="module")
 def pygame_gl() -> None:
     pygame.init()
-    pygame.display.set_mode((64, 64), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((64, 64), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     yield
     pygame.quit()
 

@@ -81,11 +81,12 @@ def test_open_project_starts_in_projects_dir(data_root: Path) -> None:
 
 def test_new_project_starts_at_home_without_creating_projects(
     data_root: Path,
+    home_dir: Path,
 ) -> None:
     from cleave.paths import projects_dir
 
     picker = FilePicker(mode=PickerMode.NEW_PROJECT)
-    assert picker.current == Path.home()
+    assert picker.current == home_dir
     assert picker.selected_shortcut == _shortcut_index(picker, "Home")
     assert picker.view_state().title == (
         "Select an audio file to create a new project"
@@ -517,7 +518,9 @@ def test_up_from_first_row_focuses_shortcuts_and_down_returns(
     assert picker.current == tmp_path
 
 
-def test_shortcut_focus_and_jump(data_root: Path, tmp_path: Path) -> None:
+def test_shortcut_focus_and_jump(
+    data_root: Path, home_dir: Path, tmp_path: Path
+) -> None:
     picker = FilePicker(current=tmp_path)
     picker.handle(PickerAction.TOGGLE_FOCUS)
     assert picker.focus is PickerFocus.SHORTCUTS
@@ -528,7 +531,7 @@ def test_shortcut_focus_and_jump(data_root: Path, tmp_path: Path) -> None:
         if shortcut.label == "Home"
     )
     picker.goto_shortcut(home_index)
-    assert picker.current == Path.home()
+    assert picker.current == home_dir
     assert picker.focus is PickerFocus.LIST
 
 

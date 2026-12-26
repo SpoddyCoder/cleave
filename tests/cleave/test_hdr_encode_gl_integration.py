@@ -40,7 +40,7 @@ HLG_OUTPUT = OutputEncoding(bits=10, transfer="hlg", peak_nits=1000, sdr_white_n
 @pytest.fixture
 def gl_float():
     pygame.init()
-    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF)
+    pygame.display.set_mode((W, H), pygame.OPENGL | pygame.DOUBLEBUF | pygame.HIDDEN)
     comp = GlCompositor(
         content_width=W,
         content_height=H,
