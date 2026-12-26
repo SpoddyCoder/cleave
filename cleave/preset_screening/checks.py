@@ -44,7 +44,7 @@ VISUAL_CHECKS: tuple[CheckId, ...] = RENDER_CHECKS
 SCREENING_ORDER: tuple[CheckId, ...] = (*ERROR_CHECKS, *VISUAL_CHECKS)
 """Every check in the order the editor lists it (``CHECK_IDS`` is verdict order)."""
 
-NOT_RECOMMENDED_CHECKS: tuple[CheckId, ...] = ("compile_error",)
+NOT_RECOMMENDED_CHECKS: tuple[CheckId, ...] = ("missing_texture", "compile_error")
 """Checks whose finds mostly still look fine, so they are off until chosen."""
 
 DEFAULT_CHECKS: tuple[CheckId, ...] = tuple(
@@ -109,7 +109,8 @@ CHECK_LOOKS: dict[CheckId, str] = {
     ),
     "missing_texture": (
         "Most of the presets it finds still look fine, but not as their author "
-        "meant: bright spots often show where a texture would be."
+        "meant: bright spots often show where a texture would be. Whiteout and "
+        "Faded still find the ones that stay washed out."
     ),
     "compile_error": (
         "Many of the presets it finds still look fine, but not as their author "

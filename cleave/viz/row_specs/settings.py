@@ -1103,10 +1103,10 @@ SPECS: dict[RowKind, RowSpec] = {
         help_entries=(("Enter", "choose lists to import"),),
         help_description=(
             "Imports the blacklists Cleave ships for Milkdrop Original, Cream "
-            "of the Crop, projectM Classic, and En D, one per screening test. "
-            "The dialog asks which lists, starting on the recommended ones, "
+            "of the Crop, projectM Classic, and En D: one per screening test, "
+            "and one its author picked by hand. The dialog asks which lists, starting on the recommended ones, "
             "and whether to merge them with your blacklist or clear it first.",
-            "Each list brings its test's results too, so Screen presets skips "
+            "Each screening list brings its test's results too, so Screen presets skips "
             "the presets it covers. Your preset curation is saved to the "
             "backups folder first.",
         ),
@@ -1160,8 +1160,8 @@ SPECS: dict[RowKind, RowSpec] = {
             "shaders, or textures that are broken or missing. It reads the "
             "preset without playing it, so it is quick. A preset that fails is "
             "blacklisted and swapped for another from the same folder.",
-            "Recommended: load errors, shader errors, and missing textures on. "
-            "Compile errors off: many of the presets it finds still look fine.",
+            "Recommended: load errors and shader errors on. Missing textures and "
+            "compile errors off: many of the presets they find still look fine.",
         ),
         is_pinned=True,
         parent_group="presets",

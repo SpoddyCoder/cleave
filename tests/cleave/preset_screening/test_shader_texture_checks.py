@@ -120,8 +120,10 @@ def test_new_checks_need_the_load_check() -> None:
 
 
 def test_recommended_checks_are_the_defaults_and_listed_first() -> None:
-    assert NOT_RECOMMENDED_CHECKS == ("compile_error",)
-    assert DEFAULT_CHECKS == tuple(c for c in CHECK_IDS if c != "compile_error")
+    assert NOT_RECOMMENDED_CHECKS == ("missing_texture", "compile_error")
+    assert DEFAULT_CHECKS == tuple(
+        c for c in CHECK_IDS if c not in ("missing_texture", "compile_error")
+    )
     assert sorted(SCREENING_ORDER) == sorted(CHECK_IDS)
     assert SCREENING_ORDER[:4] == (
         "load_error",
@@ -147,7 +149,7 @@ def test_missing_texture_key_follows_the_texture_folders(tmp_path: Path) -> None
 def test_vet_switches_default_to_the_recommended_checks_and_round_trip() -> None:
     assert vetted_checks(ScreeningSettings()) == DEFAULT_CHECKS
     settings = replace(
-        ScreeningSettings(), vet_load_errors=False, vet_too_dark=False,
+        ScreeningSettings(), vet_load_errors=False, vet_missing_textures=True, vet_too_dark=False,
         vet_whiteout=False, vet_faded=False,
     )
     assert vetted_checks(settings) == ("shader_error", "missing_texture")

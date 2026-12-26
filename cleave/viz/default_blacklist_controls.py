@@ -1,7 +1,8 @@
-"""Presets > Import default blacklists: pick shipped per-test lists to import.
+"""Presets > Import default blacklists: pick shipped lists to import.
 
 One checkbox per screening test, under the same Error and Visual screening
-headings as Screen presets, plus whether to keep the user's blacklists and
+headings as Screen presets, and one for the presets the author blacklisted by
+hand, plus whether to keep the user's blacklists and
 merge or clear them first. The work is :mod:`cleave.default_blacklist`.
 """
 
@@ -11,6 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from cleave.default_blacklist import (
+    DEFAULT_LISTS,
+    HAND_PICKED,
+    DefaultList,
     DefaultImportPlan,
     DefaultImportResult,
     import_default_blacklists,
@@ -25,8 +29,6 @@ from cleave.preset_screening.checks import (
     CHECK_LOOKS,
     DEFAULT_CHECKS,
     ERROR_CHECKS,
-    SCREENING_ORDER,
-    CheckId,
     recommendation,
 )
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
@@ -35,10 +37,13 @@ DIALOG_TITLE = "Import default blacklists"
 CONFIRM_LABEL = "Import"
 BODY = (
     "Cleave ships blacklists from screening every preset in the four preset "
-    "packs projectM hosts. Pick the lists to import."
+    "packs projectM hosts, and one its author picked by hand. Pick the lists to "
+    "import."
 )
 ERROR_SECTION = "Error screening"
 VISUAL_SECTION = "Visual screening"
+PICKED_SECTION = "Picked by hand"
+PICKED_LABEL = "Author's blacklist"
 MODE_FIELD = "mode"
 MODE_LABEL = "Your blacklists"
 MODE_OPTIONS = ("Keep and merge", "Clear first")
@@ -50,7 +55,9 @@ HELP = (
     "Error screening lists come from reading each preset without playing it. "
     "Visual screening lists come from playing each one and judging the "
     "picture. The recommended lists start ticked.",
-    "Each list also carries its test's results, so Screen presets skips those "
+    "Author's blacklist holds presets Cleave's author blacklisted by hand. They "
+    "pass the tests, but are not worth using.",
+    "Each screening list also carries its test's results, so Screen presets skips those "
     "presets while your projectM and screening settings match the ones Cleave "
     "used. Presets from other packs are not covered.",
     "Your current preset curation is saved to the backups folder first.",
@@ -78,9 +85,29 @@ def _presets(count: int) -> str:
     return f"{count:,} preset" if count == 1 else f"{count:,} presets"
 
 
-def list_help(check: CheckId, curation: Curation) -> tuple[str, ...]:
-    """Help for one list: what the test finds, how its finds look, and its size."""
+def list_label(which: DefaultList, curation: Curation) -> str:
+    """Such as ``Too dark (147 presets)``."""
+    name = PICKED_LABEL if which == HAND_PICKED else CHECK_LABEL[which]
+    return f"{name} ({_presets(sum(entry.blacklisted for entry in curation.entries))})"
+
+
+def _section(which: DefaultList) -> str:
+    if which == HAND_PICKED:
+        return PICKED_SECTION
+    return ERROR_SECTION if which in ERROR_CHECKS else VISUAL_SECTION
+
+
+def list_help(which: DefaultList, curation: Curation) -> tuple[str, ...]:
+    """Help for one list: what puts a preset on it, how they look, and its size."""
     count = sum(entry.blacklisted for entry in curation.entries)
+    if which == HAND_PICKED:
+        return (
+            "Presets Cleave's author watched and blacklisted by hand. No test "
+            "finds them.",
+            "They go under Blacklisted by you, where you can review them and "
+            "take off any you like. Recommended: on.",
+            f"Blacklists {_presets(count)} from the four packs.",
+        )
     if count:
         size = f"Blacklists {_presets(count)} from the four packs."
     else:
@@ -89,8 +116,8 @@ def list_help(check: CheckId, curation: Curation) -> tuple[str, ...]:
             "blacklists nothing; it only marks the packs' presets as screened."
         )
     return (
-        CHECK_FINDS[check],
-        f"{CHECK_LOOKS[check]} {recommendation(check)}",
+        CHECK_FINDS[which],
+        f"{CHECK_LOOKS[which]} {recommendation(which)}",
         size,
     )
 
@@ -119,13 +146,14 @@ class DefaultBlacklistImportController:
         self._backups_dir = backups_dir
         self._notify = on_notification
         self._lists_dir = lists_dir
-        self._lists: dict[CheckId, Curation] | None = None
+        self._lists: dict[DefaultList, Curation] | None = None
         self._draft: dict[str, int] = {MODE_FIELD: 0} | {
-            check: int(check in DEFAULT_CHECKS) for check in SCREENING_ORDER
+            which: int(which == HAND_PICKED or which in DEFAULT_CHECKS)
+            for which in DEFAULT_LISTS
         }
-        self._plans: dict[tuple[tuple[CheckId, ...], bool], DefaultImportPlan] = {}
+        self._plans: dict[tuple[tuple[DefaultList, ...], bool], DefaultImportPlan] = {}
 
-    def _shipped(self) -> dict[CheckId, Curation]:
+    def _shipped(self) -> dict[DefaultList, Curation]:
         if self._lists is None:
             self._lists = load_default_lists(self._lists_dir)
         return self._lists
@@ -149,16 +177,16 @@ class DefaultBlacklistImportController:
             ),
             *(
                 FormField(
-                    check,
-                    f"{CHECK_LABEL[check]} ({_presets(sum(e.blacklisted for e in lists[check].entries))})",
+                    which,
+                    list_label(which, lists[which]),
                     _OFF_ON,
-                    value=self._draft[check],
-                    section=ERROR_SECTION if check in ERROR_CHECKS else VISUAL_SECTION,
-                    help=list_help(check, lists[check]),
+                    value=self._draft[which],
+                    section=_section(which),
+                    help=list_help(which, lists[which]),
                     checkbox=True,
                 )
-                for check in SCREENING_ORDER
-                if check in lists
+                for which in DEFAULT_LISTS
+                if which in lists
             ),
         ]
         self._modal.prompt_form(
@@ -174,22 +202,22 @@ class DefaultBlacklistImportController:
         )
 
     @staticmethod
-    def _chosen(values: FormValues) -> tuple[tuple[CheckId, ...], bool]:
-        checks = tuple(check for check in SCREENING_ORDER if values.get(check))
-        return checks, bool(values.get(MODE_FIELD))
+    def _chosen(values: FormValues) -> tuple[tuple[DefaultList, ...], bool]:
+        names = tuple(which for which in DEFAULT_LISTS if values.get(which))
+        return names, bool(values.get(MODE_FIELD))
 
     def _plan(self, values: FormValues) -> DefaultImportPlan:
         key = self._chosen(values)
         plan = self._plans.get(key)
         if plan is None:
-            checks, clear = key
-            plan = plan_default_import(self._library, self._shipped(), checks, clear=clear)
+            names, clear = key
+            plan = plan_default_import(self._library, self._shipped(), names, clear=clear)
             self._plans[key] = plan
         return plan
 
     def _info(self, values: FormValues) -> str:
-        checks, _clear = self._chosen(values)
-        if not checks:
+        names, _clear = self._chosen(values)
+        if not names:
             return NOTHING_CHOSEN
         plan = self._plan(values)
         lines = []
@@ -206,8 +234,8 @@ class DefaultBlacklistImportController:
         for key in self._draft:
             if key in values:
                 self._draft[key] = values[key]
-        checks, _clear = self._chosen(values)
-        if not checks:
+        names, _clear = self._chosen(values)
+        if not names:
             self._notify("Nothing imported: no list was ticked")
             return
         plan = self._plan(values)

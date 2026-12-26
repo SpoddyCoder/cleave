@@ -47,6 +47,15 @@ class LibraryFavourites:
     not_in_a_pack: tuple[str, ...]
 
 
+def pack_hashes(conn: sqlite3.Connection) -> frozenset[str]:
+    """Hashes of the indexed presets in a pack Cleave offers to download."""
+    return frozenset(
+        digest
+        for path, digest in conn.execute("SELECT path, hash FROM files")
+        if PACK_FOLDERS.intersection(re.split(r"[\\/]", path))
+    )
+
+
 def library_favourites(db: Path, known_bad: frozenset[str]) -> LibraryFavourites:
     """What *db* would ship, skipping its blacklist and *known_bad*."""
     conn = sqlite3.connect(f"{db.resolve().as_uri()}?mode=ro", uri=True)
@@ -54,11 +63,7 @@ def library_favourites(db: Path, known_bad: frozenset[str]) -> LibraryFavourites
         favourites = conn.execute("SELECT hash, name FROM favourites").fetchall()
         tag_rows = conn.execute("SELECT hash, tag FROM favourite_tags").fetchall()
         blacklist = {row[0] for row in conn.execute("SELECT hash FROM blacklist")}
-        in_packs = {
-            digest
-            for path, digest in conn.execute("SELECT path, hash FROM files")
-            if PACK_FOLDERS.intersection(re.split(r"[\\/]", path))
-        }
+        in_packs = pack_hashes(conn)
     finally:
         conn.close()
     tags: dict[str, list[str]] = {}

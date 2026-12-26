@@ -1,13 +1,15 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-25T13:15:45",
+ "created": "2026-12-26T00:16:27",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
   "b-tier",
+  "equalizer",
   "full-colour-wash",
-  "lots-of-black"
+  "lots-of-black",
+  "novelty"
  ],
  "presets": [
   {
@@ -851,6 +853,18 @@
    "check_exempt": false
   },
   {
+   "hash": "902f26b07d427c8436d91bdba925d0e8",
+   "name": "cope - inferno-x.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "9c993452bb6d6b4eacc688271daaba16",
    "name": "cope - the drain to heaven.milk",
    "favourite": true,
@@ -881,6 +895,18 @@
    "blacklisted": false,
    "tags": [
     "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "9a5cb0ebb60fa8b6e234ab2ca5f523f6",
+   "name": "En D + Martin - Perfect Simple Spectrum .milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1312,7 +1338,8 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "full-colour-wash"
+    "full-colour-wash",
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1360,7 +1387,8 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "lots-of-black"
+    "lots-of-black",
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1433,6 +1461,18 @@
    "blacklisted": false,
    "tags": [
     "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3f940506b91c768f5a275319f4c81b82",
+   "name": "flexi - bouncing icecubes [good morning edit].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1565,6 +1605,18 @@
    "blacklisted": false,
    "tags": [
     "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "febccb69e88d3226765d6ccbf3267711",
+   "name": "flexi - smouldering.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1823,12 +1875,48 @@
    "check_exempt": false
   },
   {
+   "hash": "69b23b3f78fd00d91fc2564b9ed5de59",
+   "name": "Krash & Rovastar - A Million Miles from Earth (Ripple Mix).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "533b1c3edadd508926a4f73834bde185",
    "name": "Krash + Rovastar - Rainbow Orb 2 Peacock (Bmelgren's Compelling Vision).milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
     "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "43e79f6b3c8e5c5c14612b5d1d6d17b5",
+   "name": "Krash - 3D Shapes Demo.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1b53b547bf51f2efbd9a55469a0d57ee",
+   "name": "Krash - Digital Flame.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1979,6 +2067,18 @@
    "check_exempt": false
   },
   {
+   "hash": "4e8f889781ddf9975f2e99a1fc04b888",
+   "name": "martin + flexi - attack of the beast [alien composite].milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "912e8cf25eccb7e4613f0f1dcf8e1331",
    "name": "martin + flexi - the bridge of khazad-dum [alien composite] spher.milk",
    "favourite": true,
@@ -2003,6 +2103,18 @@
    "check_exempt": false
   },
   {
+   "hash": "361b2cfe3edff09383a12e63ce93f2ca",
+   "name": "martin - butterflies.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "0c83a0edf6e7d92b68044ef1d0b45193",
    "name": "martin - dark galaxy.milk",
    "favourite": true,
@@ -2021,6 +2133,30 @@
    "blacklisted": false,
    "tags": [
     "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "75e26b5ffd31b5ab1f9469fc326c8eb5",
+   "name": "martin - funky illusions.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8dd6f6145a9d44906e5a3e1f0b003769",
+   "name": "martin - open machinery hazard.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2111,12 +2247,48 @@
    "check_exempt": false
   },
   {
+   "hash": "216c6affea75bac50856e321f9244847",
+   "name": "martin - sunset over the river.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3dda7a65832efc72be51366cd18b6b7e",
+   "name": "Martin - underwater cathedral.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "3b1d60c871595b22a2e538f768462680",
    "name": "more linqvursch.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
     "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "78e8284620bbdd473810f89253223571",
+   "name": "Mstress & Juppy - Dancer.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2177,6 +2349,30 @@
    "blacklisted": false,
    "tags": [
     "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "919c6cef00c432ba262fcc1d4c60fa51",
+   "name": "ORB - Ocean Glow.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "391b83ab57fb6195215108ec7241b602",
+   "name": "ORB - Spirit Orion nz+.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "a-tier"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2297,6 +2493,54 @@
    "blacklisted": false,
    "tags": [
     "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0c45dd0dba3255699a2712c4d192c860",
+   "name": "Roosta - Diaspora - shf esr the beauty of ugliness nz.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c98b6129bbfd8e94d542624b61aed1cc",
+   "name": "Rovastar + Fvese - Paranormal Static.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "4f568e79687a3df450b12c5e6bf8ee8e",
+   "name": "Rovastar - Cosmic Echoes 1.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "467bdbe055bf03529ef90f288ca3e4bf",
+   "name": "Rovastar - Cosmic Echoes 2.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2687,6 +2931,18 @@
    "check_exempt": false
   },
   {
+   "hash": "963f2ed344db445ab61a7de50a90402e",
+   "name": "suksma - demonizer - lazyful.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "8bc70ecc7983cf0c13ec87782f9abd98",
    "name": "suksma - dotes hostile undertake + demonlord - blood in your eyes again - flacc nz+ neg.milk",
    "favourite": true,
@@ -2843,12 +3099,36 @@
    "check_exempt": false
   },
   {
+   "hash": "0b675c7bcd88463743739be2096e47b0",
+   "name": "suksma - n19-2 opt.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "281413fe28073a5deeef06eb930210f4",
    "name": "suksma - negative infinity for not flinching - ring2.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
     "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "57602e14506151d05a332c1a8dadddc0",
+   "name": "suksma - out of fuckus newband plays harry partch - shf.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2939,6 +3219,18 @@
    "check_exempt": false
   },
   {
+   "hash": "ad6bf2cb728b221e17dff968e7e75c23",
+   "name": "suksma - Zylot - Fusion - this might be my choice of activity newborns of satan.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "8fe436d409901de25111cdabb1c8c601",
    "name": "The NG + Flexi + AdamFX + shifter + LuxXx + Many Others - My Final Wish.milk",
    "favourite": true,
@@ -3023,6 +3315,30 @@
    "check_exempt": false
   },
   {
+   "hash": "0479c25d4226d5559c9e13b5c2d4cfe9",
+   "name": "va ultramix2 - 460 nz+ thee parchmeant --- Isosceles edit1.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "b28b12a46e846d923d55f7746921190e",
+   "name": "va ultramix2 - 460 nz+ thee parchmeant.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "lots-of-black"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "0966f1e18daa2941a320fea692c2a6d7",
    "name": "Various artists - Goo.milk",
    "favourite": true,
@@ -3041,6 +3357,54 @@
    "blacklisted": false,
    "tags": [
     "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1fda8c00ea79a7af065dedd17c96ebce",
+   "name": "xtramartin (54).milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5d31ac78da5b931b448a70a4ae3e61b0",
+   "name": "yin - 280 - Coming home.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f56a5d75f87edc8b320ccdaf98ac5ba6",
+   "name": "yin - 290 - Sonic brainstorm.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "835996193baf35822093f3f0c5e5f32b",
+   "name": "Zylot & Idiot - Face BDRV et  AL  rmx ketama mix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "novelty"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",

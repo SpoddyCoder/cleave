@@ -394,7 +394,7 @@ def test_dialog_starts_on_the_recommended_tests(tmp_path: Path) -> None:
     assert ticked == {
         "Load errors": 1,
         "Shader errors": 1,
-        "Missing textures": 1,
+        "Missing textures": 0,
         "Compile errors": 0,
         "Too dark": 1,
         "Whiteout": 1,

@@ -6,10 +6,12 @@ splash, on top of the user's own blacklist, so a first run before any
 screening still avoids them. A preset the user has
 exempted from the checks is not skipped.
 
-``assets/preset-screening/default-<test>.json`` are the same presets as one
-curation backup per screening test, with every result that test gave, from
-screening the four preset packs projectM hosts. Presets > Import default
-blacklists imports the ones the user picks (:func:`plan_default_import`,
+``assets/preset-screening/default-<test>.json`` are one curation backup per
+screening test, with every result that test gave, from screening the four preset
+packs projectM hosts. ``default-picked-by-hand.json`` holds the presets from those
+packs the author blacklisted by hand. ``default-blacklist.txt`` holds
+every preset on any of these lists, except those only in an
+:data:`IMPORT_ONLY_CHECKS` list. Presets > Import default blacklists imports the ones the user picks (:func:`plan_default_import`,
 :func:`import_default_blacklists`).
 """
 
@@ -19,6 +21,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from cleave.paths import resource_dir
 from cleave.preset_curation import (
@@ -39,14 +42,31 @@ from cleave.preset_screening.checks import CHECK_LABEL, SCREENING_ORDER, CheckId
 
 BLACKLIST_NAME = "default-blacklist.txt"
 
+HAND_PICKED: Literal["manual"] = "manual"
+"""The list of presets the author blacklisted by hand, named for the blacklist
+reason its presets carry."""
+
+DefaultList = CheckId | Literal["manual"]
+"""A shipped list: one screening test's, or the hand-picked one."""
+
+DEFAULT_LISTS: tuple[DefaultList, ...] = (*SCREENING_ORDER, HAND_PICKED)
+"""Every shipped list, in the order the editor lists them."""
+
+IMPORT_ONLY_CHECKS: tuple[DefaultList, ...] = ("missing_texture",)
+"""Tests whose shipped list is there to import but is left out of
+``default-blacklist.txt``: most presets with a missing texture look fine, and
+one that also fails another test is still in it."""
+
 
 def default_lists_dir() -> Path:
     return resource_dir() / "assets" / "preset-screening"
 
 
-def default_list_name(check: CheckId) -> str:
+def default_list_name(which: DefaultList) -> str:
     """Such as ``default-missing-textures.json`` for ``missing_texture``."""
-    return f"default-{CHECK_LABEL[check].lower().replace(' ', '-')}.json"
+    if which == HAND_PICKED:
+        return "default-picked-by-hand.json"
+    return f"default-{CHECK_LABEL[which].lower().replace(' ', '-')}.json"
 
 
 def default_blacklist(path: Path | None = None) -> frozenset[str]:
@@ -87,13 +107,13 @@ def without_default_blacklisted(
     return tuple(path for path in paths if not blocked(path))
 
 
-def load_default_lists(folder: Path | None = None) -> dict[CheckId, Curation]:
-    """Each shipped per-test list that reads, by test, in screening order."""
+def load_default_lists(folder: Path | None = None) -> dict[DefaultList, Curation]:
+    """Each shipped list that reads, in :data:`DEFAULT_LISTS` order."""
     source = folder or default_lists_dir()
-    lists: dict[CheckId, Curation] = {}
-    for check in SCREENING_ORDER:
+    lists: dict[DefaultList, Curation] = {}
+    for which in DEFAULT_LISTS:
         try:
-            lists[check] = read_backup(source / default_list_name(check))
+            lists[which] = read_backup(source / default_list_name(which))
         except CurationBackupError:
             continue
     return lists
@@ -104,8 +124,8 @@ class DefaultImportPlan:
     """What importing the chosen default lists would write."""
 
     entries: tuple[CurationEntry, ...]
-    """New blacklist marks, one per preset (the first chosen test in screening
-    order wins when several lists hold it)."""
+    """New blacklist marks, one per preset (the first chosen list in
+    :data:`DEFAULT_LISTS` order wins when several hold it)."""
     verdicts: tuple[CheckVerdict, ...]
     """Screening results to store."""
     cleared: int
@@ -119,12 +139,12 @@ class DefaultImportPlan:
 
 def plan_default_import(
     library: PresetLibrary,
-    lists: Mapping[CheckId, Curation],
-    checks: Iterable[CheckId],
+    lists: Mapping[DefaultList, Curation],
+    names: Iterable[DefaultList],
     *,
     clear: bool,
 ) -> DefaultImportPlan:
-    """What importing *checks*' lists from *lists* into *library* would do.
+    """What importing the lists *names* from *lists* into *library* would do.
 
     With *clear* every blacklist mark (the user's own too), exemption, and
     screening result goes first, so the lists land on a clean slate. Without,
@@ -132,7 +152,7 @@ def plan_default_import(
     preset restored from screening stays off the blacklist, and a result
     already stored for a preset and test is kept.
     """
-    chosen = [check for check in SCREENING_ORDER if check in set(checks) and check in lists]
+    chosen = [which for which in DEFAULT_LISTS if which in set(names) and which in lists]
     if clear:
         blacklisted: frozenset[str] = frozenset()
         exempt: frozenset[str] = frozenset()
@@ -146,8 +166,8 @@ def plan_default_import(
         cleared = 0
     entries: dict[str, CurationEntry] = {}
     verdicts: list[CheckVerdict] = []
-    for check in chosen:
-        for entry in lists[check].entries:
+    for which in chosen:
+        for entry in lists[which].entries:
             if (
                 entry.blacklisted
                 and entry.hash not in blacklisted
@@ -156,10 +176,10 @@ def plan_default_import(
                 entries.setdefault(entry.hash, entry)
         verdicts.extend(
             verdict
-            for verdict in lists[check].results
-            if verdict.check_id == check
+            for verdict in lists[which].results
+            if verdict.check_id == which
             and verdict.hash not in exempt
-            and (verdict.hash, check) not in stored
+            and (verdict.hash, which) not in stored
         )
     return DefaultImportPlan(
         entries=tuple(entries.values()),

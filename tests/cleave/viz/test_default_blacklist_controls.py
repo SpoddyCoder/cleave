@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cleave.default_blacklist import default_list_name
+from cleave.default_blacklist import DEFAULT_LISTS, HAND_PICKED, default_list_name
 from cleave.preset_curation import Curation, write_backup
 from cleave.preset_library import CheckVerdict, CurationEntry, PresetLibrary, preset_hash
 from cleave.preset_screening.checks import SCREENING_ORDER
@@ -15,14 +15,15 @@ from cleave.viz.default_blacklist_controls import (
     MODE_LABEL,
     NONE_SHIPPED_TITLE,
     NOTHING_CHOSEN,
+    PICKED_SECTION,
     VISUAL_SECTION,
     DefaultBlacklistImportController,
 )
 from cleave.viz.modal import ModalHost
 
-# Form rows: mode, then the lists in screening order.
+# Form rows: mode, then the lists in order.
 _MODE = 0
-_ROW = {check: index + 1 for index, check in enumerate(SCREENING_ORDER)}
+_ROW = {check: index + 1 for index, check in enumerate(DEFAULT_LISTS)}
 
 
 def _write(path: Path, content: str) -> Path:
@@ -52,6 +53,11 @@ def _ship(folder: Path, failing: dict[str, list[str]], screened: list[str]) -> N
             CheckVerdict(digest, check, "k", digest not in bad, "") for digest in screened
         )
         write_backup(Curation(entries=entries, results=results), folder / default_list_name(check))
+    picks = tuple(
+        CurationEntry(digest, f"{digest[:4]}.milk", blacklisted=True)
+        for digest in failing.get(HAND_PICKED, [])
+    )
+    write_backup(Curation(entries=picks), folder / default_list_name(HAND_PICKED))
 
 
 class _Harness:
@@ -105,13 +111,15 @@ def test_dialog_groups_lists_under_screening_headings(tmp_path: Path) -> None:
         "Too dark (2 presets)",
         "Whiteout (0 presets)",
         "Faded (0 presets)",
+        "Author's blacklist (0 presets)",
     ]
     assert [row.heading for row in rows] == [
         None, ERROR_SECTION, None, None, None, VISUAL_SECTION, None, None,
+        PICKED_SECTION,
     ]
-    # Recommended lists start ticked; Compile errors does not.
-    assert [row.value for row in rows] == [0, 1, 1, 1, 0, 1, 1, 1]
-    assert view.form_info == "Blacklists 2 presets\nAdds 18 screening results"
+    # Recommended lists start ticked; Missing textures and Compile errors do not.
+    assert [row.value for row in rows] == [0, 1, 1, 0, 0, 1, 1, 1, 1]
+    assert view.form_info == "Blacklists 2 presets\nAdds 15 screening results"
 
 
 def test_merge_imports_the_ticked_lists(tmp_path: Path) -> None:
@@ -123,6 +131,16 @@ def test_merge_imports_the_ticked_lists(tmp_path: Path) -> None:
     assert not harness.library.is_blacklisted(harness.paths["c"])
     assert harness.notes == ["Default blacklists imported: 2 presets blacklisted"]
     assert not harness.backups.exists()  # nothing to save before
+
+
+def test_hand_picked_presets_import_as_blacklisted_by_you(tmp_path: Path) -> None:
+    lists = tmp_path / "lists"
+    harness = _Harness(tmp_path, lists)
+    _ship(lists, {HAND_PICKED: [harness.hashes["c"]]}, list(harness.hashes.values()))
+    harness.controller.prompt()
+    harness.press(CONFIRM_LABEL)
+    assert harness.library.blacklist_reason(harness.paths["c"]) == ("manual", "")
+    assert harness.notes == ["Default blacklists imported: 1 preset blacklisted"]
 
 
 def test_clear_first_says_what_it_clears(tmp_path: Path) -> None:
@@ -163,7 +181,7 @@ def test_dialog_reopens_on_last_confirmed_choices(tmp_path: Path) -> None:
     harness.controller.prompt()
     view = harness.modal.view_state()
     assert view is not None
-    assert [row.value for row in view.form_rows] == [1, 1, 1, 1, 1, 1, 1, 0]
+    assert [row.value for row in view.form_rows] == [1, 1, 1, 0, 1, 1, 1, 0, 1]
 
 
 def test_missing_lists_say_so(tmp_path: Path) -> None:

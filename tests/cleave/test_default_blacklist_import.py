@@ -5,6 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from cleave.default_blacklist import (
+    DEFAULT_LISTS,
+    HAND_PICKED,
+    IMPORT_ONLY_CHECKS,
     default_blacklist,
     default_list_name,
     import_default_blacklists,
@@ -13,7 +16,6 @@ from cleave.default_blacklist import (
 )
 from cleave.preset_curation import Curation, read_backup
 from cleave.preset_library import CheckVerdict, CurationEntry, PresetLibrary, preset_hash
-from cleave.preset_screening.checks import SCREENING_ORDER
 
 
 def _write(path: Path, content: str) -> Path:
@@ -126,25 +128,54 @@ def test_no_lists_chosen_plans_nothing(tmp_path: Path) -> None:
     assert plan_default_import(library, _lists(hashes), (), clear=False).empty
 
 
-def test_shipped_lists_cover_every_test() -> None:
+def test_hand_picked_list_adds_marks_after_the_tests(tmp_path: Path) -> None:
+    library, paths = _library(tmp_path)
+    hashes = {name: preset_hash(path) for name, path in paths.items()}
+    lists = _lists(hashes) | {
+        HAND_PICKED: Curation(
+            entries=(
+                _entry(hashes["b"], HAND_PICKED, "b.milk"),
+                _entry(hashes["d"], HAND_PICKED, "d.milk"),
+            )
+        )
+    }
+    plan = plan_default_import(library, lists, (HAND_PICKED, "too_dark"), clear=False)
+    # b keeps the test's reason, d is only picked by hand.
+    assert {e.hash: e.blacklist_reason for e in plan.entries} == {
+        hashes["a"]: "too_dark",
+        hashes["b"]: "too_dark",
+        hashes["d"]: "manual",
+    }
+    import_default_blacklists(library, plan, safety_dir=tmp_path / "backups")
+    assert library.blacklist_reason(paths["d"])[0] == "manual"
+    assert plan_default_import(library, lists, (HAND_PICKED,), clear=False).empty
+
+
+def test_shipped_lists_cover_every_test_and_the_hand_picked() -> None:
     lists = load_default_lists()
-    assert tuple(lists) == SCREENING_ORDER
+    assert tuple(lists) == DEFAULT_LISTS
+    picked = lists.pop(HAND_PICKED)
+    assert picked.entries and not picked.results
+    assert all(e.blacklisted and e.blacklist_reason == "manual" for e in picked.entries)
     for check, curation in lists.items():
         assert all(e.blacklist_reason == check for e in curation.entries)
         assert {v.check_id for v in curation.results} == {check}
 
 
-def test_shipped_text_blacklist_is_every_list_combined() -> None:
+def test_shipped_text_blacklist_combines_every_list_but_import_only_ones() -> None:
     """``scripts/build_default_blacklists.py`` keeps them in step."""
     hashes = {
         entry.hash
-        for curation in load_default_lists().values()
+        for check, curation in load_default_lists().items()
+        if check not in IMPORT_ONLY_CHECKS
         for entry in curation.entries
         if entry.blacklisted
     }
+    assert IMPORT_ONLY_CHECKS == ("missing_texture",)
     assert default_blacklist() == hashes
 
 
 def test_list_names() -> None:
     assert default_list_name("missing_texture") == "default-missing-textures.json"
+    assert default_list_name(HAND_PICKED) == "default-picked-by-hand.json"
     assert default_list_name("too_dark") == "default-too-dark.json"
