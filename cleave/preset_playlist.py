@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cleave.config import CleaveConfig
-from cleave.paths import config_anchor_path, config_relative_path
+from cleave.paths import config_relative_path
 from cleave.preset_library import (
     UNFILTERED_CATALOG,
+    FavouriteTag,
     PresetCatalog,
     PresetCollection,
     collection_label,
@@ -103,6 +104,49 @@ def playlist_at_collection(
         catalog=catalog,
         collection=collection,
     )
+
+
+def _listed_with(
+    paths: tuple[Path, ...], preset: Path, catalog: PresetCatalog
+) -> tuple[Path, ...]:
+    """*paths* with *preset* among them, in place of another copy of it."""
+    if preset in paths:
+        return paths
+    digest = catalog.hash_of(preset) if paths else None
+    others = (
+        path for path in paths if digest is None or catalog.hash_of(path) != digest
+    )
+    return tuple(sorted((*others, preset)))
+
+
+def move_playlist_to(playlist: PresetPlaylist, folder: Path | PresetCollection) -> None:
+    """Browse *folder* with the preset *playlist* is on still selected, listed
+    even when it is not in there, so what the layer plays does not change."""
+    current = playlist.current
+    if isinstance(folder, Path):
+        target = playlist_at_dir(folder, catalog=playlist.catalog)
+    else:
+        target = playlist_at_collection(
+            _known_collection(folder, playlist.catalog),
+            current_dir=playlist.current_dir,
+            catalog=playlist.catalog,
+        )
+    if current is not None:
+        target.paths = _listed_with(target.paths, current, playlist.catalog)
+        target.index = target.paths.index(current)
+    playlist.replace_with(target)
+
+
+def _known_collection(
+    collection: PresetCollection, catalog: PresetCatalog
+) -> PresetCollection:
+    """A saved tag as the library spells it; as saved when it has no such tag."""
+    if isinstance(collection, FavouriteTag):
+        folded = collection.name.casefold()
+        for known in catalog.favourite_collections():
+            if isinstance(known, FavouriteTag) and known.name.casefold() == folded:
+                return known
+    return collection
 
 
 BrowseEntry = Path | PresetCollection
@@ -411,6 +455,19 @@ class PresetPlaylist:
         self._invalidate_dir_display()
         return True
 
+    def is_in(self, collection: PresetCollection) -> bool:
+        """True when *collection* holds the current preset, or another copy of it."""
+        current = self.current
+        if current is None:
+            return False
+        paths = self.catalog.collection_paths(collection)
+        if current in paths:
+            return True
+        digest = self.catalog.hash_of(current)
+        return digest is not None and any(
+            self.catalog.hash_of(path) == digest for path in paths
+        )
+
     def refresh_collection(self) -> bool:
         """Re-read a collection's members; the current preset stays selected.
 
@@ -423,8 +480,8 @@ class PresetPlaylist:
             return False
         before = self.current
         paths = self.catalog.collection_paths(self.collection)
-        if before is not None and before not in paths and before.is_file():
-            paths = tuple(sorted((*paths, before)))
+        if before is not None and before.is_file():
+            paths = _listed_with(paths, before, self.catalog)
         if before is not None and before in paths:
             index = paths.index(before)
         elif paths:
@@ -513,10 +570,6 @@ class PresetPlaylist:
     def anchor(self) -> Path:
         """The real preset file, or the folder when there is none; never a collection."""
         return self.current if self.current is not None else self.current_dir
-
-    def config_preset_path(self, preset_root: Path) -> str:
-        """Persisted anchor: the real preset file, never the collection."""
-        return config_anchor_path(self.anchor, preset_root)
 
 
 
@@ -611,9 +664,14 @@ def scan_all_layers(
     *,
     catalog: PresetCatalog = UNFILTERED_CATALOG,
 ) -> dict[str, PresetPlaylist]:
-    """Scan one preset playlist per configured layer."""
-    return {
-        slot: scan_preset_playlist(cfg.layers[slot].preset, catalog=catalog)
-        for slot in cfg.layer_z_order
-        if slot in cfg.layers
-    }
+    """One playlist per configured layer: on its saved preset, in its saved folder."""
+    playlists: dict[str, PresetPlaylist] = {}
+    for slot in cfg.layer_z_order:
+        if slot not in cfg.layers:
+            continue
+        layer = cfg.layers[slot]
+        playlist = scan_preset_playlist(layer.preset, catalog=catalog)
+        if layer.preset_folder is not None:
+            move_playlist_to(playlist, layer.preset_folder)
+        playlists[slot] = playlist
+    return playlists

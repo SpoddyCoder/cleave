@@ -60,6 +60,9 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- A project now remembers the folder each layer browses, including **All favourites** and your tags. Reopening one used to put a layer back in the folder its preset file is in, so **Populate list**, **Randomize presets**, and **Generate timeline** picked from there instead. If a layer's tag is not in your library, the layer keeps its preset, and an amber mark and its preset directory row say so. Projects saved before this keep opening in the preset's folder until you choose the tag again and save.
+- **Populate list** during a preview keeps the layer in the folder the new presets came from when switching resumes.
+- Turning preset switching off keeps the layer in the favourite tag it was browsing when its preset is in that tag.
 - **Generate timeline** now makes a visible change at every song marker. Markers could pass with nothing happening where only one stem was playing, in a project with one layer, or when layers do not change preset on each clip.
 - Blacklisted presets that are also favourites are no longer picked when a layer uses Favourites or a favourite tag, by **Generate timeline**, Populate list, Randomize presets, or **Pick another** on a clip.
 - Snapping clip edges to the grid near the end of a song, after its last detected beat, now follows on from that beat. Edges could land up to half a bar off, or past the end of the song.

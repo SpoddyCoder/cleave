@@ -5939,6 +5939,34 @@ def test_switching_on_keeps_the_layer_preset_and_off_restores_it(
     assert layer.playlist.current == (pack / "a.milk").resolve()
 
 
+def test_switching_off_goes_back_to_the_tag_the_preset_is_in(tmp_path: Path) -> None:
+    from cleave.preset_library import FavouriteTag, PresetLibrary
+    from cleave.preset_playlist import playlist_at_collection
+
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    for name in ("a.milk", "b.milk"):
+        (pack / name).write_text(name)
+    library = PresetLibrary.in_memory()
+    library.index(tmp_path)
+    library.add_tag("novelty")
+    library.set_tagged(pack / "a.milk", "novelty", True)
+    controls = make_controls(("layer_1",), preset_root=tmp_path)
+    layer = controls.session.layers["layer_1"]
+    layer.playlist = playlist_at_collection(
+        FavouriteTag("novelty"), current_dir=pack, catalog=library
+    )
+    layer.preset_switching = layer.preset_switching_trigger = "off"
+    for _ in range(2):
+        controls.layer_mutations.step_preset_switching_trigger("layer_1", delta=1)
+        controls.layer_mutations.step_preset_switching_trigger("layer_1", delta=-1)
+        assert layer.playlist.current == (pack / "a.milk").resolve()
+        # The second time the preset has lost the tag, so its own folder shows.
+        expected = FavouriteTag("novelty") if library.tags_of(pack / "a.milk") else None
+        assert layer.playlist.collection == expected
+        library.set_tagged(pack / "a.milk", "novelty", False)
+
+
 def test_step_stem_cycles_only_the_project_stems() -> None:
     from cleave.stems import stem_sources
 

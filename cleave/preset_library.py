@@ -15,7 +15,7 @@ import threading
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, get_args
 
 SCHEMA_VERSION = 6
 
@@ -132,6 +132,24 @@ _COLLECTION_REASON: dict[BuiltinCollection, BlacklistReason] = {
 }
 
 TAG_NAME_MAX = 40
+
+
+def collection_config(collection: PresetCollection) -> dict[str, str]:
+    """*collection* as saved in a project: ``{"tag": name}`` or ``{"collection": name}``."""
+    if isinstance(collection, FavouriteTag):
+        return {"tag": collection.name}
+    return {"collection": collection}
+
+
+def collection_from_config(raw: object, where: str) -> PresetCollection:
+    """The collection :func:`collection_config` saved; :class:`ValueError` when invalid."""
+    if isinstance(raw, dict) and len(raw) == 1:
+        ((kind, name),) = raw.items()
+        if kind == "tag" and isinstance(name, str) and name.strip():
+            return FavouriteTag(name)
+        if kind == "collection" and name in get_args(BuiltinCollection):
+            return name
+    raise ValueError(f"{where} must be a folder, a favourite tag, or a preset collection")
 
 
 def in_favourites(collection: PresetCollection | None) -> bool:

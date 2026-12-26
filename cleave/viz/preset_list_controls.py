@@ -432,6 +432,10 @@ class PresetListController:
             if project_dir is None:
                 return
             layer = self.session.layers[slot]
+            if self._previewing(slot):
+                # The list now comes from the folder browsed during the preview,
+                # so resuming stays there.
+                layer.resume_browse = layer.browse_snapshot()
             timeline_trigger_disabled = (
                 layer.preset_switching_trigger == "timeline"
                 and not self.session.timeline.enabled

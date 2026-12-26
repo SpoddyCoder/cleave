@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from cleave.config import load_config
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+from cleave.paths import config_anchor_path
 from cleave.preset_playlist import (
     DirectoryDisplay,
     list_navigable_dirs,
@@ -445,12 +446,12 @@ def test_config_preset_path_outside_preset_root_is_absolute() -> None:
         _write_milk(milk)
 
         playlist = scan_preset_playlist(milk)
-        assert playlist.config_preset_path(root) == milk.resolve().as_posix()
+        assert config_anchor_path(playlist.anchor, root) == milk.resolve().as_posix()
 
         empty = project_presets / "empty"
         empty.mkdir()
         empty_playlist = playlist_at_dir(empty)
-        assert empty_playlist.config_preset_path(root) == (
+        assert config_anchor_path(empty_playlist.anchor, root) == (
             empty.resolve().as_posix() + "/"
         )
         label = empty_playlist.directory_display(root)
@@ -467,7 +468,7 @@ def test_empty_directory_display_and_config_path() -> None:
         assert playlist.paths == ()
         assert playlist.current is None
         assert preset_filename_display(playlist) == "NO PRESETS FOUND"
-        assert playlist.config_preset_path(root) == "empty/"
+        assert config_anchor_path(playlist.anchor, root) == "empty/"
 
 
 def test_container_directory_anchor_no_direct_presets() -> None:
@@ -488,7 +489,7 @@ def test_container_directory_anchor_no_direct_presets() -> None:
             preset_filename_display(playlist)
             == "1 subfolder below (1 preset)"
         )
-        assert playlist.config_preset_path(root) == "container/"
+        assert config_anchor_path(playlist.anchor, root) == "container/"
 
 
 def test_empty_folder_label_counts_subfolders_and_nested_presets() -> None:

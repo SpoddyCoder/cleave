@@ -27,6 +27,7 @@ from cleave.config_schema.layers import (
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import (
     is_top_level_browse_dir,
+    move_playlist_to,
     playlist_at_collection,
     playlist_at_dir,
     preset_browse_floor,
@@ -282,10 +283,14 @@ class LayerMutations:
             if trigger == "timeline" and self._on_enter_each_clip is not None:
                 self._on_enter_each_clip(slot, previous)
             if trigger == "off" and layer.layer_preset is not None:
-                # Switching off: the layer plays its own preset again.
+                # Switching off: the layer plays its own preset again, from the
+                # collection it browses when that holds it, else its own folder.
+                home = layer.home_folder()
                 layer.playlist = scan_preset_playlist(
                     layer.layer_preset, catalog=layer.playlist.catalog
                 )
+                if not isinstance(home, Path) and layer.playlist.is_in(home):
+                    move_playlist_to(layer.playlist, home)
         self.refresh_preset_switching(slot)
 
     def refresh_preset_switching(self, slot: str) -> None:

@@ -359,7 +359,7 @@ The rows under it control how long each preset plays and how it transitions into
 
 Switching always starts at the first preset in the list when the song starts, in the editor and in renders. On the Preset List page, the entry scheduled for the current point in the song is highlighted.
 
-The layer's **preset** row is the layer's own preset while switching is off. Once switching is on, the list decides what plays, and the preset you chose with switching off is kept: browsing only previews (see below) and does not change what the project saves. Turning switching off again brings that preset back.
+The layer's **preset** row is the layer's own preset while switching is off. Once switching is on, the list decides what plays, and the preset you chose with switching off is kept: browsing only previews (see below) and does not change what the project saves. Turning switching off again brings that preset back, in the favourite tag you were browsing if the preset has that tag, or else in its own folder.
 
 ### Previewing presets while switching is on
 
@@ -369,7 +369,7 @@ Picking a preset yourself while switching is on, in the preset browser or by cli
 - a yellow pause icon shows on the layer's row in the navigator and in the icon line under the title of each of the layer's pages;
 - the preset list keeps highlighting the entry scheduled for this point in the song, not the one you are looking at.
 
-Editing the list or the preset switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Milkdrop Preset page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing, and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
+Editing the list or the preset switching settings keeps the preview on screen. To end it, click the pause icon, click the highlighted (scheduled) entry in the preset list, or use **Resume switching** on the Milkdrop Preset page. The layer jumps straight to the entry it would be showing had you never previewed, the preset directory row goes back to the folder it showed before you started browsing (unless you used Populate list during the preview, which keeps the folder it picked from), and a notification confirms that switching has resumed. If you had a list entry selected, the selection moves to the scheduled entry, so you can see where switching picked up:
 
 - **timer and timeline clip:** the entry for the current song position, so your clips play their chosen presets.
 - **projectM:** the entry that was playing when the preview started, since projectM's own timing can't be worked out ahead of time.
@@ -451,7 +451,12 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
 | The layer's stem is silent in this song (for example, vocals on an instrumental). | Pick another stem on the layer's page. |
 
-An amber mark in the same place is a notice: the layer works, but a layer whose presets change on each clip has presets in its list that no clip holds. Add clips for them, or remove them from the list.
+An amber mark in the same place is a notice: the layer works, but there is something to know.
+
+| Notice | What to do |
+| --- | --- |
+| Presets change on each clip, and the list has presets that no clip holds. | Add clips for them, or remove them from the list. |
+| The favourite tag the layer browses is not in your library. The layer keeps playing. | Choose another folder, or add a tag with that name. |
 
 #### More than one problem
 
@@ -497,7 +502,8 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 - **Tag a preset:** right-click it and choose **Tags**, or press T. A dialog lists every tag with a tickbox, ticked for the tags the preset already has. Click a tag, or highlight it and press Space or Enter, to tick or untick it, then choose **Confirm**. Nothing changes until you confirm; **Cancel** or Esc leaves the preset's tags as they were. The list scrolls when you have more tags than fit. **New tag** asks for a name, then brings you back to the list with the new tag ticked and your other ticks kept.
 - **Tags are for favourites:** tagging a preset also makes it a favourite. Unfavouriting a preset (F) also takes off its tags, and the message says how many.
-- **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A layer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too.
+- **Browse a tag:** in the preset browser, open **Favourites** to see **All favourites** and one folder per tag. Open a tag to see just its presets. A layer can play All favourites or a tag the same way it plays a folder, and **Populate list** fills the list from it. **Jump to directory** on the preset directory row lists them too. The project saves the tag, so the layer is still in it when you reopen the project, with any presets you have tagged since.
+- **Tags and projects:** tags belong to your library, not to a project. If you delete or rename a tag that another saved project uses, or open the project on a computer without that tag, the layer keeps its preset and its preset list, and its preset directory row says the tag was not found. Choose another folder, or add a tag with that name.
 - **Names:** a tag name can be up to 40 characters, cannot contain `/` or `\`, and must differ from your other tags by more than capital letters.
 
 **Managing tags.** Inside **Favourites** in the preset browser, right-click a tag folder to **Rename** or **Delete** it, or highlight it and press F2 (rename) or Delete. The **New tag** row at the end of the Favourites list, or a right-click anywhere in Favourites, adds a tag. To see every tag in one place, choose **Presets > Manage preset tags**: it lists your tags, each with how many presets it holds in brackets and three buttons on its right. The pencil renames the tag and the bin deletes it (after you confirm); either way you come back to the list. The arrow closes the list and opens the preset browser in that tag. **New tag** at the bottom adds one, and **Close** shuts the list. From the keyboard, Up and Down move between tags, Left and Right pick a button, and Enter presses it; F2 renames the highlighted tag and Delete deletes it.

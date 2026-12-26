@@ -638,6 +638,18 @@ class LayerRuntime:
     failed_presets: dict[str, str] = field(default_factory=dict)
     failed_presets_revision: int = 0
 
+    def home_folder(self) -> Path | PresetCollection:
+        """The folder or collection the layer browses, as saved with the project.
+
+        Browsing during a preview does not move it: it is where the browse
+        position goes back to when switching resumes.
+        """
+        if self.switching_paused and self.resume_browse is not None:
+            browse: BrowseSnapshot | PresetPlaylist = self.resume_browse
+        else:
+            browse = self.playlist
+        return browse.collection if browse.collection is not None else browse.current_dir
+
     def browse_snapshot(self) -> BrowseSnapshot:
         playlist = self.playlist
         return BrowseSnapshot(
@@ -1028,7 +1040,10 @@ def session_from_cfg(
                 playlist=playlists[slot],
                 layer_preset=playlists[slot].anchor,
                 browse_floor=preset_browse_floor(
-                    cfg.layers[slot].preset, preset_root
+                    layer_cfg.preset_folder
+                    if isinstance(layer_cfg.preset_folder, Path)
+                    else layer_cfg.preset,
+                    preset_root,
                 ),
                 stem=layer_cfg.stem,
                 opacity_pct=int(layer_cfg.opacity * 100),

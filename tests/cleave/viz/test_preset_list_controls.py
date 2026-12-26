@@ -514,8 +514,11 @@ def test_populate_keeps_the_preview() -> None:
         controller.audition("layer_1", 0)
         assert stem.switching_paused is True
         controller.confirm_populate("layer_1", "directory_random")
-        assert session.layers["layer_1"].preset_list
+        layer = session.layers["layer_1"]
+        assert layer.preset_list
         assert stem.switching_paused is True
+        # The list came from the folder previewed, so resuming stays there.
+        assert layer.resume_browse == layer.browse_snapshot()
 
 
 def test_preset_list_edits_keep_the_preview() -> None:

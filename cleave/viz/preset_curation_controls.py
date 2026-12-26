@@ -6,6 +6,7 @@ Curation flips flags in the preset library; preset files are never touched.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
+from dataclasses import replace
 from pathlib import Path
 from cleave.preset_library import FavouriteTag, PresetCollection, PresetLibrary
 from cleave.viz.live_layer_bindings import LiveLayerBindings
@@ -243,6 +244,9 @@ class PresetCurationController:
         for layer in self.session.layers.values():
             if layer.playlist.collection == old:
                 layer.playlist.collection = new
+            resume = layer.resume_browse
+            if resume is not None and resume.collection == old:
+                layer.resume_browse = replace(resume, collection=new)
         self._refresh_collections()
 
     def _finish(self, slot: str | None, on_done: Callable[[], None] | None) -> None:

@@ -22,6 +22,11 @@ from cleave.config_schema.validators import parse_blend_mode
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
 from cleave.paths import config_anchor_path, config_relative_path
+from cleave.preset_library import (
+    PresetCollection,
+    collection_config,
+    collection_from_config,
+)
 from cleave.preset_list_entry import PresetListEntry
 from cleave.stems import STEM_SOURCES, StemSource
 
@@ -197,6 +202,29 @@ def _resolve_preset(preset: str | Path, preset_root: Path) -> Path:
     if path.is_absolute():
         return path.resolve()
     return (preset_root / path).resolve()
+
+
+def _parse_preset_folder(
+    slot: str, layer_raw: dict[str, Any], preset_root: Path
+) -> Path | PresetCollection | None:
+    raw = layer_raw.get("preset_folder")
+    if raw is None:
+        return None
+    if isinstance(raw, str) and raw.strip():
+        return _resolve_preset(raw, preset_root)
+    return collection_from_config(raw, f"layers.{slot}.preset_folder")
+
+
+def _persist_preset_folder(
+    folder: Path | PresetCollection, anchor: Path, preset_root: Path
+) -> str | dict[str, str] | None:
+    """``preset_folder:`` for a layer whose saved preset is *anchor*; None when
+    *folder* is the preset's own folder, which loading finds by itself."""
+    if not isinstance(folder, Path):
+        return collection_config(folder)
+    own = anchor.parent if anchor.suffix.lower() == ".milk" else anchor
+    text = config_anchor_path(folder, preset_root)
+    return None if text == config_anchor_path(own, preset_root) else text
 
 
 def resolve_user_preset(preset: str | Path, cfg_dir: Path) -> Path:
@@ -391,6 +419,7 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
         preset_switching_list = _parse_preset_switching_list(slot, layer_raw, ctx)
         layers[slot] = LayerConfig(
             preset=_resolve_preset(preset_raw, preset_root),
+            preset_folder=_parse_preset_folder(slot, layer_raw, preset_root),
             stem=stem,
             enabled=bool(layer_raw.get("enabled", DEFAULT_LAYER_ENABLED)),
             opacity=float(layer_raw.get("opacity", DEFAULT_LAYER_OPACITY)),
@@ -460,9 +489,13 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         stem = runtime.stem
         if runtime.preset_switching == "on" and runtime.layer_preset is not None:
             # Browsing with switching on is a preview; the layer's preset stays.
-            preset = config_anchor_path(runtime.layer_preset, preset_root)
+            anchor = runtime.layer_preset
         else:
-            preset = runtime.playlist.config_preset_path(preset_root)
+            anchor = runtime.playlist.anchor
+        preset = config_anchor_path(anchor, preset_root)
+        preset_folder = _persist_preset_folder(
+            runtime.home_folder(), anchor, preset_root
+        )
         opacity = runtime.opacity_pct / 100.0
         enabled = runtime.enabled
         blend_mode = runtime.blend_mode
@@ -488,6 +521,8 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             "blend_mode": blend_mode,
             "locked": locked,
         }
+        if preset_folder is not None:
+            layer_out["preset_folder"] = preset_folder
         gain = clamp_audio_gain(gain)
         if gain != project.default_audio_gain(stem):
             layer_out["audio_gain"] = gain

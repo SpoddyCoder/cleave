@@ -21,16 +21,19 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from cleave.preset_library import FavouriteTag
 from cleave.projectm import preset_failure_key
 from cleave.viz.row_kinds import RowKind
 from cleave.stems import stem_control_label
 
 if TYPE_CHECKING:
+    from cleave.preset_playlist import PresetPlaylist
     from cleave.viz.session import LayerRuntime, TuningSession
 
 PRESET_FILE_MISSING = "File not found"
 PRESET_FILE_FAILED = "Failed to load"
 PRESET_DIR_MISSING = "Folder not found"
+PRESET_TAG_MISSING = "Tag not found"
 
 
 @dataclass
@@ -72,6 +75,18 @@ class PresetHealth:
         """Why the preset folder at *path* cannot be browsed, or None."""
         if preset_failure_key(path) in self.missing_dirs:
             return PRESET_DIR_MISSING
+        return None
+
+    def browse_problem(self, playlist: PresetPlaylist) -> str | None:
+        """Why the folder or favourite tag *playlist* is on cannot be browsed, or None."""
+        collection = playlist.collection
+        if collection is None:
+            return self.dir_problem(playlist.current_dir)
+        if (
+            isinstance(collection, FavouriteTag)
+            and collection not in playlist.catalog.favourite_collections()
+        ):
+            return PRESET_TAG_MISSING
         return None
 
     def file_problem(self, layer: LayerRuntime, path: Path | str) -> str | None:
@@ -225,7 +240,10 @@ def _preset_dir_problem(layer: LayerRuntime, health: PresetHealth) -> LayerProbl
     """The layer's preset folder is missing, whether or not switching is on:
     it is where the layer browses, and its preset while switching is off."""
     current_dir = layer.playlist.current_dir
-    if health.dir_problem(current_dir) is None:
+    if (
+        layer.playlist.collection is not None
+        or health.dir_problem(current_dir) is None
+    ):
         return None
     return LayerProblem(
         f"Preset directory not found: {current_dir.name}",
@@ -253,12 +271,35 @@ def _layer_preset_problem(layer: LayerRuntime, health: PresetHealth) -> LayerPro
 def layer_notices(session: TuningSession, slot: str) -> tuple[LayerNotice, ...]:
     """What the user should know about the layer at *slot* that does not stop it working."""
     layer = session.layers[slot]
+    tag = _missing_tag_notice(layer, session.preset_health)
+    spare = _spare_presets_notice(session, slot)
+    return tuple(notice for notice in (tag, spare) if notice is not None)
+
+
+def _missing_tag_notice(layer: LayerRuntime, health: PresetHealth) -> LayerNotice | None:
+    """The layer browses a tag the library does not have, such as in a project
+    from another computer. It keeps playing; only new picks have no source."""
+    collection = layer.playlist.collection
+    if (
+        not isinstance(collection, FavouriteTag)
+        or health.browse_problem(layer.playlist) is None
+    ):
+        return None
+    return LayerNotice(
+        f"Favourite tag not found: {collection.name}",
+        ProblemPage.MILKDROP_PRESET,
+        RowKind.TRACK_PRESET_DIR,
+    )
+
+
+def _spare_presets_notice(session: TuningSession, slot: str) -> LayerNotice | None:
+    layer = session.layers[slot]
     if (
         layer.preset_switching != "on"
         or layer.preset_switching_trigger != "timeline"
         or not session.timeline.enabled
     ):
-        return ()
+        return None
     from cleave.viz.preset_list_populate import (
         clips_missing_preset_count,
         on_segment_count,
@@ -268,15 +309,13 @@ def layer_notices(session: TuningSession, slot: str) -> tuple[LayerNotice, ...]:
     held = clips - clips_missing_preset_count(session, slot)
     spare = len(layer.preset_list) - held
     if clips == 0 or spare <= 0:
-        return ()
+        return None
     noun = "preset in the list has" if spare == 1 else "presets in the list have"
-    return (
-        LayerNotice(
-            f"{spare} {noun} no clip",
-            ProblemPage.PRESET_LIST,
-            RowKind.TRACK_PRESET_LIST_ITEM,
-            held,
-        ),
+    return LayerNotice(
+        f"{spare} {noun} no clip",
+        ProblemPage.PRESET_LIST,
+        RowKind.TRACK_PRESET_LIST_ITEM,
+        held,
     )
 
 

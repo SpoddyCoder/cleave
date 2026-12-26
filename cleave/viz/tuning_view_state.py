@@ -1167,7 +1167,10 @@ class TuningViewStateBuilder:
         directory row carries the mark."""
         current = playlist.current
         health = self.session.preset_health
-        if current is None or health.dir_problem(playlist.current_dir) is not None:
+        if current is None or (
+            playlist.collection is None
+            and health.dir_problem(playlist.current_dir) is not None
+        ):
             return None
         return health.file_problem(layer, current)
 
@@ -1330,8 +1333,8 @@ class TuningViewStateBuilder:
                 preset_list_blacklist=list_blacklist,
                 preset_list_clip_starts=self._preset_list_clip_starts(slot),
                 preset_list_first_times=self._preset_list_first_times(slot),
-                preset_dir_problem=self.session.preset_health.dir_problem(
-                    display.current_dir
+                preset_dir_problem=self.session.preset_health.browse_problem(
+                    layer.playlist
                 ),
                 preset_problem=self._preset_problem(layer, display),
                 preset_list_problems=self.session.preset_health.list_problems(
@@ -1384,8 +1387,8 @@ class TuningViewStateBuilder:
                 preset_list_blacklist=list_blacklist,
                 preset_list_clip_starts=self._preset_list_clip_starts(slot),
                 preset_list_first_times=self._preset_list_first_times(slot),
-                preset_dir_problem=self.session.preset_health.dir_problem(
-                    display.current_dir
+                preset_dir_problem=self.session.preset_health.browse_problem(
+                    layer.playlist
                 ),
                 preset_problem=self._preset_problem(layer, display),
                 preset_list_problems=self.session.preset_health.list_problems(

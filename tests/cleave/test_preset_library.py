@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from cleave import preset_library
+from cleave.paths import config_anchor_path
 from cleave.preset_library import (
     CHECK_REASONS,
     CheckVerdict,
@@ -146,7 +147,7 @@ def test_top_level_browse_steps_through_collections(tmp_path: Path) -> None:
     assert playlist.step_sibling(-1, preset_root=root)
     assert playlist.collection == "blacklisted"
     assert playlist.paths == ()
-    assert playlist.config_preset_path(root) == "alpha/"
+    assert config_anchor_path(playlist.anchor, root) == "alpha/"
 
     assert playlist.step_sibling(-1, preset_root=root)
     # Favourites is a folder: it holds All favourites and the tags, no presets.
@@ -161,7 +162,7 @@ def test_top_level_browse_steps_through_collections(tmp_path: Path) -> None:
     assert playlist.current == fav.resolve()
     display = playlist.directory_display(root)
     assert (display.path, display.position) == ("Favourites / All favourites", "1/1")
-    assert playlist.config_preset_path(root) == "alpha/fav.milk"
+    assert config_anchor_path(playlist.anchor, root) == "alpha/fav.milk"
     assert playlist.go_parent(root)
     assert playlist.collection == "favourites"
 
@@ -446,7 +447,7 @@ def test_tag_playlist_steps_through_tags_and_goes_up_to_favourites(tmp_path: Pat
     assert playlist.collection == "favourites"
     # Like a folder holding only subfolders, Favourites has no preset to play.
     assert playlist.paths == ()
-    assert playlist.config_preset_path(root) == "pack/"
+    assert config_anchor_path(playlist.anchor, root) == "pack/"
 
 
 def test_marker_tooltip_lists_tags_on_the_favourite_marker() -> None:

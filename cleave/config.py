@@ -18,6 +18,7 @@ _YAML_DUMP_WIDTH = 2**31 - 1
 
 from cleave.blend_modes import BlendMode
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
+from cleave.preset_library import PresetCollection
 from cleave.preset_list_entry import PresetListEntry
 from cleave.effects.constants import clamp_effect_pct
 from cleave.stems import (
@@ -225,6 +226,9 @@ class PathsConfig:
 class LayerConfig:
     preset: Path
     stem: StemSource
+    # Where the layer browses when that is not the preset's own folder: another
+    # folder, or a collection such as a favourite tag.
+    preset_folder: Path | PresetCollection | None = None
     enabled: bool = DEFAULT_LAYER_ENABLED
     opacity: float = DEFAULT_LAYER_OPACITY
     audio_gain: float | None = None
