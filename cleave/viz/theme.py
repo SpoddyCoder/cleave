@@ -73,9 +73,9 @@ vertical gradient, border, and (primary and danger) an outer glow:
     LIT row look and its chosen tick is highlight
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
     (nav_lock_glyph is the dark lock icon on its amber fill)
-  nav_hidden_bg, nav_hidden_edge - the neutral box, and its outline, of a layer
-    on/off the timeline or its stem owns while the layer is hidden;
-    off_control_text is the glyph on it
+  nav_off_bg, nav_off_edge - the neutral box, and its outline, of every navigator
+    icon that is not lit, except the open lock, which has none;
+    off_control_text is an off glyph on it, value an action's (add, layout)
   notice_bg - the lit amber icon of a layer with notices but no problem (a
     problem lights it in button_danger_bg)
 
@@ -393,8 +393,8 @@ class Palette:
     solo_bg: RGB
     override_bg: RGB
     nav_on_bg: RGB
-    nav_hidden_bg: RGB
-    nav_hidden_edge: RGB
+    nav_off_bg: RGB
+    nav_off_edge: RGB
     nav_lock_bg: RGB
     nav_lock_glyph: RGB
     notice_bg: RGB
@@ -554,8 +554,8 @@ def _ultraviolet() -> Palette:
         solo_bg=solo,
         override_bg=(255, 200, 60),
         nav_on_bg=(40, 140, 75),
-        nav_hidden_bg=(62, 68, 84),
-        nav_hidden_edge=(100, 110, 132),
+        nav_off_bg=(62, 68, 84),
+        nav_off_edge=(100, 110, 132),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -697,8 +697,8 @@ def _chocolate() -> Palette:
         solo_bg=(196, 42, 40),
         override_bg=(255, 200, 68),
         nav_on_bg=(47, 140, 78),
-        nav_hidden_bg=(82, 61, 46),
-        nav_hidden_edge=(124, 96, 78),
+        nav_off_bg=(82, 61, 46),
+        nav_off_edge=(124, 96, 78),
         nav_lock_bg=(226, 134, 42),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(240, 168, 30),
@@ -842,8 +842,8 @@ def _mint() -> Palette:
         solo_bg=(200, 40, 40),
         override_bg=(255, 200, 60),
         nav_on_bg=(74, 132, 20),
-        nav_hidden_bg=(44, 72, 64),
-        nav_hidden_edge=(80, 118, 106),
+        nav_off_bg=(44, 72, 64),
+        nav_off_edge=(80, 118, 106),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -996,8 +996,8 @@ def _daylight() -> Palette:
         solo_bg=solo,
         override_bg=(240, 180, 40),
         nav_on_bg=(30, 130, 65),
-        nav_hidden_bg=(182, 188, 204),
-        nav_hidden_edge=(142, 150, 172),
+        nav_off_bg=(182, 188, 204),
+        nav_off_edge=(142, 150, 172),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(220, 150, 0),

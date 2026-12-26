@@ -239,7 +239,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 
 ### On, solo, and lock icons
 
-Many navigator rows carry icons on the right:
+Many navigator rows carry icons on the right. A coloured box means on, and a grey box means off; the lock has a box only while it is locked.
 
 - **On/off** (power icon) enables or bypasses that part of the show. Green means on.
 - On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and a grey box means it is hidden. Hover it to see what is in control, or right-click the layer's row and choose **Go to Timeline** or **Go to Automatic layer visibility** to open the page with the switch that hands control back. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.

@@ -88,12 +88,15 @@ def paint_box(
 
     A hovered button with no fill takes the violet hover wash and outline and
     draws its text in the hover yellow. A hovered lit button brightens its own
-    fill and outlines it in a paler shade, keeping its glyph colour. *edge*
-    outlines a resting fill. With
+    fill and outlines it in a paler shade, keeping its glyph colour. A fill with an
+    *edge* is an off button's: outlined at rest, and under the pointer it takes
+    the hover wash like a button with no fill. With
     *icon*, a single glyph centres by its ink, so its own padding never shifts
     it; text centres on its line, to stay level with the text beside it.
     ``SPLIT_STRIPS_GLYPH`` is drawn as bars, not from the font.
     """
+    if hovered and edge is not None:
+        fill = None
     if fill is not None:
         if hovered:
             lit = shift_brightness(fill, palette().icon_lit_hover_lift)

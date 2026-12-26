@@ -136,27 +136,27 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
     return POWER_GLYPH
 
 
-def navigator_toggle_hidden(toggle: NavToggle) -> bool:
-    """A layer on/off the timeline or its stem owns, while the layer is hidden
-    (drawn through ``live_layer_toggle``)."""
-    return toggle.owner is not None and not toggle.active
+def navigator_toggle_boxed(toggle: NavToggle) -> bool:
+    """Whether the toggle rests in the neutral square: any that is not lit,
+    except an open lock. Add and the layout switch are actions, not states, so
+    they are never lit and always rest in it."""
+    if toggle.id in (TOGGLE_ADD, TOGGLE_LAYOUT_MODE):
+        return True
+    return not toggle.active and toggle.id != TOGGLE_LOCK
 
 
 def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
-    """Outline of a toggle's square: only the neutral hidden one has it."""
-    return palette().nav_hidden_edge if navigator_toggle_hidden(toggle) else None
+    """Outline of a toggle's square: only the neutral one has it."""
+    return palette().nav_off_edge if navigator_toggle_boxed(toggle) else None
 
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
-    """Solid square behind a lit toggle: green on, red solo or preview, amber
-    lock, yellow held switching (a manual override, as on the timeline strip),
-    red warning, amber notice. A layer on/off the timeline or its stem owns
-    keeps a neutral square while the layer is hidden, so hidden reads as a
-    state and not as a button nobody pressed."""
-    if navigator_toggle_hidden(toggle):
-        return palette().nav_hidden_bg
-    # Add and the layout switch are actions, not states: never lit.
-    if toggle.id in (TOGGLE_ADD, TOGGLE_LAYOUT_MODE) or not toggle.active:
+    """Square behind a toggle: green on, red solo or preview, amber lock,
+    yellow held switching (a manual override, as on the timeline strip), red
+    warning, amber notice, and neutral for the rest. An open lock has none."""
+    if navigator_toggle_boxed(toggle):
+        return palette().nav_off_bg
+    if not toggle.active:
         return None
     if toggle.id == TOGGLE_WARN:
         return palette().button_danger_bg
@@ -172,7 +172,8 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 
 def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
-    """Resting icon color. Muted while inactive; a lit icon sits on its fill."""
+    """Resting icon color. A lit icon sits on its fill, an off one on the
+    neutral square, and an open lock, muted, on the panel."""
     if toggle.id == TOGGLE_ADD:
         return palette().disabled if toggle.blocked else palette().value
     if toggle.id == TOGGLE_LAYOUT_MODE:
@@ -180,8 +181,8 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     if not toggle.active:
         if toggle.blocked:
             return palette().locked
-        hidden = navigator_toggle_hidden(toggle)
-        return palette().off_control_text if hidden else palette().muted
+        boxed = navigator_toggle_boxed(toggle)
+        return palette().off_control_text if boxed else palette().muted
     if toggle.id == TOGGLE_HOLD:
         return palette().override_glyph
     if toggle.id == TOGGLE_WARN:

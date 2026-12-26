@@ -64,6 +64,7 @@ from cleave.viz.shell_navigator import (
     navigator_title,
     navigator_lock_mark,
     navigator_toggle_color,
+    navigator_toggle_edge,
     navigator_toggle_fill,
     navigator_toggle_glyph,
     navigator_toggle_tooltip,
@@ -173,13 +174,21 @@ def test_navigator_toggle_presentation() -> None:
     assert navigator_toggle_glyph(unlocked) == LOCK_OPEN_GLYPH
     assert navigator_toggle_glyph(solo) == SOLO_GLYPH
     assert navigator_toggle_color(on) == palette().value
-    assert navigator_toggle_color(off) == palette().muted
+    assert navigator_toggle_color(off) == palette().off_control_text
     assert navigator_toggle_color(blocked) == palette().value
     assert navigator_toggle_color(NavToggle(TOGGLE_ENABLED, False, True)) == palette().locked
     assert navigator_toggle_color(locked) == palette().nav_lock_glyph
     assert navigator_toggle_color(unlocked) == palette().muted
     assert navigator_toggle_fill(on) == palette().nav_on_bg
-    assert navigator_toggle_fill(off) is None
+    # Everything not lit rests in the neutral square, but for an open lock.
+    add = NavToggle(TOGGLE_ADD, False)
+    boxed = (off, add, NavToggle(TOGGLE_SOLO, False), NavToggle(TOGGLE_PREVIEW, False))
+    for toggle in boxed:
+        assert navigator_toggle_fill(toggle) == palette().nav_off_bg
+        assert navigator_toggle_edge(toggle) == palette().nav_off_edge
+    assert navigator_toggle_color(add) == palette().value
+    for toggle in (on, solo, locked, unlocked):
+        assert navigator_toggle_edge(toggle) is None
     assert navigator_toggle_fill(blocked) == palette().nav_on_bg
     assert navigator_toggle_fill(solo) == palette().solo_bg
     assert navigator_toggle_fill(locked) == palette().nav_lock_bg
@@ -528,7 +537,7 @@ def test_page_toggle_buttons_draw_like_navigator_icons() -> None:
         toggles, PageStatus(off_by="Post-FX", locked_by="Post-FX")
     )
     assert (off.id, off.glyph, off.color, off.fill) == (
-        TOGGLE_ENABLED, POWER_GLYPH, palette().muted, None
+        TOGGLE_ENABLED, POWER_GLYPH, palette().off_control_text, palette().nav_off_bg
     )
     assert off.enabled and "Post-FX is off" in off.tooltip()
     assert (lock.id, lock.glyph, lock.fill) == (TOGGLE_LOCK, LOCK_GLYPH, palette().nav_lock_bg)
@@ -542,7 +551,7 @@ def test_page_toggle_buttons_draw_solo_and_preview_like_navigator_icons() -> Non
     assert (soloed.id, soloed.glyph, soloed.fill) == (TOGGLE_SOLO, SOLO_GLYPH, palette().solo_bg)
     assert soloed.enabled and soloed.tooltip() == "1 Drums is soloed: click to end solo"
     assert (previewing.id, previewing.glyph, previewing.fill) == (
-        TOGGLE_PREVIEW, PREVIEW_GLYPH, None
+        TOGGLE_PREVIEW, PREVIEW_GLYPH, palette().nav_off_bg
     )
     assert previewing.tooltip() == "Click to preview cards"
 
@@ -695,7 +704,8 @@ def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
         )
         assert button.tooltip() == text
     # An action, never lit, in the column left of the lock.
-    assert navigator_toggle_fill(split) is None
+    for toggle in (stack, split):
+        assert navigator_toggle_fill(toggle) == palette().nav_off_bg
     xs = navigator_toggle_xs(200.0, 10.0, 2.0)
     assert xs[TOGGLE_LAYOUT_MODE] == xs[TOGGLE_SOLO] < xs[TOGGLE_LOCK]
 

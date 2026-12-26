@@ -211,7 +211,8 @@ def _text_pairs(p: Palette) -> list[tuple[str, str, float]]:
         ("on_accent", "accent_from", fill),
         ("on_accent", "accent_to", fill),
         ("on_lit_icon", "nav_on_bg", fill),
-        ("off_control_text", "nav_hidden_bg", fill),
+        ("off_control_text", "nav_off_bg", fill),
+        ("value", "nav_off_bg", fill),
         ("on_lit_icon", "solo_bg", fill),
         ("on_lit_icon", "rec_bg", fill),
         ("nav_lock_glyph", "nav_lock_bg", fill),
@@ -233,10 +234,10 @@ def test_every_builtin_theme_keeps_its_text_readable() -> None:
     assert failures == []
 
 
-def test_hidden_layer_box_stands_off_the_panel_in_every_builtin_theme() -> None:
+def test_off_icon_box_stands_off_the_panel_in_every_builtin_theme() -> None:
     for p in BUILTIN_PALETTES:
-        assert _contrast(p.nav_hidden_bg, p.background) >= 1.7, p.id
-        assert _contrast(p.nav_hidden_edge, p.background) >= 2.7, p.id
+        assert _contrast(p.nav_off_bg, p.background) >= 1.7, p.id
+        assert _contrast(p.nav_off_edge, p.background) >= 2.7, p.id
 
 
 # Machado et al. 2009, full severity, on linear RGB.
