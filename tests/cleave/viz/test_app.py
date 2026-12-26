@@ -17,7 +17,7 @@ from cleave.config_schema.editor import (
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.stems import FOUR_STEM_NAMES
-from cleave.stem_pcm import LIVE_PROJECTM_FPS, samples_per_frame
+from cleave.stem_pcm import LIVE_PROJECTM_FPS
 from cleave.viz.app import (
     LiveVisualizerRuntime,
     VisualizerApp,
@@ -89,7 +89,6 @@ def _assert_warmup_tick(tick_call: object) -> None:
     assert tick_call == call(
         0.0,
         paused=False,
-        n_pcm=samples_per_frame(LIVE_PROJECTM_FPS),
         dt_sec=0.0,
         layout=layout,
     )
@@ -239,7 +238,7 @@ def test_tick_frame_overlay_order_fade_content_present_then_ui(
     mock_draw_timeline.side_effect = lambda *_a, **_k: call_order.append("draw_overlay")
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
 
     mock_fade_alpha.assert_called_once()
     assert call_order == [
@@ -984,7 +983,7 @@ def test_tick_frame_overlay_order_when_display_matches_content(
     mock_draw_timeline.side_effect = lambda *_a, **_k: call_order.append("draw_overlay")
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
 
     mock_fade_alpha.assert_called_once()
     assert call_order == [
@@ -1092,7 +1091,7 @@ def test_tick_frame_skips_timeline_when_panel_closed(
     runtime.controls.shell_focus.region = ShellRegion.NAVIGATOR
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
     mock_draw_timeline.assert_not_called()
 
 
@@ -1119,7 +1118,7 @@ def test_tick_frame_draws_timeline_when_strip_focused(
     runtime.controls.shell_focus.region = ShellRegion.TIMELINE
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
     mock_draw_timeline.assert_called_once()
     assert mock_draw_timeline.call_args.kwargs["visibility"] == 1.0
     assert mock_draw_timeline.call_args.args[3].submenu_focused is True
@@ -1145,7 +1144,7 @@ def test_tick_frame_skips_timeline_when_strip_closed(
     runtime.controls.build_view_state = MagicMock()
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
 
     runtime.controls.build_view_state.assert_not_called()
     mock_draw_timeline.assert_not_called()
@@ -1172,7 +1171,7 @@ def test_tick_frame_skips_tuning_when_only_a_modal_is_active(
     runtime.modal_host.prompt_confirm("test?", "Confirm", on_confirm=lambda: None)
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
 
     runtime.controls.build_view_state.assert_not_called()
     mock_draw_timeline.assert_not_called()
@@ -1206,7 +1205,7 @@ def test_tick_frame_insets_panels_by_full_menu_bar_height(
         nav_content_height_px=0,
     )
     runtime.shell_host = shell
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
 
     from cleave.viz.shell_menu_bar import menu_bar_height_px
     from cleave.viz.shell_layout import ShellLayout
@@ -1249,7 +1248,7 @@ def test_tick_frame_draws_timeline_when_overlay_visible_and_panel_open(
     runtime.controls.shell_focus.region = ShellRegion.NAVIGATOR
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
     mock_draw_timeline.assert_called_once()
     assert mock_draw_timeline.call_args.kwargs["visibility"] == 1.0
     assert mock_draw_timeline.call_args.args[3].submenu_focused is False
@@ -1274,7 +1273,7 @@ def test_tick_frame_draws_open_timeline_immediately(
     runtime = _timeline_open_runtime(compositor)
 
     app = VisualizerApp(runtime)
-    app.tick_frame(1.0, paused=True, draw_overlay=True, n_pcm=735)
+    app.tick_frame(1.0, paused=True, draw_overlay=True)
     mock_draw_timeline.assert_called_once()
     assert mock_draw_timeline.call_args.kwargs["visibility"] == 1.0
     assert runtime.seed.session.timeline.panel_open is True

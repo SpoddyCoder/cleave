@@ -463,7 +463,6 @@ def tick_frame_core(
     *,
     paused: bool,
     was_paused: bool | None,
-    n_pcm: int,
     pm_time_sec: float,
     blank_visualizers: bool = False,
 ) -> bool | None:
@@ -502,7 +501,6 @@ def tick_frame_core(
                 runtime.layers,
                 runtime.layers_by_slot,
                 runtime.seed.pcm_bank,
-                n_pcm,
                 runtime.post_process,
                 runtime.seed.effect_runtime,
                 runtime.seed.signals,
@@ -758,7 +756,6 @@ class VisualizerApp:
         t_sec: float,
         *,
         paused: bool,
-        n_pcm: int,
         dt_sec: float = 0.0,
         draw_overlay: bool = True,
         layout: ShellLayout | None = None,
@@ -781,7 +778,6 @@ class VisualizerApp:
             t_sec,
             paused=paused,
             was_paused=self._was_paused,
-            n_pcm=n_pcm,
             pm_time_sec=pm_time_sec,
             blank_visualizers=blank_visualizers,
         )

@@ -7,7 +7,7 @@ from typing import Protocol
 import pygame
 
 from cleave.open_target import OpenTarget
-from cleave.stem_pcm import LIVE_PROJECTM_FPS, samples_for_dt, samples_per_frame
+from cleave.stem_pcm import LIVE_PROJECTM_FPS
 from cleave.viz.app import (
     LiveVisualizerRuntime,
     begin_live_frame,
@@ -47,7 +47,6 @@ class ContentTick(Protocol):
         t_sec: float,
         *,
         paused: bool,
-        n_pcm: int,
         dt_sec: float = 0.0,
         draw_overlay: bool = True,
         layout: ShellLayout | None = None,
@@ -143,7 +142,6 @@ class LiveFrameLoop:
         self._tick_content(
             0.0,
             paused=False,
-            n_pcm=samples_per_frame(LIVE_PROJECTM_FPS),
             dt_sec=0.0,
             layout=begin_live_frame(self.rt),
         )
@@ -247,7 +245,6 @@ class LiveFrameLoop:
         self._tick_content(
             t_sec,
             paused=rt.playback.paused,
-            n_pcm=samples_for_dt(self.overlay_dt),
             dt_sec=self.overlay_dt,
             layout=layout,
         )

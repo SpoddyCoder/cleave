@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pytest
 
 from cleave.preset_playlist import PresetPlaylist
@@ -346,7 +347,6 @@ def test_render_frame_applies_per_layer_highlight_rolloff_when_playing() -> None
             [layer],
             {"layer_1": layer},
             pcm_bank,
-            512,
             post_process,
             effect_runtime,
             None,
@@ -389,7 +389,6 @@ def test_render_frame_skips_per_layer_highlight_rolloff_when_disabled() -> None:
             [layer],
             {"layer_1": layer},
             MagicMock(),
-            512,
             post_process,
             effect_runtime,
             None,
@@ -431,7 +430,6 @@ def test_render_frame_skips_per_layer_highlight_rolloff_under_split() -> None:
             [layer],
             {"layer_1": layer},
             MagicMock(),
-            512,
             post_process,
             effect_runtime,
             None,
@@ -468,7 +466,6 @@ def test_render_frame_paused_per_layer_uses_frozen_rolloff_source() -> None:
             [layer],
             {"layer_1": layer},
             MagicMock(),
-            512,
             post_process,
             effect_runtime,
             None,
@@ -522,7 +519,6 @@ def test_render_frame_paused_warms_up_only_a_layer_whose_preset_changed() -> Non
             [changed, held],
             {"layer_1": changed, "layer_2": held},
             pcm_bank,
-            512,
             MagicMock(),
             _plain_modifiers("layer_1", "layer_2"),
             None,
@@ -581,7 +577,6 @@ def test_render_frame_applies_per_layer_chroma_boost_when_playing() -> None:
             [layer],
             {"layer_1": layer},
             MagicMock(),
-            512,
             post_process,
             effect_runtime,
             None,
@@ -629,7 +624,6 @@ def test_render_frame_skips_per_layer_chroma_boost(amount_pct: int, mode: str) -
             [layer],
             {"layer_1": layer},
             MagicMock(),
-            512,
             post_process,
             effect_runtime,
             None,
@@ -714,7 +708,6 @@ def test_render_frame_draws_every_layer_then_runs_post_passes_in_one_batch() -> 
             layers,
             {layer.slot: layer for layer in layers},
             pcm_bank,
-            512,
             post_process,
             effect_runtime,
             None,
@@ -760,7 +753,7 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
         patch("cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=2048),
     ):
         LayerFramePipeline.render_frame(
-            session, [layer], {"layer_1": layer}, pcm_bank, 512, MagicMock(),
+            session, [layer], {"layer_1": layer}, pcm_bank, MagicMock(),
             effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
@@ -776,7 +769,7 @@ def test_render_frame_toasts_in_curation_and_a_failed_load_last() -> None:
         patch("cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=2048),
     ):
         LayerFramePipeline.render_frame(
-            session, [layer], {"layer_1": layer}, pcm_bank, 512, MagicMock(),
+            session, [layer], {"layer_1": layer}, pcm_bank, MagicMock(),
             effect_runtime, None, 1.0, paused=False, pm_time_sec=1.0,
             compositor=MagicMock(), on_panel_notification=toasts.append,
         )
@@ -799,13 +792,13 @@ def test_borrowed_layer_hears_the_full_mix_and_drops_its_look() -> None:
     with patch(
         "cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=0
     ):
-        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        _feed_layer_pcm(layer, session, bank, 1.0)
         assert bank.layer_feed.call_args.args[:2] == ("drums", 40)
         session.audition = LayerAudition("layer_1")
-        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        _feed_layer_pcm(layer, session, bank, 1.0)
         assert bank.layer_feed.call_args.args[:2] == ("drums", 40)
         session.audition = LayerAudition("layer_1", borrowed=True)
-        _feed_layer_pcm(layer, session, bank, 1.0, 64)
+        _feed_layer_pcm(layer, session, bank, 1.0)
         assert bank.layer_feed.call_args.args[:2] == ("full_mix", 0)
         assert runtime.stem == "drums"
     effects = MagicMock()
@@ -813,3 +806,29 @@ def test_borrowed_layer_hears_the_full_mix_and_drops_its_look() -> None:
     effects.modifiers.assert_not_called()
     assert layer.fbo.opacity == 1.0
     assert layer.fbo.blend_mode == "screen"
+
+
+def test_layer_feed_is_the_untouched_window_at_the_playhead() -> None:
+    """projectM hears the song as it is: one full window, never compressed."""
+    from cleave.stem_pcm import StemPcmBank
+    from cleave.viz.layer_pipeline import _feed_layer_pcm
+
+    left = np.arange(44100, dtype=np.float32)
+    song = np.column_stack((left, -left)).ravel()
+    bank = StemPcmBank(
+        project_dir=Path("/tmp/test-project"),
+        duration_sec=1.0,
+        _pcm={"drums": song},
+        _channels={"drums": 2},
+    )
+    session = _session(("layer_1",))
+    session.layers["layer_1"].stem = "drums"
+    session.layers["layer_1"].mix_blend_pct = 0
+    layer = _stem_layer("layer_1")
+    with patch(
+        "cleave.viz.layer_pipeline.pcm_max_samples_per_channel", return_value=576
+    ):
+        _feed_layer_pcm(layer, session, bank, 0.5)
+    fed = layer.pm.feed_pcm.call_args
+    np.testing.assert_array_equal(fed.args[0], song[22050 * 2 : (22050 + 576) * 2])
+    assert fed.kwargs["channels"] == 2

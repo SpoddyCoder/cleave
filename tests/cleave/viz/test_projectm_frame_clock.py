@@ -139,7 +139,6 @@ def test_render_frame_feeds_pm_time_not_song_time() -> None:
             [layer],
             {"layer_1": layer},
             pcm_bank,
-            512,
             MagicMock(),
             effect_runtime,
             None,

@@ -27,8 +27,6 @@ from cleave.signals import Signals
 from cleave.stem_pcm import (
     LIVE_PROJECTM_FPS,
     StemPcmBank,
-    fold_pcm_to_max_samples,
-    samples_per_frame,
 )
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_preview_resolution import (
@@ -171,19 +169,20 @@ def _feed_layer_pcm(
     session: TuningSession,
     pcm_bank: StemPcmBank,
     t_sec: float,
-    n_pcm: int,
 ) -> None:
+    """Feed the untouched samples from *t_sec* that fill projectM's window.
+
+    The window is the same length at any frame rate, so a moment in the song
+    sounds the same to a preset live and in a render.
+    """
     runtime = session.layers[layer.slot]
     # A borrowed layer stands for none, so it hears the whole song.
     borrowed = layer.slot == session.borrowed_slot
     stem = "full_mix" if borrowed else runtime.stem
     mix_blend_pct = 0 if borrowed else runtime.mix_blend_pct
-    pcm = pcm_bank.layer_feed(stem, mix_blend_pct, t_sec, n_pcm)
-    ch = pcm_bank.channels(stem)
-    max_pcm = pcm_max_samples_per_channel()
-    if max_pcm > 0:
-        pcm = fold_pcm_to_max_samples(pcm, channels=ch, max_samples=max_pcm)
-    layer.pm.feed_pcm(pcm, channels=ch)
+    n_samples = pcm_max_samples_per_channel()
+    pcm = pcm_bank.layer_feed(stem, mix_blend_pct, t_sec, n_samples)
+    layer.pm.feed_pcm(pcm, channels=pcm_bank.channels(stem))
 
 
 def _warm_up_paused_layer(
@@ -199,10 +198,9 @@ def _warm_up_paused_layer(
     frame apart, so the still shows the preset as it would look there.
     """
     step = 1.0 / LIVE_PROJECTM_FPS
-    n_pcm = samples_per_frame(LIVE_PROJECTM_FPS)
     for k in range(PAUSED_PRESET_WARMUP_FRAMES):
         back = (PAUSED_PRESET_WARMUP_FRAMES - 1 - k) * step
-        _feed_layer_pcm(layer, session, pcm_bank, max(0.0, t_sec - back), n_pcm)
+        _feed_layer_pcm(layer, session, pcm_bank, max(0.0, t_sec - back))
         layer.pm.set_frame_time(pm_time_sec - back)
         _render_layer_fbo(layer, layer.pm)
     layer.pm.flush_pcm()
@@ -504,7 +502,6 @@ class LayerFramePipeline:
         layers: list[StemLayer],
         layers_by_slot: dict[str, StemLayer],
         pcm_bank: StemPcmBank,
-        n_pcm: int,
         post_process: GlPostProcess,
         effect_runtime: EffectRuntime,
         signals: Signals | None,
@@ -544,7 +541,7 @@ class LayerFramePipeline:
             for layer in layers:
                 if not _slot_should_render(layer, live_by_slot):
                     continue
-                _feed_layer_pcm(layer, session, pcm_bank, t_sec, n_pcm)
+                _feed_layer_pcm(layer, session, pcm_bank, t_sec)
                 layer.pm.set_frame_time(pm_time_sec)
 
         apply_effect_modifiers(

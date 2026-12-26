@@ -20,7 +20,7 @@ Living API audit, not a todo list. Related: [todos.md](todos.md).
 | `projectm_pcm_add_float` | bound, used | Stem PCM feed |
 | `projectm_pcm_add_int16` | ignored | Cleave normalizes to float32 |
 | `projectm_pcm_add_uint8` | ignored | Cleave normalizes to float32 |
-| `projectm_pcm_get_max_samples` | bound, used | Chunk sizing; also target for block-peak PCM fold. Read at run time: 576 per channel in the shipped 4.2.0 build (480 before upstream `dd89dfba`) |
+| `projectm_pcm_get_max_samples` | bound, used | Chunk sizing; also the length of the window each layer is fed. Read at run time: 576 per channel in the shipped 4.2.0 build (480 before upstream `dd89dfba`) |
 | `projectm_opengl_render_frame` | ignored | Cleave renders to layer FBOs |
 | `projectm_opengl_render_frame_fbo` | bound, used | Per-layer render |
 | `projectm_opengl_burn_texture` | ignored | No burn pass in Cleave |
@@ -104,7 +104,9 @@ Living API audit, not a todo list. Related: [todos.md](todos.md).
 
 ## PCM feeding
 
-libprojectM 4.x keeps a **576**-sample circular buffer per channel; presets read **480** waveform samples and a **512**-bin spectrum from it. Cleave slices each frame's song playhead interval (`samples_per_frame` offline, `samples_for_dt` live) and, when that interval exceeds `projectm_pcm_get_max_samples`, folds it with block-peak aggregation in [cleave/stem_pcm.py](../../cleave/stem_pcm.py) `fold_pcm_to_max_samples` before [cleave/viz/layer_pipeline.py](../../cleave/viz/layer_pipeline.py) calls `feed_pcm`. Without folding, low-FPS frames only retain the tail of the timeslice in the ring buffer.
+libprojectM 4.x keeps a **576**-sample circular buffer per channel; presets read **480** waveform samples and a **512**-bin spectrum from it. Each frame, [cleave/viz/layer_pipeline.py](../../cleave/viz/layer_pipeline.py) `_feed_layer_pcm` feeds one full window of untouched samples starting at the playhead, `projectm_pcm_get_max_samples` long whatever the frame rate. This is the audio presets are written for, and one moment in the song sounds the same live and in a render.
+
+Do not compress a longer frame into the window. That shifts every frequency up by an amount that depends on the frame rate (1 kHz reads as about 1.3 kHz at 60 fps and 2.5 kHz at 30) and adds false peaks. The cost of the plain window is that at low frame rates the audio between windows is not heard, so a very short sound can fall in a gap.
 
 ## Environment
 

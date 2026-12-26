@@ -75,6 +75,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Presets now hear the song as it is. Cleave used to compress the audio for each frame, more so at low frame rates, which raised its pitch and made presets miss beats. Equalizer presets show the right frequencies, and presets react to the same sound live and in a render at any frame rate. Some presets will move a little differently from before.
 - Leaving the preset browser with Esc or Back while a layer was switching presets left switching paused on a preview. Switching now carries on as before.
 - A render now stops with an error if the graphics driver stops drawing partway through. The video used to freeze on one frame to the end, and the render still reported success.
 - A project now remembers the folder each layer browses, including **All favourites** and your tags. Reopening one used to put a layer back in the folder its preset file is in, so **Populate list**, **Randomize presets**, and **Generate timeline** picked from there instead. If a layer's tag is not in your library, the layer keeps its preset, and an amber mark and its preset directory row say so. Projects saved before this keep opening in the preset's folder until you choose the tag again and save.

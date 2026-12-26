@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pytest
@@ -14,9 +13,7 @@ from cleave.pcm_io import SAMPLE_RATE_HZ
 from cleave.project import write_manifest
 from cleave.stem_pcm import (
     StemPcmBank,
-    fold_pcm_to_max_samples,
     load_stem_pcm,
-    samples_per_frame,
 )
 
 
@@ -119,18 +116,6 @@ def test_slice_pcm_non_positive_n_samples(n_samples: int) -> None:
     assert out.dtype == np.float32
 
 
-def test_samples_per_frame_matches_sample_rate_over_fps() -> None:
-    assert samples_per_frame(fps=30) == SAMPLE_RATE_HZ // 30
-    assert samples_per_frame(fps=60) == SAMPLE_RATE_HZ // 60
-
-
-def test_samples_per_frame_ignores_libprojectm_max_chunk() -> None:
-    mock_lib = MagicMock()
-    mock_lib.projectm_pcm_get_max_samples.return_value = 480
-    with patch("cleave.projectm._get_lib", return_value=mock_lib):
-        assert samples_per_frame(fps=30) == SAMPLE_RATE_HZ // 30
-
-
 def _write_wav(path: Path, data: np.ndarray) -> None:
     sf.write(path, data, SAMPLE_RATE_HZ, subtype="FLOAT")
 
@@ -222,67 +207,3 @@ def test_load_stem_pcm_stereo_preserves_channels(tmp_path: Path) -> None:
         bank.pcm("drums"),
         np.array([1.0, 2.0, 3.0, 4.0], dtype=np.float32),
     )
-
-
-def test_fold_pcm_to_max_samples_identity_when_short() -> None:
-    pcm = np.linspace(0.0, 1.0, 100, dtype=np.float32)
-    out = fold_pcm_to_max_samples(pcm, channels=1, max_samples=480)
-    np.testing.assert_array_equal(out, pcm)
-
-
-def test_fold_pcm_to_max_samples_mono_30fps_length() -> None:
-    n_pcm = samples_per_frame(fps=30)
-    assert n_pcm == 1470
-    pcm = np.zeros(n_pcm, dtype=np.float32)
-    out = fold_pcm_to_max_samples(pcm, channels=1, max_samples=480)
-    assert out.shape == (480,)
-    assert out.dtype == np.float32
-
-
-def test_fold_pcm_to_max_samples_stereo_interleaved_length() -> None:
-    n_pcm = samples_per_frame(fps=30)
-    pcm = np.zeros(n_pcm * 2, dtype=np.float32)
-    out = fold_pcm_to_max_samples(pcm, channels=2, max_samples=480)
-    assert out.shape == (480 * 2,)
-    assert out.dtype == np.float32
-
-
-def test_fold_pcm_to_max_samples_preserves_early_spike() -> None:
-    n_pcm = samples_per_frame(fps=30)
-    pcm = np.zeros(n_pcm, dtype=np.float32)
-    spike_idx = n_pcm // 6
-    pcm[spike_idx] = 1.0
-    out = fold_pcm_to_max_samples(pcm, channels=1, max_samples=480)
-    assert np.max(np.abs(out)) == 1.0
-    assert np.any(out == 1.0)
-
-
-def test_fold_pcm_to_max_samples_stereo_early_spike_per_channel() -> None:
-    n_pcm = samples_per_frame(fps=30)
-    pcm = np.zeros(n_pcm * 2, dtype=np.float32)
-    pcm[0] = 0.9
-    pcm[1] = -0.8
-    out = fold_pcm_to_max_samples(pcm, channels=2, max_samples=480)
-    assert out[0] == 0.9
-    assert out[1] == -0.8
-
-
-def test_fold_pcm_to_max_samples_noop_when_max_non_positive() -> None:
-    pcm = np.arange(1000, dtype=np.float32)
-    out = fold_pcm_to_max_samples(pcm, channels=1, max_samples=0)
-    np.testing.assert_array_equal(out, pcm)
-
-
-def test_fold_pcm_captures_early_spike_lost_by_tail_only_feed() -> None:
-    """At 30 fps only the last 480 samples reach projectM without folding."""
-    n_pcm = samples_per_frame(fps=30)
-    max_pcm = 480
-    pcm = np.zeros(n_pcm, dtype=np.float32)
-    spike_idx = n_pcm // 6
-    pcm[spike_idx] = 1.0
-
-    tail_only = pcm[-max_pcm:]
-    assert np.max(np.abs(tail_only)) == 0.0
-
-    folded = fold_pcm_to_max_samples(pcm, channels=1, max_samples=max_pcm)
-    assert np.max(np.abs(folded)) == 1.0

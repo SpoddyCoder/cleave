@@ -51,7 +51,6 @@ from cleave.viz.app import (
     build_runtime_base,
     init_gl_resources_render,
 )
-from cleave.stem_pcm import samples_per_frame
 from cleave.viz.frame_finish import OverlaysPanelCache, finish_content_frame
 from cleave.viz.layer_pipeline import LayerFramePipeline
 
@@ -309,7 +308,6 @@ def render(
 
         duration_sec = runtime.seed.duration_sec
         fps = render_fps(cfg)
-        n_pcm = samples_per_frame(fps)
         segment = _resolve_segment(
             start_sec, end_sec, duration_sec=duration_sec, fps=fps
         )
@@ -371,7 +369,6 @@ def render(
                 t_sec,
                 paused=False,
                 draw_overlay=False,
-                n_pcm=n_pcm,
                 dt_sec=(0.0 if frame_idx == 0 else 1.0 / fps),
             )
             finish_content_frame(
