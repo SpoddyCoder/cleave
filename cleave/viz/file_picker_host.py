@@ -10,7 +10,7 @@ import pygame
 
 from cleave.open_target import OpenTarget
 from cleave.viz.file_picker import FilePicker, PickerAction, PickerMode
-from cleave.viz.key_repeat import KeyRepeatController, mod_ctrl
+from cleave.viz.key_repeat import KeyRepeatController, mod_alt, mod_ctrl
 from cleave.viz.loading import LoadingWindow, present_frame
 
 _TICK_FPS = 60
@@ -26,6 +26,8 @@ _MOUSE_EVENTS = (
 def picker_action_for(key: int, mod: int) -> PickerAction | None:
     """Map a pygame key and modifier state onto a picker action."""
     ctrl = mod_ctrl(mod)
+    if key == pygame.K_UP and mod_alt(mod):
+        return PickerAction.PARENT
     if key == pygame.K_UP:
         return PickerAction.PAGE_UP if ctrl else PickerAction.MOVE_UP
     if key == pygame.K_DOWN:

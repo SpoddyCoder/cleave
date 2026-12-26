@@ -450,6 +450,9 @@ class PresetBrowserControls:
         if browser.editing and _word_edit_key(event):
             self._edit_keydown(browser, event)
             return True
+        if event.key == pygame.K_UP and mod_alt(event.mod) and not browser.editing:
+            self._apply(browser.handle(BrowserAction.PARENT))
+            return True
         if _passes_through(event, editing=browser.editing):
             return False
         if browser.editing:

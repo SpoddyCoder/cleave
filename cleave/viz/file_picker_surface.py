@@ -24,7 +24,7 @@ from cleave.viz.file_picker import (
     PickerRowKind,
     PickerViewState,
 )
-from cleave.viz.material_icons import FOLDER_GLYPH
+from cleave.viz.material_icons import ARROW_UPWARD_GLYPH
 from cleave.viz.modal_layout import (
     form_row_height,
     form_row_pad_y,
@@ -171,15 +171,19 @@ def legend_rows(
     return tuple(tuple(row) for row in rows)
 
 
-def location_text_lift() -> int:
-    """Pixels to raise the path so its caps center on the folder mark."""
+def capital_ink() -> tuple[float, float]:
+    """Top and bottom of a capital's ink, from the top of its text line."""
     imgui = _imgui()
     font = imgui.get_io().font_default.get_font_baked(imgui.get_style().font_size_base)
-    icon = font.find_glyph(ord(FOLDER_GLYPH))
     cap = font.find_glyph(ord("A"))
-    icon_mid = (icon.y0 + icon.y1) * 0.5
-    cap_mid = (cap.y0 + cap.y1) * 0.5
-    return int(round(icon_mid - cap_mid))
+    return float(cap.y0), float(cap.y1)
+
+
+def up_tooltip(labels: tuple[str, ...]) -> str:
+    """Hover text for the up arrow beside the path *labels*."""
+    if len(labels) < 2:
+        return "Already at the top"
+    return f"Up to {labels[-2]} (Backspace)"
 
 
 def apply_picker_pointer(
@@ -217,7 +221,7 @@ def apply_picker_pointer(
     return None
 
 
-def paint_crumbs(
+def paint_location(
     draw: Any,
     measure,
     labels: tuple[str, ...],
@@ -227,7 +231,62 @@ def paint_crumbs(
     content_w: int,
     line_h: int,
 ) -> tuple[tuple[Rect, ...], tuple[int, ...]]:
-    """A folder path as breadcrumbs, shared by the file picker and the preset browser.
+    """The up arrow, then the path, shared by the file picker and the preset browser.
+
+    The arrow goes to the last parent. With none it is dimmed and takes no
+    press. Returns the links' hit rects, the arrow first, and the crumb index
+    each one goes to.
+    """
+    from cleave.viz.icon_button import icon_box
+    from cleave.viz.imgui_icon_button import paint_box
+    from cleave.viz.tooltips import show_tooltip
+
+    # As tall as a list row, centred on the path's capitals.
+    side = form_row_height(line_h)
+    ink_top, ink_bottom = capital_ink()
+    top = round(y + (ink_top + ink_bottom - side) / 2.0)
+    box = icon_box(x, (float(top), float(top + side)))
+    hit = (int(box[0]), top, side, side)
+    enabled = len(labels) > 1
+    pointer = _imgui().get_io().mouse_pos
+    hovered = _contains(hit, pointer.x, pointer.y)
+    paint_box(
+        box,
+        ARROW_UPWARD_GLYPH,
+        color=palette().value if enabled else palette().disabled,
+        hovered=hovered and enabled,
+    )
+    if hovered:
+        show_tooltip(up_tooltip(labels))
+        if enabled:
+            request_hand()
+    prefix_w = side + tuning_ui_metrics().icon_label_gap
+    rects, indices = _paint_crumbs(
+        draw,
+        measure,
+        labels,
+        missing,
+        x + prefix_w,
+        y,
+        max(1, content_w - prefix_w),
+        line_h,
+    )
+    if enabled:
+        return (hit, *rects), (len(labels) - 2, *indices)
+    return rects, indices
+
+
+def _paint_crumbs(
+    draw: Any,
+    measure,
+    labels: tuple[str, ...],
+    missing: tuple[bool, ...],
+    x: int,
+    y: int,
+    content_w: int,
+    line_h: int,
+) -> tuple[tuple[Rect, ...], tuple[int, ...]]:
+    """A folder path as breadcrumbs.
 
     Parents in the label colour, separators muted, the current folder in the
     value colour, a *missing* one in red. Parents that do not fit fold into an
@@ -245,7 +304,6 @@ def paint_crumbs(
         text_width,
         lambda text, px: fit_text_to_width(measure, text, px),
     )
-    text_y = y + location_text_lift()
     space_w = text_width(" ")
     separator_w = text_width(CRUMB_SEPARATOR)
     pointer = _imgui().get_io().mouse_pos
@@ -254,11 +312,11 @@ def paint_crumbs(
     last = len(labels) - 1
     for position, slot in enumerate(slots):
         if position:
-            draw_text(draw, x + slot.x - separator_w, text_y, CRUMB_SEPARATOR, palette().muted)
+            draw_text(draw, x + slot.x - separator_w, y, CRUMB_SEPARATOR, palette().muted)
         current = slot.index == last and slot.text != CRUMB_ELLIPSIS
         if not current:
             box = text_box(
-                x + slot.x - space_w / 2, slot.width, space_w, (text_y, text_y + line_h)
+                x + slot.x - space_w / 2, slot.width, space_w, (y, y + line_h)
             )
             hit = (int(box[0]), int(box[1]), int(round(box[2])), int(round(box[3])))
             if _contains(hit, pointer.x, pointer.y):
@@ -272,7 +330,7 @@ def paint_crumbs(
             role = palette().value
         else:
             role = palette().label
-        draw_text(draw, x + slot.x, text_y, slot.text, role)
+        draw_text(draw, x + slot.x, y, slot.text, role)
     return tuple(rects), tuple(indices)
 
 
@@ -491,7 +549,7 @@ class FilePickerSurface:
     ``panel_rect``, ``row_rects``, ``chip_rects``, ``crumb_rects``, and
     ``button_rects`` (Open, then Quit or Cancel) are that frame's hit targets,
     in screen pixels. ``row_indices``, ``chip_indices``, and ``crumb_indices``
-    match them.
+    match them. The first crumb is the up arrow, unless the path has no parent.
     """
 
     modal = True
@@ -609,7 +667,8 @@ class FilePickerSurface:
         chip_y = y + form_row_pad_y()
         y = chip_y + step * 2
         location_y = y
-        y += step
+        # The up arrow is a row tall, so it needs a row's padding below it.
+        y += step + form_row_pad_y()
         list_top = y
 
         footer = legend_rows(view.legend, content_w, text_width)
@@ -635,7 +694,6 @@ class FilePickerSurface:
             location_y,
             content_w,
             line_h,
-            metrics.icon_label_gap,
         )
         hover_chip, hover_row = self._paint_list(
             view,
@@ -708,19 +766,16 @@ class FilePickerSurface:
         y: int,
         content_w: int,
         line_h: int,
-        icon_gap: int,
     ) -> None:
-        draw_text(draw, x, y, FOLDER_GLYPH, palette().preset_icon)
-        prefix_w = measure.size(FOLDER_GLYPH)[0] + icon_gap
         labels = tuple(crumb.label for crumb in view.crumbs)
-        self.crumb_rects, self.crumb_indices = paint_crumbs(
+        self.crumb_rects, self.crumb_indices = paint_location(
             draw,
             measure,
             labels,
             (False,) * len(labels),
-            x + prefix_w,
+            x,
             y,
-            max(1, content_w - prefix_w),
+            content_w,
             line_h,
         )
 

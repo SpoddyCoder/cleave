@@ -243,6 +243,40 @@ def test_crumb_click_goes_up(rig: _Rig) -> None:
     assert rig.controls.browser.at_top
 
 
+def test_alt_up_goes_to_the_folder_above(rig: _Rig) -> None:
+    rig.controls.open("layer_1")
+    assert rig.key(pygame.K_UP, mod=pygame.KMOD_LALT)
+    assert rig.controls.browser.folder == rig.root / "Pack"
+    # The filter field leaves it to the editor.
+    rig.controls.browser.begin_edit()
+    assert not rig.key(pygame.K_UP, mod=pygame.KMOD_LALT)
+    assert rig.controls.browser.folder == rig.root / "Pack"
+
+
+def test_up_arrow_in_the_browser_goes_to_the_folder_above(rig: _Rig) -> None:
+    from cleave.viz.preset_browser_surface import PresetBrowserSurface
+    from tests.cleave.viz.test_file_picker_surface import _center, _down, _host, _motion
+
+    rig.controls.open("layer_1")
+
+    def frame(host, events=()) -> PresetBrowserSurface:
+        surface = PresetBrowserSurface(rig.controls.view_state())
+        for event in events:
+            host.process_mouse_event(event)
+        host.begin_frame(1.0 / 60.0)
+        try:
+            surface.draw((100, 50, 500, 600), active=True)
+        finally:
+            host.end_frame()
+        return surface
+
+    with _host() as host:
+        pos = _center(frame(host).crumb_rects[0])
+        rig.controls.apply_pointer(frame(host, (_motion(pos), _down(pos))).intent)
+
+    assert rig.controls.browser.folder == rig.root / "Pack"
+
+
 def test_curation_change_refreshes_the_list(rig: _Rig) -> None:
     rig.controls.open("layer_1")
     rig.library.set_blacklisted(rig.a2, True)

@@ -28,13 +28,14 @@ from cleave.viz.file_picker_surface import (
     PickerPointerIntent,
     PickerPointerKind,
     apply_picker_pointer,
+    capital_ink,
     legend_rows,
-    location_text_lift,
     picker_list_height,
     row_text,
     shortcut_chip_layout,
     shortcut_is_current,
     shortcut_is_selected,
+    up_tooltip,
     visible_row_range,
     wheel_scroll_px,
 )
@@ -165,30 +166,60 @@ def _vertex_ys(color: int) -> list[float]:
     return found
 
 
-def test_location_text_lines_up_with_the_folder_icon(tmp_path: Path) -> None:
+def test_up_arrow_lines_up_with_the_path(tmp_path: Path) -> None:
+    surface = FilePickerSurface(FilePicker(current=tmp_path / "AAA").view_state())
+
+    with _host() as host:
+        _frame(host, surface)
+        cap_top, cap_bottom = capital_ink()
+        crumb = surface.crumb_rects[1]
+        arrow = surface.crumb_rects[0]
+        chips_bottom = max(rect[1] + rect[3] for rect in surface.chip_rects)
+        rows_top = min(rect[1] for rect in surface.row_rects)
+
+    assert arrow[2] == arrow[3]
+    assert arrow[0] + arrow[2] <= crumb[0]
+    path_middle = crumb[1] + (cap_top + cap_bottom) / 2
+    assert abs(arrow[1] + arrow[3] / 2 - path_middle) <= 1.0
+    # Its hover wash touches neither the shortcuts nor the first row.
+    assert chips_bottom <= arrow[1]
+    assert arrow[1] + arrow[3] <= rows_top
+
+
+def test_click_up_arrow_goes_to_the_parent(tmp_path: Path) -> None:
+    inner = tmp_path / "album"
+    inner.mkdir()
+    picker = FilePicker(current=inner)
+    surface = FilePickerSurface(picker.view_state())
+
+    with _host() as host:
+        _frame(host, surface)
+        pos = _center(surface.crumb_rects[0])
+        _frame(host, surface, (_motion(pos), _down(pos)))
+
+    apply_picker_pointer(picker, surface.intent)
+    assert picker.current == tmp_path
+    assert picker.selected_row is not None
+    assert picker.selected_row.target == inner
+
+
+def test_up_arrow_is_dimmed_at_the_drives_listing(tmp_path: Path) -> None:
     picker = FilePicker(current=tmp_path)
     surface = FilePickerSurface(picker.view_state())
 
     with _host() as host:
         _frame(host, surface)
-        font = imgui.get_io().font_default.get_font_baked(
-            imgui.get_style().font_size_base
-        )
-        icon = font.find_glyph(ord(FOLDER_GLYPH))
-        cap = font.find_glyph(ord("A"))
-        lift = location_text_lift()
-        icon_ys = _vertex_ys(_pack(palette().preset_icon))
-        icon_top, icon_bottom = min(icon_ys), max(icon_ys)
-        path_ys = [
-            y
-            for y in _vertex_ys(_pack(palette().value))
-            if icon_top - 8.0 <= y <= icon_bottom + 8.0
-        ]
+        pos = _center(surface.crumb_rects[0])
+        picker.show_drives()
+        _frame(host, surface, (_motion(pos), _down(pos)), picker=picker)
 
-    assert lift == int(round((icon.y0 + icon.y1) / 2 - (cap.y0 + cap.y1) / 2))
-    assert lift < 0
-    assert icon_ys and path_ys
-    assert abs((min(path_ys) - min(icon_ys)) - (lift + cap.y0 - icon.y0)) <= 1.0
+    assert surface.crumb_rects == ()
+    assert surface.intent is None
+
+
+def test_up_tooltip_names_the_parent() -> None:
+    assert up_tooltip(("presets", "Pack")) == "Up to presets (Backspace)"
+    assert up_tooltip(("presets",)) == "Already at the top"
 
 
 def test_shortcut_chip_layout_and_selection(tmp_path: Path) -> None:
@@ -835,8 +866,7 @@ def test_click_path_crumb_goes_up(tmp_path: Path) -> None:
         _frame(host, surface)
         # The current folder is not a link; its parent is the last one drawn.
         assert surface.crumb_indices[-1] == len(crumbs) - 2
-        album = surface.crumb_indices.index(len(crumbs) - 2)
-        pos = _center(surface.crumb_rects[album])
+        pos = _center(surface.crumb_rects[-1])
         _frame(host, surface, (_motion(pos), _down(pos)))
 
     assert surface.intent is not None

@@ -45,6 +45,7 @@ def test_arrow_and_page_mapping() -> None:
 def test_walk_and_confirm_mapping() -> None:
     assert picker_action_for(pygame.K_LEFT, 0) is PickerAction.PARENT
     assert picker_action_for(pygame.K_BACKSPACE, 0) is PickerAction.PARENT
+    assert picker_action_for(pygame.K_UP, pygame.KMOD_LALT) is PickerAction.PARENT
     assert picker_action_for(pygame.K_RIGHT, 0) is PickerAction.ENTER
     assert picker_action_for(pygame.K_RETURN, 0) is PickerAction.ACCEPT
     assert picker_action_for(pygame.K_KP_ENTER, 0) is PickerAction.ACCEPT

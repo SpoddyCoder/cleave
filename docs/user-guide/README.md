@@ -111,7 +111,7 @@ Click **OK** to run the ones you left on, one after the other: **Measure audio l
 
 Supported formats are wav, mp3, flac, m4a, aac, ogg, aiff, and aif.
 
-In the file picker, the folder path above the list takes you back up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
+In the file picker, click the up arrow beside the folder path to go to the folder above, or press Backspace, Left, or Alt+Up. The `..` row at the top of the list does the same: double-click it, or select it and press Enter. The path takes you further up: hover a folder in it and click to go straight there, or click **Drives** to list your drives. When the path is too long to fit, its first folders fold into an ellipsis; click it to go up one more.
 
 When you open a new song, Cleave first asks how to split it (see [4 or 6 stems](#4-or-6-stems)). It then analyses the song, with progress shown in a **Creating project** dialog:
 
@@ -324,7 +324,7 @@ The preset browser shows every folder and preset at once, so you can see what a 
 
 ![The preset browser showing a folder's subfolders](images/preset-browser.png)
 
-The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites and Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. In preset curation mode, Blacklisted is a folder too, sorted by why each preset was blacklisted (see [Screening presets for problems](#screening-presets-for-problems)). The path along the top shows where you are; click a part of it to jump back up. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
+The list starts in the layer's folder, with the current preset selected. It shows `..` (the folder above; double-click it or press Enter to go there), then the subfolders with how many presets each holds, then the presets with their curation markers. At the top level your collections (Favourites and Blacklisted) come first. Favourites holds All favourites, then one folder per tag, each with how many presets it holds; its filter searches every favourite. In preset curation mode, Blacklisted is a folder too, sorted by why each preset was blacklisted (see [Screening presets for problems](#screening-presets-for-problems)). The path along the top shows where you are; click the up arrow beside it to go to the folder above, or click a part of the path to jump back to it. A large folder or a search across the whole library can take a moment to read; a spinner shows over the list until it is ready. When the column is too narrow for the whole path, the folders nearest the top fold into `...`, which takes you up to the nearest of them.
 
 Click a row to select it, or double-click a folder to open it. Moving to a preset plays it on the layer straight away, so you can step through a folder and watch each one. This works while the song is paused too: the preview shows each preset as it would look at the paused position. When you find one you like, press Enter (or double-click it) to keep it; the layer then browses that preset's folder. Esc puts back the preset and folder you started with. The Back button at the right of the browser's title bar does the same as Esc, so with the mouse alone you can double-click a preset to keep it or click Back to leave without changes. Choosing a page from the menu bar, or going Back or Forward, also closes the browser, as Esc does, and shows that page.
 
@@ -335,7 +335,7 @@ To search, click the **Filter** line under the path, or press Up from the top of
 | Up/Down, PgUp/PgDn, Home/End | Move through the list, playing each preset you land on; Up from the top row reaches the filter |
 | Enter | Open a folder, keep the selected preset, or edit the filter |
 | Right / Left | Open a folder / go to the folder above |
-| Backspace | Go to the folder above |
+| Backspace, Alt+Up | Go to the folder above |
 | Esc | Clear the filter, or close and go back to the starting preset |
 
 The line along the bottom of the browser is a reminder of the main keys.

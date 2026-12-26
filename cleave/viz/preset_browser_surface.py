@@ -16,16 +16,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from cleave.viz.file_picker_surface import (
+    capital_ink,
     draw_text,
     index_at,
     list_child_flags,
     outset_list_row,
     paint_list_row,
+    paint_location,
     push_list_highlight_clip,
     visible_row_range,
     wheel_scroll_px,
 )
-from cleave.viz.material_icons import FOLDER_GLYPH
 from cleave.viz.preset_browser import (
     FILTER_PLACEHOLDER,
     BrowserFocus,
@@ -103,14 +104,6 @@ def _imgui():
 def centred_line_y(top: float, bottom: float, ink_top: float, ink_bottom: float) -> int:
     """Line top that puts a glyph's ink (offsets from the line top) midway."""
     return int(round((top + bottom) / 2.0 - (ink_top + ink_bottom) / 2.0))
-
-
-def folder_glyph_ink() -> tuple[float, float]:
-    """Top and bottom of the folder mark's ink, from the top of its line."""
-    imgui = _imgui()
-    font = imgui.get_io().font_default.get_font_baked(imgui.get_style().font_size_base)
-    glyph = font.find_glyph(ord(FOLDER_GLYPH))
-    return float(glyph.y0), float(glyph.y1)
 
 
 def _contains(rect: Rect, x: float, y: float) -> bool:
@@ -244,19 +237,10 @@ class PresetBrowserSurface:
         divider_h = max(1, int(line_h * DIVIDER_LINES))
         rule_y = y + step + divider_h // 2
 
-        # The folder mark, then the path, as in the file picker, with the
-        # mark's ink centred between the title bar and the divider.
-        path_y = centred_line_y(bar_bottom, rule_y, *folder_glyph_ink())
-        draw_text(draw, content_x, path_y, FOLDER_GLYPH, palette().preset_icon)
-        icon_w = measure.size(FOLDER_GLYPH)[0] + metrics.icon_label_gap
-        self._paint_crumbs(
-            draw,
-            measure,
-            content_x + icon_w,
-            path_y,
-            max(1, content_w - icon_w),
-            line_h,
-        )
+        # The up arrow, then the path, as in the file picker, with the
+        # path's capitals centred between the title bar and the divider.
+        path_y = centred_line_y(bar_bottom, rule_y, *capital_ink())
+        self._paint_location(draw, measure, content_x, path_y, content_w, line_h)
 
         stroke_h_rule(
             float(content_x),
@@ -303,13 +287,11 @@ class PresetBrowserSurface:
             self.intent = BrowserPointerIntent(BrowserPointerKind.CLOSE)
         return x
 
-    def _paint_crumbs(
+    def _paint_location(
         self, draw: Any, measure, x: int, y: int, content_w: int, line_h: int
     ) -> None:
-        from cleave.viz.file_picker_surface import paint_crumbs
-
         crumbs = self.view.crumbs
-        self.crumb_rects, self.crumb_indices = paint_crumbs(
+        self.crumb_rects, self.crumb_indices = paint_location(
             draw,
             measure,
             tuple(crumb.label for crumb in crumbs),
