@@ -75,7 +75,10 @@ vertical gradient, border, and (primary and danger) an outer glow:
     (nav_lock_glyph is the dark lock icon on its amber fill)
   nav_off_bg, nav_off_edge - the neutral box, and its outline, of every navigator
     icon that is not lit, except the open lock, which has none;
-    off_control_text is an off glyph on it, value an action's (add, layout)
+    off_control_text is an off glyph on it, disabled the add icon's at the layer limit
+  nav_add_bg - the add layer icon, a brighter green than nav_on_bg
+  nav_stack_bg, nav_split_bg - the Layout switch, a colour for each mode: vivid
+    blue in stack, magenta in split
   notice_bg - the lit amber icon of a layer with notices but no problem (a
     problem lights it in button_danger_bg)
 
@@ -395,6 +398,9 @@ class Palette:
     nav_on_bg: RGB
     nav_off_bg: RGB
     nav_off_edge: RGB
+    nav_add_bg: RGB
+    nav_stack_bg: RGB
+    nav_split_bg: RGB
     nav_lock_bg: RGB
     nav_lock_glyph: RGB
     notice_bg: RGB
@@ -556,6 +562,9 @@ def _ultraviolet() -> Palette:
         nav_on_bg=(40, 140, 75),
         nav_off_bg=(62, 68, 84),
         nav_off_edge=(100, 110, 132),
+        nav_add_bg=(0, 160, 80),
+        nav_stack_bg=(0, 140, 235),
+        nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -699,6 +708,9 @@ def _chocolate() -> Palette:
         nav_on_bg=(47, 140, 78),
         nav_off_bg=(82, 61, 46),
         nav_off_edge=(124, 96, 78),
+        nav_add_bg=(0, 160, 80),
+        nav_stack_bg=(0, 140, 235),
+        nav_split_bg=(184, 56, 148),
         nav_lock_bg=(226, 134, 42),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(240, 168, 30),
@@ -844,6 +856,9 @@ def _mint() -> Palette:
         nav_on_bg=(74, 132, 20),
         nav_off_bg=(44, 72, 64),
         nav_off_edge=(80, 118, 106),
+        nav_add_bg=(0, 160, 80),
+        nav_stack_bg=(0, 140, 235),
+        nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
@@ -998,6 +1013,9 @@ def _daylight() -> Palette:
         nav_on_bg=(30, 130, 65),
         nav_off_bg=(182, 188, 204),
         nav_off_edge=(142, 150, 172),
+        nav_add_bg=(0, 160, 80),
+        nav_stack_bg=(0, 140, 235),
+        nav_split_bg=(184, 56, 148),
         nav_lock_bg=(225, 140, 40),
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(220, 150, 0),

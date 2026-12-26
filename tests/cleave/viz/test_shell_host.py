@@ -181,13 +181,16 @@ def test_navigator_toggle_presentation() -> None:
     assert navigator_toggle_color(unlocked) == palette().muted
     assert navigator_toggle_fill(on) == palette().nav_on_bg
     # Everything not lit rests in the neutral square, but for an open lock.
-    add = NavToggle(TOGGLE_ADD, False)
-    boxed = (off, add, NavToggle(TOGGLE_SOLO, False), NavToggle(TOGGLE_PREVIEW, False))
+    full = NavToggle(TOGGLE_ADD, True, True)
+    boxed = (off, full, NavToggle(TOGGLE_SOLO, False), NavToggle(TOGGLE_PREVIEW, False))
     for toggle in boxed:
         assert navigator_toggle_fill(toggle) == palette().nav_off_bg
         assert navigator_toggle_edge(toggle) == palette().nav_off_edge
-    assert navigator_toggle_color(add) == palette().value
-    for toggle in (on, solo, locked, unlocked):
+    assert navigator_toggle_color(full) == palette().disabled
+    add = NavToggle(TOGGLE_ADD, True)
+    assert navigator_toggle_fill(add) == palette().nav_add_bg
+    assert navigator_toggle_color(add) == palette().on_lit_icon
+    for toggle in (add, on, solo, locked, unlocked):
         assert navigator_toggle_edge(toggle) is None
     assert navigator_toggle_fill(blocked) == palette().nav_on_bg
     assert navigator_toggle_fill(solo) == palette().solo_bg
@@ -239,7 +242,7 @@ def test_navigator_toggles_sit_in_fixed_columns() -> None:
     assert xs[TOGGLE_LOCK] == 80.0
     assert xs[TOGGLE_SOLO] == 58.0
     assert xs[TOGGLE_ENABLED] == 36.0
-    assert xs[TOGGLE_ADD] == xs[TOGGLE_LOCK]
+    assert xs[TOGGLE_ADD] == xs[TOGGLE_SOLO]
 
 
 def test_header_toggle_changes_the_header_flag() -> None:
@@ -703,9 +706,12 @@ def test_layout_mode_switch_shows_the_mode_and_flips_it() -> None:
             (PageToggle(toggle, "layout", "Layout"),), PageStatus()
         )
         assert button.tooltip() == text
-    # An action, never lit, in the column left of the lock.
+    # Each mode has its own colour, in the column left of the lock.
+    assert navigator_toggle_fill(stack) == palette().nav_stack_bg
+    assert navigator_toggle_fill(split) == palette().nav_split_bg
     for toggle in (stack, split):
-        assert navigator_toggle_fill(toggle) == palette().nav_off_bg
+        assert navigator_toggle_edge(toggle) is None
+        assert navigator_toggle_color(toggle) == palette().on_lit_icon
     xs = navigator_toggle_xs(200.0, 10.0, 2.0)
     assert xs[TOGGLE_LAYOUT_MODE] == xs[TOGGLE_SOLO] < xs[TOGGLE_LOCK]
 

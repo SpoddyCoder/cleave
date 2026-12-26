@@ -138,11 +138,11 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
 
 def navigator_toggle_boxed(toggle: NavToggle) -> bool:
     """Whether the toggle rests in the neutral square: any that is not lit,
-    except an open lock. Add and the layout switch are actions, not states, so
-    they are never lit and always rest in it."""
-    if toggle.id in (TOGGLE_ADD, TOGGLE_LAYOUT_MODE):
-        return True
-    return not toggle.active and toggle.id != TOGGLE_LOCK
+    except an open lock. Add rests in it only at the layer limit. The layout switch
+    is never off: each mode has a colour."""
+    if toggle.id == TOGGLE_ADD:
+        return toggle.blocked
+    return not toggle.active and toggle.id not in (TOGGLE_LOCK, TOGGLE_LAYOUT_MODE)
 
 
 def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
@@ -153,9 +153,14 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
     """Square behind a toggle: green on, red solo or preview, amber lock,
     yellow held switching (a manual override, as on the timeline strip), red
-    warning, amber notice, and neutral for the rest. An open lock has none."""
+    warning, amber notice, blue stack or magenta split, bright green add, and
+    neutral for the rest. An open lock has none."""
     if navigator_toggle_boxed(toggle):
         return palette().nav_off_bg
+    if toggle.id == TOGGLE_ADD:
+        return palette().nav_add_bg
+    if toggle.id == TOGGLE_LAYOUT_MODE:
+        return palette().nav_split_bg if toggle.active else palette().nav_stack_bg
     if not toggle.active:
         return None
     if toggle.id == TOGGLE_WARN:
@@ -175,9 +180,9 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. A lit icon sits on its fill, an off one on the
     neutral square, and an open lock, muted, on the panel."""
     if toggle.id == TOGGLE_ADD:
-        return palette().disabled if toggle.blocked else palette().value
+        return palette().disabled if toggle.blocked else palette().on_lit_icon
     if toggle.id == TOGGLE_LAYOUT_MODE:
-        return palette().locked if toggle.blocked else palette().value
+        return palette().on_lit_icon
     if not toggle.active:
         if toggle.blocked:
             return palette().locked
@@ -230,11 +235,11 @@ def navigator_toggle_xs(right_x: float, side: float, gap: float) -> dict[str, fl
 
     Columns are fixed, so a row without solo keeps its icons under the rows
     that have it, a held layer's pause icon sits left of its on/off, and a
-    layer's warning or notice icon left of that. Add shares the lock column, and Overlay's preview and
-    Layout's stack / split switch the solo column.
+    layer's warning or notice icon left of that. Add, Overlay's preview, and
+    Layout's stack / split switch share the solo column.
     """
     xs = dict(zip(_NAV_TOGGLE_COLUMNS, icon_columns(right_x, len(_NAV_TOGGLE_COLUMNS), side, gap)))
-    xs[TOGGLE_ADD] = xs[TOGGLE_LOCK]
+    xs[TOGGLE_ADD] = xs[TOGGLE_SOLO]
     xs[TOGGLE_NOTICE] = xs[TOGGLE_WARN]
     xs[TOGGLE_PREVIEW] = xs[TOGGLE_SOLO]
     xs[TOGGLE_LAYOUT_MODE] = xs[TOGGLE_SOLO]

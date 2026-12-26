@@ -39,7 +39,7 @@ Most text is drawn directly on the panel, so `value`, `label`, `muted`, and the 
 | `on_primary` | The chosen option of a row of options, and a dialog's confirm button |
 | `on_danger` | The confirm button of a dialog that deletes or replaces something |
 | `on_accent` | Headings on the blue-to-violet title bar |
-| `on_lit_icon` | Navigator and timeline icons that are switched on (on, solo, record) |
+| `on_lit_icon` | Navigator and timeline icons that are switched on (on, solo, record), the add layer button, and the stack / split switch |
 
 `modal_scrim` and `modal_scrim_alpha` set the colour and opacity of the overlay that dims the window behind a dialog. Light themes usually look best with a dark scrim at lower opacity than Ultraviolet's.
 
@@ -56,7 +56,7 @@ Every key a theme can set, grouped by where it appears:
 | Window and panels | `background`, `background_alpha`, `bar_bg`, `panel_glow`, `panel_glow_alpha`, `menu_rule_from`, `menu_rule_to`, `modal_scrim`, `modal_scrim_alpha`, `transport_rule`, `panel_edge`, `panel_focus_edge`, `navigator_tree_line`, `inspector_divider` |
 | Text | `label`, `value`, `disabled`, `off_control_text`, `off_control_muted`, `muted`, `subheading`, `highlight`, `error_notification`, `notification_on_fill` |
 | Text on fills | `on_hover`, `on_hover_muted`, `on_primary`, `on_danger`, `on_accent`, `on_lit_icon` |
-| Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_off_bg`, `nav_off_edge`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
+| Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_off_bg`, `nav_off_edge`, `nav_add_bg`, `nav_stack_bg`, `nav_split_bg`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
 | Buttons | `button_bg`, `button_border`, `button_hover_bg`, `button_hover_border`, `button_active_bg`, `button_primary_bg`, `button_primary_border`, `button_primary_hover_bg`, `button_primary_hover_border`, `button_primary_active_bg`, `button_off_bg`, `button_off_border`, `button_off_chosen_bg`, `button_off_chosen_border`, `button_danger_bg`, `button_danger_border`, `button_danger_hover_bg`, `button_danger_hover_border`, `button_danger_active_bg`, `button_sheen`, `button_shade`, `button_glow_alpha`, `button_gloss` |
 | Back and Forward buttons | `history_button_bg`, `on_history_button` |
 | Menus, dialogs, and progress bars | `surface_bg`, `surface_edge`, `surface_text`, `accent_from`, `accent_to` |
@@ -124,6 +124,9 @@ override_bg: "#ffc83c"
 nav_on_bg: "#288c4b"
 nav_off_bg: "#3e4454"
 nav_off_edge: "#646e84"
+nav_add_bg: "#00a050"
+nav_stack_bg: "#008ceb"
+nav_split_bg: "#b83894"
 nav_lock_bg: "#e18c28"
 nav_lock_glyph: "#000000"
 notice_bg: "#f5aa14"
