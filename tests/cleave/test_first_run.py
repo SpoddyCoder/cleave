@@ -73,11 +73,16 @@ def test_preset_packs_are_separate_items() -> None:
     items = {item.id: item for item in first_run_items()}
     assert PRESET_PACK_IDS <= set(items)
     on = {i for i in PRESET_PACK_IDS if items[i].default_on}
-    assert on == {FirstRunItemId.MILKDROP_ORIGINAL, FirstRunItemId.MILKDROP_TEXTURES}
+    assert on == {
+        FirstRunItemId.CLEAVE_PRESETS,
+        FirstRunItemId.MILKDROP_ORIGINAL,
+        FirstRunItemId.MILKDROP_TEXTURES,
+    }
     required = {i for i, item in items.items() if item.required}
     assert required == on
-    # Packs first; CUDA still before any weight download.
+    # Packs first, Cleave's own leading; CUDA still before any weight download.
     order = list(items)
+    assert order[0] is FirstRunItemId.CLEAVE_PRESETS
     assert set(order[: len(PRESET_PACK_IDS)]) == PRESET_PACK_IDS
 
 

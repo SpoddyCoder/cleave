@@ -17,6 +17,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [Choosing presets](#choosing-presets)
   - [Randomizing presets](#randomizing-presets)
 - [Curating your presets](#curating-your-presets)
+  - [Cleave's own presets](#cleaves-own-presets)
   - [Importing Cleave's favourites](#importing-cleaves-favourites)
   - [Screening presets for problems](#screening-presets-for-problems)
   - [Importing Cleave's blacklists](#importing-cleaves-blacklists)
@@ -81,6 +82,7 @@ On first start, the **Welcome to Cleave** step lists the downloads Cleave needs 
 
 | Download | What it is for | Ticked by default |
 | --- | --- | --- |
+| Cleave Presets | Cleave's own equalizers and scopes (under 1 MB). | Required |
 | Milkdrop Original | The presets from the last official Milkdrop release (about 2 MB). | Required |
 | Milkdrop Textures | The textures many presets draw with (about 4 MB). | Required |
 | Cream of the Crop | Jason Fletcher's pick of the best Milkdrop presets (about 31 MB). | No |
@@ -91,7 +93,7 @@ On first start, the **Welcome to Cleave** step lists the downloads Cleave needs 
 | BeatThis! | The model that detects beats and downbeats. | Yes |
 | Demucs 6-stem | The model for 6-stem projects, which adds guitar and piano stems. | No |
 
-The five preset packs are grouped under **projectM curated preset packs**, one line each, so you can pick just the ones you want. Milkdrop Original and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed. Later, **File > Download packages** fetches the AI models and the CUDA Toolkit, and **Presets > Download preset packs** fetches the preset packs.
+The six preset packs are grouped under **Preset packs**, one line each, so you can pick just the ones you want. Cleave Presets is [Cleave's own](#cleaves-own-presets); the projectM project curates the rest. Cleave Presets, Milkdrop Original, and Milkdrop Textures show **Required** instead of Off and On: Cleave needs them, so they always download, even if you choose Skip. If they fail to download, the step comes back the next time Cleave starts. Each download reports its own progress. You can cancel at any point, and anything that fails is listed with a Retry button. Anything you skip is fetched automatically when it is first needed. Later, **File > Download packages** fetches the AI models and the CUDA Toolkit, and **Presets > Download preset packs** fetches the preset packs.
 
 The first time the editor opens a project, a **Set up audio latency** dialog offers the two latency settings worth setting up for your computer, both switched on:
 
@@ -527,14 +529,28 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 - **Rename** keeps the tag on its presets, and a layer playing the tag stays on it. A new name can differ from the old one only in capital letters.
 - **Delete** asks first. The tag comes off its presets, which stay favourites, and a layer playing the tag moves to All favourites. Restoring a curation backup brings a deleted tag back.
 
+### Cleave's own presets
+
+The Cleave Presets pack holds five classic music displays, in the **Equalizer** folder of **cleave-presets** in your preset library:
+
+- **LED Bars:** a 32-band equalizer, green to red, with peaks that hang and fall.
+- **Radial Spectrum:** the same bands around a circle, with the bass at the bottom.
+- **Oscilloscope:** the waveform as a glowing green trace.
+- **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
+- **Waterfall:** a scrolling history of the sound, bass on the left and treble on the right.
+
+They adjust to loud and quiet stems, and work on one stem or the full mix. The background is black, so a blend mode such as screen lets the layers below show through.
+
+Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `equalizer`, and they come first when you browse that tag.
+
 ### Importing Cleave's favourites
 
 You don't have to start from nothing: Cleave comes with a list of its author's favourite presets, and videos made from favourites tend to look much better than ones made from the whole library. Choose **Presets > Import Cleave favourites**, or the same button on the **Presets > Library** page. The dialog says how many favourites it would add. Choose **Import** to go ahead.
 
 - **Your choices come first.** Your own favourites, tags, and blacklist stay as they are, and a preset you have blacklisted is left out. Cleave saves your preset curation to the `backups` folder first.
 - **Cleave picks:** each favourite it adds gets this tag, so you can browse the set or play it on a layer on its own.
-- **Import tags too** (on to start with) also brings in the author's tags, such as `a-tier`, `lots-of-black`, `novelty` (faces and other one-off scenes), and `equalizer` (spectrum displays). A tag you already have by the same name is shared, so untick this to keep your own tags to yourself.
-- **Presets you don't have yet:** the list draws on Milkdrop Original, Cream of the Crop, and projectM Classic. Favourites from a pack you have not downloaded show up once you download it.
+- **Import tags too** (on to start with) also brings in the author's tags, such as `a-tier`, `lots-of-black`, `novelty` (faces and other one-off scenes), and `equalizer` (spectrum and waveform displays, including [Cleave's own](#cleaves-own-presets)). A tag you already have by the same name is shared, so untick this to keep your own tags to yourself.
+- **Presets you don't have yet:** the list draws on [Cleave Presets](#cleaves-own-presets), Milkdrop Original, Cream of the Crop, and projectM Classic. Favourites from a pack you have not downloaded show up once you download it.
 
 Later versions of Cleave may come with more. A message in the editor tells you once when there are new ones, and importing again adds only those. Any you have since unfavourited stay off.
 
@@ -1347,7 +1363,7 @@ The **Presets** menu looks after your preset library, which every project shares
 - **Import Cleave favourites:** adds the author's favourite presets to yours, or just the new ones after an update (see [Importing Cleave's favourites](#importing-cleaves-favourites)).
 - **Screening:** two buttons at the top, then five groups. **Screen errors as you go** (**load errors**, **shader errors**, **missing textures**, **compile errors**) and **Screen visuals as you go** (**too dark**, **whiteout**, **faded**) have a switch for each test, which runs on the presets Cleave chooses for you as you work. **Too dark** sets how dim counts as too dark (**level** and **threshold**), **Whiteout** how white counts as washed out (**threshold** and **duration**), and **Faded** how plain counts as faded (**brightness**, **contrast**, and **threshold**); all apply to all screening. **Screen presets** at the top of the page screens your whole library once, finding presets that fail to load, have broken code, show nothing, wash out to white, or stay faded and blacklisting them, and **Reset to default settings** beside it puts the Too dark, Whiteout, and Faded settings back to their recommended defaults (see [Screening presets for problems](#screening-presets-for-problems)).
 - **Import default blacklists:** imports the blacklists Cleave ships for the four preset packs projectM hosts, one per screening test and one picked by hand, merged with your own or in their place (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)).
-- **Download preset packs:** fetches any projectM curated preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
+- **Download preset packs:** fetches any preset packs you do not have yet, the same packs the Welcome to Cleave step offers. Once they are downloaded, Cleave checks for new presets straight away, so they are ready to curate.
 - **Check for new presets:** re-reads the presets folder after you add presets to an existing pack, or while Cleave is open, once you confirm (see [Adding more presets](#adding-more-presets)).
 - **Back up preset curation** and **Restore preset curation:** save your favourites and their tags, blacklist, and screening results, and bring them back on this or another computer (see [Backing up your curation](#backing-up-your-curation)).
 

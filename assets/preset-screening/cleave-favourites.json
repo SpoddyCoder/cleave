@@ -1,7 +1,7 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-26T00:16:27",
+ "created": "2026-12-26T23:40:05",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
@@ -757,6 +757,66 @@
    "check_exempt": false
   },
   {
+   "hash": "f5051bd60eefdafbf4fcaf5973303fc4",
+   "name": "Cleave - LED Bars.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ef4624d92ef48343136f9cfefab60fb5",
+   "name": "Cleave - Oscilloscope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "d071fe312f19cba4ddcf4821f66fc804",
+   "name": "Cleave - Radial Spectrum.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a09d125ab7416da67b76ef9dc281b3b1",
+   "name": "Cleave - Vectorscope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0d4382a521ed0bb6863fb42f6a292f4d",
+   "name": "Cleave - Waterfall.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "8428cd905d38c5dfde38d403c0131916",
    "name": "cleave and cleave to thine w cleavage.milk",
    "favourite": true,
@@ -883,6 +943,19 @@
    "blacklisted": false,
    "tags": [
     "full-colour-wash"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f86f692594ef8abf6be9ccf702f2ec3c",
+   "name": "Dark One - Enni Cened Silmarilli.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier",
+    "lots-of-black"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1213,6 +1286,18 @@
    "check_exempt": false
   },
   {
+   "hash": "d5a7350c25b1e6fd2b1b47ad9b7c68d8",
+   "name": "EoS - spark B.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "bb6cbc0d7f777f85e325a90977d93077",
    "name": "EVET + martin- Zy-grams.milk",
    "favourite": true,
@@ -1529,6 +1614,18 @@
   {
    "hash": "6c020921a9176ddfd8f0b4f257275d72",
    "name": "Flexi - gold plated maelstrom of chaos.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "b-tier"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "3de36e22f71d95b3665d3cb1eef1f914",
+   "name": "Flexi - hallucination #1 (Jelly).milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [

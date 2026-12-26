@@ -4,7 +4,7 @@ The editor offers each pack as its own line in the welcome step
 (``cleave.first_run``). This module is pygame-free: fetch a zipball, extract
 the GitHub top-level folder, and move it into place. A repo that wraps its
 content in one subfolder (``Milkdrop-Original/``, ``textures/``) is hoisted
-so the pack folder holds the presets directly. Failed fetches raise
+so the pack folder holds the presets directly, unless the pack keeps its folders. Failed fetches raise
 :class:`StarterPackError`.
 """
 
@@ -29,8 +29,6 @@ from cleave.preset_playlist import dir_has_presets
 
 StarterPackProgress = Callable[[str, float | None], None]
 
-_GITHUB_OWNER = "projectM-visualizer"
-_ZIP_BRANCH = "master"
 _USER_AGENT = "Cleave"
 _DOWNLOAD_TIMEOUT_S = 300
 _CHUNK_SIZE = 64 * 1024
@@ -50,6 +48,10 @@ class PackSpec:
     repo: str
     dest_parent_key: str
     size_mb: int
+    owner: str = "projectM-visualizer"
+    branch: str = "master"
+    keeps_folders: bool = False
+    """A lone subfolder is a category to browse, not a wrapper to remove."""
 
     @property
     def dest_name(self) -> str:
@@ -58,11 +60,20 @@ class PackSpec:
     @property
     def url(self) -> str:
         return (
-            f"https://github.com/{_GITHUB_OWNER}/{self.repo}/"
-            f"archive/refs/heads/{_ZIP_BRANCH}.zip"
+            f"https://github.com/{self.owner}/{self.repo}/"
+            f"archive/refs/heads/{self.branch}.zip"
         )
 
 
+# Named to sort before the other packs, so its presets lead every tag list.
+CLEAVE_PRESETS = PackSpec(
+    "cleave-presets",
+    "presets",
+    1,
+    owner="SpoddyCoder",
+    branch="main",
+    keeps_folders=True,
+)
 MILKDROP_ORIGINAL = PackSpec("presets-milkdrop-original", "presets", 2)
 MILKDROP_TEXTURES = PackSpec("presets-milkdrop-texture-pack", "textures", 4)
 CREAM_OF_THE_CROP = PackSpec("presets-cream-of-the-crop", "presets", 31)
@@ -70,6 +81,7 @@ PROJECTM_CLASSIC = PackSpec("presets-projectm-classic", "presets", 9)
 EN_D = PackSpec("presets-en-d", "presets", 3)
 
 STARTER_PACKS: tuple[PackSpec, ...] = (
+    CLEAVE_PRESETS,
     MILKDROP_ORIGINAL,
     MILKDROP_TEXTURES,
     CREAM_OF_THE_CROP,
@@ -147,9 +159,9 @@ def _download_one_pack(pack: PackSpec, aggregator: _DownloadProgress) -> None:
     try:
         _download_url(pack.url, zip_path, aggregator)
         unpacked = work / "unpacked"
-        inner = _hoist_lone_subfolder(
-            _extract_zip(zip_path, unpacked, pack.repo, aggregator)
-        )
+        inner = _extract_zip(zip_path, unpacked, pack.repo, aggregator)
+        if not pack.keeps_folders:
+            inner = _hoist_lone_subfolder(inner)
         named = inner.parent / pack.dest_name
         if inner.resolve() != named.resolve():
             inner.rename(named)

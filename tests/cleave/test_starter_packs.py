@@ -10,6 +10,8 @@ from urllib.error import URLError
 import pytest
 
 from cleave.starter_packs import (
+    CLEAVE_PRESETS,
+    MILKDROP_ORIGINAL,
     STARTER_PACKS,
     StarterPackError,
     _DownloadProgress,
@@ -186,17 +188,44 @@ def test_download_pack_network_error(
         download_pack(STARTER_PACKS[0])
 
 
-def test_starter_pack_urls_pin_master_branch() -> None:
+def test_starter_pack_urls() -> None:
     for pack in STARTER_PACKS:
-        assert pack.url.endswith("/refs/heads/master.zip")
+        assert pack.url.endswith(f"/{pack.repo}/archive/refs/heads/{pack.branch}.zip")
         assert pack.dest_name == pack.repo
+    assert "/SpoddyCoder/cleave-presets/" in CLEAVE_PRESETS.url
+    assert CLEAVE_PRESETS.branch == "main"
+    assert {p.branch for p in STARTER_PACKS if p is not CLEAVE_PRESETS} == {"master"}
+
+
+def test_cleave_presets_come_first_in_every_list() -> None:
+    """Tag lists sort by path, so the pack's folder name decides."""
+    assert STARTER_PACKS[0] is CLEAVE_PRESETS
+    folders = [p.dest_name for p in STARTER_PACKS if p.dest_parent_key == "presets"]
+    assert min(folders) == CLEAVE_PRESETS.dest_name
+
+
+def test_cleave_presets_keep_their_only_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("cleave-presets-main/README.md", "readme")
+        zf.writestr("cleave-presets-main/Equalizer/a.milk", "// a")
+    _install_fake_urlopen(monkeypatch, {CLEAVE_PRESETS.url: buf.getvalue()})
+
+    download_pack(CLEAVE_PRESETS)
+
+    dest = tmp_path / "presets" / "cleave-presets"
+    assert (dest / "Equalizer" / "a.milk").is_file()
+    assert (dest / "README.md").is_file()
 
 
 def test_download_pack_hoists_lone_subfolder(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
-    pack = STARTER_PACKS[0]
+    pack = MILKDROP_ORIGINAL
     root = f"{pack.repo}-master"
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:

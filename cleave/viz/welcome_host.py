@@ -87,7 +87,7 @@ PACKAGES_COPY = DownloadCopy(
 PRESET_PACKS_COPY = DownloadCopy(
     title="Download preset packs",
     body=(
-        "projectM curated preset packs. "
+        "Cleave's own presets, and packs curated by projectM. "
         "Cleave checks for new presets once they are downloaded."
     ),
     nothing_title="Every preset pack is downloaded",
@@ -95,7 +95,7 @@ PRESET_PACKS_COPY = DownloadCopy(
     marks_done=False,
 )
 _SECTION = "Downloads"
-_PACKS_SECTION = "projectM curated preset packs"
+_PACKS_SECTION = "Preset packs"
 SKIP_LABEL = "Skip"
 CANCEL_LABEL = "Cancel"
 _OFF_ON = ("Off", "On")

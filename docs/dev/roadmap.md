@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Cleave presets, Lyrics overlay cards
+- **Up next:** Cleave presets follow-ups, Lyrics overlay cards
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -17,11 +17,9 @@ Contents:
 
 ## Up next
 
-### Cleave presets
+### Cleave presets follow-ups
 
-Author a small set of original Milkdrop presets, starting with a couple of strong ideas already in mind, and ship them with Cleave.
-
-Open question: where they live. Either a repo of their own (such as `cleave-presets`) or the existing [cleave-resources](https://github.com/SpoddyCoder/cleave-resources) repo.
+The first five are in their own pack, [cleave-presets](https://github.com/SpoddyCoder/cleave-presets), which has authoring notes too. Next: variants of them (colours, bar counts, thicker traces), then new ideas.
 
 ### Lyrics overlay cards
 

@@ -1,11 +1,11 @@
 """First-run downloads gathered for the editor's welcome step.
 
-Each projectM curated preset pack, the Demucs and Beat This weights, and (on the frozen
-Windows build with a new enough NVIDIA driver) the CUDA torch overlay, each as
-one :class:`FirstRunItem`. No viz and no torch at import: checking what is missing
-only reads the data dir and the hub cache. The editor presents the step
-(``cleave.viz.welcome_host``); split-time downloads stay as the fallback for
-anything the user skipped.
+Each preset pack (Cleave's own and the ones projectM curates), the Demucs and
+Beat This weights, and (on the frozen Windows build with a new enough NVIDIA
+driver) the CUDA torch overlay, each as one :class:`FirstRunItem`. No viz and no
+torch at import: checking what is missing only reads the data dir and the hub
+cache. The editor presents the step (``cleave.viz.welcome_host``); split-time
+downloads stay as the fallback for anything the user skipped.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ class FirstRunCancelled(Exception):
 
 
 class FirstRunItemId(Enum):
+    CLEAVE_PRESETS = "cleave_presets"
     MILKDROP_ORIGINAL = "milkdrop_original"
     MILKDROP_TEXTURES = "milkdrop_textures"
     CREAM_OF_THE_CROP = "cream_of_the_crop"
@@ -44,6 +45,7 @@ class FirstRunItemId(Enum):
 
 PRESET_PACK_IDS = frozenset(
     {
+        FirstRunItemId.CLEAVE_PRESETS,
         FirstRunItemId.MILKDROP_ORIGINAL,
         FirstRunItemId.MILKDROP_TEXTURES,
         FirstRunItemId.CREAM_OF_THE_CROP,
@@ -130,6 +132,14 @@ def _pack_items() -> tuple[FirstRunItem, ...]:
         )
 
     return (
+        item(
+            FirstRunItemId.CLEAVE_PRESETS,
+            packs.CLEAVE_PRESETS,
+            name="Cleave Presets",
+            purpose="Cleave's own equalizers and scopes",
+            default_on=True,
+            required=True,
+        ),
         item(
             FirstRunItemId.MILKDROP_ORIGINAL,
             packs.MILKDROP_ORIGINAL,
