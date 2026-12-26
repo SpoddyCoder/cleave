@@ -690,11 +690,23 @@ class LayerRuntime:
         self.browse_floor = snapshot.browse_floor
 
 
+@dataclass(frozen=True)
+class LayerAudition:
+    """A layer shown on its own while the preset browser tries presets on it.
+
+    Only the picture follows it: the strip, recording, and playback keep to
+    the mix. Never saved.
+    """
+
+    slot: str
+
+
 @dataclass
 class TuningSession:
     layer_z_order: list[str]
     layers: dict[str, LayerRuntime] = field(default_factory=dict)
     solo_slot: str | None = None
+    audition: LayerAudition | None = None
     overlays: OverlaysRuntime = field(
         default_factory=default_overlays_runtime
     )
@@ -1130,3 +1142,5 @@ def remove_layer_from_session(session: TuningSession, slot: str) -> None:
     session.timeline.record_buffer.pop(slot, None)
     if session.solo_slot == slot:
         session.solo_slot = None
+    if session.audition is not None and session.audition.slot == slot:
+        session.audition = None

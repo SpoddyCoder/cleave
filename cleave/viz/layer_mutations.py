@@ -38,7 +38,12 @@ from cleave.viz.edit_history import EditHistory, preset_list_scope
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.preset_list_fill import needed_preset_count
 from cleave.viz.preset_switching import layer_notification
-from cleave.viz.session import BrowseSnapshot, TuningSession, set_layer_stem
+from cleave.viz.session import (
+    BrowseSnapshot,
+    LayerAudition,
+    TuningSession,
+    set_layer_stem,
+)
 
 
 
@@ -452,6 +457,15 @@ class LayerMutations:
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_solo_change()
+
+    def set_audition(self, audition: LayerAudition | None) -> None:
+        """Show one layer on its own, or the mix again with None."""
+        if self.session.audition == audition:
+            return
+        self.session.audition = audition
+        bindings = self._bindings()
+        if bindings is not None:
+            bindings.on_audition_change()
 
     def set_enabled(self, slot: str, enabled: bool) -> None:
         if self.session.timeline.enabled:

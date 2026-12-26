@@ -5,7 +5,8 @@ onto a preset plays it on the layer after :data:`PREVIEW_DELAY_SEC`, through
 the same path as stepping the preset row. Enter keeps the preset; Esc puts the
 snapshot back, and sets preset switching going again if the preview stopped it.
 The bar under the list (:class:`BrowserStatus`) names the layer, what it has,
-and what is on trial; its buttons keep the preset on trial or cancel. Opened to replace a preset list entry, it starts in that
+and what is on trial; its buttons keep the preset on trial or cancel. Its Solo
+button, or S, shows the layer on its own until the browser closes. Opened to replace a preset list entry, it starts in that
 entry's folder, and Enter also puts the chosen preset in the entry's place.
 Inside Favourites, the New tag… row, F2 (rename) and Delete on a tag folder
 hand off to :class:`FolderActions`.
@@ -46,7 +47,7 @@ from cleave.viz.preset_browser import (
 )
 from cleave.viz.preset_browser_surface import BrowserPointerIntent, BrowserPointerKind
 from cleave.viz.preset_list_controls import PresetListController
-from cleave.viz.session import BrowseSnapshot, TuningSession
+from cleave.viz.session import BrowseSnapshot, LayerAudition, TuningSession
 from cleave.viz.user_presets import preview_anchor
 
 PREVIEW_DELAY_SEC = 0.15
@@ -247,6 +248,26 @@ class PresetBrowserControls:
             use_label=use_label,
             use_tooltip=use_tooltip,
             current_path=self._current,
+            solo=self.soloed if self._can_solo() else None,
+        )
+
+    @property
+    def soloed(self) -> bool:
+        """The browser shows its layer on its own."""
+        return self._session.audition is not None
+
+    def _can_solo(self) -> bool:
+        """Preset curation already shows one layer."""
+        return self._slot is not None and not is_preset_curation_mode(
+            self._session.settings.editor_mode
+        )
+
+    def toggle_solo(self) -> None:
+        """Show the browser's layer on its own, or in the mix again."""
+        if self._slot is None or not self._can_solo():
+            return
+        self._mutations.set_audition(
+            None if self.soloed else LayerAudition(self._slot)
         )
 
     def _use_button(self, slot: str, number: int) -> tuple[str, str]:
@@ -417,6 +438,7 @@ class PresetBrowserControls:
             on_choose(path)
 
     def _close(self) -> None:
+        self._mutations.set_audition(None)
         self._browser = None
         self._slot = None
         self._replace_index = None
@@ -544,6 +566,9 @@ class PresetBrowserControls:
         if browser.editing:
             self._edit_keydown(browser, event)
             return True
+        if event.key == pygame.K_s:
+            self.toggle_solo()
+            return True
         action = browser_action_for(event.key)
         if action is None:
             return True
@@ -607,6 +632,9 @@ class PresetBrowserControls:
             trying = self._trying()
             if trying is not None:
                 self.commit(trying)
+            return
+        if kind is BrowserPointerKind.SOLO:
+            self.toggle_solo()
             return
         if kind is BrowserPointerKind.FILTER_POINTER:
             if intent.text_pointer is not None:

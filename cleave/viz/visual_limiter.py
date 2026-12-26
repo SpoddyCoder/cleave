@@ -69,6 +69,7 @@ class LimiterFrameState:
     limiter: VisualLimiterRuntime
     guards_live: bool
     solo_slot: str | None
+    auditioning: bool
     editor_mode: str
     layer_z_order: Sequence[str]
 
@@ -79,6 +80,7 @@ class LimiterFrameState:
             limiter=session.layout.limiter,
             guards_live=session.layout.guards_live,
             solo_slot=session.solo_slot,
+            auditioning=session.audition is not None,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
         )
@@ -139,12 +141,12 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
     """True when the limiter may duck layers.
 
     Composite busyness is the signal whether or not the timeline is enabled.
-    Preset curation, solo, recording, and timeline preview stay idle. The Post
+    Preset curation, solo, a preset browser audition, recording, and timeline preview stay idle. The Post
     FX master and post-FX solo do not gate this.
     """
     if is_preset_curation_mode(frame.editor_mode):
         return False
-    if frame.solo_slot is not None:
+    if frame.solo_slot is not None or frame.auditioning:
         return False
     if not frame.limiter.enabled:
         return False

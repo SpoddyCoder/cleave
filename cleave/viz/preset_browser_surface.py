@@ -52,6 +52,9 @@ CLOSE_LABEL = "Close"
 CANCEL_LABEL = "Cancel"
 CLOSE_TOOLTIP = "Close the browser. Nothing has changed (Esc)"
 CANCEL_TOOLTIP = "Put back what the layer had and close (Esc)"
+SOLO_LABEL = "Solo"
+SOLO_TOOLTIP = "Show only this layer while you try presets (S)"
+SOLO_LIT_TOOLTIP = "Show the other layers again (S)"
 CURRENT_LABEL = "Current: "
 TRYING_LABEL = "Trying:  "
 TRYING_HINT = "select a preset to try it"
@@ -74,6 +77,8 @@ class BrowserPointerKind(Enum):
     CLOSE = "close"
     # The main button: keep the preset on trial.
     USE = "use"
+    # Show the layer on its own, or in the mix again.
+    SOLO = "solo"
 
 
 @dataclass(frozen=True)
@@ -163,6 +168,8 @@ class PresetBrowserSurface:
         # The status bar's buttons; ``use_rect`` only while a preset is on trial.
         self.use_rect: Rect | None = None
         self.close_rect: Rect | None = None
+        # The Solo button; None in preset curation, which shows one layer.
+        self.solo_rect: Rect | None = None
 
     def row_at(self, x: float, y: float) -> int | None:
         """Row index under (*x*, *y*) in the last draw, if any."""
@@ -184,6 +191,7 @@ class PresetBrowserSurface:
         self.list_rect = None
         self.use_rect = None
         self.close_rect = None
+        self.solo_rect = None
         self._filter_pointer = None
         draw_fixed_window(
             PRESET_BROWSER_WINDOW,
@@ -330,25 +338,34 @@ class PresetBrowserSurface:
 
         gap = max(2, step - line_h)
         buttons_y = bottom - button_height(measure)
-        text_y = buttons_y - gap - 3 * step
+        text_y = buttons_y - gap - 2 * step
+        # The layer's line is as tall as its Solo button.
+        head_h = line_h if status.solo is None else button_height(measure)
+        head_y = text_y - gap - head_h
+        name_y = head_y + (head_h - line_h) // 2
         # The rule sits as clear of the list and the text as the one under the path.
         margin = int(line_h * DIVIDER_LINES) // 2 + form_row_pad_y() + gap
-        rule_y = text_y - margin
+        rule_y = head_y - margin
         top = rule_y - margin
         stroke_h_rule(
             float(x), float(x + width), float(rule_y), palette().inspector_divider
         )
-        name_x = x + self._paint_swatch(draw, x, text_y, line_h, status.layer_index)
+        name_x = x + self._paint_swatch(draw, x, name_y, line_h, status.layer_index)
+        name_right = x + width
+        if status.solo is not None:
+            name_right = self._paint_solo_button(
+                draw, measure, x + width, head_y, lit=status.solo
+            )
         draw_text(
             draw,
             name_x,
-            text_y,
-            fit_text_to_width(measure, status.layer, max(1, x + width - name_x)),
+            name_y,
+            fit_text_to_width(measure, status.layer, max(1, name_right - name_x)),
             palette().subheading,
         )
         self._paint_status_line(
             draw, measure, CURRENT_LABEL, status.current, palette().value,
-            x, text_y + step, width,
+            x, text_y, width,
         )
         trying = status.trying
         self._paint_status_line(
@@ -358,12 +375,51 @@ class PresetBrowserSurface:
             TRYING_HINT if trying is None else trying,
             palette().muted if trying is None else palette().highlight,
             x,
-            text_y + 2 * step,
+            text_y + step,
             width,
             note="" if trying is None else NOT_KEPT_LABEL,
         )
         self._paint_status_buttons(draw, measure, status, x, buttons_y, width)
         return top
+
+    def _paint_solo_button(
+        self, draw: Any, measure, right: int, y: int, *, lit: bool
+    ) -> int:
+        """The Solo button flush right on the layer's line, filled in the solo
+        colour while on; returns where the layer's name must stop."""
+        from cleave.viz.button_paint import ButtonState, colour_look, paint_look
+        from cleave.viz.modal import ButtonRole
+        from cleave.viz.modal_layout import (
+            button_gap,
+            button_height,
+            button_widths,
+            option_text,
+        )
+        from cleave.viz.modal_surface import draw_modal_button
+        from cleave.viz.theme import palette
+        from cleave.viz.tooltips import show_tooltip
+
+        io = _imgui().get_io()
+        width = button_widths(measure, (SOLO_LABEL,))[0]
+        rect = (right - width, y, width, button_height(measure))
+        self.solo_rect = rect
+        hovered = _contains(rect, float(io.mouse_pos.x), float(io.mouse_pos.y))
+        if lit:
+            state = ButtonState.REST
+            if hovered:
+                held = bool(io.mouse_down[0])
+                state = ButtonState.PRESSED if held else ButtonState.HOVER
+            paint_look(draw, rect, colour_look(palette().solo_bg, state))
+            text_y = y + (rect[3] - measure.get_linesize()) // 2
+            text = option_text(SOLO_LABEL)
+            draw_text(draw, rect[0], text_y, text, palette().on_lit_icon)
+        else:
+            draw_modal_button(
+                draw, rect, SOLO_LABEL, ButtonRole.PLAIN, measure, focused=hovered
+            )
+        if hovered:
+            show_tooltip(SOLO_LIT_TOOLTIP if lit else SOLO_TOOLTIP)
+        return right - width - button_gap()
 
     def _paint_status_line(
         self,
@@ -755,6 +811,9 @@ class PresetBrowserSurface:
         double = bool(imgui.is_mouse_double_clicked(0))
         if clicked and self.use_rect is not None and _contains(self.use_rect, x, y):
             self.intent = BrowserPointerIntent(BrowserPointerKind.USE)
+            return
+        if clicked and self.solo_rect is not None and _contains(self.solo_rect, x, y):
+            self.intent = BrowserPointerIntent(BrowserPointerKind.SOLO)
             return
         if clicked and self.close_rect is not None and _contains(self.close_rect, x, y):
             self.intent = BrowserPointerIntent(BrowserPointerKind.CLOSE)

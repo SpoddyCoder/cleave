@@ -2161,3 +2161,19 @@ def test_generate_and_reset_open_the_strip_when_they_turn_the_timeline_on(
     assert timeline.enabled and timeline.panel_open
     controls.undo()
     assert not timeline.enabled
+
+
+def test_audition_stays_out_of_takes_and_overrides() -> None:
+    from cleave.viz.session import LayerAudition
+
+    controls, session, _, _, _, _ = make_timeline_controls(
+        armed_slots={"layer_1"}, focus_row=0, position_sec=4.0
+    )
+    session.layers["layer_1"].enabled = True
+    shown = controls.row_visible(1)
+    session.audition = LayerAudition("layer_3")
+    assert controls.row_visible(1) is shown
+    controls.toggle_override("layer_2")
+    assert session.timeline.override_visible["layer_2"] is shown
+    controls.handle_keydown(keydown(pygame.K_r))
+    assert session.timeline.record_baseline == {"layer_1": 1.0}

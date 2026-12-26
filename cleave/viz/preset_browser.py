@@ -179,6 +179,8 @@ class BrowserStatus:
     # The preset ``current`` names, marked in the list. None while the layer
     # plays its preset list, which is no one preset.
     current_path: Path | None = None
+    # Whether the layer is shown on its own; None hides the Solo button.
+    solo: bool | None = None
 
 
 @dataclass(frozen=True)

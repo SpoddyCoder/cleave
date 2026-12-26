@@ -83,6 +83,7 @@ class LiveLayerBindingsFactory:
             on_layer_enabled_change=self.on_layer_enabled_change,
             on_timeline_enabled_change=self.on_timeline_enabled_change,
             on_solo_change=self.on_solo_change,
+            on_audition_change=self.on_audition_change,
             on_audio_gain_change=self.on_audio_gain_change,
             on_seek=self.on_seek,
         )
@@ -208,6 +209,13 @@ class LiveLayerBindingsFactory:
         apply_layer_visibility(ctx.session, ctx.layers_by_slot, t_sec)
         if ctx.mix_player is not None:
             sync_mix_player_solo(ctx.session, ctx.mix_player)
+        LayerFramePipeline.flush_pcm(ctx.layers)
+        self._apply_effect_modifiers()
+
+    def on_audition_change(self) -> None:
+        """Redraw for the audition. The full mix keeps playing."""
+        ctx = self.ctx
+        apply_layer_visibility(ctx.session, ctx.layers_by_slot, self._song_time())
         LayerFramePipeline.flush_pcm(ctx.layers)
         self._apply_effect_modifiers()
 

@@ -258,6 +258,22 @@ def effective_layer_enabled(
     slot: str,
     t_sec: float,
 ) -> bool:
+    """Whether *slot* is drawn: the auditioned layer alone, else the mix."""
+    if session.audition is not None:
+        return slot == session.audition.slot
+    return layer_enabled_in_mix(session, slot, t_sec)
+
+
+def layer_enabled_in_mix(
+    session: TuningSession,
+    slot: str,
+    t_sec: float,
+) -> bool:
+    """Whether *slot* shows in the mix, whatever the preset browser auditions.
+
+    The strip, recording, and overrides read this, so an audition never ends
+    up in a take.
+    """
     from cleave.viz.editor_mode_controls import curation_focus_slot
 
     focus = curation_focus_slot(session)
@@ -357,7 +373,7 @@ def apply_layer_visibility(
         session.layout.mode,
     )
     for slot, layer in layers_by_slot.items():
-        if timeline_levels_apply(frame, slot):
+        if session.audition is None and timeline_levels_apply(frame, slot):
             level = timeline_level_multiplier(session, slot, t_sec)
             layer.visibility_level = level
             layer.fbo.enabled = level > LEVEL_EPS
@@ -369,7 +385,7 @@ def apply_layer_visibility(
                     layer.fbo.blend_mode = session.layers[slot].blend_mode
             else:
                 layer.fbo.blend_mode = "screen"
-        elif stem_presence_applies(session, slot):
+        elif session.audition is None and stem_presence_applies(session, slot):
             level = stem_presence_level(session, slot, t_sec)
             layer.visibility_level = level
             layer.fbo.enabled = level > LEVEL_EPS
@@ -413,7 +429,7 @@ def build_timeline_view_state(
     if strip_focused and isinstance(focus_cursor, TimelineFocus):
         focus_row = focus_cursor.row
     monitor_visible = {
-        slot: effective_layer_enabled(session, slot, position_sec)
+        slot: layer_enabled_in_mix(session, slot, position_sec)
         for slot in session.layer_z_order
     }
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)

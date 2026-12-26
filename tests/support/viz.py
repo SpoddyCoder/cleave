@@ -200,6 +200,7 @@ def noop_layer_bindings(**overrides: Callable) -> LiveLayerBindings:
         on_layer_enabled_change=lambda _slot, _enabled: None,
         on_timeline_enabled_change=lambda: None,
         on_solo_change=lambda: None,
+        on_audition_change=lambda: None,
         on_audio_gain_change=lambda _slot, _beat: None,
         on_seek=lambda _delta: None,
     )

@@ -436,3 +436,19 @@ def test_resume_returns_the_browse_folder_to_where_switching_ran(
     assert runtime.playlist.index == 0
     assert runtime.browse_floor == Path("/tmp/presets/layer_1")
     assert layer.playlist is runtime.playlist
+
+
+def test_audition_change_redraws_and_keeps_the_full_mix_playing() -> None:
+    from cleave.viz.session import LayerAudition
+
+    ctx, factory, layer = _make_factory()
+    ctx.mix_player = MagicMock()
+    ctx.session.layers["layer_1"].enabled = False
+    ctx.session.audition = LayerAudition("layer_1")
+    with patch(f"{_FACTORY}.apply_effect_modifiers") as modifiers:
+        factory.layer_bindings().on_audition_change()
+    assert layer.fbo.enabled is True
+    layer.pm.flush_pcm.assert_called_once_with()
+    modifiers.assert_called_once()
+    ctx.mix_player.set_solo_source.assert_not_called()
+    assert solo_audio_source(ctx.session) is None

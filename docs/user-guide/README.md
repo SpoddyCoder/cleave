@@ -333,6 +333,8 @@ Click a row to select it, or double-click a folder to open it. Moving to a prese
 - The button on the left keeps the preset you are trying, and says what that does: **Use on Layer 3**, **Replace list preset 4** when you are replacing a preset list entry, **Use on this clip** when you opened the browser from a timeline clip, or **Preview on Layer 3** when the layer is switching through its preset list (see [Previewing presets while switching is on](#previewing-presets-while-switching-is-on)).
 - **Cancel** puts back the preset and folder you started with, and sets preset switching going again if it was running. It reads **Close** while there is nothing to put back.
 
+To see a preset without the other layers over it, click **Solo** at the right of the layer's line in the bar, or press S; do it again to go back to the mix. The layer keeps its own opacity and effects, and the full mix keeps playing. The browser always opens showing the mix, and closing it ends the solo, however you close it. Your own [solo](#on-solo-and-lock-icons) settings are left as they were. In preset curation mode there is no solo button, since only one layer shows anyway.
+
 Enter or a double-click on a preset keeps it too, and the layer then browses that preset's folder. Esc and the Back button at the right of the browser's title bar do the same as **Cancel**. Choosing a page from the menu bar, or going Back or Forward, also closes the browser, as Esc does, and shows that page.
 
 To search, click the **Filter** line under the path, or press Up from the top of the list and then Enter. The list follows as you type. Press Enter or the down arrow (or click the list) to keep the results and go back to the list, or Esc to put back the filter you had before. The filter searches every preset in the folder you are in and all the folders under it, matching the folder names as well as the preset name, so `geiss tunnel` finds Geiss presets with "tunnel" in their name. At the top level it searches the whole library. Blacklisted presets stay hidden. Esc in the list clears the filter.
@@ -343,6 +345,7 @@ To search, click the **Filter** line under the path, or press Up from the top of
 | Enter | Open a folder, use the selected preset, or edit the filter |
 | Right / Left | Open a folder / go to the folder above |
 | Backspace, Alt+Up | Go to the folder above |
+| S | Show the layer on its own, or in the mix again |
 | Esc | Clear the filter, or close and go back to the starting preset |
 
 Right-click a preset in the browser to favourite it, tag it, or blacklist it. Right-click a folder, **Favourites**, or a tag to screen the presets in it ([Screening presets for problems](#screening-presets-for-problems)). While you are not typing in the filter, Space still plays and pauses, H shows or hides help, and shortcuts such as Ctrl+S still work. While you are typing, Ctrl+X, Ctrl+C, Ctrl+V, and Ctrl+A cut, copy, paste, and select text in the filter ([Editing text](#editing-text)) rather than acting on presets.

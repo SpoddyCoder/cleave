@@ -1358,7 +1358,7 @@ class TuningViewStateBuilder:
         *,
         position_sec: float,
     ) -> dict[str, TrackBlock]:
-        from cleave.viz.layer_visibility import effective_layer_enabled
+        from cleave.viz.layer_visibility import layer_enabled_in_mix
         from cleave.viz.mixer_controls import mixer_channel_state
 
         tracks: dict[str, TrackBlock] = {}
@@ -1366,7 +1366,7 @@ class TuningViewStateBuilder:
             base = structure.tracks[slot]
             layer = self.session.layers[slot]
             display = self._display_playlist(layer)
-            visible = effective_layer_enabled(self.session, slot, position_sec)
+            visible = layer_enabled_in_mix(self.session, slot, position_sec)
             channel = mixer_channel_state(self.session, slot, position_sec)
             list_markers, list_tags, list_blacklist = self._preset_list_curation(
                 layer.preset_list

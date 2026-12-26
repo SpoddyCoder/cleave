@@ -943,3 +943,47 @@ def test_build_timeline_view_state_includes_clip_selection() -> None:
     assert state.clip_selection == ClipSelection.only("layer_1", 12.5)
     assert state.selected_clip_flash_start_ms == flash_start
     assert session.timeline.clip_selection == ClipSelection.only("layer_1", 12.5)
+
+
+def test_audition_beats_everything_that_decides_the_mix() -> None:
+    from cleave.viz.layer_visibility import layer_enabled_in_mix
+    from cleave.viz.session import LayerAudition
+
+    session = _session(
+        layer_enabled={slot: slot != "layer_2" for slot in DEFAULT_LAYER_SLOTS},
+        timeline_enabled=True,
+        lanes={"layer_2": _lane(False)},
+        solo_slot="layer_1",
+    )
+    session.timeline.override_slots = {"layer_2"}
+    session.timeline.override_visible = {"layer_2": False}
+    layers = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
+
+    def shown() -> list[str]:
+        apply_layer_visibility(session, layers, 1.0)
+        return [slot for slot, layer in layers.items() if layer.fbo.enabled]
+
+    assert shown() == ["layer_1"]
+    session.audition = LayerAudition("layer_2")
+    assert shown() == ["layer_2"]
+    session.solo_slot = None
+    assert shown() == ["layer_2"]
+    assert layers["layer_2"].visibility_level == 1.0
+    session.timeline.override_slots = set()
+    assert shown() == ["layer_2"]
+    # The strip and recording still see the mix.
+    assert layer_enabled_in_mix(session, "layer_1", 1.0) is True
+    assert layer_enabled_in_mix(session, "layer_2", 1.0) is False
+    session.audition = None
+    assert "layer_1" in shown() and "layer_2" not in shown()
+
+
+def test_removing_the_auditioned_layer_ends_the_audition() -> None:
+    from cleave.viz.session import LayerAudition, remove_layer_from_session
+
+    session = _session()
+    session.audition = LayerAudition("layer_2")
+    remove_layer_from_session(session, "layer_1")
+    assert session.audition == LayerAudition("layer_2")
+    remove_layer_from_session(session, "layer_2")
+    assert session.audition is None

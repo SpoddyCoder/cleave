@@ -227,3 +227,14 @@ def test_switch_the_user_owns_keeps_its_power_icon() -> None:
     assert toggle.owner is None
     assert navigator_toggle_glyph(toggle) == POWER_GLYPH
     assert live_layer_toggle(toggle, False) is toggle
+
+
+def test_audition_shows_a_layer_whose_stem_is_out() -> None:
+    from cleave.viz.session import LayerAudition
+
+    session = _session()
+    layers = _layers()
+    session.audition = LayerAudition("layer_3")
+    apply_layer_visibility(session, layers, 0.5)
+    assert layers["layer_3"].visibility_level == pytest.approx(1.0)
+    assert [slot for slot, layer in layers.items() if layer.fbo.enabled] == ["layer_3"]

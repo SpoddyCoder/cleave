@@ -28,7 +28,7 @@ from cleave.viz.row_spec import (
     apply_field_double_click,
     row_spec,
 )
-from cleave.viz.session import LayerRuntime, TuningSession
+from cleave.viz.session import LayerAudition, LayerRuntime, TuningSession
 from tests.support.viz import keydown, make_controls
 
 
@@ -780,3 +780,105 @@ def test_status_bar_buttons_take_clicks(rig: _Rig) -> None:
 
     assert not rig.controls.active
     assert rig.layer.playlist.current == rig.a2
+
+
+def test_s_solos_the_layer_and_types_in_the_filter(rig: _Rig) -> None:
+    rig.controls.open("layer_1")
+    assert _status(rig).solo is False
+    assert rig.key(pygame.K_s) is True
+    assert rig.session.audition == LayerAudition("layer_1")
+    assert _status(rig).solo is True
+    rig.key(pygame.K_s)
+    assert rig.session.audition is None
+    assert rig.bindings.on_audition_change.call_count == 2
+    # Ctrl+S stays the editor's Save.
+    assert rig.key(pygame.K_s, mod=pygame.KMOD_CTRL) is False
+    browser = rig.controls.browser
+    assert browser is not None
+    browser.focus_filter()
+    rig.key(pygame.K_RETURN)
+    rig.key(pygame.K_s)
+    assert rig.session.audition is None
+
+
+@pytest.mark.parametrize("close", ["keep", "cancel", "removed"])
+def test_closing_ends_the_audition_and_keeps_the_users_solo(
+    rig: _Rig, close: str
+) -> None:
+    rig.session.solo_slot = "layer_1"
+    rig.controls.open("layer_1")
+    rig.key(pygame.K_s)
+    rig.key(pygame.K_DOWN)
+    rig.controls.tick(PREVIEW_DELAY_SEC)
+    assert rig.controls.soloed
+    if close == "keep":
+        rig.key(pygame.K_RETURN)
+    elif close == "cancel":
+        rig.key(pygame.K_ESCAPE)
+    else:
+        del rig.session.layers["layer_1"]
+        rig.controls.tick(0.0)
+    assert not rig.controls.active
+    assert rig.session.audition is None
+    assert rig.session.solo_slot == "layer_1"
+
+
+def test_no_solo_in_preset_curation(rig: _Rig) -> None:
+    rig.session.settings.editor_mode = "preset_curation"
+    rig.controls.open("layer_1")
+    assert _status(rig).solo is None
+    assert rig.key(pygame.K_s) is True
+    assert rig.session.audition is None
+
+
+def test_page_change_ends_the_audition_and_save_still_runs() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.preset_browser.open("layer_2")
+    controls.preset_browser.toggle_solo()
+    assert controls.session.audition == LayerAudition("layer_2")
+    controls._config_save = MagicMock()
+    controls.prompt_save_config()
+    controls._config_save.save.assert_called_once_with()
+    controls.navigator.select("timeline")
+    assert not controls.preset_browser.active
+    assert controls.session.audition is None
+
+
+def test_solo_button_takes_a_click(rig: _Rig) -> None:
+    from cleave.viz.preset_browser_surface import PresetBrowserSurface
+    from tests.cleave.viz.test_file_picker_surface import (
+        _center,
+        _down,
+        _host,
+        _motion,
+        _up,
+    )
+
+    rig.controls.open("layer_1")
+    browser = rig.controls.browser
+    assert browser is not None
+    selected = browser.selected_index
+
+    def frame(host, events=(), width: int = 500) -> PresetBrowserSurface:
+        surface = PresetBrowserSurface(rig.controls.view_state())
+        for event in events:
+            host.process_mouse_event(event)
+        host.begin_frame(1.0 / 60.0)
+        try:
+            surface.draw((100, 50, width, 600), active=True)
+        finally:
+            host.end_frame()
+        return surface
+
+    with _host() as host:
+        idle = frame(host)
+        assert idle.solo_rect is not None
+        pos = _center(idle.solo_rect)
+        frame(host, (_motion(pos),))
+        rig.controls.apply_pointer(frame(host, (_down(pos),)).intent)
+        assert rig.session.audition == LayerAudition("layer_1")
+        assert browser.selected_index == selected
+        # Lit, it keeps its place and size.
+        assert frame(host, (_up(pos),)).solo_rect == idle.solo_rect
+        narrow = frame(host, width=220).solo_rect
+        assert narrow is not None and narrow[0] + narrow[2] <= 320

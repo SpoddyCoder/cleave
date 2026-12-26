@@ -14,7 +14,7 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.timeline import SlotCue, TimelineLane, empty_lane
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_pipeline import apply_effect_modifiers
-from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
+from cleave.viz.session import LayerAudition, LayerRuntime, TimelineRuntime, TuningSession
 from cleave.viz.visual_limiter import (
     ATTACK_TC,
     DEFAULT_RATIO,
@@ -387,6 +387,7 @@ def test_collect_hot_layers_unset_role_is_pulse() -> None:
     "mutate",
     [
         lambda session: setattr(session, "solo_slot", "layer_1"),
+        lambda session: setattr(session, "audition", LayerAudition("layer_1")),
         lambda session: setattr(session.settings, "editor_mode", "preset_curation"),
         lambda session: setattr(session.timeline, "recording", True),
     ],

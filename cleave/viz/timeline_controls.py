@@ -31,7 +31,7 @@ from cleave.viz.key_repeat import (
 from cleave.viz.layer_visibility import (
     armed_recording_level,
     build_record_punch_cues,
-    effective_layer_enabled,
+    layer_enabled_in_mix,
     timeline_committed_level,
 )
 from cleave.viz.playback import (
@@ -620,7 +620,7 @@ class TimelineControls:
         slot = self._slot_for_layer_index(row)
         if slot is None:
             return False
-        return effective_layer_enabled(
+        return layer_enabled_in_mix(
             self.session, slot, current_sec(self.playback, self.duration_sec)
         )
 
@@ -641,7 +641,7 @@ class TimelineControls:
             return
         else:
             t_sec = current_sec(self.playback, self.duration_sec)
-            tl.override_visible[slot] = effective_layer_enabled(
+            tl.override_visible[slot] = layer_enabled_in_mix(
                 self.session, slot, t_sec
             )
             tl.override_slots.add(slot)
@@ -769,7 +769,7 @@ class TimelineControls:
                 t_sec = tap_sec(self.playback, self.duration_sec)
                 tl.record_baseline[slot] = (
                     self._record_on_level(slot, t_sec)
-                    if effective_layer_enabled(self.session, slot, t_sec)
+                    if layer_enabled_in_mix(self.session, slot, t_sec)
                     else 0.0
                 )
                 tl.record_slot_start_sec[slot] = self._snap_placement(t_sec)
@@ -839,7 +839,7 @@ class TimelineControls:
         tl.record_baseline = {
             stem: (
                 self._record_on_level(stem, t_sec)
-                if effective_layer_enabled(self.session, stem, t_sec)
+                if layer_enabled_in_mix(self.session, stem, t_sec)
                 else 0.0
             )
             for stem in tl.armed_slots
