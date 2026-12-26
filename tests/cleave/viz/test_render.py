@@ -60,6 +60,13 @@ from cleave.viz.render import (  # noqa: E402
 )
 
 
+@pytest.fixture(autouse=True)
+def draw_check():
+    """The GPU draw check needs a real GL context; renders here have none."""
+    with patch.object(render_mod, "GpuDrawCheck") as cls:
+        yield cls.return_value
+
+
 def _render_frame_bytes(
     width: int = DEFAULT_RESOLUTION_WIDTH, height: int = DEFAULT_RESOLUTION_HEIGHT
 ) -> bytes:
@@ -1508,3 +1515,55 @@ def test_ffmpeg_popen_has_no_creationflags_off_windows() -> None:
     kwargs = render_mod._ffmpeg_popen_kwargs()
     assert "creationflags" not in kwargs
     assert kwargs["stdin"] is render_mod.subprocess.PIPE
+
+
+@pytest.mark.parametrize("fails", [False, True])
+@patch.object(render_mod, "pygame")
+@patch.object(render_mod, "ffmpeg_executable", return_value="/usr/bin/ffmpeg")
+@patch.object(render_mod, "subprocess")
+@patch.object(render_mod, "init_gl_resources_render")
+@patch.object(render_mod, "build_runtime_base")
+@patch.object(render_mod, "scan_all_layers", return_value={})
+@patch.object(render_mod, "VisualizerApp")
+def test_render_checks_drawing_each_second_and_on_the_last_frame(
+    _mock_app_cls: MagicMock,
+    _mock_scan: MagicMock,
+    mock_build: MagicMock,
+    mock_init_gl: MagicMock,
+    mock_subprocess: MagicMock,
+    _mock_ffmpeg: MagicMock,
+    _mock_pygame: MagicMock,
+    tmp_path: Path,
+    draw_check: MagicMock,
+    fails: bool,
+) -> None:
+    project = _setup_render_project(tmp_path)
+    fps = 10
+    seed, runtime = _mock_render_runtime(width=4, height=4, fps=fps, duration_sec=2.5)
+    runtime.compositor = MagicMock()
+    runtime.compositor.read_rgba_frame.return_value = _render_frame_bytes()
+    mock_build.return_value = seed
+    mock_init_gl.return_value = runtime
+    proc = mock_subprocess.Popen.return_value
+    proc.wait.return_value = 0
+    stdin = proc.stdin
+    _attach_post_fx_session(runtime)
+
+    written_at_check: list[int] = []
+
+    def verify() -> None:
+        written_at_check.append(stdin.write.call_count)
+        if fails and len(written_at_check) == 2:
+            raise RuntimeError("stopped drawing")
+
+    draw_check.verify.side_effect = verify
+
+    if fails:
+        with pytest.raises(RuntimeError, match="stopped drawing"):
+            render_mod.render(project)
+        assert written_at_check == [9, 19]
+        proc.kill.assert_called_once()
+    else:
+        render_mod.render(project)
+        assert written_at_check == [9, 19, 24]
+    draw_check.destroy.assert_called_once()

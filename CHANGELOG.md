@@ -66,6 +66,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- A render now stops with an error if the graphics driver stops drawing partway through. The video used to freeze on one frame to the end, and the render still reported success.
 - A project now remembers the folder each layer browses, including **All favourites** and your tags. Reopening one used to put a layer back in the folder its preset file is in, so **Populate list**, **Randomize presets**, and **Generate timeline** picked from there instead. If a layer's tag is not in your library, the layer keeps its preset, and an amber mark and its preset directory row say so. Projects saved before this keep opening in the preset's folder until you choose the tag again and save.
 - A layer with preset switching on but an empty preset list now keeps the preset you choose for it. Browsing counted as a preview, so saving kept the preset from before, and on the timeline the layer's clips had no name. The clips now name the preset.
 - **Populate list** during a preview keeps the layer in the folder the new presets came from when switching resumes.

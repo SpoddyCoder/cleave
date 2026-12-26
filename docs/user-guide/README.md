@@ -1412,6 +1412,10 @@ Wireless headphones and some other outputs play sound late, so the preview runs 
 
 Markers and clips you tap in during playback can land a little off the beat, from sound and keyboard delay. Open **Settings > Latency**, click **Calibrate tap timing**, and press Enter on each long, low tone until your timing settles, then Apply. Later taps move back by that much; anything already placed stays put.
 
+### A render stops because the graphics driver stopped drawing
+
+Cleave checks once a second that the graphics card is still drawing, and stops the render if it is not, so you do not end up with a video frozen on one frame. The unfinished file stays in the project's `renders` folder and is not worth keeping. Close other programs that use the graphics card, including other renders, then render again.
+
 ### Stem splitting is very slow
 
 Separation is far faster on an NVIDIA GPU. On Windows, tick the CUDA Toolkit in **File > Download packages**.

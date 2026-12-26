@@ -38,6 +38,7 @@ from cleave.preset_library import PresetLibrary
 from cleave.preset_playlist import scan_all_layers
 from cleave.project import load_manifest, manifest_path, mix_path
 from cleave.gl_color_format import RGBA8, eight_bit_reason, high_precision_support
+from cleave.gl_draw_check import GpuDrawCheck
 from cleave.output_encoding import frame_average_light_nits, render_output_encoding
 from cleave.render_formats import (
     ffmpeg_render_args,
@@ -286,6 +287,7 @@ def render(
 
     proc: subprocess.Popen[bytes] | None = None
     runtime: RenderVisualizerRuntime | None = None
+    draw_check: GpuDrawCheck | None = None
     try:
         runtime = init_gl_resources_render(
             seed,
@@ -350,6 +352,7 @@ def render(
         ]
 
         panel_cache = OverlaysPanelCache()
+        draw_check = GpuDrawCheck()
 
         encode_message = (
             f"Encoding {frame_count} frames ({width}x{height} @ {fps} fps) "
@@ -385,6 +388,9 @@ def render(
                 raise RuntimeError(
                     f"expected {frame_bytes} frame bytes, got {len(frame)}"
                 )
+            # Once a second and on the last frame: each check waits for the GPU.
+            if (frame_idx + 1) % fps == 0 or frame_idx + 1 == frame_count:
+                draw_check.verify()
             if max_fall_nits is not None:
                 max_fall_nits = max(
                     max_fall_nits, frame_average_light_nits(frame, width, height)
@@ -406,6 +412,8 @@ def render(
             on_progress(encode_message, 1.0)
 
     finally:
+        if draw_check is not None:
+            draw_check.destroy()
         if runtime is not None:
             LayerFramePipeline.destroy(runtime.layers, runtime.compositor)
             runtime.compositor.destroy()
