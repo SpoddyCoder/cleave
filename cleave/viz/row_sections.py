@@ -563,16 +563,6 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             ),
         ),
     )
-    wrap_conditional = ConditionalRowsDef(
-        name="overlay_card_wrap",
-        predicate=(
-            lambda state, _desc, card=card: getattr(
-                state.overlays, card
-            ).runtime.placement.wrap_width
-            is not None
-        ),
-        children=(SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP_WIDTH),),
-    )
     placement_section = SectionDef(
         header_kind=RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
         context="global",
@@ -582,7 +572,7 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_Y),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_SCALE),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP),
-            SectionNode(conditional=wrap_conditional),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP_WIDTH),
         ),
     )
     animation_section = SectionDef(

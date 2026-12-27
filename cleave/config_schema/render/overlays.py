@@ -481,8 +481,14 @@ RENDER_OVERLAY_PLACEMENT_SECTION = SectionDescriptor(
             _parse_card_scale,
             dump_scalar,
         ),
-        # Written as null when off: a save merges into the project file, so a
-        # key left out would keep its old value.
+        FieldDescriptor(
+            "wrap",
+            DEFAULT_RENDER_OVERLAY_PLACEMENT.wrap,
+            lambda raw, _ctx, _label: bool(raw),
+            dump_scalar,
+        ),
+        # Kept while wrap is off. Null until it is first set: a save merges into
+        # the project file, so a key left out would keep its old value.
         FieldDescriptor(
             "wrap-width",
             DEFAULT_RENDER_OVERLAY_PLACEMENT.wrap_width,

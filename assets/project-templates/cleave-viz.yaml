@@ -71,6 +71,7 @@ render:
         x: 0.05
         y: 0.95
         scale: 1.0
+        wrap: false
         wrap-width: null
       title:
         content: |
@@ -105,6 +106,7 @@ render:
         x: 0.95
         y: 0.95
         scale: 1.0
+        wrap: false
         wrap-width: null
       title:
         content: |

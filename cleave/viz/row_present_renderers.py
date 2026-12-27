@@ -116,6 +116,8 @@ def row_value_color_for(
         overlays = state.overlays
         if desc.card is not None and not getattr(overlays, desc.card).runtime.enabled:
             return palette().disabled
+        if not locked_blocked and not row_available(state, desc):
+            return palette().disabled
 
     if kind in POST_FX_FADE_KINDS and not state.post_fx.fade.enabled:
         return palette().disabled

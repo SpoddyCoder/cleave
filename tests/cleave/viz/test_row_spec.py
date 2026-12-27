@@ -654,7 +654,7 @@ def test_format_row_value_track_and_render() -> None:
         },
         overlays=OverlaysBlock(
             opening_card=make_overlay_card_block(
-                placement=CardPlacement("left", 0.123, 0.5, 1.5, 0.4), opacity_pct=80, title_content="A\nB\rC",
+                placement=CardPlacement("left", 0.123, 0.5, 1.5, True, 0.4), opacity_pct=80, title_content="A\nB\rC",
                 body_content="X\nY\rZ", title_colour=(255, 0, 0),
                 title_background_colour=(0, 255, 0),
                 body_colour=(0, 0, 255),

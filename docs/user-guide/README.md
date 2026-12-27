@@ -1279,7 +1279,7 @@ With a card's page open, drag the card on the preview. It works like a [placed l
 | --- | --- |
 | Drag inside the card | Move it. |
 | Drag a corner | Scale the whole card: text, padding, and border. The lines break in the same places. |
-| Drag the left or right side | Set the card's width. Longer lines wrap to fit. |
+| Drag the left or right side | Turn **wrap text** on and set the card's width. Longer lines wrap to fit. |
 
 Cards snap to the same lines as layers, and to each other's edges, so you can line a card up with a placed layer or give both cards the same edge. Alt, Esc, and the arrow keys work the same way too.
 
@@ -1289,8 +1289,10 @@ The same settings are under **Placement** on the card's page:
 | --- | --- |
 | x, y | Where the middle of the card sits across and down the frame. The card can hang off an edge, up to its middle. |
 | scale | The size of the whole card, from 25% to 400%. |
-| wrap text | On holds the card to a set width; off makes it as wide as its longest line. |
-| wrap width | How much of the frame's width the card covers, while wrap text is on. |
+| wrap text | On holds the card to the wrap width and breaks longer lines to fit; off makes it as wide as its longest line. |
+| wrap width | How much of the frame's width the card covers. Dimmed while wrap text is off. |
+
+The first time you turn **wrap text** on, a wide card wraps at 40% of the frame, and a narrower one keeps its width. After that Cleave remembers the width, so you can turn wrapping off and on again without setting it each time.
 
 The grid icon under the inspector title opens the same [placement grid](#placement-grid) as a placed layer has, without Full frame. Clicking a square moves the card there.
 

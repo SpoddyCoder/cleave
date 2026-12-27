@@ -24,6 +24,7 @@ from cleave.placement import (
     card_box,
     card_in_box,
     card_moved_to,
+    card_wrap_width,
     clamp_card_scale,
     clamp_card_wrap_width,
     clamp_placement,
@@ -128,18 +129,22 @@ class OverlayCardControls:
         self._place("Resize card", "size", placement)
 
     def set_wrap(self, on: bool) -> None:
-        """Hold the card to a width, starting from the one it has, or let it
-        fit its longest line."""
+        """Hold the card to its wrap width, or let it fit its longest line and
+        keep the width for next time."""
         placement = self._card().placement
-        if on == (placement.wrap_width is not None):
+        if on == placement.wrap:
             return
-        width = clamp_card_wrap_width(self.size()[0]) if on else None
-        self._place("Wrap card text", None, replace(placement, wrap_width=width))
+        width = card_wrap_width(placement, self.size()[0])
+        self._place(
+            "Wrap card text", None, replace(placement, wrap=on, wrap_width=width)
+        )
 
     def set_wrap_width(self, width: float) -> None:
-        placement = replace(
-            self._card().placement, wrap_width=clamp_card_wrap_width(width)
-        )
+        """Does nothing while wrap is off, when the row is dimmed."""
+        placement = self._card().placement
+        if not placement.wrap:
+            return
+        placement = replace(placement, wrap_width=clamp_card_wrap_width(width))
         self._place("Resize card", "size", placement)
 
     def step_animation_type(self, *, delta: int) -> None:

@@ -21,6 +21,7 @@ from cleave.placement import (
     CARD_SCALE_MIN,
     CARD_WRAP_WIDTH_MAX,
     CARD_WRAP_WIDTH_MIN,
+    card_wrap_width,
 )
 from cleave.viz.card_placement import runtime_box_at_rest
 from cleave.viz.colour_parse import (
@@ -554,7 +555,7 @@ def _card_time_limits(
 
 
 def _card_wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
-    return _overlay_card_block(state, desc).runtime.placement.wrap_width is not None
+    return _overlay_card_block(state, desc).runtime.placement.wrap
 
 
 CardRows = tuple[
@@ -626,22 +627,19 @@ def _card_scale_rows() -> CardRows:
 
 
 def _card_wrap_width_rows() -> CardRows:
-    """The width set, or the card's own width when it has none: a click that
-    turns wrap off leaves this row to draw once more in the same frame."""
+    """The width wrap uses, or would once on."""
 
     def shown(state: TuningViewState, desc: RowDescriptor) -> float:
         card = _overlay_card_block(state, desc).runtime
-        width = card.placement.wrap_width
-        if width is not None:
-            return width
         project = state.project
-        return runtime_box_at_rest(card, project.width, project.height).width
+        box = runtime_box_at_rest(card, project.width, project.height)
+        return card_wrap_width(card.placement, box.width)
 
     def read(controls: TuningControls, desc: RowDescriptor) -> float:
-        width = _overlay_card_block_session(controls, desc).placement.wrap_width
-        if width is not None:
-            return width
-        return _overlay_card_controls(controls, desc).box().width
+        placement = _overlay_card_block_session(controls, desc).placement
+        return card_wrap_width(
+            placement, _overlay_card_controls(controls, desc).size()[0]
+        )
 
     return _card_percent_rows(
         "wrap_width", shown, read, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
@@ -892,7 +890,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(_card_wraps),
         help_title="Wrap Text",
         help_description=(
-            "On holds the card to a set width and breaks longer lines to fit. Off makes it as wide as its longest line. Dragging the card's side on the preview turns it on.",
+            "On holds the card to a set width and breaks longer lines to fit. Off makes it as wide as its longest line, and keeps the width for when you turn it on again. Dragging the card's side on the preview turns it on.",
         ),
         repeatable=True,
         parent_group="overlay",
@@ -904,9 +902,10 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_FORMAT_WRAP_WIDTH,
         apply_horizontal=_APPLY_WRAP_WIDTH,
         numeric=_WRAP_WIDTH_ENTRY,
+        available=_card_wraps,
         help_title="Wrap Width",
         help_description=(
-            "How much of the frame's width the card covers.",
+            "How much of the frame's width the card covers. Dimmed while wrap text is off.",
         ),
         repeatable=True,
         parent_group="overlay",

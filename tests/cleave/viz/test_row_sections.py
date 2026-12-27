@@ -331,7 +331,7 @@ def test_overlay_card_page_order() -> None:
         RowKind.OVERLAY_CARD_Y,
         RowKind.OVERLAY_CARD_SCALE,
         RowKind.OVERLAY_CARD_WRAP,
-        None,  # The wrap width, while wrap is on.
+        RowKind.OVERLAY_CARD_WRAP_WIDTH,
     ]
     assert blocks[RowKind.OVERLAY_CARD_BACKGROUND_HEADER] == [
         RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,

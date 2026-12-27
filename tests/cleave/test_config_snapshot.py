@@ -750,6 +750,7 @@ def _opening_card_yaml() -> dict:
                                 "x": 0.05,
                                 "y": 0.95,
                                 "scale": 1.0,
+                                "wrap": True,
                                 "wrap-width": 0.4,
                             },
         "background": {
@@ -819,6 +820,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                                 "x": 0.05,
                                 "y": 0.95,
                                 "scale": 1.0,
+                                "wrap": True,
                                 "wrap-width": 0.4,
                             },
                             "background": {
@@ -922,7 +924,8 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
         "x": 0.9,
         "y": 0.1,
         "scale": 1.5,
-        # Off now, so the width the file had must not come back.
+        "wrap": False,
+        # Unset now, so the width the file had must not come back.
         "wrap-width": None,
     }
     assert opening["title"]["font-size"] == 14
@@ -1265,7 +1268,8 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
         "x": 0.9,
         "y": 0.1,
         "scale": 1.5,
-        # Off now, so the width the file had must not come back.
+        "wrap": False,
+        # Unset now, so the width the file had must not come back.
         "wrap-width": None,
     }
     assert opening["title"]["font-size"] == 14
@@ -1580,6 +1584,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "x": 0.05,
                                 "y": 0.95,
                                 "scale": 1.0,
+                                "wrap": True,
                                 "wrap-width": 0.4,
                             },
                             "title": {
@@ -1614,6 +1619,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "x": 0.05,
                                 "y": 0.95,
                                 "scale": 1.0,
+                                "wrap": True,
                                 "wrap-width": 0.4,
                             },
                             "title": {

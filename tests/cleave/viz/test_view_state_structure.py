@@ -8,6 +8,9 @@ from pathlib import Path
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_present_renderers import row_value_color_for
+from cleave.viz.row_spec import row_available
+from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
@@ -180,17 +183,16 @@ def test_structure_signature_invalidates_on_animation_type() -> None:
     assert sig_before != sig_after
 
 
-def test_structure_signature_invalidates_on_card_wrap() -> None:
+def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     controls = make_controls(("layer_1",))
-    session = controls.session
-    config_save = controls._config_save
-    page = _inspector_kinds(controls.build_view_state(paused=False), "overlay.opening_card")
-    assert RowKind.OVERLAY_CARD_WRAP_WIDTH not in page
-    sig_before = view_state_structure_signature(session, config_save)
-    controls.overlays.opening_card.set_wrap(True)
-    assert view_state_structure_signature(session, config_save) != sig_before
-    page = _inspector_kinds(controls.build_view_state(paused=False), "overlay.opening_card")
-    assert RowKind.OVERLAY_CARD_WRAP_WIDTH in page
+    desc = RowDescriptor(RowKind.OVERLAY_CARD_WRAP_WIDTH, card="opening_card")
+    controls.overlays.opening_card.set_enabled(True)
+    for on, colour in ((False, palette().disabled), (True, palette().value)):
+        controls.overlays.opening_card.set_wrap(on)
+        state = controls.build_view_state(paused=False)
+        assert desc.kind in _inspector_kinds(state, "overlay.opening_card")
+        assert row_available(state, desc) is on
+        assert row_value_color_for(state, desc) == colour
 
 
 def _inspector_kinds(state, node_id: str) -> list[RowKind]:

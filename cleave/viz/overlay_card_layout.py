@@ -147,7 +147,7 @@ def card_layout(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> Car
         cfg.body,
         cfg.background,
         cfg.placement.scale,
-        cfg.placement.wrap_width,
+        cfg.placement.held_width,
         frame_w,
         frame_h,
     )

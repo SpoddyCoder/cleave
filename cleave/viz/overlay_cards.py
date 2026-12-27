@@ -123,7 +123,7 @@ def panel_surface_key(
         frame_w,
         frame_h,
         cfg.placement.scale,
-        cfg.placement.wrap_width,
+        cfg.placement.held_width,
         _text_block_surface_key(cfg.title),
         _text_block_surface_key(cfg.body),
         bg.padding,

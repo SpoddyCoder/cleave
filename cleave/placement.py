@@ -380,6 +380,8 @@ CARD_SCALE_MIN = 0.25
 CARD_SCALE_MAX = 4.0
 CARD_WRAP_WIDTH_MIN = 0.05
 CARD_WRAP_WIDTH_MAX = 1.0
+# The widest a card starts when wrap is first turned on.
+CARD_WRAP_WIDTH_FIRST = 0.4
 
 # A card's top and bottom follow from its text, so only these can be dragged.
 CARD_HANDLES: tuple[Handle, ...] = tuple(h for h in HANDLES if h.x)
@@ -397,8 +399,18 @@ class CardPlacement:
     x: float  # the anchor, 0 to 1 across the frame
     y: float  # the anchor, 0 to 1 down the frame
     scale: float = 1.0
-    # The card's width as a share of the frame's. None fits its longest line.
+    # On holds the card to ``wrap_width``. Off fits its longest line.
+    wrap: bool = False
+    # The card's width as a share of the frame's, kept while wrap is off.
+    # None until wrap is first turned on.
     wrap_width: float | None = None
+
+    @property
+    def held_width(self) -> float | None:
+        """The width the card's text wraps to now, or None when it does not."""
+        if not self.wrap:
+            return None
+        return CARD_WRAP_WIDTH_FIRST if self.wrap_width is None else self.wrap_width
 
 
 def clamp_card_scale(value: float) -> float:
@@ -407,6 +419,17 @@ def clamp_card_scale(value: float) -> float:
 
 def clamp_card_wrap_width(value: float) -> float:
     return _clamp(value, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX)
+
+
+def card_wrap_width(card: CardPlacement, width: float) -> float:
+    """The width wrap uses, or would once on, for a card now *width* wide.
+
+    Until one is set, a wide card starts narrow enough to show it wrapping, and
+    a short one keeps its width, so its lines stay whole.
+    """
+    if card.wrap_width is not None:
+        return card.wrap_width
+    return card.held_width or clamp_card_wrap_width(min(width, CARD_WRAP_WIDTH_FIRST))
 
 
 def card_box(card: CardPlacement, width: float, height: float) -> Placement:
@@ -474,14 +497,16 @@ def resize_card(
 ) -> tuple[CardPlacement, SnappedBox]:
     """*card*, drawn in *box*, with *handle* dragged by a share of the frame.
 
-    A corner scales the card, line breaks and all; a side sets its wrap width.
+    A corner scales the card, line breaks and all; a side sets its wrap width
+    and turns wrap on. A width kept while wrap is off scales too.
     The card's new size is for the caller to measure: see ``hold_card``.
     """
     if handle.corner:
         low, high = CARD_SCALE_MIN / card.scale, CARD_SCALE_MAX / card.scale
-        if card.wrap_width is not None:
-            low = max(low, CARD_WRAP_WIDTH_MIN / card.wrap_width)
-            high = min(high, CARD_WRAP_WIDTH_MAX / card.wrap_width)
+        held = card.held_width
+        if held is not None:
+            low = max(low, CARD_WRAP_WIDTH_MIN / held)
+            high = min(high, CARD_WRAP_WIDTH_MAX / held)
         sizes = SizeLimits(
             (box.width * low, box.width * high), (box.height * low, box.height * high)
         )
@@ -494,16 +519,18 @@ def resize_card(
         return card, resized
     if not handle.corner:
         return (
-            replace(card, wrap_width=clamp_card_wrap_width(resized.box.width)),
+            replace(
+                card, wrap=True, wrap_width=clamp_card_wrap_width(resized.box.width)
+            ),
             resized,
         )
     grown = resized.box.width / box.width
-    wrap = card.wrap_width
+    width = card.held_width or card.wrap_width
     return (
         replace(
             card,
             scale=clamp_card_scale(card.scale * grown),
-            wrap_width=None if wrap is None else clamp_card_wrap_width(wrap * grown),
+            wrap_width=None if width is None else clamp_card_wrap_width(width * grown),
         ),
         resized,
     )

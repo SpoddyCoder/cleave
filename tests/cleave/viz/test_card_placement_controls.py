@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from unittest.mock import patch
 
 import pytest
 
@@ -11,9 +10,6 @@ from cleave.placement import CardPlacement, Handle, Placement
 from cleave.viz.card_placement import card_box_at_rest
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
-from cleave.viz.row_kinds import RowKind
-from cleave.viz.shell_inspector import InspectorPanel
-from tests.support.shell import draw_shell, headless_shell_host
 from tests.support.viz import make_controls
 
 START = CardPlacement("bottom-left", 0.3, 0.7)
@@ -84,7 +80,7 @@ def test_a_corner_scales_the_card_and_holds_the_opposite_one(
     controls: TuningControls, handle: Handle, wrap_width: float | None
 ) -> None:
     controls.session.overlays.opening_card.placement = replace(
-        START, wrap_width=wrap_width
+        START, wrap=wrap_width is not None, wrap_width=wrap_width
     )
     before = _box(controls)
     grow = 0.5
@@ -113,6 +109,7 @@ def test_a_side_sets_the_wrap_width(controls: TuningControls, side: int) -> None
     _drag(controls, Handle(side, 0), -side * before.width / 2, 0.0)
     after = _box(controls)
     assert _card(controls).scale == 1.0
+    assert _card(controls).wrap
     assert _card(controls).wrap_width == pytest.approx(before.width / 2, abs=2e-4)
     assert after.width == pytest.approx(before.width / 2, abs=2e-4)
     opposite = 0 if side > 0 else 2
@@ -222,49 +219,53 @@ def test_x_stops_with_the_middle_of_the_card_on_the_frame(
     assert _edges(_box(controls))[0] < 0.0
 
 
-def test_wrap_starts_at_the_width_the_card_has(controls: TuningControls) -> None:
-    card, before = controls.overlays.opening_card, _box(controls)
-    card.set_wrap(True)
+LONG_LINE = "a long line of credits " * 5
+
+
+def test_wrap_starts_narrow_enough_to_see(controls: TuningControls) -> None:
+    controls.session.overlays.opening_card.body_content = LONG_LINE
+    before = _box(controls)
+    assert before.width > 0.4
+    controls.overlays.opening_card.set_wrap(True)
+    assert _card(controls).wrap_width == 0.4
+    assert _box(controls).width == pytest.approx(0.4, abs=1e-3)
+    assert _box(controls).height > before.height
+
+
+def test_wrap_leaves_the_lines_of_a_narrow_card_whole(controls: TuningControls) -> None:
+    overlay = controls.session.overlays.opening_card
+    overlay.title_content, overlay.body_content = "Artist", "Title"
+    before = _box(controls)
+    assert before.width < 0.4
+    controls.overlays.opening_card.set_wrap(True)
     assert _card(controls).wrap_width == pytest.approx(before.width, abs=1e-4)
     assert _box(controls).height == pytest.approx(before.height)
+
+
+def test_wrap_comes_back_at_the_width_it_had(controls: TuningControls) -> None:
+    card, before = controls.overlays.opening_card, _box(controls)
+    card.set_wrap(True)
     card.set_wrap_width(0.12)
-    assert _box(controls).height > before.height
+    wrapped = _box(controls)
+    assert wrapped.height > before.height
     card.set_wrap(False)
     assert _box(controls).width == pytest.approx(before.width)
-
-
-def test_turning_wrap_off_while_the_page_draws(controls: TuningControls) -> None:
-    """The click lands on the wrap row, with the width row still to draw."""
-    card = controls.overlays.opening_card
+    card.set_wrap_width(0.3)
+    assert _card(controls).wrap_width == 0.12
     card.set_wrap(True)
-    drawn = []
-    draw_row = InspectorPanel.draw_row
+    assert _box(controls).width == pytest.approx(wrapped.width)
+    assert _box(controls).height == pytest.approx(wrapped.height)
 
-    def draw_then_click(panel, state, row) -> None:
-        draw_row(panel, state, row)
-        kind = row.descriptor.kind if row.descriptor is not None else None
-        drawn.append(kind)
-        if kind is RowKind.OVERLAY_CARD_WRAP:
-            card.set_wrap(False)
 
-    with headless_shell_host() as host:
-        host.context.controls = controls
-        # The headless host stubs the inspector out.
-        host.inspector.draw = lambda frame: InspectorPanel.draw(host.inspector, frame)
-
-        def frame() -> None:
-            drawn.clear()
-            host.set_layout(host.layout)
-            draw_shell(host)
-
-        for _ in range(3):
-            frame()
-        with patch.object(InspectorPanel, "draw_row", draw_then_click):
-            frame()
-            assert RowKind.OVERLAY_CARD_WRAP_WIDTH in drawn
-            frame()
-    assert RowKind.OVERLAY_CARD_WRAP in drawn
-    assert RowKind.OVERLAY_CARD_WRAP_WIDTH not in drawn
+def test_a_corner_scales_the_width_kept_while_wrap_is_off(
+    controls: TuningControls,
+) -> None:
+    controls.session.overlays.opening_card.placement = replace(START, wrap_width=0.2)
+    before = _box(controls)
+    _drag(controls, Handle(1, -1), before.width / 2, -before.height / 2)
+    card = _card(controls)
+    assert not card.wrap
+    assert card.wrap_width == pytest.approx(0.2 * card.scale, abs=2e-3)
 
 
 def test_steps_on_the_page_fold_into_one_undo(controls: TuningControls) -> None:
