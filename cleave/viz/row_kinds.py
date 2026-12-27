@@ -67,6 +67,7 @@ class RowKind(Enum):
     OVERLAY_CARD_X = auto()
     OVERLAY_CARD_Y = auto()
     OVERLAY_CARD_SCALE = auto()
+    OVERLAY_CARD_WRAP_HEADER = auto()
     OVERLAY_CARD_WRAP = auto()
     OVERLAY_CARD_WRAP_WIDTH = auto()
     OVERLAY_CARD_TITLE_HEADER = auto()

@@ -571,6 +571,13 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_X),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_Y),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_SCALE),
+        ),
+    )
+    wrap_section = SectionDef(
+        header_kind=RowKind.OVERLAY_CARD_WRAP_HEADER,
+        context="global",
+        card=card,
+        children=(
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP_WIDTH),
         ),
@@ -595,6 +602,7 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         children=(
             _general_section(RowKind.OVERLAY_CARD_ENABLED, card=card),
             SectionNode(subsection=placement_section),
+            SectionNode(subsection=wrap_section),
             SectionNode(subsection=animation_section),
             SectionNode(subsection=title_section),
             SectionNode(subsection=body_section),

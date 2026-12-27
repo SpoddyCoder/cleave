@@ -551,6 +551,7 @@ def test_card_page_has_headings_and_card_identity() -> None:
     assert _headings(rows) == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
+        RowKind.OVERLAY_CARD_WRAP_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,

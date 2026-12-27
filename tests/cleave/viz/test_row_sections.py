@@ -317,6 +317,7 @@ def test_overlay_card_page_order() -> None:
     assert list(blocks) == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
+        RowKind.OVERLAY_CARD_WRAP_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
@@ -330,6 +331,8 @@ def test_overlay_card_page_order() -> None:
         RowKind.OVERLAY_CARD_X,
         RowKind.OVERLAY_CARD_Y,
         RowKind.OVERLAY_CARD_SCALE,
+    ]
+    assert blocks[RowKind.OVERLAY_CARD_WRAP_HEADER] == [
         RowKind.OVERLAY_CARD_WRAP,
         RowKind.OVERLAY_CARD_WRAP_WIDTH,
     ]

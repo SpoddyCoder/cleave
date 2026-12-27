@@ -1283,12 +1283,17 @@ With a card's page open, drag the card on the preview. It works like a [placed l
 
 Cards snap to the same lines as layers, and to each other's edges, so you can line a card up with a placed layer or give both cards the same edge. Alt, Esc, and the arrow keys work the same way too.
 
-The same settings are under **Placement** on the card's page:
+The same settings are on the card's page. Under **Placement**:
 
 | Setting | What it does |
 | --- | --- |
 | x, y | Where the middle of the card sits across and down the frame. The card can hang off an edge, up to its middle. |
 | scale | The size of the whole card, from 25% to 400%. |
+
+Under **Text wrapping**:
+
+| Setting | What it does |
+| --- | --- |
 | wrap text | On holds the card to the wrap width and breaks longer lines to fit; off makes it as wide as its longest line. |
 | wrap width | How much of the frame's width the card covers. Dimmed while wrap text is off. |
 

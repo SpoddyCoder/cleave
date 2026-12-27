@@ -879,6 +879,17 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay",
     ),
+    RowKind.OVERLAY_CARD_WRAP_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Text wrapping",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Wrapping",
+        help_description=(
+            "Whether the card's title and body break into more lines to fit a set width.",
+        ),
+        parent_group="overlay",
+    ),
     RowKind.OVERLAY_CARD_WRAP: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="wrap text",
