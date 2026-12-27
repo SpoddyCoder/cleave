@@ -436,7 +436,7 @@ def _run_reset_blacklists(controls: TuningControls) -> None:
     controls.blacklist_reset.prompt()
 
 
-def _run_import_default_blacklists(controls: TuningControls) -> None:
+def _run_import_blacklists(controls: TuningControls) -> None:
     controls.default_blacklists.prompt()
 
 
@@ -1150,12 +1150,12 @@ _IMPORT_FAVOURITES = Command(
     run=_run_import_favourites,
 )
 
-_IMPORT_DEFAULT_BLACKLISTS = Command(
-    id="presets.import_default_blacklists",
-    label="Import default blacklists…",
+_IMPORT_BLACKLISTS = Command(
+    id="presets.import_blacklists",
+    label="Import Cleave blacklists…",
     kind="command",
     enabled=_preset_jobs_idle,
-    run=_run_import_default_blacklists,
+    run=_run_import_blacklists,
 )
 
 _RESET_SCREENING = Command(
@@ -1553,7 +1553,7 @@ def build_menus(
                     _IMPORT_FAVOURITES,
                     SEPARATOR,
                     _PRESETS_SCREENING_PAGE,
-                    _IMPORT_DEFAULT_BLACKLISTS,
+                    _IMPORT_BLACKLISTS,
                     SEPARATOR,
                     _DOWNLOAD_PRESET_PACKS,
                     _CHECK_NEW_PRESETS,

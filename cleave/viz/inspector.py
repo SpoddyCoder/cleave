@@ -66,6 +66,8 @@ class InspectorRow:
     navigable: bool
     command_ids: tuple[str, ...] = ()
     status: str | None = None
+    # The last button sits flush right.
+    last_right: bool = False
     divider: bool = False
     # A divider drawn as two close rules, setting off what follows.
     double_rule: bool = False
@@ -209,6 +211,8 @@ def _command_row(
     command_ids: tuple[str, ...],
     depth: int,
     status: str | None = None,
+    *,
+    last_right: bool = False,
 ) -> InspectorRow:
     return InspectorRow(
         descriptor=None,
@@ -217,6 +221,7 @@ def _command_row(
         navigable=True,
         command_ids=command_ids,
         status=status,
+        last_right=last_right,
     )
 
 
@@ -312,7 +317,11 @@ def _append_nodes(
                 )
             )
         elif child.commands is not None:
-            rows.append(_command_row(child.commands, depth, child.status))
+            rows.append(
+                _command_row(
+                    child.commands, depth, child.status, last_right=child.last_right
+                )
+            )
         elif child.divider:
             # Inside a group the rule starts at the group's indent.
             rows.append(replace(DIVIDER_ROW, depth=depth) if depth else DIVIDER_ROW)

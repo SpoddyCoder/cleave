@@ -1,4 +1,4 @@
-"""Tests for Presets > Import default blacklists."""
+"""Tests for Presets > Import Cleave blacklists."""
 
 from __future__ import annotations
 
@@ -129,7 +129,7 @@ def test_merge_imports_the_ticked_lists(tmp_path: Path) -> None:
     assert harness.library.blacklist_reason(harness.paths["a"])[0] == "shader_error"
     assert harness.library.blacklist_reason(harness.paths["b"])[0] == "too_dark"
     assert not harness.library.is_blacklisted(harness.paths["c"])
-    assert harness.notes == ["Default blacklists imported: 2 presets blacklisted"]
+    assert harness.notes == ["Cleave blacklists imported: 2 presets blacklisted"]
     assert not harness.backups.exists()  # nothing to save before
 
 
@@ -140,7 +140,7 @@ def test_hand_picked_presets_import_as_blacklisted_by_you(tmp_path: Path) -> Non
     harness.controller.prompt()
     harness.press(CONFIRM_LABEL)
     assert harness.library.blacklist_reason(harness.paths["c"]) == ("manual", "")
-    assert harness.notes == ["Default blacklists imported: 1 preset blacklisted"]
+    assert harness.notes == ["Cleave blacklists imported: 1 preset blacklisted"]
 
 
 def test_clear_first_says_what_it_clears(tmp_path: Path) -> None:
@@ -155,7 +155,7 @@ def test_clear_first_says_what_it_clears(tmp_path: Path) -> None:
     assert not harness.library.is_blacklisted(harness.paths["c"])
     (backup,) = harness.backups.iterdir()
     assert harness.notes == [
-        "Default blacklists imported: 2 presets blacklisted, 1 cleared first. "
+        "Cleave blacklists imported: 2 presets blacklisted, 1 cleared first. "
         f"Previous curation saved as {backup.name}"
     ]
 

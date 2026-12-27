@@ -99,6 +99,7 @@ from cleave.viz.shell_inspector_title import (
 from cleave.viz.row_paint import RowState, paint_look, row_band, row_look
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.shell_widgets import (
+    button_width,
     cluster_widths,
     divider_height,
     divider_rule_y,
@@ -1391,10 +1392,16 @@ class InspectorPanel:
             imgui.align_text_to_frame_padding()
             imgui.text(row.status)
             imgui.same_line()
+        # The content region stops short of the scrollbar while there is one.
+        right = imgui.get_cursor_pos_x() + imgui.get_content_region_avail().x
         for index, command_id in enumerate(row.command_ids):
             if index:
                 imgui.same_line()
             command = command_by_id(command_id)
+            if row.last_right and index == len(row.command_ids) - 1:
+                # In a panel too narrow for the gap it follows the others.
+                x = right - button_width(command.label)
+                imgui.set_cursor_pos_x(max(imgui.get_cursor_pos_x(), x))
             enabled = inspector_command_enabled(ctx, command_id)
             selected = (
                 focus.region is ShellRegion.INSPECTOR

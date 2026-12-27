@@ -41,6 +41,7 @@ class SectionNode:
 
     ``commands`` is one row of buttons, as ids in the command registry.
     ``status`` is a line of text at the start of that row.
+    ``last_right`` sets the row's last button flush right, apart from the rest.
     ``divider`` is a thin rule between rows.
     ``with_commands`` moves a leaf row down to the page's buttons, under the
     divider, for a setting that belongs with the command beside it.
@@ -51,6 +52,7 @@ class SectionNode:
     conditional: ConditionalRowsDef | None = None
     commands: tuple[str, ...] | None = None
     status: str | None = None
+    last_right: bool = False
     divider: bool = False
     with_commands: bool = False
 
@@ -63,6 +65,8 @@ class SectionNode:
             raise ValueError("SectionNode requires exactly one child type")
         if self.with_commands and self.leaf_kind is None:
             raise ValueError("with_commands applies only to a leaf row")
+        if self.last_right and len(self.commands or ()) < 2:
+            raise ValueError("last_right needs a row of two or more buttons")
 
 
 @dataclass(frozen=True)
@@ -273,9 +277,13 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     children=(
         SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
         SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
-        SectionNode(commands=("presets.import_favourites", "presets.reset_favourites")),
         SectionNode(
-            commands=("presets.import_default_blacklists", "presets.reset_blacklists")
+            commands=("presets.import_favourites", "presets.reset_favourites"),
+            last_right=True,
+        ),
+        SectionNode(
+            commands=("presets.import_blacklists", "presets.reset_blacklists"),
+            last_right=True,
         ),
     ),
 )

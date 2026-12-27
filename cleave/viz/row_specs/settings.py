@@ -1112,13 +1112,13 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="presets",
     ),
-    RowKind.PRESETS_IMPORT_DEFAULT_BLACKLISTS: RowSpec(
+    RowKind.PRESETS_IMPORT_BLACKLISTS: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Import default blacklists",
+        panel_label="Import Cleave blacklists",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=_run_command("presets.import_default_blacklists"),
+        apply_action=_run_command("presets.import_blacklists"),
         fit_strategy=FitStrategy.NONE,
-        help_title="Import Default Blacklists",
+        help_title="Import Cleave Blacklists",
         help_entries=(("Enter", "choose lists to import"),),
         help_description=(
             "Imports the blacklists Cleave ships for Milkdrop Original, Cream "

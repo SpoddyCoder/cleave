@@ -259,7 +259,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "settings.calibrate_tap_timing": RowKind.SETTINGS_CALIBRATE_TAP_TIMING,
     "presets.screen": RowKind.PRESETS_SCREEN,
     "presets.import_favourites": RowKind.PRESETS_IMPORT_FAVOURITES,
-    "presets.import_default_blacklists": RowKind.PRESETS_IMPORT_DEFAULT_BLACKLISTS,
+    "presets.import_blacklists": RowKind.PRESETS_IMPORT_BLACKLISTS,
     "project.render": RowKind.PROJECT_RENDER_RUN,
     "presets.reset_screening": RowKind.PRESETS_RESET_SCREENING,
 }

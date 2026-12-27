@@ -319,9 +319,14 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (None, ("presets.import_favourites", "presets.reset_favourites")),
         (
             None,
-            ("presets.import_default_blacklists", "presets.reset_blacklists"),
+            ("presets.import_blacklists", "presets.reset_blacklists"),
         ),
     ]
+
+
+def test_presets_library_page_sets_its_reset_buttons_right() -> None:
+    rows = [row for row in build_inspector_rows(_view_state(), "presets.library") if row.command_ids]
+    assert [row.last_right for row in rows] == [True, True]
 
 
 def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> None:

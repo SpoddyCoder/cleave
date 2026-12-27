@@ -272,6 +272,11 @@ def hand_on_hover() -> None:
         request_pointer(PointerShape.HAND)
 
 
+def button_width(label: str) -> float:
+    """How wide :func:`draw_button` draws *label*."""
+    return imgui.calc_text_size(label).x + imgui.get_style().frame_padding.x * 2.0
+
+
 def draw_button(
     label: str,
     *,

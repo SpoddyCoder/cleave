@@ -11,7 +11,7 @@ screening test, with every result that test gave, from screening the four preset
 packs projectM hosts. ``default-picked-by-hand.json`` holds the presets from those
 packs the author blacklisted by hand. ``default-blacklist.txt`` holds
 every preset on any of these lists, except those only in an
-:data:`IMPORT_ONLY_CHECKS` list. Presets > Import default blacklists imports the ones the user picks (:func:`plan_default_import`,
+:data:`IMPORT_ONLY_CHECKS` list. Presets > Import Cleave blacklists imports the ones the user picks (:func:`plan_default_import`,
 :func:`import_default_blacklists`).
 """
 

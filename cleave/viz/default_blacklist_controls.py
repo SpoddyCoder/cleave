@@ -1,4 +1,4 @@
-"""Presets > Import default blacklists: pick shipped lists to import.
+"""Presets > Import Cleave blacklists: pick shipped lists to import.
 
 One checkbox per screening test, under the same Error and Visual screening
 headings as Screen presets, and one for the presets the author blacklisted by
@@ -33,7 +33,7 @@ from cleave.preset_screening.checks import (
 )
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 
-DIALOG_TITLE = "Import default blacklists"
+DIALOG_TITLE = "Import Cleave blacklists"
 CONFIRM_LABEL = "Import"
 BODY = (
     "Cleave ships blacklists from screening every preset in the four preset "
@@ -75,9 +75,9 @@ _MODE_OPTION_HELP = (
 NOTHING_CHOSEN = "Tick a list to import"
 NOTHING_NEW = "Nothing new: you have every preset and result these lists hold"
 NOTHING_IMPORTED = "Nothing imported: you have every preset and result these lists hold"
-NONE_SHIPPED_TITLE = "No default blacklists"
-NONE_SHIPPED_BODY = "Cleave could not find its default blacklists. Reinstall Cleave to get them back."
-FAILED_TITLE = "Could not import default blacklists"
+NONE_SHIPPED_TITLE = "No Cleave blacklists"
+NONE_SHIPPED_BODY = "Cleave could not find its blacklists. Reinstall Cleave to get them back."
+FAILED_TITLE = "Could not import Cleave blacklists"
 _OFF_ON = ("Off", "On")
 
 
@@ -123,14 +123,14 @@ def list_help(which: DefaultList, curation: Curation) -> tuple[str, ...]:
 
 
 def done_message(result: DefaultImportResult) -> str:
-    message = f"Default blacklists imported: {result.summary()}"
+    message = f"Cleave blacklists imported: {result.summary()}"
     if result.safety is not None:
         message += f". Previous curation saved as {result.safety.name}"
     return message
 
 
 class DefaultBlacklistImportController:
-    """The Import default blacklists dialog. It opens on the choices last confirmed."""
+    """The Import Cleave blacklists dialog. It opens on the choices last confirmed."""
 
     def __init__(
         self,
