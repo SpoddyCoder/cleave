@@ -133,12 +133,19 @@ Regions ignore placed layers in every pattern, with hard and soft edges; wipes o
 
 A left click on the preview only gives it focus today, so the gesture is free.
 
+Where phase 2 leaves things:
+
+- Look at the three open checks by eye first, in [Sizing](#sizing) and [Compositing](#compositing). A drag resizes boxes far more often than the Placement page does, so the blink matters more.
+- Boxes work in both layouts. Show handles only while `placement_at` gives a box, so they go away in preset curation and while the preset browser auditions the layer.
+- [placement.py](../../../cleave/placement.py) has the clamping, `box_pixels`, `PLACEMENT_SAFE_MARGIN`, and `placement_at_spot`. Moving, resizing from a handle, and snapping are still to write there.
+- `_present_dest_rect` in [gl_compositor.py](../../../cleave/gl_compositor.py) is the aspect fit to share.
+
 - **What has handles:** only the item selected in the navigator, while one of its pages is open. Full-frame layers cover each other, so clicking the picture to choose a layer would be a guess. A placed layer shows an outline and eight handles.
 - **Move:** drag inside the box. **Resize:** a corner keeps the shape, and a side stretches it.
 - **Snapping:** frame edges, centre lines, a safe margin, and the edges of other placed items, with guide lines while snapped. Alt places freely, as on the timeline.
 - **Keys while the preview has focus:** arrows nudge, with a larger step on Shift. Esc cancels a drag; otherwise it returns to the navigator as now.
-- **During a resize** the current picture stretches, and the canvas is resized on release. Reallocating every frame would stutter.
-- **Undo:** one drag is one step, through `EditHistory.begin`, `commit`, and `cancel`.
+- **During a resize** the current picture stretches, and the canvas is resized on release. Reallocating every frame would stutter. `LayerCanvasSync` in [visualiser_resolution.py](../../../cleave/viz/visualiser_resolution.py) resizes once the box has been steady for a quarter of a second, so holding still mid-drag would trigger it: make it wait while a drag is held.
+- **Undo:** one drag is one step, through `EditHistory.begin` and `commit`, with `placement_scope`. `cancel` only drops the step, so Esc must put the box back itself. During a drag, write the box straight to the layer: the `LayerMutations` setters each record a step, and starting one commits the drag's own.
 
 Build it as `placement_controls.py` (state and edits) and `shell_placement.py` (drawing and hit testing) in `cleave/viz/`. Handles are drawn by the shell over the preview, never into the content frame, so they cannot appear in a render or a still. Convert the pointer to frame shares through the same aspect fit that `present_content` uses. Route presses in `ShellHost` after modals, menus, toasts, and splitters, and before the preview takes focus. Request pointer shapes in `_request_gesture_pointer`; diagonal resize needs new shapes. Hide everything in Play full screen.
 
