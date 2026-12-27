@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
+from cleave.viz.navigator import layer_slot_of
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.choice import ChoiceKind
@@ -164,6 +165,24 @@ PREVIEW_SECTION = HelpSection(
         ("Esc", "back to the navigator"),
     ),
     (("Right-click", "preview options"),),
+)
+
+
+PREVIEW_BOX_SECTION = HelpSection(
+    "Preview",
+    (
+        ("Arrows", "move the box"),
+        ("Shift + Arrows", "move it further"),
+        *PREVIEW_SECTION.entries[:-1],
+        ("Esc", "cancel a drag, or back to the navigator"),
+    ),
+    (
+        ("Drag the box", "move it"),
+        ("Drag a corner", "resize it, keeping its shape"),
+        ("Drag a side", "stretch it"),
+        ("Alt while dragging", "ignore snap"),
+        *PREVIEW_SECTION.mouse_entries,
+    ),
 )
 
 
@@ -727,12 +746,13 @@ def help_sections_for_stop(
     preset_curation: bool = False,
     layer_count: int = 4,
     layout_split: bool = False,
+    preview_box: bool = False,
 ) -> tuple[HelpContent, ...]:
     """Help for one Tab stop."""
     if stop is CycleStop.MENU:
         return (navigation_section(preset_curation=preset_curation),)
     if stop is CycleStop.PREVIEW:
-        return (PREVIEW_SECTION,)
+        return (PREVIEW_BOX_SECTION if preview_box else PREVIEW_SECTION,)
     if stop is CycleStop.TIMELINE:
         return (
             timeline_strip_section(
@@ -770,6 +790,16 @@ def help_sections_for_stop(
     return row_sections
 
 
+def _box_on_preview(
+    view_state: TuningViewState, shell_focus: ShellFocusState | None
+) -> bool:
+    """True while the preview shows the selected layer's box."""
+    if shell_focus is None or view_state.settings.editor_mode == "preset_curation":
+        return False
+    track = view_state.tracks.get(layer_slot_of(shell_focus.selected_id) or "")
+    return track is not None and track.runtime.placed
+
+
 def help_section_kwargs(
     view_state: TuningViewState,
     shell_focus: ShellFocusState | None,
@@ -797,6 +827,7 @@ def help_section_kwargs(
         "preset_curation": view_state.settings.editor_mode == "preset_curation",
         "layer_count": len(view_state.layer_z_order),
         "layout_split": layout_split,
+        "preview_box": _box_on_preview(view_state, shell_focus),
     }
 
 
@@ -813,6 +844,7 @@ def help_sections(
     preset_curation: bool = False,
     layer_count: int = 4,
     layout_split: bool = False,
+    preview_box: bool = False,
 ) -> tuple[HelpContent, ...]:
     """Sections for the shell row's stop. The column passes Menu itself."""
     stop = help_stop_for_shell(
@@ -830,4 +862,5 @@ def help_sections(
         preset_curation=preset_curation,
         layer_count=layer_count,
         layout_split=layout_split,
+        preview_box=preview_box,
     )

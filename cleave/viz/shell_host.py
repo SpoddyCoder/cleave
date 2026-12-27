@@ -7,6 +7,7 @@ modules. Keyboard stays in ``input_dispatch``; the host only feeds mouse input.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import pygame
@@ -64,6 +65,7 @@ from cleave.viz.shell_layout import (
 from cleave.viz.shell_inspector import InspectorPanel
 from cleave.viz.shell_menu_bar import MenuBarPanel
 from cleave.viz.shell_navigator import NavigatorPanel
+from cleave.viz.shell_placement import ShellPlacement
 from cleave.viz.shell_preview_status import PreviewStatus
 from cleave.viz.shell_splitters import SplitterDrag
 from cleave.viz.shell_strip import StripPointerRouter
@@ -113,6 +115,7 @@ class ShellHost:
         preview_menu: ContextMenuProvider | None = None,
         play_menu: ContextMenuProvider | None = None,
         profiler: OverlayProfiler | None = None,
+        snap_bypassed: Callable[[], bool] = lambda: False,
     ) -> None:
         self.imgui = imgui_host
         self._profiler = (
@@ -132,6 +135,7 @@ class ShellHost:
         self.inspector = InspectorPanel(self.context, self._row_drag, self._inline)
         self.splitters = SplitterDrag(self.context)
         self.strip = StripPointerRouter(self.context, strip_pointer)
+        self.placement = ShellPlacement(self.context, snap_bypassed)
         # The transport drawn last, at the right of the top row.
         self.transport_rect = (0, 0, 0, 0)
         self._context_surface = ContextMenuSurface(
@@ -188,6 +192,7 @@ class ShellHost:
         if event.type == pygame.WINDOWFOCUSLOST:
             self.strip.cancel()
             self.strip.clear_hover()
+            self.placement.cancel()
             self.context.controls.context_menu.close()
             return
         if event.type == pygame.WINDOWLEAVE:
@@ -202,6 +207,9 @@ class ShellHost:
             x = float(event.pos[0])
             y = float(event.pos[1])
             self.splitters.track_motion(x, y)
+            if self.placement.dragging:
+                self.placement.motion(x, y)
+                return
             if self.strip.pointer is not None:
                 held = imgui_host.button_held(0) or imgui_host.button_held(
                     MIDDLE_BUTTON
@@ -220,6 +228,9 @@ class ShellHost:
                 return
             down = event.type == pygame.MOUSEBUTTONDOWN
             if down:
+                if self.placement.dragging:
+                    # Other buttons wait until the box is let go.
+                    return
                 x = float(event.pos[0])
                 y = float(event.pos[1])
                 captured = self._floating_contains(x, y)
@@ -246,6 +257,7 @@ class ShellHost:
                 ):
                     return
                 if button == 0 and not captured:
+                    self.placement.press(x, y)
                     self._assign_shell_region(x, y)
                     self.strip.press(x, y)
                 elif button == MIDDLE_BUTTON and not captured:
@@ -257,6 +269,8 @@ class ShellHost:
             elif not imgui_host.button_held(button):
                 return
             else:
+                if button == 0:
+                    self.placement.release()
                 if button in (0, MIDDLE_BUTTON) and self.strip.pointer is not None:
                     self.strip.pointer.release()
                 imgui_host.release_button(button)
@@ -491,6 +505,7 @@ class ShellHost:
     def _process_modal_event(self, event: pygame.event.Event) -> None:
         """Forward the pointer to ImGui. The shell takes no region or splitter."""
         self.splitters.cancel()
+        self.placement.cancel()
         self.strip.cancel()
         self.strip.clear_hover()
         self.context.controls.disarm_value_nudge()
@@ -536,21 +551,29 @@ class ShellHost:
             self.context.controls.set_shell_region(ShellRegion.PREVIEW)
 
     def _request_gesture_pointer(self) -> None:
-        """Pointer for the strip, a live drag, and the splitters.
+        """Pointer for the strip, the box on the preview, a live drag, and the splitters.
 
         Called after the shell windows, so these win over a widget's request.
         A modal or top-layer surface under the pointer keeps its own.
         """
         mouse = imgui.get_mouse_pos()
-        if self.context.modal_has_pointer() or self.top_layer.captures_pointer(
-            float(mouse.x), float(mouse.y)
-        ):
+        x, y = float(mouse.x), float(mouse.y)
+        if self.context.modal_has_pointer():
+            return
+        if self.placement.dragging:
+            shape = self.placement.pointer_shape(x, y)
+            if shape is not None:
+                request_pointer(shape)
+            return
+        if self.top_layer.captures_pointer(x, y):
             return
         if self.context.controls.context_menu.is_open:
             # A press outside the open menu only closes it.
             return
         splitter = self._hot_splitter()
         shape = self.strip.pointer_shape()
+        if shape is None and not self._floating_contains(x, y):
+            shape = self.placement.pointer_shape(x, y)
         row_dragging = self._row_drag.gesture is not None
         if row_dragging:
             shape = PointerShape.MOVE
@@ -779,6 +802,7 @@ class ShellHost:
                 draw_panel_border(
                     layout.visualiser, rgba(palette().panel_focus_edge)
                 )
+            self.placement.draw()
             self.preview_status.draw(
                 layout.visualiser,
                 fps=readout.fps,

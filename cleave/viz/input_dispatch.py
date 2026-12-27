@@ -15,6 +15,7 @@ from cleave.viz.controls import SEEK_LONG, SEEK_TINY, TuningControls
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import delete_key_pressed, mod_alt, mod_ctrl, mod_shift
 from cleave.viz.menu_bar import menu_index_for_mnemonic, menus_for_session
+from cleave.viz.placement_controls import NUDGE_STEP, NUDGE_STEP_LARGE
 from cleave.viz.shell_focus import (
     CycleStop,
     ShellRegion,
@@ -300,10 +301,48 @@ def _handle_ctrl_section_nav(
     return True
 
 
+_NUDGE_DIRECTIONS: dict[int, tuple[int, int]] = {
+    pygame.K_LEFT: (-1, 0),
+    pygame.K_RIGHT: (1, 0),
+    pygame.K_UP: (0, -1),
+    pygame.K_DOWN: (0, 1),
+}
+
+
+def _handle_preview_nudge(
+    event: pygame.event.Event, runtime: LiveVisualizerRuntime
+) -> bool:
+    """Arrows move the box on the focused preview, further with Shift.
+
+    Runs before the seek keys, which keep Shift+Left / Right while the preview
+    shows no box.
+    """
+    if event.key not in _NUDGE_DIRECTIONS or mod_ctrl(event.mod) or mod_alt(event.mod):
+        return False
+    controls = runtime.controls
+    if (
+        controls.shell_focus.region is not ShellRegion.PREVIEW
+        or runtime.menu_bar.focused
+        or controls.calibrating
+    ):
+        return False
+
+    def nudge(key: int, mod: int) -> bool:
+        across, down = _NUDGE_DIRECTIONS[key]
+        step = NUDGE_STEP_LARGE if mod_shift(mod) else NUDGE_STEP
+        return controls.placement.nudge(across * step, down * step)
+
+    if not nudge(event.key, event.mod):
+        return False
+    controls.arm_key_repeat(event.key, event.mod, on_repeat=nudge)
+    return True
+
+
 def _region_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) -> bool | None:
     """Navigator, inspector, and timeline own arrows, Enter, Esc, and PageUp/PageDown.
 
-    Preview takes only Esc, back to the navigator.
+    Preview takes only Esc here, back to the navigator. Its arrows, which move
+    a box, are ``_handle_preview_nudge``.
 
     Timeline returns None so ``key_handler_for_runtime`` runs timeline controls.
     None means the key is unowned and should fall through.
@@ -478,6 +517,10 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
         runtime.controls.song_markers.cancel_drag()
         return True
 
+    if event.key == pygame.K_ESCAPE and runtime.controls.placement.dragging:
+        runtime.controls.placement.cancel_drag()
+        return True
+
     if _open_focus_context_menu(event, runtime):
         runtime.menu_bar.cancel_alt_tap()
         return True
@@ -504,6 +547,9 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
         return shortcut_result
 
     if _handle_ctrl_section_nav(event, runtime):
+        return True
+
+    if _handle_preview_nudge(event, runtime):
         return True
 
     global_result = _handle_global_keydown(event, runtime)

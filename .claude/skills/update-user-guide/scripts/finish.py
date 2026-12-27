@@ -34,6 +34,7 @@ CROPS = {
     "song-markers": ("song_markers", None),
     "mixer": ("mixer", (600, 448, 1800, 1080)),
     "overlay-card": ("overlay_card", None),
+    "placement-handles": ("placement_drag", (0, 380, 1200, 980)),
     "preview-menu": ("preview_menu", (0, 300, 700, 760)),
     "render-dialog": ("render_dialog", (680, 80, 1800, 800)),
 }

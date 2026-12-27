@@ -21,6 +21,13 @@ from cleave.viz.shell_layout import ShellLayout
 Rect = tuple[int, int, int, int]
 
 
+def no_placement() -> SimpleNamespace:
+    """A placement controller with no box to show."""
+    return SimpleNamespace(
+        dragging=False, target=lambda: None, end_drag=lambda: None, cancel_drag=lambda: None
+    )
+
+
 @contextmanager
 def headless_shell_host() -> Iterator[object]:
     from cleave.viz import imgui_host
@@ -43,6 +50,7 @@ def headless_shell_host() -> Iterator[object]:
         disarm_value_nudge=MagicMock(),
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
+        placement=no_placement(),
         context_menu=ContextMenuState(),
         transport=MagicMock(),
     )

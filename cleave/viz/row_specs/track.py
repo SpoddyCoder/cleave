@@ -1345,6 +1345,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Box",
         help_description=(
             "The box the layer is drawn in, as a share of the frame, so it looks the same in the preview and at any render size.",
+            "You can also drag the box on the preview: inside it to move it, a corner to resize it, or a side to stretch it. Hold Alt to ignore snap.",
             "The preset renders at the size of the box. Many presets draw at fixed pixel sizes, so they can look brighter and fuller in a small one. Set preview quality to output to see what the render will look like.",
         ),
     ),

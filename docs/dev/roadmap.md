@@ -243,29 +243,11 @@ Core v1 is shipped: shader composite, five patterns (strips, bars, radial, check
 
 #### Mixed membership
 
-Let some layers join the split while others stay stacked on top of (or under) the split region. Each layer gets a "split member" flag; members composite as one group, and non-members keep blend mode, opacity, and fades. Two ways to surface it, same model underneath:
+Mostly covered by placement: a placed layer leaves the split and sits over it with its own blend mode, opacity, and fades (see [plans/placement-plan.md](plans/placement-plan.md)). Left over:
 
-- **Under Layout:** one child row per layer, in z-order, with a member toggle (and possibly a share weight or fixed order).
-- **Under Layers:** the masked group becomes an entry in the layer stack, with its own Compositing rows.
-
-Timeline preset generation:
-
-- Retire `timeline.preset.mode` (`stack` / `split`). Generate reads membership: members go to the split arranger (short sections, swaps, recasts), non-members to the stack arranger (longer arcs, fades).
-- The two arrangers share one conductor and one overall visible-layer budget, so builds do not stack a full mask plus every overlay, and quiet passages do not go empty.
-- Cue semantics differ by membership: members are effectively on/off with `MaskTransition` wipes (cue blend is forced to `screen`), overlays keep level, blend, and hard/soft fades. The cue inspector rows follow membership, so membership joins the structure signature.
-- Changing membership after Generate leaves cues shaped for the other arranger; a toast could suggest regenerating.
-
-Compositing wrinkles:
-
-- **Group position in z-order** is the main design decision: lowest member, forced contiguous members, or the group as its own stack entry. Non-contiguous members are otherwise ambiguous.
-- Two-pass composite: masked compositor into an intermediate FBO, then `GlCompositor` blends the group with the overlays. One extra full-res target and pass; `LayerCompositeRequest` gains a group concept. Live and offline share it through `LayerFramePipeline.composite`.
-- Everything that counts layers must count members only: density ("segments per active layer"), `active_slots`, weight and texture array sizing, transition peek/commit, and `_split_live_slots` render culling.
-- Edge cases: zero members (mask is a no-op; show the row disabled), one member (full frame), solo on an overlay while the group is masked.
-- Hiding per-layer blend and opacity rows becomes per member (structure signature plus a `test_structure_signature_invalidates_on_*` test).
-- Persistence: new per-layer field through `persisted_session_payload`; `EditHistory` layout snapshot includes membership. Default every layer to member so existing projects render unchanged.
-- Hard composite (feather 0%) still ignores blend, hue, and flash inside the group only; help text must say so.
-
-Open questions: where the group sits in the stack; whether membership is timeline-automatable (start static per project); whether the group gets its own opacity and fades.
+- **Under the split:** layers that sit behind the regions rather than over them, or a split group with its own position in the Layers list. Needs a composite in two passes, the masked group into its own framebuffer first.
+- **Generate:** plan cues for the layers over the split as well, with longer arcs and fades, under one visible-layer budget with the regions. Placed layers are left out of Generate for now.
+- **Group opacity and fades** for the split as a whole.
 
 #### Polish
 

@@ -20,6 +20,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.shell_preview_status import active_toast, fps_rect, fps_text, toast_span
 from cleave.viz.theme import palette
+from tests.support.shell import no_placement
 
 
 class _Overlay:
@@ -61,6 +62,7 @@ def _host() -> Iterator[object]:
         set_shell_region=MagicMock(),
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
+        placement=no_placement(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),
         transport=MagicMock(),

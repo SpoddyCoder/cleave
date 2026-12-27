@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pygame
+import pytest
 
 from cleave.viz.clip_selection import ClipSelection
+from cleave.placement import Placement
 from cleave.preset_library import PresetLibrary
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
@@ -938,6 +940,62 @@ def test_preview_esc_returns_to_the_navigator() -> None:
     runtime = _make_runtime(submenu_focused=False, panel_open=False)
     controls = runtime.controls
     controls.set_shell_region(ShellRegion.PREVIEW)
+    assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
+    assert controls.shell_focus.region is ShellRegion.NAVIGATOR
+
+
+def _runtime_with_box() -> LiveVisualizerRuntime:
+    runtime = _make_runtime(submenu_focused=False, panel_open=False)
+    layer = runtime.seed.session.layers["layer_1"]
+    layer.placed, layer.placement = True, Placement(0.5, 0.5, 0.2, 0.2)
+    runtime.controls.shell_focus.selected_id = "layer:layer_1"
+    runtime.controls.set_shell_region(ShellRegion.PREVIEW)
+    return runtime
+
+
+def test_preview_arrows_nudge_the_box_and_shift_goes_further() -> None:
+    runtime = _runtime_with_box()
+    layer = runtime.seed.session.layers["layer_1"]
+    start = runtime.controls.playback.player.tap_position_sec()
+    for key, mod, x, y in (
+        (pygame.K_RIGHT, 0, 0.501, 0.5),
+        (pygame.K_DOWN, 0, 0.501, 0.501),
+        (pygame.K_LEFT, pygame.KMOD_SHIFT, 0.491, 0.501),
+        (pygame.K_UP, pygame.KMOD_SHIFT, 0.491, 0.491),
+    ):
+        assert dispatch_keydown(keydown(key, mod=mod), runtime) is True
+        assert (layer.placement.x, layer.placement.y) == pytest.approx((x, y))
+    assert runtime.controls.playback.player.tap_position_sec() == start
+
+
+def test_preview_shift_arrows_still_seek_without_a_box() -> None:
+    runtime = _runtime_with_box()
+    layer = runtime.seed.session.layers["layer_1"]
+    layer.placed = False
+    before = layer.placement
+    with patch.object(runtime.timeline_controls, "seek_step") as seek:
+        dispatch_keydown(keydown(pygame.K_RIGHT, mod=pygame.KMOD_SHIFT), runtime)
+    seek.assert_called_once()
+    assert layer.placement == before
+
+
+def test_arrows_elsewhere_leave_the_box() -> None:
+    runtime = _runtime_with_box()
+    runtime.controls.set_shell_region(ShellRegion.NAVIGATOR)
+    layer = runtime.seed.session.layers["layer_1"]
+    dispatch_keydown(keydown(pygame.K_RIGHT), runtime)
+    assert layer.placement == Placement(0.5, 0.5, 0.2, 0.2)
+
+
+def test_esc_cancels_a_box_drag_then_leaves_the_preview() -> None:
+    runtime = _runtime_with_box()
+    controls = runtime.controls
+    layer = runtime.seed.session.layers["layer_1"]
+    controls.placement.begin_drag(None)
+    controls.placement.drag_by(0.2, 0.0, frame_aspect=1.0, near=None)
+    assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
+    assert layer.placement == Placement(0.5, 0.5, 0.2, 0.2)
+    assert controls.shell_focus.region is ShellRegion.PREVIEW
     assert dispatch_keydown(keydown(pygame.K_ESCAPE), runtime) is True
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 

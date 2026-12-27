@@ -10,7 +10,7 @@ from cleave.config_schema.editor import (
     MIN_PANE_HEIGHT,
     MIN_VISUALISER_WIDTH,
 )
-from cleave.gl_compositor import _present_dest_rect
+from cleave.gl_fit import present_dest_rect
 from cleave.viz.shell_layout import (
     INSPECTOR_WIDTH,
     MIN_COLUMN_WIDTH,
@@ -203,7 +203,7 @@ def test_short_band_gives_the_navigator_one_row() -> None:
 
 
 def test_present_rect_none_stretches_to_the_display() -> None:
-    assert _present_dest_rect(None, 1920, 1080, 1280, 720) == (
+    assert present_dest_rect(None, 1920, 1080, 1280, 720) == (
         0.0,
         0.0,
         1920.0,
@@ -485,9 +485,9 @@ def test_help_splitter_hit_and_request_width() -> None:
 
 
 def test_present_rect_aspect_fits_inside_the_rect() -> None:
-    pillar = _present_dest_rect((10, 20, 200, 100), 800, 600, 100, 100)
+    pillar = present_dest_rect((10, 20, 200, 100), 800, 600, 100, 100)
     assert pillar == (60.0, 20.0, 100.0, 100.0)
-    letter = _present_dest_rect((10, 20, 100, 200), 800, 600, 200, 100)
+    letter = present_dest_rect((10, 20, 100, 200), 800, 600, 200, 100)
     assert letter == (10.0, 95.0, 100.0, 50.0)
 
 

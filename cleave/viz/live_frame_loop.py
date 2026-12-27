@@ -79,6 +79,11 @@ def apply_window_requests(
     controls.fullscreen = window.fullscreen
 
 
+def snap_key_held() -> bool:
+    """True while Alt is down, which places a drag freely."""
+    return mod_alt(pygame.key.get_mods())
+
+
 def build_shell(
     rt: LiveVisualizerRuntime, window: LoadingWindow, strip_pointer: TimelinePointer
 ) -> ShellHost:
@@ -95,6 +100,7 @@ def build_shell(
         preview_menu=preview_menu(rt.controls, rt.timeline_controls),
         play_menu=play_fullscreen_menu(rt.controls, rt.timeline_controls),
         profiler=rt.overlay_profiler,
+        snap_bypassed=snap_key_held,
     )
 
 
@@ -121,7 +127,7 @@ class LiveFrameLoop:
             time_menu=TimelineTimeMenu(rt.controls, rt.timeline_controls),
             grid_menu=timeline_grid_menu(rt.controls, rt.timeline_controls),
             open_menu=rt.controls.context_menu.open_from_button,
-            snap_bypassed=lambda: mod_alt(pygame.key.get_mods()),
+            snap_bypassed=snap_key_held,
         )
         self.shell = build_shell(rt, window, self.strip_pointer)
         rt.shell_host = self.shell
@@ -216,7 +222,8 @@ class LiveFrameLoop:
         rt.controls.tick(dt)
         rt.timeline_controls.tick(dt)
         self.strip_pointer.tick()
-        if self.strip_pointer.ignoring_snap:
+        self.shell.placement.tick()
+        if self.strip_pointer.ignoring_snap or self.shell.placement.ignoring_snap:
             # Alt held to ignore snap is not a tap for the menu bar.
             rt.menu_bar.cancel_alt_tap()
         rt.modal_host.tick(dt)

@@ -62,6 +62,7 @@ from cleave.user_config import (
     saved_screening_settings,
 )
 from cleave.viz.pick_vet_controls import PickVetController
+from cleave.viz.placement_controls import PlacementControls
 from cleave.viz.preset_screening_scope import dialog_scope_groups
 from cleave.viz.preset_screening_controls import PresetScreeningController
 from cleave.viz.new_presets_controls import NewPresetsController
@@ -464,9 +465,17 @@ class TuningControls:
                 size
             ),
         )
+        self.placement = PlacementControls(
+            session,
+            self.edit_history,
+            selected_id=lambda: self.shell_focus.selected_id,
+            now=lambda: current_sec(self.playback, self.duration_sec),
+            scope_locked=self._edit_scope_locked,
+        )
         self._layer_canvases = LayerCanvasSync(
             self.layer_lifecycle.pending_canvas_sizes,
             self.layer_lifecycle.apply_preview_resolutions,
+            held=lambda: self.placement.dragging,
         )
         self.still_capture = StillCaptureController(
             self._modal_host,

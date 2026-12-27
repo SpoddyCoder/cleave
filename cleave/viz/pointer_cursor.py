@@ -43,6 +43,9 @@ class PointerShape(Enum):
     TEXT = "text"
     RESIZE_EW = "resize_ew"
     RESIZE_NS = "resize_ns"
+    # Top left to bottom right, and top right to bottom left.
+    RESIZE_NWSE = "resize_nwse"
+    RESIZE_NESW = "resize_nesw"
     # A bracket with an arrow into the clip: drag a clip's start or end alone.
     TRIM_START = "trim_start"
     TRIM_END = "trim_end"
@@ -137,6 +140,20 @@ def _mirror(parts: tuple[_Part, ...]) -> tuple[_Part, ...]:
     return tuple(mirrored)
 
 
+def _turn_45(points: tuple[_Point, ...]) -> tuple[_Point, ...]:
+    """*points* turned an eighth of a turn about the centre."""
+    half = math.sqrt(0.5)
+    turned: list[_Point] = []
+    for x, y in points:
+        dx, dy = x - _CENTER[0], y - _CENTER[1]
+        turned.append(
+            (_CENTER[0] + (dx - dy) * half, _CENTER[1] + (dx + dy) * half)
+        )
+    return tuple(turned)
+
+
+_NWSE_PARTS: tuple[_Part, ...] = (_Poly(_turn_45(_EW_POINTS)),)
+
 # "]" at the clip's end with a two-way arrow over the clip to its left.
 _TRIM_END_PARTS: tuple[_Part, ...] = (
     _Line((21.0, 5.0), (21.0, 27.0), 3.0),
@@ -190,6 +207,8 @@ _SHAPES: dict[PointerShape, _ShapeSpec] = {
     ),
     PointerShape.RESIZE_EW: _ShapeSpec((_Poly(_EW_POINTS),), _CENTER),
     PointerShape.RESIZE_NS: _ShapeSpec((_Poly(_transpose(_EW_POINTS)),), _CENTER),
+    PointerShape.RESIZE_NWSE: _ShapeSpec(_NWSE_PARTS, _CENTER),
+    PointerShape.RESIZE_NESW: _ShapeSpec(_mirror(_NWSE_PARTS), _CENTER),
     PointerShape.TRIM_START: _ShapeSpec(
         _mirror(_TRIM_END_PARTS), (POINTER_GRID - 21.0, 16.0)
     ),
@@ -212,6 +231,8 @@ _SYSTEM_CURSORS: dict[PointerShape, int] = {
     PointerShape.TEXT: pygame.SYSTEM_CURSOR_IBEAM,
     PointerShape.RESIZE_EW: pygame.SYSTEM_CURSOR_SIZEWE,
     PointerShape.RESIZE_NS: pygame.SYSTEM_CURSOR_SIZENS,
+    PointerShape.RESIZE_NWSE: pygame.SYSTEM_CURSOR_SIZENWSE,
+    PointerShape.RESIZE_NESW: pygame.SYSTEM_CURSOR_SIZENESW,
     PointerShape.TRIM_START: pygame.SYSTEM_CURSOR_SIZEWE,
     PointerShape.TRIM_END: pygame.SYSTEM_CURSOR_SIZEWE,
     PointerShape.MOVE: pygame.SYSTEM_CURSOR_SIZEALL,
@@ -224,10 +245,12 @@ _IMGUI_CURSORS: dict[PointerShape, int] = {
     PointerShape.TEXT: int(imgui.MouseCursor_.text_input),
     PointerShape.RESIZE_EW: int(imgui.MouseCursor_.resize_ew),
     PointerShape.RESIZE_NS: int(imgui.MouseCursor_.resize_ns),
-    # Cleave windows never resize, so ImGui's diagonal resize ids are free
-    # to carry the trim shapes from request to end of frame.
-    PointerShape.TRIM_START: int(imgui.MouseCursor_.resize_nesw),
-    PointerShape.TRIM_END: int(imgui.MouseCursor_.resize_nwse),
+    PointerShape.RESIZE_NWSE: int(imgui.MouseCursor_.resize_nwse),
+    PointerShape.RESIZE_NESW: int(imgui.MouseCursor_.resize_nesw),
+    # ImGui never asks for its busy shapes itself, so their ids are free to
+    # carry the trim shapes from request to end of frame.
+    PointerShape.TRIM_START: int(imgui.MouseCursor_.wait),
+    PointerShape.TRIM_END: int(imgui.MouseCursor_.progress),
     PointerShape.MOVE: int(imgui.MouseCursor_.resize_all),
     PointerShape.NOT_ALLOWED: int(imgui.MouseCursor_.not_allowed),
 }

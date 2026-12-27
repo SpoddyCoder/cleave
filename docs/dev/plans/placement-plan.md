@@ -2,7 +2,7 @@
 
 Let the user put a layer, a card, or a piece of text anywhere on the frame, at any size, by dragging it on the preview. The first use is an equalizer on the full mix sitting in a corner over a broader visual.
 
-**Status:** phases 1 and 2 done, apart from checks by eye in the editor (see [Sizing](#sizing) and [Compositing](#compositing)). Phase 3 is next.
+**Status:** phases 1 to 3 done, apart from checks by eye in the editor (see [Sizing](#sizing) and [Compositing](#compositing)). Phase 4 is next.
 
 ## Decisions
 
@@ -68,7 +68,7 @@ Checked:
 
 The minimum canvas is 256 x 144 pixels' worth, whatever the shape of the box (`PLACED_CANVAS_MIN_PIXELS`).
 
-Canvases resize once the box has been steady for a quarter of a second (`LayerCanvasSync`). Until then the current picture stretches, so phase 3 gets that behaviour during a drag.
+Canvases resize once the box has been steady for a quarter of a second (`LayerCanvasSync`). Until then the current picture stretches. While a drag is held it waits, then resizes on release.
 
 Still to check by eye in the editor:
 
@@ -131,29 +131,15 @@ Regions ignore placed layers in every pattern, with hard and soft edges; wipes o
 
 ## Phase 3: drag on the preview
 
-A left click on the preview only gives it focus today, so the gesture is free.
+- **What has handles:** only the layer selected in the navigator, while one of its pages is open. Full-frame layers cover each other, so clicking the picture to choose a layer would be a guess. A box shows only while `placement_at` gives one, so none shows in preset curation or while the preset browser auditions a layer. A locked layer shows a plain outline.
+- **Move:** drag inside the box. **Resize:** a corner keeps the shape, and a side stretches it. An edge can be grabbed along its whole length, not only at its handle. Handles of a box that fills the frame or hangs off it sit just inside the preview, so all eight stay in reach.
+- **Snapping:** frame edges, centre lines, the safe margin, and the edges of other placed layers, with guide lines while snapped. Alt places freely.
+- **Keys while the preview has focus:** arrows nudge by 0.1% of the frame, or 1% with Shift, ahead of the Shift+Left / Right seek. Esc cancels a drag; otherwise it returns to the navigator.
+- **Undo:** one drag is one step. The step begins when the box first changes, so a click records nothing. A drag during a recorded take joins the take's step.
 
-Where phase 2 leaves things:
+Where it lives: geometry in [placement.py](../../../cleave/placement.py) (`move_box`, `resize_box`, `snap_lines`), state and edits in [placement_controls.py](../../../cleave/viz/placement_controls.py), and drawing and hit testing in [shell_placement.py](../../../cleave/viz/shell_placement.py). The pointer maps to shares of the frame through `present_dest_rect` in [gl_fit.py](../../../cleave/gl_fit.py), which `present_content` uses too.
 
-- Look at the three open checks by eye first, in [Sizing](#sizing) and [Compositing](#compositing). A drag resizes boxes far more often than the Placement page does, so the blink matters more.
-- Boxes work in both layouts. Show handles only while `placement_at` gives a box, so they go away in preset curation and while the preset browser auditions the layer.
-- [placement.py](../../../cleave/placement.py) has the clamping, `box_pixels`, `PLACEMENT_SAFE_MARGIN`, and `placement_at_spot`. Moving, resizing from a handle, and snapping are still to write there.
-- `_present_dest_rect` in [gl_compositor.py](../../../cleave/gl_compositor.py) is the aspect fit to share.
-
-- **What has handles:** only the item selected in the navigator, while one of its pages is open. Full-frame layers cover each other, so clicking the picture to choose a layer would be a guess. A placed layer shows an outline and eight handles.
-- **Move:** drag inside the box. **Resize:** a corner keeps the shape, and a side stretches it.
-- **Snapping:** frame edges, centre lines, a safe margin, and the edges of other placed items, with guide lines while snapped. Alt places freely, as on the timeline.
-- **Keys while the preview has focus:** arrows nudge, with a larger step on Shift. Esc cancels a drag; otherwise it returns to the navigator as now.
-- **During a resize** the current picture stretches, and the canvas is resized on release. Reallocating every frame would stutter. `LayerCanvasSync` in [visualiser_resolution.py](../../../cleave/viz/visualiser_resolution.py) resizes once the box has been steady for a quarter of a second, so holding still mid-drag would trigger it: make it wait while a drag is held.
-- **Undo:** one drag is one step, through `EditHistory.begin` and `commit`, with `placement_scope`. `cancel` only drops the step, so Esc must put the box back itself. During a drag, write the box straight to the layer: the `LayerMutations` setters each record a step, and starting one commits the drag's own.
-
-Build it as `placement_controls.py` (state and edits) and `shell_placement.py` (drawing and hit testing) in `cleave/viz/`. Handles are drawn by the shell over the preview, never into the content frame, so they cannot appear in a render or a still. Convert the pointer to frame shares through the same aspect fit that `present_content` uses. Route presses in `ShellHost` after modals, menus, toasts, and splitters, and before the preview takes focus. Request pointer shapes in `_request_gesture_pointer`; diagonal resize needs new shapes. Hide everything in Play full screen.
-
-The gesture code works on a small interface (read box, write box, resize rule, locked), not on layers, so cards and text plug in later.
-
-**Tests:** pointer mapping with bars at the sides and at the top; each handle; clamping; snapping and Alt; cancel; undo; locked layers refuse.
-
-**Release:** changelog, [README](../../../README.md), a new guide section with a screenshot, and help. Update "Mixed membership" in the [roadmap](../roadmap.md), which this mostly replaces.
+Phases 4 and 5 plug in through `PlacementTarget` (read box, write box, resize rule, locked): give `PlacementControls.target` the selected card or text item, and add its box to `_other_boxes` so layers line up with it.
 
 ## Phase 4: cards
 

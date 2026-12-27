@@ -23,6 +23,7 @@ from cleave.viz.info_panel import InfoPanelViewState
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.top_layer import InfoPanelSurface
+from tests.support.shell import no_placement
 
 _MODAL_RECT = (480, 260, 200, 120)
 _PANEL_RECT = (640, 200, 120, 80)
@@ -99,6 +100,7 @@ def _host() -> Iterator[object]:
         disarm_value_nudge=MagicMock(),
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
+        placement=no_placement(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),
         transport=MagicMock(),

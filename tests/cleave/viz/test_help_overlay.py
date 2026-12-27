@@ -41,6 +41,7 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
+from tests.support.shell import no_placement
 
 
 _ROW_SECTION_SKIP_TITLES = {NAVIGATION_SECTION.title, "Navigator"}
@@ -1006,6 +1007,7 @@ def test_help_column_draws_the_subject_stop() -> None:
         ),
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
+        placement=no_placement(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),
         transport=MagicMock(),
@@ -1093,6 +1095,14 @@ def test_preview_stop_lists_its_menu_and_keys() -> None:
     entries = dict(sections[0].entries)
     assert entries["Shift + F10 / Menu"] == "preview options"
     assert entries["Esc"] == "back to the navigator"
+
+
+def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
+    focus = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
+    shell = ShellFocusState(region=ShellRegion.PREVIEW, selected_id="layer:drums")
+    (section,) = help_sections(focus, shell_focus=shell, preview_box=True)
+    assert "Arrows" in dict(section.entries)
+    assert "Drag a corner" in dict(section.mouse_entries)
 
 
 def test_controls_split_into_keyboard_and_mouse() -> None:

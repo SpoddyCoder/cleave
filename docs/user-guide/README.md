@@ -181,6 +181,7 @@ The whole editor works with the mouse:
 
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
+- **Drag** a [placed](#placement) layer's box on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
   On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, and Drop song marker at playhead and Snap clips to markers on Song Markers.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
@@ -315,11 +316,32 @@ Every layer starts out filling the frame. To put one in a box instead, such as a
 | width, height | How much of the frame the box covers each way, from 5% to 100%. |
 | edge softness | How far in from its edges the layer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
 
+#### Drag it on the preview
+
+While any page of a placed layer is open, the preview shows an outline around its box, with a handle at each corner and side.
+
+![A placed equalizer with its handles on the preview](images/placement-handles.png)
+
+| Do this | To |
+| --- | --- |
+| Drag inside the box | Move it. |
+| Drag a corner | Resize it, keeping its shape. |
+| Drag a side | Stretch it that way only. |
+| Hold Alt while dragging | Place it freely, without snapping. |
+| Press Esc while dragging | Put it back where it was. |
+| Arrow keys, with the preview focused | Nudge the box. Hold Shift to go further. |
+
+The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers. A yellow line shows what it has caught on. One drag is one step for [Undo](#undo).
+
+Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
+
+#### Usual spots
+
 The buttons at the bottom of the page move the box to a corner or the centre without changing its size, or make it fill the frame. Turning **placed** off fills the frame again and remembers the box for next time.
 
 In a stack [Layout](#layout-stack-or-split), a placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
 
-The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size, so expect a brief blink after a resize.
+The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size: while you drag, the picture stretches to fit, and it blinks briefly when you let go.
 
 Under a split Layout, a placed layer leaves the split. The other layers divide the whole frame between them, and placed layers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed** on or off while the song plays and the regions wipe to close up or make room. If every layer showing is placed, the background is black.
 
@@ -1332,6 +1354,8 @@ The preview shows the live output at your video's aspect ratio. Right-click it f
 | Space | Play or pause. |
 | Shift+Left / Shift+Right | Skip 2 seconds. |
 | Ctrl+Left / Ctrl+Right | Skip 30 seconds. |
+
+While the preview is focused and shows a [placed](#placement) layer's box, Shift+Left and Shift+Right move the box instead.
 
 You can also click the transport bar's rewind and forward buttons (click for 10 seconds, Shift+click for 2, Ctrl+click for 30, hold to seek quickly, double-click for the start or end), drag the time in the transport bar, or click the timeline strip's ruler.
 

@@ -109,3 +109,16 @@ def test_layer_canvases_resize_once_the_box_settles() -> None:
     apply.assert_called_once_with()
     sync.tick(SETTLE)
     apply.assert_called_once_with()
+
+
+def test_layer_canvases_wait_for_a_held_drag_and_resize_on_release() -> None:
+    pending = {"layer_1": (480, 270)}
+    apply = MagicMock(side_effect=lambda: pending.clear())
+    held = True
+    sync = LayerCanvasSync(lambda: dict(pending), apply, held=lambda: held)
+    for _ in range(5):
+        sync.tick(SETTLE)
+    apply.assert_not_called()
+    held = False
+    sync.tick(0.01)
+    apply.assert_called_once_with()

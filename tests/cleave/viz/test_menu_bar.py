@@ -22,6 +22,7 @@ from cleave.viz.commands import (
 )
 from cleave.viz.menu_bar import MenuBarState, menu_index_for_mnemonic, menu_mnemonic
 from cleave.viz.shell_focus import ShellRegion
+from tests.support.shell import no_placement
 
 _LABELS = ("File", "Project", "Layers", "Timeline", "Settings", "Help")
 
@@ -1404,6 +1405,7 @@ def _shell_controls() -> SimpleNamespace:
         begin_value_nudge=MagicMock(),
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
+        placement=no_placement(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),
         transport=MagicMock(),

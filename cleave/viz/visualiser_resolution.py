@@ -96,14 +96,19 @@ class LayerCanvasSync:
     A canvas follows the layer's box, which the Placement page, undo, the
     layout mode, and the preset browser all change, so this polls. Until the
     sizes have been steady for ``VISUALISER_RESOLUTION_SETTLE_SEC`` the current
-    picture is stretched over the new box.
+    picture is stretched over the new box. While *held* says a box is being
+    dragged it stays stretched however long the pointer rests, and the canvas
+    is resized on release.
     """
 
     def __init__(
         self,
         pending_sizes: Callable[[], CanvasSizes],
         on_apply: Callable[[], None],
+        *,
+        held: Callable[[], bool] = lambda: False,
     ) -> None:
+        self._held = held
         self._pending_sizes = pending_sizes
         self._on_apply = on_apply
         self._waiting: CanvasSizes = {}
@@ -111,6 +116,10 @@ class LayerCanvasSync:
 
     def tick(self, dt_sec: float) -> None:
         sizes = self._pending_sizes()
+        if self._held():
+            self._waiting = sizes
+            self._settle_sec = 0.0
+            return
         if sizes != self._waiting:
             self._waiting = sizes
             self._settle_sec = VISUALISER_RESOLUTION_SETTLE_SEC
