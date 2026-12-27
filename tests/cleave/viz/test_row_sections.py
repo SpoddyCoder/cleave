@@ -327,7 +327,6 @@ def test_overlay_card_page_order() -> None:
         RowKind.OVERLAY_CARD_ENABLED,
     ]
     assert blocks[RowKind.OVERLAY_CARD_PLACEMENT_HEADER] == [
-        RowKind.OVERLAY_CARD_ANCHOR,
         RowKind.OVERLAY_CARD_X,
         RowKind.OVERLAY_CARD_Y,
         RowKind.OVERLAY_CARD_SCALE,

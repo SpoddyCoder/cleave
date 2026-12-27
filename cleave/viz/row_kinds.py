@@ -64,7 +64,6 @@ class RowKind(Enum):
     OVERLAY_CARD_ANIMATION_DURATION = auto()
     OVERLAY_CARD_ANIMATION_EASING = auto()
     OVERLAY_CARD_PLACEMENT_HEADER = auto()
-    OVERLAY_CARD_ANCHOR = auto()
     OVERLAY_CARD_X = auto()
     OVERLAY_CARD_Y = auto()
     OVERLAY_CARD_SCALE = auto()

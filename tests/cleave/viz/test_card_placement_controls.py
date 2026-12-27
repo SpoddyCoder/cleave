@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from cleave.placement import CARD_ANCHORS, CardPlacement, Handle, Placement
+from cleave.placement import CardPlacement, Handle, Placement
 from cleave.viz.card_placement import card_box_at_rest
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
@@ -61,11 +61,12 @@ def test_the_open_card_has_a_box_while_it_is_on(controls: TuningControls) -> Non
     assert controls.placement.target() is None
 
 
-def test_moving_a_card_moves_its_anchor(controls: TuningControls) -> None:
+def test_moving_a_card_keeps_its_size(controls: TuningControls) -> None:
     before = _box(controls)
     _drag(controls, None, 0.1, -0.2)
     controls.placement.end_drag()
-    assert _card(controls) == replace(START, x=0.4, y=0.5)
+    assert _box(controls).x == pytest.approx(before.x + 0.1, abs=2e-4)
+    assert _box(controls).y == pytest.approx(before.y - 0.2, abs=2e-4)
     # A small card keeps its size, though a layer's box could not be this short.
     assert _box(controls).height == pytest.approx(before.height)
     assert controls.edit_history.undo_label == "Move card"
@@ -130,7 +131,7 @@ def test_the_overlay_lock_refuses_drags_and_undo(controls: TuningControls) -> No
     assert controls.placement.nudge(0.1, 0.0)
     controls.session.overlays.locked = True
     moved = _card(controls)
-    assert moved.x == pytest.approx(0.4)
+    assert moved != START
     assert not controls.placement.begin_drag(None)
     assert controls.placement.nudge(0.1, 0.0)
     controls.undo()
@@ -174,12 +175,36 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
     assert placement.held_card(paused=True) is None
 
 
-def test_changing_the_anchor_leaves_the_card_where_it_is(controls: TuningControls) -> None:
-    card, before = controls.overlays.opening_card, _box(controls)
-    for anchor in CARD_ANCHORS:
-        card.set_anchor(anchor)
-        assert _card(controls).anchor == anchor
-        assert _edges(_box(controls)) == pytest.approx(_edges(before), abs=5e-4)
+@pytest.mark.parametrize(
+    ("x", "y", "anchor", "held"),
+    [
+        (0.15, 0.1, "top-left", (0, 1)),
+        (0.85, 0.9, "bottom-right", (2, 3)),
+        (0.85, 0.5, "right", (2,)),
+    ],
+)
+def test_a_card_grows_away_from_the_edges_it_was_moved_near(
+    controls: TuningControls, x: float, y: float, anchor: str, held: tuple[int, ...]
+) -> None:
+    card = controls.overlays.opening_card
+    card.set_x(x)
+    card.set_y(y)
+    before = _box(controls)
+    assert (before.x, before.y) == pytest.approx((x, y), abs=2e-4)
+    assert _card(controls).anchor == anchor
+    controls.session.overlays.opening_card.body_content += "\n" + "longer " * 12
+    after = _box(controls)
+    assert after.height > before.height and after.width > before.width
+    for edge in held:
+        assert _edges(after)[edge] == pytest.approx(_edges(before)[edge], abs=2e-4)
+
+
+def test_a_drag_and_a_nudge_change_the_anchor_too(controls: TuningControls) -> None:
+    _drag(controls, None, 0.5, -0.6)
+    controls.placement.end_drag()
+    assert _card(controls).anchor == "top-right"
+    controls.placement.nudge(-0.4, 0.0)
+    assert _card(controls).anchor == "top"
 
 
 def test_x_stops_with_the_middle_of_the_card_on_the_frame(
@@ -190,7 +215,7 @@ def test_x_stops_with_the_middle_of_the_card_on_the_frame(
     assert _box(controls).x == pytest.approx(1.0, abs=1e-4)
     card.set_x(-5.0)
     assert _box(controls).x == pytest.approx(0.0, abs=1e-4)
-    assert _card(controls).x < 0.0
+    assert _edges(_box(controls))[0] < 0.0
 
 
 def test_wrap_starts_at_the_width_the_card_has(controls: TuningControls) -> None:

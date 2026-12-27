@@ -129,11 +129,11 @@ def _mutate_timeline_locked(controls: TuningControls) -> None:
     controls.navigator.handle_hotkey(keydown(pygame.K_l))
 
 
-def _mutate_overlay_anchor(controls: TuningControls) -> None:
+def _mutate_overlay_scale(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
+        RowKind.OVERLAY_CARD_SCALE, card="opening_card"
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -412,7 +412,7 @@ _PERSISTED_MUTATIONS: list[
     ("stem.preset_switching", _mutate_preset_switching, ("layer_1",), {}),
     ("post_fx.fade.enabled", _mutate_post_fx_fade_enabled, ("layer_1",), {}),
     ("overlay.locked", _mutate_overlay_locked, ("layer_1",), {}),
-    ("overlay.placement", _mutate_overlay_anchor, ("layer_1",), {}),
+    ("overlay.placement", _mutate_overlay_scale, ("layer_1",), {}),
     ("overlay.title_font_size", _mutate_overlay_title_font_size, ("layer_1",), {}),
     ("overlay.title_content", _mutate_overlay_title_content, ("layer_1",), {}),
     ("overlay.title_colour", _mutate_overlay_title_colour, ("layer_1",), {}),

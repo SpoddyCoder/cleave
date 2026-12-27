@@ -4337,11 +4337,11 @@ def test_overlay_locked_skips_children_in_nav() -> None:
     controls = make_controls(("layer_1",))
     controls.session.overlays.locked = True
     view = controls.build_view_state(paused=False)
-    anchor_row = RowDescriptor(
-        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
+    scale_row = RowDescriptor(
+        RowKind.OVERLAY_CARD_SCALE, card="opening_card"
     )
-    assert _row_value_color(view, anchor_row) == palette().locked
-    assert RowKind.OVERLAY_CARD_ANCHOR in _page_kinds(
+    assert _row_value_color(view, scale_row) == palette().locked
+    assert RowKind.OVERLAY_CARD_SCALE in _page_kinds(
         view, "overlay.opening_card"
     )
 

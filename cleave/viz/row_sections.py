@@ -578,7 +578,6 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         context="global",
         card=card,
         children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANCHOR),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_X),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_Y),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_SCALE),

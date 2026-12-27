@@ -1287,13 +1287,14 @@ The same settings are under **Placement** on the card's page:
 
 | Setting | What it does |
 | --- | --- |
-| anchor | The point of the card that stays put when its text or scale changes: a corner, the middle of a side, or the centre. A card anchored bottom right grows up and to the left. Changing the anchor does not move the card. |
-| x, y | Where the anchor sits across and down the frame. The card can hang off an edge, up to its middle. |
+| x, y | Where the middle of the card sits across and down the frame. The card can hang off an edge, up to its middle. |
 | scale | The size of the whole card, from 25% to 400%. |
 | wrap text | On holds the card to a set width; off makes it as wide as its longest line. |
 | wrap width | How much of the frame's width the card covers, while wrap text is on. |
 
-The grid icon under the inspector title opens the same [placement grid](#placement-grid) as a placed layer has, without Full frame. Clicking a square moves the card there and anchors it by the same point, so a card in the bottom right square is anchored bottom right.
+The grid icon under the inspector title opens the same [placement grid](#placement-grid) as a placed layer has, without Full frame. Clicking a square moves the card there.
+
+When its text or scale changes, a card grows away from the edges it is near. One in the bottom right corner grows up and to the left, so it stays in its corner, and one in the middle grows evenly.
 
 A card covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K. The Overlay lock covers placement as well.
 

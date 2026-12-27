@@ -9,7 +9,7 @@ from cleave.placement import CardPlacement, Placement
 from cleave.viz.editor_mode_controls import render_sections_active
 from cleave.viz.overlay_card_layout import card_rest_box, card_size
 from cleave.viz.overlay_cards import build_live_overlay_config
-from cleave.viz.session import TuningSession
+from cleave.viz.session import OverlayCardRuntime, TuningSession
 
 
 def live_card_size(
@@ -31,8 +31,16 @@ def live_card_size(
 def card_box_at_rest(session: TuningSession, card: OverlayCardName) -> Placement:
     """The card's box once its animation has settled, on or off screen now."""
     resolution = session.project.resolution
-    cfg = build_live_overlay_config(getattr(session.overlays, card))
-    return card_rest_box(cfg, resolution.width, resolution.height)
+    return runtime_box_at_rest(
+        getattr(session.overlays, card), resolution.width, resolution.height
+    )
+
+
+def runtime_box_at_rest(
+    card: OverlayCardRuntime, frame_width: int, frame_height: int
+) -> Placement:
+    """``card_box_at_rest`` for a card and output size taken from the view state."""
+    return card_rest_box(build_live_overlay_config(card), frame_width, frame_height)
 
 
 def card_drawn(session: TuningSession, card: OverlayCardName) -> bool:

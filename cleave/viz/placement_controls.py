@@ -26,6 +26,7 @@ from cleave.placement import (
     card_at_spot,
     card_box,
     card_in_box,
+    card_moved_to,
     hold_card,
     move_box,
     placement_at_spot,
@@ -252,7 +253,7 @@ class CardPlacementTarget:
         snap: SnapLines | None,
     ) -> tuple[CardPlacement, SnappedBox]:
         placed = move_box(box, dx, dy, snap, ANY_SIZE)
-        return card_in_box(start, placed.box), placed
+        return card_moved_to(start, placed.box), placed
 
     def resized(
         self,
@@ -271,7 +272,8 @@ class CardPlacementTarget:
         if resized == start:
             return start, placed
         size = live_card_size(self.session, self.card, resized)
-        return hold_card(resized, box, handle, *size), placed
+        held = hold_card(resized, box, handle, *size)
+        return card_moved_to(held, card_box(held, *size)), placed
 
 
 @dataclass

@@ -431,13 +431,27 @@ def card_in_box(card: CardPlacement, box: Placement) -> CardPlacement:
     )
 
 
-def card_anchor_limits(
-    anchor: CardAnchor, width: float, height: float
-) -> tuple[tuple[float, float], tuple[float, float]]:
-    """How far the anchor can go across and down with the card's centre on the frame."""
-    ax, ay = _SPOT_POINTS[anchor]
-    left, top = (ax - 0.5) * width, (ay - 0.5) * height
-    return (left, 1.0 + left), (top, 1.0 + top)
+def nearest_anchor(box: Placement) -> CardAnchor:
+    """The point to hold a card in *box* by, so that it grows away from the
+    frame edges it sits near.
+
+    Each way, the gaps either side decide: an edge with less than a third of
+    the free space takes the anchor, and otherwise the middle does.
+    """
+
+    def along(centre: float, size: float) -> int:
+        free = 1.0 - size
+        gap = centre - size / 2
+        if free <= 0:
+            return 1
+        return 0 if gap < free / 3 else 2 if gap > free * 2 / 3 else 1
+
+    return CARD_ANCHORS[along(box.y, box.height) * 3 + along(box.x, box.width)]
+
+
+def card_moved_to(card: CardPlacement, box: Placement) -> CardPlacement:
+    """*card* in *box*, which is the card's size, anchored to suit where that is."""
+    return card_in_box(replace(card, anchor=nearest_anchor(box)), box)
 
 
 def card_at_spot(card: CardPlacement, spot: CardAnchor) -> CardPlacement:

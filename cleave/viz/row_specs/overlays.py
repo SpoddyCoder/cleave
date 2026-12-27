@@ -17,14 +17,12 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_EASINGS,
 )
 from cleave.placement import (
-    CARD_ANCHORS,
     CARD_SCALE_MAX,
     CARD_SCALE_MIN,
     CARD_WRAP_WIDTH_MAX,
     CARD_WRAP_WIDTH_MIN,
-    CardPlacement,
-    card_anchor_limits,
 )
+from cleave.viz.card_placement import runtime_box_at_rest
 from cleave.viz.colour_parse import (
     parse_hex_colour_or_none,
     validate_hex_colour,
@@ -47,7 +45,6 @@ from cleave.viz.fonts import overlay_system_fonts
 from cleave.viz.row_specs.common import bool_choice, options_choice
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
-    from cleave.viz.overlay_controls import OverlayCardControls
 
 def _overlay_card_block(state: TuningViewState, desc: RowDescriptor):
     assert desc.card is not None
@@ -560,55 +557,81 @@ def _card_wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
     return _overlay_card_block(state, desc).runtime.placement.wrap_width is not None
 
 
-def _card_placement_rows(
-    field: str,
-    limits: Callable[[OverlayCardControls, CardPlacement], tuple[float, float]],
-) -> tuple[Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry]:
-    """How the row for one ``CardPlacement`` *field* shows, steps, and types it,
-    in percent. *limits* gives its range as shares."""
+CardRows = tuple[
+    Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry
+]
 
-    def read(controls: TuningControls, desc: RowDescriptor) -> float:
-        placement = _overlay_card_block_session(controls, desc).placement
-        return getattr(placement, field) * 100.0
+
+def _card_percent_rows(
+    field: str,
+    shown: Callable[[TuningViewState, RowDescriptor], float],
+    read: Callable[[TuningControls, RowDescriptor], float],
+    minimum: float,
+    maximum: float,
+) -> CardRows:
+    """How the row that sets *field* shows, steps, and types it, in percent.
+    *shown*, *read*, and the limits are shares."""
+
+    def read_pct(controls: TuningControls, desc: RowDescriptor) -> float:
+        return read(controls, desc) * 100.0
 
     def write(controls: TuningControls, desc: RowDescriptor, pct: float) -> None:
         getattr(_overlay_card_controls(controls, desc), f"set_{field}")(pct / 100.0)
 
     def display(state: TuningViewState, desc: RowDescriptor) -> str:
-        placement = _overlay_card_block(state, desc).runtime.placement
-        return f"{format_entry_number(getattr(placement, field) * 100.0, 1)}%"
+        return f"{format_entry_number(shown(state, desc) * 100.0, 1)}%"
 
     def step(
         controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
     ) -> None:
         delta = 10 if large else 1
-        write(controls, desc, read(controls, desc) + (delta if forward else -delta))
-
-    def entry_limits(
-        controls: TuningControls, desc: RowDescriptor
-    ) -> tuple[float, float]:
-        card = _overlay_card_controls(controls, desc)
-        placement = _overlay_card_block_session(controls, desc).placement
-        low, high = limits(card, placement)
-        return low * 100.0, high * 100.0
+        write(controls, desc, read_pct(controls, desc) + (delta if forward else -delta))
 
     entry = NumericEntry(
-        read=read, write=write, limits=entry_limits, decimals=1, unit="%"
+        read=read_pct,
+        write=write,
+        minimum=minimum * 100.0,
+        maximum=maximum * 100.0,
+        decimals=1,
+        unit="%",
     )
     return display, step, entry
 
 
-_FORMAT_X, _APPLY_X, _X_ENTRY = _card_placement_rows(
-    "x", lambda card, placed: card_anchor_limits(placed.anchor, *card.size())[0]
+def _card_position_rows(field: str) -> CardRows:
+    """The middle of the card, as a layer's x and y are the middle of its box."""
+
+    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
+        card = _overlay_card_block(state, desc).runtime
+        box = runtime_box_at_rest(card, state.project.width, state.project.height)
+        return getattr(box, field)
+
+    return _card_percent_rows(
+        field,
+        shown,
+        lambda c, d: getattr(_overlay_card_controls(c, d).box(), field),
+        0.0,
+        1.0,
+    )
+
+
+def _card_size_rows(field: str, minimum: float, maximum: float) -> CardRows:
+    return _card_percent_rows(
+        field,
+        lambda s, d: getattr(_overlay_card_block(s, d).runtime.placement, field),
+        lambda c, d: getattr(_overlay_card_block_session(c, d).placement, field),
+        minimum,
+        maximum,
+    )
+
+
+_FORMAT_X, _APPLY_X, _X_ENTRY = _card_position_rows("x")
+_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _card_position_rows("y")
+_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _card_size_rows(
+    "scale", CARD_SCALE_MIN, CARD_SCALE_MAX
 )
-_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _card_placement_rows(
-    "y", lambda card, placed: card_anchor_limits(placed.anchor, *card.size())[1]
-)
-_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _card_placement_rows(
-    "scale", lambda _card, _placed: (CARD_SCALE_MIN, CARD_SCALE_MAX)
-)
-_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _card_placement_rows(
-    "wrap_width", lambda _card, _placed: (CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX)
+_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _card_size_rows(
+    "wrap_width", CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
 )
 
 _TITLE_FONT_SIZE_ENTRY = _card_entry("title_font_size", minimum=1)
@@ -791,29 +814,10 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Where the card sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
             "You can also drag the card on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
-            "The grid icon at the top of the page moves the card to a corner, an edge, or the centre, and anchors it there.",
+            "The grid icon at the top of the page moves the card to a corner, an edge, or the centre.",
+            "When its text or scale changes, the card grows away from the edges it is near, so a card in the bottom right grows up and to the left.",
             "The card stays on screen while this page is open. When the song plays through the card's own time, you see its animation instead.",
         ),
-        parent_group="overlay",
-    ),
-    RowKind.OVERLAY_CARD_ANCHOR: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="anchor",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda s, d: _overlay_card_block(s, d).runtime.placement.anchor,
-        apply_horizontal=lambda c, d, forward, _large: _overlay_card_controls(
-            c, d
-        ).step_anchor(delta=1 if forward else -1),
-        choice=options_choice(
-            CARD_ANCHORS,
-            lambda s, d: _overlay_card_block(s, d).runtime.placement.anchor,
-            jump=lambda c, d, delta: _overlay_card_controls(c, d).step_anchor(delta=delta),
-        ),
-        help_title="Anchor",
-        help_description=(
-            "The point of the card that stays put when its text or scale changes, so a card anchored bottom right grows up and to the left. Changing it does not move the card.",
-        ),
-        repeatable=True,
         parent_group="overlay",
     ),
     RowKind.OVERLAY_CARD_X: RowSpec(
@@ -825,7 +829,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_X_ENTRY,
         help_title="X",
         help_description=(
-            "Where the card's anchor sits across the frame: 0% is the left edge, 100% the right. The card can hang off an edge, up to its middle.",
+            "Where the middle of the card sits across the frame: 0% is the left edge, 100% the right. The card can hang off an edge, up to its middle.",
         ),
         repeatable=True,
         parent_group="overlay",
@@ -839,7 +843,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_Y_ENTRY,
         help_title="Y",
         help_description=(
-            "Where the card's anchor sits down the frame: 0% is the top edge, 100% the bottom. The card can hang off an edge, up to its middle.",
+            "Where the middle of the card sits down the frame: 0% is the top edge, 100% the bottom. The card can hang off an edge, up to its middle.",
         ),
         repeatable=True,
         parent_group="overlay",

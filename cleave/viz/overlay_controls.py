@@ -18,13 +18,15 @@ from cleave.config_schema.render.overlays import (
     OverlayCardName,
 )
 from cleave.placement import (
-    CARD_ANCHORS,
-    CardAnchor,
+    ANY_SIZE,
     CardPlacement,
+    Placement,
     card_box,
     card_in_box,
+    card_moved_to,
     clamp_card_scale,
     clamp_card_wrap_width,
+    clamp_placement,
 )
 from cleave.viz.card_placement import card_box_at_rest, live_card_size
 from cleave.viz.edit_history import OVERLAY_SCOPE, EditHistory
@@ -105,22 +107,21 @@ class OverlayCardControls:
             card.placement = placement
             card.placement = card_in_box(placement, card_box(placement, *self.size()))
 
-    def set_anchor(self, anchor: CardAnchor) -> None:
-        """Hold the card by another point. It stays where it is."""
-        box = card_box_at_rest(self.session, self._card_name)
-        placement = replace(self._card().placement, anchor=anchor)
-        self._place("Card anchor", "anchor", card_in_box(placement, box))
+    def box(self) -> Placement:
+        """The card's box at rest."""
+        return card_box_at_rest(self.session, self._card_name)
 
-    def step_anchor(self, *, delta: int) -> None:
-        self.set_anchor(
-            step_choice(CARD_ANCHORS, self._card().placement.anchor, delta)
-        )
+    def _move(self, box: Placement) -> None:
+        placement = card_moved_to(self._card().placement, clamp_placement(box, ANY_SIZE))
+        self._place("Move card", "position", placement)
 
     def set_x(self, x: float) -> None:
-        self._place("Move card", "position", replace(self._card().placement, x=x))
+        """Put the middle of the card here across the frame."""
+        self._move(replace(self.box(), x=x))
 
     def set_y(self, y: float) -> None:
-        self._place("Move card", "position", replace(self._card().placement, y=y))
+        """Put the middle of the card here down the frame."""
+        self._move(replace(self.box(), y=y))
 
     def set_scale(self, scale: float) -> None:
         placement = replace(self._card().placement, scale=clamp_card_scale(scale))

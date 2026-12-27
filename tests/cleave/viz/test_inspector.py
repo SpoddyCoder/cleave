@@ -558,7 +558,7 @@ def test_card_page_has_headings_and_card_identity() -> None:
         RowKind.OVERLAY_CARD_BORDER_HEADER,
     ]
     for kind in (
-        RowKind.OVERLAY_CARD_ANCHOR,
+        RowKind.OVERLAY_CARD_SCALE,
         RowKind.OVERLAY_CARD_OPACITY,
         RowKind.OVERLAY_CARD_BORDER_COLOUR,
         RowKind.OVERLAY_CARD_TITLE_FONT,
@@ -688,7 +688,7 @@ def test_locked_blocks_still_build() -> None:
         row.descriptor
         for row in build_inspector_rows(state, "overlay.opening_card")
         if row.descriptor is not None
-        and row.descriptor.kind is RowKind.OVERLAY_CARD_ANCHOR
+        and row.descriptor.kind is RowKind.OVERLAY_CARD_SCALE
     )
     assert inspector_field_colors(state, anchor) == (palette().locked, palette().locked)
 

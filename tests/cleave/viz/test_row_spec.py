@@ -105,7 +105,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TRACK_PLACEMENT_WIDTH,
         RowKind.TRACK_PLACEMENT_HEIGHT,
         RowKind.TRACK_EDGE_SOFTNESS,
-        RowKind.OVERLAY_CARD_ANCHOR,
         RowKind.OVERLAY_CARD_X,
         RowKind.OVERLAY_CARD_Y,
         RowKind.OVERLAY_CARD_SCALE,
@@ -325,7 +324,7 @@ def test_overlay_body_text_is_locked_action() -> None:
 
 def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.TRACK_STEM).parent_group == "track"
-    assert row_spec(RowKind.OVERLAY_CARD_ANCHOR).parent_group == (
+    assert row_spec(RowKind.OVERLAY_CARD_SCALE).parent_group == (
         "overlay"
     )
     assert row_spec(RowKind.OVERLAY_CARD_TITLE_FONT).parent_group == (
@@ -504,7 +503,7 @@ def _render_lock_state(
 
 
 def test_render_value_children_blocked_by_section_lock() -> None:
-    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_ANCHOR) is True
+    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_SCALE) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_FONT) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_TEXT) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_COLOUR) is True
@@ -545,13 +544,13 @@ def test_render_headers_navigable_when_section_locked() -> None:
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     ):
         assert row_navigable_when_section_locked(kind) is True
-    assert row_navigable_when_section_locked(RowKind.OVERLAY_CARD_ANCHOR) is False
+    assert row_navigable_when_section_locked(RowKind.OVERLAY_CARD_SCALE) is False
     assert row_navigable_when_section_locked(RowKind.TIMELINE_GENERATE) is False
     assert row_navigable_when_section_locked(RowKind.SONG_MARKER_ITEM) is False
 
 
 def test_section_locked_resolves_render_sections() -> None:
-    overlay_desc = RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR)
+    overlay_desc = RowDescriptor(RowKind.OVERLAY_CARD_SCALE)
     post_fx_desc = RowDescriptor(RowKind.POST_FX_FADE_IN_START)
     timeline_desc = RowDescriptor(RowKind.TIMELINE_GENERATE)
     assert section_locked(_render_lock_state(overlay=True), overlay_desc) is True
@@ -582,7 +581,7 @@ def test_section_locked_ignored_in_preset_curation() -> None:
         is False
     )
     assert (
-        section_locked(state, RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR)) is False
+        section_locked(state, RowDescriptor(RowKind.OVERLAY_CARD_SCALE)) is False
     )
 
 
@@ -655,7 +654,7 @@ def test_format_row_value_track_and_render() -> None:
         },
         overlays=OverlaysBlock(
             opening_card=make_overlay_card_block(
-                placement=CardPlacement("top-left", 0.123, 0.5, 1.5, 0.4), opacity_pct=80, title_content="A\nB\rC",
+                placement=CardPlacement("left", 0.123, 0.5, 1.5, 0.4), opacity_pct=80, title_content="A\nB\rC",
                 body_content="X\nY\rZ", title_colour=(255, 0, 0),
                 title_background_colour=(0, 255, 0),
                 body_colour=(0, 0, 255),
@@ -674,10 +673,8 @@ def test_format_row_value_track_and_render() -> None:
     assert format_row_value(state, duration_desc) == "45s"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"),
-    ) == (
-        "top-left"
-    )
+        RowDescriptor(RowKind.OVERLAY_CARD_SCALE, card="opening_card"),
+    ) == "150%"
     assert format_row_value(
         state,
         RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card"),
@@ -717,7 +714,7 @@ def test_format_row_value_track_and_render() -> None:
         RowDescriptor(RowKind.OVERLAY_CARD_BORDER_COLOUR, card="opening_card"),
     ) == "#040506"
     for kind, value in (
-        (RowKind.OVERLAY_CARD_X, "12.3%"),
+        (RowKind.OVERLAY_CARD_X, "32.3%"),
         (RowKind.OVERLAY_CARD_Y, "50%"),
         (RowKind.OVERLAY_CARD_SCALE, "150%"),
         (RowKind.OVERLAY_CARD_WRAP, "on"),
@@ -831,13 +828,13 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
     controls = make_controls()
     view = controls.build_view_state(paused=False)
     opening_desc = RowDescriptor(
-        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
+        RowKind.OVERLAY_CARD_SCALE, card="opening_card"
     )
     closing_desc = RowDescriptor(
-        RowKind.OVERLAY_CARD_ANCHOR, card="closing_card"
+        RowKind.OVERLAY_CARD_SCALE, card="closing_card"
     )
-    assert opening_desc.kind == RowKind.OVERLAY_CARD_ANCHOR
-    assert closing_desc.kind == RowKind.OVERLAY_CARD_ANCHOR
+    assert opening_desc.kind == RowKind.OVERLAY_CARD_SCALE
+    assert closing_desc.kind == RowKind.OVERLAY_CARD_SCALE
     assert opening_desc.card == "opening_card"
     assert closing_desc.card == "closing_card"
     assert opening_desc != closing_desc
@@ -846,7 +843,7 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
         for node_id in ("overlay.opening_card", "overlay.closing_card")
         for row in build_inspector_rows(view, node_id)
         if row.descriptor is not None
-        and row.descriptor.kind is RowKind.OVERLAY_CARD_ANCHOR
+        and row.descriptor.kind is RowKind.OVERLAY_CARD_SCALE
     }
     assert cards == {"opening_card", "closing_card"}
 

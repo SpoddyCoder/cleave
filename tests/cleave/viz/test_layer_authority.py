@@ -182,7 +182,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     card = controls.session.overlays.opening_card
     runtime.opacity_pct = 41
     runtime.blend_mode = "add"
-    card.placement = replace(card.placement, anchor="top-right")
+    card.placement = replace(card.placement, scale=1.5)
 
     view = controls.build_view_state(paused=False)
     block = view.tracks["layer_1"]
@@ -229,8 +229,8 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     ) == "add, 41%"
     assert format_row_value(
         view,
-        RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"),
-    ) == "top-right"
+        RowDescriptor(RowKind.OVERLAY_CARD_SCALE, card="opening_card"),
+    ) == "150%"
 
 
 def test_browsing_with_switching_on_does_not_change_the_saved_preset() -> None:

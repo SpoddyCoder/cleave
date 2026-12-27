@@ -92,7 +92,7 @@ def test_overlay_inspector_includes_header_and_sub_rows_when_expanded() -> None:
     opening = _inspector_kinds(state, "overlay.opening_card")
     for kind in (
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
-        RowKind.OVERLAY_CARD_ANCHOR,
+        RowKind.OVERLAY_CARD_SCALE,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
         RowKind.OVERLAY_CARD_OPACITY,
@@ -155,8 +155,8 @@ def test_overlay_root_has_switches_and_cards_have_settings() -> None:
     state = minimal_view_state()
     opening = _inspector_kinds(state, "overlay.opening_card")
     closing = _inspector_kinds(state, "overlay.closing_card")
-    assert RowKind.OVERLAY_CARD_ANCHOR in opening
-    assert RowKind.OVERLAY_CARD_ANCHOR in closing
+    assert RowKind.OVERLAY_CARD_SCALE in opening
+    assert RowKind.OVERLAY_CARD_SCALE in closing
     assert _inspector_kinds(state, "overlay") == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAYS_PREVIEW,

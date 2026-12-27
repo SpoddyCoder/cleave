@@ -12,11 +12,13 @@ from cleave.config_schema.layers import (
 from cleave.placement import (
     FULL_FRAME,
     PLACEMENT_SAFE_MARGIN,
+    PLACEMENT_SPOTS,
     Placement,
     PlacementSpot,
     box_pixels,
     clamp_placement,
     edge_softness_pixels,
+    nearest_anchor,
     placement_at_spot,
 )
 
@@ -92,3 +94,13 @@ def test_config_clamps_and_rejects() -> None:
     assert _parse_placement("layer_1", raw) == (True, Placement(1.0, 0.5, 0.05, 0.5), 100)
     with pytest.raises(ValueError, match="layers.layer_1.placement.x"):
         _parse_placement("layer_1", {"placement": {"x": "left"}})
+
+
+@pytest.mark.parametrize("spot", PLACEMENT_SPOTS)
+def test_a_box_on_a_spot_is_nearest_that_anchor(spot: PlacementSpot) -> None:
+    assert nearest_anchor(placement_at_spot(QUARTER, spot)) == spot
+
+
+def test_a_box_over_an_edge_or_across_the_frame_has_an_anchor() -> None:
+    assert nearest_anchor(Placement(0.0, 1.0, 0.4, 0.4)) == "bottom-left"
+    assert nearest_anchor(Placement(0.5, 0.1, 1.2, 0.1)) == "top"
