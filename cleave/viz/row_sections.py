@@ -41,7 +41,8 @@ class SectionNode:
 
     ``commands`` is one row of buttons, as ids in the command registry.
     ``status`` is a line of text at the start of that row.
-    ``last_right`` sets the row's last button flush right, apart from the rest.
+    ``last_right`` sets the row's last button flush right, apart from the rest:
+    every reset that shares a row with other buttons does this.
     ``divider`` is a thin rule between rows.
     ``with_commands`` moves a leaf row down to the page's buttons, under the
     divider, for a setting that belongs with the command beside it.
@@ -341,7 +342,10 @@ PRESETS_SCREENING_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_SCREENING_HEADER,
     context="global",
     children=(
-        SectionNode(commands=("presets.screen", "presets.reset_screening")),
+        SectionNode(
+            commands=("presets.screen", "presets.reset_screening"),
+            last_right=True,
+        ),
         SectionNode(subsection=PRESETS_SCREEN_ERRORS_SECTION),
         SectionNode(subsection=PRESETS_SCREEN_VISUALS_SECTION),
         SectionNode(subsection=PRESETS_TOO_DARK_SECTION),
@@ -1434,7 +1438,10 @@ TIMELINE_PAGE_SECTION = SectionDef(
             RowKind.TIMELINE_LOCKED,
             RowKind.TIMELINE_PRESET_NAMES,
         ),
-        SectionNode(commands=("timeline.generate", "timeline.reset")),
+        SectionNode(
+            commands=("timeline.generate", "timeline.reset"),
+            last_right=True,
+        ),
     ),
 )
 

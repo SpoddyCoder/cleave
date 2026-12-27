@@ -616,7 +616,7 @@ The recommended tests start ticked (every test but Missing textures and Compile 
 | Faded: **contrast** | The most contrast a picture may have and still count as faded, from 2% to 20%, measured against its brightness. 8% catches near-blank pale or plain fields; around 10% adds hazy presets with soft shapes; well above that, detailed presets start to count. | 8% |
 | Faded: **threshold** | The share of the time a preset must be faded, from 50% to 100%, within the 10 seconds watched (from 5 to 15 seconds in). Lower catches presets that flicker between faded and detailed. | 70% |
 
-Highlight any of these settings and press H to see typical lenient, normal, and strict values for it, with how many presets each caught in a test of 500. To go back to the recommended values for all of these at once, choose **Reset to default settings** at the top of **Presets > Screening**, beside Screen presets. Cleave asks first, and leaves the as-you-go switches as they are.
+Highlight any of these settings and press H to see typical lenient, normal, and strict values for it, with how many presets each caught in a test of 500. To go back to the recommended values for all of these at once, choose **Reset to default settings** at the top right of **Presets > Screening**. Cleave asks first, and leaves the as-you-go switches as they are.
 
 If a test took presets you wanted, loosen its settings and run Screen presets again with **Re-screen presets screened before** off: presets it no longer counts come off the blacklist, since changing the setting makes Cleave look at them again.
 

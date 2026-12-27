@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
@@ -20,7 +21,8 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
-from cleave.viz.row_sections import SECTION_SWITCH_KINDS
+from cleave.viz import row_sections
+from cleave.viz.row_sections import SECTION_SWITCH_KINDS, SectionDef, SectionNode
 from cleave.viz.row_spec import format_row_value, row_available, row_label
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.theme import palette
@@ -324,9 +326,41 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
     ]
 
 
-def test_presets_library_page_sets_its_reset_buttons_right() -> None:
-    rows = [row for row in build_inspector_rows(_view_state(), "presets.library") if row.command_ids]
-    assert [row.last_right for row in rows] == [True, True]
+def _button_rows(section: SectionDef) -> Iterator[SectionNode]:
+    pending = list(section.children)
+    while pending:
+        node = pending.pop()
+        if node.commands:
+            yield node
+        elif node.subsection is not None:
+            pending.extend(node.subsection.children)
+        elif node.conditional is not None:
+            pending.extend(node.conditional.children)
+
+
+def test_every_reset_beside_another_button_sits_flush_right() -> None:
+    sections = [v for v in vars(row_sections).values() if isinstance(v, SectionDef)]
+    rows = {node for section in sections for node in _button_rows(section)}
+    shared = {
+        node.commands
+        for node in rows
+        if len(node.commands) > 1
+        and any(".reset" in command_id for command_id in node.commands)
+    }
+    assert shared == {
+        ("presets.import_favourites", "presets.reset_favourites"),
+        ("presets.import_blacklists", "presets.reset_blacklists"),
+        ("presets.screen", "presets.reset_screening"),
+        ("timeline.generate", "timeline.reset"),
+    }
+    assert {node.commands for node in rows if node.last_right} == shared
+    built = [
+        row
+        for page in ("presets.library", "presets.screening", "timeline")
+        for row in build_inspector_rows(_view_state(), page)
+        if len(row.command_ids) > 1
+    ]
+    assert len(built) == 4 and all(row.last_right for row in built)
 
 
 def test_presets_screening_page_groups_as_you_go_switches_and_thresholds() -> None:
