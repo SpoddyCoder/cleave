@@ -1165,6 +1165,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Card Border",
         help_description=(
             "The line around the card's background panel.",
+            "While you set its width or colour, the card's outline and handles on the preview are hidden so you can see it. Point at the card to bring them back.",
         ),
         parent_group="overlay",
     ),

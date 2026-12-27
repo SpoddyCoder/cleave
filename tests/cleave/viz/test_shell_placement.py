@@ -14,6 +14,7 @@ from cleave.placement import HANDLES, Handle, Placement
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
 from cleave.viz.pointer_cursor import PointerShape
+from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_host import ShellHost
 from cleave.viz.shell_placement import (
@@ -225,6 +226,42 @@ def test_handles_draw_for_a_box_an_outline_when_locked_and_nothing_without(
     layer.placed = False
     assert shown > outline > 0
     assert _vertices(host) == 0
+
+
+@pytest.mark.parametrize(
+    "kind", [RowKind.OVERLAY_CARD_BORDER_WIDTH, RowKind.OVERLAY_CARD_BORDER_COLOUR]
+)
+def test_setting_a_cards_border_hides_its_box_until_pointed_at(
+    host: ShellHost, kind: RowKind
+) -> None:
+    controls = host.context.controls
+    controls.session.overlays.opening_card.enabled = True
+    controls.navigator.select("overlay.opening_card")
+    focus = controls.shell_focus
+    target = controls.placement.target()
+    assert target is not None
+    box = target.box()
+    away = _screen(host, 1.0 - box.x, 1.0 - box.y)
+
+    def shown(pos: tuple[int, int] = away) -> bool:
+        host.process_event(mouse_motion(pos))
+        _vertices(host)
+        return _vertices(host) > 0
+
+    assert shown()
+    focus.region = ShellRegion.INSPECTOR
+    focus.inspector_cursor = RowDescriptor(kind, card="opening_card")
+    assert not shown()
+    assert shown(_screen(host, box.x, box.y))
+    assert not shown()
+    controls.open_placement_grid()
+    assert shown()
+    controls.placement_grid.close()
+    focus.inspector_cursor = RowDescriptor(RowKind.OVERLAY_CARD_OPACITY, card="opening_card")
+    assert shown()
+    focus.inspector_cursor = RowDescriptor(kind, card="opening_card")
+    focus.region = ShellRegion.PREVIEW
+    assert shown()
 
 
 def test_play_full_screen_draws_no_box(host: ShellHost) -> None:

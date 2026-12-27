@@ -12,8 +12,12 @@ from imgui_bundle import imgui
 
 from cleave.gl_fit import present_dest_rect
 from cleave.placement import Handle, Placement
+from cleave.viz.overlay_controls import card_placement_key
+from cleave.viz.placement_controls import PlacementTarget
 from cleave.viz.pointer_cursor import PointerShape
+from cleave.viz.row_kinds import RowKind
 from cleave.viz.shell_context import ShellContext
+from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import SPLITTER_HIT_PX, Rect
 from cleave.viz.shell_widgets import packed_color, rect_has_point
 from cleave.viz.theme import palette, ui_chrome_px
@@ -30,6 +34,10 @@ _BACKING_PX = 1.0
 # that focuses the preview leaves it alone.
 _DRAG_START_PX = 3.0
 _SNAP_PX = 8.0
+# Rows that style the edge the outline would cover.
+_EDGE_ROWS = frozenset(
+    (RowKind.OVERLAY_CARD_BORDER_WIDTH, RowKind.OVERLAY_CARD_BORDER_COLOUR)
+)
 
 
 def box_rect(box: Placement, frame: FloatRect) -> FloatRect:
@@ -205,16 +213,41 @@ class ShellPlacement:
         held = None if imgui.is_any_mouse_down() else self._hit(x, y)
         return None if held is None else _pointer_for(held)
 
+    def _shows_bare_edge(self, target: PlacementTarget) -> bool:
+        """True while a card's border is being set, so its outline and handles
+        stay off it. Pointing at the card brings them back."""
+        focus = self._ctx.controls.shell_focus
+        cursor = focus.inspector_cursor
+        if (
+            focus.region is not ShellRegion.INSPECTOR
+            or cursor is None
+            or cursor.kind not in _EDGE_ROWS
+            or cursor.card is None
+            or target.key != card_placement_key(cursor.card)
+            or self.dragging
+            or self._ctx.controls.placement_grid.is_open
+        ):
+            return False
+        # Not a pointer on the colour picker, or dragging in it, over the card.
+        if (
+            self._ctx.input_blocked()
+            or imgui.is_any_mouse_down()
+            or imgui.is_window_hovered(imgui.HoveredFlags_.any_window)
+        ):
+            return True
+        mouse = imgui.get_mouse_pos()
+        return self._hit(float(mouse.x), float(mouse.y)) is None
+
     def draw(self) -> None:
         """Outline, handles, and guides, over the picture and under every window.
 
         A second outline shows where the placement grid's highlighted square
-        would put the box.
+        would put the box. Nothing draws on a card whose border is being set.
         """
         controls = self._ctx.controls.placement
         layout = self._ctx.layout
         target = controls.target()
-        if target is None or layout is None:
+        if target is None or layout is None or self._shows_bare_edge(target):
             return
         frame = self._frame()
         if frame is None:

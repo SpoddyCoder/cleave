@@ -1263,7 +1263,7 @@ Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card 
 - **animation:** fade, slide, wipe, and more, with a **duration** for how long the card takes to come on and go off (0.8 seconds unless you change it), and an **easing** for how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles)
 - **title and body:** each has its own text, colour, background, font, and size
 - **background:** the panel's colour, opacity, and padding
-- **border:** its width and colour
+- **border:** its width and colour. While you set either, the outline and handles on the preview hide so you can see the border; point at the card to bring them back
 
 Click a text row to edit it in place, or a colour swatch to pick a colour with a live preview. The body text can run over several lines.
 
