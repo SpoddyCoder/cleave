@@ -196,19 +196,28 @@ def test_preset_list_page_holds_the_directory_and_the_list() -> None:
     ]
 
 
-def test_effects_page_holds_mixer_note_then_effects() -> None:
+def test_effects_page_holds_mixer_note_then_colour_then_effects() -> None:
     assert _page_kinds(layer_page_node_id("layer_1", "effects")) == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.TRACK_MIXER_NOTE,
+        RowKind.TRACK_COLOUR_HEADER,
+        RowKind.TRACK_COLOUR_HUE,
+        RowKind.TRACK_COLOUR_SATURATION,
+        RowKind.TRACK_COLOUR_TINT,
+        RowKind.TRACK_COLOUR_TINT_AMOUNT,
         RowKind.TRACK_CLEAVE_EFFECTS_HEADER,
     ] + [RowKind.TRACK_EFFECT] * len(effect_roster("drums"))
     state = minimal_view_state(tracks={"layer_1": _track_block()})
     rows = build_inspector_rows(state, layer_page_node_id("layer_1", "effects"))
     assert rows[2].divider
     assert rows[3].is_heading
-    assert rows[4].descriptor.kind is RowKind.TRACK_EFFECT
-    assert rows[4].descriptor.slot == "layer_1"
-    assert rows[4].depth == 1
+    effect = next(
+        row
+        for row in rows
+        if row.descriptor is not None and row.descriptor.kind is RowKind.TRACK_EFFECT
+    )
+    assert effect.descriptor.slot == "layer_1"
+    assert effect.depth == 1
 
 
 def test_mixer_page_lists_one_card_per_layer_in_order_then_output() -> None:

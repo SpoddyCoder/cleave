@@ -37,6 +37,7 @@ from cleave.config_schema.layers import (
     DEFAULT_BLEND_MODE,
     DEFAULT_LAYER_ENABLED,
     DEFAULT_EDGE_SOFTNESS_PCT,
+    DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
@@ -111,6 +112,7 @@ from cleave.config_schema.timeline import (
 )
 from cleave.stems import DEFAULT_STEM_COUNT, StemSource, stem_sources
 from cleave.preset_list_entry import PresetListEntry
+from cleave.layer_colour import LayerColour
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
@@ -608,6 +610,7 @@ class LayerRuntime:
     stem: StemSource
     opacity_pct: int = int(round(DEFAULT_LAYER_OPACITY * 100))
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
+    colour: LayerColour = DEFAULT_LAYER_COLOUR
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     audio_gain: float = DEFAULT_FULL_MIX_AUDIO_GAIN
     mix_blend_pct: int = DEFAULT_MIX_BLEND_PCT
@@ -1110,6 +1113,7 @@ def session_from_cfg(
                     effect_id: dict(drivers)
                     for effect_id, drivers in layer_cfg.effects.items()
                 },
+                colour=layer_cfg.colour,
                 blend_mode=layer_cfg.blend_mode,
                 audio_gain=_audio_gain(cfg, slot),
                 mix_blend_pct=layer_cfg.mix_blend_pct,

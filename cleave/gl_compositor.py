@@ -24,6 +24,7 @@ from cleave.layer_blend import (
     apply_layer_blend_mode,
     opacity_as_alpha,
 )
+from cleave.layer_colour import NEUTRAL_LAYER_COLOUR, LayerColour
 from cleave.layer_composite import LayerCompositeRequest, LayerShaderBlend
 from cleave.placement import (
     Placement,
@@ -200,6 +201,10 @@ class LayerFbo:
     hue_mix: float = 0.0
     grit_strength: float = 0.0
     aberration_px: float = 0.0
+    # The layer's own colour, and the one its texture is drawn in now. They
+    # differ when it is changed while paused, with no new frame to colour.
+    colour: LayerColour = NEUTRAL_LAYER_COLOUR
+    drawn_colour: LayerColour = NEUTRAL_LAYER_COLOUR
     blend_mode: BlendMode = "screen"
     # The box the layer is drawn in, or None for the full frame, and how much
     # of the way to the box's middle its edges fade (0 to 1).
@@ -275,6 +280,9 @@ class GlCompositor:
         self._layers: list[LayerFbo] = []
         self._rolloff_sources: dict[str, _RolloffSourceSlot] = {}
         self._chroma_sources: dict[str, _RolloffSourceSlot] = {}
+        # Each coloured layer's picture before its colour, so a paused frame
+        # can be coloured again.
+        self._colour_sources: dict[str, _RolloffSourceSlot] = {}
         self._overlay_slots: dict[OverlayTextureSlot, _OverlaySlotState] = {}
         self._texture_realloc_count = 0
         self._content_fbo_id: int = 0
@@ -536,6 +544,7 @@ class GlCompositor:
         self._chroma_sources[name] = self._resized_source(
             self._chroma_sources.get(name), f"{name}_chroma_source", width, height
         )
+        self._resize_colour_source(name, width, height)
 
     def _resized_source(
         self,
@@ -575,6 +584,7 @@ class GlCompositor:
         """Destroy the named FBO and remove it from the compositor stack."""
         self._destroy_rolloff_source(name)
         self._destroy_chroma_source(name)
+        self._destroy_colour_source(name)
         for i, fbo in enumerate(self._layers):
             if fbo.name == name:
                 fbo.destroy()
@@ -683,6 +693,40 @@ class GlCompositor:
         if source_id == 0:
             return
         post_process.copy_texture(source_id, layer_texture_id, width, height)
+
+    def _resize_colour_source(self, name: str, width: int, height: int) -> None:
+        """Resize *name*'s colour source, for a layer that has one."""
+        sources = getattr(self, "_colour_sources", {})
+        if name in sources:
+            sources[name] = self._resized_source(
+                sources[name], f"{name}_colour_source", width, height
+            )
+
+    def copy_layer_to_colour_source(
+        self, post_process: GlPostProcess, layer: LayerFbo
+    ) -> None:
+        """Keep *layer*'s picture as it is before its colour."""
+        source = self._colour_sources.get(layer.name)
+        if source is None or (source.width, source.height) != (
+            layer.width,
+            layer.height,
+        ):
+            source = self._resized_source(
+                source, f"{layer.name}_colour_source", layer.width, layer.height
+            )
+            self._colour_sources[layer.name] = source
+        post_process.copy_texture(
+            layer.texture_id, source.texture_id, layer.width, layer.height
+        )
+
+    def colour_source_texture_id(self, name: str) -> int:
+        source = self._colour_sources.get(name)
+        return 0 if source is None else source.texture_id
+
+    def _destroy_colour_source(self, name: str) -> None:
+        source = getattr(self, "_colour_sources", {}).pop(name, None)
+        if source is not None:
+            source.destroy()
 
     def _destroy_chroma_source(self, name: str) -> None:
         sources = getattr(self, "_chroma_sources", None)
@@ -1312,6 +1356,8 @@ class GlCompositor:
             self._destroy_rolloff_source(name)
         for name in list(getattr(self, "_chroma_sources", {})):
             self._destroy_chroma_source(name)
+        for name in list(getattr(self, "_colour_sources", {})):
+            self._destroy_colour_source(name)
         self._destroy_content_fbo()
         for slot in list(self._overlay_slots):
             self._destroy_overlay_slot(slot)

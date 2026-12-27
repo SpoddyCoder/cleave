@@ -6,10 +6,16 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, TypeVar
 
 from cleave.choice import choice_index
+from cleave.config_schema.descriptors import parse_hex_colour, rgb_to_hex
 from cleave.song_length import SongLengthUnit, song_length_steps
+from cleave.viz.colour_parse import (
+    parse_hex_colour_or_none,
+    validate_hex_colour,
+    validate_optional_hex_colour,
+)
 from cleave.viz.numeric_entry import NumericEntry
 from cleave.viz.row_kinds import RowDescriptor
-from cleave.viz.row_spec import ChoiceJump, RowChoice
+from cleave.viz.row_spec import ChoiceJump, ColourTargetFn, RowChoice
 from cleave.viz.tuning_view_state import TuningViewState
 
 if TYPE_CHECKING:
@@ -65,6 +71,34 @@ def options_choice(
         jump=jump,
         combo=combo,
     )
+
+
+def colour_edit_action(
+    colour_target: ColourTargetFn,
+) -> Callable[[TuningControls, RowDescriptor], None]:
+    """Edit the hex text inline. The swatch opens the picker."""
+
+    def action(controls: TuningControls, desc: RowDescriptor) -> None:
+        target = colour_target(controls, desc)
+
+        def on_commit(draft: str) -> None:
+            if target.optional:
+                target.apply(parse_hex_colour_or_none(draft))
+            else:
+                target.apply(parse_hex_colour(draft, "colour"))
+
+        controls.inline_edit.begin_text(
+            desc,
+            "" if target.current is None else rgb_to_hex(target.current),
+            on_commit,
+            validate=(
+                validate_optional_hex_colour
+                if target.optional
+                else validate_hex_colour
+            ),
+        )
+
+    return action
 
 
 def song_length_entry(

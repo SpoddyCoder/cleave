@@ -29,10 +29,6 @@ class EffectDef:
     signal_stem: str
     signal_key: str
 
-    @property
-    def row_label_prefix(self) -> str:
-        return f"{self.effect_id} ({self.driver_slug}): "
-
 
 def _def(effect_id: str, driver_slug: str) -> EffectDef:
     signal_stem, signal_key = _DRIVER_SIGNAL_KEYS[driver_slug]
@@ -92,7 +88,7 @@ def effect_roster(stem: StemSource) -> tuple[EffectDef, ...]:
 _EFFECT_HELP_TITLES: dict[str, str] = {
     "pulse": "Pulse",
     "flash": "Flash",
-    "hue": "Hue",
+    "hue": "Pitch Tint",
     "grit": "Grit",
 }
 
@@ -104,12 +100,20 @@ _EFFECT_HELP_DESCRIPTIONS: dict[str, tuple[str, ...]] = {
         "Fires a brief white flash whenever the driver crosses its threshold.",
     ),
     "hue": (
-        "Rotates the layer's hue with the vocal pitch. Available only on the vocals stem with the pitch driver.",
+        "Tints the layer in a colour that follows the vocal pitch. To set a colour that stays put, use the Colour settings above. Available only on the vocals stem with the pitch driver.",
     ),
     "grit": (
         "Film grain and chromatic fringing that intensify with the audio level.",
     ),
 }
+
+
+def effect_label(effect_id: str, driver_slug: str) -> str:
+    """The effect's row label. The hue effect tints, and a layer's Colour
+    settings have a hue of their own, so it goes by what it does."""
+    if effect_id == "hue":
+        return "pitch tint"
+    return f"{effect_id} ({driver_slug})"
 
 
 def effect_help_title(effect_id: str) -> str:

@@ -12,15 +12,28 @@ from typing import Any, Literal
 
 from cleave.blend_modes import BlendMode
 from cleave.config_schema.descriptors import ParseCtx, PersistCtx, as_mapping
-from cleave.config_schema.descriptors import require_non_negative_number
+from cleave.config_schema.descriptors import (
+    parse_hex_colour,
+    require_non_negative_number,
+    rgb_to_hex,
+)
 from cleave.config_schema.editor import (
     DEFAULT_MIX_BLEND_PCT,
     clamp_audio_gain,
     clamp_mix_blend_pct,
 )
+from cleave.config_schema.render.post_fx import (
+    clamp_colour_hue_deg,
+    clamp_colour_saturation_pct,
+)
 from cleave.config_schema.validators import parse_blend_mode
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
+from cleave.layer_colour import (
+    NEUTRAL_LAYER_COLOUR,
+    LayerColour,
+    clamp_tint_amount_pct,
+)
 from cleave.paths import config_anchor_path, config_relative_path
 from cleave.placement import (
     Placement,
@@ -98,6 +111,7 @@ DEFAULT_LAYER_PLACED = False
 # The box a layer gets the first time it is placed.
 DEFAULT_LAYER_PLACEMENT = Placement(x=0.5, y=0.5, width=0.5, height=0.5)
 DEFAULT_EDGE_SOFTNESS_PCT = 0
+DEFAULT_LAYER_COLOUR = NEUTRAL_LAYER_COLOUR
 
 _SLOT_RE = re.compile(r"^layer_(\d+)$")
 
@@ -415,6 +429,42 @@ def _persist_placement(
     }
 
 
+def _parse_colour(slot: str, layer_raw: dict[str, Any]) -> LayerColour:
+    where = f"layers.{slot}.colour"
+    raw = as_mapping(layer_raw.get("colour"), where)
+
+    def whole(key: str, default: int) -> int:
+        try:
+            return int(raw.get(key, default))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{where}.{key} must be a number") from exc
+
+    default = DEFAULT_LAYER_COLOUR
+    tint = raw.get("tint")
+    return LayerColour(
+        hue_deg=clamp_colour_hue_deg(whole("hue", default.hue_deg)),
+        saturation_pct=clamp_colour_saturation_pct(
+            whole("saturation", default.saturation_pct)
+        ),
+        tint=None if tint is None else parse_hex_colour(tint, f"{where}.tint"),
+        tint_amount_pct=clamp_tint_amount_pct(
+            whole("tint_amount", default.tint_amount_pct)
+        ),
+    )
+
+
+def _persist_colour(colour: LayerColour) -> dict[str, Any] | None:
+    """``colour:`` for a layer, or None while it is all defaults."""
+    if colour == DEFAULT_LAYER_COLOUR:
+        return None
+    return {
+        "hue": colour.hue_deg,
+        "saturation": colour.saturation_pct,
+        "tint": None if colour.tint is None else rgb_to_hex(colour.tint),
+        "tint_amount": colour.tint_amount_pct,
+    }
+
+
 def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
     from cleave.config import LayerConfig
 
@@ -489,6 +539,7 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
                 )
             ),
             effects=_parse_effects(slot, stem, layer_raw),
+            colour=_parse_colour(slot, layer_raw),
             blend_mode=parse_blend_mode(slot, stem, layer_raw),
             locked=bool(layer_raw.get("locked", DEFAULT_LAYER_LOCKED)),
             preset_switching=preset_switching,
@@ -592,6 +643,9 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
         )
         if placement is not None:
             layer_out["placement"] = placement
+        colour = _persist_colour(runtime.colour)
+        if colour is not None:
+            layer_out["colour"] = colour
         sparse = sparse_effects(effects)
         if sparse is not None:
             layer_out["effects"] = sparse

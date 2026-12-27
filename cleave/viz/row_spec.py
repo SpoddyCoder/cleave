@@ -13,6 +13,7 @@ from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 from cleave.choice import ChoiceKind, choice_kind
+from cleave.effects.registry import effect_label
 from cleave.preset_library import BlacklistReason
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.numeric_entry import NumericEntry
@@ -475,7 +476,7 @@ def row_marker_blacklist(
 def row_dynamic_panel_label(desc: RowDescriptor) -> str:
     assert desc.kind == RowKind.TRACK_EFFECT
     assert desc.effect_id is not None and desc.driver_slug is not None
-    return f"{desc.effect_id} ({desc.driver_slug})"
+    return effect_label(desc.effect_id, desc.driver_slug)
 
 
 def apply_field_horizontal(

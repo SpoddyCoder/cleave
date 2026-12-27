@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ import moderngl
 import numpy as np
 from cleave.gl_color_format import RGBA8, RGBA16F, GlColorFormat
 from cleave.gl_meter_grids import MeterGridReadback, MeterGridSource
+from cleave.layer_colour import LayerColour
 from cleave.output_encoding import (
     BT2020_LUMA,
     BT709_TO_BT2020,
@@ -227,6 +229,20 @@ void main() {
 }
 """
 
+_HUE_SATURATION_GLSL = """
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const vec3 GREY_AXIS = vec3(0.57735027);
+
+vec3 hue_saturation(vec3 c, float hue, float saturation) {
+    // Rotate about the grey axis, so greys keep their colour.
+    float ch = cos(hue);
+    c = c * ch + cross(GREY_AXIS, c) * sin(hue)
+        + GREY_AXIS * dot(GREY_AXIS, c) * (1.0 - ch);
+    float y = dot(c, LUMA);
+    return max(mix(vec3(y), c, saturation), 0.0);
+}
+"""
+
 # Post-FX colour: a grade on the finished frame, in display values. White
 # balance, then lift / gamma / gain (shadows, midtones, highlights), then
 # exposure and contrast about mid grey, then hue and saturation about Rec.
@@ -247,9 +263,7 @@ uniform bool hdr;
 in vec2 uv;
 out vec4 fragColor;
 
-const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-const vec3 GREY_AXIS = vec3(0.57735027);
-
+""" + _HUE_SATURATION_GLSL + """
 void main() {
     vec4 base = texture(image, uv);
     vec3 c = max(base.rgb, 0.0) * white_balance;
@@ -257,12 +271,32 @@ void main() {
     c = pow(max(c, 0.0), vec3(gamma_exp)) * gain;
     c *= exposure;
     c = (c - 0.5) * contrast + 0.5;
-    // Rotate about the grey axis, so greys keep their colour.
-    float ch = cos(hue);
-    c = c * ch + cross(GREY_AXIS, c) * sin(hue)
-        + GREY_AXIS * dot(GREY_AXIS, c) * (1.0 - ch);
-    float y = dot(c, LUMA);
-    c = max(mix(vec3(y), c, saturation), 0.0);
+    c = hue_saturation(c, hue, saturation);
+    if (!hdr) {
+        c = min(c, vec3(1.0));
+    }
+    fragColor = vec4(c, base.a);
+}
+"""
+
+# One layer's colour: hue and saturation, then a mix toward the tint. The tint
+# is scaled by the brightest channel, not by luma, so a pure green or blue at
+# full strength takes the tint's exact colour, and black stays black.
+_LAYER_COLOUR_FRAG = """
+#version 330
+uniform sampler2D image;
+uniform float hue;
+uniform float saturation;
+uniform vec3 tint;
+uniform float tint_mix;
+uniform bool hdr;
+in vec2 uv;
+out vec4 fragColor;
+""" + _HUE_SATURATION_GLSL + """
+void main() {
+    vec4 base = texture(image, uv);
+    vec3 c = hue_saturation(max(base.rgb, 0.0), hue, saturation);
+    c = mix(c, tint * max(c.r, max(c.g, c.b)), tint_mix);
     if (!hdr) {
         c = min(c, vec3(1.0));
     }
@@ -777,6 +811,7 @@ class GlPostProcess:
         self._bloom_composite_prog: moderngl.Program | None = None
         self._mirror_prog: moderngl.Program | None = None
         self._colour_prog: moderngl.Program | None = None
+        self._layer_colour_prog: moderngl.Program | None = None
         self._bloom_buffers: dict[tuple[int, int], _BloomBuffers] = {}
         self._highlight_rolloff_prog: moderngl.Program | None = None
         self._chroma_boost_prog: moderngl.Program | None = None
@@ -869,6 +904,10 @@ class GlPostProcess:
         self._colour_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
             fragment_shader=_COLOUR_FRAG,
+        )
+        self._layer_colour_prog = self._ctx.program(
+            vertex_shader=_QUAD_VERT,
+            fragment_shader=_LAYER_COLOUR_FRAG,
         )
         self._highlight_rolloff_prog = self._ctx.program(
             vertex_shader=_QUAD_VERT,
@@ -1447,6 +1486,41 @@ class GlPostProcess:
                 },
             )
 
+    def apply_layer_colour(
+        self,
+        texture_id: int,
+        width: int,
+        height: int,
+        colour: LayerColour,
+        *,
+        source_texture_id: int,
+    ) -> None:
+        """Write *source_texture_id* into *texture_id* in the layer's *colour*.
+
+        The two must differ and share a size.
+        """
+        if texture_id == 0 or source_texture_id == 0:
+            return
+
+        self._ensure_init()
+        assert self._layer_colour_prog is not None
+
+        tint = colour.tint
+        with self._gl_pass():
+            src = self._external_layer_texture(source_texture_id, width, height)
+            self._draw_quad(
+                self._layer_colour_prog,
+                self._dest_fbo_for(texture_id, width, height),
+                texture=src,
+                extra_uniforms={
+                    "hue": math.radians(colour.hue_deg),
+                    "saturation": colour.saturation_pct / 100.0,
+                    "tint": tuple(c / 255.0 for c in tint or (0, 0, 0)),
+                    "tint_mix": 0.0 if tint is None else colour.tint_amount_pct / 100.0,
+                    "hdr": self._color_format is RGBA16F,
+                },
+            )
+
     def apply_grit(
         self,
         texture_id: int,
@@ -1771,6 +1845,7 @@ class GlPostProcess:
         self._bloom_composite_prog = None
         self._mirror_prog = None
         self._colour_prog = None
+        self._layer_colour_prog = None
         self._highlight_rolloff_prog = None
         self._chroma_boost_prog = None
         self._colour_blend_prog = None

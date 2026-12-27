@@ -25,6 +25,11 @@ from cleave.config_schema.layers import (
     preset_switching_mode_for_trigger,
     preset_switching_trigger_display,
 )
+from cleave.config_schema.render.post_fx import (
+    clamp_colour_hue_deg,
+    clamp_colour_saturation_pct,
+)
+from cleave.layer_colour import clamp_tint_amount_pct
 from cleave.placement import (
     clamp_edge_softness_pct,
     clamp_placement,
@@ -586,6 +591,25 @@ class LayerMutations:
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_opacity_change(slot, layer.opacity_pct)
+
+    def _set_colour(self, slot: str, **changes: object) -> None:
+        layer = self.session.layers[slot]
+        layer.colour = replace(layer.colour, **changes)
+
+    def set_colour_hue(self, slot: str, degrees: int) -> None:
+        self._set_colour(slot, hue_deg=clamp_colour_hue_deg(degrees))
+
+    def set_colour_saturation(self, slot: str, pct: int) -> None:
+        self._set_colour(slot, saturation_pct=clamp_colour_saturation_pct(pct))
+
+    def set_colour_tint(self, slot: str, rgb: tuple[int, int, int] | None) -> None:
+        """Pull the layer's colours toward *rgb*, or drop the tint with None."""
+        self._set_colour(slot, tint=rgb)
+
+    def set_colour_tint_amount(self, slot: str, pct: int) -> None:
+        if self.session.layers[slot].colour.tint is None:
+            return
+        self._set_colour(slot, tint_amount_pct=clamp_tint_amount_pct(pct))
 
     def set_audio_gain(self, slot: str, value: float) -> None:
         layer = self.session.layers[slot]

@@ -15,6 +15,7 @@ from cleave.gl_compositor import GlCompositor, LayerFbo
 from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
 from cleave.gl_state import reset_gl_for_projectm
+from cleave.layer_colour import NEUTRAL_LAYER_COLOUR
 from cleave.layer_composite import LayerCompositeRequest
 from cleave.split_mask import SplitMaskParams
 from cleave.song_length import song_length_seconds
@@ -52,7 +53,8 @@ from OpenGL.GL import GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT, glClear, glClear
 
 
 def _apply_plain_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> None:
-    """Identity compositing for judging presets: full opacity, no effects, screen."""
+    """Identity compositing for judging presets: full opacity, no effects or colour,
+    screen."""
     for layer in layers_by_slot.values():
         if not layer.fbo.enabled:
             continue
@@ -64,6 +66,7 @@ def _apply_plain_layer_modifiers(layers_by_slot: dict[str, StemLayer]) -> None:
         fbo.hue_mix = 0.0
         fbo.grit_strength = 0.0
         fbo.aberration_px = 0.0
+        fbo.colour = NEUTRAL_LAYER_COLOUR
         fbo.blend_mode = "screen"
 
 
@@ -98,6 +101,7 @@ def apply_effect_modifiers(
         layer.fbo.hue_mix = mod.hue_mix
         layer.fbo.grit_strength = mod.grit_strength
         layer.fbo.aberration_px = mod.aberration_px
+        layer.fbo.colour = session.layers[slot].colour
 
 
 def _split_active_slots(
@@ -282,6 +286,40 @@ def _apply_layer_grit(
         fbo.grit_strength,
         fbo.aberration_px * output_px_scale(fbo.full_frame_width, output_width),
     )
+
+
+def _apply_layer_colour(
+    layer: StemLayer,
+    post_process: GlPostProcess,
+    compositor: GlCompositor | None,
+    *,
+    drawn: bool,
+) -> bool:
+    """Recolour the layer's picture. True when that changed the texture.
+
+    *drawn* says the texture holds a new frame. While paused it does not, so
+    the picture kept from before the last colour is coloured again when the
+    setting changes.
+    """
+    fbo = layer.fbo
+    colour = fbo.colour
+    if compositor is None:
+        return False
+    if drawn:
+        fbo.drawn_colour = NEUTRAL_LAYER_COLOUR
+    if colour == fbo.drawn_colour or (colour.neutral and fbo.drawn_colour.neutral):
+        return False
+    if fbo.drawn_colour.neutral:
+        compositor.copy_layer_to_colour_source(post_process, fbo)
+    post_process.apply_layer_colour(
+        fbo.texture_id,
+        fbo.width,
+        fbo.height,
+        colour,
+        source_texture_id=compositor.colour_source_texture_id(layer.slot),
+    )
+    fbo.drawn_colour = colour
+    return True
 
 
 def _same_shape(old: tuple[int, int], new: tuple[int, int]) -> bool:
@@ -643,8 +681,12 @@ class LayerFramePipeline:
                 if layer.slot in drawn:
                     _apply_layer_bloom(layer, post_process, output_width)
                     _apply_layer_grit(layer, post_process, output_width)
+                recoloured = _apply_layer_colour(
+                    layer, post_process, compositor, drawn=layer.slot in drawn
+                )
+                changed = layer.slot in drawn or recoloured
                 if per_layer_rolloff:
-                    if layer.slot in drawn:
+                    if changed:
                         compositor.copy_layer_to_rolloff_source(
                             post_process,
                             layer.slot,
@@ -656,7 +698,7 @@ class LayerFramePipeline:
                         layer, post_process, compositor, hr
                     )
                 if per_layer_chroma:
-                    if layer.slot in drawn:
+                    if changed:
                         compositor.copy_layer_to_chroma_source(
                             post_process,
                             layer.slot,

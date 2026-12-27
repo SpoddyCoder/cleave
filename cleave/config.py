@@ -18,6 +18,7 @@ _YAML_DUMP_WIDTH = 2**31 - 1
 
 from cleave.blend_modes import BlendMode
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
+from cleave.layer_colour import LayerColour
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_list_entry import PresetListEntry
@@ -86,6 +87,7 @@ from cleave.config_schema.layers import (
     DEFAULT_BLEND_MODE,
     DEFAULT_LAYER_ENABLED,
     DEFAULT_EDGE_SOFTNESS_PCT,
+    DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
@@ -237,6 +239,7 @@ class LayerConfig:
     audio_gain: float | None = None
     mix_blend_pct: int = DEFAULT_MIX_BLEND_PCT
     effects: dict[str, dict[str, int]] = field(default_factory=dict)
+    colour: LayerColour = DEFAULT_LAYER_COLOUR
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     locked: bool = DEFAULT_LAYER_LOCKED
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING

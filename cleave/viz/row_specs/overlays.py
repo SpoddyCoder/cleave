@@ -6,7 +6,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from cleave.config_schema.descriptors import parse_hex_colour, rgb_to_hex
+from cleave.config_schema.descriptors import rgb_to_hex
 from cleave.config_schema.render import (
     RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
     RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
@@ -24,11 +24,6 @@ from cleave.placement import (
     card_wrap_width,
 )
 from cleave.viz.card_placement import runtime_box_at_rest
-from cleave.viz.colour_parse import (
-    parse_hex_colour_or_none,
-    validate_hex_colour,
-    validate_optional_hex_colour,
-)
 from cleave.viz.fonts import overlay_font_display
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
@@ -38,7 +33,7 @@ from cleave.viz.overlay_cards import (
     closing_card_last_second,
 )
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import lock_text, on_off_text
+from cleave.viz.row_specs.common import colour_edit_action, lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render.overlays import RENDER_OVERLAY_ANIMATION_TYPES, RENDER_OVERLAY_SLIDE_DIRECTIONS
@@ -256,27 +251,7 @@ def _colour_target(
 def _colour_action(
     field: str, *, optional: bool = False
 ) -> Callable[[TuningControls, RowDescriptor], None]:
-    """Edit the hex text inline. The swatch opens the picker."""
-
-    def action(controls: TuningControls, desc: RowDescriptor) -> None:
-        target = _colour_target(field, optional=optional)(controls, desc)
-
-        def on_commit(draft: str) -> None:
-            if optional:
-                target.apply(parse_hex_colour_or_none(draft))
-            else:
-                target.apply(parse_hex_colour(draft, "colour"))
-
-        controls.inline_edit.begin_text(
-            desc,
-            "" if target.current is None else rgb_to_hex(target.current),
-            on_commit,
-            validate=(
-                validate_optional_hex_colour if optional else validate_hex_colour
-            ),
-        )
-
-    return action
+    return colour_edit_action(_colour_target(field, optional=optional))
 
 
 def _apply_overlay_card_body_font_size(

@@ -308,7 +308,20 @@ To manage layers:
 
 ### Effects
 
-The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead, unless it is a [placed layer](#placement). Under **Cleave effects** are the layer's Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead, unless it is a [placed layer](#placement). Under **Colour** are the layer's own colour settings, and under **Cleave effects** its Cleave Effects.
+
+#### Layer colour
+
+Recolours one layer and leaves the others alone, such as a green equalizer you want in pink. The colour stays as you set it for the whole song.
+
+| Setting | What it does |
+| --- | --- |
+| hue | Shifts every colour in the layer round the colour wheel, from -180 to +180 degrees, while greys stay grey. A picture with several colours keeps them as far apart as they were. |
+| saturation | How strong the colours are: 100% as they are, 0% black and white, up to 200% more vivid. |
+| tint | One colour for the whole layer. Click the swatch to pick it, or press Enter to type a hex value. Black stays black. Choose **None** in the picker to take it off. |
+| tint amount | How far the colours move toward the tint. At 100% the tint is the only colour left; lower keeps some of the preset's own. It needs a tint. |
+
+Use hue to keep a preset's mix of colours, and tint to get one exact colour, such as an artist's or a label's. The colour belongs to the layer, not to the preset, so a layer that [switches presets](#preset-switching) shows them all in it. To recolour the finished picture, use [Post-FX](#finishing-touches-post-fx) > Colour.
 
 #### Cleave Effects
 
@@ -318,10 +331,10 @@ These effects react to the audio on top of whatever the preset is already doing.
 | --- | --- |
 | Pulse | Modulates the layer's opacity with the music. |
 | Flash | Fires a brief white flash on strong hits. |
-| Hue | Rotates the layer's hue with the vocal pitch. Vocals layers only. |
+| Pitch tint | Tints the layer in a colour that follows the vocal pitch. Vocals layers only. |
 | Grit | Adds film grain and chromatic fringing that intensify with loudness. |
 
-Each effect is labelled with the feature of the audio that drives it: `pulse (rms)` follows overall loudness, for example, and `pulse (sub_bass)` follows the lowest frequencies.
+Most effects are labelled with the feature of the audio that drives them: `pulse (rms)` follows overall loudness, for example, and `pulse (sub_bass)` follows the lowest frequencies.
 
 ![Cleave Effects on a vocals layer](images/cleave-effects.png)
 
@@ -610,7 +623,7 @@ The Cleave Presets pack holds seven music displays, in the **Equalizer** folder 
 - **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
 - **Waterfall:** a scrolling history of the sound, bass on the left and treble on the right.
 
-They adjust to loud and quiet stems, and work on one stem or the full mix. The background is black, so a blend mode such as screen lets the layers below show through.
+They adjust to loud and quiet stems, and work on one stem or the full mix. The background is black, so a blend mode such as screen lets the layers below show through. To have one in another colour, use the layer's [Colour settings](#layer-colour).
 
 Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `equalizer`, and they come first when you browse that tag.
 

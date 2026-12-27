@@ -1191,6 +1191,17 @@ TRACK_MILKDROP_PRESET_SECTION = SectionDef(
     ),
 )
 
+TRACK_COLOUR_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_COLOUR_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_COLOUR_HUE),
+        SectionNode(leaf_kind=RowKind.TRACK_COLOUR_SATURATION),
+        SectionNode(leaf_kind=RowKind.TRACK_COLOUR_TINT),
+        SectionNode(leaf_kind=RowKind.TRACK_COLOUR_TINT_AMOUNT),
+    ),
+)
+
 TRACK_CLEAVE_EFFECTS_SECTION = SectionDef(
     header_kind=RowKind.TRACK_CLEAVE_EFFECTS_HEADER,
     context="per_slot",
@@ -1204,6 +1215,7 @@ TRACK_EFFECTS_SECTION = SectionDef(
     context="per_slot",
     children=(
         _general_section(RowKind.TRACK_MIXER_NOTE, context="per_slot"),
+        SectionNode(subsection=TRACK_COLOUR_SECTION),
         SectionNode(subsection=TRACK_CLEAVE_EFFECTS_SECTION),
     ),
 )

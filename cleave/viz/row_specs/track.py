@@ -36,10 +36,17 @@ from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MAX,
     SOFT_CUT_DURATION_MIN,
 )
+from cleave.config_schema.descriptors import rgb_to_hex
+from cleave.config_schema.render.post_fx import (
+    COLOUR_HUE_DEG_MAX,
+    COLOUR_SATURATION_PCT_MAX,
+)
+from cleave.layer_colour import LAYER_TINT_AMOUNT_PCT_MAX
+from cleave.viz.inline_edit import ColourTarget
 from cleave.effects.constants import EFFECT_PCT_MAX, EFFECT_PCT_MIN
 from cleave.viz.numeric_entry import NumericEntry, format_entry_number
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowNavButton, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
+from cleave.viz.row_specs.common import colour_edit_action, lock_text, noop_horizontal, on_off_text
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 
 from cleave.config_schema.layers import PRESET_SWITCHING_TRIGGERS
@@ -50,6 +57,9 @@ if TYPE_CHECKING:
 
 PLACEMENT_STEP = 1
 PLACEMENT_STEP_LARGE = 10
+COLOUR_STEP = 1
+COLOUR_STEP_LARGE = 10
+COLOUR_HUE_STEP_LARGE = 15
 MIX_BLEND_STEP = 1
 MIX_BLEND_STEP_LARGE = 10
 
@@ -753,6 +763,71 @@ def _apply_track_edge_softness(
         )
 
 
+def _format_track_colour_hue(state: TuningViewState, desc: RowDescriptor) -> str:
+    value = _track_block(state, desc).runtime.colour.hue_deg
+    return f"{value:+d}°" if value else "0°"
+
+
+def _format_track_colour_saturation(state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"{_track_block(state, desc).runtime.colour.saturation_pct}%"
+
+
+def _format_track_colour_tint(state: TuningViewState, desc: RowDescriptor) -> str:
+    tint = _track_block(state, desc).runtime.colour.tint
+    return "none" if tint is None else rgb_to_hex(tint)
+
+
+def _format_track_colour_tint_amount(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_track_block(state, desc).runtime.colour.tint_amount_pct}%"
+
+
+def _has_tint(state: TuningViewState, desc: RowDescriptor) -> bool:
+    return _track_block(state, desc).runtime.colour.tint is not None
+
+
+def _track_tint_target(controls: TuningControls, desc: RowDescriptor) -> ColourTarget:
+    assert desc.slot is not None
+    slot = desc.slot
+    return ColourTarget(
+        current=controls.session.layers[slot].colour.tint,
+        apply=lambda rgb: controls.layer_mutations.set_colour_tint(slot, rgb),
+        optional=True,
+    )
+
+
+def _colour_rows(
+    field: str,
+    setter: str,
+    *,
+    minimum: int,
+    maximum: int,
+    unit: str,
+    large_step: int = COLOUR_STEP_LARGE,
+) -> tuple[FieldMutator, NumericEntry]:
+    """How the row for one ``LayerColour`` number steps and types it."""
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        assert desc.slot is not None
+        return getattr(controls.session.layers[desc.slot].colour, field)
+
+    def write(controls: TuningControls, desc: RowDescriptor, value: float) -> None:
+        if desc.slot is not None:
+            getattr(controls.layer_mutations, setter)(desc.slot, int(value))
+
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
+    ) -> None:
+        if desc.slot is not None:
+            size = large_step if large else COLOUR_STEP
+            write(controls, desc, read(controls, desc) + (size if forward else -size))
+
+    return step, NumericEntry(
+        read=read, write=write, minimum=minimum, maximum=maximum, unit=unit
+    )
+
+
 def _read_effect_pct(controls: TuningControls, desc: RowDescriptor) -> float:
     assert desc.slot is not None and desc.effect_id is not None
     drivers = controls.session.layers[desc.slot].effects.get(desc.effect_id, {})
@@ -837,6 +912,29 @@ _EDGE_SOFTNESS_ENTRY = _layer_entry(
     maximum=EDGE_SOFTNESS_PCT_MAX,
     unit="%",
 )
+_APPLY_HUE, _HUE_ENTRY = _colour_rows(
+    "hue_deg",
+    "set_colour_hue",
+    minimum=-COLOUR_HUE_DEG_MAX,
+    maximum=COLOUR_HUE_DEG_MAX,
+    unit="°",
+    large_step=COLOUR_HUE_STEP_LARGE,
+)
+_APPLY_SATURATION, _SATURATION_ENTRY = _colour_rows(
+    "saturation_pct",
+    "set_colour_saturation",
+    minimum=0,
+    maximum=COLOUR_SATURATION_PCT_MAX,
+    unit="%",
+)
+_APPLY_TINT_AMOUNT, _TINT_AMOUNT_ENTRY = _colour_rows(
+    "tint_amount_pct",
+    "set_colour_tint_amount",
+    minimum=0,
+    maximum=LAYER_TINT_AMOUNT_PCT_MAX,
+    unit="%",
+)
+
 _FORMAT_X, _APPLY_X, _X_ENTRY = _placement_rows("x", 0.0)
 _FORMAT_Y, _APPLY_Y, _Y_ENTRY = _placement_rows("y", 0.0)
 _FORMAT_WIDTH, _APPLY_WIDTH, _WIDTH_ENTRY = _placement_rows(
@@ -1284,6 +1382,75 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The Cleave Effects: audio-reactive effects Cleave adds on top of the preset, each driven by this layer's stem. The layer's blend mode and opacity are on Layout > Mixer.",
         ),
+        parent_group="track",
+    ),
+    RowKind.TRACK_COLOUR_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Colour",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Layer Colour",
+        help_description=(
+            "Recolours this layer and no other. It stays as you set it for the whole song, where Cleave effects move with the music.",
+            "It applies to every preset the layer plays, so a layer that switches presets shows them all in this colour. To recolour the finished picture, use Post-FX > Colour.",
+        ),
+    ),
+    RowKind.TRACK_COLOUR_HUE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hue",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_colour_hue,
+        apply_horizontal=_APPLY_HUE,
+        numeric=_HUE_ENTRY,
+        help_title="Hue",
+        help_description=(
+            "Shifts every colour in the layer round the colour wheel, so a green equalizer can turn blue or pink. Its colours stay as far apart as they were, and greys stay grey.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_COLOUR_SATURATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="saturation",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_colour_saturation,
+        apply_horizontal=_APPLY_SATURATION,
+        numeric=_SATURATION_ENTRY,
+        help_title="Saturation",
+        help_description=(
+            "How strong the layer's colours are. 100% leaves them as they are, 0% turns the layer black and white, and up to 200% makes them more vivid.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_COLOUR_TINT: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="tint",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_colour_tint,
+        apply_action=colour_edit_action(_track_tint_target),
+        colour_target=_track_tint_target,
+        help_title="Tint",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "One colour for the whole layer. Click the swatch to pick it, or type a hex value. Black stays black, and dim parts take a darker shade of it.",
+            "Hue and saturation apply first. Choose None in the picker, or clear the value, for no tint.",
+        ),
+        parent_group="track",
+    ),
+    RowKind.TRACK_COLOUR_TINT_AMOUNT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="tint amount",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_colour_tint_amount,
+        apply_horizontal=_APPLY_TINT_AMOUNT,
+        available=_has_tint,
+        numeric=_TINT_AMOUNT_ENTRY,
+        help_title="Tint Amount",
+        help_description=(
+            "How far the layer's colours move toward the tint. At 100% the tint is the only colour left; lower keeps some of the preset's own.",
+        ),
+        repeatable=True,
         parent_group="track",
     ),
     RowKind.TRACK_CLEAVE_EFFECTS_HEADER: RowSpec(
