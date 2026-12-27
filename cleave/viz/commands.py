@@ -39,13 +39,15 @@ CommandKind = Literal["command", "jump", "check"]
 LabelRole = tuple[int, int, int]
 
 HELP_OVERLAY_ID = "help.overlay"
+SAVE_ID = "file.save"
+QUIT_ID = "file.quit"
 
 _RESOLVED_SHORTCUT_IDS = frozenset(
     {
         "file.new",
         "file.open",
-        "file.save",
-        "file.quit",
+        SAVE_ID,
+        QUIT_ID,
         "project.render",
         HELP_OVERLAY_ID,
         "view.fullscreen_editor",
@@ -858,7 +860,7 @@ _OPEN = Command(
     run=_when_enabled(_project_switch_enabled, _run_open),
 )
 _SAVE = Command(
-    id="file.save",
+    id=SAVE_ID,
     label="Save",
     kind="command",
     shortcut="Ctrl+S",
@@ -867,7 +869,7 @@ _SAVE = Command(
     label_role=_save_label_role,
 )
 _QUIT = Command(
-    id="file.quit",
+    id=QUIT_ID,
     label="Quit",
     kind="command",
     shortcut="Ctrl+Q",

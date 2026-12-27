@@ -297,7 +297,8 @@ class ContextMenuState:
         return False
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
-        """Drive the open menu. Every key is taken while it is open."""
+        """Drive the open menu. Every key that reaches it is taken while it is
+        open; dispatch lets Save and Quit past."""
         if not self.is_open:
             return False
         if self._shortcut_key(event):

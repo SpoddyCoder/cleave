@@ -936,6 +936,68 @@ def test_open_context_menu_takes_every_key_first() -> None:
     assert not menu.is_open
 
 
+def _open_popover(runtime: LiveVisualizerRuntime, kind: str):
+    from cleave.viz.context_menu import ContextMenuItem
+
+    if kind == "grid":
+        popover = runtime.controls.placement_grid
+        popover.open()
+    else:
+        popover = runtime.controls.context_menu
+        popover.open(lambda: (ContextMenuItem("x", "X", lambda: None),), (0, 0))
+    assert popover.is_open
+    return popover
+
+
+@pytest.mark.parametrize("kind", ("menu", "grid"))
+def test_ctrl_s_saves_and_leaves_the_popover_open(kind: str) -> None:
+    runtime = _runtime_with_box()
+    popover = _open_popover(runtime, kind)
+    with patch.object(runtime.controls.config_save, "save") as save:
+        assert dispatch_keydown(keydown(pygame.K_s, mod=pygame.KMOD_CTRL), runtime)
+    save.assert_called_once_with()
+    assert popover.is_open
+
+
+@pytest.mark.parametrize("kind", ("menu", "grid"))
+def test_ctrl_q_closes_the_popover_then_quits(kind: str) -> None:
+    quit_key = keydown(pygame.K_q, mod=pygame.KMOD_CTRL)
+    runtime = _runtime_with_box()
+    runtime.controls.clear_config_dirty()
+    popover = _open_popover(runtime, kind)
+    assert dispatch_keydown(quit_key, runtime) is False
+    assert not popover.is_open
+
+    runtime = _runtime_with_box()
+    runtime.controls.session.layers["layer_1"].opacity_pct = 60
+    popover = _open_popover(runtime, kind)
+    assert dispatch_keydown(quit_key, runtime) is True
+    assert not popover.is_open
+    assert runtime.modal_host.view_state().kind == ModalKind.UNSAVED_QUIT
+
+
+@pytest.mark.parametrize("key", (pygame.K_z, pygame.K_v, pygame.K_o, pygame.K_f))
+def test_open_context_menu_takes_other_ctrl_shortcuts(key: int) -> None:
+    runtime = _runtime_with_box()
+    popover = _open_popover(runtime, "menu")
+    with patch("cleave.viz.input_dispatch._run_command_shortcut") as run:
+        assert dispatch_keydown(keydown(key, mod=pygame.KMOD_CTRL), runtime) is True
+    run.assert_not_called()
+    assert popover.is_open
+
+
+def test_play_full_screen_menu_lets_quit_through_but_not_save() -> None:
+    runtime = _make_runtime(submenu_focused=False)
+    _playing_full_screen(runtime)
+    popover = _open_popover(runtime, "menu")
+    with patch.object(runtime.controls.config_save, "save") as save:
+        assert dispatch_keydown(keydown(pygame.K_s, mod=pygame.KMOD_CTRL), runtime)
+    save.assert_not_called()
+    assert popover.is_open
+    assert dispatch_keydown(keydown(pygame.K_q, mod=pygame.KMOD_CTRL), runtime) is False
+    assert not popover.is_open
+
+
 def test_preview_esc_returns_to_the_navigator() -> None:
     runtime = _make_runtime(submenu_focused=False, panel_open=False)
     controls = runtime.controls

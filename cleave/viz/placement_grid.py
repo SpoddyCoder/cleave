@@ -144,7 +144,8 @@ class PlacementGrid:
 
     def handle_keydown(self, event: pygame.event.Event) -> bool:
         """Arrows, Enter, and Esc. Space, Undo, and Redo go on to the editor,
-        and every other key is taken while the grid is open."""
+        and every other key is taken while the grid is open; dispatch lets Save
+        and Quit past."""
         if not self.is_open:
             return False
         key, mod = event.key, getattr(event, "mod", 0)

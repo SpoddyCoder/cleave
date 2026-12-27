@@ -61,7 +61,7 @@ There are a few other sources of help:
 
 - **Tooltips** appear when you hover over an icon, a marker such as `[F]`, or a button on the timeline strip.
 - **Greyed-out menu items** tell you why they are unavailable when you hover over them.
-- **Right-click menus** are available almost everywhere and show each item's keyboard shortcut, which makes them a good way to pick up the keys.
+- **Right-click menus** are available almost everywhere and show each item's keyboard shortcut, which makes them a good way to pick up the keys. Ctrl+S still saves while one is open, and Ctrl+Q still quits.
 
 When you want the screen space back for the preview, press **H** again. Your place in the editor is unaffected.
 
@@ -339,7 +339,7 @@ Only the layer you have selected shows its outline, so pick another layer in the
 
 To put the box in a common spot, click the grid button (nine squares) at the right of the **Placement** heading on the layer's Placement page. It opens a small picture of the frame split into nine squares, with the box outlined on it. Point at a square to see on the preview where the box would go, and click to move it there: a corner, the middle of an edge, or the centre. The box keeps its size and sits just inside the frame's edges. **Full frame** makes the box fill the frame.
 
-The grid stays open so you can try several spots: click outside it, click the button again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](#undo). The arrow keys and Enter work too, and Space and Ctrl+Z still play and undo while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the layer's Placement row in the navigator.
+The grid stays open so you can try several spots: click outside it, click the button again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](#undo). The arrow keys and Enter work too, and Space, Ctrl+Z, and Ctrl+S still play, undo, and save while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the layer's Placement row in the navigator.
 
 Turning **placed layer** off fills the frame again and remembers the box for next time.
 

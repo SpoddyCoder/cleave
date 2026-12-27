@@ -8,6 +8,8 @@ import pygame
 
 from cleave.viz.commands import (
     HELP_OVERLAY_ID,
+    QUIT_ID,
+    SAVE_ID,
     command_context,
     command_for_shortcut,
 )
@@ -443,8 +445,8 @@ def _play_fullscreen_keydown(
     """Keys while Play full screen shows only the visualiser.
 
     Esc and Ctrl+F leave, Space plays or pauses, the seek keys seek, and
-    Ctrl+Q quits. An open right-click menu takes keys first. Every other key
-    does nothing. Returns False to quit now.
+    Ctrl+Q quits. An open right-click menu takes every key but Ctrl+Q first.
+    Every other key does nothing. Returns False to quit now.
     """
     window = runtime.controls.window
     if event.key == pygame.K_ESCAPE or (
@@ -480,6 +482,31 @@ def _toggle_help_over_modal(
     return True
 
 
+def _popover_keydown(
+    event: pygame.event.Event, runtime: LiveVisualizerRuntime
+) -> bool:
+    """Keys while a context menu or the placement grid is open.
+
+    Save and Quit act on the whole project or app, not on what the popover is
+    about, so they go on to the editor. Save leaves the popover open, and Quit
+    closes it so the unsaved prompt does not open under it.
+    """
+    controls = runtime.controls
+    menu, grid = controls.context_menu, controls.placement_grid
+    if not (menu.is_open or grid.is_open):
+        return False
+    command = command_for_shortcut(
+        event.key, event.mod, menus_for_session(runtime.seed.session)
+    )
+    if command is not None and command.id == SAVE_ID:
+        return False
+    if command is not None and command.id == QUIT_ID:
+        menu.close()
+        grid.close()
+        return False
+    return menu.handle_keydown(event) or grid.handle_keydown(event)
+
+
 def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) -> bool:
     """Handle a key-down event. Return False when the app should quit."""
     if event.type != pygame.KEYDOWN:
@@ -491,11 +518,7 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
             return True
         return runtime.controls.handle_modal_keydown(event)
 
-    if runtime.controls.context_menu.handle_keydown(event):
-        runtime.menu_bar.cancel_alt_tap()
-        return True
-
-    if runtime.controls.placement_grid.handle_keydown(event):
+    if _popover_keydown(event, runtime):
         runtime.menu_bar.cancel_alt_tap()
         return True
 
