@@ -1,7 +1,7 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-26T23:40:05",
+ "created": "2026-12-27T14:38:25",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
@@ -759,6 +759,30 @@
   {
    "hash": "f5051bd60eefdafbf4fcaf5973303fc4",
    "name": "Cleave - LED Bars.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1fd728e2697ca91fffaffe801f06509f",
+   "name": "Cleave - Logo Bars Full.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "equalizer"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e06e4e26a581ed2e3e52464696f77a52",
+   "name": "Cleave - Logo Bars.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [

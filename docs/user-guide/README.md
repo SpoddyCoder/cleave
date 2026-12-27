@@ -600,10 +600,12 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 ### Cleave's own presets
 
-The Cleave Presets pack holds five classic music displays, in the **Equalizer** folder of **cleave-presets** in your preset library:
+The Cleave Presets pack holds seven music displays, in the **Equalizer** folder of **cleave-presets** in your preset library:
 
 - **LED Bars:** a 32-band equalizer, green to red, with peaks that hang and fall.
-- **Radial Spectrum:** the same bands around a circle, with the bass at the bottom.
+- **Logo Bars:** the Cleave logo brought to life. Bars in its six colours are mirrored around a white waveform, and the two halves split apart on bass hits.
+- **Logo Bars Full:** Logo Bars without the waveform, so solid bars grow from the centre to the top and bottom.
+- **Radial Spectrum:** the LED Bars bands around a circle, with the bass at the bottom.
 - **Oscilloscope:** the waveform as a glowing green trace.
 - **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
 - **Waterfall:** a scrolling history of the sound, bass on the left and treble on the right.
