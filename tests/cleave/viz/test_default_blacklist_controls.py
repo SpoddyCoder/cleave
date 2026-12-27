@@ -13,6 +13,7 @@ from cleave.viz.default_blacklist_controls import (
     DIALOG_TITLE,
     ERROR_SECTION,
     MODE_LABEL,
+    MODE_SECTION,
     NONE_SHIPPED_TITLE,
     NOTHING_CHOSEN,
     PICKED_SECTION,
@@ -21,9 +22,9 @@ from cleave.viz.default_blacklist_controls import (
 )
 from cleave.viz.modal import ModalHost
 
-# Form rows: mode, then the lists in order.
-_MODE = 0
-_ROW = {check: index + 1 for index, check in enumerate(DEFAULT_LISTS)}
+# Form rows: the lists in order, then mode.
+_MODE = len(DEFAULT_LISTS)
+_ROW = {check: index for index, check in enumerate(DEFAULT_LISTS)}
 
 
 def _write(path: Path, content: str) -> Path:
@@ -103,7 +104,6 @@ def test_dialog_groups_lists_under_screening_headings(tmp_path: Path) -> None:
     assert view is not None and view.message == DIALOG_TITLE
     rows = view.form_rows
     assert [row.label for row in rows] == [
-        MODE_LABEL,
         "Load errors (0 presets)",
         "Shader errors (1 preset)",
         "Missing textures (0 presets)",
@@ -112,13 +112,14 @@ def test_dialog_groups_lists_under_screening_headings(tmp_path: Path) -> None:
         "Whiteout (0 presets)",
         "Faded (0 presets)",
         "Author's blacklist (0 presets)",
+        MODE_LABEL,
     ]
     assert [row.heading for row in rows] == [
-        None, ERROR_SECTION, None, None, None, VISUAL_SECTION, None, None,
-        PICKED_SECTION,
+        ERROR_SECTION, None, None, None, VISUAL_SECTION, None, None,
+        PICKED_SECTION, MODE_SECTION,
     ]
     # Recommended lists start ticked; Missing textures and Compile errors do not.
-    assert [row.value for row in rows] == [0, 1, 1, 0, 0, 1, 1, 1, 1]
+    assert [row.value for row in rows] == [1, 1, 0, 0, 1, 1, 1, 1, 0]
     assert view.form_info == "Blacklists 2 presets\nAdds 15 screening results"
 
 
@@ -181,7 +182,7 @@ def test_dialog_reopens_on_last_confirmed_choices(tmp_path: Path) -> None:
     harness.controller.prompt()
     view = harness.modal.view_state()
     assert view is not None
-    assert [row.value for row in view.form_rows] == [1, 1, 1, 0, 1, 1, 1, 0, 1]
+    assert [row.value for row in view.form_rows] == [1, 1, 0, 1, 1, 1, 0, 1, 1]
 
 
 def test_missing_lists_say_so(tmp_path: Path) -> None:

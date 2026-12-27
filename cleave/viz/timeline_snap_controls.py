@@ -203,17 +203,6 @@ class TimelineSnapController:
                         ),
                     ),
                     FormField(
-                        "proximity",
-                        "proximity",
-                        tuple(
-                            song_marker_snap_proximity_label(option)
-                            for option in SONG_MARKER_SNAP_PROXIMITY_OPTIONS
-                        ),
-                        SONG_MARKER_SNAP_PROXIMITY_OPTIONS.index(self._last_proximity),
-                        on_song_markers,
-                        help=_PROXIMITY_HELP,
-                    ),
-                    FormField(
                         "scope",
                         "layers",
                         tuple(
@@ -227,6 +216,17 @@ class TimelineSnapController:
                             _scope_option_help(option, layer_z_order)
                             for option in scopes
                         ),
+                    ),
+                    FormField(
+                        "proximity",
+                        "proximity",
+                        tuple(
+                            song_marker_snap_proximity_label(option)
+                            for option in SONG_MARKER_SNAP_PROXIMITY_OPTIONS
+                        ),
+                        SONG_MARKER_SNAP_PROXIMITY_OPTIONS.index(self._last_proximity),
+                        on_song_markers,
+                        help=_PROXIMITY_HELP,
                     ),
                 ),
                 confirm_label="Snap clips",

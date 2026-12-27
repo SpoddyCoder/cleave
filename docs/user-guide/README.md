@@ -441,16 +441,16 @@ Cleave keeps a copy of every preset in the list inside the project, so the proje
 
 When you want a fresh starting point, or just to see what turns up, **Randomize presets** gives layers a random preset folder, random presets, or both, in one go. Open it with the **Randomize presets** button on the Layers page; every layer starts ticked.
 
-The dialog has two groups: **Options**, for what each layer gets, then **Layers**, for which layers get it.
+The dialog has two groups: **Layers**, for which layers to change, then **Options**, for what each one gets.
 
 ![The Randomize presets dialog](images/randomize-presets.png)
 
 | Setting | What it does |
 | --- | --- |
+| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 | **randomize** | **directory and presets**, **directory only** (each layer keeps its presets, and its folder changes for browsing and for Populate list), or **presets only** (each layer keeps its folder). |
 | **directory from** | **anywhere in the library**, **inside each layer's current directory** (a folder below the one it uses now), or **my favourites** (All favourites or one of your tags, offered once you have a favourite). |
 | **same directory for every layer** | Gives every ticked layer the same folder, for a matching look. |
-| **Layers** | A tickbox for each layer. Tick the ones to randomize. A locked layer shows **locked** and is left as it is. |
 
 What a layer gets depends on its [preset switching](#preset-switching). A layer set to never gets a new preset. One set to timer or projectM gets a new list, as long as Populate list would make it. One set to timeline clip gets a new preset on every clip, and its clips stay where they are. A layer set to never keeps its folder under directory only, since its preset is what sets the folder. Under the settings, the dialog lists each ticked layer with what it will get, and updates as you change them.
 
@@ -644,16 +644,16 @@ When it finishes, Cleave says how many presets it screened and how many it black
 
 ### Importing Cleave's blacklists
 
-Screening a big library takes hours. Cleave ships with blacklists made by screening every preset in the four preset packs projectM hosts (Milkdrop Original, Cream of the Crop, projectM Classic, and En D) with every test, so you can take its results instead. Choose **Presets > Import Cleave blacklists**, or **Import Cleave blacklists** on the **Presets > Library** page. The dialog lists one blacklist per test, with how many presets each holds, under the same **Error screening** and **Visual screening** headings as Screen presets, then **Author's blacklist** under **Picked by hand**: presets Cleave's author watched and blacklisted. Tick the ones you want; the recommended ones start ticked, which is every list but Missing textures and Compile errors. Highlight a list and press H to read what puts a preset on it and how its presets tend to look.
+Screening a big library takes hours. Cleave ships with blacklists made by screening every preset in the four preset packs projectM hosts (Milkdrop Original, Cream of the Crop, projectM Classic, and En D) with every test, so you can take its results instead. Choose **Presets > Import Cleave blacklists**, or **Import Cleave blacklists** on the **Presets > Library** page. The dialog lists one blacklist per test, with how many presets each holds, under the same **Error screening** and **Visual screening** headings as Screen presets, then **Author's blacklist** under **Picked by hand**: presets Cleave's author watched and blacklisted. Tick the ones you want; the recommended ones start ticked, which is every list but Missing textures and Compile errors. Highlight a list and press H to read what puts a preset on it and how its presets tend to look. **How to import**, below the lists, sets what happens to your own blacklists.
 
 | Option | What it does |
 | --- | --- |
-| Your blacklists | What happens to the presets you have blacklisted already. **Keep and merge** keeps your blacklist and adds the lists to it: a preset you blacklisted keeps its reason, a preset you took off a screening blacklist stays off, and your own screening results are kept. **Clear first** takes every preset off the blacklist, yours included, and forgets every screening result, then imports the lists. |
 | Load errors, Shader errors, Missing textures, Compile errors | The presets each error screening test found. No preset in the four packs fails to load, so Load errors blacklists nothing; it only marks the presets as screened for that test. |
 | Too dark, Whiteout, Faded | The presets each visual screening test found, at the default settings. |
 | Author's blacklist | Presets that pass every test, but that Cleave's author judged not worth using. |
+| Your blacklists | What happens to the presets you have blacklisted already. **Keep and merge** keeps your blacklist and adds the lists to it: a preset you blacklisted keeps its reason, a preset you took off a screening blacklist stays off, and your own screening results are kept. **Clear first** takes every preset off the blacklist, yours included, and forgets every screening result, then imports the lists. |
 
-The yellow line under the lists says how many presets the import would blacklist, how many screening results it adds, and with Clear first how many presets it takes off the blacklist first. Choose **Import** to go ahead. Before anything changes, Cleave saves your preset curation to the `backups` folder, and the message afterwards names the file. The dialog remembers your choices until you close Cleave.
+The yellow line under the settings says how many presets the import would blacklist, how many screening results it adds, and with Clear first how many presets it takes off the blacklist first. Choose **Import** to go ahead. Before anything changes, Cleave saves your preset curation to the `backups` folder, and the message afterwards names the file. The dialog remembers your choices until you close Cleave.
 
 Each imported preset sits in its test's folder under **Blacklisted**, as if you had screened it yourself, and the ones from Author's blacklist sit in **Blacklisted by you**, so you can review and unblacklist presets in [preset curation mode](#curating-your-presets). The screening lists also bring each test's results, so **Screen presets** skips the presets they cover, as long as your projectM build and screening settings match the ones Cleave used. Presets from other packs are not covered; screen them yourself.
 
@@ -739,6 +739,18 @@ The arrangement follows the song, using its audio analysis. A layer comes in on 
 
 Generated clips leave **blend** alone, so each layer keeps the blend mode it has on Layout > [Mixer](#mixer).
 
+**Switching** sets what happens at each clip edge: how layers change preset (**preset switching**) and how layers move from one clip to the next (**cut type**; the default is **all soft**):
+
+- **none** keeps the cut each clip edge was made with.
+- **all soft** makes every clip edge a soft cut.
+- **by song marker** puts hard cuts on song markers and soft cuts everywhere else. It is offered only when the song has song markers.
+- **mostly soft** puts hard cuts where the music moves on to a new phrase and soft cuts everywhere else. A phrase is 4 bars in a build or a drop and 8 bars in any other section, counted from each song marker, so song markers get hard cuts too. It works with or without song markers.
+- **all hard** makes every clip edge a hard cut.
+
+On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play in stack (in split the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a layer is half in as its stem comes in; turn it off afterwards if you want layers fully in by then. Every cut type but **none** also sets how layers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that layers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
+
+**Presets** sets which presets the layers play (**preset list**) and where new ones come from (**preset folder**).
+
 **Layer density** sets how many layers play at once (**density**) and, in stack mode, how much of the frame they cover (**frame fill**) and whether they show at full **opacity**.
 
 Some presets light up the whole frame and others leave most of it black. Stack two or three full ones and the picture washes out, so Generate picks a fuller preset for the layer that leads and mostly black ones for the layers around it. **frame fill** sets how far it goes:
@@ -752,28 +764,16 @@ Some presets light up the whole frame and others leave most of it black. Stack t
 
 Frame fill chooses among the presets in each layer's folder, so a folder of nothing but full presets still gives you full ones. Presets you have added yourself count as filling part of the frame. Layers whose blend mode is multiply or difference may get any preset. The setting shows when some layer takes shuffled presets from a folder; presets you keep from a layer's own list stay as they are.
 
-**Presets** sets where new presets come from (**preset folder**) and which presets the layers play (**preset list**).
-
-**Switching** sets what happens at each clip edge: how layers change preset (**preset switching**) and how layers move from one clip to the next (**cut type**; the default is **all soft**):
-
-- **none** keeps the cut each clip edge was made with.
-- **all soft** makes every clip edge a soft cut.
-- **by song marker** puts hard cuts on song markers and soft cuts everywhere else. It is offered only when the song has song markers.
-- **mostly soft** puts hard cuts where the music moves on to a new phrase and soft cuts everywhere else. A phrase is 4 bars in a build or a drop and 8 bars in any other section, counted from each song marker, so song markers get hard cuts too. It works with or without song markers.
-- **all hard** makes every clip edge a hard cut.
-
-On a layer that changes preset on each clip, a soft cut between touching clips blends one preset into the next, while a hard cut switches at once. Generate turns on the matching cuts on **Timeline > Clip Cuts**, so the fades play in stack (in split the regions wipe instead). When it gives clips soft cuts it also turns on their **shift for crossfade**, so a layer is half in as its stem comes in; turn it off afterwards if you want layers fully in by then. Every cut type but **none** also sets how layers change preset by themselves, on their Milkdrop Preset page. With **all soft** or **by song marker**, layers set to projectM get hard cuts off, and any layer that switches presets whose **soft cut length** is 0s gets the Clip Cuts soft fade in, so projectM and timer switches and presets on touching clips blend (a soft cut length you have set is kept). **mostly soft** does the same, except that layers set to projectM get hard cuts on, so projectM still cuts hard on strong beats. With **all hard**, layers set to projectM get hard cuts on, and layers set to projectM or timer get a soft cut length of 0s, so every switch is instant.
-
 **Clip timing** lines the clip edges up with the beat grid (**snap to grid**, beats by default). Generate starts every section's changes on its song marker, then spreads the other layers' changes over the next bar or two so the picture never jumps all at once. Changes also start where a stem comes in or drops out, or where the whole song jumps or falls away.
 
 Opacity, preset switching, preset folder, and preset list change that setting on every unlocked layer, so the plan shows as planned. In split mode opacity is not offered, because a split layer always shows at full opacity. Opacity starts on set to 100% and preset switching on timeline clip, so a first Generate shows its plan in full; choose keep current to leave the layer's own setting in place. Preset folder starts on my favourites once you have 30 favourites Generate can use, and on anywhere in the library until then; preset list starts on new, shuffled from folder:
 
 | Setting | Changes the layer's | Choices |
 |---|---|---|
-| **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 | **preset switching** | Milkdrop Preset > preset switching | **timeline clip** plans a new preset at song markers and every few bars. **projectM** lets projectM switch on its own, so no preset changes are planned. **timer** gives each layer its own timer, a whole number of bars long and picked at random so the layers seldom switch on the same bar (denser timelines get shorter timers); no preset changes are planned. **keep current** leaves each layer's switching and timer as they are, and plans preset changes only on layers already set to timeline clip. |
-| **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite). It is the default once you have 30 favourites in your presets folder that are not blacklisted; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
 | **preset list** | Preset List | The first choices build a new list: shuffled from the folder (the default) or in order from the folder. **use current list** deals the layer's own presets onto the clips in order, starting again from the top when there are more clips than presets. **use current list, top up from folder** keeps those presets and gives each clip left over a new one from the folder instead. Both come last, are offered only when a layer has presets in its list, and give an empty list a new shuffled one. On a layer set to timer or projectM, use current list keeps the list as it is, top up adds as many presets as the song still needs, and the new lists hold as many presets as the song needs. Shown only when some layer switches presets. |
+| **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite). It is the default once you have 30 favourites in your presets folder that are not blacklisted; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
+| **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 
 The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity, presets, and preset directory. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
 

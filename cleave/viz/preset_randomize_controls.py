@@ -188,6 +188,34 @@ class PresetRandomizeController:
         source_ids = tuple(s[0] for s in sources)
         last_source = self._last_source if self._last_source in source_ids else "library"
         fields: list[FormField] = []
+        for each in slots:
+            label = layer_tab_label(self.session, each)
+            refusal = self.refusal(each)
+            if refusal is not None:
+                fields.append(
+                    FormField(
+                        _layer_field_id(each),
+                        label,
+                        (refusal,),
+                        section="Layers",
+                        locked=True,
+                        help=("Unlock the layer to randomize it.",),
+                    )
+                )
+                continue
+            ticked = slot is None or slot == each
+            fields.append(
+                FormField(
+                    _layer_field_id(each),
+                    label,
+                    ("off", "on"),
+                    1 if ticked else 0,
+                    section="Layers",
+                    checkbox=True,
+                    help=("Tick each layer to randomize.",),
+                )
+            )
+
         whats = tuple(w[0] for w in _WHATS)
         fields.append(
             FormField(
@@ -231,33 +259,6 @@ class PresetRandomizeController:
                 help=_SAME_HELP,
             )
         )
-        for each in slots:
-            label = layer_tab_label(self.session, each)
-            refusal = self.refusal(each)
-            if refusal is not None:
-                fields.append(
-                    FormField(
-                        _layer_field_id(each),
-                        label,
-                        (refusal,),
-                        section="Layers",
-                        locked=True,
-                        help=("Unlock the layer to randomize it.",),
-                    )
-                )
-                continue
-            ticked = slot is None or slot == each
-            fields.append(
-                FormField(
-                    _layer_field_id(each),
-                    label,
-                    ("off", "on"),
-                    1 if ticked else 0,
-                    section="Layers",
-                    checkbox=True,
-                    help=("Tick each layer to randomize.",),
-                )
-            )
 
         def choices(values: FormValues) -> _Choices:
             what = whats[values["what"]]

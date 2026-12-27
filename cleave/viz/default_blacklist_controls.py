@@ -44,6 +44,7 @@ ERROR_SECTION = "Error screening"
 VISUAL_SECTION = "Visual screening"
 PICKED_SECTION = "Picked by hand"
 PICKED_LABEL = "Author's blacklist"
+MODE_SECTION = "How to import"
 MODE_FIELD = "mode"
 MODE_LABEL = "Your blacklists"
 MODE_OPTIONS = ("Keep and merge", "Clear first")
@@ -167,14 +168,6 @@ class DefaultBlacklistImportController:
             return
         self._plans = {}
         fields = [
-            FormField(
-                MODE_FIELD,
-                MODE_LABEL,
-                MODE_OPTIONS,
-                value=self._draft[MODE_FIELD],
-                help=_MODE_HELP,
-                option_help=_MODE_OPTION_HELP,
-            ),
             *(
                 FormField(
                     which,
@@ -187,6 +180,15 @@ class DefaultBlacklistImportController:
                 )
                 for which in DEFAULT_LISTS
                 if which in lists
+            ),
+            FormField(
+                MODE_FIELD,
+                MODE_LABEL,
+                MODE_OPTIONS,
+                value=self._draft[MODE_FIELD],
+                section=MODE_SECTION,
+                help=_MODE_HELP,
+                option_help=_MODE_OPTION_HELP,
             ),
         ]
         self._modal.prompt_form(

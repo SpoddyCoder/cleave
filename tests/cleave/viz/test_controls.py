@@ -1660,23 +1660,23 @@ def test_generate_opens_a_form_seeded_from_the_session() -> None:
         (row.label, row.options[row.value]) for row in modal_view.form_rows
     ] == [
         ("mode", "stack"),
+        ("preset switching", "timeline clip"),
+        ("cut type", "all soft"),
+        ("preset list", "new, shuffled from folder"),
+        ("preset folder", "anywhere in the library"),
         ("density", "normal"),
         ("frame fill", "balanced"),
         ("opacity", "set to 100%"),
-        ("preset folder", "anywhere in the library"),
-        ("preset list", "new, shuffled from folder"),
-        ("preset switching", "timeline clip"),
-        ("cut type", "all soft"),
         ("snap to grid", "beats"),
     ]
     assert [row.heading for row in modal_view.form_rows] == [
         "Arrangement",
-        "Layer density",
-        None,
+        "Switching",
         None,
         "Presets",
         None,
-        "Switching",
+        "Layer density",
+        None,
         None,
         "Clip timing",
     ]
@@ -1767,14 +1767,14 @@ def test_generate_shows_preset_list_only_when_a_layer_uses_it() -> None:
     assert "preset list" not in labels()
     assert "preset folder" not in labels()
     _set_form_field(controls, "preset switching", "timeline clip")
-    assert labels()[labels().index("preset switching") - 2 :][:2] == ["preset folder", "preset list"]
+    assert labels()[labels().index("cut type") + 1 :][:2] == ["preset list", "preset folder"]
     choose_modal_option(controls, "Cancel")
 
     layer = controls.session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     _press_focused(controls, keydown(pygame.K_RETURN))
-    assert labels()[labels().index("preset switching") - 2 :][:2] == ["preset folder", "preset list"]
+    assert labels()[labels().index("cut type") + 1 :][:2] == ["preset list", "preset folder"]
 
 
 def test_generate_names_the_cues_it_replaces_under_the_title() -> None:
@@ -2973,10 +2973,10 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     assert modal_view.kind == ModalKind.FORM
     assert [row.label for row in modal_view.form_rows] == [
         "snap to",
-        "proximity",
         "layers",
+        "proximity",
     ]
-    target, proximity, layers = modal_view.form_rows
+    target, layers, proximity = modal_view.form_rows
     assert target.options[target.value] == "song markers"
     assert proximity.options[proximity.value] == "5.0s"
     assert layers.options[layers.value] == "All Layers"

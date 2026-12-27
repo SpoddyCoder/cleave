@@ -106,12 +106,12 @@ from cleave.viz.edit_history import EditHistory, EditSnapshot
 _GENERATE_TITLE = "Generate timeline"
 _RESET_TITLE = "Reset timeline?"
 _RESET_LAYER_OPTIONS = ("off", "on")
-# Generate dialog sections: what the arrangement is, then how its cues are
-# tidied, then which layer settings it overrides.
+# Generate dialog sections, in order: switching decides whether the presets
+# fields show, and those decide whether frame fill (layer density) does.
 _ARRANGEMENT_SECTION = "Arrangement"
-_LAYER_DENSITY_SECTION = "Layer density"
-_PRESETS_SECTION = "Presets"
 _SWITCHING_SECTION = "Switching"
+_PRESETS_SECTION = "Presets"
+_LAYER_DENSITY_SECTION = "Layer density"
 _CLIP_TIMING_SECTION = "Clip timing"
 
 _GENERATE_HELP = (
@@ -390,6 +390,50 @@ class TimelinePresetController:
                         visible=_split_mode,
                     ),
                     _choice_field(
+                        "preset_switching",
+                        "preset switching",
+                        TIMELINE_PRESET_SWITCHING_OPTIONS,
+                        tl.timeline_preset_switching,
+                        preset_switching_display,
+                        help=_PRESET_SWITCHING_HELP,
+                        option_help=_PRESET_SWITCHING_OPTION_HELP,
+                        section=_SWITCHING_SECTION,
+                    ),
+                    _choice_field(
+                        "timeline_cuts",
+                        "cut type",
+                        cut_options,
+                        timeline_cuts_current(tl.timeline_preset_timeline_cuts, cut_options),
+                        timeline_preset_timeline_cuts_display,
+                        help=_TIMELINE_CUTS_HELP,
+                        option_help=_TIMELINE_CUTS_OPTION_HELP,
+                        section=_SWITCHING_SECTION,
+                    ),
+                    _choice_field(
+                        "preset_list",
+                        "preset list",
+                        repopulate_options,
+                        repopulate_current,
+                        timeline_preset_repopulate_display,
+                        help=_PRESET_LIST_HELP,
+                        option_help=_PRESET_LIST_OPTION_HELP,
+                        section=_PRESETS_SECTION,
+                        visible=self._preset_list_used,
+                        combo=True,
+                    ),
+                    _choice_field(
+                        "preset_directory",
+                        "preset folder",
+                        directory_options,
+                        directory_current,
+                        timeline_preset_directory_display,
+                        help=_DIRECTORY_HELP,
+                        option_help=_DIRECTORY_OPTION_HELP,
+                        section=_PRESETS_SECTION,
+                        visible=self._preset_list_used,
+                        combo=True,
+                    ),
+                    _choice_field(
                         "density",
                         "density",
                         TIMELINE_PRESET_DENSITY_OPTIONS,
@@ -421,50 +465,6 @@ class TimelinePresetController:
                         option_help=_OPACITY_OPTION_HELP,
                         section=_LAYER_DENSITY_SECTION,
                         visible=lambda values: not _split_mode(values),
-                    ),
-                    _choice_field(
-                        "preset_directory",
-                        "preset folder",
-                        directory_options,
-                        directory_current,
-                        timeline_preset_directory_display,
-                        help=_DIRECTORY_HELP,
-                        option_help=_DIRECTORY_OPTION_HELP,
-                        section=_PRESETS_SECTION,
-                        visible=self._preset_list_used,
-                        combo=True,
-                    ),
-                    _choice_field(
-                        "preset_list",
-                        "preset list",
-                        repopulate_options,
-                        repopulate_current,
-                        timeline_preset_repopulate_display,
-                        help=_PRESET_LIST_HELP,
-                        option_help=_PRESET_LIST_OPTION_HELP,
-                        section=_PRESETS_SECTION,
-                        visible=self._preset_list_used,
-                        combo=True,
-                    ),
-                    _choice_field(
-                        "preset_switching",
-                        "preset switching",
-                        TIMELINE_PRESET_SWITCHING_OPTIONS,
-                        tl.timeline_preset_switching,
-                        preset_switching_display,
-                        help=_PRESET_SWITCHING_HELP,
-                        option_help=_PRESET_SWITCHING_OPTION_HELP,
-                        section=_SWITCHING_SECTION,
-                    ),
-                    _choice_field(
-                        "timeline_cuts",
-                        "cut type",
-                        cut_options,
-                        timeline_cuts_current(tl.timeline_preset_timeline_cuts, cut_options),
-                        timeline_preset_timeline_cuts_display,
-                        help=_TIMELINE_CUTS_HELP,
-                        option_help=_TIMELINE_CUTS_OPTION_HELP,
-                        section=_SWITCHING_SECTION,
                     ),
                     _choice_field(
                         "cue_snap",
