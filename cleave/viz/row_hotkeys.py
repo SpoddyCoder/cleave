@@ -22,9 +22,11 @@ from cleave.viz.navigator import (
     TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
+    TOGGLE_PLACED,
     TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     TOGGLE_WARN,
+    layer_page_node_id,
     layer_page_of,
     layer_slot_of,
     root_id,
@@ -176,6 +178,12 @@ def activate_header_toggle(
     if toggle_id == TOGGLE_HOLD:
         if desc.kind == RowKind.TRACK_HEADER and desc.slot is not None:
             controls.preset_list.resume(desc.slot)
+        return
+    if toggle_id == TOGGLE_PLACED:
+        if desc.kind == RowKind.TRACK_HEADER and desc.slot is not None:
+            controls.navigator.follow_link(
+                layer_page_node_id(desc.slot, LAYER_PAGE_PLACEMENT)
+            )
         return
     if toggle_id == TOGGLE_ENABLED:
         apply_field_toggle_enabled(controls, desc)

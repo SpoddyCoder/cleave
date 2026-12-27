@@ -79,8 +79,10 @@ vertical gradient, border, and (primary and danger) an outer glow:
   nav_add_bg - the add layer icon, a brighter green than nav_on_bg
   nav_stack_bg, nav_split_bg - the Layout switch, a colour for each mode: vivid
     blue in stack, magenta in split
-  notice_bg - the lit amber icon of a layer with notices but no problem (a
-    problem lights it in button_danger_bg)
+  problem_icon, notice_icon, held_icon - the navigator's information icons, drawn
+    on the panel with no box: a layer's problem, its notices, and held switching
+  notice_bg - the amber notice sign on a menu row (a problem's is on
+    button_danger_bg)
 
 Colour language. Violet is the pointer (button hover, icon hover, row hover, a
 lit menu or list row). Blue is the selection and the keyboard (a selected
@@ -405,6 +407,9 @@ class Palette:
     nav_lock_glyph: RGB
     notice_bg: RGB
     on_notice: RGB
+    problem_icon: RGB
+    notice_icon: RGB
+    held_icon: RGB
     config_dirty: RGB
     armed_bg: RGB
     override_glyph: RGB
@@ -569,6 +574,9 @@ def _ultraviolet() -> Palette:
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
         on_notice=(0, 0, 0),
+        problem_icon=(255, 92, 80),
+        notice_icon=(245, 170, 20),
+        held_icon=(255, 200, 60),
         config_dirty=(255, 255, 0),
         armed_bg=solo,
         override_glyph=(0, 0, 0),
@@ -715,6 +723,9 @@ def _chocolate() -> Palette:
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(240, 168, 30),
         on_notice=(0, 0, 0),
+        problem_icon=(255, 98, 82),
+        notice_icon=(240, 168, 30),
+        held_icon=(255, 200, 68),
         config_dirty=(255, 238, 48),
         armed_bg=(196, 42, 40),
         override_glyph=(0, 0, 0),
@@ -863,6 +874,9 @@ def _mint() -> Palette:
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(245, 170, 20),
         on_notice=(0, 0, 0),
+        problem_icon=(255, 98, 88),
+        notice_icon=(245, 170, 20),
+        held_icon=(255, 200, 60),
         config_dirty=(255, 255, 0),
         armed_bg=(200, 40, 40),
         override_glyph=(0, 0, 0),
@@ -1020,6 +1034,9 @@ def _daylight() -> Palette:
         nav_lock_glyph=(0, 0, 0),
         notice_bg=(220, 150, 0),
         on_notice=(0, 0, 0),
+        problem_icon=(200, 30, 30),
+        notice_icon=(165, 95, 0),
+        held_icon=(130, 105, 0),
         config_dirty=(200, 150, 0),
         armed_bg=solo,
         override_glyph=(0, 0, 0),

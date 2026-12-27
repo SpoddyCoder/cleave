@@ -47,6 +47,10 @@ TOGGLE_ADD = "add"
 TOGGLE_HOLD = "hold"
 TOGGLE_WARN = "warn"
 TOGGLE_NOTICE = "notice"
+TOGGLE_PLACED = "placed"
+# Icons that tell you something about a layer, left of its controls and drawn
+# with no box. A press opens or ends what they report.
+INFO_TOGGLES = frozenset({TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED})
 # Layout's stack / split switch: active while split, so the icon shows the mode.
 TOGGLE_LAYOUT_MODE = "layout_mode"
 
@@ -73,14 +77,15 @@ class NavToggle:
     """One clickable icon on a navigator row.
 
     ``id`` is ``TOGGLE_ENABLED``, ``TOGGLE_SOLO``, ``TOGGLE_PREVIEW``,
-    ``TOGGLE_LOCK``, ``TOGGLE_ADD``, ``TOGGLE_HOLD``, ``TOGGLE_WARN``, or
-    ``TOGGLE_NOTICE``. ``active`` is on, soloed, previewing, or locked. A hold
+    ``TOGGLE_LOCK``, ``TOGGLE_ADD``, ``TOGGLE_HOLD``, ``TOGGLE_WARN``,
+    ``TOGGLE_NOTICE``, or ``TOGGLE_PLACED``. ``active`` is on, soloed, previewing, or locked. A hold
     toggle is present only while the layer's preset switching is held, a warn
     toggle only while the layer has a problem, and a notice toggle only while
     it has notices and no problem; all are always active, and a warn or
     notice toggle's ``detail`` is its tooltip, naming the one issue or
     saying there are several; a hold toggle's
-    names the layer. A layer's on/off has a ``detail`` while another layer's
+    names the layer. A placed toggle is present, and active, only on a placed
+    layer, with its tooltip in ``detail``. A layer's on/off has a ``detail`` while another layer's
     solo hides it or an override holds it over the timeline. It carries an ``owner`` while the
     timeline or its stem decides when it shows. ``blocked`` is true
     while the section lock refuses the toggle, or Add has no room. ``inert``
@@ -119,8 +124,6 @@ class NavNode:
     # Start of the label that belongs to the drag handle: it washes and
     # takes the press with the handle (a layer's number).
     handle_text: str = ""
-    # A placed layer, marked with an icon after its name.
-    placed: bool = False
 
 
 _TOP_LEVEL: tuple[NavNode, ...] = (
@@ -437,6 +440,7 @@ _PAGE_TOGGLE_ORDER = (
     TOGGLE_WARN,
     TOGGLE_NOTICE,
     TOGGLE_HOLD,
+    TOGGLE_PLACED,
     TOGGLE_ENABLED,
     TOGGLE_SOLO,
     TOGGLE_PREVIEW,
@@ -466,7 +470,7 @@ def page_toggles(
     node_id: str,
     nodes: Sequence[NavNode] | None = None,
 ) -> tuple[PageToggle, ...]:
-    """The warning, held-switching, on/off, solo or preview, then lock icons that act
+    """The information, on/off, solo or preview, then lock icons that act
     for the inspector page *node_id*, in the navigator's column order.
 
     Each comes from the nearest node in the page's chain that has it, so a
@@ -680,8 +684,6 @@ def _layer_node(session: TuningSession, slot: str, *, expandable: bool) -> NavNo
         draggable=not curation,
         drag_blocked=layer.locked,
         handle_text="" if curation else number,
-        # Curation always shows a preset full frame.
-        placed=layer.placed and not curation,
     )
 
 
@@ -740,6 +742,14 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
         lead.append(
             NavToggle(
                 TOGGLE_HOLD, True, layer.locked, detail=preset_preview_tooltip(owner)
+            )
+        )
+    if layer.placed:
+        lead.append(
+            NavToggle(
+                TOGGLE_PLACED,
+                True,
+                detail=placed_mark_tooltip(split=session.layout.split),
             )
         )
     return tuple(lead) + (

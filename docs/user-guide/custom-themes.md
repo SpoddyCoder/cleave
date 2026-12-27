@@ -56,7 +56,7 @@ Every key a theme can set, grouped by where it appears:
 | Window and panels | `background`, `background_alpha`, `bar_bg`, `panel_glow`, `panel_glow_alpha`, `menu_rule_from`, `menu_rule_to`, `modal_scrim`, `modal_scrim_alpha`, `transport_rule`, `panel_edge`, `panel_focus_edge`, `navigator_tree_line`, `inspector_divider` |
 | Text | `label`, `value`, `disabled`, `off_control_text`, `off_control_muted`, `muted`, `subheading`, `highlight`, `error_notification`, `notification_on_fill` |
 | Text on fills | `on_hover`, `on_hover_muted`, `on_primary`, `on_danger`, `on_accent`, `on_lit_icon` |
-| Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_off_bg`, `nav_off_edge`, `nav_add_bg`, `nav_stack_bg`, `nav_split_bg`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
+| Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_off_bg`, `nav_off_edge`, `nav_add_bg`, `nav_stack_bg`, `nav_split_bg`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `problem_icon`, `notice_icon`, `held_icon`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
 | Buttons | `button_bg`, `button_border`, `button_hover_bg`, `button_hover_border`, `button_active_bg`, `button_primary_bg`, `button_primary_border`, `button_primary_hover_bg`, `button_primary_hover_border`, `button_primary_active_bg`, `button_off_bg`, `button_off_border`, `button_off_chosen_bg`, `button_off_chosen_border`, `button_danger_bg`, `button_danger_border`, `button_danger_hover_bg`, `button_danger_hover_border`, `button_danger_active_bg`, `button_sheen`, `button_shade`, `button_glow_alpha`, `button_gloss` |
 | Back and Forward buttons | `history_button_bg`, `on_history_button` |
 | Menus, dialogs, and progress bars | `surface_bg`, `surface_edge`, `surface_text`, `accent_from`, `accent_to` |
@@ -131,6 +131,9 @@ nav_lock_bg: "#e18c28"
 nav_lock_glyph: "#000000"
 notice_bg: "#f5aa14"
 on_notice: "#000000"
+problem_icon: "#ff5c50"
+notice_icon: "#f5aa14"
+held_icon: "#ffc83c"
 config_dirty: "#ffff00"
 armed_bg: "#c82828"
 override_glyph: "#000000"

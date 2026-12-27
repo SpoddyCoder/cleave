@@ -13,7 +13,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.icon_button import icon_columns, icon_gap
+from cleave.viz.icon_button import icon_columns, icon_gap, info_icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.imgui_theme import (
@@ -41,15 +41,13 @@ from cleave.viz.material_icons import (
 from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     build_navigator,
-    LAYER_PAGE_PLACEMENT,
-    layer_page_node_id,
+    INFO_TOGGLES,
     live_layer_toggle,
     owned_toggle_tooltip,
     navigator_row_text_color,
     navigator_tree_rails,
     NavNode,
     NavToggle,
-    placed_mark_tooltip,
     timeline_row_slot_of,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
@@ -57,6 +55,7 @@ from cleave.viz.navigator import (
     TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
     TOGGLE_NOTICE,
+    TOGGLE_PLACED,
     TOGGLE_PREVIEW,
     TOGGLE_SOLO,
     TOGGLE_WARN,
@@ -90,10 +89,9 @@ _NAVIGATOR_ROWS = "##navigator-rows"
 _CURATION_TITLE = "Preset curation"
 # The button under the layer list in preset curation mode.
 _BACK_TO_EDITOR = "view.back_to_editor"
-# Fixed columns, so a row without solo keeps its icons under the rows that have it.
+# The controls' fixed columns, so a row without solo keeps its icons under the
+# rows that have it. Information icons close up to their left.
 _NAV_TOGGLE_COLUMNS = (
-    TOGGLE_WARN,
-    TOGGLE_HOLD,
     TOGGLE_ENABLED,
     TOGGLE_SOLO,
     TOGGLE_LOCK,
@@ -125,6 +123,8 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return PAUSE_GLYPH
     if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE):
         return PROBLEM_GLYPH
+    if toggle.id == TOGGLE_PLACED:
+        return PLACED_LAYER_GLYPH
     if toggle.id == TOGGLE_LOCK:
         return LOCK_GLYPH if toggle.active else LOCK_OPEN_GLYPH
     if toggle.id == TOGGLE_SOLO:
@@ -155,10 +155,11 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
-    """Square behind a toggle: green on, red solo or preview, amber lock,
-    yellow held switching (a manual override, as on the timeline strip), red
-    warning, amber notice, blue stack or magenta split, bright green add, and
-    neutral for the rest. An open lock has none."""
+    """Square behind a toggle: green on, red solo or preview, amber lock, blue
+    stack or magenta split, bright green add, and neutral for the rest. An open
+    lock has none, nor has an information icon: a box means a control."""
+    if toggle.id in INFO_TOGGLES:
+        return None
     if navigator_toggle_boxed(toggle):
         return palette().nav_off_bg
     if toggle.id == TOGGLE_ADD:
@@ -167,12 +168,6 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
         return palette().nav_split_bg if toggle.active else palette().nav_stack_bg
     if not toggle.active:
         return None
-    if toggle.id == TOGGLE_WARN:
-        return palette().button_danger_bg
-    if toggle.id == TOGGLE_NOTICE:
-        return palette().notice_bg
-    if toggle.id == TOGGLE_HOLD:
-        return palette().override_bg
     if toggle.id == TOGGLE_LOCK:
         return palette().nav_lock_bg
     if toggle.id in (TOGGLE_SOLO, TOGGLE_PREVIEW):
@@ -182,7 +177,9 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. A lit icon sits on its fill, an off one on the
-    neutral square, and an open lock, muted, on the panel."""
+    neutral square, and an open lock, muted, on the panel. Information icons
+    sit on the panel too: red problem, amber notice, yellow held switching, and
+    a placed layer's in the label colour."""
     if toggle.id == TOGGLE_ADD:
         return palette().disabled if toggle.blocked else palette().on_lit_icon
     if toggle.id == TOGGLE_LAYOUT_MODE:
@@ -192,12 +189,14 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
             return palette().locked
         boxed = navigator_toggle_boxed(toggle)
         return palette().off_control_text if boxed else palette().muted
-    if toggle.id == TOGGLE_HOLD:
-        return palette().override_glyph
     if toggle.id == TOGGLE_WARN:
-        return palette().on_danger
+        return palette().problem_icon
     if toggle.id == TOGGLE_NOTICE:
-        return palette().on_notice
+        return palette().notice_icon
+    if toggle.id == TOGGLE_HOLD:
+        return palette().held_icon
+    if toggle.id == TOGGLE_PLACED:
+        return palette().label
     return palette().nav_lock_glyph if toggle.id == TOGGLE_LOCK else palette().on_lit_icon
 
 
@@ -205,7 +204,7 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     """Hover text naming the state and what a click does."""
     if toggle.id == TOGGLE_ADD:
         return "Layer limit reached" if toggle.blocked else "Add layer"
-    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE):
+    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
         return toggle.detail
     if toggle.blocked:
         return "Locked: unlock to change"
@@ -234,19 +233,23 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     return "On: click to turn off"
 
 
-def navigator_toggle_xs(right_x: float, side: float, gap: float) -> dict[str, float]:
+def navigator_toggle_xs(
+    right_x: float, side: float, gap: float, info: Sequence[str] = ()
+) -> dict[str, float]:
     """Left edge of each toggle's column, ending flush at *right_x*.
 
-    Columns are fixed, so a row without solo keeps its icons under the rows
-    that have it, a held layer's pause icon sits left of its on/off, and a
-    layer's warning or notice icon left of that. Add, Overlay's preview, and
-    Layout's stack / split switch share the solo column.
+    A control's column is fixed, so a row without solo keeps its icons under
+    the rows that have it. Add, Overlay's preview, and Layout's stack / split
+    switch share the solo column. *info*, the row's information icons left to
+    right, close up against the on/off column past a wider gap, so one that is
+    missing leaves no hole.
     """
     xs = dict(zip(_NAV_TOGGLE_COLUMNS, icon_columns(right_x, len(_NAV_TOGGLE_COLUMNS), side, gap)))
     xs[TOGGLE_ADD] = xs[TOGGLE_SOLO]
-    xs[TOGGLE_NOTICE] = xs[TOGGLE_WARN]
     xs[TOGGLE_PREVIEW] = xs[TOGGLE_SOLO]
     xs[TOGGLE_LAYOUT_MODE] = xs[TOGGLE_SOLO]
+    info_right_x = xs[TOGGLE_ENABLED] - info_icon_gap(side)
+    xs.update(zip(info, icon_columns(info_right_x, len(info), side, gap)))
     return xs
 
 
@@ -721,7 +724,6 @@ class NavigatorPanel:
                     mark_band(left_x - math.floor(imgui.get_style().item_spacing.x * 0.5))
                     span = (imgui.get_item_rect_min().y, imgui.get_item_rect_max().y)
                     row_right_x = imgui.get_item_rect_max().x
-                    label_right_x = text_pos.x + imgui.calc_text_size(f"{lead}{label}").x
                     self._record_row_rect(node.id, left_x)
                     if node.label_value:
                         _draw_nav_label_value(text_pos, node)
@@ -738,8 +740,6 @@ class NavigatorPanel:
                 )
             if node.badge:
                 _draw_item_suffix(node.badge, rgba(palette().label))
-            if node.placed:
-                self._draw_placed_mark(node, label_right_x, span)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.draggable:
@@ -785,24 +785,6 @@ class NavigatorPanel:
         if rect is not None:
             self.row_rects[node_id] = rect
 
-    def _draw_placed_mark(
-        self, node: NavNode, x: float, band: tuple[float, float]
-    ) -> None:
-        """The icon after a placed layer's name. A press opens its Placement page."""
-        assert node.slot is not None
-        split = self._ctx.controls.session.layout.split
-        if icon_button(
-            f"##nav-placed-{node.id}",
-            PLACED_LAYER_GLYPH,
-            x,
-            band,
-            color=palette().label,
-            tooltip=placed_mark_tooltip(split=split),
-        ).pressed:
-            self._ctx.controls.navigator.select(
-                layer_page_node_id(node.slot, LAYER_PAGE_PLACEMENT)
-            )
-
     def _draw_toggles(
         self, node: NavNode, row_right_x: float, band: tuple[float, float]
     ) -> None:
@@ -819,6 +801,7 @@ class NavigatorPanel:
             row_right_x - imgui.get_style().frame_padding.x,
             row_band_side(),
             icon_gap(),
+            [toggle.id for toggle in node.toggles if toggle.id in INFO_TOGGLES],
         )
         for owned in node.toggles:
             toggle = owned

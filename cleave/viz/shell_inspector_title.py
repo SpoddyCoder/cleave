@@ -22,6 +22,7 @@ from cleave.viz.icon_button import (
     icon_box,
     icon_columns,
     icon_gap,
+    info_icon_gap,
     tab_box,
 )
 from cleave.viz.imgui_icon_button import (
@@ -34,6 +35,7 @@ from cleave.viz.imgui_theme import heading_font, row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
     build_navigator,
+    INFO_TOGGLES,
     preset_preview_tooltip,
     layer_node_id,
     owned_toggle_tooltip,
@@ -46,6 +48,7 @@ from cleave.viz.navigator import (
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
     TOGGLE_NOTICE,
+    TOGGLE_PLACED,
     TOGGLE_WARN,
     TOGGLE_PREVIEW,
     TOGGLE_SOLO,
@@ -152,11 +155,30 @@ def page_history_tooltip(
 
 
 def inspector_title_icon_xs(
-    avail: float, slot_count: int, side: float, gap: float
+    avail: float, slot_count: int, side: float, gap: float, info_count: int = 0
 ) -> tuple[float, ...]:
-    """The x of each icon box on the icon line: flush right, in order, *gap* apart."""
-    cluster_w = slot_count * side + max(0, slot_count - 1) * gap
-    return icon_columns(max(avail, cluster_w), slot_count, side, gap)
+    """The x of each icon box on the icon line: flush right, in order, *gap* apart.
+
+    The first *info_count* are information icons, set apart from the controls
+    after them by ``info_icon_gap``, as in the navigator."""
+    apart = info_icon_gap(side) - gap if 0 < info_count < slot_count else 0.0
+    cluster_w = slot_count * side + max(0, slot_count - 1) * gap + apart
+    xs = icon_columns(max(avail, cluster_w), slot_count, side, gap)
+    return tuple(x - apart if i < info_count else x for i, x in enumerate(xs))
+
+
+def title_buttons_beside_tabs(
+    buttons: Sequence[TitleButton], tabs_w: float, avail: float, side: float, gap: float
+) -> tuple[TitleButton, ...]:
+    """*buttons*, without the placed icon when it would run into tabs *tabs_w*
+    wide: the Place tab beside it already leads to the same page."""
+    kept = tuple(buttons)
+    if not tabs_w or not any(button.id == TOGGLE_PLACED for button in kept):
+        return kept
+    info = sum(button.id in INFO_TOGGLES for button in kept)
+    if inspector_title_icon_xs(avail, len(kept), side, gap, info)[0] >= tabs_w + gap:
+        return kept
+    return tuple(button for button in kept if button.id != TOGGLE_PLACED)
 
 
 def inspector_title_history_xs(
@@ -193,10 +215,10 @@ class TitleButton:
 
 
 def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
-    """Hover text for a page's warning or notice, held-switching, on/off, solo, preview, layout mode, or lock button on the title's icon line."""
+    """Hover text for a page's warning or notice, held-switching, placed layer, on/off, solo, preview, layout mode, or lock button on the title's icon line."""
     toggle = item.toggle
     name = item.owner_label
-    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE):
+    if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
         return toggle.detail
     if toggle.blocked:
         return f"Locked: unlock {status.locked_by or name} to change"
@@ -235,7 +257,7 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
 def page_toggle_buttons(
     toggles: Sequence[PageToggle], status: PageStatus
 ) -> tuple[TitleButton, ...]:
-    """The page's warning, held-switching, on/off, solo or preview, and lock icons as title buttons, drawn like the
+    """The page's information, on/off, solo or preview, and lock icons as title buttons, drawn like the
     navigator's. Each button's id is its toggle id.
 
     An on switch under a parent that is off draws its fill at half strength.
@@ -348,7 +370,17 @@ def draw_inspector_title(
     bar_x0 = win_pos.x + inset
     line_x1 = max(start.x, win_pos.x + win_size.x - inset)
     reach = line_x1 - start.x
-    slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap())
+    narrowest_tabs_w = tabs_width(
+        [tab.label if tab.compact is None else tab.compact for tab in tabs],
+        lambda text: imgui.calc_text_size(text).x,
+        space_w,
+        icon_gap(),
+    )
+    buttons = title_buttons_beside_tabs(
+        buttons, bar_x0 + narrowest_tabs_w - start.x, reach, side, icon_gap()
+    ) if tabs else buttons
+    info_count = sum(button.id in INFO_TOGGLES for button in buttons)
+    slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap(), info_count)
     # The history buttons end the title line; the bar stops an icon gap
     # short of them, so it ends level with the icon box below.
     history_xs = inspector_title_history_xs(line_x1, len(history), side, icon_gap())
@@ -541,6 +573,16 @@ def _draw_history_buttons(
     return pressed_id
 
 
+def tabs_width(
+    labels: Sequence[str], text_w: Callable[[str], float], space_w: float, gap: float
+) -> float:
+    """Width of a row of tabs; an empty label is a tab left out."""
+    shown = [label for label in labels if label]
+    return sum(text_w(label) + 2.0 * space_w for label in shown) + gap * max(
+        0, len(shown) - 1
+    )
+
+
 def tab_labels(
     tabs: Sequence[PageTab],
     room: float,
@@ -554,9 +596,7 @@ def tab_labels(
     labels = tuple(tab.label for tab in tabs)
     if all(tab.compact is None for tab in tabs):
         return labels
-    width = sum(text_w(label) + 2.0 * space_w for label in labels)
-    width += gap * max(0, len(labels) - 1)
-    if width <= room:
+    if tabs_width(labels, text_w, space_w, gap) <= room:
         return labels
     return tuple(tab.label if tab.compact is None else tab.compact for tab in tabs)
 

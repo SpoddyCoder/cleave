@@ -245,6 +245,23 @@ def test_navigator_toggles_sit_in_fixed_columns() -> None:
     assert xs[TOGGLE_ADD] == xs[TOGGLE_SOLO]
 
 
+def test_information_icons_close_up_left_of_the_controls_past_a_wider_gap() -> None:
+    both = navigator_toggle_xs(100.0, 20.0, 2.0, ("hold", "placed"))
+    assert both[TOGGLE_ENABLED] == 36.0
+    assert (both["hold"], both["placed"]) == (-16.0, 6.0)
+    # With no placed icon the pause icon takes its spot.
+    assert navigator_toggle_xs(100.0, 20.0, 2.0, ("hold",))["hold"] == 6.0
+    # The inspector title spaces its icons the same way.
+    assert inspector_title_icon_xs(100.0, 4, 20.0, 2.0, 1) == (6.0, 36.0, 58.0, 80.0)
+
+
+@pytest.mark.parametrize("toggle_id", ["warn", "notice", "hold", "placed"])
+def test_information_icons_have_no_box(toggle_id: str) -> None:
+    toggle = NavToggle(toggle_id, True)
+    assert navigator_toggle_fill(toggle) is None
+    assert navigator_toggle_edge(toggle) is None
+
+
 def test_header_toggle_changes_the_header_flag() -> None:
     controls = make_controls(("layer_1",))
     fade = RowDescriptor(RowKind.POST_FX_FADE_HEADER)

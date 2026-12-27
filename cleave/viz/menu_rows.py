@@ -245,7 +245,7 @@ def draw_menu_rows(
 
 
 def _paint_row_icon(icon: MenuIcon, x: float, band: tuple[float, float]) -> None:
-    """The red problem or amber notice sign, as on the layer's navigator row."""
+    """The red problem or amber notice sign, boxed so it reads on a lit row."""
     if icon is MenuIcon.PROBLEM:
         fill, glyph = palette().button_danger_bg, palette().on_danger
     else:
