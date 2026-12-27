@@ -709,7 +709,7 @@ def _begin_inspector_rows() -> None:
 
 
 def _draw_heading_with_value(label: str, value: str) -> None:
-    """A subheading, then its value right-aligned where a row's value sits."""
+    """A subheading, then its value in the same colour where a row's value sits."""
     # A row's selectable reaches past the content region's right edge by the
     # right half of the item spacing; its value ends one frame padding inside
     # that.
@@ -726,7 +726,7 @@ def _draw_heading_with_value(label: str, value: str) -> None:
     x = right - imgui.get_style().frame_padding.x - imgui.calc_text_size(value).x
     imgui.get_window_draw_list().add_text(
         imgui.ImVec2(x, imgui.get_item_rect_min().y),
-        imgui.get_color_u32(rgba(palette().value)),
+        imgui.get_color_u32(rgba(palette().subheading)),
         value,
     )
 
