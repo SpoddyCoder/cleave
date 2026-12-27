@@ -1,8 +1,8 @@
-"""Presets > Library > Reset favourites: clear every favourite, or only the
-ones Import Cleave favourites added.
+"""Presets > Library > Reset favourites: clear favourites by tag.
 
-Reset saves the current curation to the backups folder, then clears what was
-chosen through :func:`cleave.preset_curation.reset_favourites`.
+One exclude/include field per tag, plus the favourites with no tag. Reset saves
+the current curation to the backups folder, then clears what was chosen through
+:func:`cleave.preset_curation.reset_favourites`.
 """
 
 from __future__ import annotations
@@ -15,31 +15,51 @@ from cleave.preset_curation import (
     FavouritesResetResult,
     reset_favourites,
 )
-from cleave.preset_library import PresetLibrary
+from cleave.preset_library import FavouriteChoice, PresetLibrary
 from cleave.shipped_favourites import PICKS_TAG
 from cleave.viz.modal import FormField, FormSpec, FormValues, ModalHost
 
 DIALOG_TITLE = "Reset favourites"
 CONFIRM_LABEL = "Reset"
-SCOPE_FIELD = "scope"
-SCOPE_LABEL = "Favourites"
-TAGS_FIELD = "tags"
-TAGS_LABEL = "Delete tags left empty"
+UNTAGGED_FIELD = "untagged"
+UNTAGGED_LABEL = "No tags"
+SHARED_FIELD = "shared"
+SHARED_LABEL = "Presets that share a tag"
+VISIBLE_ROWS = 12
 BODY = "Your current preset curation is saved to the backups folder first."
 HELP = (
-    "Use this to start your favourites over, or to take out the ones Import "
-    "Cleave favourites added.",
-    "Import Cleave favourites offers its whole list again afterwards, "
-    "including any you had unfavourited.",
-    "Layers keep the preset they are playing. One browsing a tag this deletes "
-    "moves to All favourites.",
+    "Use this to start your favourites over, or to clear the ones with certain "
+    "tags. Resetting a tag deletes it and takes its presets out of your "
+    "favourites.",
+    f"To take out only what Import Cleave favourites added, include {PICKS_TAG}, "
+    f"exclude the rest, and set {SHARED_LABEL} to Clear.",
+    "Import Cleave favourites offers the ones you clear again. Layers keep the "
+    "preset they are playing, and one browsing a deleted tag moves to All "
+    "favourites.",
     "Your blacklist and screening results are not touched. Restore preset "
     "curation brings the favourites and tags back from the backup.",
 )
 NOTHING_TITLE = "Nothing to reset"
-NOTHING_BODY = "You have no favourites."
+NOTHING_BODY = "You have no favourites or tags."
+NOTHING_CHOSEN = "Turn on a tag to reset"
 FAILED_TITLE = "Could not reset favourites"
-_ALL, _PICKS = range(2)
+_EXCLUDE_INCLUDE = ("Exclude", "Include")
+_UNTAGGED_HELP = ("Favourites you have not tagged.",)
+_SHARED_HELP = (
+    "What to do with a preset that has a tag you include and one you exclude.",
+)
+_SHARED_OPTION_HELP = (
+    "it stays a favourite, with the tags you exclude",
+    "it goes from your favourites too",
+)
+
+
+def _tag_field(tag: str) -> str:
+    return f"tag:{tag}"
+
+
+def _count(count: int, noun: str) -> str:
+    return f"{count:,} {noun}" if count == 1 else f"{count:,} {noun}s"
 
 
 def done_message(result: FavouritesResetResult) -> str:
@@ -67,78 +87,96 @@ class FavouritesResetController:
         self._backups_dir = backups_dir
         self._notify = on_notification
         self._on_reset = on_reset
-        self._scope = _ALL
-        self._tags = 1
+        self._draft: dict[str, int] = {}
 
     def prompt(self) -> None:
         if self._modal.active:
             return
-        total = len(self._library.favourites_to_clear())
-        if not total:
+        tags = self._library.tags()
+        untagged = self._library.untagged_favourite_count()
+        if not tags and not untagged:
             self._modal.prompt_notice(NOTHING_TITLE, body=NOTHING_BODY)
             return
-        picks = len(self._library.favourites_to_clear(PICKS_TAG))
+        fields = [
+            FormField(
+                _tag_field(tag),
+                f"{tag} ({self._library.tag_count(tag):,})",
+                _EXCLUDE_INCLUDE,
+                value=self._draft.get(_tag_field(tag), 1),
+                help=(f"Favourites tagged {tag}. Resetting it deletes the tag too.",),
+            )
+            for tag in tags
+        ]
+        fields.append(
+            FormField(
+                UNTAGGED_FIELD,
+                f"{UNTAGGED_LABEL} ({untagged:,})",
+                _EXCLUDE_INCLUDE,
+                value=self._draft.get(UNTAGGED_FIELD, 1) if untagged else 0,
+                locked=not untagged,
+                help=_UNTAGGED_HELP,
+            )
+        )
+        fields.append(
+            FormField(
+                SHARED_FIELD,
+                SHARED_LABEL,
+                ("Keep", "Clear"),
+                value=self._draft.get(SHARED_FIELD, 0),
+                help=_SHARED_HELP,
+                option_help=_SHARED_OPTION_HELP,
+            )
+        )
         self._modal.prompt_form(
             FormSpec(
                 title=DIALOG_TITLE,
-                fields=(
-                    FormField(
-                        SCOPE_FIELD,
-                        SCOPE_LABEL,
-                        (f"All ({total:,})", f"{PICKS_TAG} ({picks:,})"),
-                        value=self._scope if picks else _ALL,
-                        locked=not picks,
-                        help=(
-                            "All clears every favourite you have.",
-                            f"{PICKS_TAG} clears only the favourites with that "
-                            "tag, which Import Cleave favourites gives the ones "
-                            "it adds. Your other favourites stay.",
-                        ),
-                    ),
-                    FormField(
-                        TAGS_FIELD,
-                        TAGS_LABEL,
-                        ("Off", "On"),
-                        value=self._tags,
-                        help=(
-                            "Deletes the tags this leaves with no presets. "
-                            "Untick it to keep the names, ready to use again.",
-                        ),
-                        checkbox=True,
-                    ),
-                ),
+                fields=tuple(fields),
                 confirm_label=CONFIRM_LABEL,
-                on_confirm=lambda values: self._confirm(values, picks),
+                on_confirm=lambda values: self._confirm(values, bool(untagged)),
                 body=BODY,
                 info=self._info,
                 destructive=True,
                 help=HELP,
+                visible_rows=VISIBLE_ROWS,
             )
         )
 
-    @staticmethod
-    def _chosen_tag(values: FormValues) -> str | None:
-        return PICKS_TAG if values[SCOPE_FIELD] == _PICKS else None
+    def _choice(self, values: FormValues) -> FavouriteChoice:
+        return FavouriteChoice(
+            tags=frozenset(
+                tag for tag in self._library.tags() if values.get(_tag_field(tag))
+            ),
+            untagged=bool(values[UNTAGGED_FIELD]),
+            shared=bool(values[SHARED_FIELD]),
+        )
 
     def _info(self, values: FormValues) -> str:
-        tag = self._chosen_tag(values)
-        count = len(self._library.favourites_to_clear(tag))
-        lines = [f"Clears {count:,} {'favourite' if count == 1 else 'favourites'}"]
-        emptied = len(self._library.tags_left_empty(tag)) if values[TAGS_FIELD] else 0
-        if emptied:
-            lines.append(f"Deletes {emptied:,} {'tag' if emptied == 1 else 'tags'}")
+        choice = self._choice(values)
+        if not choice.tags and not choice.untagged:
+            return NOTHING_CHOSEN
+        cleared = len(self._library.favourites_to_clear(choice))
+        lines = [f"Clears {_count(cleared, 'favourite')}"]
+        if choice.tags:
+            lines.append(f"Deletes {_count(len(choice.tags), 'tag')}")
+        shared = self._library.shared_favourite_count(choice)
+        if shared:
+            verb = "Includes" if choice.shared else "Keeps"
+            lines.append(f"{verb} {_count(shared, 'preset')} with a tag you exclude")
         return "\n".join(lines)
 
-    def _confirm(self, values: FormValues, picks: int) -> None:
-        if picks:
-            self._scope = values[SCOPE_FIELD]
-        self._tags = values[TAGS_FIELD]
+    def _confirm(self, values: FormValues, had_untagged: bool) -> None:
+        self._draft.update(
+            (key, value)
+            for key, value in values.items()
+            if had_untagged or key != UNTAGGED_FIELD
+        )
+        choice = self._choice(values)
+        if not choice.tags and not choice.untagged:
+            self._notify("Nothing reset: no tag was turned on")
+            return
         try:
             result = reset_favourites(
-                self._library,
-                tag=self._chosen_tag(values),
-                delete_tags=bool(self._tags),
-                safety_dir=self._backups_dir(),
+                self._library, choice, safety_dir=self._backups_dir()
             )
         except CurationBackupError as exc:
             self._modal.prompt_notice(

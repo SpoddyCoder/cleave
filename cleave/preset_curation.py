@@ -34,6 +34,7 @@ from cleave.preset_library import (
     CheckReason,
     CheckVerdict,
     CurationEntry,
+    FavouriteChoice,
     PresetLibrary,
     clean_tag_name,
 )
@@ -562,14 +563,12 @@ class FavouritesResetResult:
 
 def reset_favourites(
     library: PresetLibrary,
+    choice: FavouriteChoice,
     *,
-    tag: str | None = None,
-    delete_tags: bool,
     safety_dir: Path,
     now: datetime | None = None,
 ) -> FavouritesResetResult:
-    """Save the library's curation to *safety_dir*, then clear every favourite,
-    or the ones with *tag*.
+    """Save the library's curation to *safety_dir*, then clear *choice*.
 
     See :meth:`PresetLibrary.clear_favourites`. Raises
     :class:`CurationBackupError` when the safety backup fails; nothing is
@@ -579,5 +578,5 @@ def reset_favourites(
     current = library_curation(library)
     if not current.empty:
         safety = write_backup(current, safety_dir, now=now)
-    presets, tags = library.clear_favourites(tag, delete_tags=delete_tags)
+    presets, tags = library.clear_favourites(choice)
     return FavouritesResetResult(presets=presets, tags=tags, safety=safety)

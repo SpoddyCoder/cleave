@@ -740,23 +740,30 @@ def cmd_reset_blacklists(args: argparse.Namespace) -> None:
 def cmd_reset_favourites(args: argparse.Namespace) -> None:
     from cleave.paths import backups_dir
     from cleave.preset_curation import CurationBackupError, reset_favourites
-    from cleave.shipped_favourites import PICKS_TAG
+    from cleave.preset_library import FavouriteChoice
 
-    tag = PICKS_TAG if args.cleave_picks else None
     library = _open_library()
     try:
-        count = len(library.favourites_to_clear(tag))
+        by_name = {tag.casefold(): tag for tag in library.tags()}
+        everything = not args.tag and not args.untagged
+        chosen = set(by_name.values()) if everything else set()
+        for name in args.tag or ():
+            tag = by_name.get(name.casefold())
+            if tag is None:
+                _exit_error(f"error: no favourite tag named {name}")
+            chosen.add(tag)
+        choice = FavouriteChoice(
+            frozenset(chosen), untagged=everything or args.untagged, shared=args.shared
+        )
+        count = len(library.favourites_to_clear(choice))
         if args.dry_run:
             print(f"Favourites to clear: {count:,}")
-            if not args.keep_tags:
-                print(f"Tags to delete: {len(library.tags_left_empty(tag)):,}")
+            print(f"Tags to delete: {len(chosen):,}")
             return
-        if not count:
+        if not count and not chosen:
             print("Nothing to reset")
             return
-        result = reset_favourites(
-            library, tag=tag, delete_tags=not args.keep_tags, safety_dir=backups_dir()
-        )
+        result = reset_favourites(library, choice, safety_dir=backups_dir())
     except (CurationBackupError, OSError, sqlite3.Error) as e:
         _exit_error(f"error: {e}")
     finally:
@@ -1250,14 +1257,20 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     favourites.add_argument(
-        "--cleave-picks",
-        action="store_true",
-        help="Only the favourites Import Cleave favourites added (default: all)",
+        "--tag",
+        action="append",
+        metavar="NAME",
+        help="Delete this tag and clear its favourites; repeat for more (default: all)",
     )
     favourites.add_argument(
-        "--keep-tags",
+        "--untagged",
         action="store_true",
-        help="Keep the tags this leaves empty (default: delete them)",
+        help="Clear the favourites with no tag",
+    )
+    favourites.add_argument(
+        "--shared",
+        action="store_true",
+        help="Also clear favourites that have another tag you are keeping",
     )
     favourites.add_argument(
         "--dry-run",

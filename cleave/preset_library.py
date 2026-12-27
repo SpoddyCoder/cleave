@@ -13,7 +13,7 @@ import os
 import sqlite3
 import threading
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal, Protocol, get_args
 
@@ -192,6 +192,19 @@ def collection_key(collection: PresetCollection | None) -> str | None:
     if isinstance(collection, FavouriteTag):
         return f"tag:{collection.name}"
     return collection
+
+
+@dataclass(frozen=True)
+class FavouriteChoice:
+    """Which favourites to clear, by tag."""
+
+    tags: frozenset[str]
+    """Tags to clear and delete."""
+    untagged: bool = False
+    """Also the favourites with no tag."""
+    shared: bool = False
+    """Also clear a favourite that has another tag not in ``tags``. Without,
+    it only loses the tags in ``tags``."""
 
 
 def clean_tag_name(text: str) -> str:
@@ -823,49 +836,51 @@ class PresetLibrary:
         self.revision += 1
         return len(members)
 
-    def favourites_to_clear(self, tag: str | None = None) -> frozenset[str]:
-        """Hashes :meth:`clear_favourites` would clear: every favourite, or the
-        ones with *tag* (matched ignoring case)."""
-        if tag is None:
-            return frozenset(self._favourites)
-        return frozenset(
-            digest
-            for name, members in self._tag_members.items()
-            if name.casefold() == tag.casefold()
-            for digest in members
-        )
+    def untagged_favourite_count(self) -> int:
+        return len(self._untagged_favourites())
 
-    def tags_left_empty(self, tag: str | None = None) -> tuple[str, ...]:
-        """The tags clearing those favourites would leave empty: every tag, or
-        with *tag* only ones that hold presets now."""
-        if tag is None:
-            return self._tags
-        going = self.favourites_to_clear(tag)
-        return tuple(
-            name
-            for name in self._tags
-            if self._tag_members[name] and self._tag_members[name] <= going
-        )
+    def _untagged_favourites(self) -> set[str]:
+        return self._favourites.difference(*self._tag_members.values())
 
-    def clear_favourites(
-        self, tag: str | None = None, *, delete_tags: bool
-    ) -> tuple[int, tuple[str, ...]]:
-        """Unfavourite every preset, or the ones with *tag*, and take their tags off.
+    def favourites_to_clear(self, choice: FavouriteChoice) -> frozenset[str]:
+        """Hashes :meth:`clear_favourites` would unfavourite."""
+        going: set[str] = set()
+        staying: set[str] = set()
+        for name, members in self._tag_members.items():
+            (going if name in choice.tags else staying).update(members)
+        if not choice.shared:
+            going -= staying
+        if choice.untagged:
+            going |= self._untagged_favourites()
+        return frozenset(going)
 
-        Also forgets which Cleave favourites were imported, so they can be
-        imported again. *delete_tags* deletes the tags this leaves empty (see
-        :meth:`tags_left_empty`). Returns ``(presets unfavourited, tags deleted)``.
+    def shared_favourite_count(self, choice: FavouriteChoice) -> int:
+        """How many favourites have a tag in *choice* and one that is not."""
+        going = self.favourites_to_clear(replace(choice, shared=True))
+        return len(going - self.favourites_to_clear(replace(choice, shared=False)))
+
+    def clear_favourites(self, choice: FavouriteChoice) -> tuple[int, tuple[str, ...]]:
+        """Delete the tags in *choice* and unfavourite their presets.
+
+        Cleave favourites it unfavourites can be imported again; clearing the
+        last favourite forgets every import. Returns ``(presets unfavourited,
+        tags deleted)``.
         """
-        digests = self.favourites_to_clear(tag)
-        deleted = self.tags_left_empty(tag) if delete_tags else ()
+        digests = self.favourites_to_clear(choice)
+        deleted = tuple(name for name in self._tags if name in choice.tags)
         rows = [(digest,) for digest in digests]
+        names = [(name,) for name in deleted]
         with self._db_lock, self._conn:
             self._conn.executemany("DELETE FROM favourites WHERE hash = ?", rows)
             self._conn.executemany("DELETE FROM favourite_tags WHERE hash = ?", rows)
-            self._conn.executemany(
-                "DELETE FROM tags WHERE name = ?", [(name,) for name in deleted]
-            )
-            self._conn.execute("DELETE FROM imported_favourites")
+            self._conn.executemany("DELETE FROM favourite_tags WHERE tag = ?", names)
+            self._conn.executemany("DELETE FROM tags WHERE name = ?", names)
+            if digests == self._favourites:
+                self._conn.execute("DELETE FROM imported_favourites")
+            else:
+                self._conn.executemany(
+                    "DELETE FROM imported_favourites WHERE hash = ?", rows
+                )
         self._load_curation()
         self.revision += 1
         return len(digests), deleted

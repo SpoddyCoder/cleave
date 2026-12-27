@@ -1557,17 +1557,20 @@ def test_cli_reset_favourites_backs_up_first(
         return capsys.readouterr().out
 
     assert run("--dry-run") == "Favourites to clear: 1\nTags to delete: 1\n"
-    assert run("--cleave-picks") == "Nothing to reset\n"
+    assert run("--untagged") == "Nothing to reset\n"
+    with pytest.raises(SystemExit):
+        run("--tag", "missing")
+    capsys.readouterr()
     assert not backups_dir().exists()
 
-    out = run("--keep-tags")
-    assert "Reset favourites: 1 favourite cleared\n" in out
+    out = run("--tag", "Dark")
+    assert "Reset favourites: 1 favourite cleared, 1 tag deleted\n" in out
     (backup,) = backups_dir().glob("*.json")
     assert str(backup) in out
     library = PresetLibrary.open(library_db_path())
     try:
         assert not library.is_favourite(preset)
-        assert library.tags() == ("dark",)
+        assert library.tags() == ()
     finally:
         library.close()
 

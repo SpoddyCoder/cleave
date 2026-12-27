@@ -1131,6 +1131,52 @@ def test_a_locked_form_row_draws_muted_text_with_no_value_hits() -> None:
         )
 
 
+def test_scrolled_form_clicks_the_field_under_the_pointer() -> None:
+    modal = ModalHost()
+    modal.prompt_form(
+        FormSpec(
+            title="Reset",
+            fields=tuple(FormField(f"f{i}", f"field {i}", ("a", "b")) for i in range(9)),
+            confirm_label="Go",
+            on_confirm=lambda _values: None,
+            visible_rows=4,
+        )
+    )
+    modal.scroll_rows(3)
+    view = modal.view_state()
+    assert view is not None
+    assert [row.label for row in view.form_rows] == [f"field {i}" for i in range(3, 7)]
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        assert surface.panel_rect is not None
+        screen_w, _screen_h = host.imgui.display_size
+        assert surface.panel_rect[2:] == measure_panel(
+            surface.measure,
+            view,
+            line_gap=tuning_ui_metrics().line_gap,
+            screen_w=screen_w,
+        )
+        hits = [h for h in surface._form_hits if h.kind is ModalPointerKind.SET_FORM_VALUE]
+        assert {hit.row for hit in hits} == {3, 4, 5, 6}
+        # The controls stay clear of the scrollbar at the right.
+        rows = surface._scroll_rect
+        assert rows is not None
+        assert all(h.rect[0] + h.rect[2] < rows[0] + rows[2] for h in hits)
+        target = next(hit for hit in hits if (hit.row, hit.value) == (4, 1))
+        # ImGui takes a move and a wheel turn on separate frames.
+        _pointer(host, surface, rect_center(target.rect), click=False)
+        host.process_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+        host.top_layer.push(surface)
+        draw_shell(host)
+        assert surface.intent == ModalPointerIntent(ModalPointerKind.SCROLL_ROWS, value=1)
+        _pointer(host, surface, rect_center(target.rect), click=True)
+        apply_modal_pointer(modal, surface.intent)
+    view = modal.view_state()
+    assert view is not None and view.form_top == 3
+    assert [row.value for row in view.form_rows] == [0, 1, 0, 0]
+
+
 def _tag_list(ran: list[tuple[str, int]]) -> ModalHost:
     from cleave.viz.modal import ListAction, ListRow, ListSpec
 

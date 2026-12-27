@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pygame
 
-from cleave.preset_library import FavouriteTag, PresetLibrary
+from cleave.preset_library import FavouriteChoice, FavouriteTag, PresetLibrary
 from cleave.preset_playlist import playlist_at_collection, playlist_at_dir
 from cleave.viz.modal import (
     ModalHost,
@@ -378,7 +378,9 @@ def test_favourites_reset_moves_layers_off_deleted_tags(tmp_path: Path) -> None:
     layer.playlist = playlist_at_collection(
         FavouriteTag("dark"), current_dir=tmp_path / "pack", catalog=library
     )
-    _count, deleted = library.clear_favourites(delete_tags=True)
+    _count, deleted = library.clear_favourites(
+        FavouriteChoice(frozenset({"dark"}))
+    )
     controller.favourites_reset(deleted)
     assert layer.playlist.collection == "all_favourites"
     assert layer.playlist.current == src.resolve()

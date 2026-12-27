@@ -1101,11 +1101,11 @@ SPECS: dict[RowKind, RowSpec] = {
         apply_action=_run_command("presets.reset_favourites"),
         fit_strategy=FitStrategy.NONE,
         help_title="Reset Favourites",
-        help_entries=(("Enter", "choose which favourites to reset"),),
+        help_entries=(("Enter", "choose which tags to reset"),),
         help_description=(
-            "Clears all your favourites, or only the ones Import Cleave "
-            "favourites added, and the tags that leaves empty. You can import "
-            "Cleave's favourites again afterwards.",
+            "Clears your favourites by tag, and deletes the tags. Start over "
+            "with all of them, or pick the ones to go. You can import Cleave's "
+            "favourites again afterwards.",
             "Your preset curation is saved to the backups folder first, so "
             "Restore preset curation can bring them back.",
         ),

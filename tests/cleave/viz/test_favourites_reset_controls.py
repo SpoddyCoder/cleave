@@ -5,6 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
+import pygame
+
+
 from cleave.preset_curation import (
     Curation,
     CurationBackupError,
@@ -17,12 +20,16 @@ from cleave.viz.favourites_reset_controls import (
     CONFIRM_LABEL,
     DIALOG_TITLE,
     FAILED_TITLE,
+    NOTHING_CHOSEN,
     NOTHING_TITLE,
+    VISIBLE_ROWS,
     FavouritesResetController,
 )
 from cleave.viz.modal import ModalHost
+from tests.support.viz import keydown
 
-_SCOPE, _TAGS = range(2)
+# Tags sort by name; ``spare`` holds no presets.
+_A_TIER, _CLEAVE, _DARK, _SPARE, _UNTAGGED, _SHARED = range(6)
 
 
 class _Harness:
@@ -71,9 +78,11 @@ class _Harness:
         self.modal.activate_option(self.view().options.index(label))
 
 
-def test_no_favourites_says_so(tmp_path: Path) -> None:
+def test_no_favourites_or_tags_says_so(tmp_path: Path) -> None:
     harness = _Harness(tmp_path, picks=False)
     harness.library.set_favourite(harness.paths["mine"], False)
+    harness.library.delete_tag("dark")
+    harness.library.delete_tag("spare")
     harness.controller.prompt()
     assert harness.view().message == NOTHING_TITLE
 
@@ -85,10 +94,21 @@ def test_reset_all_backs_up_and_can_be_restored(tmp_path: Path) -> None:
     view = harness.view()
     assert view.message == DIALOG_TITLE
     assert not any(row.focused for row in view.form_rows)
+    assert [row.label for row in view.form_rows] == [
+        "a-tier (1)",
+        f"{PICKS_TAG} (1)",
+        "dark (2)",
+        "spare (0)",
+        "No tags (0)",
+        "Presets that share a tag",
+    ]
+    assert [row.value for row in view.form_rows] == [1, 1, 1, 1, 0, 0]
+    assert [row.locked for row in view.form_rows] == [False] * 4 + [True, False]
     assert view.form_info == "Clears 2 favourites\nDeletes 4 tags"
     harness.press(CONFIRM_LABEL)
 
-    assert not library.favourites_to_clear() and library.tags() == ()
+    assert not any(e.favourite for e in library.curation_entries())
+    assert library.tags() == ()
     assert library.is_blacklisted(harness.paths["bad"])
     assert harness.deleted == [("a-tier", PICKS_TAG, "dark", "spare")]
     (backup,) = harness.backups.iterdir()
@@ -105,36 +125,99 @@ def test_reset_all_backs_up_and_can_be_restored(tmp_path: Path) -> None:
     assert library.is_favourite(harness.paths["pick"])
 
 
-def test_reset_picks_keeps_your_own_favourites_and_tags(tmp_path: Path) -> None:
+def _only(harness: _Harness, *rows: int) -> None:
+    for row in (_A_TIER, _CLEAVE, _DARK, _SPARE):
+        harness.modal.set_form_value(row, int(row in rows))
+
+
+def test_one_tag_keeps_presets_that_have_another(tmp_path: Path) -> None:
     harness = _Harness(tmp_path)
     library = harness.library
     harness.controller.prompt()
-    harness.modal.set_form_value(_SCOPE, 1)
-    assert harness.view().form_info == "Clears 1 favourite\nDeletes 2 tags"
+    _only(harness, _DARK)
+    assert harness.view().form_info == (
+        "Clears 1 favourite\nDeletes 1 tag\nKeeps 1 preset with a tag you exclude"
+    )
+    harness.press(CONFIRM_LABEL)
+    assert not library.is_favourite(harness.paths["mine"])
+    assert library.tags_of(harness.paths["pick"]) == ("a-tier", PICKS_TAG)
+    assert library.tags() == ("a-tier", PICKS_TAG, "spare")
+    assert harness.deleted == [("dark",)]
+    # Still a favourite, so still recorded as imported.
+    assert library.imported_favourites() == {harness.pick.hash}
+
+
+def test_clearing_shared_presets_undoes_the_import(tmp_path: Path) -> None:
+    harness = _Harness(tmp_path)
+    library = harness.library
+    harness.controller.prompt()
+    _only(harness, _CLEAVE)
+    harness.modal.set_form_value(_SHARED, 1)
+    assert harness.view().form_info == (
+        "Clears 1 favourite\nDeletes 1 tag\nIncludes 1 preset with a tag you exclude"
+    )
     harness.press(CONFIRM_LABEL)
     assert library.tags_of(harness.paths["mine"]) == ("dark",)
     assert not library.is_favourite(harness.paths["pick"])
-    # A tag that was empty before stays; only ones the reset emptied go.
-    assert library.tags() == ("dark", "spare")
+    assert library.tags() == ("a-tier", "dark", "spare")
     assert library.imported_favourites() == frozenset()
 
 
-def test_tags_can_be_kept(tmp_path: Path) -> None:
+def test_untagged_favourites_reset_on_their_own(tmp_path: Path) -> None:
     harness = _Harness(tmp_path)
+    library = harness.library
+    library.set_blacklisted(harness.paths["bad"], False)
+    library.set_favourite(harness.paths["bad"], True)
     harness.controller.prompt()
-    harness.modal.set_form_value(_TAGS, 0)
-    assert harness.view().form_info == "Clears 2 favourites"
+    _only(harness)
+    assert harness.view().form_info == "Clears 1 favourite"
     harness.press(CONFIRM_LABEL)
-    assert harness.library.tags() == ("a-tier", PICKS_TAG, "dark", "spare")
-    assert all(not harness.library.tag_count(tag) for tag in harness.library.tags())
+    assert not library.is_favourite(harness.paths["bad"])
+    assert library.is_favourite(harness.paths["mine"])
     assert harness.deleted == [()]
 
 
-def test_scope_is_locked_to_all_without_picks(tmp_path: Path) -> None:
-    harness = _Harness(tmp_path, picks=False)
+def test_reopens_on_last_choices_and_nothing_chosen_changes_nothing(
+    tmp_path: Path,
+) -> None:
+    harness = _Harness(tmp_path)
     harness.controller.prompt()
-    scope = harness.view().form_rows[_SCOPE]
-    assert (scope.value, scope.locked) == (0, True)
+    _only(harness)
+    assert harness.view().form_info == NOTHING_CHOSEN
+    harness.press(CONFIRM_LABEL)
+    assert not harness.backups.exists() and harness.deleted == []
+    harness.library.add_tag("new")
+    harness.controller.prompt()
+    assert [(row.label, row.value) for row in harness.view().form_rows][:5] == [
+        ("a-tier (1)", 0),
+        (f"{PICKS_TAG} (1)", 0),
+        ("dark (2)", 0),
+        ("new (0)", 1),
+        ("spare (0)", 0),
+    ]
+
+
+def test_many_tags_scroll(tmp_path: Path) -> None:
+    harness = _Harness(tmp_path)
+    for index in range(30):
+        harness.library.add_tag(f"t{index:02d}")
+    harness.controller.prompt()
+    view = harness.view()
+    assert (len(view.form_rows), view.form_top, view.form_count) == (VISIBLE_ROWS, 0, 36)
+    harness.modal.scroll_rows(100)
+    assert harness.view().form_top == 36 - VISIBLE_ROWS
+    assert harness.view().form_rows[-1].label == "Presets that share a tag"
+    # Down from the buttons wraps to the first field, which scrolls back up.
+    harness.modal.handle_keydown(keydown(pygame.K_DOWN))
+    view = harness.view()
+    assert view.form_top == 0 and view.form_rows[0].focused
+    for _ in range(VISIBLE_ROWS):
+        harness.modal.handle_keydown(keydown(pygame.K_DOWN))
+    view = harness.view()
+    assert view.form_top == 1 and view.form_rows[-1].focused
+    # Rows are numbered from the first field, not the first shown.
+    harness.modal.set_form_value(VISIBLE_ROWS, 0)
+    assert harness.view().form_rows[-1].value == 0
 
 
 def test_cancel_and_failed_backup_change_nothing(tmp_path: Path) -> None:
@@ -149,5 +232,6 @@ def test_cancel_and_failed_backup_change_nothing(tmp_path: Path) -> None:
     ):
         harness.press(CONFIRM_LABEL)
     assert harness.view().message == FAILED_TITLE
-    assert len(harness.library.favourites_to_clear()) == 2
+    assert harness.library.is_favourite(harness.paths["pick"])
+    assert len(harness.library.tags()) == 4
     assert harness.deleted == [] and harness.notes == []

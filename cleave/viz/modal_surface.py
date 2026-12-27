@@ -63,6 +63,8 @@ from cleave.viz.modal_layout import (
     form_value_x,
     form_section_indent,
     list_scrollbar_width,
+    scrollbar_room,
+    form_scrolls,
     lines_block_height,
     measure_button_row,
     measure_panel,
@@ -127,7 +129,7 @@ class ModalPointerKind(Enum):
     FOCUS_LIST_ROW = "focus_list_row"
     HOVER_LIST_ACTION = "hover_list_action"
     RUN_LIST_ACTION = "run_list_action"
-    SCROLL_LIST = "scroll_list"
+    SCROLL_ROWS = "scroll_rows"
     TOGGLE_LIST_ROW = "toggle_list_row"
 
 
@@ -139,7 +141,7 @@ class ModalPointerIntent:
     ``value`` is the form option chosen, the step for ``PRESS_FORM_STEP``, the
     list row for ``HOVER_FORM_CHOICE`` and ``PICK_FORM_CHOICE``, a list row's
     icon for ``HOVER_LIST_ACTION`` and ``RUN_LIST_ACTION``, or the rows to
-    scroll for ``SCROLL_LIST``.
+    scroll for ``SCROLL_ROWS``.
     """
 
     kind: ModalPointerKind
@@ -199,8 +201,8 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
         host.hover_list_action(_intent_index(intent), intent.value)
     elif kind is ModalPointerKind.RUN_LIST_ACTION:
         host.run_list_action(_intent_index(intent), intent.value)
-    elif kind is ModalPointerKind.SCROLL_LIST:
-        host.scroll_list(intent.value)
+    elif kind is ModalPointerKind.SCROLL_ROWS:
+        host.scroll_rows(intent.value)
     elif kind is ModalPointerKind.TOGGLE_LIST_ROW:
         host.toggle_list_row(_intent_index(intent))
 
@@ -637,7 +639,7 @@ def _draw_form_rows(
     line_h: int,
     line_gap: int,
 ) -> tuple[int, tuple[_FormHit, ...], dict[int, Rect]]:
-    """Draw every field.
+    """Draw the shown fields.
 
     Returns the y below them, the clickable parts, and each row's control rect
     (the anchor for an open list).
@@ -648,10 +650,15 @@ def _draw_form_rows(
     held_row, held_step = view.form_step_held or (None, None)
     left = ox + panel_pad_x()
     right = ox + panel_w - panel_pad_x()
+    top = y
+    track_right = right
+    if form_scrolls(view):
+        right -= scrollbar_room()
     value_x = left + form_value_x(measure, form_measure_rows(view), right - left)
-    for index, row in enumerate(view.form_rows):
+    for offset, row in enumerate(view.form_rows):
+        index = view.form_top + offset
         if row.heading is not None:
-            heading_h = form_heading_height(line_h, first=index == 0)
+            heading_h = form_heading_height(line_h, first=offset == 0)
             heading_y = y + heading_h - form_row_height(line_h) + form_row_pad_y()
             _text(draw, left, heading_y, row.heading, palette().subheading)
             y += heading_h
@@ -702,6 +709,15 @@ def _draw_form_rows(
         )
         hits.extend(parts)
         y += height
+    if form_scrolls(view):
+        bar_w = list_scrollbar_width()
+        _draw_scrollbar(
+            draw,
+            (track_right - bar_w, top, bar_w, y - top),
+            top=view.form_top,
+            shown=len(view.form_rows),
+            count=view.form_count,
+        )
     return y, tuple(hits), controls
 
 
@@ -736,7 +752,7 @@ def _draw_list_rows(
     right = ox + panel_w - panel_pad_x()
     row_h = form_row_height(line_h)
     scrolls = view.list_count > LIST_VISIBLE_ROWS
-    icons_right = right - (list_scrollbar_width() + button_gap() if scrolls else 0)
+    icons_right = right - (scrollbar_room() if scrolls else 0)
     columns = icon_columns(
         float(icons_right), len(view.list_glyphs), float(row_h), icon_gap()
     )
@@ -783,22 +799,32 @@ def _draw_list_rows(
         y += row_h
     rows_rect = (left, top, right - left, y - top)
     if scrolls:
-        _draw_list_scrollbar(draw, view, (right - list_scrollbar_width(), top, list_scrollbar_width(), y - top))
+        bar_w = list_scrollbar_width()
+        _draw_scrollbar(
+            draw,
+            (right - bar_w, top, bar_w, y - top),
+            top=view.list_top,
+            shown=LIST_VISIBLE_ROWS,
+            count=view.list_count,
+        )
     return y, tuple(hits), rows_rect
 
 
-def _draw_list_scrollbar(draw: imgui.ImDrawList, view: ModalViewState, track: Rect) -> None:
+def _draw_scrollbar(
+    draw: imgui.ImDrawList, track: Rect, *, top: int, shown: int, count: int
+) -> None:
+    """A scrollbar in *track* for rows *top* to *top* + *shown* of *count*."""
     x, y, w, h = track
     draw.add_rect_filled(
         imgui.ImVec2(float(x), float(y)),
         imgui.ImVec2(float(x + w), float(y + h)),
         _packed(palette().scrollbar_track),
     )
-    count = max(1, view.list_count)
-    thumb_h = max(ui_px(12), h * LIST_VISIBLE_ROWS // count)
+    count = max(1, count)
+    thumb_h = max(ui_px(12), h * shown // count)
     travel = max(0, h - thumb_h)
-    limit = max(1, count - LIST_VISIBLE_ROWS)
-    thumb_y = y + travel * view.list_top // limit
+    limit = max(1, count - shown)
+    thumb_y = y + travel * top // limit
     draw.add_rect_filled(
         imgui.ImVec2(float(x), float(thumb_y)),
         imgui.ImVec2(float(x + w), float(thumb_y + thumb_h)),
@@ -950,7 +976,7 @@ class ModalSurface:
         self._form_hits: tuple[_FormHit, ...] = ()
         self._form_controls: dict[int, Rect] = {}
         self._list_hits: tuple[_ListHit, ...] = ()
-        self._list_rect: Rect | None = None
+        self._scroll_rect: Rect | None = None
         self.choice_list_rows: tuple[Rect, ...] = ()
         self.text_field_rect: Rect | None = None
         self._text_field_hit: _TextFieldHit | None = None
@@ -963,7 +989,7 @@ class ModalSurface:
         self._form_hits = ()
         self._form_controls = {}
         self._list_hits = ()
-        self._list_rect = None
+        self._scroll_rect = None
         self.choice_list_rows = ()
         self.text_field_rect = None
         self._text_field_hit = None
@@ -1132,6 +1158,7 @@ class ModalSurface:
         if view.form_rows or results:
             if has_message:
                 y += line_h
+            form_top = y
             y, self._form_hits, self._form_controls = _draw_form_rows(
                 draw,
                 view,
@@ -1142,6 +1169,8 @@ class ModalSurface:
                 line_h=line_h,
                 line_gap=line_gap,
             )
+            if form_scrolls(view):
+                self._scroll_rect = (x, form_top, panel_w - panel_pad_x() * 2, y - form_top)
             if results:
                 if view.form_rows:
                     divider_h = form_divider_height(line_h)
@@ -1151,7 +1180,7 @@ class ModalSurface:
         if view.list_rows:
             if has_message:
                 y += line_h
-            y, self._list_hits, self._list_rect = _draw_list_rows(
+            y, self._list_hits, self._scroll_rect = _draw_list_rows(
                 draw, view, measure, ox=ox, panel_w=panel_w, y=y, line_h=line_h
             )
         if view.options:
@@ -1335,11 +1364,11 @@ class ModalSurface:
         """A click on an icon runs it; on a row it takes the keys, or flips a
         checklist row's tick. Hovering an icon focuses it; the wheel scrolls
         the rows."""
-        rows = self._list_rect
+        rows = self._scroll_rect
         wheel = imgui.get_io().mouse_wheel
         if rows is not None and wheel and _contains(rows, x, y):
             self.intent = ModalPointerIntent(
-                ModalPointerKind.SCROLL_LIST, value=-1 if wheel > 0 else 1
+                ModalPointerKind.SCROLL_ROWS, value=-1 if wheel > 0 else 1
             )
             return True
         for hit in reversed(self._list_hits):

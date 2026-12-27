@@ -130,6 +130,8 @@ class FormSpec:
     other draft values in place, such as keeping a start before an end.
     ``help`` describes the whole dialog in the help column.
     ``banner`` draws a logo under the title.
+    ``visible_rows`` is how many fields show at once, more scrolling; None
+    shows them all. The fields of a scrolling form take one line each.
     """
 
     title: str
@@ -145,6 +147,7 @@ class FormSpec:
     help: tuple[str, ...] = ()
     on_change: Callable[[str, FormValues], None] | None = None
     banner: Logo | None = None
+    visible_rows: int | None = None
 
 
 @dataclass(frozen=True)
@@ -188,6 +191,26 @@ class FormState:
     field_index: int | None
     info: str | None = None
     table: InfoTable | None = None
+    # The first field shown in a form that scrolls.
+    top: int = 0
+
+    @property
+    def shown_rows(self) -> int:
+        """How many fields show at once."""
+        count = len(self.visible_fields())
+        limit = self.spec.visible_rows
+        return count if limit is None else min(count, limit)
+
+    def scroll(self, delta: int) -> None:
+        limit = len(self.visible_fields()) - self.shown_rows
+        self.top = max(0, min(self.top + delta, limit))
+
+    def scroll_to_field(self) -> None:
+        if self.field_index is not None:
+            self.top = max(
+                self.field_index - self.shown_rows + 1, min(self.top, self.field_index)
+            )
+        self.scroll(0)
 
     def visible_fields(self) -> tuple[FormField, ...]:
         return tuple(
@@ -434,7 +457,10 @@ class ModalViewState:
     selection: tuple[int, int] | None = None
     body: str | None = None
     option_roles: tuple[ButtonRole, ...] = ()
+    # A form's shown rows, from row ``form_top`` of ``form_count``.
     form_rows: tuple[FormRowView, ...] = ()
+    form_top: int = 0
+    form_count: int = 0
     # Every field, shown or hidden: the form is measured across all of them
     # so it keeps one width, and one value column, as fields show and hide.
     form_width_rows: tuple[FormRowView, ...] = ()
@@ -551,7 +577,9 @@ class ModalHost:
         form_rows: tuple[FormRowView, ...] = ()
         form_width_rows: tuple[FormRowView, ...] = ()
         if form is not None:
-            form_rows = _form_row_views(form, form.visible_fields())
+            form_rows = _form_row_views(form, form.visible_fields())[
+                form.top : form.top + form.shown_rows
+            ]
             form_width_rows = _form_row_views(form, form.spec.fields)
         listing = self._list_state
         list_rows: tuple[ListRowView, ...] = ()
@@ -579,6 +607,8 @@ class ModalHost:
             option_roles=tuple(option.role for option in self._request.options),
             form_rows=form_rows,
             form_width_rows=form_width_rows,
+            form_top=0 if form is None else form.top,
+            form_count=0 if form is None else len(form.visible_fields()),
             form_info=None if form is None else form.info,
             form_table=None if form is None else form.table,
             form_buttons_focused=form is not None and form.field_index is None,
@@ -921,7 +951,10 @@ class ModalHost:
         self._close_silently()
         run(row)
 
-    def scroll_list(self, delta: int) -> None:
+    def scroll_rows(self, delta: int) -> None:
+        """Scroll the open list, or a form with more fields than it shows."""
+        if self._form_state is not None:
+            self._form_state.scroll(delta)
         if self._list_state is not None:
             self._list_state.scroll(delta)
 
@@ -1161,6 +1194,7 @@ class ModalHost:
         visible = len(state.visible_fields())
         if state.field_index is not None and state.field_index >= visible:
             state.field_index = visible - 1 if visible else None
+        state.scroll_to_field()
 
     def _move_form_focus(self, state: FormState, delta: int) -> None:
         """Walk the fields, then the button row as one stop, and wrap."""
@@ -1169,6 +1203,7 @@ class ModalHost:
         position = count if state.field_index is None else state.field_index
         position = (position + delta) % slots
         state.field_index = None if position == count else position
+        state.scroll_to_field()
 
     def _handle_form_keydown(self, event: pygame.event.Event) -> bool:
         state = self._form_state

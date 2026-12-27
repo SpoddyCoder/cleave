@@ -557,20 +557,30 @@ Later versions of Cleave may come with more. A message in the editor tells you o
 
 ### Starting your favourites over
 
-To clear your favourites in one go, or take out the ones you imported, choose **Reset favourites** at the foot of the **Presets > Library** page, beside Import Cleave favourites:
+To clear your favourites in one go, or only the ones with certain tags, choose **Reset favourites** at the foot of the **Presets > Library** page, beside Import Cleave favourites. The dialog lists each of your tags with how many presets it holds; set each to **Include** to reset it or **Exclude** to leave it alone:
 
-| Option | What it does |
-|--------|--------------|
-| Favourites | **All** clears every favourite. **Cleave picks** clears only the ones with that tag, which are the ones Import Cleave favourites added, and leaves the rest. Each choice shows how many it holds. |
-| Delete tags left empty | Deletes the tags that no longer hold any presets. Untick it to keep the names, ready to use again. On by default. |
+| List | What resetting it does |
+|------|------------------------|
+| Each tag | Deletes the tag and takes its presets out of your favourites. |
+| No tags | Takes the favourites you never tagged out of your favourites. |
+| Presets that share a tag | What happens to a preset with both an included tag and an excluded one. **Keep** (the default) leaves it a favourite with the tags you excluded. **Clear** takes it out of your favourites too. |
 
-The yellow lines under the settings say how many favourites and tags would go. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Your blacklist and screening results stay as they are.
+Everything starts on Include, so Reset clears the lot unless you exclude something. The yellow lines under the settings say how many favourites and tags would go, and how many presets are kept for a tag you excluded. With a lot of tags the list scrolls. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Your blacklist and screening results stay as they are.
 
-Layers keep the preset they are playing, and one browsing a tag that is deleted moves to **All favourites**. A layer browsing favourites has no new presets to pick from until you favourite some more. **Import Cleave favourites** offers its whole list again after a reset, including any you had unfavourited.
+To take out only the favourites you imported, include **Cleave picks**, exclude the rest, and set **Presets that share a tag** to **Clear**.
+
+Layers keep the preset they are playing, and one browsing a tag that is deleted moves to **All favourites**. A layer browsing favourites has no new presets to pick from until you favourite some more. **Import Cleave favourites** offers the ones you cleared again; once you have cleared every favourite it offers its whole list, including any you had unfavourited.
 
 Before anything changes, Cleave saves your whole preset curation to the `backups` folder, and the message afterwards names the file. To get your favourites and tags back, choose it in **Restore preset curation** (see [Backing up your curation](#backing-up-your-curation)).
 
-`cleave reset-favourites` does the same from the command line; close the editor first. Add `--cleave-picks` to clear only the imported ones, `--keep-tags` to keep empty tags, or `--dry-run` to see what would go without changing anything.
+`cleave reset-favourites` does the same from the command line; close the editor first.
+
+| Command | What it does |
+|---------|--------------|
+| `cleave reset-favourites` | Resets every tag and the untagged favourites. |
+| `cleave reset-favourites --tag dark` | Resets only that tag. Repeat `--tag` for more, and add `--untagged` for the favourites with no tag. |
+| `cleave reset-favourites --tag dark --shared` | Also clears its presets that have another tag you are keeping. |
+| `cleave reset-favourites --dry-run` | Says how many favourites and tags would go without changing anything. |
 
 ### Screening presets for problems
 
@@ -1375,7 +1385,7 @@ A **Render project** dialog tracks progress and tells you when the render is don
 
 The **Presets** menu looks after your preset library, which every project shares:
 
-- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import Cleave favourites**, **Reset favourites**, **Import default blacklists**, and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites** and how many **tags** you have. **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to [open the preset browser](#browsing-without-a-layer) there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), and each Blacklisted count on the presets blacklisted for that reason. The buttons at the foot of the page open dialogs. **Import Cleave favourites** adds the author's favourite presets to yours (see [Importing Cleave's favourites](#importing-cleaves-favourites)). **Reset favourites** beside it clears your favourites, or only the imported ones (see [Starting your favourites over](#starting-your-favourites-over)). **Import default blacklists** opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
+- **Library:** an overview of your library in two groups, each heading showing its total on the right, then the **Import Cleave favourites**, **Reset favourites**, **Import default blacklists**, and **Reset blacklists** buttons. **Presets** gives how many presets your library holds, then how many are **favourites** and how many **tags** you have. **Blacklisted** gives how many presets are blacklisted, then how many you blacklisted (**by you**) and how many each screening test found (**load errors**, **compile errors**, **shader errors**, **missing textures**, **too dark**, **whiteout**, **faded**). A preset with copies in several packs counts once. The counts update as you curate and after Check for new presets. Double-click a count under a heading, or highlight it and press Enter, to [open the preset browser](#browsing-without-a-layer) there: **favourites** in All favourites, **tags** in Favourites (each tag is a folder there), and each Blacklisted count on the presets blacklisted for that reason. The buttons at the foot of the page open dialogs. **Import Cleave favourites** adds the author's favourite presets to yours (see [Importing Cleave's favourites](#importing-cleaves-favourites)). **Reset favourites** beside it clears your favourites by tag (see [Starting your favourites over](#starting-your-favourites-over)). **Import default blacklists** opens the same dialog as Presets > Import default blacklists (see [Importing Cleave's blacklists](#importing-cleaves-blacklists)). **Reset blacklists** beside it takes presets off the blacklist by why they are there (see [Starting the blacklist over](#starting-the-blacklist-over)).
 - **Manage preset tags:** lists your favourite tags with how many presets each holds, to show, rename, delete, or add them (see [Tagging favourites](#tagging-favourites)).
 - **Preset curation mode:** opens the mode for working through your presets and marking the keepers. It is ticked while you are in it; choose it again to go back to your project (see [Curating your presets](#curating-your-presets)).
 - **Import Cleave favourites:** adds the author's favourite presets to yours, or just the new ones after an update (see [Importing Cleave's favourites](#importing-cleaves-favourites)).

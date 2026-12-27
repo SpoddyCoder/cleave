@@ -131,6 +131,6 @@ def test_long_list_scrolls_to_the_focused_tag(tmp_path: Path) -> None:
     assert len(view.list_rows) == LIST_VISIBLE_ROWS
     assert view.list_top == 5
     assert view.list_rows[-1].focused
-    modal.scroll_list(-10)
+    modal.scroll_rows(-10)
     view = modal.view_state()
     assert view is not None and view.list_top == 0

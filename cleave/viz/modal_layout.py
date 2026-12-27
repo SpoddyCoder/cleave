@@ -371,11 +371,22 @@ def measure_form(
         if row.heading is not None:
             height += form_heading_height(line_h, first=index == 0)
         height += form_field_height(line_h, row)
+    if form_scrolls(state):
+        width += scrollbar_room()
     return width, height
+
+
+def form_scrolls(state: ModalViewState) -> bool:
+    return state.form_count > len(state.form_rows)
 
 
 def list_scrollbar_width() -> int:
     return ui_px(6)
+
+
+def scrollbar_room() -> int:
+    """What a scrollbar takes from the rows beside it, its gap included."""
+    return list_scrollbar_width() + button_gap()
 
 
 def list_icons_width(state: ModalViewState, line_h: int) -> int:
@@ -395,7 +406,7 @@ def measure_list(measure: TextMeasure, state: ModalViewState) -> tuple[int, int]
         widest += tickbox_width(line_h)
     width = widest + form_label_gap() + list_icons_width(state, line_h)
     if state.list_count > LIST_VISIBLE_ROWS:
-        width += list_scrollbar_width() + button_gap()
+        width += scrollbar_room()
     shown = min(state.list_count, LIST_VISIBLE_ROWS)
     return width, shown * form_row_height(line_h)
 
