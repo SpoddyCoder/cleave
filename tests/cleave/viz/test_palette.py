@@ -224,6 +224,7 @@ def _text_pairs(p: Palette) -> list[tuple[str, str, float]]:
         ("held_icon", "background", fill),
         ("on_history_button", "history_button_bg", fill),
         ("on_history_button", "highlight", fill),
+        ("on_tab", "tab_bg", body),
         ("override_glyph", "override_bg", fill),
         ("off_control_text", "button_off_bg", body),
     ]

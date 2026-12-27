@@ -39,6 +39,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The page tabs under the inspector title are easier to spot: tabs you can switch to are now outlined and tinted in the colour of the Back and Forward buttons, instead of grey. Custom themes can set the colours with `tab_bg`, `tab_edge`, and `on_tab`.
 - The **navigator expand** setting is now called **navigator row click**. It applies while **navigator sections** is **keep open**.
 - In the navigator and under the inspector title, a layer's information icons (problem, notice, held preset switching, and placed) now have no box and sit together left of the on/off icon, so they no longer look like switches. The open lock now sits in a grey box, like every other control that is off. Custom themes can set their colours with `problem_icon`, `notice_icon`, and `held_icon`.
 - Credits cards cover the same share of the frame at every render size: font sizes, padding, and border are now pixels on a 1080p frame, so a card no longer looks half as big at 4K. Cards from older projects open at the default spot, bottom left.

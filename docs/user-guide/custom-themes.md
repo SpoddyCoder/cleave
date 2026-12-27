@@ -59,6 +59,7 @@ Every key a theme can set, grouped by where it appears:
 | Icons and modes | `preset_icon`, `preset_file_icon`, `move_mode`, `lock_icon`, `locked`, `locked_muted`, `solo_bg`, `override_bg`, `nav_on_bg`, `nav_off_bg`, `nav_off_edge`, `nav_add_bg`, `nav_stack_bg`, `nav_split_bg`, `nav_lock_bg`, `nav_lock_glyph`, `notice_bg`, `on_notice`, `problem_icon`, `notice_icon`, `held_icon`, `config_dirty`, `armed_bg`, `override_glyph`, `override_glyph_off`, `rec_bg` |
 | Buttons | `button_bg`, `button_border`, `button_hover_bg`, `button_hover_border`, `button_active_bg`, `button_primary_bg`, `button_primary_border`, `button_primary_hover_bg`, `button_primary_hover_border`, `button_primary_active_bg`, `button_off_bg`, `button_off_border`, `button_off_chosen_bg`, `button_off_chosen_border`, `button_danger_bg`, `button_danger_border`, `button_danger_hover_bg`, `button_danger_hover_border`, `button_danger_active_bg`, `button_sheen`, `button_shade`, `button_glow_alpha`, `button_gloss` |
 | Back and Forward buttons | `history_button_bg`, `on_history_button` |
+| Page tabs that are not open | `tab_bg`, `tab_edge`, `on_tab` |
 | Menus, dialogs, and progress bars | `surface_bg`, `surface_edge`, `surface_text`, `accent_from`, `accent_to` |
 | Rows | `hover`, `hover_bg_alpha`, `row_select_tint`, `row_selected_alpha`, `row_selected_bar`, `row_focused_alpha`, `row_focused_bar`, `row_focus_edge` |
 | Text fields | `text_selection_bg` |
@@ -166,6 +167,9 @@ button_glow_alpha: 0.32
 button_gloss: 0.12
 history_button_bg: "#50dcf0"
 on_history_button: "#000000"
+tab_bg: "#1b3d4a"
+tab_edge: "#348797"
+on_tab: "#50dcf0"
 
 # Menus, dialogs, and progress bars
 surface_bg: "#141222"

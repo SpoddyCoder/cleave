@@ -69,6 +69,9 @@ vertical gradient, border, and (primary and danger) an outer glow:
     title and the preset browser: bright, and set apart from the accent bar
     beside it; under the pointer they fill highlight. on_history_button is the
     arrow on both fills
+  tab_bg, tab_edge, on_tab - the fill, outline, and label of a page tab under the
+    inspector title that is not open, in the history buttons' hue so the row
+    catches the eye. The open tab takes the selection's blue
   The open combo list is a floating surface (below); its highlighted row is the
     LIT row look and its chosen tick is highlight
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
@@ -443,6 +446,10 @@ class Palette:
     # Back and Forward (inspector title, preset browser): rest fill and arrow.
     history_button_bg: RGB
     on_history_button: RGB
+    # A page tab that is not open: fill, outline, and label.
+    tab_bg: RGB
+    tab_edge: RGB
+    on_tab: RGB
 
     # Floating surfaces and accent gradient
     surface_bg: RGB
@@ -608,6 +615,10 @@ def _ultraviolet() -> Palette:
         # Aqua, against the blue-violet bar.
         history_button_bg=(80, 220, 240),
         on_history_button=(0, 0, 0),
+        # The same hue, sunk into the panel, for the page tabs.
+        tab_bg=(27, 61, 74),
+        tab_edge=(52, 135, 151),
+        on_tab=(80, 220, 240),
         surface_bg=(20, 18, 34),
         surface_edge=(112, 88, 210),
         surface_text=surface_text,
@@ -757,6 +768,10 @@ def _chocolate() -> Palette:
         # Strawberry cream, against the caramel bar.
         history_button_bg=(245, 154, 178),
         on_history_button=(30, 16, 10),
+        # The same hue, sunk into the panel, for the page tabs.
+        tab_bg=(75, 47, 50),
+        tab_edge=(154, 97, 110),
+        on_tab=(245, 154, 178),
         surface_bg=(28, 18, 12),
         surface_edge=(168, 104, 58),
         surface_text=(240, 226, 208),
@@ -908,6 +923,10 @@ def _mint() -> Palette:
         # Lilac, against the mint bar.
         history_button_bg=(200, 180, 255),
         on_history_button=(6, 24, 18),
+        # The same hue, sunk into the panel, for the page tabs.
+        tab_bg=(54, 56, 73),
+        tab_edge=(122, 114, 158),
+        on_tab=(200, 180, 255),
         surface_bg=(12, 25, 21),
         surface_edge=(47, 166, 130),
         surface_text=(214, 242, 232),
@@ -1068,6 +1087,10 @@ def _daylight() -> Palette:
         # Teal, against the blue-violet bar on a light panel.
         history_button_bg=(0, 140, 150),
         on_history_button=(255, 255, 255),
+        # The same hue, sunk into the panel, for the page tabs.
+        tab_bg=(184, 220, 226),
+        tab_edge=(98, 183, 190),
+        on_tab=(0, 92, 102),
         surface_bg=white,
         surface_edge=(128, 96, 230),
         surface_text=(50, 56, 72),

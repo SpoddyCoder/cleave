@@ -337,8 +337,9 @@ def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconBut
     The active tab is the open page: the selection's blue at the focused
     row's strength with a ``row_selected_bar`` underline and its label in
     ``value``, and a press on it does nothing, so it keeps the arrow pointer.
-    Any other tab is a flat ``button_bg`` fill (no gradient or border, so it
-    does not read as a button) with its label in ``label``; under the pointer it
+    Any other tab is a flat ``tab_bg`` fill (no gradient, so it does not read
+    as a button) outlined in ``tab_edge``, its label in ``on_tab``: the history
+    buttons' hue, so the row catches the eye. Under the pointer it
     takes the violet hover wash and its label turns ``subheading``. Every tab
     rounds its top corners (``icon_button.tab_corner_px``) and keeps its
     bottom square, so the row reads as tabs.
@@ -358,12 +359,13 @@ def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconBut
         paint_wash((x, y + h - rule, w, rule), palette().row_selected_bar, 1.0)
         colour = palette().value
     else:
-        paint_wash(box, palette().button_bg, 1.0, top_rounding=corner)
+        paint_wash(box, palette().tab_bg, 1.0, top_rounding=corner)
         if state.hovered:
             paint_hover(box, top_rounding=corner)
             colour = palette().subheading
         else:
-            colour = palette().label
+            paint_edge(box, palette().tab_edge, top_rounding=corner)
+            colour = palette().on_tab
     x = glyph_x(box, imgui.calc_text_size(label).x)
     draw.add_text(imgui.ImVec2(x, text_top(box)), _u32(colour), label)
     return IconButtonState(
