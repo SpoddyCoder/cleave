@@ -13,7 +13,7 @@ from cleave.viz.modal import ModalHost
 from cleave.viz.context_menu import ContextMenuState
 from cleave.viz.commands import CommandContext
 from cleave.viz.menu_bar import MenuBarState
-from tests.support.shell import no_placement
+from tests.support.shell import closed_placement_grid, no_placement
 
 
 class _FakeRenderer:
@@ -35,6 +35,7 @@ def _open_shell(menu: MenuBarState):
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
         placement=no_placement(),
+        placement_grid=closed_placement_grid(),
         session=SimpleNamespace(layer_z_order=()),
         disarm_value_nudge=MagicMock(),
         cfg=SimpleNamespace(project_slug="song"),

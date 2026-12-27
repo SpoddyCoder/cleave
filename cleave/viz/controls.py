@@ -63,6 +63,7 @@ from cleave.user_config import (
 )
 from cleave.viz.pick_vet_controls import PickVetController
 from cleave.viz.placement_controls import PlacementControls
+from cleave.viz.placement_grid import PlacementGrid
 from cleave.viz.preset_screening_scope import dialog_scope_groups
 from cleave.viz.preset_screening_controls import PresetScreeningController
 from cleave.viz.new_presets_controls import NewPresetsController
@@ -474,6 +475,7 @@ class TuningControls:
             duration_sec=duration_sec,
             scope_locked=self._edit_scope_locked,
         )
+        self.placement_grid = PlacementGrid(self.placement)
         self._layer_canvases = LayerCanvasSync(
             self.layer_lifecycle.pending_canvas_sizes,
             self.layer_lifecycle.apply_preview_resolutions,
@@ -1655,6 +1657,14 @@ class TuningControls:
     def close_help(self) -> None:
         """Hide the help column. Focus stays where it is."""
         self.session.help_visible = False
+
+    def open_placement_grid(self) -> None:
+        """Open the placement grid for the selected item. An open text field
+        keeps its value first, so a typed position is the one the grid shows."""
+        if self.inline_edit.text_target is not None:
+            self.inline_edit.finish()
+        self.context_menu.close()
+        self.placement_grid.open()
 
     def set_shell_region(self, region: ShellRegion) -> None:
         """Give *region* keyboard scope and keep the strip cursor in sync.

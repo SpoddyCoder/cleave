@@ -343,12 +343,6 @@ def test_overlay_card_page_order() -> None:
         RowKind.OVERLAY_CARD_BORDER_WIDTH,
         RowKind.OVERLAY_CARD_BORDER_COLOUR,
     ]
-    spots = [child.commands for child in children if child.subsection is None]
-    assert spots == [
-        ("overlay.place_top_left", "overlay.place_top", "overlay.place_top_right"),
-        ("overlay.place_left", "overlay.place_centre", "overlay.place_right"),
-        ("overlay.place_bottom_left", "overlay.place_bottom", "overlay.place_bottom_right"),
-    ]
 
 
 def test_overlay_body_text_is_first_body_child() -> None:

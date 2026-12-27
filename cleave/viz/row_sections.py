@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
-from cleave.placement import CARD_ANCHORS, CardAnchor
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -505,11 +504,6 @@ CURATION_LAYER_SECTION = SectionDef(
     ),
 )
 
-def card_spot_command_id(anchor: CardAnchor) -> str:
-    """The command that moves the open card to this spot."""
-    return f"overlay.place_{anchor.replace('-', '_')}"
-
-
 def _build_overlay_card_section(card: str) -> SectionDef:
     title_section = SectionDef(
         header_kind=RowKind.OVERLAY_CARD_TITLE_HEADER,
@@ -617,15 +611,6 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             SectionNode(subsection=body_section),
             SectionNode(subsection=background_section),
             SectionNode(subsection=border_section),
-            # Three across, as they sit on the frame.
-            *(
-                SectionNode(
-                    commands=tuple(
-                        card_spot_command_id(anchor) for anchor in CARD_ANCHORS[i : i + 3]
-                    )
-                )
-                for i in range(0, len(CARD_ANCHORS), 3)
-            ),
         ),
     )
 
@@ -1242,9 +1227,6 @@ TRACK_PLACED_ROWS = ConditionalRowsDef(
     predicate=_layer_placed,
     children=(
         SectionNode(subsection=TRACK_PLACEMENT_BOX_SECTION),
-        SectionNode(commands=("layers.place_top_left", "layers.place_top_right")),
-        SectionNode(commands=("layers.place_bottom_left", "layers.place_bottom_right")),
-        SectionNode(commands=("layers.place_centre", "layers.place_full_frame")),
     ),
 )
 

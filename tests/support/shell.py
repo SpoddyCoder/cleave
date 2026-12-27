@@ -14,6 +14,7 @@ from cleave.viz.context_menu import ContextMenuState
 from cleave.viz.inline_edit import InlineEditController
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.modal import ModalHost
+from cleave.viz.placement_grid import PlacementGrid
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import ShellLayout
 
@@ -24,8 +25,17 @@ Rect = tuple[int, int, int, int]
 def no_placement() -> SimpleNamespace:
     """A placement controller with no box to show."""
     return SimpleNamespace(
-        dragging=False, target=lambda: None, end_drag=lambda: None, cancel_drag=lambda: None
+        dragging=False,
+        target=lambda: None,
+        end_drag=lambda: None,
+        cancel_drag=lambda: None,
+        end_pick=lambda: None,
     )
+
+
+def closed_placement_grid() -> PlacementGrid:
+    """A placement grid that never opens, having no box to move."""
+    return PlacementGrid(no_placement())
 
 
 @contextmanager
@@ -51,6 +61,7 @@ def headless_shell_host() -> Iterator[object]:
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
         placement=no_placement(),
+        placement_grid=closed_placement_grid(),
         context_menu=ContextMenuState(),
         transport=MagicMock(),
     )

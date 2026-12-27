@@ -21,7 +21,6 @@ from cleave.placement import (
     CARD_ANCHORS,
     CardAnchor,
     CardPlacement,
-    card_at_spot,
     card_box,
     card_in_box,
     clamp_card_scale,
@@ -141,10 +140,6 @@ class OverlayCardControls:
             self._card().placement, wrap_width=clamp_card_wrap_width(width)
         )
         self._place("Resize card", "size", placement)
-
-    def place_at_spot(self, spot: CardAnchor) -> None:
-        """Move the card to a usual spot and anchor it there."""
-        self._place("Move card", None, card_at_spot(self._card().placement, spot))
 
     def step_animation_type(self, *, delta: int) -> None:
         anim = self._card().animation

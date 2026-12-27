@@ -38,12 +38,22 @@ class ShellContext:
     def choice_list_open(self) -> bool:
         return self.controls.inline_edit.choice_view is not None
 
+    def popover_open(self) -> bool:
+        """True while a context menu or the placement grid is up. A press
+        outside it only closes it."""
+        controls = self.controls
+        return controls.context_menu.is_open or controls.placement_grid.is_open
+
+    def close_popovers(self) -> None:
+        self.controls.context_menu.close()
+        self.controls.placement_grid.close()
+
     def input_blocked(self) -> bool:
-        """True while a modal, an open combo list, or a context menu takes the pointer."""
+        """True while a modal, an open combo list, or a popover takes the pointer."""
         return (
             self.modal_has_pointer()
             or self.choice_list_open()
-            or self.controls.context_menu.is_open
+            or self.popover_open()
         )
 
 

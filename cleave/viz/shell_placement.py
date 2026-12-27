@@ -206,7 +206,11 @@ class ShellPlacement:
         return None if held is None else _pointer_for(held)
 
     def draw(self) -> None:
-        """Outline, handles, and guides, over the picture and under every window."""
+        """Outline, handles, and guides, over the picture and under every window.
+
+        A second outline shows where the placement grid's highlighted square
+        would put the box.
+        """
         controls = self._ctx.controls.placement
         layout = self._ctx.layout
         target = controls.target()
@@ -224,8 +228,11 @@ class ShellPlacement:
         try:
             self._draw_guides(draw, frame)
             rect = box_rect(target.box(), frame)
+            ghost = self._ctx.controls.placement_grid.preview_box()
+            if ghost is not None:
+                stroke_rect(draw, box_rect(ghost, frame), colors.hover)
             locked = target.locked
-            _stroke_rect(draw, rect, colors.locked if locked else colors.panel_focus_edge)
+            stroke_rect(draw, rect, colors.locked if locked else colors.panel_focus_edge)
             if not locked:
                 mouse = imgui.get_mouse_pos()
                 shown = reachable_rect(rect, layout.visualiser, _edge_inset())
@@ -278,7 +285,7 @@ def _edge_inset() -> float:
     return SPLITTER_HIT_PX / 2 + ui_chrome_px(_HANDLE_PX) / 2
 
 
-def _stroke_rect(
+def stroke_rect(
     draw: imgui.ImDrawList, rect: FloatRect, color: tuple[int, int, int]
 ) -> None:
     """Outline centred on *rect*, from filled edges: ImGui strokes a rectangle

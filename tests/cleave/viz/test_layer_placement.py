@@ -1,4 +1,4 @@
-"""Where layers are drawn, and the Placement page's rows, buttons, and undo."""
+"""Where layers are drawn, and the Placement page's rows and undo."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from cleave.placement import FULL_FRAME, Placement
-from cleave.viz.commands import command_by_id, command_context
+from cleave.placement import Placement
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.layer_placement import apply_layer_placements, placement_at
 from cleave.viz.layer_pipeline import LayerFramePipeline, paused_preset_pending
@@ -117,11 +116,7 @@ def test_the_box_rows_show_only_while_placed() -> None:
         RowKind.TRACK_PLACEMENT_HEIGHT,
         RowKind.TRACK_EDGE_SOFTNESS,
     ]
-    assert [row.command_ids for row in _page(controls) if row.command_ids] == [
-        ("layers.place_top_left", "layers.place_top_right"),
-        ("layers.place_bottom_left", "layers.place_bottom_right"),
-        ("layers.place_centre", "layers.place_full_frame"),
-    ]
+    assert not any(row.command_ids for row in _page(controls))
 
 
 @pytest.mark.parametrize(
@@ -178,21 +173,6 @@ def test_placing_and_softness_undo() -> None:
     assert layer.edge_softness_pct == 0 and layer.placed
     controls.undo()
     assert not layer.placed
-
-
-def test_spot_buttons_move_the_selected_layer_unless_locked() -> None:
-    controls = _controls()
-    layer = controls.session.layers[SLOT]
-    corner = command_by_id("layers.place_bottom_right")
-    corner.run(controls)
-    assert layer.placement == Placement(0.825, 0.825, 0.25, 0.25)
-    layer.locked = True
-    command_by_id("layers.place_full_frame").run(controls)
-    assert layer.placement == Placement(0.825, 0.825, 0.25, 0.25)
-    assert corner.locked(command_context(controls))
-    layer.locked = False
-    command_by_id("layers.place_full_frame").run(controls)
-    assert layer.placement == FULL_FRAME and layer.placed
 
 
 def test_a_locked_layer_refuses_rows_and_undo() -> None:

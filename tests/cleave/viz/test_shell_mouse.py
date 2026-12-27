@@ -50,7 +50,7 @@ from cleave.viz.shell_layout import (
 )
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
-from tests.support.shell import no_placement
+from tests.support.shell import closed_placement_grid, no_placement
 
 
 _OPACITY = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
@@ -376,6 +376,7 @@ def _host() -> Iterator[ShellHost]:
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
         placement=no_placement(),
+        placement_grid=closed_placement_grid(),
     )
     with patch("cleave.viz.imgui_host._gl_context_current", return_value=False):
         imgui_host = ImGuiHost.create()

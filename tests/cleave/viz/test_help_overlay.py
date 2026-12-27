@@ -42,7 +42,7 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
-from tests.support.shell import no_placement
+from tests.support.shell import closed_placement_grid, no_placement
 from tests.support.viz import make_controls
 
 
@@ -1010,6 +1010,7 @@ def test_help_column_draws_the_subject_stop() -> None:
         inline_edit=InlineEditController(),
         preset_browser=SimpleNamespace(active=False, view_state=lambda: None),
         placement=no_placement(),
+        placement_grid=closed_placement_grid(),
         context_menu=ContextMenuState(),
         modal_host=ModalHost(),
         transport=MagicMock(),

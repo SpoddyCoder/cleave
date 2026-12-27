@@ -417,8 +417,6 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_PLACEMENT_WIDTH,
             RowKind.TRACK_PLACEMENT_HEIGHT,
             RowKind.TRACK_EDGE_SOFTNESS,
-            RowKind.TRACK_PLACE_AT_SPOT,
-            RowKind.TRACK_PLACE_FULL_FRAME,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
     )
@@ -466,8 +464,6 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
             RowKind.TRACK_PLACEMENT_WIDTH,
             RowKind.TRACK_PLACEMENT_HEIGHT,
             RowKind.TRACK_EDGE_SOFTNESS,
-            RowKind.TRACK_PLACE_AT_SPOT,
-            RowKind.TRACK_PLACE_FULL_FRAME,
             RowKind.TRACK_PRESET_LIST_ITEM,
             RowKind.TRACK_PRESET_SWITCHING_RESUME,
         }
@@ -523,7 +519,6 @@ def test_render_value_children_blocked_by_section_lock() -> None:
     assert row_blocked_by_section_lock(
         RowKind.OVERLAY_CARD_BACKGROUND_COLOUR
     ) is True
-    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_PLACE_AT_SPOT) is True
     assert row_blocked_by_section_lock(
         RowKind.OVERLAY_CARD_BACKGROUND_PADDING
     ) is True

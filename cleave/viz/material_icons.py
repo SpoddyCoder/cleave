@@ -28,6 +28,8 @@ FAST_FORWARD_GLYPH = "\ue01f"
 PROBLEM_GLYPH = "\ue645"
 RECORD_GLYPH = "\ue061"
 GRID_GLYPH = "\ue3ec"
+# apps: nine squares, for the placement grid.
+PLACEMENT_GRID_GLYPH = "\ue5c3"
 REPLAY_GLYPH = "\ue042"
 SKIP_NEXT_GLYPH = "\ue044"
 LOCK_GLYPH = "\ue897"

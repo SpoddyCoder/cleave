@@ -23,8 +23,31 @@ PLACEMENT_SAFE_MARGIN = 0.05
 _DECIMALS = 4
 
 PlacementSpot = Literal[
-    "top_left", "top_right", "bottom_left", "bottom_right", "centre", "full_frame"
+    "top-left",
+    "top",
+    "top-right",
+    "left",
+    "centre",
+    "right",
+    "bottom-left",
+    "bottom",
+    "bottom-right",
 ]
+
+# Each spot's point on the frame, or on a card anchored by it: 0 at the left or
+# top edge, 1 at the far one. In reading order, three to a row.
+_SPOT_POINTS: dict[PlacementSpot, tuple[float, float]] = {
+    "top-left": (0.0, 0.0),
+    "top": (0.5, 0.0),
+    "top-right": (1.0, 0.0),
+    "left": (0.0, 0.5),
+    "centre": (0.5, 0.5),
+    "right": (1.0, 0.5),
+    "bottom-left": (0.0, 1.0),
+    "bottom": (0.5, 1.0),
+    "bottom-right": (1.0, 1.0),
+}
+PLACEMENT_SPOTS: tuple[PlacementSpot, ...] = tuple(_SPOT_POINTS)
 
 
 @dataclass(frozen=True)
@@ -102,24 +125,16 @@ def edge_softness_pixels(softness: float, width: float, height: float) -> float:
 
 
 def placement_at_spot(box: Placement, spot: PlacementSpot) -> Placement:
-    """*box* moved to a usual spot. Only ``full_frame`` changes its size."""
-    if spot == "full_frame":
-        return FULL_FRAME
-    if spot == "centre":
-        return clamp_placement(Placement(0.5, 0.5, box.width, box.height))
+    """*box* moved to a spot, just in from the edges it is near, at its own size."""
 
-    def near(size: float) -> float:
+    def along(point: float, size: float) -> float:
         # A box too big for the margin on both sides sits in the middle.
-        return min(PLACEMENT_SAFE_MARGIN, (1.0 - size) / 2) + size / 2
+        near = min(PLACEMENT_SAFE_MARGIN, (1.0 - size) / 2) + size / 2
+        return near + point * (1.0 - 2 * near)
 
-    x, y = near(box.width), near(box.height)
+    x, y = _SPOT_POINTS[spot]
     return clamp_placement(
-        Placement(
-            x=1.0 - x if spot.endswith("right") else x,
-            y=1.0 - y if spot.startswith("bottom") else y,
-            width=box.width,
-            height=box.height,
-        )
+        replace(box, x=along(x, box.width), y=along(y, box.height))
     )
 
 
@@ -357,31 +372,9 @@ def resize_box(
     )
 
 
-CardAnchor = Literal[
-    "top-left",
-    "top",
-    "top-right",
-    "left",
-    "centre",
-    "right",
-    "bottom-left",
-    "bottom",
-    "bottom-right",
-]
-
-# Each anchor's point on the card: 0 at its left or top edge, 1 at the far one.
-_ANCHOR_POINTS: dict[CardAnchor, tuple[float, float]] = {
-    "top-left": (0.0, 0.0),
-    "top": (0.5, 0.0),
-    "top-right": (1.0, 0.0),
-    "left": (0.0, 0.5),
-    "centre": (0.5, 0.5),
-    "right": (1.0, 0.5),
-    "bottom-left": (0.0, 1.0),
-    "bottom": (0.5, 1.0),
-    "bottom-right": (1.0, 1.0),
-}
-CARD_ANCHORS: tuple[CardAnchor, ...] = tuple(_ANCHOR_POINTS)
+# A card is held by one of the nine points the spots use.
+CardAnchor = PlacementSpot
+CARD_ANCHORS: tuple[CardAnchor, ...] = PLACEMENT_SPOTS
 
 CARD_SCALE_MIN = 0.25
 CARD_SCALE_MAX = 4.0
@@ -419,7 +412,7 @@ def clamp_card_wrap_width(value: float) -> float:
 def card_box(card: CardPlacement, width: float, height: float) -> Placement:
     """The box of a card this size. Its centre is kept on the frame, whatever
     its text has grown to, so the card is never lost."""
-    ax, ay = _ANCHOR_POINTS[card.anchor]
+    ax, ay = _SPOT_POINTS[card.anchor]
     return Placement(
         max(0.0, min(1.0, card.x + (0.5 - ax) * width)),
         max(0.0, min(1.0, card.y + (0.5 - ay) * height)),
@@ -430,7 +423,7 @@ def card_box(card: CardPlacement, width: float, height: float) -> Placement:
 
 def card_in_box(card: CardPlacement, box: Placement) -> CardPlacement:
     """*card* with its anchor on *box*, which is the card's size."""
-    ax, ay = _ANCHOR_POINTS[card.anchor]
+    ax, ay = _SPOT_POINTS[card.anchor]
     return replace(
         card,
         x=round(box.x + (ax - 0.5) * box.width, _DECIMALS),
@@ -442,16 +435,16 @@ def card_anchor_limits(
     anchor: CardAnchor, width: float, height: float
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     """How far the anchor can go across and down with the card's centre on the frame."""
-    ax, ay = _ANCHOR_POINTS[anchor]
+    ax, ay = _SPOT_POINTS[anchor]
     left, top = (ax - 0.5) * width, (ay - 0.5) * height
     return (left, 1.0 + left), (top, 1.0 + top)
 
 
 def card_at_spot(card: CardPlacement, spot: CardAnchor) -> CardPlacement:
-    """*card* anchored at a usual spot, just in from the edges it is near."""
+    """*card* anchored at a spot, just in from the edges it is near."""
     near, far = PLACEMENT_SAFE_MARGIN, 1.0 - PLACEMENT_SAFE_MARGIN
     lines = {0.0: near, 0.5: 0.5, 1.0: far}
-    ax, ay = _ANCHOR_POINTS[spot]
+    ax, ay = _SPOT_POINTS[spot]
     return replace(card, anchor=spot, x=lines[ax], y=lines[ay])
 
 

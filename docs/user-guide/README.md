@@ -183,7 +183,7 @@ The whole editor works with the mouse:
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
 - **Drag** a [placed](#placement) layer's box, or the [credits card](#placing-a-card) whose page is open, on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, and Drop song marker at playhead and Snap clips to markers on Song Markers.
+  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](#placement-grid), on a card or a placed layer's Placement page.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -335,9 +335,13 @@ The box snaps to the frame's edges and centre lines, to a margin just inside the
 
 Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
-#### Usual spots
+#### Placement grid
 
-The buttons at the bottom of the page move the box to a corner or the centre without changing its size, or make it fill the frame. Turning **placed** off fills the frame again and remembers the box for next time.
+To put the box in a common spot, click the grid icon (nine squares), beside the layer's on/off, solo, and lock icons under the inspector title. It shows on every page of a placed layer, and opens a small picture of the frame split into nine squares, with the box outlined on it. Point at a square to see on the preview where the box would go, and click to move it there: a corner, the middle of an edge, or the centre. The box keeps its size and sits just inside the frame's edges. **Full frame** makes the box fill the frame.
+
+The grid stays open so you can try several spots: click outside it, click the icon again, or press Esc to close it. Hold the mouse button and slide across the squares to move the box as you go, as one step for [Undo](#undo). The arrow keys and Enter work too, and Space and Ctrl+Z still play and undo while it is open. Squares are greyed out where the box already fills the frame and has no room to move. You can also open the grid with **Position on frame** in the right-click menu of the layer's Placement row in the navigator.
+
+Turning **placed** off fills the frame again and remembers the box for next time.
 
 In a stack [Layout](#layout-stack-or-split), a placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
 
@@ -1289,7 +1293,7 @@ The same settings are under **Placement** on the card's page:
 | wrap text | On holds the card to a set width; off makes it as wide as its longest line. |
 | wrap width | How much of the frame's width the card covers, while wrap text is on. |
 
-The buttons at the bottom of the page move the card to a corner, an edge, or the centre, and anchor it there.
+The grid icon under the inspector title opens the same [placement grid](#placement-grid) as a placed layer has, without Full frame. Clicking a square moves the card there and anchors it by the same point, so a card in the bottom right square is anchored bottom right.
 
 A card covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K. The Overlay lock covers placement as well.
 

@@ -17,13 +17,18 @@ from cleave.placement import (
     CARD_HANDLES,
     HANDLES,
     CardPlacement,
+    FULL_FRAME,
     Handle,
     Placement,
+    PlacementSpot,
     SnapLines,
     SnappedBox,
+    card_at_spot,
+    card_box,
     card_in_box,
     hold_card,
     move_box,
+    placement_at_spot,
     resize_box,
     resize_card,
     snap_lines,
@@ -79,6 +84,19 @@ class PlacementTarget(Protocol):
         ...
 
     def box(self) -> Placement: ...
+
+    @property
+    def can_fill_frame(self) -> bool:
+        """True when its size is free, so it can be made to fill the frame."""
+        ...
+
+    def box_of(self, state: PlacementState) -> Placement:
+        """The box it would have in *state*."""
+        ...
+
+    def at_spot(self, spot: PlacementSpot) -> PlacementState:
+        """Its state moved to one of the nine spots, at its own size."""
+        ...
 
     @property
     def state(self) -> PlacementState: ...
@@ -138,6 +156,16 @@ class LayerPlacementTarget:
         return self.state
 
     @property
+    def can_fill_frame(self) -> bool:
+        return True
+
+    def box_of(self, state: Placement) -> Placement:
+        return state
+
+    def at_spot(self, spot: PlacementSpot) -> Placement:
+        return placement_at_spot(self.state, spot)
+
+    @property
     def state(self) -> Placement:
         return self.session.layers[self.slot].placement
 
@@ -195,6 +223,18 @@ class CardPlacementTarget:
 
     def box(self) -> Placement:
         return card_box_at_rest(self.session, self.card)
+
+    @property
+    def can_fill_frame(self) -> bool:
+        return False
+
+    def box_of(self, state: CardPlacement) -> Placement:
+        return card_box(state, *live_card_size(self.session, self.card, state))
+
+    def at_spot(self, spot: PlacementSpot) -> CardPlacement:
+        """Anchored there too, moved back if its centre would leave the frame."""
+        placed = card_at_spot(self.state, spot)
+        return card_in_box(placed, self.box_of(placed))
 
     @property
     def state(self) -> CardPlacement:
@@ -267,6 +307,8 @@ class PlacementControls:
         self._duration_sec = duration_sec
         self._scope_locked = scope_locked
         self._drag: _Drag | None = None
+        # A held press on the placement grid, which moves the box as it goes.
+        self._pick: _Drag | None = None
 
     def target(self) -> PlacementTarget | None:
         """The selected layer while it is drawn in a box, from any of its pages,
@@ -364,8 +406,7 @@ class PlacementControls:
     def end_drag(self) -> None:
         """Keep the box where it is, as one undo step."""
         drag, self._drag = self._drag, None
-        if drag is not None and self._owns_step(drag):
-            self._history.commit()
+        self._keep(drag)
 
     def cancel_drag(self) -> None:
         """Put the box back where the drag began."""
@@ -403,6 +444,33 @@ class PlacementControls:
             target.set_state(state)
         return True
 
+    def pick_spot(self, spot: PlacementSpot | None) -> None:
+        """Move the box to *spot*, or fill the frame with None.
+
+        Every pick up to ``end_pick`` is one undo step. A locked box stays put.
+        """
+        if self._pick is not None and not self._is_live(self._pick):
+            self.end_pick()
+        if self._pick is None:
+            target = self.target()
+            if target is None or target.locked or self.dragging:
+                return
+            self._pick = _Drag(target, None, target.state, target.box())
+        target = self._pick.target
+        if spot is not None:
+            self._write(self._pick, target.at_spot(spot))
+        elif target.can_fill_frame:
+            self._write(self._pick, FULL_FRAME)
+
+    def end_pick(self) -> None:
+        """Keep the box where the grid put it, as one undo step."""
+        pick, self._pick = self._pick, None
+        self._keep(pick)
+
+    def _keep(self, drag: _Drag | None) -> None:
+        if drag is not None and self._owns_step(drag):
+            self._history.commit()
+
     def _write(self, drag: _Drag, state: PlacementState) -> None:
         if state == drag.target.state:
             return
@@ -422,16 +490,19 @@ class PlacementControls:
         drag = self._drag
         if drag is None:
             return None
-        target = self.target()
-        if (
-            target is None
-            or target.key != drag.target.key
-            or target.locked
-            or (drag.step is not None and not self._owns_step(drag))
-        ):
+        if not self._is_live(drag):
             self.end_drag()
             return None
         return drag
+
+    def _is_live(self, drag: _Drag) -> bool:
+        target = self.target()
+        return (
+            target is not None
+            and target.key == drag.target.key
+            and not target.locked
+            and (drag.step is None or self._owns_step(drag))
+        )
 
     def _other_boxes(self, target: PlacementTarget) -> tuple[Placement, ...]:
         """Every other box on the frame, for a drag to line up with.

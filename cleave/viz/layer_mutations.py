@@ -26,10 +26,8 @@ from cleave.config_schema.layers import (
     preset_switching_trigger_display,
 )
 from cleave.placement import (
-    PlacementSpot,
     clamp_edge_softness_pct,
     clamp_placement,
-    placement_at_spot,
 )
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import (
@@ -477,12 +475,6 @@ class LayerMutations:
     def set_edge_softness(self, slot: str, pct: float) -> None:
         with self._recording_placement(slot, "Edge softness", "edge_softness"):
             self.session.layers[slot].edge_softness_pct = clamp_edge_softness_pct(pct)
-
-    def place_at_spot(self, slot: str, spot: PlacementSpot) -> None:
-        """Move *slot*'s box to a corner or the centre, or fill the frame."""
-        layer = self.session.layers[slot]
-        with self._recording_placement(slot, "Move layer"):
-            layer.placement = placement_at_spot(layer.placement, spot)
 
     def step_stem(self, slot: str, *, delta: int) -> None:
         layer = self.session.layers[slot]

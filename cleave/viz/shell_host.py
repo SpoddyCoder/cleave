@@ -66,6 +66,7 @@ from cleave.viz.shell_inspector import InspectorPanel
 from cleave.viz.shell_menu_bar import MenuBarPanel
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_placement import ShellPlacement
+from cleave.viz.shell_placement_grid import PlacementGridSurface
 from cleave.viz.shell_preview_status import PreviewStatus
 from cleave.viz.shell_splitters import SplitterDrag
 from cleave.viz.shell_strip import StripPointerRouter
@@ -142,6 +143,7 @@ class ShellHost:
             lambda: self.context.controls.context_menu
         )
         self._context_submenu_surface = ContextSubmenuSurface(self._context_surface)
+        self._placement_grid_surface = PlacementGridSurface(self.context)
         self._browser_surface: PresetBrowserSurface | None = None
 
     @property
@@ -193,7 +195,7 @@ class ShellHost:
             self.strip.cancel()
             self.strip.clear_hover()
             self.placement.cancel()
-            self.context.controls.context_menu.close()
+            self.context.close_popovers()
             return
         if event.type == pygame.WINDOWLEAVE:
             self.strip.clear_hover()
@@ -235,12 +237,12 @@ class ShellHost:
                 y = float(event.pos[1])
                 captured = self._floating_contains(x, y)
                 context_menu = self.context.controls.context_menu
-                if context_menu.is_open and not captured:
-                    # A press outside an open menu only closes it. A
+                if self.context.popover_open() and not captured:
+                    # A press outside an open popover only closes it. A
                     # right-click goes on to open the menu under it, except
                     # on the button this menu belongs to.
                     on_button = context_menu.on_button(x, y)
-                    context_menu.close()
+                    self.context.close_popovers()
                     if button != RIGHT_BUTTON or on_button:
                         return
                 if button == RIGHT_BUTTON:
@@ -291,16 +293,15 @@ class ShellHost:
     def _page_history_button(self, event: pygame.event.Event) -> bool:
         """Mouse back and forward buttons step the page history on press.
 
-        A press while a context menu is open only closes the menu.
+        A press while a popover is open only closes it.
         """
         step = _PAGE_HISTORY_BUTTONS.get(getattr(event, "button", 0))
         if step is None:
             return False
         if event.type != pygame.MOUSEBUTTONDOWN:
             return True
-        context_menu = self.context.controls.context_menu
-        if context_menu.is_open:
-            context_menu.close()
+        if self.context.popover_open():
+            self.context.close_popovers()
             return True
         navigator = self.context.controls.navigator
         if step < 0:
@@ -567,8 +568,8 @@ class ShellHost:
             return
         if self.top_layer.captures_pointer(x, y):
             return
-        if self.context.controls.context_menu.is_open:
-            # A press outside the open menu only closes it.
+        if self.context.popover_open():
+            # A press outside the open popover only closes it.
             return
         splitter = self._hot_splitter()
         shape = self.strip.pointer_shape()
@@ -611,9 +612,9 @@ class ShellHost:
         transport_w = min(display_w, self.transport.width(readout))
         rule_y, anchors, menus = self.menu_bar.draw(menu_state, display_w - transport_w)
         if menu_state.dropdown_open:
-            # Opening a context menu blurs the bar, so both open together
+            # Opening a popover blurs the bar, so both open together
             # only when the bar just opened. The dropdown wins.
-            self.context.controls.context_menu.close()
+            self.context.close_popovers()
         if self.context.layout is not None:
             self.transport_rect = (
                 int(display_w - transport_w),
@@ -635,6 +636,8 @@ class ShellHost:
         if self.context.controls.context_menu.is_open:
             self.top_layer.push(self._context_surface)
             self.top_layer.push(self._context_submenu_surface)
+        if self.context.controls.placement_grid.is_open:
+            self.top_layer.push(self._placement_grid_surface)
         self._request_gesture_pointer()
         self.inspector.values.release_gestures()
         return rule_y
@@ -671,7 +674,7 @@ class ShellHost:
         """Splitter being dragged, else the one under the free pointer.
 
         None while a modal, a top-layer surface, the colour picker, a toast, or a
-        context menu has the pointer, since a press there does not reach the
+        popover has the pointer, since a press there does not reach the
         splitters.
         """
         mouse = imgui.get_mouse_pos()
@@ -681,7 +684,7 @@ class ShellHost:
             or self._floating_contains(x, y)
         ):
             return None
-        if self.context.controls.context_menu.is_open:
+        if self.context.popover_open():
             return None
         splitter = self.splitters.active
         if splitter is None and not imgui.is_mouse_down(0):

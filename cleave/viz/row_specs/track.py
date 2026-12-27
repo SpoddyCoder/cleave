@@ -1346,6 +1346,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "The box the layer is drawn in, as a share of the frame, so it looks the same in the preview and at any render size.",
             "You can also drag the box on the preview: inside it to move it, a corner to resize it, or a side to stretch it. Hold Alt to ignore snap.",
+            "The grid icon at the top of the page moves the box to a corner, an edge, or the centre, or makes it fill the frame.",
             "The preset renders at the size of the box. Many presets draw at fixed pixel sizes, so they can look brighter and fuller in a small one. Set preview quality to output to see what the render will look like.",
         ),
     ),
@@ -1418,32 +1419,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="track",
-    ),
-    RowKind.TRACK_PLACE_AT_SPOT: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Place",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_horizontal=noop_horizontal,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Usual Spots",
-        help_description=(
-            "Moves the box to a corner, just in from the edges, or to the middle of the frame. Its size stays the same.",
-        ),
-        parent_group="track",
-        blocked_by_section_lock=True,
-    ),
-    RowKind.TRACK_PLACE_FULL_FRAME: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Full frame",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_horizontal=noop_horizontal,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Full Frame",
-        help_description=(
-            "Makes the box fill the frame. To go back to the full frame and keep the box for later, switch placed off instead.",
-        ),
-        parent_group="track",
-        blocked_by_section_lock=True,
     ),
     RowKind.LAYER_MANAGEMENT_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,

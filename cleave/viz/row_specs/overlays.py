@@ -39,7 +39,7 @@ from cleave.viz.overlay_cards import (
     closing_card_last_second,
 )
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
+from cleave.viz.row_specs.common import lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render.overlays import RENDER_OVERLAY_ANIMATION_TYPES, RENDER_OVERLAY_SLIDE_DIRECTIONS
@@ -791,6 +791,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Where the card sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
             "You can also drag the card on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
+            "The grid icon at the top of the page moves the card to a corner, an edge, or the centre, and anchors it there.",
             "The card stays on screen while this page is open. When the song plays through the card's own time, you see its animation instead.",
         ),
         parent_group="overlay",
@@ -886,19 +887,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="overlay",
-    ),
-    RowKind.OVERLAY_CARD_PLACE_AT_SPOT: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Place",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_horizontal=noop_horizontal,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Usual Spots",
-        help_description=(
-            "Moves the card to a corner, an edge, or the middle of the frame, just in from the edges, and anchors it there. Its size stays the same.",
-        ),
-        parent_group="overlay",
-        blocked_by_section_lock=True,
     ),
     RowKind.OVERLAY_CARD_TITLE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

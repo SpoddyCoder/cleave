@@ -5,11 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal
 
-from cleave.placement import CARD_ANCHORS
 from cleave.viz.navigator import card_of, layer_slot_of
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.viz.row_sections import card_spot_command_id
 from cleave.choice import ChoiceKind
 from cleave.viz.row_spec import RowSpec, layout_help_spec, row_choice_kind, row_spec
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
@@ -286,16 +284,6 @@ _INSPECTOR_COMMAND_KINDS = {
     "layers.delete": RowKind.LAYER_MANAGEMENT_DELETE,
     "layers.randomize_presets": RowKind.LAYER_MANAGEMENT_RANDOMIZE_PRESETS,
     "layers.resume_switching": RowKind.TRACK_PRESET_SWITCHING_RESUME,
-    "layers.place_top_left": RowKind.TRACK_PLACE_AT_SPOT,
-    "layers.place_top_right": RowKind.TRACK_PLACE_AT_SPOT,
-    "layers.place_bottom_left": RowKind.TRACK_PLACE_AT_SPOT,
-    "layers.place_bottom_right": RowKind.TRACK_PLACE_AT_SPOT,
-    "layers.place_centre": RowKind.TRACK_PLACE_AT_SPOT,
-    "layers.place_full_frame": RowKind.TRACK_PLACE_FULL_FRAME,
-    **{
-        card_spot_command_id(anchor): RowKind.OVERLAY_CARD_PLACE_AT_SPOT
-        for anchor in CARD_ANCHORS
-    },
     "timeline.generate": RowKind.TIMELINE_GENERATE,
     "timeline.reset": RowKind.TIMELINE_RESET,
     "timeline.snap_clips": RowKind.TIMELINE_SNAP_CLIPS,

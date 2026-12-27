@@ -23,14 +23,11 @@ from cleave.config_schema.editor import (
     EditorPreviewQuality,
 )
 from cleave.config_schema.layers import MAX_LAYER_COUNT
-from cleave.config_schema.render.overlays import OverlayCardName
-from cleave.placement import CARD_ANCHORS, CardAnchor, PlacementSpot
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift
-from cleave.viz.navigator import card_of, layer_node_id, layer_slot_of
-from cleave.viz.row_sections import card_spot_command_id
+from cleave.viz.navigator import layer_node_id, layer_slot_of
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.theme import palette
 
@@ -67,17 +64,6 @@ _RESOLVED_SHORTCUT_IDS = frozenset(
 _CLIPBOARD_IDS = frozenset(
     {"edit.cut", "edit.copy", "edit.paste", "edit.paste_after", "edit.duplicate"}
 )
-_PLACEMENT_SPOT_LABELS: tuple[tuple[PlacementSpot, str], ...] = (
-    ("top_left", "Top left"),
-    ("top_right", "Top right"),
-    ("bottom_left", "Bottom left"),
-    ("bottom_right", "Bottom right"),
-    ("centre", "Centre"),
-    ("full_frame", "Full frame"),
-)
-_CARD_SPOT_LABELS: dict[CardAnchor, str] = {
-    anchor: anchor.replace("-", " ").capitalize() for anchor in CARD_ANCHORS
-}
 # Shortcuts that act only on the strip, so they resolve only while it has scope.
 _STRIP_SHORTCUT_IDS = frozenset({"edit.select_all"})
 
@@ -101,8 +87,6 @@ class CommandContext:
     can_remove_layer: bool = False
     selected_layer_locked: bool = False
     # The overlay card whose page is open.
-    selected_card: OverlayCardName | None = None
-    overlays_locked: bool = False
     timeline_scope: bool = False
     timeline_recording: bool = False
     timeline_locked: bool = False
@@ -218,8 +202,6 @@ def command_context(controls: TuningControls) -> CommandContext:
             and selected_slot in session.layers
             and bool(session.layers[selected_slot].locked)
         ),
-        selected_card=card_of(controls.shell_focus.selected_id),
-        overlays_locked=bool(session.overlays.locked),
         timeline_scope=timeline_scope,
         timeline_recording=bool(timeline.recording),
         timeline_locked=bool(timeline.locked),
@@ -623,29 +605,6 @@ def _run_resume_switching(controls: TuningControls) -> None:
     controls.preset_list.resume(_selected_slot(controls))
 
 
-def _run_place_at(spot: PlacementSpot) -> Callable[[TuningControls], None]:
-    def run(controls: TuningControls) -> None:
-        controls.layer_mutations.place_at_spot(_selected_slot(controls), spot)
-
-    return run
-
-
-def _card_unlocked(ctx: CommandContext) -> bool:
-    return ctx.selected_card is not None and not ctx.overlays_locked
-
-
-def _card_locked(ctx: CommandContext) -> bool:
-    return ctx.selected_card is not None and ctx.overlays_locked
-
-
-def _run_place_card(spot: CardAnchor) -> Callable[[TuningControls], None]:
-    def run(controls: TuningControls) -> None:
-        card = command_context(controls).selected_card
-        controls.overlays.card(card).place_at_spot(spot)
-
-    return run
-
-
 def _run_add(controls: TuningControls) -> None:
     controls.layer_lifecycle.add()
 
@@ -1004,28 +963,6 @@ _RESUME_SWITCHING = Command(
     enabled=_layer_unlocked,
     run=_when_enabled(_layer_unlocked, _run_resume_switching),
     locked=_layer_locked,
-)
-_PLACE_AT: tuple[Command, ...] = tuple(
-    Command(
-        id=f"layers.place_{spot}",
-        label=label,
-        kind="command",
-        enabled=_layer_unlocked,
-        run=_when_enabled(_layer_unlocked, _run_place_at(spot)),
-        locked=_layer_locked,
-    )
-    for spot, label in _PLACEMENT_SPOT_LABELS
-)
-_PLACE_CARD: tuple[Command, ...] = tuple(
-    Command(
-        id=card_spot_command_id(spot),
-        label=label,
-        kind="command",
-        enabled=_card_unlocked,
-        run=_when_enabled(_card_unlocked, _run_place_card(spot)),
-        locked=_card_locked,
-    )
-    for spot, label in _CARD_SPOT_LABELS.items()
 )
 _CURATION = Command(
     id="presets.curation_mode",
@@ -1662,8 +1599,6 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _BACK_TO_EDITOR,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
-    *_PLACE_AT,
-    *_PLACE_CARD,
     _RANDOMIZE_PRESETS,
     _SCREEN_PRESETS,
     _RESET_SCREENING,

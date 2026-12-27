@@ -8,7 +8,6 @@ import pytest
 
 from cleave.placement import CARD_ANCHORS, CardPlacement, Handle, Placement
 from cleave.viz.card_placement import card_box_at_rest
-from cleave.viz.commands import command_context, command_by_id
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
 from tests.support.viz import make_controls
@@ -210,15 +209,3 @@ def test_steps_on_the_page_fold_into_one_undo(controls: TuningControls) -> None:
         controls.overlays.opening_card.set_x(0.3 + step / 100)
     controls.edit_history.undo()
     assert _card(controls) == START
-
-
-def test_the_spot_buttons_anchor_the_open_card(controls: TuningControls) -> None:
-    command = command_by_id("overlay.place_bottom_right")
-    command.run(controls)
-    assert _card(controls) == CardPlacement("bottom-right", 0.95, 0.95)
-    assert _edges(_box(controls))[2:] == pytest.approx((0.95, 0.95))
-    controls.session.overlays.locked = True
-    context = command_context(controls)
-    assert not command.enabled(context) and command.locked(context)
-    controls.shell_focus.selected_id = "overlay"
-    assert not command.enabled(command_context(controls))

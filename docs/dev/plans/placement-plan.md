@@ -78,7 +78,7 @@ Still to check by eye in the editor:
 ### Settings and undo
 
 - Defaults and parsing go in [config_schema/layers.py](../../../cleave/config_schema/layers.py), and saving in `persisted_session_payload`.
-- Each layer gets a **Placement** page: **placed** under General, then **Box** (x, y, width, height, edge softness). Buttons set the usual spots: four corners, centre, and full frame.
+- Each layer gets a **Placement** page: **placed** under General, then **Box** (x, y, width, height, edge softness). The placement grid sets the usual spots (see [Placement grid](#placement-grid)).
 - The rows go through `LayerMutations` and obey the layer's lock.
 - `EditSnapshot` in [edit_history.py](../../../cleave/viz/edit_history.py) gains each layer's placement, with its own scope and a merge key, so a run of steps is one undo.
 
@@ -139,7 +139,7 @@ Regions ignore placed layers in every pattern, with hard and soft edges; wipes o
 
 Where it lives: geometry in [placement.py](../../../cleave/placement.py) (`move_box`, `resize_box`, `snap_lines`), state and edits in [placement_controls.py](../../../cleave/viz/placement_controls.py), and drawing and hit testing in [shell_placement.py](../../../cleave/viz/shell_placement.py). The pointer maps to shares of the frame through `present_dest_rect` in [gl_fit.py](../../../cleave/gl_fit.py), which `present_content` uses too.
 
-Cards and, in phase 5, text items plug in through `PlacementTarget`: its box, the state a drag changes and Esc restores, its handles, and its own move and resize rules.
+Cards and, in phase 5, text items plug in through `PlacementTarget`: its box, the state a drag changes and Esc restores, its handles, its own move and resize rules, and where the nine spots put it.
 
 ## Phase 4: cards
 
@@ -155,6 +155,10 @@ Still to check by eye in the editor:
 
 - [ ] Dragging feels steady. Text steps between whole font sizes inside a box that resizes smoothly.
 - [ ] Letting a card go when the song reaches its time, and holding it again after, does not look like a fault.
+
+### Placement grid
+
+One popover, for layers and cards alike, in place of a page of buttons per item. An icon in the inspector title opens it while the item has a box on the preview. It has nine squares in the frame's shape, and **Full frame** for an item whose size is free. State and keys are in [placement_grid.py](../../../cleave/viz/placement_grid.py), and drawing and the pointer in [shell_placement_grid.py](../../../cleave/viz/shell_placement_grid.py). It works on a `PlacementTarget`, so phase 5's text items get it for free.
 
 ## Phase 5: text items
 

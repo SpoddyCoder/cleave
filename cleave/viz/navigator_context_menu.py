@@ -33,6 +33,7 @@ from cleave.viz.inspector import page_command_ids
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
 from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
+    LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
@@ -42,6 +43,7 @@ from cleave.viz.navigator import (
     NavNode,
     NavToggle,
     build_navigator,
+    card_of,
     layer_page_nodes,
     layer_page_of,
     page_toggles,
@@ -155,6 +157,8 @@ def _page_action_items(
     items: list[ContextMenuEntry] = []
     if node.id == "timeline.song_markers":
         items.append(_drop_marker_item(controls))
+    if card_of(node.id) is not None or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT:
+        items.extend(_placement_grid_items(controls))
     view = controls.build_view_state(paused=controls.playback.paused)
     items.extend(
         command_menu_item(
@@ -163,6 +167,22 @@ def _page_action_items(
         for command_id in page_command_ids(view, node.id)
     )
     return tuple(items)
+
+
+def _placement_grid_items(controls: TuningControls) -> tuple[ContextMenuItem, ...]:
+    """Opens the title's placement grid, while the page's item has a box."""
+    target = controls.placement.target()
+    if target is None:
+        return ()
+    return (
+        ContextMenuItem(
+            id="navigator.placement_grid",
+            label="Position on frame…",
+            run=controls.open_placement_grid,
+            enabled=not target.locked,
+            hint=_LOCKED_HINT if target.locked else None,
+        ),
+    )
 
 
 def _drop_marker_item(controls: TuningControls) -> ContextMenuItem:

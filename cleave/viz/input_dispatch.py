@@ -495,6 +495,10 @@ def dispatch_keydown(event: pygame.event.Event, runtime: LiveVisualizerRuntime) 
         runtime.menu_bar.cancel_alt_tap()
         return True
 
+    if runtime.controls.placement_grid.handle_keydown(event):
+        runtime.menu_bar.cancel_alt_tap()
+        return True
+
     if runtime.controls.window.play_fullscreen:
         runtime.menu_bar.cancel_alt_tap()
         return _play_fullscreen_keydown(event, runtime)

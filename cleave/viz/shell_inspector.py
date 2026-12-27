@@ -39,6 +39,7 @@ from cleave.viz.material_icons import (
     DRAG_INDICATOR_GLYPH,
     FILE_GLYPH,
     FOLDER_GLYPH,
+    PLACEMENT_GRID_GLYPH,
     PROBLEM_GLYPH,
 )
 from cleave.viz.navigator import (
@@ -94,6 +95,7 @@ from cleave.viz.shell_inspector_title import (
     page_toggle_buttons,
     TITLE_BACK,
     TITLE_FORWARD,
+    TITLE_PLACEMENT_GRID,
     title_crumb_targets,
     TitleButton,
 )
@@ -796,7 +798,10 @@ class InspectorPanel:
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
         crumb_targets = title_crumb_targets(focus.selected_id, title)
-        buttons = page_toggle_buttons(toggles, self._page_status)
+        buttons = (
+            *self._placement_grid_button(),
+            *page_toggle_buttons(toggles, self._page_status),
+        )
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
         icon_line = has_icon_line(buttons, tabs, subtitle)
         pressed = draw_inspector_title(
@@ -812,6 +817,17 @@ class InspectorPanel:
             crumb_targets,
         )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
+        grid_rect = button_rects.get(TITLE_PLACEMENT_GRID)
+        self._ctx.controls.placement_grid.button_rect = (
+            None
+            if grid_rect is None
+            else (
+                round(grid_rect[0]),
+                round(grid_rect[1]),
+                round(grid_rect[2]),
+                round(grid_rect[3]),
+            )
+        )
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
             descriptor = node_control_descriptor(toggle.owner_id)
@@ -819,6 +835,9 @@ class InspectorPanel:
                 activate_header_toggle(
                     self._ctx.controls, toggle.toggle.id, descriptor
                 )
+        elif pressed == TITLE_PLACEMENT_GRID:
+            self._ctx.menu_state.blur()
+            self._ctx.controls.open_placement_grid()
         elif pressed == TITLE_BACK:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:
@@ -867,6 +886,31 @@ class InspectorPanel:
             imgui.end_child()
         self.values.draw_colour_picker()
         self.values.draw_choice_list_window()
+
+    def _placement_grid_button(self) -> tuple[TitleButton, ...]:
+        """The placement grid's icon, on a page whose item shows in a box on
+        the preview. It stays lit while the grid is open."""
+        controls = self._ctx.controls
+        target = controls.placement.target()
+        if target is None:
+            return ()
+        colors = palette()
+        lit = controls.placement_grid.is_open
+        locked_by = self._page_status.locked_by
+        return (
+            TitleButton(
+                TITLE_PLACEMENT_GRID,
+                PLACEMENT_GRID_GLYPH,
+                not target.locked,
+                lambda: (
+                    f"Locked: unlock {locked_by or target.noun} to move"
+                    if target.locked
+                    else f"Click to move the {target.noun} to a corner, an edge, or the centre"
+                ),
+                color=colors.on_hover if lit else None,
+                fill=colors.button_hover_bg if lit else None,
+            ),
+        )
 
     def _page_history_buttons(
         self, ctx: CommandContext

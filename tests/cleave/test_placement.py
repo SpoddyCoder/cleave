@@ -46,10 +46,12 @@ def test_clamp_keeps_the_centre_on_the_frame_and_the_size_in_range() -> None:
 @pytest.mark.parametrize(
     ("spot", "x", "y"),
     [
-        ("top_left", 0.175, 0.175),
-        ("top_right", 0.825, 0.175),
-        ("bottom_left", 0.175, 0.825),
-        ("bottom_right", 0.825, 0.825),
+        ("top-left", 0.175, 0.175),
+        ("top", 0.5, 0.175),
+        ("top-right", 0.825, 0.175),
+        ("left", 0.175, 0.5),
+        ("bottom-left", 0.175, 0.825),
+        ("bottom-right", 0.825, 0.825),
         ("centre", 0.5, 0.5),
     ],
 )
@@ -62,13 +64,9 @@ def test_spots_move_the_box_and_keep_its_size(
 
 
 def test_a_box_too_big_for_the_margin_stays_on_the_frame_at_a_corner() -> None:
-    assert placement_at_spot(FULL_FRAME, "top_left") == FULL_FRAME
-    wide = placement_at_spot(Placement(0.5, 0.5, 0.96, 0.25), "bottom_right")
+    assert placement_at_spot(FULL_FRAME, "top-left") == FULL_FRAME
+    wide = placement_at_spot(Placement(0.5, 0.5, 0.96, 0.25), "bottom-right")
     assert wide == Placement(0.5, 0.825, 0.96, 0.25)
-
-
-def test_full_frame_spot_resizes_the_box() -> None:
-    assert placement_at_spot(QUARTER, "full_frame") == FULL_FRAME
 
 
 def test_edge_softness_reaches_the_middle_of_the_shorter_side() -> None:

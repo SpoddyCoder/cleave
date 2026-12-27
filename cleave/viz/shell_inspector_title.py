@@ -76,6 +76,7 @@ if TYPE_CHECKING:
 
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
+TITLE_PLACEMENT_GRID = "placement_grid"
 BREADCRUMB_SEPARATOR = " > "
 
 
