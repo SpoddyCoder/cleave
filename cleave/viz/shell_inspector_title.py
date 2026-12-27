@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then an icon line with the page tabs on the left and page toggles on the right."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right."""
 
 from __future__ import annotations
 
@@ -69,7 +69,7 @@ from cleave.viz.shell_navigator import (
 )
 from cleave.viz.shell_widgets import packed_color, PANEL_BORDER_PX, swipe_fill
 from cleave.viz.theme import palette
-from cleave.viz.title_bar import title_block_height
+from cleave.viz.title_bar import title_block_growth, title_block_height
 
 if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
@@ -278,6 +278,14 @@ def inspector_title_bar_progress(elapsed_sec: float) -> float:
     ).fill_progress
 
 
+def has_icon_line(
+    buttons: Sequence[TitleButton], tabs: Sequence[PageTab], subtitle: str | None
+) -> bool:
+    """Whether a page has anything for the title's icon line. Settings,
+    Project, Presets, and preset curation pages have nothing."""
+    return bool(buttons or tabs or subtitle)
+
+
 def draw_inspector_title(
     title: str,
     elapsed_sec: float,
@@ -291,7 +299,8 @@ def draw_inspector_title(
     crumb_targets: Sequence[str] = (),
 ) -> str | None:
     """Inspector page title on two lines: the title with the toast's accent
-    swipe behind it, then an icon line.
+    swipe behind it, then an icon line, which a page with no *buttons*,
+    *tabs*, or *subtitle* leaves out (``has_icon_line``).
 
     *history* (Back, Forward) sit flush right on the title line as solid
     amber buttons wider than an icon box; the accent bar and the title stop short
@@ -320,15 +329,16 @@ def draw_inspector_title(
     line_h = imgui.get_text_line_height()
     space_w = imgui.calc_text_size(" ").x
     side = row_band_side()
-    imgui.dummy(imgui.ImVec2(avail, title_block_height() + line_gap))
+    icon_line = has_icon_line(buttons, tabs, subtitle)
+    growth = title_block_growth(line_gap, icon_line=icon_line)
+    imgui.dummy(imgui.ImVec2(avail, title_block_height() + growth))
     win_pos = imgui.get_window_pos()
     win_size = imgui.get_window_size()
     # Each line is a row's highlight band, so the icons match the rows'.
     # An odd spare pixel goes below them.
     free_y = win_pos.y + PANEL_BORDER_PX
-    block_top = free_y + max(
-        0.0, math.floor((rule_y - free_y - 2.0 * side - line_gap) * 0.5)
-    )
+    lines_h = 2.0 * side + line_gap if icon_line else side
+    block_top = free_y + max(0.0, math.floor((rule_y - free_y - lines_h) * 0.5))
     text_y = block_top + (side - line_h) * 0.5
     bar_y0, bar_y1 = row_band(text_y)
     icon_band = row_band(text_y + side + line_gap)

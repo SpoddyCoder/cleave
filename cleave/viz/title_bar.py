@@ -37,6 +37,16 @@ def title_block_height() -> float:
     return imgui.get_text_line_height() + row_band_side()
 
 
+def title_block_growth(line_gap: float, *, icon_line: bool) -> float:
+    """Height the inspector's title block takes past ``title_block_height``.
+
+    *line_gap* (``title_bar_gap``) goes between the bar and the icon line. A
+    page with nothing on its icon line drops the line and that gap, so the
+    divider sits as far under the bar as the panel's border is above it.
+    """
+    return line_gap if icon_line else -row_band_side()
+
+
 def title_bar_gap() -> float:
     """Gap above a panel's title bar, inside its border, and below it.
 

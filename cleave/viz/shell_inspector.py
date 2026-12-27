@@ -87,6 +87,7 @@ from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
     draw_inspector_title,
+    has_icon_line,
     inspector_title,
     page_history_tooltip,
     page_title,
@@ -119,7 +120,7 @@ from cleave.viz.shell_widgets import (
 )
 from cleave.viz.text_fit import fit_path_or_name_to_width, fit_text_to_width
 from cleave.viz.theme import palette, ui_chrome_px
-from cleave.viz.title_bar import title_bar_gap, title_block_height
+from cleave.viz.title_bar import title_bar_gap, title_block_growth, title_block_height
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.value_nudge import nudge_cluster_origin_x, value_parts
 
@@ -789,21 +790,25 @@ class InspectorPanel:
         rule_y = divider_rule_y(
             title_y + title_block_height() + imgui.get_style().item_spacing.y
         )
-        # The gap under the title bar pushes the divider down by as much.
+        # The gap under the title bar pushes the divider down by as much; a
+        # page with no icon line pulls it up by that line instead.
         line_gap = title_bar_gap()
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
         crumb_targets = title_crumb_targets(focus.selected_id, title)
+        buttons = page_toggle_buttons(toggles, self._page_status)
+        subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
+        icon_line = has_icon_line(buttons, tabs, subtitle)
         pressed = draw_inspector_title(
             title,
             elapsed,
-            rule_y + line_gap,
-            page_toggle_buttons(toggles, self._page_status),
+            rule_y + title_block_growth(line_gap, icon_line=icon_line),
+            buttons,
             self._page_history_buttons(frame.command_ctx),
             tabs,
             line_gap,
             button_rects,
-            None if row_slot is None else selected_clip_span(state, row_slot),
+            subtitle,
             crumb_targets,
         )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
