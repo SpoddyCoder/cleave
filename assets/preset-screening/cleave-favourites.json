@@ -1,7 +1,7 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-27T16:22:25",
+ "created": "2026-12-27T16:33:36",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
@@ -817,6 +817,42 @@
    "check_exempt": false
   },
   {
+   "hash": "8be3f35170feda92732c3ffd1485f893",
+   "name": "Cleave - Comet Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "5a0df4ff47d85bbe48b4f5e51d12c9da",
+   "name": "Cleave - Flame Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6db2a3baf16e9e6cc87c8ccdaad693af",
+   "name": "Cleave - Gilded Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "762c4dacbdcf00e0bf2671b7a3d945ad",
    "name": "Cleave - Ink Spectrum.milk",
    "favourite": true,
@@ -889,8 +925,32 @@
    "check_exempt": false
   },
   {
+   "hash": "3e55a37e28b53af270641c6e44ab2e2b",
+   "name": "Cleave - Marquee Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "588c1ac4d6c8fbfb61f00702ce09457a",
    "name": "Cleave - Mirror Floor.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f1c58ce47b0db07fec5b34f676d61f80",
+   "name": "Cleave - Neon Border.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
@@ -961,6 +1021,18 @@
    "check_exempt": false
   },
   {
+   "hash": "c387de755dc65c626044b75f473c36d5",
+   "name": "Cleave - Silk Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "33c1c6ba848523fd9991db20754f7176",
    "name": "Cleave - Silk Ribbons.milk",
    "favourite": true,
@@ -975,6 +1047,30 @@
   {
    "hash": "e525edeb86021e061ac60d8eca440e44",
    "name": "Cleave - Spectrum Tunnel.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "20bf46e335557f5d341336f19a549ff0",
+   "name": "Cleave - Stained Glass Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "09f9861ab51076ef459fbc752b7b55bf",
+   "name": "Cleave - Stardust Border.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
