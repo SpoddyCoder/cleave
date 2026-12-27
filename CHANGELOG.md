@@ -69,6 +69,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - A layer's settings no longer grey out in the inspector while the timeline, its stem, or another layer's solo hides it. They still work, and apply when the layer next shows. The on/off icon under the inspector title says whether the layer is showing and what decides. Settings still dim on a layer you have turned off yourself. A clip's **preset** no longer greys out while the playhead is outside the clip.
 - Hovering over a layer's on/off icon now says when another layer's solo is hiding it, and when you have taken it over from the timeline.
 - Navigator icons that are off, and the matching icons under the inspector title, sit in a grey box instead of having no background, so off is as easy to see as on. That covers on/off, solo, preview, and a layer's timeline or waveform icon while the layer is hidden. The lock has a background only while locked. Custom themes can set the box with `nav_off_bg` and `nav_off_edge`.
+- The **Set cut type on clips** dialog asks which clips it **applies to** first, then the **cut type** to give them.
 
 ### Removed
 

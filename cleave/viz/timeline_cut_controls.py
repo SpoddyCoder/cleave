@@ -248,8 +248,8 @@ class TimelineCutController:
         self._history = history if history is not None else EditHistory(session)
         self._on_notification = on_notification
         self._last_values: FormValues = {
-            "cut": _DEFAULT_CUT_INDEX,
             "scope": 0,
+            "cut": _DEFAULT_CUT_INDEX,
         }
 
     def prompt(self) -> None:
@@ -266,14 +266,6 @@ class TimelineCutController:
                 title="Set cut type on clips",
                 fields=(
                     FormField(
-                        "cut",
-                        "cut type",
-                        _CUT_OPTIONS,
-                        self._last_values["cut"],
-                        help=_CUT_HELP,
-                        option_help=_CUT_OPTION_HELP,
-                    ),
-                    FormField(
                         "scope",
                         "applies to",
                         _SCOPE_LABELS,
@@ -281,6 +273,14 @@ class TimelineCutController:
                         help=_SCOPE_HELP,
                         option_help=_SCOPE_OPTION_HELP,
                         vertical=True,
+                    ),
+                    FormField(
+                        "cut",
+                        "cut type",
+                        _CUT_OPTIONS,
+                        self._last_values["cut"],
+                        help=_CUT_HELP,
+                        option_help=_CUT_OPTION_HELP,
                     ),
                 ),
                 confirm_label="Set cut type",

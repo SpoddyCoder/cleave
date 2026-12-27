@@ -3112,8 +3112,8 @@ def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
     assert modal_view is not None
     assert modal_view.kind == ModalKind.FORM
     assert modal_view.message == "Set cut type on clips"
-    assert [row.label for row in modal_view.form_rows] == ["cut type", "applies to"]
-    assert modal_view.form_rows[0].options == ("hard", "soft", "none")
+    assert [row.label for row in modal_view.form_rows] == ["applies to", "cut type"]
+    assert modal_view.form_rows[1].options == ("hard", "soft", "none")
     assert modal_view.form_info == (
         "Changes 2 of 2 clip edges\nTurns on soft cuts in Timeline > Clip Cuts"
     )
@@ -3130,7 +3130,7 @@ def test_set_cut_type_remembers_its_values() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_cut_type(controls, "hard", "except song markers")
     _press_focused(controls, keydown(pygame.K_RETURN))
-    cut, scope = controls.modal_host.view_state().form_rows
+    scope, cut = controls.modal_host.view_state().form_rows
     assert cut.options[cut.value] == "hard"
     assert scope.options[scope.value] == "except song markers"
 
