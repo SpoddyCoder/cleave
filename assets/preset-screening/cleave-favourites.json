@@ -1,7 +1,7 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-27T16:33:36",
+ "created": "2026-12-27T23:30:49",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
@@ -757,6 +757,18 @@
    "check_exempt": false
   },
   {
+   "hash": "911f766f3b2b8eb0e2ea95f244421158",
+   "name": "Cleave - Analyzer Curve Thick.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "96c3d7bac00869ce4e8bb19e5b87d5bc",
    "name": "Cleave - Analyzer Curve.milk",
    "favourite": true,
@@ -771,6 +783,30 @@
   {
    "hash": "09e96ac05e6164b0db41bae2242d8e26",
    "name": "Cleave - Aurora.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "76e56d9f0b0fc8fd13597136e22439ad",
+   "name": "Cleave - Bar Border.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "67fc9be051a1b309ba386352eddfacac",
+   "name": "Cleave - Border Scope Thick.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
@@ -829,6 +865,18 @@
    "check_exempt": false
   },
   {
+   "hash": "ef4e175b2a08543f64b4752bd243e964",
+   "name": "Cleave - Dot Matrix.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "5a0df4ff47d85bbe48b4f5e51d12c9da",
    "name": "Cleave - Flame Border.milk",
    "favourite": true,
@@ -855,6 +903,54 @@
   {
    "hash": "762c4dacbdcf00e0bf2671b7a3d945ad",
    "name": "Cleave - Ink Spectrum.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "f13d45949d8abdf802e71110137f3d10",
+   "name": "Cleave - LED Bars 16.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "7dd46141dcb06822b138435e707407db",
+   "name": "Cleave - LED Bars 64.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cf83b08b937787351a0aff8faf93500a",
+   "name": "Cleave - LED Bars Ember.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c4663d405f16902c4c384243aa396397",
+   "name": "Cleave - LED Bars Ice.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
@@ -937,6 +1033,18 @@
    "check_exempt": false
   },
   {
+   "hash": "50156b51d04f86f95630d0cce436f2f4",
+   "name": "Cleave - Mirror Floor 24.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "588c1ac4d6c8fbfb61f00702ce09457a",
    "name": "Cleave - Mirror Floor.milk",
    "favourite": true,
@@ -973,6 +1081,18 @@
    "check_exempt": false
   },
   {
+   "hash": "f982e646e81529c309fdaf2e7ae7d874",
+   "name": "Cleave - Oscilloscope Thick.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "ef4624d92ef48343136f9cfefab60fb5",
    "name": "Cleave - Oscilloscope.milk",
    "favourite": true,
@@ -985,8 +1105,44 @@
    "check_exempt": false
   },
   {
+   "hash": "bce2c5f689f35094f190f73ea9e760a7",
+   "name": "Cleave - Pulse Rings.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "ca3978c9b713bd9c45055887a260aada",
+   "name": "Cleave - Radial Scope Thick.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "8132121d30914a2d18cbfeb5eff43fe1",
    "name": "Cleave - Radial Scope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "a0d18d084c37f2f0c9722f304384e6b8",
+   "name": "Cleave - Radial Spectrum 64.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
@@ -1081,8 +1237,32 @@
    "check_exempt": false
   },
   {
+   "hash": "436e789531f7bbbbf6f79e021daa725f",
+   "name": "Cleave - Stereo Bars 16.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "97552d8ac1f5f948962642099d4d81bd",
    "name": "Cleave - Stereo Bars.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "44fa9666cc8b613fcae839663ff108f1",
+   "name": "Cleave - Three Band Scope Thick.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [

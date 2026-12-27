@@ -19,7 +19,7 @@ Contents:
 
 ### Cleave presets follow-ups
 
-The first five are in their own pack, [cleave-presets](https://github.com/SpoddyCoder/cleave-presets), which has authoring notes too. Next: variants of them (colours, bar counts, thicker traces), then new ideas.
+Cleave's own presets are in their own pack, [cleave-presets](https://github.com/SpoddyCoder/cleave-presets), which has authoring notes too. It has variants in other colours, bar counts, and line widths. Next: more new ideas.
 
 ### Lyrics overlay cards
 

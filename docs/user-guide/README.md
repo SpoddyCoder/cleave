@@ -613,18 +613,27 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 ### Cleave's own presets
 
-The Cleave Presets pack holds 32 equalizers, scopes, and borders, in the **cleave-presets** folder of your preset library. They come in four folders.
+The Cleave Presets pack holds 47 equalizers, scopes, and borders, in the **cleave-presets** folder of your preset library. They come in four folders.
 
 **Spectrum and Meters** has clear readouts. They suit a [placed layer](#placement) in a corner, or a layer over something else:
 
 - **Analyzer Curve:** a smooth, filled curve like a studio analyzer, with a thin peak line above it.
+- **Analyzer Curve Thick:** Analyzer Curve with a line three times as thick, easier to read when small.
 - **Bubble Bands:** 24 glowing bubbles, bass to treble, that swell and rise with their band.
+- **Dot Matrix:** 64 columns of round lights, a rainbow from bass to treble, growing up and down from the middle.
 - **LED Bars:** a 32-band equalizer, green to red, with peaks that hang and fall.
+- **LED Bars 16:** LED Bars with 16 wide bars, for a small box or a chunky look.
+- **LED Bars 64:** LED Bars with 64 narrow bars, for more detail.
+- **LED Bars Ember:** LED Bars in deep red, orange, and pale gold.
+- **LED Bars Ice:** LED Bars in deep blue, cyan, and white.
 - **Logo Bars:** the Cleave logo brought to life. Bars in its six colours are mirrored around a white waveform, and the two halves split apart on bass hits.
 - **Logo Bars Full:** Logo Bars without the waveform, so solid bars grow from the centre to the top and bottom.
 - **Mirror Floor:** 64 thin rainbow bars on a glossy floor that reflects them.
+- **Mirror Floor 24:** Mirror Floor with 24 wide bars.
 - **Radial Spectrum:** the LED Bars bands around a circle, with the bass at the bottom.
+- **Radial Spectrum 64:** Radial Spectrum with twice as many bars.
 - **Stereo Bars:** left and right channels growing out from the centre, with the bass at the bottom.
+- **Stereo Bars 16:** Stereo Bars with 16 thick bars a side.
 - **VU Meters:** two needle meters, left and right, with a lamp that lights in the red. The meter faces stay lit in silence.
 - **Waterfall:** a scrolling history of the sound, bass on the left and treble on the right.
 
@@ -632,14 +641,19 @@ The Cleave Presets pack holds 32 equalizers, scopes, and borders, in the **cleav
 
 - **Lightning Scope:** a crackling electric arc that branches and flares on kicks.
 - **Oscilloscope:** the waveform as a glowing green trace.
+- **Oscilloscope Thick:** Oscilloscope with a much thicker trace.
 - **Radial Scope:** the waveform around a circle, sending coloured echoes outward.
+- **Radial Scope Thick:** Radial Scope with a much thicker trace and echoes.
 - **Silk Ribbons:** four coloured strands that drift across the frame and leave soft trails.
 - **Three Band Scope:** treble, mid, and bass as three separate traces.
+- **Three Band Scope Thick:** Three Band Scope with much thicker traces.
 - **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
 
 **Borders** has decorative frames for the whole picture or for one layer. The middle stays empty, and they stay lit in silence. See [Adding a border](#adding-a-border).
 
+- **Bar Border** (medium): a rainbow equalizer around the frame, its bars growing inward, with the bass at the bottom and the treble at the top.
 - **Border Scope** (thin): a thin white line along all four edges, with the waveform running around just inside it.
+- **Border Scope Thick** (medium): Border Scope with bolder lines and a waveform that swings further.
 - **Comet Border** (thin): four comets chase around a fine rainbow line, faster on kicks.
 - **Flame Border** (thick): fire that licks inward from every edge and climbs with the level.
 - **Gilded Border** (medium): gold art deco lines with stepped corners, a light that sweeps across them, and small sparkles.
@@ -656,6 +670,7 @@ The Cleave Presets pack holds 32 equalizers, scopes, and borders, in the **cleav
 - **Ink Spectrum:** plumes of coloured ink that rise from the bottom and curl.
 - **Mandala:** the spectrum folded into turning petals that send echoes outward.
 - **Neon Terrain:** a wireframe landscape that rolls toward you under a setting sun. A sound takes about three seconds to travel from the horizon to the front.
+- **Pulse Rings:** a glowing ring that spreads from the centre on each kick, each in a new colour. Dark in silence.
 - **Ridgeline:** white lines stacked into a mountain range, newest at the front.
 - **Spectrum Tunnel:** a flight through the last few seconds of the spectrum.
 
