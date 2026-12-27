@@ -208,6 +208,14 @@ def transport_button_rects(
     return play, record, grid
 
 
+def grid_button_width() -> int:
+    """Width of the corner's grid button while no row is overridden, for the
+    inspector's placement grid button to match."""
+    slot_w = visibility_icon_slot_width(timeline_ui_metrics().row_height)
+    buttons = header_buttons_width(slot_w, visible_header_buttons(any_override=False))
+    return max(1, buttons - slot_w - int(transport_button_gap()))
+
+
 def playhead_x(
     position_sec: float,
     bar_left: int,

@@ -23,7 +23,12 @@ from cleave.viz.icon_button import icon_gap, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.overlay_primitives import overlay_font
 from cleave.viz.row_present_renderers import render_visibility_icon
-from cleave.viz.theme import palette, timeline_ui_metrics
+from cleave.viz.theme import (
+    palette,
+    set_ui_scale_percent,
+    timeline_ui_metrics,
+    ui_scale_percent,
+)
 from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_strip_flash import (
     REC_FLASH_MS,
@@ -46,6 +51,7 @@ from cleave.viz.timeline_strip_flash import (
 )
 from cleave.viz.timeline_strip_layout import (
     ROW_HEADER_BUTTONS,
+    grid_button_width,
     header_button_x,
     header_buttons_width,
     layer_num_prefix,
@@ -562,6 +568,19 @@ def test_corner_buttons_sit_the_transport_gap_apart() -> None:
     assert record[0] - (play[0] + play[2]) == transport_button_gap()
     assert grid[0] - (record[0] + record[2]) == transport_button_gap()
     assert record[0] == overlay.layout.header_button_x("arm")
+
+
+@pytest.mark.parametrize("percent", [100, 150])
+def test_grid_button_width_is_the_corner_buttons(percent: int) -> None:
+    pygame.init()
+    before = ui_scale_percent()
+    set_ui_scale_percent(percent)
+    try:
+        _, overlay = _header_snapshot(strip_view_state())
+        assert overlay.layout is not None
+        assert overlay.layout.transport_rects()[2][2] == grid_button_width()
+    finally:
+        set_ui_scale_percent(before)
 
 
 def test_solo_row_lights_its_solo_button() -> None:

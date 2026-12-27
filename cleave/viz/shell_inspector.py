@@ -18,7 +18,6 @@ from cleave.viz.icon_button import (
     FRect,
     box_contains,
     glyph_x,
-    history_button_width,
     icon_box,
     icon_gap,
 )
@@ -135,6 +134,7 @@ from cleave.viz.shell_widgets import (
 )
 from cleave.viz.text_fit import fit_path_or_name_to_width, fit_text_to_width
 from cleave.viz.theme import palette, ui_chrome_px
+from cleave.viz.timeline_strip_layout import grid_button_width
 from cleave.viz.title_bar import title_bar_gap, title_block_growth, title_block_height
 from cleave.viz.tooltips import show_tooltip
 from cleave.viz.value_nudge import nudge_cluster_origin_x, value_parts
@@ -907,7 +907,8 @@ class InspectorPanel:
 
     def _draw_placement_grid_button(self) -> None:
         """The placement grid's button, at the right end of the heading just
-        drawn, while the page's item shows in a box on the preview."""
+        drawn, while the page's item shows in a box on the preview. It is as
+        wide as the timeline strip's grid button."""
         controls = self._ctx.controls
         target = controls.placement.target()
         if target is None:
@@ -918,7 +919,7 @@ class InspectorPanel:
             imgui.get_item_rect_min().y - half_gap,
             imgui.get_item_rect_max().y + half_gap,
         )
-        width = history_button_width(band[1] - band[0])
+        width = float(grid_button_width())
         x = _heading_right_x() - width
         box = (float(round(x)), band[0], width, band[1] - band[0])
         grid.button_rect = (

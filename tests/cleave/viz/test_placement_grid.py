@@ -21,6 +21,7 @@ from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.placement_grid import FILL
 from cleave.viz.shell_host import ShellHost
 from cleave.viz.shell_placement_grid import cell_rects, grid_origin, grid_size
+from cleave.viz.timeline_strip_layout import grid_button_width
 from tests.support.shell import (
     draw_shell,
     headless_shell_host,
@@ -281,6 +282,7 @@ def test_the_heading_button_opens_it(
     assert rect is not None and rect != BUTTON
     assert host.layout is not None
     x, _y, w, _h = host.layout.inspector
+    assert rect[2] == grid_button_width()
     assert x + w / 2 < rect[0] and rect[0] + rect[2] <= x + w
     pos = (rect[0] + rect[2] // 2, rect[1] + rect[3] // 2)
     host.process_event(mouse_motion(pos))
