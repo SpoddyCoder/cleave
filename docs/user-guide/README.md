@@ -251,7 +251,7 @@ Many navigator rows carry icons on the right. The ones in boxes are controls: a 
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
 - **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking.
 
-Icons with no box, a little to the left of the controls, tell you something about a layer. They show only when they apply:
+Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
 
 - **Placed** (a picture-in-picture icon) marks a [placed layer](#placement). Click it to open the layer's Placement page.
 - **Held** (a yellow pause icon) shows while you [preview a preset](#previewing-presets-while-switching-is-on). Click it to resume preset switching.

@@ -51,12 +51,6 @@ def icon_gap() -> float:
     return float(round(ui_chrome_px(ICON_GAP_PX)))
 
 
-def info_icon_gap(side: float) -> float:
-    """Gap between a row's information icons and its controls: half an icon
-    box *side* wide, so the two groups read apart."""
-    return float(round(side * 0.5))
-
-
 def transport_button_gap() -> float:
     """Gap between neighbouring play controls at the live UI scale.
 

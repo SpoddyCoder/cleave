@@ -13,7 +13,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
 from cleave.viz.drag_reorder import DRAG_LAYER
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.icon_button import icon_columns, icon_gap, info_icon_gap
+from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
 from cleave.viz.inspector_controls import run_inspector_command
 from cleave.viz.imgui_theme import (
@@ -241,14 +241,14 @@ def navigator_toggle_xs(
     A control's column is fixed, so a row without solo keeps its icons under
     the rows that have it. Add, Overlay's preview, and Layout's stack / split
     switch share the solo column. *info*, the row's information icons left to
-    right, close up against the on/off column past a wider gap, so one that is
-    missing leaves no hole.
+    right, close up against the on/off column, so one that is missing leaves
+    no hole.
     """
     xs = dict(zip(_NAV_TOGGLE_COLUMNS, icon_columns(right_x, len(_NAV_TOGGLE_COLUMNS), side, gap)))
     xs[TOGGLE_ADD] = xs[TOGGLE_SOLO]
     xs[TOGGLE_PREVIEW] = xs[TOGGLE_SOLO]
     xs[TOGGLE_LAYOUT_MODE] = xs[TOGGLE_SOLO]
-    info_right_x = xs[TOGGLE_ENABLED] - info_icon_gap(side)
+    info_right_x = xs[TOGGLE_ENABLED] - gap
     xs.update(zip(info, icon_columns(info_right_x, len(info), side, gap)))
     return xs
 

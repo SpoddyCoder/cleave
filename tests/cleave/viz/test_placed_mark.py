@@ -86,9 +86,8 @@ def test_the_title_drops_the_placed_icon_when_it_would_run_into_the_tabs() -> No
         kept = title_buttons_beside_tabs(buttons, tabs_w, 200.0, 20.0, 2.0)
         return [button.id for button in kept]
 
-    # Four icons, with half an icon between the information and the controls.
-    assert ids(104.0) == [TOGGLE_WARN, TOGGLE_PLACED, TOGGLE_ENABLED, TOGGLE_LOCK]
-    assert ids(105.0) == [TOGGLE_WARN, TOGGLE_ENABLED, TOGGLE_LOCK]
+    assert ids(112.0) == [TOGGLE_WARN, TOGGLE_PLACED, TOGGLE_ENABLED, TOGGLE_LOCK]
+    assert ids(113.0) == [TOGGLE_WARN, TOGGLE_ENABLED, TOGGLE_LOCK]
 
 
 def test_tooltip_says_a_placed_layer_is_not_in_the_split() -> None:

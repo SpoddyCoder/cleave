@@ -37,7 +37,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- In the navigator and under the inspector title, a layer's information icons (problem, notice, held preset switching, and placed) now have no box and sit together left of the on/off icon, past a small gap, so they no longer look like switches. Custom themes can set their colours with `problem_icon`, `notice_icon`, and `held_icon`.
+- In the navigator and under the inspector title, a layer's information icons (problem, notice, held preset switching, and placed) now have no box and sit together left of the on/off icon, so they no longer look like switches. Custom themes can set their colours with `problem_icon`, `notice_icon`, and `held_icon`.
 - Credits cards cover the same share of the frame at every render size: font sizes, padding, and border are now pixels on a 1080p frame, so a card no longer looks half as big at 4K. Cards from older projects open at the default spot, bottom left.
 - A credits card with the **slide** animation always comes in from off the frame, wherever it sits.
 - Settings, Project, and Presets pages, and the pages in preset curation, no longer leave an empty line under the inspector title, so their settings start higher up.

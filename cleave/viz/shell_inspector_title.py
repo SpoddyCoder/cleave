@@ -22,7 +22,6 @@ from cleave.viz.icon_button import (
     icon_box,
     icon_columns,
     icon_gap,
-    info_icon_gap,
     tab_box,
 )
 from cleave.viz.imgui_icon_button import (
@@ -35,7 +34,6 @@ from cleave.viz.imgui_theme import heading_font, row_band, row_band_side
 from cleave.viz.navigator import (
     ancestor_ids,
     build_navigator,
-    INFO_TOGGLES,
     preset_preview_tooltip,
     layer_node_id,
     owned_toggle_tooltip,
@@ -155,16 +153,11 @@ def page_history_tooltip(
 
 
 def inspector_title_icon_xs(
-    avail: float, slot_count: int, side: float, gap: float, info_count: int = 0
+    avail: float, slot_count: int, side: float, gap: float
 ) -> tuple[float, ...]:
-    """The x of each icon box on the icon line: flush right, in order, *gap* apart.
-
-    The first *info_count* are information icons, set apart from the controls
-    after them by ``info_icon_gap``, as in the navigator."""
-    apart = info_icon_gap(side) - gap if 0 < info_count < slot_count else 0.0
-    cluster_w = slot_count * side + max(0, slot_count - 1) * gap + apart
-    xs = icon_columns(max(avail, cluster_w), slot_count, side, gap)
-    return tuple(x - apart if i < info_count else x for i, x in enumerate(xs))
+    """The x of each icon box on the icon line: flush right, in order, *gap* apart."""
+    cluster_w = slot_count * side + max(0, slot_count - 1) * gap
+    return icon_columns(max(avail, cluster_w), slot_count, side, gap)
 
 
 def title_buttons_beside_tabs(
@@ -175,8 +168,7 @@ def title_buttons_beside_tabs(
     kept = tuple(buttons)
     if not tabs_w or not any(button.id == TOGGLE_PLACED for button in kept):
         return kept
-    info = sum(button.id in INFO_TOGGLES for button in kept)
-    if inspector_title_icon_xs(avail, len(kept), side, gap, info)[0] >= tabs_w + gap:
+    if inspector_title_icon_xs(avail, len(kept), side, gap)[0] >= tabs_w + gap:
         return kept
     return tuple(button for button in kept if button.id != TOGGLE_PLACED)
 
@@ -379,8 +371,7 @@ def draw_inspector_title(
     buttons = title_buttons_beside_tabs(
         buttons, bar_x0 + narrowest_tabs_w - start.x, reach, side, icon_gap()
     ) if tabs else buttons
-    info_count = sum(button.id in INFO_TOGGLES for button in buttons)
-    slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap(), info_count)
+    slot_xs = inspector_title_icon_xs(reach, len(buttons), side, icon_gap())
     # The history buttons end the title line; the bar stops an icon gap
     # short of them, so it ends level with the icon box below.
     history_xs = inspector_title_history_xs(line_x1, len(history), side, icon_gap())
