@@ -178,11 +178,12 @@ def test_navigator_toggle_presentation() -> None:
     assert navigator_toggle_color(blocked) == palette().value
     assert navigator_toggle_color(NavToggle(TOGGLE_ENABLED, False, True)) == palette().locked
     assert navigator_toggle_color(locked) == palette().nav_lock_glyph
-    assert navigator_toggle_color(unlocked) == palette().muted
+    assert navigator_toggle_color(unlocked) == palette().off_control_text
     assert navigator_toggle_fill(on) == palette().nav_on_bg
-    # Everything not lit rests in the neutral square, but for an open lock.
+    # Everything not lit rests in the neutral square, an open lock too.
     full = NavToggle(TOGGLE_ADD, True, True)
-    boxed = (off, full, NavToggle(TOGGLE_SOLO, False), NavToggle(TOGGLE_PREVIEW, False))
+    solo_off = NavToggle(TOGGLE_SOLO, False)
+    boxed = (off, full, unlocked, solo_off, NavToggle(TOGGLE_PREVIEW, False))
     for toggle in boxed:
         assert navigator_toggle_fill(toggle) == palette().nav_off_bg
         assert navigator_toggle_edge(toggle) == palette().nav_off_edge
@@ -190,12 +191,11 @@ def test_navigator_toggle_presentation() -> None:
     add = NavToggle(TOGGLE_ADD, True)
     assert navigator_toggle_fill(add) == palette().nav_add_bg
     assert navigator_toggle_color(add) == palette().on_lit_icon
-    for toggle in (add, on, solo, locked, unlocked):
+    for toggle in (add, on, solo, locked):
         assert navigator_toggle_edge(toggle) is None
     assert navigator_toggle_fill(blocked) == palette().nav_on_bg
     assert navigator_toggle_fill(solo) == palette().solo_bg
     assert navigator_toggle_fill(locked) == palette().nav_lock_bg
-    assert navigator_toggle_fill(unlocked) is None
     assert navigator_toggle_tooltip(off) == "Off: click to turn on"
     inert = NavToggle(TOGGLE_ENABLED, True, inert=True)
     assert navigator_toggle_tooltip(inert) == "Timeline controls layer visibility"

@@ -74,7 +74,7 @@ vertical gradient, border, and (primary and danger) an outer glow:
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
     (nav_lock_glyph is the dark lock icon on its amber fill)
   nav_off_bg, nav_off_edge - the neutral box, and its outline, of every navigator
-    icon that is not lit, except the open lock, which has none;
+    control icon that is not lit;
     off_control_text is an off glyph on it, disabled the add icon's at the layer limit
   nav_add_bg - the add layer icon, a brighter green than nav_on_bg
   nav_stack_bg, nav_split_bg - the Layout switch, a colour for each mode: vivid

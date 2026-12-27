@@ -141,12 +141,12 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
 
 
 def navigator_toggle_boxed(toggle: NavToggle) -> bool:
-    """Whether the toggle rests in the neutral square: any that is not lit,
-    except an open lock. Add rests in it only at the layer limit. The layout switch
-    is never off: each mode has a colour."""
+    """Whether the toggle rests in the neutral square: any that is not lit.
+    Add rests in it only at the layer limit. The layout switch is never off:
+    each mode has a colour."""
     if toggle.id == TOGGLE_ADD:
         return toggle.blocked
-    return not toggle.active and toggle.id not in (TOGGLE_LOCK, TOGGLE_LAYOUT_MODE)
+    return not toggle.active and toggle.id != TOGGLE_LAYOUT_MODE
 
 
 def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
@@ -156,8 +156,8 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
     """Square behind a toggle: green on, red solo or preview, amber lock, blue
-    stack or magenta split, bright green add, and neutral for the rest. An open
-    lock has none, nor has an information icon: a box means a control."""
+    stack or magenta split, bright green add, and neutral for the rest. An
+    information icon has none: a box means a control."""
     if toggle.id in INFO_TOGGLES:
         return None
     if navigator_toggle_boxed(toggle):
@@ -166,8 +166,6 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
         return palette().nav_add_bg
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return palette().nav_split_bg if toggle.active else palette().nav_stack_bg
-    if not toggle.active:
-        return None
     if toggle.id == TOGGLE_LOCK:
         return palette().nav_lock_bg
     if toggle.id in (TOGGLE_SOLO, TOGGLE_PREVIEW):
@@ -177,18 +175,14 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
     """Resting icon color. A lit icon sits on its fill, an off one on the
-    neutral square, and an open lock, muted, on the panel. Information icons
-    sit on the panel too: red problem, amber notice, yellow held switching, and
-    a placed layer's in the label colour."""
+    neutral square. Information icons sit on the panel: red problem, amber
+    notice, yellow held switching, and a placed layer's in the label colour."""
     if toggle.id == TOGGLE_ADD:
         return palette().disabled if toggle.blocked else palette().on_lit_icon
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return palette().on_lit_icon
     if not toggle.active:
-        if toggle.blocked:
-            return palette().locked
-        boxed = navigator_toggle_boxed(toggle)
-        return palette().off_control_text if boxed else palette().muted
+        return palette().locked if toggle.blocked else palette().off_control_text
     if toggle.id == TOGGLE_WARN:
         return palette().problem_icon
     if toggle.id == TOGGLE_NOTICE:
