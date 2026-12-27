@@ -2,7 +2,7 @@
 
 Add 12 equalizers and 4 oscilloscopes to the [cleave-presets](https://github.com/SpoddyCoder/cleave-presets) pack, which has 7 displays today. About half are clean, classic displays; the rest feed the spectrum or waveform into Milkdrop-style motion.
 
-**Status:** all 16 presets are built and pass the off-screen checks. They are pushed to cleave-presets and tagged `utility` in the library. The shipped favourites, preset traits, changelog, and user guide include them.
+**Status:** done. All 16 presets are built and pass the off-screen checks. They are pushed to cleave-presets and tagged `utility` in the library. The shipped favourites, preset traits, changelog, and user guide include them.
 
 ## What we have
 

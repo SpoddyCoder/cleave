@@ -8,7 +8,7 @@ Contents:
 - **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
-- **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Split layout follow-ups
+- **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Placement follow-ups, Split layout follow-ups
 - **Audio and stems:** Deeper stem separation with Demucs, projectM audio gain, MIDI out
 - **Platforms and distribution:** Windows code signing, Linux AppImage, macOS app, Nuitka freeze, Web / browser port
 - **AI:** AI-assisted visual authoring
@@ -225,6 +225,37 @@ Ducking needs every layer at the same pixel, so it belongs in a one-pass shader 
 
 Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a layer changes preset, beyond projectM's soft crossfade. Implement in the OpenGL compositor during A-to-B preset changes. Reuse the split-mask shader library ([cleave/gl_masked_compositor.py](../../cleave/gl_masked_compositor.py), [cleave/split_mask.py](../../cleave/split_mask.py)); same generators, different trigger (preset change on one layer vs territory layout across the stack). See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
 
+### Placement follow-ups
+
+Layers and cards can be placed and resized anywhere on the frame. Plan: [plans-completed/placement-plan.md](plans-completed/placement-plan.md). Left over:
+
+#### Text items
+
+Any number of short text labels, placed and resized like cards, each with its own start, end, and animation.
+
+- A list under **Overlay**, with add, duplicate, reorder, and delete. Opening and closing cards stay as they are.
+- Share the card's text drawing, animation, and placement code. Do not copy it. Dragging and the placement grid work through `PlacementTarget`, so text items plug in there.
+- Make the frame path take a list of timed items, since [Lyrics overlay cards](#lyrics-overlay-cards) need the same thing.
+- Open: whether items get a row on the timeline strip or only times on their page. Decide this first.
+
+#### Placement per clip
+
+The layer's placement stays as the default, and a clip can carry its own. An equalizer could sit in a corner for the verse and fill the frame for the drop.
+
+- `SlotCue` gains `placement: Placement | None`, where None means "use the layer's". It works as `blend` does today, and `placement_at` is the only reader that changes.
+- A clip also needs a way to say "full frame", so placed or not has to be part of what it stores.
+- Dragging on the preview needs a clear target: the layer, or the selected clip.
+- Changing shape between clips would resize the canvas mid-song, and projectM restarts its picture when that happens. Keep one canvas per layer and only move and scale the picture.
+- Moving smoothly between two clips' boxes can come after that.
+
+#### Checks by eye in the editor
+
+- [ ] Very small boxes look right at the minimum canvas size (`PLACED_CANVAS_MIN_PIXELS`).
+- [ ] The blink after a resize is acceptable.
+- [ ] A layer placed during playback under a split is still drawn in its shrinking region until the wipe ends, as well as in its box, and that copy stretches when the canvas takes the shape of the box. If it looks wrong, clear the wipe instead.
+- [ ] Dragging a card feels steady. Text steps between whole font sizes inside a box that resizes smoothly.
+- [ ] Letting a card go when the song reaches its time, and holding it again after, does not look like a fault.
+
 ### Split layout follow-ups
 
 Core v1 is shipped: shader composite, five patterns (strips, bars, radial, checker, plasma), feather, seed, Generate's `split` mode, and slot-set transition wipes. The Layout picks stack or split, and every split setting sits on its Regions page. See [plans-completed/pattern-mask.md](plans-completed/pattern-mask.md).
@@ -243,7 +274,7 @@ Core v1 is shipped: shader composite, five patterns (strips, bars, radial, check
 
 #### Mixed membership
 
-Mostly covered by placement: a placed layer leaves the split and sits over it with its own blend mode, opacity, and fades (see [plans/placement-plan.md](plans/placement-plan.md)). Left over:
+Mostly covered by placement: a placed layer leaves the split and sits over it with its own blend mode, opacity, and fades (see [plans-completed/placement-plan.md](plans-completed/placement-plan.md)). Left over:
 
 - **Under the split:** layers that sit behind the regions rather than over them, or a split group with its own position in the Layers list. Needs a composite in two passes, the masked group into its own framebuffer first.
 - **Generate:** plan cues for the layers over the split as well, with longer arcs and fades, under one visible-layer budget with the regions. Placed layers are left out of Generate for now.

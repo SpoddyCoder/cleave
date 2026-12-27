@@ -2,6 +2,8 @@
 
 Ctrl+Z and Ctrl+Y cover every song marker change: drop, move (dragged or typed), delete, type, intensity, and Snap song markers. From [todos.md](../todos.md), Song Markers.
 
+**Status:** done.
+
 ## Approach
 
 Add the markers to the snapshots `EditHistory` already takes, and record every marker edit through it. Markers and clips then share one undo order, and an edit that changes both is one step.

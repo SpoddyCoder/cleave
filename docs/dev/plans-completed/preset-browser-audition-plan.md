@@ -7,7 +7,7 @@ Two changes to the preset browser, from [todos.md](../todos.md), Editor:
 
 Both rest on one new piece of state, so part 1 lands first. Each part is its own commit, with its tests and docs.
 
-**Status:** both parts are built. The check in the editor is still to do.
+**Status:** done. Both parts are built and tested in the editor.
 
 ## Approach
 

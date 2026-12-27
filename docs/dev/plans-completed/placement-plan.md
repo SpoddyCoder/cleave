@@ -2,7 +2,7 @@
 
 Let the user put a layer, a card, or a piece of text anywhere on the frame, at any size, by dragging it on the preview. The first use is an equalizer on the full mix sitting in a corner over a broader visual.
 
-**Status:** phases 1 to 4 done, apart from checks by eye in the editor (see [Sizing](#sizing), [Compositing](#compositing), and [Phase 4](#phase-4-cards)). Phase 5 is next.
+**Status:** done. Phases 1 to 4 are built. Text items, placement per clip, and the remaining checks by eye are in the roadmap, [Placement follow-ups](../roadmap.md#placement-follow-ups).
 
 ## Decisions
 
@@ -70,11 +70,6 @@ The minimum canvas is 256 x 144 pixels' worth, whatever the shape of the box (`P
 
 Canvases resize once the box has been steady for a quarter of a second (`LayerCanvasSync`). Until then the current picture stretches. While a drag is held it waits, then resizes on release.
 
-Still to check by eye in the editor:
-
-- [ ] Very small boxes look right at the minimum canvas size.
-- [ ] The blink after a resize is acceptable.
-
 ### Settings and undo
 
 - Defaults and parsing go in [config_schema/layers.py](../../../cleave/config_schema/layers.py), and saving in `persisted_session_payload`.
@@ -93,10 +88,6 @@ Box geometry; every blend mode drawn only inside the box; flash clipped; soft ed
 `LayerFramePipeline.composite` draws the split first, then the placed layers over it with `GlCompositor`, without clearing.
 
 **Placed layers stay in the split's layer list but count as inactive.** The mask code already gives inactive layers no region and works out density from active ones, so channel numbers and wipes need no change, and switching **placed layer** during playback wipes the regions to make room. `_split_live_slots` and `composite` share `_split_active_slots`.
-
-Still to check by eye in the editor:
-
-- [ ] A layer placed during playback is still drawn in its shrinking region until the wipe ends, as well as in its box, and that copy stretches when the canvas takes the shape of the box. If it looks wrong, clear the wipe instead.
 
 With every visible layer placed, the background is black.
 
@@ -151,35 +142,17 @@ Cards and, in phase 5, text items plug in through `PlacementTarget`: its box, th
 - **Slide:** a card travelled its own size, so in the middle of the frame it popped up at full opacity. **slide** now starts from off the frame. **slide-fade** still travels its own size, since the fade hides the start, and cascades and wipes stay inside the card.
 - **Undo** has one scope for both cards, `OVERLAY_SCOPE`, under the Overlay lock.
 
-Still to check by eye in the editor:
-
-- [ ] Dragging feels steady. Text steps between whole font sizes inside a box that resizes smoothly.
-- [ ] Letting a card go when the song reaches its time, and holding it again after, does not look like a fault.
-
 ### Placement grid
 
 One popover, for layers and cards alike, in place of a page of buttons per item. A button on the page's Placement heading opens it while the item has a box on the preview. It has nine squares in the frame's shape, and **Full frame** for an item whose size is free. State and keys are in [placement_grid.py](../../../cleave/viz/placement_grid.py), and drawing and the pointer in [shell_placement_grid.py](../../../cleave/viz/shell_placement_grid.py). It works on a `PlacementTarget`, so phase 5's text items get it for free.
 
 ## Phase 5: text items
 
-Any number of short text labels, placed and resized like cards, each with its own start, end, and animation.
-
-- A list under **Overlay**, with add, duplicate, reorder, and delete. Opening and closing cards stay as they are.
-- Share the card's text drawing, animation, and placement code. Do not copy it.
-- Make the frame path take a list of timed items, since the roadmap's lyrics cards need the same thing.
-- Open: whether items get a row on the timeline strip or only times on their page. Decide at the start of this phase.
+Not built. Moved to the roadmap, [Placement follow-ups](../roadmap.md#placement-follow-ups).
 
 ## Placement per clip
 
-Later, but phases 1 to 3 must not block it.
-
-The layer's placement stays as the default, and a clip can carry its own. An equalizer could sit in a corner for the verse and fill the frame for the drop.
-
-- `SlotCue` gains `placement: Placement | None`, where None means "use the layer's". It works as `blend` does today, and `placement_at` is the only reader that changes.
-- A clip also needs a way to say "full frame", so placed or not has to be part of what it stores.
-- Dragging on the preview needs a clear target: the layer, or the selected clip.
-- Changing shape between clips resizes the canvas mid-song. The check in phase 1 says that is not safe, since the picture restarts: keep one canvas per layer and only move and scale the picture.
-- Moving smoothly between two clips' boxes can come after that.
+Not built. Moved to the roadmap, [Placement follow-ups](../roadmap.md#placement-follow-ups).
 
 ## Not planned
 
