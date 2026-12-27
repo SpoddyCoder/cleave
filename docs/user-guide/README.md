@@ -252,7 +252,9 @@ Many navigator rows carry icons on the right. A coloured box means on, and a gre
 - **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking.
 - **Problem** (a red exclamation mark, layers only) shows when the layer cannot do what it is set to do. See [When a layer has a problem](#when-a-layer-has-a-problem).
 
-The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
+A [placed layer](#placement) also has a small picture-in-picture icon right after its name. It is a marker rather than a switch: click it to open the layer's Placement page.
+
+The icons on the right, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
 
 ### Undo
 
@@ -315,6 +317,8 @@ Every layer starts out filling the frame. A **placed layer** sits in a box inste
 | x, y | Where the middle of the box sits across and down the frame, from 0% (left or top) to 100% (right or bottom). The box can hang off an edge. |
 | width, height | How much of the frame the box covers each way, from 5% to 100%. |
 | edge softness | How far in from its edges the layer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
+
+A placed layer has a small picture-in-picture icon after its name, in the navigator and on its [Mixer](#mixer) card, so you can tell it from the layers that fill the frame or share a split. Hover it to see how the layer is drawn, or click it to open its Placement page.
 
 #### Drag it on the preview
 
@@ -1163,7 +1167,7 @@ Automatic layer visibility only applies with the timeline off; once you turn the
 
 The **Mixer** page shows every layer on one card, in the same order as the navigator, so you can balance them against each other, then an [Output](#output) card for the finished frame, set off from them by a solid band. The **blend mode** and **opacity** columns are named on a narrow row above the cards, ruled off from them by a line, which stays in view as the cards scroll, with an **audio** button at its right end (see [Audio controls](#audio-controls)), and each layer card has two lines:
 
-- A drag handle and the layer's number and stem, then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it.
+- A drag handle and the layer's number and stem (with an icon if it is a [placed layer](#placement)), then its **blend mode** list, then its **opacity** fader, marked with a drop: a thin rail filled in the layer's colour (the same as its row on the timeline) with a handle, also in the layer's colour, at the current opacity. Hover or drag it to see the percentage. The handle is what tells the fader apart from the meters below it.
 - **S**, **M**, and **FX**, then two meters: the stem's **audio** level under the blend mode, marked with a speaker, and the **light** the layer adds under the fader, marked with a light bulb.
 
 ![The Mixer with its audio controls showing](images/mixer.png)

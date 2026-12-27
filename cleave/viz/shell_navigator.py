@@ -29,6 +29,7 @@ from cleave.viz.material_icons import (
     LOCK_GLYPH,
     LOCK_OPEN_GLYPH,
     PAUSE_GLYPH,
+    PLACED_LAYER_GLYPH,
     PROBLEM_GLYPH,
     POWER_GLYPH,
     PREVIEW_GLYPH,
@@ -40,12 +41,15 @@ from cleave.viz.material_icons import (
 from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     build_navigator,
+    LAYER_PAGE_PLACEMENT,
+    layer_page_node_id,
     live_layer_toggle,
     owned_toggle_tooltip,
     navigator_row_text_color,
     navigator_tree_rails,
     NavNode,
     NavToggle,
+    placed_mark_tooltip,
     timeline_row_slot_of,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
@@ -717,6 +721,7 @@ class NavigatorPanel:
                     mark_band(left_x - math.floor(imgui.get_style().item_spacing.x * 0.5))
                     span = (imgui.get_item_rect_min().y, imgui.get_item_rect_max().y)
                     row_right_x = imgui.get_item_rect_max().x
+                    label_right_x = text_pos.x + imgui.calc_text_size(f"{lead}{label}").x
                     self._record_row_rect(node.id, left_x)
                     if node.label_value:
                         _draw_nav_label_value(text_pos, node)
@@ -733,6 +738,8 @@ class NavigatorPanel:
                 )
             if node.badge:
                 _draw_item_suffix(node.badge, rgba(palette().label))
+            if node.placed:
+                self._draw_placed_mark(node, label_right_x, span)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.draggable:
@@ -777,6 +784,24 @@ class NavigatorPanel:
         rect = drawn_row_rect(left_x)
         if rect is not None:
             self.row_rects[node_id] = rect
+
+    def _draw_placed_mark(
+        self, node: NavNode, x: float, band: tuple[float, float]
+    ) -> None:
+        """The icon after a placed layer's name. A press opens its Placement page."""
+        assert node.slot is not None
+        split = self._ctx.controls.session.layout.split
+        if icon_button(
+            f"##nav-placed-{node.id}",
+            PLACED_LAYER_GLYPH,
+            x,
+            band,
+            color=palette().label,
+            tooltip=placed_mark_tooltip(split=split),
+        ).pressed:
+            self._ctx.controls.navigator.select(
+                layer_page_node_id(node.slot, LAYER_PAGE_PLACEMENT)
+            )
 
     def _draw_toggles(
         self, node: NavNode, row_right_x: float, band: tuple[float, float]

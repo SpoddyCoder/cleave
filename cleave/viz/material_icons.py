@@ -30,6 +30,8 @@ RECORD_GLYPH = "\ue061"
 GRID_GLYPH = "\ue3ec"
 # apps: nine squares, for the placement grid.
 PLACEMENT_GRID_GLYPH = "\ue5c3"
+# picture_in_picture_alt: marks a placed layer beside its name.
+PLACED_LAYER_GLYPH = "\ue911"
 REPLAY_GLYPH = "\ue042"
 SKIP_NEXT_GLYPH = "\ue044"
 LOCK_GLYPH = "\ue897"

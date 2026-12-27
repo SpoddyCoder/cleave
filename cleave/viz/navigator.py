@@ -119,6 +119,8 @@ class NavNode:
     # Start of the label that belongs to the drag handle: it washes and
     # takes the press with the handle (a layer's number).
     handle_text: str = ""
+    # A placed layer, marked with an icon after its name.
+    placed: bool = False
 
 
 _TOP_LEVEL: tuple[NavNode, ...] = (
@@ -678,7 +680,18 @@ def _layer_node(session: TuningSession, slot: str, *, expandable: bool) -> NavNo
         draggable=not curation,
         drag_blocked=layer.locked,
         handle_text="" if curation else number,
+        # Curation always shows a preset full frame.
+        placed=layer.placed and not curation,
     )
+
+
+def placed_mark_tooltip(*, split: bool) -> str:
+    """Hover text for the icon that marks a placed layer, under a *split* Layout or a stack."""
+    if split:
+        where = "sits in its own box over the split, not part of it"
+    else:
+        where = "sits in its own box on the frame"
+    return f"Placed layer: {where}. Click to open Placement"
 
 
 def preset_preview_tooltip(owner: str) -> str:

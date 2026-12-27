@@ -3,7 +3,8 @@
 A short headings row under the page title labels the columns over every
 card; a click on a heading opens its Set all to menu (``mixer_context_menu``). Each card is
 one two-line row: the first line names the layer, behind a drag handle that
-takes the layer number with it and reorders the layers, and holds the blend mode
+takes the layer number with it and reorders the layers, with an icon after the
+name of a placed layer that opens its Placement page, and holds the blend mode
 combo and the opacity fader, with a yellow tick where the timeline puts the
 layer at the playhead; the second holds solo, mute, and FX, which opens the
 layer's Effects page, then two meters (``mixer_meters``): the stem's audio
@@ -69,12 +70,18 @@ from cleave.viz.material_icons import (
     LIMITER_METER_GLYPH,
     MIX_FADER_GLYPH,
     OPACITY_FADER_GLYPH,
+    PLACED_LAYER_GLYPH,
     REGIONS_METER_GLYPH,
     SOLO_GLYPH,
 )
 from cleave.viz.mixer_context_menu import MixerColumn
 from cleave.viz.mixer_meters import OutputReading
-from cleave.viz.navigator import LAYER_PAGE_EFFECTS, layer_page_node_id
+from cleave.viz.navigator import (
+    LAYER_PAGE_EFFECTS,
+    LAYER_PAGE_PLACEMENT,
+    layer_page_node_id,
+    placed_mark_tooltip,
+)
 from cleave.viz.pointer_cursor import PointerShape, request_pointer
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -350,8 +357,16 @@ class MixerCards:
 
     def _name_column(self, state: TuningViewState) -> float:
         lead = imgui.calc_text_size(drag_glyph_lead()).x
+        # The placed icon takes one of the two spaces that end the column, to
+        # leave a narrow panel's faders their room.
+        placed_w = row_band_side() - imgui.calc_text_size(" ").x
         names = max(
-            (lead + imgui.calc_text_size(mixer_layer_label(state, slot)).x for slot in state.layer_z_order),
+            (
+                lead
+                + imgui.calc_text_size(mixer_layer_label(state, slot)).x
+                + (placed_w if state.tracks[slot].runtime.placed else 0.0)
+                for slot in state.layer_z_order
+            ),
             default=0.0,
         )
         buttons = _LINE2_BUTTONS * row_band_side() + (_LINE2_BUTTONS - 1) * icon_gap()
@@ -467,6 +482,14 @@ class MixerCards:
         # The handle goes after the combo, which places itself from the
         # selectable's rect.
         self._draw_drag_handle(row, slot, origin_x, card_span, number, name_colour)
+        if block.runtime.placed:
+            self._draw_placed_mark(
+                slot,
+                name_x + imgui.calc_text_size(name).x,
+                first_line_band(card_span[0]),
+                split=state.layout.split,
+                dimmed=dimmed,
+            )
 
         # Line 2: solo, mute, and FX.
         # A third line adds one padded row under it, so line 2's band ends
@@ -972,6 +995,36 @@ class MixerCards:
             self._ctx.controls.mixer.toggle_solo(slot)
             self._values.press_swallowed = True
 
+    def _draw_placed_mark(
+        self,
+        slot: str,
+        x: float,
+        band: tuple[float, float],
+        *,
+        split: bool,
+        dimmed: bool,
+    ) -> None:
+        """The icon after a placed layer's name. A press opens its Placement page."""
+        press = icon_button(
+            f"##mixer-placed-{slot}",
+            PLACED_LAYER_GLYPH,
+            x,
+            band,
+            color=palette().disabled if dimmed else palette().label,
+            enabled=not self._ctx.input_blocked(),
+            tooltip=placed_mark_tooltip(split=split),
+        )
+        if press.hovered:
+            self._values.control_hovered = True
+        if press.pressed:
+            self._open_layer_page(slot, LAYER_PAGE_PLACEMENT)
+
+    def _open_layer_page(self, slot: str, page: str) -> None:
+        navigator = self._ctx.controls.navigator
+        navigator.select(layer_page_node_id(slot, page))
+        navigator.activate()
+        self._values.press_swallowed = True
+
     def _draw_effects(self, slot: str, x: float, band: tuple[float, float]) -> None:
         press = icon_button(
             f"##mixer-fx-{slot}",
@@ -985,10 +1038,7 @@ class MixerCards:
         if press.hovered:
             self._values.control_hovered = True
         if press.pressed:
-            navigator = self._ctx.controls.navigator
-            navigator.select(layer_page_node_id(slot, LAYER_PAGE_EFFECTS))
-            navigator.activate()
-            self._values.press_swallowed = True
+            self._open_layer_page(slot, LAYER_PAGE_EFFECTS)
 
     def _draw_post_fx(self, x: float, band: tuple[float, float]) -> None:
         """The Output card's FX: opens Post-FX on its first effect, Fade."""
