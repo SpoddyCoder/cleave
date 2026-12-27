@@ -108,11 +108,15 @@ def test_switches_come_first_in_their_group(page: str, group: SectionDef) -> Non
     assert switches == sorted(switches, reverse=True)
 
 
+# Totals with a single count under them, not settings.
+_ONE_COUNT_GROUPS = frozenset({RowKind.PRESETS_LIBRARY_PRESETS_HEADER})
+
+
 @_EACH_GROUP
 def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
     if group.append_dynamic_children is not None:
         return
-    if group.header_kind is not RowKind.PAGE_GENERAL_HEADER:
+    if group.header_kind not in {RowKind.PAGE_GENERAL_HEADER, *_ONE_COUNT_GROUPS}:
         assert len(_leaves(group)) >= 2
 
 

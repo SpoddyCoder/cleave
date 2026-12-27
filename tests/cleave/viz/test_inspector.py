@@ -8,6 +8,7 @@ from dataclasses import replace
 import pytest
 
 from cleave.effects.registry import effect_roster
+from cleave.preset_library import LibraryOverview
 from cleave.viz.focus_nav import MainFocus
 from cleave.viz.inspector import build_inspector_rows
 from cleave.timeline import TimelineClip
@@ -306,7 +307,8 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
     assert _page_layout("presets.library") == [
         (RowKind.PRESETS_LIBRARY_PRESETS_HEADER, ()),
         (RowKind.PRESETS_LIBRARY_FAVOURITES, ()),
-        (RowKind.PRESETS_LIBRARY_TAGS, ()),
+        "divider",
+        (RowKind.PRESETS_LIBRARY_TAGGED_HEADER, ()),
         "divider",
         (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
@@ -324,6 +326,23 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
             ("presets.import_blacklists", "presets.reset_blacklists"),
         ),
     ]
+
+
+def test_presets_library_page_lists_each_tag_under_tagged() -> None:
+    state = replace(
+        _view_state(),
+        preset_library=LibraryOverview(tagged=3, tags={"chill": 2, "dark": 2}),
+    )
+    rows = build_inspector_rows(state, "presets.library")
+    tags = [
+        row
+        for row in rows
+        if row.descriptor and row.descriptor.kind is RowKind.PRESETS_LIBRARY_TAG
+    ]
+    assert [row.descriptor.tag for row in tags] == ["chill", "dark"]
+    assert all(row.navigable and row.depth == 1 for row in tags)
+    heading = rows[rows.index(tags[0]) - 1]
+    assert heading.descriptor.kind is RowKind.PRESETS_LIBRARY_TAGGED_HEADER
 
 
 def _button_rows(section: SectionDef) -> Iterator[SectionNode]:

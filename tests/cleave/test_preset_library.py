@@ -639,14 +639,19 @@ def test_overview_counts_indexed_presets_once_each(tmp_path: Path) -> None:
     library.index(root)
     library.set_favourite(a, True)
     library.set_favourite(outside, True)
-    library.add_tag("a-tier")
+    for tag in ("a-tier", "dark", "empty"):
+        library.add_tag(tag)
+    library.set_tagged(a, "a-tier", True)
+    library.set_tagged(a, "dark", True)
+    library.set_tagged(outside, "dark", True)
     library.set_blacklisted(b, True)
     library.set_blacklisted(c, True, reason="load_error")
 
     overview = library.overview()
     assert overview.presets == 3
     assert overview.favourites == 1
-    assert overview.tags == 1
+    assert overview.tagged == 1
+    assert overview.tags == {"a-tier": 1, "dark": 1, "empty": 0}
     assert overview.blacklisted == {
         "manual": 1,
         "load_error": 1,

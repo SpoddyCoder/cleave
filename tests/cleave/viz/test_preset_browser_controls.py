@@ -589,7 +589,6 @@ def test_library_count_rows_open_the_browser_where_they_point(curating: bool) ->
 
     for kind, collection in (
         (RowKind.PRESETS_LIBRARY_FAVOURITES, "all_favourites"),
-        (RowKind.PRESETS_LIBRARY_TAGS, "favourites"),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, "blacklisted_manual"),
         (RowKind.PRESETS_BLACKLISTED_LOAD_ERROR, "blacklisted_load_error"),
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, "blacklisted_too_dark"),
@@ -598,6 +597,9 @@ def test_library_count_rows_open_the_browser_where_they_point(curating: bool) ->
         assert row_spec(kind).activate_on_double_click
         assert apply_field_action(controls, RowDescriptor(kind)) is True
         check(collection)
+    tag_row = RowDescriptor(RowKind.PRESETS_LIBRARY_TAG, tag="chill")
+    assert apply_field_action(controls, tag_row) is True
+    check(FavouriteTag("chill"))
     # Manage preset tags > Show presets.
     controls.tag_manager._show_tag(FavouriteTag("dark"))
     check(FavouriteTag("dark"))

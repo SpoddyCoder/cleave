@@ -253,7 +253,8 @@ class RowKind(Enum):
     PRESETS_LIBRARY_HEADER = auto()
     PRESETS_LIBRARY_PRESETS_HEADER = auto()
     PRESETS_LIBRARY_FAVOURITES = auto()
-    PRESETS_LIBRARY_TAGS = auto()
+    PRESETS_LIBRARY_TAGGED_HEADER = auto()
+    PRESETS_LIBRARY_TAG = auto()
     PRESETS_BLACKLISTED_HEADER = auto()
     PRESETS_BLACKLISTED_MANUAL = auto()
     PRESETS_BLACKLISTED_LOAD_ERROR = auto()
@@ -312,6 +313,7 @@ class RowDescriptor:
     driver_slug: str | None = None
     preset_index: int | None = None
     marker_index: int | None = None
+    tag: str | None = None
 
 
 class RowAffordance(Enum):

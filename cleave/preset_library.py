@@ -314,7 +314,10 @@ class LibraryOverview:
 
     presets: int = 0
     favourites: int = 0
-    tags: int = 0
+    tagged: int = 0
+    """Presets with at least one tag; one with several counts once."""
+    tags: dict[str, int] = field(default_factory=dict)
+    """Presets per tag, in tag order."""
     blacklisted: dict[BlacklistReason, int] = field(
         default_factory=lambda: {reason: 0 for reason in BLACKLIST_REASON_LABEL}
     )
@@ -1310,7 +1313,7 @@ class PresetLibrary:
         return self._dir_counts
 
     def overview(self) -> LibraryOverview:
-        """Preset, favourite, tag, and blacklist counts for the indexed library."""
+        """Preset, favourite, tagged, and blacklist counts for the indexed library."""
         if self._overview_revision != self.revision:
             hashes = set(self._path_hash.values())
             blacklisted: dict[BlacklistReason, int] = {
@@ -1322,7 +1325,8 @@ class PresetLibrary:
             self._overview = LibraryOverview(
                 presets=len(hashes),
                 favourites=len(hashes & self._favourites),
-                tags=len(self._tags),
+                tagged=len(hashes.intersection(set().union(*self._tag_members.values()))),
+                tags={name: len(hashes & self._tag_members[name]) for name in self._tags},
                 blacklisted=blacklisted,
             )
             self._overview_revision = self.revision

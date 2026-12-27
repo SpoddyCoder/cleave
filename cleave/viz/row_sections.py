@@ -141,6 +141,15 @@ def _append_song_marker_rows(
         )
 
 
+def _append_library_tag_rows(
+    row_list: list[RowDescriptor],
+    state: TuningViewState,
+    _slot: str | None,
+) -> None:
+    for tag in state.preset_library.tags:
+        row_list.append(RowDescriptor(RowKind.PRESETS_LIBRARY_TAG, tag=tag))
+
+
 def _general_section(
     *kinds: RowKind,
     context: Literal["global", "per_slot"] = "global",
@@ -253,8 +262,13 @@ PRESETS_LIBRARY_PRESETS_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_FAVOURITES),
-        SectionNode(leaf_kind=RowKind.PRESETS_LIBRARY_TAGS),
     ),
+)
+
+PRESETS_LIBRARY_TAGGED_SECTION = SectionDef(
+    header_kind=RowKind.PRESETS_LIBRARY_TAGGED_HEADER,
+    context="global",
+    append_dynamic_children=_append_library_tag_rows,
 )
 
 PRESETS_BLACKLISTED_SECTION = SectionDef(
@@ -277,6 +291,7 @@ PRESETS_LIBRARY_SECTION = SectionDef(
     context="global",
     children=(
         SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
+        SectionNode(subsection=PRESETS_LIBRARY_TAGGED_SECTION),
         SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
         SectionNode(
             commands=("presets.import_favourites", "presets.reset_favourites"),

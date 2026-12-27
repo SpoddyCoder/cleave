@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.editor import (
@@ -48,6 +49,7 @@ from cleave.preset_screening.checks import (
 from cleave.preset_library import (
     BLACKLIST_REASON_COLLECTION,
     BlacklistReason,
+    FavouriteTag,
     PresetCollection,
 )
 from cleave.viz.commands import command_by_id
@@ -76,8 +78,22 @@ def _format_library_presets(state: TuningViewState, _desc: RowDescriptor) -> str
 def _format_library_favourites(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"{state.preset_library.favourites:,}"
 
-def _format_library_tags(state: TuningViewState, _desc: RowDescriptor) -> str:
-    return f"{state.preset_library.tags:,}"
+def _format_library_tagged(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return f"{state.preset_library.tagged:,}"
+
+def _library_tag_label(_state: TuningViewState, desc: RowDescriptor) -> str:
+    return desc.tag or ""
+
+def _format_library_tag(state: TuningViewState, desc: RowDescriptor) -> str:
+    # The cursor can rest on a tag for a moment after it is deleted.
+    return f"{state.preset_library.tags.get(desc.tag or '', 0):,}"
+
+def _browse_library_tag(controls: TuningControls, desc: RowDescriptor) -> None:
+    if desc.tag is not None:
+        controls.browse_library(FavouriteTag(desc.tag))
+
+def _library_tag_tooltip(_state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"Double-click to open {desc.tag} in the preset browser"
 
 def _format_blacklisted_total(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"{state.preset_library.blacklisted_total:,}"
@@ -992,9 +1008,9 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Library",
         help_description=(
-            "What your presets folder holds: how many presets, favourites, "
-            "and tags, then how many presets are blacklisted and why. A "
-            "preset with copies in several packs counts once.",
+            "What your presets folder holds: how many presets and favourites, "
+            "how many are tagged and with what, then how many are blacklisted "
+            "and why. A preset with copies in several packs counts once.",
             "Double-click a count to look through those presets in the preset "
             "browser.",
             "Check for new presets, Manage preset tags, and the curation backup "
@@ -1011,8 +1027,8 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Presets",
         help_description=(
-            "How many presets your presets folder holds. The rows under it count "
-            "your favourites and their tags.",
+            "How many presets your presets folder holds. The row under it counts "
+            "your favourites.",
         ),
         is_pinned=True,
         parent_group="presets",
@@ -1024,13 +1040,34 @@ SPECS: dict[RowKind, RowSpec] = {
         _format_library_favourites,
         _browse_library_in("all_favourites"),
     ),
-    RowKind.PRESETS_LIBRARY_TAGS: _library_count_spec(
-        "tags",
-        "Tags",
-        "Tags on your favourites. Each is a folder under Favourites in the "
-        "preset browser.",
-        _format_library_tags,
-        _browse_library_in("favourites"),
+    RowKind.PRESETS_LIBRARY_TAGGED_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Tagged",
+        present_style=RowPresentStyle.HEADING_VALUE,
+        format_value=_format_library_tagged,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Tagged",
+        help_description=(
+            "How many presets have a tag. The rows under it count the presets "
+            "with each one. A preset with several tags counts under each, but "
+            "once in the total.",
+            "To add, rename, or delete tags, use Manage preset tags in the "
+            "Presets menu.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
+    RowKind.PRESETS_LIBRARY_TAG: replace(
+        _library_count_spec(
+            "tag",
+            "Tag",
+            "Presets with this tag. Each tag is a folder under Favourites in "
+            "the preset browser.",
+            _format_library_tag,
+            _browse_library_tag,
+        ),
+        format_label=_library_tag_label,
+        tooltip=_library_tag_tooltip,
     ),
     RowKind.PRESETS_BLACKLISTED_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,

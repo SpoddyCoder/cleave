@@ -156,13 +156,14 @@ def choice_tone(value_color: tuple[int, int, int]) -> ChoiceTone:
 def inspector_selectable_id(desc: RowDescriptor) -> str:
     """ImGui id for an inspector row.
 
-    Slot, card, effect, preset index, and marker index stay in the id so
-    repeated effect rows, preset-list items, and song markers do not collide.
+    Slot, card, effect, preset index, marker index, and tag stay in the id so
+    repeated effect rows, preset-list items, song markers, and tags do not
+    collide.
     """
     return (
         f"##row-{desc.kind.name}-{desc.slot}-{desc.card}-"
         f"{desc.effect_id}-{desc.driver_slug}-{desc.preset_index}-"
-        f"{desc.marker_index}"
+        f"{desc.marker_index}-{desc.tag}"
     )
 
 
@@ -362,6 +363,19 @@ def _draw_two_line_row_text(
         icon,
     )
     return on_marker
+
+
+def _fit_tag_label(tag: str, count: str) -> str:
+    """The tag's name, shortened so its count always shows in full.
+
+    The full name stays in the row's tooltip.
+    """
+    room = (
+        imgui.get_content_region_avail().x
+        - imgui.calc_text_size(f"  {count}").x
+        - imgui.get_style().frame_padding.x
+    )
+    return fit_text_to_width(ImguiTextSizer(), tag, max(0, int(room)))
 
 
 def _fit_value_after_label(look: _RowLook, cluster: str) -> str:
@@ -950,6 +964,8 @@ class InspectorPanel:
             desc = row.descriptor
             spec = row_spec(desc.kind)
             label = row_label(state, desc)
+            if desc.kind is RowKind.PRESETS_LIBRARY_TAG:
+                label = _fit_tag_label(label, format_row_value(state, desc))
             if row.is_heading:
                 value = format_row_value(state, desc) if spec.format_value else ""
                 if spec.present_style is RowPresentStyle.HEADING_VALUE:
