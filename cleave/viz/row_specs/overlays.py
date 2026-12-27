@@ -615,24 +615,43 @@ def _card_position_rows(field: str) -> CardRows:
     )
 
 
-def _card_size_rows(field: str, minimum: float, maximum: float) -> CardRows:
+def _card_scale_rows() -> CardRows:
     return _card_percent_rows(
-        field,
-        lambda s, d: getattr(_overlay_card_block(s, d).runtime.placement, field),
-        lambda c, d: getattr(_overlay_card_block_session(c, d).placement, field),
-        minimum,
-        maximum,
+        "scale",
+        lambda s, d: _overlay_card_block(s, d).runtime.placement.scale,
+        lambda c, d: _overlay_card_block_session(c, d).placement.scale,
+        CARD_SCALE_MIN,
+        CARD_SCALE_MAX,
+    )
+
+
+def _card_wrap_width_rows() -> CardRows:
+    """The width set, or the card's own width when it has none: a click that
+    turns wrap off leaves this row to draw once more in the same frame."""
+
+    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
+        card = _overlay_card_block(state, desc).runtime
+        width = card.placement.wrap_width
+        if width is not None:
+            return width
+        project = state.project
+        return runtime_box_at_rest(card, project.width, project.height).width
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        width = _overlay_card_block_session(controls, desc).placement.wrap_width
+        if width is not None:
+            return width
+        return _overlay_card_controls(controls, desc).box().width
+
+    return _card_percent_rows(
+        "wrap_width", shown, read, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
     )
 
 
 _FORMAT_X, _APPLY_X, _X_ENTRY = _card_position_rows("x")
 _FORMAT_Y, _APPLY_Y, _Y_ENTRY = _card_position_rows("y")
-_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _card_size_rows(
-    "scale", CARD_SCALE_MIN, CARD_SCALE_MAX
-)
-_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _card_size_rows(
-    "wrap_width", CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
-)
+_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _card_scale_rows()
+_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _card_wrap_width_rows()
 
 _TITLE_FONT_SIZE_ENTRY = _card_entry("title_font_size", minimum=1)
 _TITLE_MARGIN_BOTTOM_ENTRY = _card_entry("title_margin_bottom", minimum=0)

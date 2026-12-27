@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 
@@ -10,6 +11,9 @@ from cleave.placement import CardPlacement, Handle, Placement
 from cleave.viz.card_placement import card_box_at_rest
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import layer_node_id
+from cleave.viz.row_kinds import RowKind
+from cleave.viz.shell_inspector import InspectorPanel
+from tests.support.shell import draw_shell, headless_shell_host
 from tests.support.viz import make_controls
 
 START = CardPlacement("bottom-left", 0.3, 0.7)
@@ -227,6 +231,40 @@ def test_wrap_starts_at_the_width_the_card_has(controls: TuningControls) -> None
     assert _box(controls).height > before.height
     card.set_wrap(False)
     assert _box(controls).width == pytest.approx(before.width)
+
+
+def test_turning_wrap_off_while_the_page_draws(controls: TuningControls) -> None:
+    """The click lands on the wrap row, with the width row still to draw."""
+    card = controls.overlays.opening_card
+    card.set_wrap(True)
+    drawn = []
+    draw_row = InspectorPanel.draw_row
+
+    def draw_then_click(panel, state, row) -> None:
+        draw_row(panel, state, row)
+        kind = row.descriptor.kind if row.descriptor is not None else None
+        drawn.append(kind)
+        if kind is RowKind.OVERLAY_CARD_WRAP:
+            card.set_wrap(False)
+
+    with headless_shell_host() as host:
+        host.context.controls = controls
+        # The headless host stubs the inspector out.
+        host.inspector.draw = lambda frame: InspectorPanel.draw(host.inspector, frame)
+
+        def frame() -> None:
+            drawn.clear()
+            host.set_layout(host.layout)
+            draw_shell(host)
+
+        for _ in range(3):
+            frame()
+        with patch.object(InspectorPanel, "draw_row", draw_then_click):
+            frame()
+            assert RowKind.OVERLAY_CARD_WRAP_WIDTH in drawn
+            frame()
+    assert RowKind.OVERLAY_CARD_WRAP in drawn
+    assert RowKind.OVERLAY_CARD_WRAP_WIDTH not in drawn
 
 
 def test_steps_on_the_page_fold_into_one_undo(controls: TuningControls) -> None:
