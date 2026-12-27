@@ -29,10 +29,6 @@ ICON_GAP_PX = 2.0
 TRANSPORT_BUTTON_GAP_PX = 3.0
 
 
-# Thickness of the underline under the active page tab. Base pixels at a
-# shell scale of 1.0.
-TAB_RULE_PX = 2.0
-
 # Radius of a page tab's top corners. Base pixels at a shell scale of 1.0.
 TAB_CORNER_PX = 4.0
 
@@ -81,11 +77,6 @@ def text_box(x: float, text_w: float, space_w: float, band: Band) -> FRect:
 def tab_box(x: float, text_w: float, space_w: float, band: Band) -> FRect:
     """Box for a page tab: its label with a space either side, the band tall."""
     return text_box(x, text_w + space_w, space_w, band)
-
-
-def tab_rule_px() -> float:
-    """Active tab underline thickness at the live UI scale, in whole pixels."""
-    return float(max(1, round(ui_chrome_px(TAB_RULE_PX))))
 
 
 def tab_corner_px() -> float:

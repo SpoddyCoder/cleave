@@ -68,10 +68,11 @@ vertical gradient, border, and (primary and danger) an outer glow:
   history_button_bg - the solid rest fill of Back and Forward on the inspector
     title and the preset browser: bright, and set apart from the accent bar
     beside it; under the pointer they fill highlight. on_history_button is the
-    arrow on both fills
+    arrow on both fills. The open page's tab takes the same rest fill and
+    on_history_button label
   tab_bg, tab_edge, on_tab - the fill, outline, and label of a page tab under the
     inspector title that is not open, in the history buttons' hue so the row
-    catches the eye. The open tab takes the selection's blue
+    catches the eye
   The open combo list is a floating surface (below); its highlighted row is the
     LIT row look and its chosen tick is highlight
   nav_on_bg, solo_bg, nav_lock_bg - lit navigator on, solo, and lock icons
@@ -444,6 +445,7 @@ class Palette:
     button_glow_alpha: float
     button_gloss: float
     # Back and Forward (inspector title, preset browser): rest fill and arrow.
+    # Also the open page's tab: fill and label.
     history_button_bg: RGB
     on_history_button: RGB
     # A page tab that is not open: fill, outline, and label.

@@ -34,7 +34,6 @@ from cleave.viz.icon_button import (
     ink_origin,
     strip_rects,
     tab_corner_px,
-    tab_rule_px,
 )
 from cleave.viz.imgui_theme import heading_font, rgba, shift, shift_brightness
 from cleave.viz.material_icons import SPLIT_STRIPS_GLYPH, is_letter_icon
@@ -334,9 +333,9 @@ def framed_icon_button(
 def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconButtonState:
     """A page tab over *box*, sized by ``icon_button.tab_box``.
 
-    The active tab is the open page: the selection's blue at the focused
-    row's strength with a ``row_selected_bar`` underline and its label in
-    ``value``, and a press on it does nothing, so it keeps the arrow pointer.
+    The active tab is the open page: a solid ``history_button_bg`` fill with its
+    label in ``on_history_button``, and a press on it does nothing, so it keeps
+    the arrow pointer.
     Any other tab is a flat ``tab_bg`` fill (no gradient, so it does not read
     as a button) outlined in ``tab_edge``, its label in ``on_tab``: the history
     buttons' hue, so the row catches the eye. Under the pointer it
@@ -348,16 +347,8 @@ def tab_button(item_id: str, label: str, box: FRect, *, active: bool) -> IconBut
     draw = imgui.get_window_draw_list()
     corner = tab_corner_px()
     if active:
-        paint_wash(
-            box,
-            palette().row_select_tint,
-            palette().row_focused_alpha[0],
-            top_rounding=corner,
-        )
-        x, y, w, h = box
-        rule = tab_rule_px()
-        paint_wash((x, y + h - rule, w, rule), palette().row_selected_bar, 1.0)
-        colour = palette().value
+        paint_wash(box, palette().history_button_bg, 1.0, top_rounding=corner)
+        colour = palette().on_history_button
     else:
         paint_wash(box, palette().tab_bg, 1.0, top_rounding=corner)
         if state.hovered:
