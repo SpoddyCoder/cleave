@@ -12,6 +12,7 @@ from imgui_bundle import imgui
 from cleave.preset_library import BlacklistReason, marker_tooltip
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
 from cleave.viz.choice_widgets import ChoiceTone
+from cleave.viz.config_pages import is_config_page
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
 from cleave.viz.icon_button import (
@@ -61,6 +62,7 @@ from cleave.viz.navigator import (
     layer_slot_of,
     live_layer_toggle,
     page_tabs,
+    page_nodes,
     page_status,
     page_toggles,
     PageStatus,
@@ -794,14 +796,18 @@ class InspectorPanel:
     def draw(self, frame: ShellFrame) -> None:
         focus = self._ctx.controls.shell_focus
         state = frame.view_state
-        nodes = frame.nav_nodes
+        session = self._ctx.controls.session
         row_slot = timeline_row_slot_of(focus.selected_id)
+        nodes = (
+            page_nodes(session, focus.selected_id, frame.nav_nodes)
+            if row_slot is None and not is_config_page(focus.selected_id)
+            else frame.nav_nodes
+        )
         title = (
             inspector_title(nodes, focus.selected_id)
             if row_slot is None
-            else timeline_row_title(self._ctx.controls.session, row_slot)
+            else timeline_row_title(session, row_slot)
         )
-        session = self._ctx.controls.session
         self._page_status = page_status(session, focus.selected_id, nodes)
         toggles = live_page_toggles(
             page_toggles(session, focus.selected_id, nodes), state

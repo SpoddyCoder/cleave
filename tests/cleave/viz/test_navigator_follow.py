@@ -1,0 +1,330 @@
+"""Navigator sections: one at a time and compact follow the selected page."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pygame
+import pytest
+
+from cleave.viz.navigator import (
+    TOGGLE_SOLO,
+    build_navigator,
+    initial_expanded_ids,
+    layer_node_id,
+    layer_page_node_id,
+    timeline_row_node_id,
+)
+from cleave.viz.navigator_follow import FOLLOW_KEY_PAUSE_SEC
+from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_spec import row_available
+from cleave.viz.shell_focus import ShellRegion
+from tests.support.viz import keydown, make_controls
+
+_LAYERS = ("layer_1", "layer_2")
+_ROOTS = ["layout", "layers", "timeline", "post_fx", "overlay"]
+
+
+def _controls(mode: str):
+    controls = make_controls(_LAYERS)
+    controls.cfg.editor = replace(controls.cfg.editor, navigator_sections=mode)
+    controls.navigator_follow.tick(0.0)
+    return controls
+
+
+def _rows(controls) -> list[str]:
+    return [node.id for node in controls.navigator.rows()]
+
+
+def _go(controls, page_id: str) -> None:
+    controls.navigator.follow_link(page_id)
+    controls.navigator_follow.tick(0.0)
+
+
+def test_keep_open_leaves_other_sections_alone() -> None:
+    controls = _controls("keep-open")
+    before = set(controls.shell_focus.nav_expanded)
+    _go(controls, "timeline.grid")
+    assert controls.shell_focus.nav_expanded == before | {"timeline"}
+
+
+@pytest.mark.parametrize("mode", ["one-at-a-time", "compact"])
+def test_only_the_selected_section_is_open(mode: str) -> None:
+    controls = _controls(mode)
+    assert _rows(controls) == ["layout", "layout.mixer", "layout.washout_guards", *_ROOTS[1:]]
+    _go(controls, "post_fx.bloom")
+    assert [node.id for node in controls.navigator.rows() if node.depth == 1] == [
+        "post_fx.fade",
+        "post_fx.colour",
+        "post_fx.bloom",
+        "post_fx.mirror",
+    ]
+
+
+@pytest.mark.parametrize("page_id", ["settings.ui", timeline_row_node_id("layer_1")])
+def test_a_page_with_no_row_closes_every_section(page_id: str) -> None:
+    controls = _controls("one-at-a-time")
+    controls.shell_focus.selected_id = page_id
+    controls.navigator_follow.tick(0.0)
+    assert _rows(controls) == _ROOTS
+
+
+def test_one_layer_is_open_at_a_time() -> None:
+    controls = _controls("one-at-a-time")
+    _go(controls, layer_page_node_id("layer_1", "effects"))
+    assert layer_page_node_id("layer_1", "placement") in _rows(controls)
+    _go(controls, layer_node_id("layer_2"))
+    rows = _rows(controls)
+    assert layer_page_node_id("layer_1", "effects") not in rows
+    assert layer_page_node_id("layer_2", "effects") in rows
+
+
+def test_compact_lights_the_layer_for_a_page_it_does_not_list() -> None:
+    controls = _controls("compact")
+    page = layer_page_node_id("layer_1", "effects")
+    _go(controls, page)
+    controls.navigator.reconcile()
+    focus = controls.shell_focus
+    assert focus.selected_id == page
+    assert _rows(controls) == [
+        "layout",
+        "layers",
+        layer_node_id("layer_1"),
+        layer_node_id("layer_2"),
+        *_ROOTS[2:],
+    ]
+    assert controls.navigator.lit_row_id() == layer_node_id("layer_1")
+
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    controls.navigator.handle_keydown(keydown(pygame.K_RETURN))
+    assert (focus.selected_id, focus.region) == (page, ShellRegion.INSPECTOR)
+
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    controls.navigator.handle_keydown(keydown(pygame.K_DOWN))
+    assert focus.selected_id == layer_node_id("layer_2")
+
+    _go(controls, page)
+    controls.set_shell_region(ShellRegion.NAVIGATOR)
+    controls.navigator.handle_keydown(keydown(pygame.K_LEFT))
+    assert focus.selected_id == layer_node_id("layer_1")
+
+
+def test_arrow_keys_wait_for_a_pause_before_the_tree_moves() -> None:
+    controls = _controls("one-at-a-time")
+    focus = controls.shell_focus
+    _go(controls, "layout")
+    before = _rows(controls)
+    for _ in range(4):
+        controls.navigator.handle_keydown(keydown(pygame.K_DOWN))
+        controls.navigator_follow.tick(FOLLOW_KEY_PAUSE_SEC * 0.6)
+        assert _rows(controls) == before
+    assert focus.selected_id == "timeline"
+    controls.navigator_follow.tick(FOLLOW_KEY_PAUSE_SEC)
+    assert "timeline.grid" in _rows(controls)
+    assert "layout.mixer" not in _rows(controls)
+
+
+def test_a_section_opened_by_hand_stays_until_another_page_is_selected() -> None:
+    controls = _controls("one-at-a-time")
+    controls.shell_focus.nav_expanded.add("overlay")
+    controls.navigator_follow.tick(1.0)
+    assert "overlay.opening_card" in _rows(controls)
+    _go(controls, "timeline")
+    assert "overlay.opening_card" not in _rows(controls)
+
+
+def test_drags_menus_and_skips_hold_the_tree() -> None:
+    controls = _controls("one-at-a-time")
+    follow = controls.navigator_follow
+    before = _rows(controls)
+    controls.navigator.select("timeline")
+    follow.dragging = True
+    follow.tick(1.0)
+    follow.dragging = False
+    follow.tick(1.0, held=True)
+    assert _rows(controls) == before
+    follow.skip()
+    follow.tick(1.0)
+    assert _rows(controls) == before
+    assert follow.apply()
+    assert "timeline.grid" in _rows(controls)
+
+
+def test_going_back_to_keep_open_reopens_the_starting_sections() -> None:
+    controls = _controls("one-at-a-time")
+    _go(controls, "settings.ui")
+    controls.settings.set_navigator_sections("keep-open")
+    controls.navigator_follow.tick(0.0)
+    assert controls.shell_focus.nav_expanded >= initial_expanded_ids(controls.session)
+
+
+def test_preset_curation_keeps_layers_open() -> None:
+    controls = _controls("one-at-a-time")
+    _go(controls, "settings.ui")
+    controls.session.settings.editor_mode = "preset_curation"
+    controls.navigator_follow.tick(0.0)
+    assert "layers" in controls.shell_focus.nav_expanded
+
+
+def test_row_click_setting_is_off_while_sections_follow() -> None:
+    controls = make_controls(_LAYERS)
+    row = RowDescriptor(RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK)
+    assert row_available(controls.build_view_state(paused=True), row)
+    controls.settings.set_navigator_sections("compact")
+    assert not row_available(controls.build_view_state(paused=True), row)
+
+
+def test_closed_sections_show_what_they_hide() -> None:
+    controls = make_controls(_LAYERS)
+    session = controls.session
+    session.post_fx.fade.enabled = True
+    session.post_fx.bloom.enabled = True
+    session.solo_slot = "layer_2"
+    closed = {node.id: node for node in build_navigator(session, ())}
+    assert closed["post_fx"].label_value == "2 on"
+    (solo,) = [m for m in closed["layers"].closed_marks if m.id == TOGGLE_SOLO]
+    assert solo.slot == "layer_2"
+    opened = {node.id: node for node in build_navigator(session, {"layers", "post_fx"})}
+    assert opened["post_fx"].label_value == ""
+    assert opened["layers"].closed_marks == ()
+
+
+def _shell_host():
+    from tests.cleave.viz.test_shell_mouse import _host
+
+    return _host()
+
+
+def test_a_click_that_moves_the_rows_swallows_the_second_press() -> None:
+    from cleave.viz.commands import command_context
+    from cleave.viz.menu_bar import MenuBarState
+    from cleave.viz.shell_host import draw_shell_frame
+
+    controls = _controls("one-at-a-time")
+    controls.session.solo_slot = "layer_2"
+    with _shell_host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+        rows = {node.id: node for node in controls.navigator.rows()}
+        panel = host.navigator
+        panel._label_click(rows["overlay"], True, False)
+        assert "overlay.opening_card" in _rows(controls)
+        _, x, y = panel._moving_click
+        assert panel.swallows_press(x, y)
+        assert not panel.swallows_press(x, y)
+        # Already open: nothing moves, so the next press counts.
+        panel._label_click(rows["overlay"], True, False)
+        assert not panel.swallows_press(x, y)
+        panel.toggle_expanded("overlay")
+        controls.navigator_follow.tick(1.0)
+        assert "overlay.opening_card" not in _rows(controls)
+
+
+def _navigator_px(controls, *, saved: int, content: int) -> int:
+    from types import SimpleNamespace
+
+    from cleave.viz.app import live_shell_layout
+
+    controls.cfg.editor = replace(controls.cfg.editor, navigator_height=saved)
+    shell = SimpleNamespace(
+        navigator_height=None,
+        insp_width=None,
+        help_width=None,
+        timeline_height=None,
+        nav_content_height_px=content,
+        menu_bar_height_px=30,
+    )
+    runtime = SimpleNamespace(
+        seed=SimpleNamespace(cfg=controls.cfg, session=controls.session),
+        controls=controls,
+        overlay_surface=SimpleNamespace(get_size=lambda: (1600, 900)),
+        shell_host=shell,
+    )
+    return live_shell_layout(runtime).navigator[3]
+
+
+def test_a_dragged_navigator_height_is_a_ceiling_while_following() -> None:
+    assert _navigator_px(_controls("keep-open"), saved=400, content=200) == 400
+    assert _navigator_px(_controls("one-at-a-time"), saved=400, content=200) == 200
+    assert _navigator_px(_controls("one-at-a-time"), saved=150, content=200) == 150
+
+
+def _drawn_titles(controls, page_ids) -> dict[str, str]:
+    """The inspector title each page draws, with the tree as the mode leaves it."""
+    from unittest.mock import patch
+
+    from cleave.viz import shell_inspector
+    from cleave.viz.commands import command_context
+    from cleave.viz.menu_bar import MenuBarState
+    from cleave.viz.shell_host import draw_shell_frame
+
+    titles: list[str] = []
+    real = shell_inspector.draw_inspector_title
+
+    def record(title, *args, **kwargs):
+        titles.append(title)
+        return real(title, *args, **kwargs)
+
+    found: dict[str, str] = {}
+    with (
+        _shell_host() as host,
+        patch.object(shell_inspector, "draw_inspector_title", record),
+    ):
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+        for page_id in page_ids:
+            controls.navigator.follow_link(page_id)
+            controls.navigator_follow.tick(0.0)
+            controls.navigator.reconcile()
+            assert controls.shell_focus.selected_id == page_id
+            titles.clear()
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+            found[page_id] = titles[-1]
+    return found
+
+
+@pytest.mark.parametrize("split", [False, True])
+def test_every_page_has_the_same_title_in_every_mode(split: bool) -> None:
+    from cleave.viz.config_pages import available_config_page_ids
+    from cleave.viz.navigator import all_navigator_ids
+
+    drawn = {}
+    for mode in ("keep-open", "one-at-a-time", "compact"):
+        controls = _controls(mode)
+        controls.session.layout.mode = "split" if split else "stack"
+        controls.session.layers["layer_1"].preset_switching_trigger = "timer"
+        pages = sorted(all_navigator_ids(controls.session)) + list(
+            available_config_page_ids("visualizer")
+        )
+        assert layer_page_node_id("layer_1", "preset_list") in pages
+        drawn[mode] = _drawn_titles(controls, pages)
+    assert drawn["one-at-a-time"] == drawn["keep-open"]
+    assert drawn["compact"] == drawn["keep-open"]
+    for page_id, title in drawn["compact"].items():
+        assert ":" not in title and "_" not in title, page_id
+        assert title.count(" > ") >= page_id.startswith("layer:")
+
+
+@pytest.mark.parametrize("mode", ["keep-open", "one-at-a-time", "compact"])
+def test_a_page_opened_partway_through_a_frame_is_named(mode: str) -> None:
+    """A press on a closed row's icon opens a page the frame's rows lack."""
+    from cleave.viz.navigator import page_nodes
+    from cleave.viz.shell_inspector_title import inspector_title
+
+    controls = _controls(mode)
+    controls.shell_focus.nav_expanded = set()
+    stale = controls.navigator.rows()
+    page = layer_page_node_id("layer_1", "milkdrop_preset")
+    title = inspector_title(page_nodes(controls.session, page, stale), page)
+    assert title.startswith("Layers > 1") and title.endswith("Milkdrop Preset")
+
+
+def test_compact_keeps_the_open_page_when_its_layers_icon_is_pressed() -> None:
+    controls = _controls("compact")
+    page = layer_page_node_id("layer_1", "effects")
+    _go(controls, page)
+    controls.navigator.select_row(layer_node_id("layer_1"))
+    assert controls.shell_focus.selected_id == page
+    controls.navigator.select_row(layer_node_id("layer_2"))
+    assert controls.shell_focus.selected_id == layer_node_id("layer_2")

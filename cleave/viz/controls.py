@@ -139,6 +139,7 @@ from cleave.viz.navigator import (
     timeline_row_slot_of,
 )
 from cleave.viz.navigator_controls import NavigatorControls
+from cleave.viz.navigator_follow import NavigatorFollow
 from cleave.viz.page_history import PageHistory
 from cleave.viz.shell_focus import (
     ShellFocusState,
@@ -273,6 +274,11 @@ class TuningControls:
         self.shell_focus = ShellFocusState(
             selected_id=initial_selected_id(session),
             nav_expanded=set(initial_expanded_ids(session)),
+        )
+        self.navigator_follow = NavigatorFollow(
+            self.shell_focus,
+            lambda: self.session,
+            lambda: self.cfg.editor.navigator_sections,
         )
         self.page_history = PageHistory()
         self._focus_cursor: FocusCursor = MainFocus(
@@ -1026,6 +1032,8 @@ class TuningControls:
         if not pygame.mouse.get_pressed()[0] or self._modal_host.active:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
+        # An open menu hangs off a row, so the rows wait for it to close.
+        self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
         self.page_history.observe(self.shell_focus.selected_id, dt_sec)
         self.inline_edit.tick(dt_sec)

@@ -28,6 +28,8 @@ from cleave.config_schema.editor import (
     DEFAULT_NAVIGATOR_HEIGHT,
     DEFAULT_TIMELINE_HEIGHT,
     NAVIGATOR_EXPAND_CLICKS,
+    NAVIGATOR_SECTIONS,
+    NavigatorSections,
     SIMULATED_SCREENS,
     SPLASH_PRESETS,
     clamp_audio_latency_ms,
@@ -118,6 +120,18 @@ class SettingsControls:
 
     def step_help_side(self, *, forward: bool) -> None:
         self._step_column_side("help_side", forward=forward)
+
+    def set_navigator_sections(self, mode: NavigatorSections) -> None:
+        if mode == self.cfg.editor.navigator_sections:
+            return
+        self.cfg.editor = replace(self.cfg.editor, navigator_sections=mode)
+        persist_editor_settings(self.cfg)
+
+    def step_navigator_sections(self, *, forward: bool) -> None:
+        current = self.cfg.editor.navigator_sections
+        self.set_navigator_sections(
+            step_choice(NAVIGATOR_SECTIONS, current, 1 if forward else -1)
+        )
 
     def step_navigator_expand_click(self, *, forward: bool) -> None:
         current = self.cfg.editor.navigator_expand_click

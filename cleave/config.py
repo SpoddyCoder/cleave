@@ -69,9 +69,11 @@ from cleave.config_schema.editor import (
     DEFAULT_SIMULATED_SCREEN,
     SimulatedScreen,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
+    DEFAULT_NAVIGATOR_SECTIONS,
     HighPrecisionRendering,
     SplashPreset,
     NavigatorExpandClick,
+    NavigatorSections,
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_EDITOR_PREVIEW_QUALITY,
     EDITOR_PREVIEW_QUALITIES,
@@ -266,6 +268,7 @@ class EditorConfig:
     ui_scale: int = DEFAULT_UI_SCALE
     navigator_side: ColumnSide = DEFAULT_NAVIGATOR_SIDE
     help_side: ColumnSide = DEFAULT_HELP_SIDE
+    navigator_sections: NavigatorSections = DEFAULT_NAVIGATOR_SECTIONS
     navigator_expand_click: NavigatorExpandClick = DEFAULT_NAVIGATOR_EXPAND_CLICK
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS

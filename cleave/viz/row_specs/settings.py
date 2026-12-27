@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING
 from cleave.config_schema.editor import (
     HIGH_PRECISION_RENDERINGS,
     NAVIGATOR_EXPAND_CLICKS,
+    NAVIGATOR_SECTIONS,
+    navigator_follows_selection,
+    navigator_sections_label,
     SIMULATED_SCREENS,
     SPLASH_PRESETS,
     high_precision_rendering_label,
@@ -206,6 +209,11 @@ def _format_settings_navigator_side(
 ) -> str:
     return state.settings.navigator_side
 
+def _format_settings_navigator_sections(
+    state: TuningViewState, _desc: RowDescriptor
+) -> str:
+    return navigator_sections_label(state.settings.navigator_sections)
+
 def _format_settings_navigator_expand_click(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
@@ -245,6 +253,11 @@ def _apply_settings_navigator_side(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
 ) -> None:
     controls.settings.step_navigator_side(forward=forward)
+
+def _apply_settings_navigator_sections(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    controls.settings.step_navigator_sections(forward=forward)
 
 def _apply_settings_navigator_expand_click(
     controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool,
@@ -726,9 +739,34 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="settings_ui",
     ),
+    RowKind.SETTINGS_NAVIGATOR_SECTIONS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="navigator sections",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_settings_navigator_sections,
+        apply_horizontal=_apply_settings_navigator_sections,
+        choice=options_choice(
+            NAVIGATOR_SECTIONS,
+            lambda s, _d: s.settings.navigator_sections,
+            navigator_sections_label,
+            combo=True,
+        ),
+        help_title="Navigator Sections",
+        help_entries=(("Left/Right", "choose what stays open"),),
+        help_description=(
+            "Which navigator sections stay open. A shorter navigator leaves more room for the inspector.",
+            "Keep open: sections stay as you leave them.",
+            "One at a time: only the section and layer you are working on are open.",
+            "Compact: the same, and a layer's pages are never listed. Switch between them with the tabs under the inspector title.",
+            "Also under View > Navigator sections.",
+        ),
+        is_pinned=True,
+        repeatable=True,
+        parent_group="settings_ui",
+    ),
     RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="navigator expand",
+        panel_label="navigator row click",
         present_style=RowPresentStyle.LABELED_VALUE,
         format_value=_format_settings_navigator_expand_click,
         apply_horizontal=_apply_settings_navigator_expand_click,
@@ -738,7 +776,7 @@ SPECS: dict[RowKind, RowSpec] = {
             navigator_expand_click_label,
             combo=True,
         ),
-        help_title="Navigator Expand",
+        help_title="Navigator Row Click",
         help_entries=(("Left/Right", "choose how rows open"),),
         help_description=(
             "What clicking a navigator row with pages under it does:",
@@ -747,6 +785,10 @@ SPECS: dict[RowKind, RowSpec] = {
             "Click: each click opens or closes.",
             "Arrow only: a click selects; only the arrow opens or closes.",
             "The arrow always toggles the row with a single click.",
+            "Only while navigator sections is keep open. Otherwise a click always opens the row.",
+        ),
+        available=lambda s, _d: not navigator_follows_selection(
+            s.settings.navigator_sections
         ),
         is_pinned=True,
         repeatable=True,

@@ -1422,9 +1422,9 @@ def test_one_frame_builds_the_navigator_once_for_every_panel(monkeypatch) -> Non
     builds: list[bool] = []
     real = navigator.build_navigator
 
-    def counted(session, expanded=None):
+    def counted(session, expanded=None, **kwargs):
         builds.append(expanded is navigator._EVERY_ID)
-        return real(session, expanded)
+        return real(session, expanded, **kwargs)
 
     for module in (
         navigator,

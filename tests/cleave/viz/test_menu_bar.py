@@ -1007,7 +1007,7 @@ def test_open_menu_ink_matches_the_mock() -> None:
 
 
 def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
-    from cleave.viz import imgui_host, row_paint, shell_menu_bar, shell_navigator
+    from cleave.viz import imgui_host, row_paint, shell_menu_bar
     from cleave.viz.row_paint import RowState
     from cleave.viz.navigator import NavNode
     from cleave.viz.shell_focus import ShellFocusState
@@ -1027,7 +1027,12 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
     controls.build_view_state = lambda **_kwargs: None
     controls.focus_cursor = None
     controls.shell_focus = focus
-    controls.navigator = SimpleNamespace(select=lambda *_args, **_kwargs: None)
+    controls.navigator = SimpleNamespace(
+        select=lambda *_args, **_kwargs: None,
+        rows=lambda: nodes,
+        lit_row_id=lambda _rows=None: focus.selected_id,
+    )
+    controls.navigator_follow = SimpleNamespace(following=False, dragging=False)
     rings: list[RowState] = []
     real_paint = row_paint.paint_row
 
@@ -1049,7 +1054,6 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
         host.inspector.draw = lambda _state: None
         with (
             patch.object(row_paint, "paint_row", spy_paint),
-            patch.object(shell_navigator, "build_navigator", return_value=nodes),
         ):
             _paint_shell(host, menu, CommandContext(), frames=1)
             rings.clear()

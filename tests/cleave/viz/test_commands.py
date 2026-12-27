@@ -87,6 +87,9 @@ _STATIC_IDS = (
     "view.preview_quality.performance",
     "view.preview_quality.ultra-performance",
     "view.show_fps",
+    "view.navigator_sections.keep-open",
+    "view.navigator_sections.one-at-a-time",
+    "view.navigator_sections.compact",
     "view.reset_panel_layout",
     *_PROJECT_PAGE_IDS,
     "project.separate",
@@ -221,7 +224,11 @@ def _fake_controls(
             go_forward=MagicMock(),
         ),
         cfg=SimpleNamespace(
-            editor=SimpleNamespace(preview_quality="full-quality", show_fps=False),
+            editor=SimpleNamespace(
+                preview_quality="full-quality",
+                show_fps=False,
+                navigator_sections="keep-open",
+            ),
         ),
     )
 
@@ -267,6 +274,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "view.preview_quality",
         "view.show_fps",
         None,
+        "view.navigator_sections",
         "view.reset_panel_layout",
     ]
     assert _row_ids(menus[3]) == [

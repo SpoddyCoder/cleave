@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 import pygame
 
+from cleave.config_schema.editor import navigator_lists_layer_pages
 from cleave.viz.config_pages import available_config_page_ids, is_config_page
 from cleave.viz.inspector import InspectorRow, build_inspector_rows
 from cleave.viz.navigator import (
@@ -14,6 +15,7 @@ from cleave.viz.navigator import (
     all_navigator_ids,
     ancestor_ids,
     build_navigator,
+    parent_id_of,
     root_id,
     timeline_row_node_id,
     timeline_row_slot_of,
@@ -99,6 +101,7 @@ class NavigatorControls:
         focus = self._controls.shell_focus
         ids = visible_top_level_ids(self._controls.session)
         self.select(quick_nav_id(ids, root_id(focus.selected_id), delta))
+        self._controls.navigator_follow.defer()
 
     def select(self, node_id: str) -> None:
         """Select *node_id*, open its ancestors, and stay on the navigator."""
@@ -114,15 +117,22 @@ class NavigatorControls:
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         focus.selected_id = node_id
 
+    def select_row(self, node_id: str) -> None:
+        """Select a row for a press on its icon, handle, or menu.
+
+        The row already lit keeps the open page, which under compact sections
+        may be one of the layer's own.
+        """
+        if self.lit_row_id() != node_id:
+            self.select(node_id)
+
     def activate(self) -> None:
         """Open the selected node's inspector.
 
         A page with no rows keeps focus on the navigator.
         """
-        node = self._node(self._controls.shell_focus.selected_id)
-        if node is None:
-            return
-        self._enter_inspector(node.id)
+        if self.lit_row_id() is not None:
+            self._enter_inspector(self._controls.shell_focus.selected_id)
 
     def open_page(self, page_id: str) -> None:
         """Show a Settings, Project, or Presets page in the inspector.
@@ -235,10 +245,20 @@ class NavigatorControls:
             # A strip row has no navigator row; arrows start from Timeline.
             self.select("timeline")
             return
-        self.select(tree_nav_id(self._visible_ids(), focus.selected_id, delta))
+        row_id = self.lit_row_id() or focus.selected_id
+        ids = tuple(node.id for node in self.rows())
+        self.select(tree_nav_id(ids, row_id, delta))
+        self._controls.navigator_follow.defer()
 
     def _horizontal(self, key: int) -> None:
-        node = self._node(self._controls.shell_focus.selected_id)
+        selected_id = self._controls.shell_focus.selected_id
+        row_id = self.lit_row_id()
+        if row_id is not None and row_id != selected_id:
+            # The open page is not listed: Left goes to the row it sits under.
+            if key == pygame.K_LEFT:
+                self.select(row_id)
+            return
+        node = self._node(selected_id)
         if node is None:
             return
         if key == pygame.K_RIGHT:
@@ -266,7 +286,7 @@ class NavigatorControls:
             self.select(node.parent_id)
 
     def _first_child(self, parent_id: str) -> NavNode | None:
-        for node in self._nodes():
+        for node in self.rows():
             if node.parent_id == parent_id:
                 return node
         return None
@@ -282,16 +302,36 @@ class NavigatorControls:
         )
 
     def _visible_ids(self) -> tuple[str, ...]:
-        return tuple(node.id for node in self._nodes())
+        """Ids the selection may rest on: the rows, and the pages compact
+        sections leave off an open layer."""
+        return tuple(
+            node.id
+            for node in build_navigator(
+                self._controls.session, self._controls.shell_focus.nav_expanded
+            )
+        )
 
-    def _nodes(self) -> tuple[NavNode, ...]:
+    def rows(self) -> tuple[NavNode, ...]:
+        """The rows the navigator shows now."""
         return build_navigator(
             self._controls.session,
             self._controls.shell_focus.nav_expanded,
+            layer_pages=navigator_lists_layer_pages(
+                self._controls.cfg.editor.navigator_sections
+            ),
         )
 
+    def lit_row_id(self, rows: Sequence[NavNode] | None = None) -> str | None:
+        """The row that stands for the open page: its own, or its layer's
+        while compact sections leave the page out. None when it has no row."""
+        ids = {node.id for node in (self.rows() if rows is None else rows)}
+        node_id: str | None = self._controls.shell_focus.selected_id
+        while node_id is not None and node_id not in ids:
+            node_id = parent_id_of(node_id)
+        return node_id
+
     def _node(self, node_id: str) -> NavNode | None:
-        for node in self._nodes():
+        for node in self.rows():
             if node.id == node_id:
                 return node
         return None

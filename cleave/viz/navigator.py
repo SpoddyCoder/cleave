@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES, OverlayCardName
 from cleave.stems import stem_overlay_header
 from cleave.config_schema.layers import MAX_LAYER_COUNT
+from cleave.viz.config_pages import is_config_page
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
 from cleave.viz.layer_problems import (
     LayerNotice,
@@ -102,6 +103,8 @@ class NavToggle:
     # Drawn through ``live_layer_toggle``, which lights it while the layer
     # shows at the playhead.
     owner: VisibilityOwner | None = None
+    # On the closed Layers row, the layer whose icon this is.
+    slot: str | None = None
 
 
 @dataclass(frozen=True)
@@ -115,9 +118,13 @@ class NavNode:
     slot: str | None = None
     locked: bool = False
     # A setting's value drawn after the label in the value colour, as in
-    # "Layout: stack". The label itself stays the page's name.
+    # "Layout: stack", or how many of a closed section's switches are on, as
+    # in "Post-FX: 2 on". The label itself stays the page's name.
     label_value: str = ""
     toggles: tuple[NavToggle, ...] = ()
+    # What the layers under a closed Layers row would show: a problem or notice
+    # and a solo. Not ``toggles``: they act on a layer, not on this page.
+    closed_marks: tuple[NavToggle, ...] = ()
     # Leading drag handle that reorders the row; blocked draws it inert.
     draggable: bool = False
     drag_blocked: bool = False
@@ -294,13 +301,15 @@ def visible_top_level_ids(session: TuningSession) -> tuple[str, ...]:
 def build_navigator(
     session: TuningSession,
     expanded: Collection[str] | None = None,
+    *,
+    layer_pages: bool = True,
 ) -> tuple[NavNode, ...]:
     """Visible navigator rows for *session*.
 
     *expanded* defaults to ``DEFAULT_EXPANDED_IDS``. A node's children are
     included only while its id is in *expanded*. Preset curation omits every
     root except Layers, and keeps one childless layer for the
-    curation focus slot.
+    curation focus slot. Without *layer_pages* a layer row never opens.
     """
     if expanded is None:
         expanded = DEFAULT_EXPANDED_IDS
@@ -309,14 +318,85 @@ def build_navigator(
     for node in _TOP_LEVEL:
         if node.id not in visible:
             continue
-        nodes.append(_root_node(session, node))
+        root = _root_node(session, node)
         if node.id not in expanded:
+            nodes.append(_closed_root(session, root))
             continue
+        nodes.append(root)
         if node.id == "layers":
-            nodes.extend(_layer_children(session, expanded))
+            nodes.extend(_layer_children(session, expanded, layer_pages))
         else:
             nodes.extend(_static_children(session, node.id))
     return tuple(nodes)
+
+
+def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
+    """*node* closed, with what its hidden rows would show."""
+    if node.id == "layers":
+        if is_preset_curation_mode(session.settings.editor_mode):
+            return node
+        return replace(node, closed_marks=_closed_layer_marks(session))
+    if node.id in ("post_fx", "overlay"):
+        on = sum(
+            toggle.id == TOGGLE_ENABLED and toggle.active
+            for child in _static_children(session, node.id)
+            for toggle in child.toggles
+        )
+        return replace(node, label_value=f"{on} on") if on else node
+    return node
+
+
+def _closed_layer_marks(session: TuningSession) -> tuple[NavToggle, ...]:
+    """The worst problem or notice among the layers, then the soloed layer."""
+    marks: list[NavToggle] = []
+    issues = {slot: layer_issues(session, slot) for slot in session.layer_z_order}
+    problems = [slot for slot, found in issues.items() if found.problems]
+    affected = problems or [slot for slot, found in issues.items() if found.count]
+    if affected:
+        slot = affected[0]
+        if len(affected) > 1:
+            noun = "Problems" if problems else "Notices"
+            detail = (
+                f"{noun} on {len(affected)} layers\n"
+                f"Click to go to the first, on {_layer_name(session, slot)}"
+            )
+        elif issues[slot].count > 1:
+            noun = "problem" if problems else "notice"
+            detail = (
+                f"{_layer_name(session, slot)}: multiple {noun}s\n"
+                f"Click to go to the first {noun}"
+            )
+        else:
+            detail = f"{_layer_name(session, slot)}: {layer_issues_tooltip(issues[slot])}"
+        marks.append(
+            NavToggle(
+                TOGGLE_WARN if problems else TOGGLE_NOTICE,
+                True,
+                detail=detail,
+                slot=slot,
+            )
+        )
+    if session.solo_slot in issues:
+        soloed = _layer_name(session, session.solo_slot)
+        marks.append(
+            NavToggle(
+                TOGGLE_SOLO,
+                True,
+                detail=f"{soloed} is soloed: click to end solo",
+                slot=session.solo_slot,
+            )
+        )
+    return tuple(marks)
+
+
+def open_ids_for(page_id: str) -> frozenset[str]:
+    """What to open to show *page_id* and the pages under it, and no more.
+
+    A config page or a timeline row page has no navigator row, so nothing opens.
+    """
+    if is_config_page(page_id) or timeline_row_slot_of(page_id) is not None:
+        return frozenset()
+    return frozenset(ancestor_ids(page_id)) | {page_id}
 
 
 def initial_selected_id(session: TuningSession) -> str:
@@ -382,6 +462,20 @@ class PageStatus:
     locked_by: str | None = None
 
 
+def page_nodes(
+    session: TuningSession, node_id: str, nodes: Sequence[NavNode] | None = None
+) -> Sequence[NavNode]:
+    """Nodes that hold the page *node_id* and its parents.
+
+    *nodes*, the navigator's rows this frame, when they hold it. They do not
+    when compact sections leave a layer's pages out, or when a press earlier
+    in the frame opened a page under a closed row.
+    """
+    if nodes is not None and any(node.id == node_id for node in nodes):
+        return nodes
+    return build_navigator(session, ancestor_ids(node_id))
+
+
 def _page_chain(
     session: TuningSession,
     node_id: str,
@@ -390,8 +484,7 @@ def _page_chain(
     """The page's navigator node, then each parent's, nearest first.
 
     A timeline row page has no node and follows Timeline. *nodes* is a
-    navigator already built this frame; it is used when it holds the page,
-    which means it holds the page's parents too.
+    navigator already built this frame, used when it holds the page.
     """
     if timeline_row_slot_of(node_id) is not None:
         node_id = "timeline"
@@ -400,9 +493,7 @@ def _page_chain(
     while parent is not None:
         chain.append(parent)
         parent = parent_id_of(parent)
-    by_id = {} if nodes is None else {node.id: node for node in nodes}
-    if node_id not in by_id:
-        by_id = {node.id: node for node in build_navigator(session, set(chain))}
+    by_id = {node.id: node for node in page_nodes(session, node_id, nodes)}
     return [by_id[chain_id] for chain_id in chain if chain_id in by_id]
 
 
@@ -645,14 +736,14 @@ def _static_child_toggles(
 
 
 def _layer_children(
-    session: TuningSession, expanded: Collection[str]
+    session: TuningSession, expanded: Collection[str], layer_pages: bool
 ) -> tuple[NavNode, ...]:
     curation = is_preset_curation_mode(session.settings.editor_mode)
     nodes: list[NavNode] = []
     for slot in _child_slots(session):
-        node = _layer_node(session, slot, expandable=not curation)
+        node = _layer_node(session, slot, expandable=not curation and layer_pages)
         nodes.append(node)
-        if not curation and node.id in expanded:
+        if node.expandable and node.id in expanded:
             nodes.extend(layer_page_nodes(session, slot))
     return tuple(nodes)
 

@@ -237,6 +237,7 @@ SETTINGS_UI_PANELS_SECTION = SectionDef(
     header_kind=RowKind.SETTINGS_UI_PANELS_HEADER,
     context="global",
     children=(
+        SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SECTIONS),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK),
         SectionNode(leaf_kind=RowKind.SETTINGS_NAVIGATOR_SIDE),
         SectionNode(leaf_kind=RowKind.SETTINGS_HELP_SIDE),

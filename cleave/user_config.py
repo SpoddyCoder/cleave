@@ -32,9 +32,11 @@ from cleave.config_schema.editor import (
     DEFAULT_SIMULATED_SCREEN,
     SimulatedScreen,
     DEFAULT_NAVIGATOR_EXPAND_CLICK,
+    DEFAULT_NAVIGATOR_SECTIONS,
     HighPrecisionRendering,
     SplashPreset,
     NavigatorExpandClick,
+    NavigatorSections,
     DEFAULT_NAVIGATOR_SIDE,
     DEFAULT_EDITOR_PREVIEW_QUALITY,
     DEFAULT_NOTIFICATION_DISPLAY_SEC,
@@ -106,6 +108,7 @@ class EditorSettings:
     ui_scale: int = DEFAULT_UI_SCALE
     navigator_side: ColumnSide = DEFAULT_NAVIGATOR_SIDE
     help_side: ColumnSide = DEFAULT_HELP_SIDE
+    navigator_sections: NavigatorSections = DEFAULT_NAVIGATOR_SECTIONS
     navigator_expand_click: NavigatorExpandClick = DEFAULT_NAVIGATOR_EXPAND_CLICK
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
@@ -141,6 +144,7 @@ def default_editor_settings() -> EditorSettings:
         ui_scale=DEFAULT_UI_SCALE,
         navigator_side=DEFAULT_NAVIGATOR_SIDE,
         help_side=DEFAULT_HELP_SIDE,
+        navigator_sections=DEFAULT_NAVIGATOR_SECTIONS,
         navigator_expand_click=DEFAULT_NAVIGATOR_EXPAND_CLICK,
         highlight_new_page=DEFAULT_HIGHLIGHT_NEW_PAGE,
         show_tooltips=DEFAULT_SHOW_TOOLTIPS,
@@ -234,6 +238,7 @@ def editor_settings_from_config(cfg: EditorConfig) -> EditorSettings:
         ui_scale=cfg.ui_scale,
         navigator_side=cfg.navigator_side,
         help_side=cfg.help_side,
+        navigator_sections=cfg.navigator_sections,
         navigator_expand_click=cfg.navigator_expand_click,
         highlight_new_page=cfg.highlight_new_page,
         show_tooltips=cfg.show_tooltips,

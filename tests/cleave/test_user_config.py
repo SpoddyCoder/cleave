@@ -819,3 +819,20 @@ def test_fresh_install_without_a_config_has_no_backup(tmp_path: Path) -> None:
     assert request_fresh_install(tmp_path / "backups", config_path) is None
     assert apply_pending_fresh_install(config_path) is True
     assert not config_path.exists()
+
+
+def test_navigator_sections_defaults_round_trips_and_rejects_unknown(
+    tmp_path: Path,
+) -> None:
+    config_path = tmp_path / "config.yaml"
+    assert default_editor_settings().navigator_sections == "keep-open"
+    write_user_config(
+        replace(default_editor_settings(), navigator_sections="compact"),
+        config_path,
+    )
+    assert load_user_config(config_path).editor.navigator_sections == "compact"
+    config_path.write_text(
+        yaml.safe_dump({"editor": {"navigator_sections": "tiny"}}), encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="editor.navigator_sections must be one of"):
+        load_user_config(config_path)

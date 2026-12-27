@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -42,6 +43,7 @@ from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     build_navigator,
     INFO_TOGGLES,
+    layer_node_id,
     live_layer_toggle,
     owned_toggle_tooltip,
     navigator_row_text_color,
@@ -67,6 +69,7 @@ from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descript
 from cleave.viz.scroll_follow import ScrollFollow
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.shell_widgets import (
     draw_aligned_parts,
     draw_button,
@@ -553,6 +556,10 @@ class NavigatorPanel:
         self.row_rects: dict[str, tuple[int, int, int, int]] = {}
         # Label-click state for ``navigator_label_click``.
         self._opened_by_click: str | None = None
+        # When and where a click last moved the rows, for ``swallows_press``.
+        self._moving_click: tuple[float, float, float] | None = None
+        # The row lit for the open page this frame.
+        self._lit_id: str | None = None
         self._swallow_release: str | None = None
         # This frame's view state, for lighting an owned on/off while its
         # layer shows.
@@ -584,9 +591,7 @@ class NavigatorPanel:
         return is_preset_curation_mode(self._ctx.controls.session.settings.editor_mode)
 
     def visible_nodes(self) -> tuple[NavNode, ...]:
-        return build_navigator(
-            self._ctx.controls.session, self._ctx.controls.shell_focus.nav_expanded
-        )
+        return self._ctx.controls.navigator.rows()
 
     def row_at(self, x: float, y: float) -> str | None:
         """Navigator row under a screen point, from the last draw."""
@@ -595,8 +600,22 @@ class NavigatorPanel:
                 return node_id
         return None
 
+    def swallows_press(self, x: float, y: float) -> bool:
+        """True for the second press of a double-click whose first moved the rows.
+
+        Another row, or the inspector, may now sit under the pointer.
+        """
+        last, self._moving_click = self._moving_click, None
+        return (
+            last is not None
+            and time.monotonic() - last[0] <= DOUBLE_CLICK_SEC
+            and abs(x - last[1]) <= DOUBLE_CLICK_PX
+            and abs(y - last[2]) <= DOUBLE_CLICK_PX
+        )
+
     def draw(self, frame: ShellFrame) -> None:
         nodes = frame.nav_nodes
+        self._lit_id = self._ctx.controls.navigator.lit_row_id(nodes)
         self._view_state = frame.view_state
         self.row_rects = {}
         _draw_navigator_title(
@@ -624,6 +643,10 @@ class NavigatorPanel:
             if visible:
                 self._draw_rows(nodes)
             self._row_drag.finish(DRAG_LAYER)
+            drag = self._row_drag.gesture
+            self._ctx.controls.navigator_follow.dragging = (
+                drag is not None and drag.kind == DRAG_LAYER
+            )
         finally:
             imgui.end_child()
 
@@ -664,7 +687,7 @@ class NavigatorPanel:
         if indent:
             imgui.indent(indent)
         try:
-            selected = node.id == focus.selected_id
+            selected = node.id == self._lit_id
             focused = (
                 selected
                 and focus.region is ShellRegion.NAVIGATOR
@@ -736,6 +759,8 @@ class NavigatorPanel:
                 _draw_item_suffix(node.badge, rgba(palette().label))
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
+            if node.closed_marks:
+                self._draw_closed_marks(node, row_right_x, span)
             if node.draggable:
                 self._layer_row_drag(node, text_pos.x, span, text_color)
             twisty_clicked = twisty is not None and _draw_nav_twisty(
@@ -753,6 +778,15 @@ class NavigatorPanel:
     def _label_click(
         self, node: NavNode, clicked: bool, double_pressed: bool
     ) -> None:
+        follow = self._ctx.controls.navigator_follow
+        if follow.following:
+            # A click opens the row; only the twisty and Left close one.
+            if clicked:
+                self._ctx.controls.navigator.select(node.id)
+                if follow.apply():
+                    pos = imgui.get_mouse_pos()
+                    self._moving_click = (time.monotonic(), pos.x, pos.y)
+            return
         outcome = navigator_label_click(
             self._ctx.controls.cfg.editor.navigator_expand_click,
             node.id,
@@ -818,13 +852,43 @@ class NavigatorPanel:
                 tooltip=lambda toggle=toggle: navigator_toggle_tooltip(toggle),
             ).pressed
             if pressed:
-                self._ctx.controls.navigator.select(node.id)
+                self._ctx.controls.navigator.select_row(node.id)
+                self._ctx.controls.navigator_follow.skip()
                 if toggle.blocked:
                     continue
                 if toggle.id == TOGGLE_ADD:
                     command_by_id("layers.add").run(self._ctx.controls)
                 else:
                     activate_header_toggle(self._ctx.controls, toggle.id, descriptor)
+
+    def _draw_closed_marks(
+        self, node: NavNode, row_right_x: float, band: tuple[float, float]
+    ) -> None:
+        """Icons for the layers a closed Layers row hides. A press acts on the
+        layer. Add has the solo column, so solo sits in the on/off one."""
+        xs = navigator_toggle_xs(
+            row_right_x - imgui.get_style().frame_padding.x,
+            row_band_side(),
+            icon_gap(),
+            [mark.id for mark in node.closed_marks if mark.id in INFO_TOGGLES],
+        )
+        xs[TOGGLE_SOLO] = xs[TOGGLE_ENABLED]
+        for mark in node.closed_marks:
+            assert mark.slot is not None
+            descriptor = node_control_descriptor(layer_node_id(mark.slot))
+            if descriptor is None:
+                continue
+            if icon_button(
+                f"##nav-closed-{node.id}-{mark.id}",
+                navigator_toggle_glyph(mark),
+                xs[mark.id],
+                band,
+                color=navigator_toggle_color(mark),
+                fill=navigator_toggle_fill(mark),
+                edge=navigator_toggle_edge(mark),
+                tooltip=lambda mark=mark: mark.detail,
+            ).pressed:
+                activate_header_toggle(self._ctx.controls, mark.id, descriptor)
 
     def toggle_expanded(self, node_id: str) -> None:
         focus = self._ctx.controls.shell_focus
@@ -843,6 +907,8 @@ class NavigatorPanel:
             focus.selected_id,
             node_id,
         )
+        # The user closed it, so the tree does not open it again.
+        self._ctx.controls.navigator_follow.skip()
 
     def _layer_row_drag(
         self,
@@ -866,7 +932,7 @@ class NavigatorPanel:
             text_color=text_color,
         ):
             self._row_drag.begin(DRAG_LAYER, slot, index)
-            self._ctx.controls.navigator.select(node.id)
+            self._ctx.controls.navigator.select_row(node.id)
         drag = self._row_drag.gesture
         if drag is not None and drag.kind == DRAG_LAYER:
             drag.record_span(index, *span)

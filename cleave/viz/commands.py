@@ -17,7 +17,11 @@ from typing import TYPE_CHECKING, Literal
 import pygame
 
 from cleave.config_schema.editor import (
+    DEFAULT_NAVIGATOR_SECTIONS,
     DEFAULT_SHOW_FPS,
+    NAVIGATOR_SECTIONS,
+    NAVIGATOR_SECTIONS_LABELS,
+    NavigatorSections,
     EDITOR_PREVIEW_QUALITIES,
     EDITOR_PREVIEW_QUALITY_LABELS,
     EditorPreviewQuality,
@@ -119,6 +123,7 @@ class CommandContext:
     can_reseparate: bool = False
     preview_quality: EditorPreviewQuality = "full-quality"
     show_fps: bool = DEFAULT_SHOW_FPS
+    navigator_sections: NavigatorSections = DEFAULT_NAVIGATOR_SECTIONS
 
 
 def _disabled(_ctx: CommandContext) -> bool:
@@ -230,6 +235,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         preview_quality=controls.cfg.editor.preview_quality,
         show_fps=controls.cfg.editor.show_fps,
+        navigator_sections=controls.cfg.editor.navigator_sections,
     )
 
 
@@ -1334,6 +1340,43 @@ _PREVIEW_QUALITY = MenuSubmenu(
 )
 
 
+def _navigator_sections_checked(
+    mode: NavigatorSections,
+) -> Callable[[CommandContext], bool]:
+    def checked(ctx: CommandContext) -> bool:
+        return ctx.navigator_sections == mode
+
+    return checked
+
+
+def _set_navigator_sections(
+    mode: NavigatorSections,
+) -> Callable[[TuningControls], None]:
+    def run(controls: TuningControls) -> None:
+        controls.settings.set_navigator_sections(mode)
+
+    return run
+
+
+NAVIGATOR_SECTIONS_COMMANDS: tuple[Command, ...] = tuple(
+    Command(
+        id=f"view.navigator_sections.{mode}",
+        label=NAVIGATOR_SECTIONS_LABELS[mode].capitalize(),
+        kind="check",
+        enabled=_enabled,
+        run=_set_navigator_sections(mode),
+        checked=_navigator_sections_checked(mode),
+    )
+    for mode in NAVIGATOR_SECTIONS
+)
+
+_NAVIGATOR_SECTIONS = MenuSubmenu(
+    id="view.navigator_sections",
+    label="Navigator sections",
+    items=NAVIGATOR_SECTIONS_COMMANDS,
+)
+
+
 def _toggle_show_fps(controls: TuningControls) -> None:
     controls.settings.set_show_fps(not controls.cfg.editor.show_fps)
 
@@ -1531,6 +1574,7 @@ def build_menus(
                     _PREVIEW_QUALITY,
                     _SHOW_FPS,
                     SEPARATOR,
+                    _NAVIGATOR_SECTIONS,
                     _RESET_PANEL_LAYOUT,
                 ),
             ),

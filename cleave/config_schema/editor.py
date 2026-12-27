@@ -142,7 +142,25 @@ SIMULATED_SCREENS: tuple[SimulatedScreen, ...] = (
 )
 DEFAULT_SIMULATED_SCREEN: SimulatedScreen = "off"
 
-# What a click on an expandable navigator row's label does. The twisty
+# Which navigator sections stay open. ``keep-open`` leaves them to the user.
+# ``one-at-a-time`` opens the selected page's section and closes the rest, and
+# ``compact`` does too but never lists a layer's own pages.
+NavigatorSections = Literal["keep-open", "one-at-a-time", "compact"]
+
+NAVIGATOR_SECTIONS: tuple[NavigatorSections, ...] = (
+    "keep-open",
+    "one-at-a-time",
+    "compact",
+)
+NAVIGATOR_SECTIONS_LABELS: dict[NavigatorSections, str] = {
+    "keep-open": "keep open",
+    "one-at-a-time": "one at a time",
+    "compact": "compact",
+}
+DEFAULT_NAVIGATOR_SECTIONS: NavigatorSections = "keep-open"
+
+# What a click on an expandable navigator row's label does while sections stay
+# open; otherwise a click always opens the row. The twisty
 # button always opens or closes the row with one click.
 NavigatorExpandClick = Literal[
     "dbl-click", "click-expand", "click-toggle", "button-only"
@@ -231,6 +249,20 @@ def default_help_width(ui_scale: int) -> int:
 
 def ui_scale_label(percent: int) -> str:
     return f"{percent}%"
+
+
+def navigator_sections_label(mode: NavigatorSections) -> str:
+    return NAVIGATOR_SECTIONS_LABELS[mode]
+
+
+def navigator_follows_selection(mode: NavigatorSections) -> bool:
+    """Whether the tree opens the selected page's section and closes the rest."""
+    return mode != "keep-open"
+
+
+def navigator_lists_layer_pages(mode: NavigatorSections) -> bool:
+    """Whether an open layer row lists its pages."""
+    return mode != "compact"
 
 
 def navigator_expand_click_label(mode: NavigatorExpandClick) -> str:
@@ -328,6 +360,17 @@ def _parse_splash_preset(value: Any, _ctx: ParseCtx, label: str) -> SplashPreset
         raise ValueError(f"{label} must be a string")
     if value not in SPLASH_PRESETS:
         allowed = ", ".join(f"'{mode}'" for mode in SPLASH_PRESETS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return value
+
+
+def _parse_navigator_sections(
+    value: Any, _ctx: ParseCtx, label: str
+) -> NavigatorSections:
+    if not isinstance(value, str):
+        raise ValueError(f"{label} must be a string")
+    if value not in NAVIGATOR_SECTIONS:
+        allowed = ", ".join(f"'{mode}'" for mode in NAVIGATOR_SECTIONS)
         raise ValueError(f"{label} must be one of: {allowed}")
     return value
 
@@ -431,6 +474,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "navigator_sections",
+        DEFAULT_NAVIGATOR_SECTIONS,
+        _parse_navigator_sections,
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "navigator_expand_click",
         DEFAULT_NAVIGATOR_EXPAND_CLICK,
         _parse_navigator_expand_click,
@@ -520,6 +569,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         ui_scale=parsed["ui_scale"],
         navigator_side=parsed["navigator_side"],
         help_side=parsed["help_side"],
+        navigator_sections=parsed["navigator_sections"],
         navigator_expand_click=parsed["navigator_expand_click"],
         highlight_new_page=parsed["highlight_new_page"],
         show_tooltips=parsed["show_tooltips"],
@@ -548,6 +598,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "ui_scale": editor.ui_scale,
         "navigator_side": editor.navigator_side,
         "help_side": editor.help_side,
+        "navigator_sections": editor.navigator_sections,
         "navigator_expand_click": editor.navigator_expand_click,
         "highlight_new_page": editor.highlight_new_page,
         "show_tooltips": editor.show_tooltips,
@@ -584,6 +635,7 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         ui_scale=editor.ui_scale,
         navigator_side=editor.navigator_side,
         help_side=editor.help_side,
+        navigator_sections=editor.navigator_sections,
         navigator_expand_click=editor.navigator_expand_click,
         highlight_new_page=editor.highlight_new_page,
         show_tooltips=editor.show_tooltips,

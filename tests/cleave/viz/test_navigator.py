@@ -138,7 +138,9 @@ def test_top_level_order_and_labels() -> None:
     )
     # The mode follows the label, as Layout: stack; the label stays the name.
     assert top[0].label_value == "STACK"
-    assert all(node.label_value == "" for node in top[1:])
+    # Closed, Layers and Timeline add nothing; Overlay and Post-FX may count
+    # their switches (test_navigator_follow).
+    assert all(node.label_value == "" for node in top[1:3])
     assert all(node.expandable for node in top)
     session.layout.mode = "split"
     layout = next(node for node in build_navigator(session, frozenset()) if node.id == "layout")

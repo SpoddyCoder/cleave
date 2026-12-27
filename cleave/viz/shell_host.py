@@ -259,6 +259,8 @@ class ShellHost:
                 ):
                     return
                 if button == 0 and not captured:
+                    if self.navigator.swallows_press(x, y):
+                        return
                     self.placement.press(x, y)
                     self._assign_shell_region(x, y)
                     self.strip.press(x, y)
@@ -404,7 +406,7 @@ class ShellHost:
         node_id = self.navigator.row_at(x, y)
         if node_id is None:
             return None
-        self.context.controls.navigator.select(node_id)
+        self.context.controls.navigator.select_row(node_id)
         return self._nav_menu(node_id)
 
     def open_focus_context_menu(self) -> bool:
@@ -431,9 +433,9 @@ class ShellHost:
                 return None
             return pointer.row_menu(row), anchor
         if region is ShellRegion.NAVIGATOR:
-            node_id = self.context.controls.shell_focus.selected_id
-            rect = self.navigator.row_rects.get(node_id)
-            if rect is None:
+            node_id = self.context.controls.navigator.lit_row_id()
+            rect = None if node_id is None else self.navigator.row_rects.get(node_id)
+            if node_id is None or rect is None:
                 return None
             x, y, _w, h = rect
             return self._nav_menu(node_id), (float(x), float(y + h))

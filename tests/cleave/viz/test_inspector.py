@@ -274,6 +274,7 @@ def test_settings_ui_page_keeps_the_theme_buttons_under_theme() -> None:
         (None, ("settings.open_themes_folder", "settings.reload_themes")),
         "divider",
         (RowKind.SETTINGS_UI_PANELS_HEADER, ()),
+        (RowKind.SETTINGS_NAVIGATOR_SECTIONS, ()),
         (RowKind.SETTINGS_NAVIGATOR_EXPAND_CLICK, ()),
         (RowKind.SETTINGS_NAVIGATOR_SIDE, ()),
         (RowKind.SETTINGS_HELP_SIDE, ()),

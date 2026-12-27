@@ -18,6 +18,7 @@ from cleave.config import (
     render_fps,
     project_resolution,
 )
+from cleave.config_schema.editor import navigator_follows_selection
 from cleave.preview_quality_default import (
     current_gl_renderer,
     offer_software_preview_quality,
@@ -715,6 +716,11 @@ def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
         measured = shell.nav_content_height_px
         if measured > 0:
             nav_content_h = measured
+            if navigator_height > 0 and navigator_follows_selection(
+                editor.navigator_sections
+            ):
+                # The dragged height is a ceiling: spare room goes to the inspector.
+                navigator_height = min(navigator_height, measured)
     return ShellLayout.compute(
         display_w,
         display_h,

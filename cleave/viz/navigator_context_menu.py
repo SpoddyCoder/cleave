@@ -42,7 +42,6 @@ from cleave.viz.navigator import (
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
-    build_navigator,
     card_of,
     layer_page_nodes,
     layer_page_of,
@@ -83,8 +82,7 @@ def navigator_node_menu_entries(
     node_id: str,
     toggle_expanded: Callable[[str], None],
 ) -> tuple[ContextMenuEntry, ...]:
-    focus = controls.shell_focus
-    nodes = build_navigator(controls.session, focus.nav_expanded)
+    nodes = controls.navigator.rows()
     node = next((candidate for candidate in nodes if candidate.id == node_id), None)
     if node is None:
         return ()

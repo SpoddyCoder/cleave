@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 
+- **Navigator sections**, on **Settings > UI** and in the **View** menu, chooses how much of the navigator stays open. **Keep open** works as before and is the default. **One at a time** opens only the section and layer you are working on and closes the rest, so the inspector has more room. **Compact** does the same and never lists a layer's own pages, which you switch between with the tabs under the inspector title.
+- A closed navigator section shows what it hides: Layers shows a problem or notice icon and the solo button when one of its layers has them, and Post-FX and Overlay show how many of their effects or cards are on, such as **Post-FX: 2 on**.
 - **Placement**, a new page on every layer: turn **placed layer** on to draw it in a box anywhere on the frame, at any size, such as an equalizer in a corner over a broader visual. Set the box's position, size, and **edge softness**. Ctrl+Z undoes it. Under a split Layout the other layers divide the whole frame, and placed layers sit over them with their own blend mode, opacity, and clip fades. **Generate timeline** leaves placed layers and their clips alone, and the visual limiter never dims them.
 - A placed layer has a small picture-in-picture icon, in the navigator, under the inspector title, and after its name on **Layout > Mixer**. Its tooltip says whether the layer sits over a split, and clicking it opens the layer's Placement page.
 - Drag a placed layer on the preview to move it. While one of the layer's pages is open, its box shows an outline with eight handles: drag inside it to move it, a corner to resize it in its own shape, or a side to stretch it. It snaps to the edges and centre of the frame, a margin just inside the edges, and the edges of other placed layers, with yellow guide lines while it is lined up; hold **Alt** to place it freely. With the preview focused, the arrow keys nudge the box, further with Shift, and Esc cancels a drag. One drag is one Ctrl+Z.
@@ -37,6 +39,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The **navigator expand** setting is now called **navigator row click**. It applies while **navigator sections** is **keep open**.
 - In the navigator and under the inspector title, a layer's information icons (problem, notice, held preset switching, and placed) now have no box and sit together left of the on/off icon, so they no longer look like switches. The open lock now sits in a grey box, like every other control that is off. Custom themes can set their colours with `problem_icon`, `notice_icon`, and `held_icon`.
 - Credits cards cover the same share of the frame at every render size: font sizes, padding, and border are now pixels on a 1080p frame, so a card no longer looks half as big at 4K. Cards from older projects open at the default spot, bottom left.
 - A credits card with the **slide** animation always comes in from off the frame, wherever it sits.
