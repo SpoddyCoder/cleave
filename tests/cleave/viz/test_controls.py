@@ -61,7 +61,7 @@ from cleave.preset_playlist import (
     preset_position_display,
     scan_preset_playlist,
 )
-from cleave.timeline import SlotCue, TimelineLane, canonicalize, lane_level_at
+from cleave.timeline import SlotCue, TimelineLane, canonicalize, copy_lane, lane_level_at
 from cleave.project import load_manifest, write_manifest
 from cleave.song_markers import SongMarker
 from cleave.viz.focus_nav import MainFocus, TimelineFocus
@@ -1907,6 +1907,56 @@ def test_generate_keeping_switching_plans_changes_only_on_each_clip_layers() -> 
     assert session.layers["layer_3"].preset_switching_trigger == "off"
 
 
+def _place_before_generate(mode: str, *placed: str) -> TuningControls:
+    beats = tuple(float(i) for i in range(241))
+    controls = make_controls(
+        ("layer_1", "layer_2", "layer_3", "layer_4"),
+        beat_times=beats,
+        bar_times=beats[::4],
+        duration_sec=240.0,
+    )
+    controls.session.layout.mode = mode
+    for slot in placed:
+        controls.session.layers[slot].placed = True
+    return controls
+
+
+@pytest.mark.parametrize("mode", ["stack", "split"])
+def test_generate_leaves_placed_layers_alone(mode: str) -> None:
+    controls = _place_before_generate(mode, "layer_1", "layer_3")
+    session = controls.session
+    clips = TimelineLane(baseline=0.0, cues=[SlotCue(10.0, 0.7), SlotCue(20.0, 0.0)])
+    session.timeline.lanes["layer_1"] = copy_lane(clips)
+    # Reset to all off: no clips, so it comes back for the whole song.
+    session.timeline.lanes["layer_3"] = TimelineLane(baseline=0.0, cues=[])
+    for slot in ("layer_1", "layer_3"):
+        session.layers[slot].opacity_pct = 40
+    switching = session.layers["layer_1"].preset_switching_trigger
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    assert "Leaves out layers 1 and 3 (placed)" in controls.modal_host.view_state().form_info
+    _set_form_field(controls, "preset switching", "timer")
+    choose_modal_option(controls, "Generate")
+    lanes = session.timeline.lanes
+    assert session.layout.mode == mode
+    assert lanes["layer_1"] == clips
+    assert (lanes["layer_3"].baseline, lanes["layer_3"].cues) == (1.0, [])
+    assert lanes["layer_2"].cues and lanes["layer_4"].cues
+    for slot in ("layer_1", "layer_3"):
+        assert session.layers[slot].opacity_pct == 40
+    assert session.layers["layer_1"].preset_switching_trigger == switching
+    assert session.layers["layer_2"].preset_switching_trigger == "timer"
+
+
+def test_generate_refuses_when_every_layer_is_placed() -> None:
+    slots = ("layer_1", "layer_2", "layer_3", "layer_4")
+    controls = _place_before_generate("stack", *slots)
+    _focus_timeline_presets(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    assert not controls.modal_host.active
+    assert "Every layer is placed" in controls.notification_active().message
+
+
 def test_generate_all_soft_makes_projectm_switches_blend() -> None:
     controls = _generate_with_switching("projectm")
     session = controls.session
@@ -1918,7 +1968,7 @@ def test_generate_all_soft_makes_projectm_switches_blend() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = clip_fade_groups(session)[1].fade_in
+    fade_in = clip_fade_groups(session, "layer_1")[1].fade_in
     assert all(not l.hard_cut_enabled for l in session.layers.values())
     assert session.layers["layer_1"].soft_cut_duration == fade_in
     # A soft cut length already set is the user's own.
@@ -1949,7 +1999,7 @@ def test_generate_all_soft_blends_touching_each_clip_presets() -> None:
     controls = _generate_with_switching("timeline")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = clip_fade_groups(controls.session)[1].fade_in
+    fade_in = clip_fade_groups(controls.session, "layer_1")[1].fade_in
     assert all(
         l.soft_cut_duration == fade_in for l in controls.session.layers.values()
     )
@@ -1963,7 +2013,7 @@ def test_generate_mostly_soft_keeps_projectm_hard_cuts() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "mostly soft")
     choose_modal_option(controls, "Generate")
-    fade_in = clip_fade_groups(session)[1].fade_in
+    fade_in = clip_fade_groups(session, "layer_1")[1].fade_in
     assert all(
         (l.hard_cut_enabled, l.soft_cut_duration) == (True, fade_in)
         for l in session.layers.values()
@@ -1981,7 +2031,7 @@ def test_generate_by_song_marker_makes_projectm_switches_blend() -> None:
     _set_form_field(controls, "preset switching", "projectM")
     _set_form_field(controls, "cut type", "by song marker")
     choose_modal_option(controls, "Generate")
-    fade_in = clip_fade_groups(session)[1].fade_in
+    fade_in = clip_fade_groups(session, "layer_1")[1].fade_in
     assert all(
         (l.hard_cut_enabled, l.soft_cut_duration) == (False, fade_in)
         for l in session.layers.values()
@@ -2020,7 +2070,7 @@ def test_generate_cut_type_sets_timer_soft_cut_length() -> None:
     _set_form_field(controls, "preset switching", "timer")
     _set_form_field(controls, "cut type", "all soft")
     choose_modal_option(controls, "Generate")
-    fade_in = clip_fade_groups(session)[1].fade_in
+    fade_in = clip_fade_groups(session, "layer_1")[1].fade_in
     assert all(l.soft_cut_duration == fade_in for l in session.layers.values())
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "preset switching", "timer")

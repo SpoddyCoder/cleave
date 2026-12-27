@@ -38,7 +38,7 @@ DirectoryOrder = Literal["random", "sequential"]
 
 def _switch_cues(session: TuningSession, slot: str) -> list[SlotCue]:
     """Start cues of the layer's clips that start a preset, in time order."""
-    hard, soft = clip_fade_groups(session)
+    hard, soft = clip_fade_groups(session, slot)
     lane = fold_lane_baseline(
         session.timeline.lanes.get(slot) or empty_lane(),
         1.0 if session.layers[slot].enabled else 0.0,
@@ -253,13 +253,20 @@ def repopulate_preset_lists(
 RepopulatePlan = dict[str, list[Pick | PresetListEntry]]
 """Per layer, its new list: entries it keeps, and new picks to copy in."""
 
+def generate_slots(session: TuningSession) -> list[str]:
+    """Layers Generate timeline arranges. A placed layer is not a full picture
+    to lead with, so Generate leaves it, its clips, and its presets alone."""
+    return [slot for slot in session.layer_z_order if not session.layers[slot].placed]
+
+
 def repopulate_slots(session: TuningSession) -> list[str]:
-    """Layers whose lists Generate sets: unlocked, and switching presets."""
+    """Layers whose lists Generate sets: unlocked, not placed, and switching presets."""
     return [
         slot
         for slot in session.layer_z_order
         if (layer := session.layers.get(slot)) is not None
         and not layer.locked
+        and not layer.placed
         and layer.preset_switching == "on"
         and layer.preset_switching_trigger != "off"
     ]
@@ -432,7 +439,7 @@ def plan_repopulate(
     projectM it leaves the list as it is. ``"top up"`` keeps the list and
     adds new presets from the folder where it runs short. A layer with an
     empty list gets a shuffled one from its folder under either. Locked
-    layers keep their lists. New presets come from :func:`generate_pool`.
+    and placed layers keep their lists. New presets come from :func:`generate_pool`.
 
     With *band_of*, shuffled picks keep to the fill budget for *frame_fill*
     (``cleave.timeline_presets.fill_budget``); picks in folder order do not,

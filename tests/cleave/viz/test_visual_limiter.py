@@ -288,6 +288,18 @@ def test_collect_hot_layers_uses_role_and_level() -> None:
     assert [h.slot for h in hot] == ["layer_1", "layer_2"]
 
 
+@pytest.mark.parametrize("timeline_enabled", [False, True])
+def test_the_limiter_never_dims_a_placed_layer(timeline_enabled: bool) -> None:
+    session = _session(timeline_enabled=timeline_enabled)
+    session.timeline.lanes = {
+        slot: TimelineLane(baseline=1.0, cues=[]) for slot in session.layer_z_order
+    }
+    session.layers["layer_1"].placed = True
+    layers = {slot: _stem(slot) for slot in session.layer_z_order}
+    hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
+    assert [h.slot for h in hot] == ["layer_2", "layer_3", "layer_4"]
+
+
 def test_apply_effect_modifiers_includes_limiter_gain() -> None:
     session = _session(timeline_enabled=False)
     layer = _stem("layer_1", visibility_level=0.5)

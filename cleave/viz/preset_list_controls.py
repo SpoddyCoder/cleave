@@ -51,6 +51,7 @@ from cleave.viz.preset_list_populate import (
     apply_repopulate,
     plan_from_directory,
     plan_repopulate,
+    generate_slots,
     repopulate_folder_slots,
     repopulate_picks,
     with_vetted_picks,
@@ -252,11 +253,12 @@ class PresetListController:
             try:
                 vetted = with_vetted_picks(plan, result.aligned) if picks else plan
                 apply_repopulate(self.session, vetted, project_dir=project_dir)
-                for slot in self.session.layer_z_order:
+                planned = generate_slots(self.session)
+                for slot in planned:
                     if is_each_clip(self.session, slot):
                         deal_list_onto_clips(self.session, slot, self.duration_sec)
                 if self._layer_bindings is not None:
-                    for slot in self.session.layer_z_order:
+                    for slot in planned:
                         if self.session.layers[slot].preset_switching == "on":
                             self._layer_bindings.on_preset_switching_change(slot)
             except Exception as exc:

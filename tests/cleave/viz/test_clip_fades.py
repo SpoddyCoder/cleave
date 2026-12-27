@@ -143,8 +143,20 @@ def test_clip_preset_starts_as_its_layer_starts_to_show(
 @pytest.mark.parametrize("mode", ["split", "stack"])
 def test_strip_draws_fades_only_in_stack(mode: str) -> None:
     state = build_timeline_view_state(_session(mode, "soft"), 0.0, 30.0)
-    assert state.soft_cut_fades.enabled is (mode == "stack")
-    assert state.hard_cut_fades.enabled is (mode == "stack")
+    for slot in SLOTS:
+        hard, soft = state.cut_fades[slot]
+        assert hard.enabled is soft.enabled is (mode == "stack")
+
+
+def test_a_placed_layer_fades_by_its_cuts_in_split() -> None:
+    session = _session("split", "soft")
+    session.layers["layer_2"].placed = True
+    layers = _layers()
+    apply_layer_visibility(session, layers, CUT_AT)
+    assert layers["layer_1"].visibility_level == 0.0
+    assert layers["layer_2"].visibility_level == pytest.approx(0.5)
+    fades = build_timeline_view_state(session, 0.0, 30.0).cut_fades
+    assert not fades["layer_1"][1].enabled and fades["layer_2"][1].enabled
 
 
 def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
@@ -159,11 +171,14 @@ def test_hard_fades_start_at_a_beat_soft_fades_and_glide_at_four() -> None:
 
 
 def test_fades_and_glide_follow_the_song_tempo() -> None:
-    session = TuningSession(layer_z_order=[])
+    session = _session("stack", "soft")
+    for fades in (session.timeline.hard_cut_fades, session.timeline.soft_cut_fades):
+        fades.fade_unit = "beats"
+        fades.fade_in = fades.fade_out = 1.0
     session.song_tempo = SongTempo(beat_sec=0.4, bar_sec=1.6)
     session.timeline.soft_cut_fades.fade_unit = "bars"
     session.timeline.soft_cut_fades.fade_in = 2.0
-    hard, soft = clip_fade_groups(session)
+    hard, soft = clip_fade_groups(session, "layer_1")
     assert (hard.fade_in, hard.fade_out) == pytest.approx((0.4, 0.4))
     assert soft.fade_in == pytest.approx(3.2)
     assert clip_glide_seconds(session) == pytest.approx(1.6)

@@ -326,12 +326,14 @@ def layer_lock_reason(session: TuningSession, slots: Sequence[str]) -> str:
     return f"Unlock {layers_label(session, slots)} to change {whose} presets"
 
 
-def locked_each_clip_reason(session: TuningSession) -> str | None:
-    """Why an edit that replaces every row cannot run: the locked each-clip
+def locked_each_clip_reason(
+    session: TuningSession, rows: Sequence[str]
+) -> str | None:
+    """Why an edit that replaces *rows* cannot run: the locked each-clip
     layers it would take presets from. None when there are none."""
     slots = [
         slot
-        for slot in session.layer_z_order
+        for slot in rows
         if session.layers[slot].locked and is_each_clip(session, slot)
     ]
     return layer_lock_reason(session, slots) if slots else None

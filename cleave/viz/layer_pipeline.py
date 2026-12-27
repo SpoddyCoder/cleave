@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+from dataclasses import replace
 from pathlib import Path
 
 from collections.abc import Callable
@@ -10,7 +11,7 @@ from collections.abc import Callable
 from cleave.config import CleaveConfig, project_resolution
 from cleave.milk_textures import project_texture_search_paths
 from cleave.effects.runtime import EffectRuntime
-from cleave.gl_compositor import GlCompositor
+from cleave.gl_compositor import GlCompositor, LayerFbo
 from cleave.gl_masked_compositor import GlMaskedCompositor
 from cleave.gl_post_process import BLOOM_BLUR_RADIUS, GlPostProcess
 from cleave.gl_state import reset_gl_for_projectm
@@ -32,7 +33,6 @@ from cleave.viz.layer import StemLayer
 from cleave.viz.layer_placement import apply_layer_placements
 from cleave.viz.layer_preview_resolution import canvas_sizes_for_session
 from cleave.viz.editor_mode_controls import (
-    stack_layout_active,
     render_sections_active,
 )
 from cleave.viz.post_fx import (
@@ -81,10 +81,11 @@ def apply_effect_modifiers(
         return
     if update:
         effect_runtime.update(session.layers, signals, t_sec)
-    ignore_base_opacity = not stack_layout_active(session)
     modifiers = effect_runtime.modifiers(
         session.layers,
-        ignore_base_opacity=ignore_base_opacity,
+        full_opacity_slots=[
+            slot for slot in session.layers if session.layer_in_split(slot)
+        ],
     )
     for slot, layer in layers_by_slot.items():
         if not layer.fbo.enabled:
@@ -97,6 +98,30 @@ def apply_effect_modifiers(
         layer.fbo.hue_mix = mod.hue_mix
         layer.fbo.grit_strength = mod.grit_strength
         layer.fbo.aberration_px = mod.aberration_px
+
+
+def _split_active_slots(
+    session: TuningSession, layers_by_slot: dict[str, StemLayer]
+) -> tuple[bool, ...]:
+    """Which layers hold a region, in layer order. A placed layer keeps its
+    channel but never holds one."""
+    return tuple(
+        session.layer_in_split(slot)
+        and bool(layers_by_slot[slot].fbo.enabled)
+        and layers_by_slot[slot].fbo.opacity > 0.0
+        for slot in session.layer_z_order
+    )
+
+
+def _split_draw_fbo(session: TuningSession, layer: StemLayer) -> LayerFbo:
+    """*layer*'s framebuffer as the split draws it.
+
+    A layer that was just placed shows in its region until the wipe closes it.
+    Its own blend mode is for its box, so the region draws as the others do.
+    """
+    if session.layer_in_split(layer.slot):
+        return layer.fbo
+    return replace(layer.fbo, blend_mode="screen")
 
 
 def _split_live_slots(
@@ -115,12 +140,7 @@ def _split_live_slots(
     if not pm.split:
         return None
     slot_names = list(session.layer_z_order)
-    active_slots = tuple(
-        bool(
-            layers_by_slot[name].fbo.enabled and layers_by_slot[name].fbo.opacity > 0.0
-        )
-        for name in slot_names
-    )
+    active_slots = _split_active_slots(session, layers_by_slot)
     transition = masked_compositor.transitions.peek(
         active_slots,
         song_time_sec=song_time_sec,
@@ -659,12 +679,10 @@ class LayerFramePipeline:
         song_time_sec: float = 0.0,
         paused: bool = False,
     ) -> None:
-        slot_names = list(session.layer_z_order)
-        ordered = [layers_by_slot[name] for name in slot_names]
+        """Draw the frame: the stack, or the split with placed layers over it."""
+        ordered = [layers_by_slot[slot] for slot in session.layer_z_order]
         fbos = [layer.fbo for layer in ordered]
-        active_slots = tuple(
-            bool(layer.fbo.enabled and layer.fbo.opacity > 0.0) for layer in ordered
-        )
+        active_slots: tuple[bool, ...] | None = None
         pm = session.layout
         use_mask = (
             render_sections_active(session)
@@ -675,6 +693,8 @@ class LayerFramePipeline:
         transition = None
         if use_mask:
             assert masked_compositor is not None
+            fbos = [_split_draw_fbo(session, layer) for layer in ordered]
+            active_slots = _split_active_slots(session, layers_by_slot)
             width = compositor.content_width
             height = compositor.content_height
             masked_compositor.set_content_size(width, height)
@@ -705,9 +725,17 @@ class LayerFramePipeline:
             shader_blend=post_process,
         )
         if use_mask:
-            assert masked_compositor is not None
+            assert masked_compositor is not None and active_slots is not None
             masked_compositor.composite(request)
             masked_compositor.transitions.commit(active_slots, song_time_sec)
+            compositor.draw_layers(
+                [
+                    layer.fbo
+                    for layer in ordered
+                    if not session.layer_in_split(layer.slot)
+                ],
+                post_process,
+            )
         else:
             compositor.composite(request)
 

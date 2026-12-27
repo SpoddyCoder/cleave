@@ -24,16 +24,16 @@ def _fade_group(
 
 
 def clip_fade_groups(
-    session: TuningSession,
+    session: TuningSession, slot: str
 ) -> tuple[TimelineFadeGroup, TimelineFadeGroup]:
-    """The hard and soft cut fades, both off while the Layout is split.
+    """The hard and soft cut fades of *slot*'s clips, both off while it is in the split.
 
     Split steps on the cut, and the Regions wipe does the animating: a fade
     would leave the wipe moving a region that is close to black.
     """
     tl = session.timeline
     tempo = session.song_tempo
-    split = session.layout.split
+    split = session.layer_in_split(slot)
     return (
         _fade_group(tl.hard_cut_fades, tempo, split=split),
         _fade_group(tl.soft_cut_fades, tempo, split=split),

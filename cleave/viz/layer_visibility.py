@@ -29,7 +29,7 @@ from cleave.viz.placement_snap import snap_active
 from cleave.viz.preset_schedule import row_presets
 from cleave.viz.editor_mode_controls import (
     is_preset_curation_mode,
-    stack_layout_active,
+    render_sections_active,
 )
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
 from cleave.viz.session import TuningSession
@@ -230,13 +230,14 @@ def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bo
 def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> float:
     """*slot*'s level in ``[0, 1]`` as its stem comes and goes.
 
-    Stack fades over the Layout's transition: in lands on the bar, out starts
-    on it. Split steps on the bar, and the Regions wipe does the animating.
+    A stacked or placed layer fades over the Layout's transition: in lands on
+    the bar, out starts on it. A layer in the split steps on the bar, and the
+    Regions wipe does the animating.
     """
     lane = stem_presence_lane(session, slot)
     layout = session.layout
     fade = 0.0
-    if stack_layout_active(session):
+    if not session.layer_in_split(slot):
         fade = song_length_seconds(
             layout.transition, layout.transition_unit, session.song_tempo
         )
@@ -328,7 +329,7 @@ def timeline_level_multiplier(
     """Committed-lane level in ``[0, 1]`` (ignores solo/override/preview)."""
     tl = session.timeline
     lane = _lane_for_slot(session, slot)
-    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     glide = clip_glide_seconds(session)
     max_fade_out = 0.0
     if hard_cut_fades.enabled:
@@ -368,8 +369,9 @@ def apply_layer_visibility(
     from cleave.viz.visual_limiter import LimiterFrameState
 
     frame = LimiterFrameState.from_session(session)
-    compositing = stack_layout_active(session)
+    sections_on = render_sections_active(session)
     for slot, layer in layers_by_slot.items():
+        compositing = sections_on and not session.layer_in_split(slot)
         if session.audition is None and timeline_levels_apply(frame, slot):
             level = timeline_level_multiplier(session, slot, t_sec)
             layer.visibility_level = level
@@ -430,7 +432,6 @@ def build_timeline_view_state(
         for slot in session.layer_z_order
     }
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
-    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
     return TimelineViewState(
         layer_z_order=list(session.layer_z_order),
         lanes={
@@ -494,8 +495,9 @@ def build_timeline_view_state(
         song_marker_flash_start_ms=(
             markers.selected_flash_start_ms if selected_marker is not None else None
         ),
-        hard_cut_fades=hard_cut_fades,
-        soft_cut_fades=soft_cut_fades,
+        cut_fades={
+            slot: clip_fade_groups(session, slot) for slot in session.layer_z_order
+        },
         clip_selection=tl.clip_selection,
         selected_clip_flash_start_ms=tl.selected_clip_flash_start_ms,
         hover_clip=tl.strip_hover_clip,

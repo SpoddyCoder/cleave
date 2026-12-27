@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
@@ -973,8 +974,14 @@ class GlCompositor:
         self._bind_content_fbo()
         glClearColor(*self.bg)
         glClear(GL_COLOR_BUFFER_BIT)
-        for layer in reversed(request.layers):
-            self.draw_layer(layer, request.shader_blend)
+        self.draw_layers(request.layers, request.shader_blend)
+
+    def draw_layers(
+        self, layers: Sequence[LayerFbo], shader_blend: LayerShaderBlend | None = None
+    ) -> None:
+        """Stack *layers* (z-order, top first) over what the content FBO holds."""
+        for layer in reversed(layers):
+            self.draw_layer(layer, shader_blend)
 
     def apply_frame_fade(self, alpha: float) -> None:
         """Multiply content-target RGB by *alpha* (render fade in/out)."""

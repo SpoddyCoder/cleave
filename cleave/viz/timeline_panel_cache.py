@@ -9,7 +9,7 @@ import pygame
 
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.song_markers import SongIntensity, SongMarkerType
-from cleave.timeline import SlotCue, TimelineLane
+from cleave.timeline import SlotCue, TimelineFadeGroup, TimelineLane
 from cleave.viz.preset_schedule import RowPresets
 from cleave.viz.overlay_primitives import overlay_font, visibility_bucket
 from cleave.viz.overlay_upload import OverlayGpuState, UploadSignature
@@ -82,14 +82,7 @@ class TimelineStaticSignature:
     song_marker_types: tuple[SongMarkerType, ...]
     song_marker_intensities: tuple[SongIntensity, ...]
     selected_song_marker_index: int | None
-    hard_cut_fades_enabled: bool
-    hard_cut_fade_in: float
-    hard_cut_fade_out: float
-    hard_cut_crossfade: bool
-    soft_cut_fades_enabled: bool
-    soft_cut_fade_in: float
-    soft_cut_fade_out: float
-    soft_cut_crossfade: bool
+    cut_fades: tuple[tuple[str, tuple[TimelineFadeGroup, TimelineFadeGroup]], ...]
     selected_clips: tuple[tuple[str, float], ...]
     hover_clip: tuple[int, float, str | None] | None
     hover_song_marker_index: int | None
@@ -205,14 +198,7 @@ def timeline_static_signature(
         song_marker_types=state.song_marker_types,
         song_marker_intensities=state.song_marker_intensities,
         selected_song_marker_index=state.selected_song_marker_index,
-        hard_cut_fades_enabled=state.hard_cut_fades.enabled,
-        hard_cut_fade_in=state.hard_cut_fades.fade_in,
-        hard_cut_fade_out=state.hard_cut_fades.fade_out,
-        hard_cut_crossfade=state.hard_cut_fades.crossfade,
-        soft_cut_fades_enabled=state.soft_cut_fades.enabled,
-        soft_cut_fade_in=state.soft_cut_fades.fade_in,
-        soft_cut_fade_out=state.soft_cut_fades.fade_out,
-        soft_cut_crossfade=state.soft_cut_fades.crossfade,
+        cut_fades=tuple(sorted(state.cut_fades.items(), key=lambda item: item[0])),
         selected_clips=state.clip_selection.sorted_keys(),
         hover_clip=state.hover_clip,
         hover_song_marker_index=state.hover_song_marker_index,

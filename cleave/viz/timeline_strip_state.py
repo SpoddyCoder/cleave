@@ -68,8 +68,10 @@ class TimelineViewState:
     song_marker_intensities: tuple[SongIntensity, ...] = ()
     selected_song_marker_index: int | None = None
     song_marker_flash_start_ms: int | None = None
-    hard_cut_fades: TimelineFadeGroup = field(default_factory=TimelineFadeGroup)
-    soft_cut_fades: TimelineFadeGroup = field(default_factory=TimelineFadeGroup)
+    # Each layer's hard and soft cut fades. A layer left out has none.
+    cut_fades: dict[str, tuple[TimelineFadeGroup, TimelineFadeGroup]] = field(
+        default_factory=dict
+    )
     clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None
     # Clip under the pointer: (row, clip start, edge or None for the body).
@@ -174,6 +176,7 @@ def clip_breakpoints(
 
 def _span_breakpoints_for_lane(
     state: TimelineViewState,
+    slot: str,
     lane: TimelineLane,
     *,
     inherit: float,
@@ -182,11 +185,14 @@ def _span_breakpoints_for_lane(
     """Breakpoints covering ``[0, duration_sec]`` for strip drawing."""
     if duration_sec <= 0.0:
         return []
+    hard_cut_fades, soft_cut_fades = state.cut_fades.get(
+        slot, (TimelineFadeGroup(), TimelineFadeGroup())
+    )
     breakpoints = lane_level_breakpoints(
         lane,
         inherit=inherit,
-        hard_cut_fades=state.hard_cut_fades,
-        soft_cut_fades=state.soft_cut_fades,
+        hard_cut_fades=hard_cut_fades,
+        soft_cut_fades=soft_cut_fades,
         duration_sec=duration_sec,
         glide=state.glide,
     )
@@ -227,7 +233,7 @@ def bar_level_breakpoints_for_row(
     lane = lane_for_view(state, slot)
     if not (state.recording and slot in state.record_baseline):
         return _span_breakpoints_for_lane(
-            state, lane, inherit=inherit, duration_sec=duration
+            state, slot, lane, inherit=inherit, duration_sec=duration
         )
 
     record_start = state.record_slot_start_sec.get(slot, state.record_start_sec)
@@ -237,7 +243,7 @@ def bar_level_breakpoints_for_row(
     playhead = max(0.0, min(state.position_sec, duration))
 
     committed = _span_breakpoints_for_lane(
-        state, lane, inherit=inherit, duration_sec=duration
+        state, slot, lane, inherit=inherit, duration_sec=duration
     )
     result: list[tuple[float, float]] = []
 
@@ -248,6 +254,7 @@ def bar_level_breakpoints_for_row(
     if effective_end > record_start:
         live = _span_breakpoints_for_lane(
             state,
+            slot,
             recording_view_lane(state, slot),
             inherit=1.0,
             duration_sec=effective_end,

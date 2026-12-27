@@ -93,7 +93,7 @@ def _each_clip_spans(
 ) -> list[PresetSpan]:
     """One span per clip that starts a preset, up to the layer's next preset."""
     layer = session.layers[slot]
-    hard, soft = clip_fade_groups(session)
+    hard, soft = clip_fade_groups(session, slot)
     lane = fold_lane_baseline(
         session.timeline.lanes.get(slot) or empty_lane(), 1.0 if layer.enabled else 0.0
     )
@@ -140,14 +140,16 @@ def budget_bands(
     presets a layer will play, before any new picks; a layer it leaves out
     plays on with its own list, or takes only new ones if it is picked. All of
     them count against the budget where they play. Split regions share no
-    pixels, so a split layout has no budget.
+    pixels, so a split layout has no budget. Placed layers sit over the picture
+    rather than build it up, so they are left out.
     """
     if session.layout.split:
         return {}
     clips = {
         slot: row
         for slot in session.layer_z_order
-        if _budgeted(session, slot, row := _layer_clips(session, slot, duration_sec))
+        if not session.layers[slot].placed
+        and _budgeted(session, slot, row := _layer_clips(session, slot, duration_sec))
     }
     leads = _leads(session, clips)
     lead_time = {slot: sum(b - a for a, b in spans) for slot, spans in leads.items()}

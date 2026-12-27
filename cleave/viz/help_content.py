@@ -780,10 +780,12 @@ def help_section_kwargs(
     focus = view_state.focus_descriptor
     described = _described_row(stop, focus, shell_focus)
     preset_switching = None
+    layout_split = view_state.layout.split
     if described is not None and described.slot is not None:
         track = view_state.tracks.get(described.slot)
         if track is not None:
             preset_switching = track.runtime.preset_switching
+            layout_split = view_state.layer_in_split(described.slot)
     return {
         "focus": focus,
         "shell_focus": shell_focus,
@@ -794,7 +796,7 @@ def help_section_kwargs(
         "preset_switching": preset_switching,
         "preset_curation": view_state.settings.editor_mode == "preset_curation",
         "layer_count": len(view_state.layer_z_order),
-        "layout_split": view_state.layout.split,
+        "layout_split": layout_split,
     }
 
 

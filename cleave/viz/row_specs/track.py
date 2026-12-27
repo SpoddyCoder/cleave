@@ -106,7 +106,7 @@ def _apply_preset_switching_summary_action(
         focus.inspector_command_id = None
 
 def _format_track_mixer_note(state: TuningViewState, desc: RowDescriptor) -> str:
-    if state.layout.split:
+    if desc.slot is not None and state.layer_in_split(desc.slot):
         return "full strength (split)"
     runtime = _track_block(state, desc).runtime
     return f"{runtime.blend_mode}, {runtime.opacity_pct}%"
@@ -1240,7 +1240,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Mixer",
         help_entries=(("Enter", "open Layout > Mixer"),),
         help_description=(
-            "The layer's blend mode and opacity, set on Layout > Mixer with every other layer's. Under the split layout each layer fills its own region at full strength, so they do not apply and rest switched off on the Mixer.",
+            "The layer's blend mode and opacity, set on Layout > Mixer with every other layer's. Under the split layout each layer fills its own region at full strength, so they do not apply. A placed layer keeps them, as it sits over the regions.",
         ),
         parent_group="track",
     ),
@@ -1331,8 +1331,8 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Placed",
         help_description=(
             "On draws the layer inside its box; off fills the frame. The box is kept while this is off, so it is there when you switch it back on.",
-            "The layer keeps its place in the Layers list, so layers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the layers below showing through.",
-            "It applies while the Layout is stack. Under split, the layer fills its region.",
+            "In stack the layer keeps its place in the Layers list, so layers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the layers below showing through.",
+            "Under a split Layout, a placed layer leaves the split: the other layers divide the whole frame between them, and it sits over them with its own blend mode and opacity. Generate timeline leaves placed layers and their clips alone.",
         ),
         repeatable=True,
         parent_group="track",

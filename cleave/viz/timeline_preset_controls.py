@@ -90,7 +90,7 @@ from cleave.viz.modal import (
     FormValues,
     ModalHost,
 )
-from cleave.viz.session import TuningSession
+from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_clip_edits import row_clips
 from cleave.cut_types import CutType
 from cleave.viz.timeline_cut_controls import (
@@ -100,8 +100,9 @@ from cleave.viz.timeline_cut_controls import (
     soft_fades_off_centre,
     turn_on_cut_fades,
 )
-from cleave.viz.clip_presets import locked_each_clip_reason
+from cleave.viz.clip_presets import layer_inherit, layers_label, locked_each_clip_reason
 from cleave.viz.edit_history import EditHistory, EditSnapshot
+from cleave.viz.preset_list_populate import generate_slots
 
 _GENERATE_TITLE = "Generate timeline"
 _RESET_TITLE = "Reset timeline?"
@@ -119,7 +120,9 @@ _GENERATE_HELP = (
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
+    "Placed layers are left out: the arrangement treats every layer as a full picture, so a layer in a box keeps its clips, presets, and settings. One with no clips stays on for the whole song.",
 )
+_ALL_PLACED = "Every layer is placed, so Generate has no layer to arrange"
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
@@ -308,7 +311,7 @@ class TimelinePresetController:
         has a list."""
         has_list = any(
             layer.preset_list and not layer.locked
-            for layer in self.session.layers.values()
+            for layer in self._planned_layers()
         )
         return tuple(
             option
@@ -332,7 +335,7 @@ class TimelinePresetController:
 
     def prompt(self, duration_sec: float) -> None:
         tl = self.session.timeline
-        if tl.locked or self._refuse_locked_layers():
+        if tl.locked or self._refuse_generate():
             return
         cut_options = self._cut_options()
         repopulate_options = self._repopulate_options()
@@ -496,9 +499,21 @@ class TimelinePresetController:
             )
         )
 
-    def _refuse_locked_layers(self) -> bool:
-        """Name the locked layers whose clips hold presets. True when there are any."""
-        reason = locked_each_clip_reason(self.session)
+    def _planned_layers(self) -> list[LayerRuntime]:
+        return [self.session.layers[slot] for slot in generate_slots(self.session)]
+
+    def _refuse_generate(self) -> bool:
+        """Say why Generate cannot run. True when it cannot."""
+        slots = generate_slots(self.session)
+        if self.session.layers and not slots:
+            self._notify(_ALL_PLACED)
+            return True
+        return self._refuse_locked_layers(slots)
+
+    def _refuse_locked_layers(self, rows: Sequence[str]) -> bool:
+        """Name the locked layers in *rows* whose clips hold presets. True when
+        there are any."""
+        reason = locked_each_clip_reason(self.session, rows)
         if reason is None:
             return False
         self._notify(reason)
@@ -512,13 +527,17 @@ class TimelinePresetController:
         directory_options: Sequence[TimelinePresetDirectory],
         offer_shipped: bool,
     ) -> str | None:
-        """How many clips Generate would replace, the Clip Cuts it turns on,
-        when the preset folder would change nothing, and where to get more
+        """How many clips Generate would replace, the placed layers it leaves
+        out, the Clip Cuts it turns on, when the preset folder would change nothing, and where to get more
         favourites (*offer_shipped*)."""
         lines: list[str] = []
-        count = self._clip_count(duration_sec)
+        planned = generate_slots(self.session)
+        count = self._clip_count(planned, duration_sec)
         if count:
             lines.append(f"Replaces {_clips_label(count)} on the timeline")
+        placed = [slot for slot in self.session.layer_z_order if slot not in planned]
+        if placed:
+            lines.append(f"Leaves out {layers_label(self.session, placed)} (placed)")
         fades = cut_fades_info(self.session, self._cuts_given(values))
         if fades is not None:
             lines.append(fades)
@@ -540,7 +559,7 @@ class TimelinePresetController:
         choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
         switching = {
             slot: trigger
-            for slot in self.session.layer_z_order
+            for slot in generate_slots(self.session)
             if not self.session.layers[slot].locked
             and (trigger := self._trigger_after(slot, choice)) != "off"
         }
@@ -571,7 +590,7 @@ class TimelinePresetController:
         choice = TIMELINE_PRESET_SWITCHING_OPTIONS[values["preset_switching"]]
         return any(
             self._trigger_after(slot, choice) != "off"
-            for slot in self.session.layer_z_order
+            for slot in generate_slots(self.session)
         )
 
     def _trigger_after(self, slot: str, choice: TimelinePresetSwitching) -> str:
@@ -590,7 +609,7 @@ class TimelinePresetController:
         choice = self.session.timeline.timeline_preset_switching
         return {
             slot
-            for slot in self.session.layer_z_order
+            for slot in generate_slots(self.session)
             if self._trigger_after(slot, choice) == "timeline"
         }
 
@@ -599,7 +618,7 @@ class TimelinePresetController:
         session = self.session
         tl = session.timeline
         unlocked = [
-            slot for slot in session.layer_z_order if not session.layers[slot].locked
+            slot for slot in generate_slots(session) if not session.layers[slot].locked
         ]
         for slot in unlocked:
             # Opacity applies only to stacked layers, so only stack mode sets it.
@@ -678,11 +697,11 @@ class TimelinePresetController:
         seconds = round(song_length_seconds(length, unit, self.session.song_tempo), 1)
         return max(SOFT_CUT_DURATION_MIN, min(SOFT_CUT_DURATION_MAX, seconds))
 
-    def _clip_count(self, duration_sec: float) -> int:
+    def _clip_count(self, slots: Sequence[str], duration_sec: float) -> int:
         return sum(
             len(row_clips(self.session, slot, duration_sec))
-            for slot in self.session.timeline.lanes
-            if slot in self.session.layers
+            for slot in slots
+            if slot in self.session.timeline.lanes
         )
 
     def _confirm_generate(
@@ -693,7 +712,7 @@ class TimelinePresetController:
         directory_options: Sequence[TimelinePresetDirectory],
         directory_default: TimelinePresetDirectory,
     ) -> None:
-        if self._refuse_locked_layers():
+        if self._refuse_generate():
             return
         tl = self.session.timeline
         tl.timeline_preset_density = TIMELINE_PRESET_DENSITY_OPTIONS[values["density"]]
@@ -763,9 +782,10 @@ class TimelinePresetController:
         self._notify(f"Generate timeline failed, timeline unchanged: {reason}")
 
     def prompt_reset(self, duration_sec: float) -> None:
-        if self.session.timeline.locked or self._refuse_locked_layers():
+        slots = self.session.layer_z_order
+        if self.session.timeline.locked or self._refuse_locked_layers(slots):
             return
-        count = self._clip_count(duration_sec)
+        count = self._clip_count(slots, duration_sec)
         self._modal.prompt_form(
             FormSpec(
                 title=_RESET_TITLE,
@@ -805,7 +825,8 @@ class TimelinePresetController:
             self._notify("No bars available; re-run separate")
             return None
         tl = self.session.timeline
-        slots = list(self.session.layer_z_order)
+        slots = generate_slots(self.session)
+        placed_lanes = self._placed_lanes(duration_sec)
         markers = self._markers_on_grid(self._cue_snap_grid(grid), duration_sec)
         marker_times = [m.time for m in markers]
         rng = random.Random()
@@ -864,12 +885,25 @@ class TimelinePresetController:
         centre_soft_fades(self.session, cuts_given)
         self._clear_timeline_state()
         self._switch_timeline_on()
-        for slot in slots:
-            tl.lanes[slot] = built[slot]
+        tl.lanes.update(built)
+        tl.lanes.update(placed_lanes)
         self._set_up_layers(grid, rng)
         if self._signals is None:
             return f"{message} without audio analysis"
         return message
+
+    def _placed_lanes(self, duration_sec: float) -> dict[str, TimelineLane]:
+        """The placed layers' rows as Generate leaves them: with their clips, or
+        one clip for the whole song on a layer that has none."""
+        session = self.session
+        planned = generate_slots(session)
+        return {
+            slot: copy_lane(session.timeline.lanes[slot])
+            if slot in session.timeline.lanes and row_clips(session, slot, duration_sec)
+            else TimelineLane(baseline=layer_inherit(session, slot), cues=[])
+            for slot in session.layer_z_order
+            if slot not in planned
+        }
 
     def _use_split_layout(self) -> None:
         """Split the Layout, with the dialog's pattern."""
@@ -950,7 +984,7 @@ class TimelinePresetController:
             )
 
     def _confirm_reset(self, values: FormValues) -> None:
-        if self._refuse_locked_layers():
+        if self._refuse_locked_layers(self.session.layer_z_order):
             return
         self._last_reset_layers = values["layers"]
         with self._history.recording("Reset timeline"):

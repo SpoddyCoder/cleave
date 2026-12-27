@@ -709,13 +709,12 @@ def test_hdr_finish_scales_the_display_transform_to_the_peak() -> None:
 
 
 def test_borrowed_layer_draws_plainly() -> None:
-    from cleave.viz.editor_mode_controls import render_sections_active, stack_layout_active
+    from cleave.viz.editor_mode_controls import render_sections_active
     from cleave.viz.session import LayerAudition, TuningSession
 
     session = TuningSession(layer_z_order=[])
-    assert render_sections_active(session) and stack_layout_active(session)
+    assert render_sections_active(session)
     session.audition = LayerAudition("layer_1")
-    assert render_sections_active(session) and stack_layout_active(session)
+    assert render_sections_active(session)
     session.audition = LayerAudition("layer_1", borrowed=True)
     assert not render_sections_active(session)
-    assert not stack_layout_active(session)

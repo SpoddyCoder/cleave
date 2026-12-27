@@ -1828,6 +1828,12 @@ class GlMaskedCompositor:
                 song_time_sec=song_time_sec,
                 transition=transition,
             )
+            if not any(active_slots) and not self._transition_in_progress(
+                song_time_sec
+            ):
+                # A seek cut the wipe to an empty split. Placed layers are
+                # enabled yet hold no region, so none may be drawn here.
+                return
             transitioning = self._transition_in_progress(song_time_sec)
             dest = self._dest_fbo_for(content_fbo_id)
             dest.use()
@@ -1903,6 +1909,12 @@ class GlMaskedCompositor:
                 song_time_sec=song_time_sec,
                 transition=transition,
             )
+            if not any(active_slots) and not self._transition_in_progress(
+                song_time_sec
+            ):
+                # A seek cut the wipe to an empty split. Placed layers are
+                # enabled yet hold no region, so none may be drawn here.
+                return
             transitioning = (
                 self._has_weight_field_transition()
                 and self._transition_in_progress(song_time_sec)

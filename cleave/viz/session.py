@@ -763,6 +763,14 @@ class TuningSession:
         audition = self.audition
         return audition.slot if audition is not None and audition.borrowed else None
 
+    def layer_in_split(self, slot: str) -> bool:
+        """Whether *slot* fills a region of the split layout.
+
+        A placed layer never does: it sits in its box over the regions, with
+        its own blend mode, opacity, and clip fades, as in stack.
+        """
+        return self.layout.split and not self.layers[slot].placed
+
     @property
     def has_bar_grid(self) -> bool:
         """Whether the song's analysis found bars."""

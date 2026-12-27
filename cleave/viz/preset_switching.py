@@ -299,7 +299,7 @@ def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
     any has started). The index is its place in the layer's preset list,
     which leads with the clips' presets in order.
     """
-    hard_cut_fades, soft_cut_fades = clip_fade_groups(session)
+    hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     runtime = session.layers[slot]
     lane = fold_lane_baseline(
         session.timeline.lanes.get(slot) or empty_lane(),

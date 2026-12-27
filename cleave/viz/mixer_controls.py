@@ -61,8 +61,9 @@ def mixer_channel_state(
 class MixerControls:
     """Edits from the mixer cards, refused while the Layout or the layer is locked.
 
-    Blend mode and opacity are refused under the split layout too, which uses
-    each layer at full opacity with screen blend; audio gain is not.
+    Blend mode and opacity are refused for a layer in the split too, which uses
+    it at full opacity with screen blend; audio gain is not. A placed layer
+    keeps its own.
     """
 
     def __init__(
@@ -78,11 +79,11 @@ class MixerControls:
             self.session, RowDescriptor(RowKind.MIXER_CHANNEL, slot=slot)
         )
 
-    def _split(self) -> bool:
-        return self.session.layout.split
+    def _in_split(self, slot: str) -> bool:
+        return self.session.layer_in_split(slot)
 
     def set_opacity(self, slot: str, pct: int) -> None:
-        if not self._locked(slot) and not self._split():
+        if not self._locked(slot) and not self._in_split(slot):
             self._layer_mutations.set_opacity(slot, pct)
 
     def step_opacity(self, slot: str, delta: int) -> None:
@@ -103,38 +104,42 @@ class MixerControls:
             self._layer_mutations.set_mix_blend(slot, pct)
 
     def step_blend(self, slot: str, delta: int) -> None:
-        if not self._locked(slot) and not self._split():
+        if not self._locked(slot) and not self._in_split(slot):
             self._layer_mutations.step_blend(slot, delta=delta)
+
+    def _stacked_slots(self) -> list[str]:
+        """The layers that use their own blend mode and opacity: all but those
+        in the split."""
+        return [slot for slot in self.session.layers if not self._in_split(slot)]
 
     def set_all_refusal(self) -> str | None:
         """Why Set all to cannot change any layer, or None when it can."""
-        if self._split():
+        stacked = self._stacked_slots()
+        if not stacked:
             return "Split uses every layer at full opacity with screen blend"
-        if all(self._locked(slot) for slot in self.session.layers):
+        if all(self._locked(slot) for slot in stacked):
             return "Locked: unlock Layout and the layers to change"
         return None
 
     def set_blend_all(self, mode: BlendMode) -> None:
-        """Give every unlocked layer *mode*; refused under split."""
-        if self._split():
-            return
-        for slot in self.session.layers:
+        """Give every unlocked layer *mode*, but those in the split."""
+        for slot in self._stacked_slots():
             if not self._locked(slot):
                 self._layer_mutations.set_blend(slot, mode)
 
     def set_opacity_all(self, pct: int) -> None:
-        """Give every unlocked layer *pct* opacity; refused under split."""
+        """Give every unlocked layer *pct* opacity, but those in the split."""
         for slot in self.session.layers:
             self.set_opacity(slot, pct)
 
     def shared_blend(self) -> BlendMode | None:
-        """The blend mode every layer has, or None when they differ."""
-        modes = {layer.blend_mode for layer in self.session.layers.values()}
+        """The blend mode of every layer Set all to changes, or None when they differ."""
+        modes = {self.session.layers[slot].blend_mode for slot in self._stacked_slots()}
         return next(iter(modes)) if len(modes) == 1 else None
 
     def shared_opacity(self) -> int | None:
-        """The opacity every layer has, or None when they differ."""
-        levels = {layer.opacity_pct for layer in self.session.layers.values()}
+        """The opacity of every layer Set all to changes, or None when they differ."""
+        levels = {self.session.layers[slot].opacity_pct for slot in self._stacked_slots()}
         return next(iter(levels)) if len(levels) == 1 else None
 
     def toggle_solo(self, slot: str) -> None:

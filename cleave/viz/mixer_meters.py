@@ -323,7 +323,6 @@ class MixerMeters:
                 OUTPUT_GRID_HEIGHT,
             )
         ]
-        split = session.layout.split
         shares = dict(output.shares or ())
         weights: dict[str, float] = {}
         for slot in session.layer_z_order:
@@ -337,7 +336,7 @@ class MixerMeters:
                 self._layer_luma.pop(slot, None)
                 self._show_light(slot, 0.0, now, dt)
                 continue
-            if split:
+            if session.layer_in_split(slot):
                 weights[slot] = 1.0 if shares.get(slot, 0.0) > 0.0 else 0.0
             else:
                 weights[slot] = fbo.opacity
@@ -415,6 +414,7 @@ class MixerMeters:
         output.shares = tuple(
             (slot, shares[index] if index < len(shares) else 0.0)
             for index, slot in enumerate(session.layer_z_order)
+            if session.layer_in_split(slot)
         )
 
     def update(

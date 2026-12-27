@@ -288,7 +288,7 @@ To manage layers:
 
 ### Effects
 
-The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead. Under **Cleave effects** are the layer's Cleave Effects.
+The page opens with a **mixer** row, under **General**, that shows the layer's blend mode and opacity, such as `add, 60%`. Press Enter or double-click it to open Layout > [Mixer](#mixer) on this layer. When the [Layout](#layout-stack-or-split) is split, the row reads `full strength (split)` instead, unless the layer is [placed](#placement). Under **Cleave effects** are the layer's Cleave Effects.
 
 #### Cleave Effects
 
@@ -317,11 +317,13 @@ Every layer starts out filling the frame. To put one in a box instead, such as a
 
 The buttons at the bottom of the page move the box to a corner or the centre without changing its size, or make it fill the frame. Turning **placed** off fills the frame again and remembers the box for next time.
 
-A placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
+In a stack [Layout](#layout-stack-or-split), a placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
 
 The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size, so expect a brief blink after a resize.
 
-Placement applies while the [Layout](#layout-stack-or-split) is stack. Under split, a placed layer fills its region like the others. The preset browser and preset curation mode always show a preset full frame.
+Under a split Layout, a placed layer leaves the split. The other layers divide the whole frame between them, and placed layers always sit over them, the first in the Layers list in front. Each keeps its own blend mode, opacity, and clip fades, as in stack. Turn **placed** on or off while the song plays and the regions wipe to close up or make room. If every layer showing is placed, the background is black.
+
+[Generate timeline](#generate-a-whole-timeline) leaves placed layers out, and the [visual limiter](#washout-guards) never dims them, so a bright background cannot fade your equalizer. Post-FX covers the whole frame, placed layers included, so Mirror reflects them too. The preset browser and preset curation mode always show a preset full frame.
 
 ---
 
@@ -795,7 +797,7 @@ Opacity, preset switching, preset folder, and preset list change that setting on
 | **preset folder** | Milkdrop Preset > preset directory | Where each layer's new presets come from: a new list, a top up, or an empty list. **anywhere in the library** picks any folder that holds presets, however deep in a pack. **my favourites** picks All favourites, or one of your tags that holds at least 30 presets Generate can use (offered once you have a favourite). It is the default once you have 30 favourites in your presets folder that are not blacklisted; until then the default is anywhere in the library, and the line under the settings points to [Cleave's favourites](#importing-cleaves-favourites) if you have not imported them. Your own choice is kept until you close Cleave. **current directory** picks each layer's folder or any folder below it that holds presets, so a layer pointed at a pack whose presets sit in subfolders still gets presets; a layer browsing your favourites keeps them. Each layer gets its own folder, picked at random, and keeps it afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets. A layer that keeps its list as it is keeps its folder too, and the line under the settings says when no layer takes new presets. Shown only when some layer switches presets. |
 | **opacity** | Layout > Mixer > opacity | set to 100%, or keep current. A layer's opacity multiplies its clips', so the planned brightness shows only at 100%. |
 
-The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity, presets, and preset directory. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
+The line under the dialog's settings says how many clips Generate replaces. Locked layers keep their opacity, presets, and preset directory. [Placed](#placement) layers are left out altogether, and the line names them: they keep their clips and settings, and one with no clips stays on for the whole song. Press H in the dialog for a full description of each option. You will get much better results if you [mark the song's sections](#song-markers) first.
 
 In stack mode one layer leads at full opacity and the others sit back, so the picture stays clear rather than washing out. Layers come in, leave, brighten, and dim one at a time, a bar or two apart, except at song markers, where several may change together. With preset switching on timeline clip, layers that stay on change preset at markers and every few bars, each on its own beat. The section types and intensities below set how many layers play and how bright they are.
 
@@ -890,7 +892,7 @@ Select several clips to edit them together, on one layer or across layers. Every
 
 The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
-The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack, opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
+The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or the layer is [placed](#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
 #### Copying and pasting clips
 
@@ -990,7 +992,7 @@ Each clip begins and ends with a **cut**:
 
 Fade lengths for hard and soft cuts are set on **Timeline > Clip Cuts**, where **Hard cuts** and **Soft cuts** each have an **enabled** switch; with it off, those clips cut in and out with no fade. **Generate timeline** and **Set cut type on clips** turn on the types they give clips, and the line under each dialog's settings says when they will.
 
-These fades are for the stack layout. In split a layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on the [Layout page](#layout-stack-or-split), so the fade settings are dimmed.
+These fades are for the stack layout, and for [placed](#placement) layers in either. In split any other layer comes in or goes out with a wipe that starts on the cut, whatever the cut type, and takes the **transition** on the [Layout page](#layout-stack-or-split), so the fade settings are dimmed when no layer is placed.
 
 Each type has these settings:
 
@@ -1101,7 +1103,7 @@ For bulk clean-up of clips, use **Snap clips** on this page, **Snap clips to mar
 The **Layout** page decides how your layers share the frame. Its **mode** is one of two:
 
 - **stack**: layers lie on top of one another, front to back in the Layers list. Each layer's blend mode and opacity, set on the [Mixer](#mixer) page, decide how it combines with the ones below.
-- **split** (how a new project starts): the frame is divided into regions, one per visible layer, using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply: they rest switched off on the Mixer page, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
+- **split** (how a new project starts): the frame is divided into regions, one per visible layer that is not [placed in a box](#placement), using a pattern such as strips, bars, radial slices, or a flowing plasma. As the timeline, or [layers that follow their stems](#layers-that-follow-their-stems), bring layers in and out, the regions resize to make room. Each layer fills its own region at full strength, so blend mode and opacity no longer apply to it: they are left off its Mixer card, and the clip rows on the timeline leave them out. Your settings are kept for when you switch back to stack. This is why a project can look brighter in split than in stack, where you may have lowered opacity to keep the layers from washing out.
 
 Layout sits at the top of the navigator, with its current mode after its name, such as **Layout: SPLIT**. To switch mode, click the icon left of its lock (stacked sheets on blue while stack, side-by-side panels on magenta while split), click the same icon beside the lock at the top right of the Layout or Mixer page, use the Layout row's right-click menu, or choose **Layout** in the preview's right-click menu.
 
@@ -1152,7 +1154,7 @@ To give every layer the same blend mode or opacity at once, click the **blend mo
 - **difference** inverts colours where bright layers overlap, for a psychedelic look.
 - **solid** covers the layers beneath it, black included. Use it for a layer [placed in a box](#placement), or lower its opacity to let what is behind show through evenly.
 
-Highlight a card to see every mode described in the help column. Colour applies in stack only; under split it draws as screen.
+Highlight a card to see every mode described in the help column. Colour applies in stack and on placed layers; a layer in a split draws as screen.
 
 **Opacity** sets how strongly the layer shows, down to 0% for hidden. Drag the fader's handle, or click anywhere along the fader, to set it, or select the card and press Left/Right (1%) or PgUp/PgDn (10%). Double-click the card, or press Enter, to type a value.
 
@@ -1168,13 +1170,13 @@ Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for
 
 Click the **audio** button at the right end of the headings row, or press A on a card, to give every card a third line for what its preset hears: a **gain** fader, marked with sliders, under the audio meter, and a **mix** ([mix blend](#layers)) fader, marked with two arrows joining, under the light meter. Hover or drag a fader to see its value, such as `Audio gain: 1.50`; gain runs from 0 at the left end to 5.0 at the right. Drag a fader, or click anywhere along it, while you watch the preset respond; the audio meter rises as you raise the gain or blend in more of the mix. The faders stay put while Layout or the layer is locked. A layer that follows the full mix leaves mix greyed out. Click **audio** again (the button is lit blue while the line shows), or press A, to hide the line. Right-click **audio** for the same switch as a menu item. The project remembers whether the line is showing.
 
-Under split the headings row holds only **audio**, and the cards stay two lines: the gain and mix faders sit on the second line, under the meters.
+Under split the headings row holds only **audio** unless a layer is placed, and the cards of layers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
 
 While the timeline is on, the clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
-While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings row goes (your settings are kept for stack). The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
+While the Layout is split, each layer fills its own region at full strength, so the cards leave out the blend mode and opacity, and their headings go (your settings are kept for stack). A [placed](#placement) layer sits over the regions, so its card keeps both, and **Set all to** changes only placed layers. The audio and light meters move up to the first line in their place. Solo, mute, FX, and the meters still work. The light meter shows how bright the layer's own picture is, at full strength, however small its region, so a layer with a quarter of the frame can still read full. It measures the whole picture, not only the part its region shows, and reads empty while the layer has no region. The Output card's regions bar shows how much of the frame each layer holds.
 
 #### Output
 

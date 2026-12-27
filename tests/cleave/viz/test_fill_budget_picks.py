@@ -13,6 +13,7 @@ from cleave.preset_screening.vet import Pick
 from cleave.preset_traits import FillBand, band_lookup, fill_band, shipped_fill
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
+from cleave.viz.fill_budget_spans import budget_bands
 from cleave.viz.preset_list_populate import plan_repopulate
 from cleave.viz.session import LayerRuntime, TuningSession
 
@@ -202,3 +203,12 @@ def test_the_shipped_traits_cover_the_library_in_every_band() -> None:
     assert len(fill) > 10_000
     assert all(len(digest) == 32 and 0.0 <= value <= 1.0 for digest, value in fill.items())
     assert {fill_band(value) for value in fill.values()} == {"mostly black", "medium", "full"}
+
+
+def test_a_placed_layer_keeps_its_presets_and_is_out_of_the_budget(tmp_path: Path) -> None:
+    session = _session(tmp_path, {"a": _whole("lead"), "b": _whole("bed")})
+    session.layers["b"].placed = True
+    budget = {"duration_sec": _DUR, "band_of": _band_of, "frame_fill": "airy", "kept": {}}
+    bands = budget_bands(session, picked_slots=("a", "b"), **budget)  # type: ignore[arg-type]
+    assert ("a", 0) in bands and ("b", 0) not in bands
+    assert list(_bands(session)) == ["a"]

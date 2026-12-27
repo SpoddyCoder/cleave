@@ -1259,8 +1259,13 @@ TIMELINE_CLIP_STARTS_ROWS = ConditionalRowsDef(
     children=(SectionNode(leaf_kind=RowKind.TIMELINE_CLIP_STARTS),),
 )
 
-def _layout_stack(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return not state.layout.split
+def _clip_layer_stacks(state: TuningViewState, desc: RowDescriptor) -> bool:
+    """Whether some layer of the page's clips uses its own blend mode and opacity."""
+    if desc.slot is None:
+        return False
+    group = state.timeline.clip_group
+    slots = group.slots if _timeline_clip_group(state, desc) else (desc.slot,)
+    return any(not state.layer_in_split(slot) for slot in slots)
 
 
 TIMELINE_CLIP_TIMING_SECTION = SectionDef(
@@ -1290,10 +1295,10 @@ TIMELINE_CLIP_MIX_SECTION = SectionDef(
     ),
 )
 
-# Clip opacity and blend mode apply only while layers stack.
+# Clip opacity and blend mode do nothing on a layer in the split.
 TIMELINE_CLIP_STACK_ROWS = ConditionalRowsDef(
     name="timeline_clip_stack",
-    predicate=_layout_stack,
+    predicate=_clip_layer_stacks,
     children=(SectionNode(subsection=TIMELINE_CLIP_MIX_SECTION),),
 )
 

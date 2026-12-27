@@ -1023,6 +1023,8 @@ def test_timeline_clip_rows_sit_under_preset_timing_cuts_and_mix() -> None:
     assert _clip_groups(state, "layer_1") == groups
     state.layout.mode = "split"
     assert _clip_groups(state, "layer_1") == groups[:3]
+    state.tracks["layer_1"].runtime.placed = True
+    assert _clip_groups(state, "layer_1") == groups
 
 
 def test_timeline_clip_at_clip_start_sits_under_the_preset() -> None:

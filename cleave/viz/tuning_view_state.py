@@ -878,6 +878,15 @@ class TuningViewState:
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
     fps: float | None = None
 
+    def layer_in_split(self, slot: str) -> bool:
+        """``TuningSession.layer_in_split``, for the panel."""
+        return self.layout.split and not self.tracks[slot].runtime.placed
+
+    @property
+    def every_layer_in_split(self) -> bool:
+        """Whether no layer uses its own blend mode, opacity, or clip fades."""
+        return all(self.layer_in_split(slot) for slot in self.layer_z_order)
+
     @property
     def focus_descriptor(self) -> RowDescriptor:
         from cleave.viz.focus_nav import cursor_main_descriptor

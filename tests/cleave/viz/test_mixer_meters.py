@@ -92,6 +92,7 @@ def _world(
     enabled: bool = True,
     opacity: float = 0.5,
     split: bool = False,
+    placed: bool = False,
     limiter_gain: float = 1.0,
     audio_gain: float = 1.0,
     pcm_level: float = 1.0,
@@ -100,6 +101,7 @@ def _world(
         layer_z_order=("layer_1",),
         layers={"layer_1": SimpleNamespace(stem="drums", mix_blend_pct=0, audio_gain=audio_gain)},
         layout=SimpleNamespace(split=split, limiter=SimpleNamespace(threshold=0.45)),
+        layer_in_split=lambda _slot: split and not placed,
     )
     fbo = SimpleNamespace(
         texture_id=5, width=64, height=36, opacity=opacity, enabled=enabled
@@ -210,6 +212,17 @@ def test_split_light_reads_the_layers_own_brightness_whatever_its_share() -> Non
     output = meters.output()
     assert output is not None
     assert output.shares == (("layer_1", 0.25),)
+
+
+def test_a_placed_layer_has_no_region_share_and_reads_at_its_opacity() -> None:
+    session, layers, pcm = _world(split=True, placed=True, opacity=0.5)
+    post = _FakePost(mean=0.8)
+    meters = MixerMeters()
+    for now in (0.0, 0.016):
+        meters.update(session, layers, pcm, 1.0 + now, paused=False, now=now, shares=(0.0,))
+        _light(meters, session, layers, post, now=now)
+    assert meters.reading("layer_1").light == pytest.approx(0.4)
+    assert meters.output().shares == ()
 
 
 def test_split_light_is_empty_for_a_layer_with_no_region() -> None:

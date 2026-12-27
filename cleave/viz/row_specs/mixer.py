@@ -62,8 +62,8 @@ def _write_opacity(controls: TuningControls, desc: RowDescriptor, value: float) 
         controls.mixer.set_opacity(desc.slot, int(value))
 
 
-def _split(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    return state.layout.split
+def _in_split(state: TuningViewState, desc: RowDescriptor) -> bool:
+    return desc.slot is not None and state.layer_in_split(desc.slot)
 
 
 def _open_washout_guards(controls: TuningControls, _desc: RowDescriptor) -> None:
@@ -146,8 +146,8 @@ SPECS: dict[RowKind, RowSpec] = {
             combo=True,
         ),
         tooltip=_tooltip,
-        # Split uses each layer at full opacity with screen blend.
-        inert=_split,
+        # Split uses each layer at full opacity with screen blend, but for placed ones.
+        inert=_in_split,
         toggle_enabled=_toggle_mute,
         toggle_solo=_toggle_solo,
         help_title="Mixer",

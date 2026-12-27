@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from cleave.placement import Placement
-from cleave.viz.editor_mode_controls import stack_layout_active
+from cleave.viz.editor_mode_controls import render_sections_active
 from cleave.viz.layer import StemLayer
 from cleave.viz.session import TuningSession
 
@@ -14,11 +14,10 @@ def placement_at(session: TuningSession, slot: str, t_sec: float) -> Placement |
     Everything on the frame path asks here instead of reading the layer's
     fields. A layer keeps one box for the whole song, so *t_sec* does not
     matter yet. Presets are always judged full frame, so preset curation and a
-    layer the preset browser auditions give None, as does the split layout,
-    where each layer fills its region.
+    layer the preset browser auditions give None.
     """
     del t_sec
-    if session.audition is not None or not stack_layout_active(session):
+    if session.audition is not None or not render_sections_active(session):
         return None
     layer = session.layers[slot]
     return layer.placement if layer.placed else None

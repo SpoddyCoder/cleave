@@ -72,6 +72,8 @@ class LimiterFrameState:
     auditioning: bool
     editor_mode: str
     layer_z_order: Sequence[str]
+    # Layers in a box of their own, which the limiter never dims.
+    placed_slots: frozenset[str] = frozenset()
 
     @classmethod
     def from_session(cls, session: TuningSession) -> LimiterFrameState:
@@ -83,6 +85,9 @@ class LimiterFrameState:
             auditioning=session.audition is not None,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
+            placed_slots=frozenset(
+                slot for slot, layer in session.layers.items() if layer.placed
+            ),
         )
 
 
@@ -241,12 +246,14 @@ def collect_hot_layers(
     ``LEVEL_EPS``, weighted by the lane role at the playhead (unset is pulse).
     Timeline off: enabled composited layers, all at the pulse weight. Disabled
     or zero-contribution layers stay out so they do not dilute gain compensation.
+    Placed layers stay out too, so a bright picture behind one does not dim it;
+    their light still counts in the washout reading.
     """
     hot: list[HotLayerRef] = []
     timeline_on = frame.timeline.enabled
     for z_index, slot in enumerate(frame.layer_z_order):
         layer = layers_by_slot.get(slot)
-        if layer is None:
+        if layer is None or slot in frame.placed_slots:
             continue
         if timeline_on:
             if not timeline_levels_apply(frame, slot):

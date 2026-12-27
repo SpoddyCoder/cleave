@@ -58,10 +58,13 @@ def test_presets_are_judged_full_frame() -> None:
     assert placement_at(session, SLOT, 0.0) is None
 
 
-def test_split_layers_fill_their_regions() -> None:
+def test_a_placed_layer_leaves_the_split_and_keeps_its_box() -> None:
     session = _controls().session
+    assert not session.layer_in_split(SLOT)
     session.layout.mode = "split"
-    assert placement_at(session, SLOT, 0.0) is None
+    assert placement_at(session, SLOT, 0.0) == BOX
+    assert not session.layer_in_split(SLOT)
+    assert session.layer_in_split("layer_2")
 
 
 def test_framebuffers_get_their_box_each_frame() -> None:

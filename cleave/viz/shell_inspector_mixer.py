@@ -311,12 +311,13 @@ def mix_tooltip(pct: int) -> str:
 def mixer_card_three_line(state: TuningViewState, desc: RowDescriptor) -> bool:
     """True when *desc* is a layer card showing its audio line on a third line.
 
-    Split puts the audio line on line 2, so its cards stay two lines.
+    A layer in the split has it on line 2, so its card stays two lines.
     """
     return (
         desc.kind == RowKind.MIXER_CHANNEL
         and state.mixer_audio_line
-        and not state.layout.split
+        and desc.slot is not None
+        and not state.layer_in_split(desc.slot)
     )
 
 
@@ -376,11 +377,12 @@ class MixerCards:
 
         Each is an x offset from the rows' left edge, where a card's name
         starts, its label, and the column its Set all to menu sets. The
-        audio switch ends the row flush right (no offset). Split has no
-        blend mode or opacity, so it keeps only the audio switch.
+        audio switch ends the row flush right (no offset). With every layer
+        in the split, none has a blend mode or opacity, so it keeps only the
+        audio switch.
         """
         audio = (None, AUDIO_HEADING, MixerColumn.AUDIO)
-        if state.layout.split:
+        if state.every_layer_in_split:
             return (audio,)
         blend_x, _blend_w, fader_x = self._columns(state, 0.0)
         return (
@@ -406,7 +408,7 @@ class MixerCards:
             return
         assert desc.slot is not None
         slot = desc.slot
-        split = state.layout.split
+        split = state.layer_in_split(slot)
         block = state.tracks[slot]
         pal = palette()
         rect_max = imgui.get_item_rect_max()

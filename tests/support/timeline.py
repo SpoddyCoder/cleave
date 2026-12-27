@@ -205,17 +205,22 @@ def strip_view_state(
         selected_song_marker_index=selected_song_marker_index,
         hover_song_marker_index=hover_song_marker_index,
         song_marker_flash_start_ms=song_marker_flash_start_ms,
-        hard_cut_fades=TimelineFadeGroup(
-            enabled=hard_cut_fades_enabled,
-            fade_in=hard_cut_fade_in,
-            fade_out=hard_cut_fade_out,
-            crossfade=hard_cut_crossfade,
-        ),
-        soft_cut_fades=TimelineFadeGroup(
-            enabled=soft_cut_fades_enabled,
-            fade_in=soft_cut_fade_in,
-            fade_out=soft_cut_fade_out,
-            crossfade=soft_cut_crossfade,
+        cut_fades=dict.fromkeys(
+            layer_z_order or DEFAULT_LAYER_SLOTS,
+            (
+                TimelineFadeGroup(
+                    enabled=hard_cut_fades_enabled,
+                    fade_in=hard_cut_fade_in,
+                    fade_out=hard_cut_fade_out,
+                    crossfade=hard_cut_crossfade,
+                ),
+                TimelineFadeGroup(
+                    enabled=soft_cut_fades_enabled,
+                    fade_in=soft_cut_fade_in,
+                    fade_out=soft_cut_fade_out,
+                    crossfade=soft_cut_crossfade,
+                ),
+            ),
         ),
         clip_selection=clip_selection or ClipSelection(),
         selected_clip_flash_start_ms=selected_clip_flash_start_ms,

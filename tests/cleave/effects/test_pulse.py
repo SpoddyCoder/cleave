@@ -155,7 +155,7 @@ def test_effect_runtime_bass_multi_pulse_stacking() -> None:
     assert mods["layer_2"].opacity != effective_opacity(1.0, 100, sub_env)
 
 
-def test_modifiers_ignore_base_opacity_still_applies_pulse() -> None:
+def test_modifiers_at_full_opacity_still_applies_pulse() -> None:
     signals = Signals(
         sample_rate_hz=100.0,
         duration_sec=0.03,
@@ -177,7 +177,7 @@ def test_modifiers_ignore_base_opacity_still_applies_pulse() -> None:
     runtime = EffectRuntime()
     runtime.update(layers, signals, 0.01)
     runtime.update(layers, signals, 0.02)
-    ignored = runtime.modifiers(layers, ignore_base_opacity=True)
+    ignored = runtime.modifiers(layers, full_opacity_slots=("layer_2",))
     sub_state = runtime._state("layer_2", "pulse", "sub_bass")
     mid_state = runtime._state("layer_2", "pulse", "mid_bass")
     assert isinstance(sub_state, PulseEnvelopeState)

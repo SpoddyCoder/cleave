@@ -2,7 +2,7 @@
 
 Let the user put a layer, a card, or a piece of text anywhere on the frame, at any size, by dragging it on the preview. The first use is an equalizer on the full mix sitting in a corner over a broader visual.
 
-**Status:** phase 1 done, apart from two checks by eye in the editor (see [Sizing](#sizing)). Phase 2 is next.
+**Status:** phases 1 and 2 done, apart from checks by eye in the editor (see [Sizing](#sizing) and [Compositing](#compositing)). Phase 3 is next.
 
 ## Decisions
 
@@ -38,7 +38,7 @@ class Placement:
 
 Everything on the frame path asks one function, `placement_at(session, slot, t_sec) -> Placement | None`, where None means full frame. It is in `cleave/viz/layer_placement.py`. At first it ignores the time. No other code reads the layer's fields to decide where to draw.
 
-It returns None in preset curation and while the preset browser auditions a layer, so presets are always judged full frame. Until phase 2 it also returns None under split.
+It returns None in preset curation and while the preset browser auditions a layer, so presets are always judged full frame. `layer_in_split(slot)`, on the session and on the panel's view state, says whether a layer fills a region: the Layout is split and the layer is not placed.
 
 ## Phase 1: placed layers in stack
 
@@ -88,27 +88,21 @@ Box geometry; every blend mode drawn only inside the box; flash clipped; soft ed
 
 ## Phase 2: split, Generate, and the guards
 
-Where phase 1 leaves things:
-
-- `placement_at` returns None unless `stack_layout_active(session)`, so a placed layer fills its region under split. Changing that test is the switch that turns phase 2 on.
-- `GlCompositor.draw_layer` already draws a layer in its box from `LayerFbo.placement` and `edge_softness`. The split compositor ignores both.
-- `placed` is already in `view_state_structure_signature()`, because it gates the Box rows.
-- The [guide](../../user-guide/README.md) (Placement and Blend mode sections) and the Unreleased changelog bullet say placement applies in stack only. Fix both in the same change.
-
 ### Compositing
 
 `LayerFramePipeline.composite` draws the split first, then the placed layers over it with `GlCompositor`, without clearing.
 
-**Placed layers stay in the split's layer list but count as inactive.** The mask code already gives inactive layers no region and works out density from active ones, so channel numbers and wipes need no change, and switching **placed** during playback wipes the regions to make room. Check two things:
+**Placed layers stay in the split's layer list but count as inactive.** The mask code already gives inactive layers no region and works out density from active ones, so channel numbers and wipes need no change, and switching **placed** during playback wipes the regions to make room. `_split_live_slots` and `composite` share `_split_active_slots`.
 
-- `_split_live_slots` and `composite` must build the same active list. Share one helper.
-- A layer that has just been placed is still drawn in its shrinking region until the wipe ends, as well as in its box. If that looks wrong, clear the wipe instead.
+Still to check by eye in the editor:
+
+- [ ] A layer placed during playback is still drawn in its shrinking region until the wipe ends, as well as in its box, and that copy stretches when the canvas takes the shape of the box. If it looks wrong, clear the wipe instead.
 
 With every visible layer placed, the background is black.
 
 ### Per layer, not per project
 
-Many places ask `session.layout.split` when they mean "is this layer in the split". `placement_at` must stop returning None under split. Add `layer_in_split(session, slot)` and use it where the question is about one layer:
+Many places ask `session.layout.split` when they mean "is this layer in the split". `layer_in_split` answers where the question is about one layer:
 
 | Where | Effect for a placed layer |
 | --- | --- |
@@ -123,7 +117,7 @@ Layout pages, Generate's mode, and the Washout Guards still follow the project's
 
 ### Generate timeline
 
-Generate treats every layer as a full picture, so it could make a corner equalizer the lead over a black frame. Leave placed layers out of the slots it plans, in both modes, and leave their clips alone. A placed layer with no clips stays on for the whole song. Say so in the dialog's info line when any are left out. Leave them out of the frame fill budget in [fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py) too.
+Generate treats every layer as a full picture, so it could make a corner equalizer the lead over a black frame. Leave placed layers out of the slots it plans, in both modes, and leave their clips alone. A placed layer with no clips stays on for the whole song. Its presets, switching, and opacity stay as they are too, and Generate refuses when every layer is placed. Say so in the dialog's info line when any are left out. Leave them out of the frame fill budget in [fill_budget_spans.py](../../../cleave/viz/fill_budget_spans.py) too.
 
 ### Other effects on the whole frame
 
@@ -152,7 +146,7 @@ The gesture code works on a small interface (read box, write box, resize rule, l
 
 **Tests:** pointer mapping with bars at the sides and at the top; each handle; clamping; snapping and Alt; cancel; undo; locked layers refuse.
 
-**Release:** changelog, [README](../../../README.md), a new guide section with a screenshot, and help. Fix the guide where it says a split divides the frame between all visible layers and that blend mode and opacity never apply there. Update "Mixed membership" in the [roadmap](../roadmap.md), which this mostly replaces.
+**Release:** changelog, [README](../../../README.md), a new guide section with a screenshot, and help. Update "Mixed membership" in the [roadmap](../roadmap.md), which this mostly replaces.
 
 ## Phase 4: cards
 

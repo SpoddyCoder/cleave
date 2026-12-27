@@ -42,14 +42,6 @@ def render_sections_active(session: TuningSession) -> bool:
     )
 
 
-def stack_layout_active(session: TuningSession) -> bool:
-    """True when layers stack with their own blend mode and base opacity.
-
-    False under the split layout, where each layer fills its own region instead.
-    """
-    return render_sections_active(session) and session.layout.mode == "stack"
-
-
 def preset_switching_active(editor_mode: str) -> bool:
     """False in preset curation: auto rotation must not run or notify."""
     return not is_preset_curation_mode(editor_mode)

@@ -195,10 +195,34 @@ def test_split_refuses_blend_and_opacity_but_keeps_mute_and_solo() -> None:
 
 
 def test_mixer_card_is_inert_only_under_split() -> None:
-    state = SimpleNamespace(layout=SimpleNamespace(split=False))
-    assert not row_inert(state, _CARD)
-    state.layout.split = True
-    assert row_inert(state, _CARD)
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    session.layout.mode = "stack"
+    assert not row_inert(controls.build_view_state(paused=True), _CARD)
+    session.layout.mode = "split"
+    assert row_inert(controls.build_view_state(paused=True), _CARD)
+    session.layers["layer_1"].placed = True
+    assert not row_inert(controls.build_view_state(paused=True), _CARD)
+
+
+def test_a_placed_layer_keeps_blend_and_opacity_in_split() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    session = controls.session
+    session.layout.mode = "split"
+    placed, region = session.layers["layer_1"], session.layers["layer_2"]
+    placed.placed = True
+    for layer in (placed, region):
+        layer.opacity_pct, layer.blend_mode = 50, "screen"
+    controls.mixer.step_opacity("layer_1", 5)
+    assert placed.opacity_pct == 55
+    assert controls.mixer.set_all_refusal() is None
+    controls.mixer.set_opacity_all(75)
+    controls.mixer.set_blend_all("solid")
+    assert (placed.opacity_pct, placed.blend_mode) == (75, "solid")
+    assert (region.opacity_pct, region.blend_mode) == (50, "screen")
+    assert controls.mixer.shared_opacity() == 75
+    placed.locked = True
+    assert controls.mixer.set_all_refusal() is not None
 
 
 def test_output_row_opens_washout_guards_in_stack_only() -> None:
@@ -283,13 +307,16 @@ def test_a_on_a_card_shows_and_hides_the_audio_line() -> None:
 
 
 def test_audio_line_adds_a_third_line_only_under_stack() -> None:
-    state = SimpleNamespace(mixer_audio_line=False, layout=SimpleNamespace(split=False))
+    in_split = False
+    state = SimpleNamespace(
+        mixer_audio_line=False, layer_in_split=lambda _slot: in_split
+    )
     output = RowDescriptor(RowKind.MIXER_OUTPUT)
     assert not mixer_card_three_line(state, _CARD)
     state.mixer_audio_line = True
     assert mixer_card_three_line(state, _CARD)
     assert not mixer_card_three_line(state, output)
-    state.layout.split = True
+    in_split = True
     assert not mixer_card_three_line(state, _CARD)
 
 
