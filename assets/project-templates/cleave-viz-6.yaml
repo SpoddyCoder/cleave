@@ -66,7 +66,12 @@ render:
         easing: expo
         appear-at: 5
         display-time: 30
-      position: bottom-left
+      placement:
+        anchor: bottom-left
+        x: 0.05
+        y: 0.95
+        scale: 1.0
+        wrap-width: null
       title:
         content: |
           Your Track Title
@@ -80,7 +85,6 @@ render:
         font-size: 26
         colour: "#b8c4e0"
       background:
-        margin: 36
         padding: 24
         colour: "#0c1020"
         opacity: 0.85
@@ -96,7 +100,12 @@ render:
         easing: expo
         ends-at: end
         display-time: 30
-      position: bottom-right
+      placement:
+        anchor: bottom-right
+        x: 0.95
+        y: 0.95
+        scale: 1.0
+        wrap-width: null
       title:
         content: |
           Credits
@@ -110,7 +119,6 @@ render:
         font-size: 26
         colour: "#b8c4e0"
       background:
-        margin: 36
         padding: 24
         colour: "#0c1020"
         opacity: 0.85

@@ -170,7 +170,7 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
 
 
 def test_view_state_reflects_session_mutation_without_block_writes() -> None:
-    from dataclasses import fields
+    from dataclasses import fields, replace
 
     from cleave.viz.row_kinds import RowDescriptor, RowKind
     from cleave.viz.row_spec import format_row_value
@@ -182,7 +182,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     card = controls.session.overlays.opening_card
     runtime.opacity_pct = 41
     runtime.blend_mode = "add"
-    card.position = "top-right"
+    card.placement = replace(card.placement, anchor="top-right")
 
     view = controls.build_view_state(paused=False)
     block = view.tracks["layer_1"]
@@ -229,7 +229,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     ) == "add, 41%"
     assert format_row_value(
         view,
-        RowDescriptor(RowKind.OVERLAY_CARD_POSITION, card="opening_card"),
+        RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"),
     ) == "top-right"
 
 

@@ -9,6 +9,7 @@ from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES, OverlayCardName
 from cleave.stems import stem_overlay_header
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.editor_mode_controls import curation_focus_slot, is_preset_curation_mode
@@ -228,6 +229,13 @@ def layer_slot_of(node_id: str) -> str | None:
     if not node_id.startswith(LAYER_ID_PREFIX):
         return None
     return node_id[len(LAYER_ID_PREFIX) :].partition(":")[0]
+
+
+def card_of(node_id: str) -> OverlayCardName | None:
+    """The overlay card whose page *node_id* is, or None."""
+    return next(
+        (card for card in OVERLAY_CARD_NAMES if node_id == f"overlay.{card}"), None
+    )
 
 
 def layer_page_of(node_id: str) -> str | None:

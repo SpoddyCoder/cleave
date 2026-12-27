@@ -550,6 +550,7 @@ def test_card_page_has_headings_and_card_identity() -> None:
 
     assert _headings(rows) == [
         RowKind.PAGE_GENERAL_HEADER,
+        RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
@@ -557,16 +558,16 @@ def test_card_page_has_headings_and_card_identity() -> None:
         RowKind.OVERLAY_CARD_BORDER_HEADER,
     ]
     for kind in (
-        RowKind.OVERLAY_CARD_POSITION,
+        RowKind.OVERLAY_CARD_ANCHOR,
         RowKind.OVERLAY_CARD_OPACITY,
         RowKind.OVERLAY_CARD_BORDER_COLOUR,
         RowKind.OVERLAY_CARD_TITLE_FONT,
         RowKind.OVERLAY_CARD_BODY_TEXT,
     ):
         assert kind in _kinds(rows)
-    assert all(row.descriptor.card == "opening_card" for row in rows if not row.divider)
+    assert all(row.descriptor.card == "opening_card" for row in rows if row.descriptor is not None)
     closing = build_inspector_rows(state, "overlay.closing_card")
-    assert all(row.descriptor.card == "closing_card" for row in closing if not row.divider)
+    assert all(row.descriptor.card == "closing_card" for row in closing if row.descriptor is not None)
 
 
 def test_conditional_rows_follow_predicates() -> None:
@@ -683,12 +684,13 @@ def test_locked_blocks_still_build() -> None:
     state.post_fx.locked = True
     state.layout.locked = True
 
-    position = next(
+    anchor = next(
         row.descriptor
         for row in build_inspector_rows(state, "overlay.opening_card")
-        if not row.divider and row.descriptor.kind is RowKind.OVERLAY_CARD_POSITION
+        if row.descriptor is not None
+        and row.descriptor.kind is RowKind.OVERLAY_CARD_ANCHOR
     )
-    assert inspector_field_colors(state, position) == (palette().locked, palette().locked)
+    assert inspector_field_colors(state, anchor) == (palette().locked, palette().locked)
 
     fade_start = next(
         row.descriptor

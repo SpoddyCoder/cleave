@@ -11,15 +11,35 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from cleave.placement import Handle, Placement, SnappedBox, move_box, resize_box, snap_lines
+from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES, OverlayCardName
+from cleave.placement import (
+    ANY_SIZE,
+    CARD_HANDLES,
+    HANDLES,
+    CardPlacement,
+    Handle,
+    Placement,
+    SnapLines,
+    SnappedBox,
+    card_in_box,
+    hold_card,
+    move_box,
+    resize_box,
+    resize_card,
+    snap_lines,
+)
+from cleave.viz.card_placement import card_box_at_rest, card_drawn, live_card_size
 from cleave.viz.edit_history import (
+    OVERLAY_SCOPE,
     EditHistory,
     EditScope,
     EditSnapshot,
     placement_scope,
 )
 from cleave.viz.layer_placement import placement_at
-from cleave.viz.navigator import layer_slot_of
+from cleave.viz.navigator import card_of, layer_slot_of
+from cleave.viz.overlay_cards import build_live_overlay_config, card_in_window
+from cleave.viz.overlay_controls import card_placement_key
 from cleave.viz.session import TuningSession
 
 # One arrow key press moves the box by this share of the frame.
@@ -27,8 +47,15 @@ NUDGE_STEP = 0.001
 NUDGE_STEP_LARGE = 0.01
 
 
+PlacementState = Placement | CardPlacement
+
+
 class PlacementTarget(Protocol):
-    """An item whose box can be dragged on the preview."""
+    """An item whose box can be dragged on the preview.
+
+    ``state`` is what a drag changes and Esc puts back: the box itself for a
+    layer, and the fields the box follows from for a card.
+    """
 
     @property
     def key(self) -> tuple[str, str]:
@@ -46,22 +73,36 @@ class PlacementTarget(Protocol):
     @property
     def locked(self) -> bool: ...
 
-    def read(self) -> Placement: ...
+    @property
+    def handles(self) -> tuple[Handle, ...]:
+        """The handles it has. Any other edge moves it."""
+        ...
 
-    def write(self, box: Placement) -> None: ...
+    def box(self) -> Placement: ...
 
-    def resize(
+    @property
+    def state(self) -> PlacementState: ...
+
+    def set_state(self, state: PlacementState) -> None: ...
+
+    def moved(
+        self, start: PlacementState, box: Placement, dx: float, dy: float, snap: SnapLines | None
+    ) -> tuple[PlacementState, SnappedBox]:
+        """*start*, whose box is *box*, moved by a share of the frame."""
+        ...
+
+    def resized(
         self,
+        start: PlacementState,
         box: Placement,
         handle: Handle,
         dx: float,
         dy: float,
         *,
         frame_aspect: float,
-        near: tuple[float, float] | None,
-        others: tuple[Placement, ...],
-    ) -> SnappedBox:
-        """*box* with *handle* dragged, by this item's own rule."""
+        snap: SnapLines | None,
+    ) -> tuple[PlacementState, SnappedBox]:
+        """*start* with *handle* dragged, by this item's own rule."""
         ...
 
 
@@ -89,25 +130,108 @@ class LayerPlacementTarget:
     def locked(self) -> bool:
         return self.scope_locked(self.scope)
 
-    def read(self) -> Placement:
+    @property
+    def handles(self) -> tuple[Handle, ...]:
+        return HANDLES
+
+    def box(self) -> Placement:
+        return self.state
+
+    @property
+    def state(self) -> Placement:
         return self.session.layers[self.slot].placement
 
-    def write(self, box: Placement) -> None:
-        self.session.layers[self.slot].placement = box
+    def set_state(self, state: Placement) -> None:
+        self.session.layers[self.slot].placement = state
 
-    def resize(
+    def moved(
+        self, start: Placement, box: Placement, dx: float, dy: float, snap: SnapLines | None
+    ) -> tuple[Placement, SnappedBox]:
+        placed = move_box(start, dx, dy, snap)
+        return placed.box, placed
+
+    def resized(
         self,
+        start: Placement,
         box: Placement,
         handle: Handle,
         dx: float,
         dy: float,
         *,
         frame_aspect: float,
-        near: tuple[float, float] | None,
-        others: tuple[Placement, ...],
-    ) -> SnappedBox:
-        snap = None if near is None else snap_lines(others, *near)
-        return resize_box(box, handle, dx, dy, frame_aspect=frame_aspect, snap=snap)
+        snap: SnapLines | None,
+    ) -> tuple[Placement, SnappedBox]:
+        placed = resize_box(start, handle, dx, dy, frame_aspect=frame_aspect, snap=snap)
+        return placed.box, placed
+
+
+@dataclass(frozen=True)
+class CardPlacementTarget:
+    """An overlay card at rest. Corners scale it and sides set its wrap width."""
+
+    session: TuningSession
+    card: OverlayCardName
+    scope_locked: Callable[[EditScope], bool]
+
+    @property
+    def key(self) -> tuple[str, str]:
+        return card_placement_key(self.card)
+
+    @property
+    def noun(self) -> str:
+        return "card"
+
+    @property
+    def scope(self) -> EditScope:
+        return OVERLAY_SCOPE
+
+    @property
+    def locked(self) -> bool:
+        return self.scope_locked(self.scope)
+
+    @property
+    def handles(self) -> tuple[Handle, ...]:
+        return CARD_HANDLES
+
+    def box(self) -> Placement:
+        return card_box_at_rest(self.session, self.card)
+
+    @property
+    def state(self) -> CardPlacement:
+        return getattr(self.session.overlays, self.card).placement
+
+    def set_state(self, state: CardPlacement) -> None:
+        getattr(self.session.overlays, self.card).placement = state
+
+    def moved(
+        self,
+        start: CardPlacement,
+        box: Placement,
+        dx: float,
+        dy: float,
+        snap: SnapLines | None,
+    ) -> tuple[CardPlacement, SnappedBox]:
+        placed = move_box(box, dx, dy, snap, ANY_SIZE)
+        return card_in_box(start, placed.box), placed
+
+    def resized(
+        self,
+        start: CardPlacement,
+        box: Placement,
+        handle: Handle,
+        dx: float,
+        dy: float,
+        *,
+        frame_aspect: float,
+        snap: SnapLines | None,
+    ) -> tuple[CardPlacement, SnappedBox]:
+        resized, placed = resize_card(
+            start, box, handle, dx, dy, frame_aspect=frame_aspect, snap=snap
+        )
+        if resized == start:
+            return start, placed
+        size = live_card_size(self.session, self.card, resized)
+        return hold_card(resized, box, handle, *size), placed
 
 
 @dataclass
@@ -115,7 +239,8 @@ class _Drag:
     target: PlacementTarget
     # None moves the box.
     handle: Handle | None
-    start: Placement
+    start: PlacementState
+    start_box: Placement
     # The state this drag's own undo step began from. None before the box
     # first changes, and while the drag is part of a recorded take's step.
     step: EditSnapshot | None = None
@@ -132,27 +257,49 @@ class PlacementControls:
         *,
         selected_id: Callable[[], str],
         now: Callable[[], float],
+        duration_sec: float,
         scope_locked: Callable[[EditScope], bool],
     ) -> None:
         self._session = session
         self._history = history
         self._selected_id = selected_id
         self._now = now
+        self._duration_sec = duration_sec
         self._scope_locked = scope_locked
         self._drag: _Drag | None = None
 
     def target(self) -> PlacementTarget | None:
-        """The selected layer while it is drawn in a box, from any of its pages.
+        """The selected layer while it is drawn in a box, from any of its pages,
+        or the selected card while it is on.
 
-        None in preset curation and while the preset browser auditions a
-        layer, when every preset shows full frame.
+        None in preset curation, and for a layer while the preset browser
+        auditions one, when every preset shows full frame.
         """
+        card = card_of(self._selected_id())
+        if card is not None:
+            if not card_drawn(self._session, card):
+                return None
+            return CardPlacementTarget(self._session, card, self._scope_locked)
         slot = layer_slot_of(self._selected_id())
         if slot is None or slot not in self._session.layers:
             return None
         if placement_at(self._session, slot, self._now()) is None:
             return None
         return LayerPlacementTarget(self._session, slot, self._scope_locked)
+
+    def held_card(self, *, paused: bool) -> OverlayCardName | None:
+        """The card to keep on screen at rest because its page is open.
+
+        While the song plays through the card's own time it is let go, so its
+        animation can be watched, unless it is being dragged.
+        """
+        card = card_of(self._selected_id())
+        if card is None or not card_drawn(self._session, card):
+            return None
+        if paused or self.dragging:
+            return card
+        cfg = build_live_overlay_config(getattr(self._session.overlays, card))
+        return None if card_in_window(self._now(), cfg, self._duration_sec) else card
 
     @property
     def dragging(self) -> bool:
@@ -175,7 +322,7 @@ class PlacementControls:
         target = self.target()
         if target is None or target.locked:
             return False
-        self._drag = _Drag(target, handle, target.read())
+        self._drag = _Drag(target, handle, target.state, target.box())
         return True
 
     def drag_by(
@@ -195,22 +342,24 @@ class PlacementControls:
         drag = self._live_drag()
         if drag is None:
             return
-        others = self._other_boxes(drag.target)
+        snap = None
+        if near is not None:
+            snap = snap_lines(self._other_boxes(drag.target), *near)
         if drag.handle is None:
-            snap = None if near is None else snap_lines(others, *near)
-            placed = move_box(drag.start, dx, dy, snap)
+            state, drag.guides = drag.target.moved(
+                drag.start, drag.start_box, dx, dy, snap
+            )
         else:
-            placed = drag.target.resize(
+            state, drag.guides = drag.target.resized(
                 drag.start,
+                drag.start_box,
                 drag.handle,
                 dx,
                 dy,
                 frame_aspect=frame_aspect,
-                near=near,
-                others=others,
+                snap=snap,
             )
-        drag.guides = placed
-        self._write(drag, placed.box)
+        self._write(drag, state)
 
     def end_drag(self) -> None:
         """Keep the box where it is, as one undo step."""
@@ -224,7 +373,7 @@ class PlacementControls:
         if drag is None:
             return
         self._drag = None
-        drag.target.write(drag.start)
+        drag.target.set_state(drag.start)
         if self._owns_step(drag):
             # Nothing is recorded, since the box is back. Any other change
             # made while the drag was held keeps its undo step.
@@ -241,28 +390,28 @@ class PlacementControls:
             return False
         if target.locked or self.dragging:
             return True
-        box = move_box(target.read(), dx, dy).box
+        state, _placed = target.moved(target.state, target.box(), dx, dy, None)
         if self._history.pending:
             # A recorded take is running: the move joins its step.
-            target.write(box)
+            target.set_state(state)
             return True
         with self._history.recording(
             f"Move {target.noun}",
             merge_key=(*target.key, "position"),
             scope=target.scope,
         ):
-            target.write(box)
+            target.set_state(state)
         return True
 
-    def _write(self, drag: _Drag, box: Placement) -> None:
-        if box == drag.target.read():
+    def _write(self, drag: _Drag, state: PlacementState) -> None:
+        if state == drag.target.state:
             return
         if drag.step is None and not self._history.pending:
             verb = "Move" if drag.handle is None else "Resize"
             drag.step = self._history.begin(
                 f"{verb} {drag.target.noun}", scope=drag.target.scope
             )
-        drag.target.write(box)
+        drag.target.set_state(state)
 
     def _owns_step(self, drag: _Drag) -> bool:
         return drag.step is not None and self._history.holds(drag.step)
@@ -285,11 +434,20 @@ class PlacementControls:
         return drag
 
     def _other_boxes(self, target: PlacementTarget) -> tuple[Placement, ...]:
-        """Every other box on the frame, for a drag to line up with."""
+        """Every other box on the frame, for a drag to line up with.
+
+        Cards count while they are off screen too, so the two can match.
+        """
         now = self._now()
+        cards = tuple(
+            card_box_at_rest(self._session, card)
+            for card in OVERLAY_CARD_NAMES
+            if card_drawn(self._session, card)
+            and card_placement_key(card) != target.key
+        )
         boxes = (
             placement_at(self._session, slot, now)
             for slot in self._session.layer_z_order
             if ("placement", slot) != target.key
         )
-        return tuple(box for box in boxes if box is not None)
+        return cards + tuple(box for box in boxes if box is not None)

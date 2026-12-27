@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Literal
 
 from cleave.config_schema.project_render import render_format_is_hdr
 from cleave.effects.registry import effect_roster
+from cleave.placement import CARD_ANCHORS, CardAnchor
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 
@@ -504,6 +505,11 @@ CURATION_LAYER_SECTION = SectionDef(
     ),
 )
 
+def card_spot_command_id(anchor: CardAnchor) -> str:
+    """The command that moves the open card to this spot."""
+    return f"overlay.place_{anchor.replace('-', '_')}"
+
+
 def _build_overlay_card_section(card: str) -> SectionDef:
     title_section = SectionDef(
         header_kind=RowKind.OVERLAY_CARD_TITLE_HEADER,
@@ -537,7 +543,6 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         children=(
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_OPACITY),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_MARGIN),
             SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_PADDING),
         ),
     )
@@ -564,6 +569,29 @@ def _build_overlay_card_section(card: str) -> SectionDef:
             ),
         ),
     )
+    wrap_conditional = ConditionalRowsDef(
+        name="overlay_card_wrap",
+        predicate=(
+            lambda state, _desc, card=card: getattr(
+                state.overlays, card
+            ).runtime.placement.wrap_width
+            is not None
+        ),
+        children=(SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP_WIDTH),),
+    )
+    placement_section = SectionDef(
+        header_kind=RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
+        context="global",
+        card=card,
+        children=(
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANCHOR),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_X),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_Y),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_SCALE),
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP),
+            SectionNode(conditional=wrap_conditional),
+        ),
+    )
     animation_section = SectionDef(
         header_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         context="global",
@@ -582,16 +610,22 @@ def _build_overlay_card_section(card: str) -> SectionDef:
         context="global",
         card=card,
         children=(
-            _general_section(
-                RowKind.OVERLAY_CARD_ENABLED,
-                RowKind.OVERLAY_CARD_POSITION,
-                card=card,
-            ),
+            _general_section(RowKind.OVERLAY_CARD_ENABLED, card=card),
+            SectionNode(subsection=placement_section),
             SectionNode(subsection=animation_section),
             SectionNode(subsection=title_section),
             SectionNode(subsection=body_section),
             SectionNode(subsection=background_section),
             SectionNode(subsection=border_section),
+            # Three across, as they sit on the frame.
+            *(
+                SectionNode(
+                    commands=tuple(
+                        card_spot_command_id(anchor) for anchor in CARD_ANCHORS[i : i + 3]
+                    )
+                )
+                for i in range(0, len(CARD_ANCHORS), 3)
+            ),
         ),
     )
 

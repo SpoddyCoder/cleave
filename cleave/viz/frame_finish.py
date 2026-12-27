@@ -19,11 +19,12 @@ session; live play may mutate ``session.overlays`` at runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import pygame
 
 from cleave.config import RenderOverlayCardConfig
+from cleave.config_schema.render.overlays import OverlayCardName
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
 
 if TYPE_CHECKING:
@@ -54,8 +55,6 @@ from cleave.viz.overlay_cards import (
 from cleave.viz.session import TuningSession
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
 
-OverlayCardName = Literal["opening", "closing"]
-
 
 @dataclass
 class OverlayPanelCache:
@@ -71,12 +70,12 @@ class OverlaysPanelCache:
 
 
 def ensure_overlay_layers(
-    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig
+    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
 ) -> OverlayLayerSet:
-    key = panel_surface_key(cfg)
+    key = panel_surface_key(cfg, frame_w, frame_h)
     if cache.layers is not None and cache.key == key:
         return cache.layers
-    layers = build_overlay_layers(cfg)
+    layers = build_overlay_layers(cfg, frame_w, frame_h)
     cache.layers = layers
     cache.panel = layers.settled_panel
     cache.key = key
@@ -84,26 +83,24 @@ def ensure_overlay_layers(
 
 
 def ensure_overlay_panel(
-    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig
+    cache: OverlayPanelCache, cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
 ) -> pygame.Surface:
-    return ensure_overlay_layers(cache, cfg).settled_panel
+    return ensure_overlay_layers(cache, cfg, frame_w, frame_h).settled_panel
 
 
 def resolve_overlay_card_config(
     session: TuningSession,
     card: OverlayCardName,
 ) -> RenderOverlayCardConfig:
-    if card == "opening":
-        return build_live_overlay_config(session.overlays.opening_card)
-    return build_live_overlay_config(session.overlays.closing_card)
+    return build_live_overlay_config(getattr(session.overlays, card))
 
 
 def resolve_overlay_configs(
     session: TuningSession,
 ) -> tuple[RenderOverlayCardConfig, RenderOverlayCardConfig]:
     return (
-        resolve_overlay_card_config(session, "opening"),
-        resolve_overlay_card_config(session, "closing"),
+        resolve_overlay_card_config(session, "opening_card"),
+        resolve_overlay_card_config(session, "closing_card"),
     )
 
 
@@ -129,7 +126,7 @@ def _composite_one_overlay_card(
         return
     layers = None
     if panel_cache is not None:
-        layers = ensure_overlay_layers(panel_cache, card_cfg)
+        layers = ensure_overlay_layers(panel_cache, card_cfg, *output_size)
     composite_overlay_with_alpha(
         core.compositor,
         card_cfg,
@@ -149,6 +146,7 @@ def _composite_overlay(
     session: TuningSession,
     *,
     overlay_preview: bool,
+    held_card: OverlayCardName | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> None:
@@ -164,7 +162,7 @@ def _composite_overlay(
         t_sec,
         card_cfg=opening_cfg,
         enabled=overlays.opening_card.enabled and sections_on,
-        overlay_preview=overlay_preview,
+        overlay_preview=overlay_preview or held_card == "opening_card",
         panel_cache=opening_cache,
         song_duration=song_duration,
         output_size=output_size,
@@ -174,7 +172,7 @@ def _composite_overlay(
         t_sec,
         card_cfg=closing_cfg,
         enabled=overlays.closing_card.enabled and sections_on,
-        overlay_preview=overlay_preview,
+        overlay_preview=overlay_preview or held_card == "closing_card",
         panel_cache=closing_cache,
         song_duration=song_duration,
         output_size=output_size,
@@ -195,6 +193,7 @@ def finish_content_frame(
     session: TuningSession | None = None,
     post_fx_solo: bool = False,
     overlay_preview: bool = False,
+    held_card: OverlayCardName | None = None,
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
     output: OutputEncoding = SDR_OUTPUT,
@@ -202,8 +201,9 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *output_probe* (the live Mixer's light meters) reads the frame after the
-    Washout Guards and before Post-FX and the overlay cards. *output* is
+    *overlay_preview* holds both cards on screen at rest, and *held_card* one
+    of them. *output_probe* (the live Mixer's light meters) reads the frame
+    after the Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
     (H.264) renders; 10 bits, and PQ or HLG for HDR, for the other render
     formats.
@@ -316,6 +316,7 @@ def finish_content_frame(
         t_sec,
         session,
         overlay_preview=overlay_preview,
+        held_card=held_card,
         panel_cache=panel_cache,
         song_duration=duration_sec,
     )

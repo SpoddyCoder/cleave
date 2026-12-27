@@ -619,6 +619,13 @@ def draw_live_overlay(
             t_sec,
             post_fx_solo=runtime.seed.session.post_fx_solo,
             overlay_preview=runtime.seed.session.overlay_preview,
+            held_card=(
+                None
+                if runtime.controls.window.play_fullscreen
+                else runtime.controls.placement.held_card(
+                    paused=runtime.playback.paused
+                )
+            ),
             panel_cache=runtime.overlays_panel_cache,
             output_probe=_mixer_light_probe(runtime),
         )

@@ -3,18 +3,32 @@
 from __future__ import annotations
 
 import math
-from typing import Literal
+from collections.abc import Hashable
+from contextlib import AbstractContextManager, nullcontext
+from dataclasses import replace
 
 from cleave.config import (
     RENDER_OVERLAY_ANIMATION_TYPES,
-    RENDER_OVERLAY_POSITIONS,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
 )
 from cleave.choice import step_choice
 from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_DURATION_MIN,
     RENDER_OVERLAY_ANIMATION_EASINGS,
+    OverlayCardName,
 )
+from cleave.placement import (
+    CARD_ANCHORS,
+    CardAnchor,
+    CardPlacement,
+    card_at_spot,
+    card_box,
+    card_in_box,
+    clamp_card_scale,
+    clamp_card_wrap_width,
+)
+from cleave.viz.card_placement import card_box_at_rest, live_card_size
+from cleave.viz.edit_history import OVERLAY_SCOPE, EditHistory
 from cleave.viz.fonts import step_overlay_font
 from cleave.viz.overlay_cards import (
     closing_card_end_time,
@@ -26,16 +40,24 @@ from cleave.viz.session import (
     TuningSession,
 )
 
-CardName = Literal["opening_card", "closing_card"]
+
+def card_placement_key(card: OverlayCardName) -> tuple[str, str]:
+    """Names a card's placement. Its undo steps merge under this and what changed."""
+    return ("card_placement", card)
 
 
 class OverlayCardControls:
     """Mutations for one overlay card's rows."""
 
     def __init__(
-        self, session: TuningSession, card: CardName, duration_sec: float
+        self,
+        session: TuningSession,
+        card: OverlayCardName,
+        duration_sec: float,
+        history: EditHistory | None = None,
     ) -> None:
         self.session = session
+        self._history = history
         self._card_name = card
         self._duration_sec = duration_sec
 
@@ -55,11 +77,74 @@ class OverlayCardControls:
             ):
                 self.session.overlay_preview = False
 
-    def step_position(self, *, delta: int) -> None:
-        card = self._card()
-        card.position = step_choice(
-            RENDER_OVERLAY_POSITIONS, card.position, delta
+    def size(self) -> tuple[float, float]:
+        """The card's width and height as shares of the frame."""
+        return live_card_size(self.session, self._card_name)
+
+    def _recording_placement(
+        self, label: str, part: Hashable | None
+    ) -> AbstractContextManager[object]:
+        """One undo step; a run on one *part* folds into one, and an edit made
+        during a take joins the take's."""
+        history = self._history
+        if history is None or history.pending:
+            return nullcontext()
+        return history.recording(
+            label,
+            merge_key=(
+                None if part is None else (*card_placement_key(self._card_name), part)
+            ),
+            scope=OVERLAY_SCOPE,
         )
+
+    def _place(
+        self, label: str, part: Hashable | None, placement: CardPlacement
+    ) -> None:
+        """Take *placement*, moved back if the card's centre would leave the frame."""
+        with self._recording_placement(label, part):
+            card = self._card()
+            card.placement = placement
+            card.placement = card_in_box(placement, card_box(placement, *self.size()))
+
+    def set_anchor(self, anchor: CardAnchor) -> None:
+        """Hold the card by another point. It stays where it is."""
+        box = card_box_at_rest(self.session, self._card_name)
+        placement = replace(self._card().placement, anchor=anchor)
+        self._place("Card anchor", "anchor", card_in_box(placement, box))
+
+    def step_anchor(self, *, delta: int) -> None:
+        self.set_anchor(
+            step_choice(CARD_ANCHORS, self._card().placement.anchor, delta)
+        )
+
+    def set_x(self, x: float) -> None:
+        self._place("Move card", "position", replace(self._card().placement, x=x))
+
+    def set_y(self, y: float) -> None:
+        self._place("Move card", "position", replace(self._card().placement, y=y))
+
+    def set_scale(self, scale: float) -> None:
+        placement = replace(self._card().placement, scale=clamp_card_scale(scale))
+        self._place("Resize card", "size", placement)
+
+    def set_wrap(self, on: bool) -> None:
+        """Hold the card to a width, starting from the one it has, or let it
+        fit its longest line."""
+        placement = self._card().placement
+        if on == (placement.wrap_width is not None):
+            return
+        width = clamp_card_wrap_width(self.size()[0]) if on else None
+        self._place("Wrap card text", None, replace(placement, wrap_width=width))
+
+    def set_wrap_width(self, width: float) -> None:
+        placement = replace(
+            self._card().placement, wrap_width=clamp_card_wrap_width(width)
+        )
+        self._place("Resize card", "size", placement)
+
+    def place_at_spot(self, spot: CardAnchor) -> None:
+        """Move the card to a usual spot and anchor it there."""
+        self._place("Move card", None, card_at_spot(self._card().placement, spot))
 
     def step_animation_type(self, *, delta: int) -> None:
         anim = self._card().animation
@@ -119,9 +204,6 @@ class OverlayCardControls:
     def set_background_colour(self, colour: tuple[int, int, int]) -> None:
         self._card().background_colour = colour
 
-    def set_background_margin(self, margin: int) -> None:
-        self._card().background_margin = max(0, margin)
-
     def set_background_padding(self, padding: int) -> None:
         self._card().background_padding = max(0, padding)
 
@@ -177,13 +259,18 @@ class OverlayCardControls:
 class OverlaysControls:
     """Parent overlays section mutations plus per-card controllers."""
 
-    def __init__(self, session: TuningSession, duration_sec: float) -> None:
+    def __init__(
+        self,
+        session: TuningSession,
+        duration_sec: float,
+        history: EditHistory | None = None,
+    ) -> None:
         self.session = session
         self.opening_card = OverlayCardControls(
-            session, "opening_card", duration_sec
+            session, "opening_card", duration_sec, history
         )
         self.closing_card = OverlayCardControls(
-            session, "closing_card", duration_sec
+            session, "closing_card", duration_sec, history
         )
 
     def card(self, name: str) -> OverlayCardControls:

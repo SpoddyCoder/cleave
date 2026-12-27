@@ -19,6 +19,7 @@ from cleave.config_schema.editor import (
     notification_display_label,
 )
 from cleave.song_markers import format_marker_time
+from cleave.placement import CardPlacement
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import ADD_GLYPH
 from cleave.viz.theme import (
@@ -104,7 +105,12 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TRACK_PLACEMENT_WIDTH,
         RowKind.TRACK_PLACEMENT_HEIGHT,
         RowKind.TRACK_EDGE_SOFTNESS,
-        RowKind.OVERLAY_CARD_POSITION,
+        RowKind.OVERLAY_CARD_ANCHOR,
+        RowKind.OVERLAY_CARD_X,
+        RowKind.OVERLAY_CARD_Y,
+        RowKind.OVERLAY_CARD_SCALE,
+        RowKind.OVERLAY_CARD_WRAP,
+        RowKind.OVERLAY_CARD_WRAP_WIDTH,
         RowKind.OVERLAY_CARD_ANIMATION_TYPE,
         RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION,
         RowKind.OVERLAY_CARD_ANIMATION_DURATION,
@@ -115,7 +121,6 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.OVERLAY_CARD_BODY_FONT_SIZE,
         RowKind.OVERLAY_CARD_BODY_FONT,
         RowKind.OVERLAY_CARD_OPACITY,
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN,
         RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
         RowKind.OVERLAY_CARD_BORDER_WIDTH,
         RowKind.OVERLAY_CARD_TIME,
@@ -293,9 +298,9 @@ def test_overlay_remaining_colour_rows_are_locked_actions() -> None:
         assert spec.parent_group == group
 
 
-def test_overlay_background_margin_and_padding_are_value_steps() -> None:
+def test_overlay_scale_and_padding_are_value_steps() -> None:
     for kind, label in (
-        (RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, "margin"),
+        (RowKind.OVERLAY_CARD_SCALE, "scale"),
         (RowKind.OVERLAY_CARD_BACKGROUND_PADDING, "padding"),
     ):
         spec = row_spec(kind)
@@ -320,7 +325,7 @@ def test_overlay_body_text_is_locked_action() -> None:
 
 def test_parent_group_on_row_specs() -> None:
     assert row_spec(RowKind.TRACK_STEM).parent_group == "track"
-    assert row_spec(RowKind.OVERLAY_CARD_POSITION).parent_group == (
+    assert row_spec(RowKind.OVERLAY_CARD_ANCHOR).parent_group == (
         "overlay"
     )
     assert row_spec(RowKind.OVERLAY_CARD_TITLE_FONT).parent_group == (
@@ -348,9 +353,6 @@ def test_parent_group_on_row_specs() -> None:
         "overlay_body"
     )
     assert row_spec(RowKind.OVERLAY_CARD_BACKGROUND_COLOUR).parent_group == (
-        "overlay"
-    )
-    assert row_spec(RowKind.OVERLAY_CARD_BACKGROUND_MARGIN).parent_group == (
         "overlay"
     )
     assert row_spec(RowKind.OVERLAY_CARD_BACKGROUND_PADDING).parent_group == (
@@ -506,7 +508,7 @@ def _render_lock_state(
 
 
 def test_render_value_children_blocked_by_section_lock() -> None:
-    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_POSITION) is True
+    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_ANCHOR) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_FONT) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_TEXT) is True
     assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_TITLE_COLOUR) is True
@@ -521,9 +523,7 @@ def test_render_value_children_blocked_by_section_lock() -> None:
     assert row_blocked_by_section_lock(
         RowKind.OVERLAY_CARD_BACKGROUND_COLOUR
     ) is True
-    assert row_blocked_by_section_lock(
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN
-    ) is True
+    assert row_blocked_by_section_lock(RowKind.OVERLAY_CARD_PLACE_AT_SPOT) is True
     assert row_blocked_by_section_lock(
         RowKind.OVERLAY_CARD_BACKGROUND_PADDING
     ) is True
@@ -550,13 +550,13 @@ def test_render_headers_navigable_when_section_locked() -> None:
         RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
     ):
         assert row_navigable_when_section_locked(kind) is True
-    assert row_navigable_when_section_locked(RowKind.OVERLAY_CARD_POSITION) is False
+    assert row_navigable_when_section_locked(RowKind.OVERLAY_CARD_ANCHOR) is False
     assert row_navigable_when_section_locked(RowKind.TIMELINE_GENERATE) is False
     assert row_navigable_when_section_locked(RowKind.SONG_MARKER_ITEM) is False
 
 
 def test_section_locked_resolves_render_sections() -> None:
-    overlay_desc = RowDescriptor(RowKind.OVERLAY_CARD_POSITION)
+    overlay_desc = RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR)
     post_fx_desc = RowDescriptor(RowKind.POST_FX_FADE_IN_START)
     timeline_desc = RowDescriptor(RowKind.TIMELINE_GENERATE)
     assert section_locked(_render_lock_state(overlay=True), overlay_desc) is True
@@ -587,7 +587,7 @@ def test_section_locked_ignored_in_preset_curation() -> None:
         is False
     )
     assert (
-        section_locked(state, RowDescriptor(RowKind.OVERLAY_CARD_POSITION)) is False
+        section_locked(state, RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR)) is False
     )
 
 
@@ -660,14 +660,13 @@ def test_format_row_value_track_and_render() -> None:
         },
         overlays=OverlaysBlock(
             opening_card=make_overlay_card_block(
-                position="top-left", opacity_pct=80, title_content="A\nB\rC",
+                placement=CardPlacement("top-left", 0.123, 0.5, 1.5, 0.4), opacity_pct=80, title_content="A\nB\rC",
                 body_content="X\nY\rZ", title_colour=(255, 0, 0),
                 title_background_colour=(0, 255, 0),
                 body_colour=(0, 0, 255),
                 body_background_colour=None,
                 background_colour=(1, 2, 3),
                 border_colour=(4, 5, 6),
-                background_margin=40,
                 background_padding=20)),
         post_fx=PostFxBlock(
             fade=FadeBlock(fade_in=FadeSideBlock(start=2.5))),
@@ -680,7 +679,7 @@ def test_format_row_value_track_and_render() -> None:
     assert format_row_value(state, duration_desc) == "45s"
     assert format_row_value(
         state,
-        RowDescriptor(RowKind.OVERLAY_CARD_POSITION, card="opening_card"),
+        RowDescriptor(RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"),
     ) == (
         "top-left"
     )
@@ -722,12 +721,16 @@ def test_format_row_value_track_and_render() -> None:
         state,
         RowDescriptor(RowKind.OVERLAY_CARD_BORDER_COLOUR, card="opening_card"),
     ) == "#040506"
-    assert format_row_value(
-        state,
-        RowDescriptor(
-            RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card"
-        ),
-    ) == "40px"
+    for kind, value in (
+        (RowKind.OVERLAY_CARD_X, "12.3%"),
+        (RowKind.OVERLAY_CARD_Y, "50%"),
+        (RowKind.OVERLAY_CARD_SCALE, "150%"),
+        (RowKind.OVERLAY_CARD_WRAP, "on"),
+        (RowKind.OVERLAY_CARD_WRAP_WIDTH, "40%"),
+    ):
+        assert (
+            format_row_value(state, RowDescriptor(kind, card="opening_card")) == value
+        )
     assert format_row_value(
         state,
         RowDescriptor(
@@ -814,26 +817,6 @@ def test_apply_field_horizontal_overlay_opacity() -> None:
     assert controls.session.overlays.opening_card.opacity_pct == before + 1
 
 
-def test_apply_field_horizontal_overlay_background_margin() -> None:
-    controls = make_controls()
-    desc = RowDescriptor(
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card"
-    )
-    before = controls.session.overlays.opening_card.background_margin
-
-    assert apply_field_horizontal(controls, desc, True, False) is True
-    assert (
-        controls.session.overlays.opening_card.background_margin == before + 1
-    )
-    assert apply_field_horizontal(controls, desc, True, True) is True
-    assert (
-        controls.session.overlays.opening_card.background_margin == before + 11
-    )
-    controls.session.overlays.opening_card.background_margin = 0
-    assert apply_field_horizontal(controls, desc, False, False) is True
-    assert controls.session.overlays.opening_card.background_margin == 0
-
-
 def test_apply_field_horizontal_overlay_background_padding() -> None:
     controls = make_controls()
     desc = RowDescriptor(
@@ -853,13 +836,13 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
     controls = make_controls()
     view = controls.build_view_state(paused=False)
     opening_desc = RowDescriptor(
-        RowKind.OVERLAY_CARD_POSITION, card="opening_card"
+        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
     )
     closing_desc = RowDescriptor(
-        RowKind.OVERLAY_CARD_POSITION, card="closing_card"
+        RowKind.OVERLAY_CARD_ANCHOR, card="closing_card"
     )
-    assert opening_desc.kind == RowKind.OVERLAY_CARD_POSITION
-    assert closing_desc.kind == RowKind.OVERLAY_CARD_POSITION
+    assert opening_desc.kind == RowKind.OVERLAY_CARD_ANCHOR
+    assert closing_desc.kind == RowKind.OVERLAY_CARD_ANCHOR
     assert opening_desc.card == "opening_card"
     assert closing_desc.card == "closing_card"
     assert opening_desc != closing_desc
@@ -867,17 +850,18 @@ def test_overlay_cards_share_kinds_and_isolate_runtime() -> None:
         row.descriptor.card
         for node_id in ("overlay.opening_card", "overlay.closing_card")
         for row in build_inspector_rows(view, node_id)
-        if not row.divider and row.descriptor.kind is RowKind.OVERLAY_CARD_POSITION
+        if row.descriptor is not None
+        and row.descriptor.kind is RowKind.OVERLAY_CARD_ANCHOR
     }
     assert cards == {"opening_card", "closing_card"}
 
-    opening_before = controls.session.overlays.opening_card.position
-    closing_before = controls.session.overlays.closing_card.position
+    opening_before = controls.session.overlays.opening_card.placement
+    closing_before = controls.session.overlays.closing_card.placement
     assert apply_field_horizontal(controls, opening_desc, True, False) is True
-    assert controls.session.overlays.opening_card.position != opening_before
-    assert controls.session.overlays.closing_card.position == closing_before
+    assert controls.session.overlays.opening_card.placement != opening_before
+    assert controls.session.overlays.closing_card.placement == closing_before
     assert apply_field_horizontal(controls, closing_desc, True, False) is True
-    assert controls.session.overlays.closing_card.position != closing_before
+    assert controls.session.overlays.closing_card.placement != closing_before
 
 
 def test_apply_field_horizontal_adjusts_notification_display() -> None:

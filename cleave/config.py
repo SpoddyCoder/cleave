@@ -18,7 +18,7 @@ _YAML_DUMP_WIDTH = 2**31 - 1
 
 from cleave.blend_modes import BlendMode
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
-from cleave.placement import Placement
+from cleave.placement import CardPlacement, Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_list_entry import PresetListEntry
 from cleave.effects.constants import clamp_effect_pct
@@ -129,7 +129,6 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
     DEFAULT_RENDER_OVERLAY_APPEAR_AT,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
-    DEFAULT_RENDER_OVERLAY_BACKGROUND_MARGIN,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
     DEFAULT_RENDER_OVERLAY_BODY,
@@ -139,7 +138,6 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_OVERLAY_ENDS_AT,
     DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     DEFAULT_RENDER_OVERLAY_FONT,
-    DEFAULT_RENDER_OVERLAY_POSITION,
     DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
     DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
     DEFAULT_RENDER_OVERLAY_TITLE,
@@ -163,7 +161,6 @@ from cleave.config_schema.render import (
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
     RENDER_OVERLAY_ANIMATION_TYPES,
-    RENDER_OVERLAY_POSITIONS,
     RENDER_OVERLAY_SLIDE_DIRECTIONS,
     BloomBlend,
     ChromaBoostApplyMode,
@@ -175,7 +172,6 @@ from cleave.config_schema.render import (
     LayoutMode,
     SplitPattern,
     RenderOverlayAnimationType,
-    RenderOverlayPosition,
     RenderOverlaySlideDirection,
     parse_render_section,
 )
@@ -301,7 +297,6 @@ class RenderOverlayBorderConfig:
 
 @dataclass(frozen=True)
 class RenderOverlayBackgroundConfig:
-    margin: int
     padding: int
     colour: tuple[int, int, int]
     opacity: float
@@ -334,7 +329,7 @@ class RenderOverlayCardConfig:
     title: RenderOverlayTextBlockConfig
     body: RenderOverlayTextBlockConfig
     animation: RenderOverlayAnimationConfig | RenderOverlayClosingAnimationConfig
-    position: RenderOverlayPosition
+    placement: CardPlacement
     background: RenderOverlayBackgroundConfig
 
 

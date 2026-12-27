@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from cleave.placement import FULL_FRAME, Placement
+from cleave.placement import FULL_FRAME, CardPlacement, Placement
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import (
+    OVERLAY_SCOPE,
     TIMELINE_SCOPE,
     EditHistory,
     placement_scope,
@@ -16,6 +17,9 @@ from cleave.viz.edit_history import (
 )
 from cleave.viz.session import SongMarkerRuntime
 from tests.support.preset_list import entries
+
+
+CARD = CardPlacement("bottom-left", 0.05, 0.95)
 
 
 def _lane(*times: float) -> TimelineLane:
@@ -50,6 +54,10 @@ def _session() -> SimpleNamespace:
                 browse_snapshot=lambda: None,
             )
         },
+        overlays=SimpleNamespace(
+            opening_card=SimpleNamespace(placement=CARD),
+            closing_card=SimpleNamespace(placement=CARD),
+        ),
         layout=SimpleNamespace(
             mode="stack", pattern="stripes", density=3.0, feather_pct=5, transition=2.0
         ),
@@ -406,3 +414,21 @@ def test_a_placement_edit_carries_its_own_scope_and_undoes() -> None:
     )
     history.redo()
     assert (layer.placed, layer.placement, layer.edge_softness_pct) == (True, box, 10)
+
+
+def test_a_card_placement_edit_carries_the_overlay_scope_and_undoes() -> None:
+    session = _session()
+    locked: set[tuple[str, ...]] = set()
+    history = EditHistory(session, scope_locked=lambda scope: scope in locked)
+    moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, 0.3)
+    with history.recording("Move card", scope=OVERLAY_SCOPE):
+        session.overlays.closing_card.placement = moved
+    assert history.undo_scopes == {OVERLAY_SCOPE}
+    locked.add(OVERLAY_SCOPE)
+    assert history.undo_locks == {OVERLAY_SCOPE}
+    history.undo()
+    assert session.overlays.closing_card.placement == CARD
+    history.redo()
+    assert session.overlays.closing_card.placement == moved
+    session.overlays.opening_card.placement = moved
+    assert not history.can_undo

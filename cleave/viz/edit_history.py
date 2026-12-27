@@ -1,18 +1,18 @@
 """Undo and redo for timeline, song marker, preset list, and placement edits.
 
-Each entry holds the timeline (with its bar phase), the song markers, and every
-layer's preset list, switching trigger, and placement before and after one
-edit: a bulk command, a hand edit to a clip or song marker, a recorded take, a
-bar phase nudge, a preset list edit, a change of when presets change, or a layer
-placed, moved, or resized. Undo runs only while that state still matches
+Each entry holds the timeline (with its bar phase), the song markers, every
+layer's preset list, switching trigger, and placement, and where the overlay
+cards sit, before and after one edit: a bulk command, a hand edit to a clip or song marker, a recorded take, a
+bar phase nudge, a preset list edit, a change of when presets change, or a layer or
+card placed, moved, or resized. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
 
 Each entry names its scopes, so the Undo command can refuse one that changes
-a locked section: :data:`TIMELINE_SCOPE`, and :func:`preset_list_scope` and
-:func:`placement_scope` for each layer. They are the scope the edit was begun with plus whatever it
-changed. An edit a lock forbids is put back as it finishes, unrecorded.
+a locked section: :data:`TIMELINE_SCOPE`, :data:`OVERLAY_SCOPE`, and
+:func:`preset_list_scope` and :func:`placement_scope` for each layer. They are
+the scope the edit was begun with plus whatever it changed. An edit a lock forbids is put back as it finishes, unrecorded.
 
 Edits that share a merge key and follow each other closely fold into one
 entry, so a held nudge key or a whole drag undoes as one step. The clip
@@ -34,7 +34,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
-from cleave.placement import Placement
+from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES
+from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
 from cleave.timeline import TimelineLane, copy_lane
@@ -43,6 +44,7 @@ from cleave.viz.session import (
     BrowseSnapshot,
     LayerRuntime,
     LayoutRuntime,
+    OverlaysRuntime,
     TuningSession,
 )
 
@@ -51,6 +53,8 @@ _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
+# Where the overlay cards sit. One lock covers both.
+OVERLAY_SCOPE: EditScope = ("overlay",)
 
 
 def preset_list_scope(slot: str) -> EditScope:
@@ -84,6 +88,8 @@ class EditSnapshot:
     triggers: dict[str, str]
     # Each layer's placed switch, box, and edge softness.
     placements: dict[str, tuple[bool, Placement, int]]
+    # Where each overlay card sits and how big it is, by card.
+    cards: dict[str, CardPlacement]
     layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
@@ -112,6 +118,7 @@ class EditSnapshot:
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
             and self.placements == other.placements
+            and self.cards == other.cards
             and self.layout == other.layout
             and self.opacities == other.opacities
             and self.switch_timing == other.switch_timing
@@ -165,6 +172,10 @@ def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
 
 def _placement_state(layer: LayerRuntime) -> tuple[bool, Placement, int]:
     return layer.placed, layer.placement, layer.edge_softness_pct
+
+
+def _card_state(overlays: OverlaysRuntime) -> dict[str, CardPlacement]:
+    return {name: getattr(overlays, name).placement for name in OVERLAY_CARD_NAMES}
 
 
 class EditHistory:
@@ -430,6 +441,7 @@ class EditHistory:
             and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
             and session.song_markers.markers == snapshot.song_markers
+            and _card_state(session.overlays) == snapshot.cards
             and _layout_state(layout)
             == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
@@ -460,6 +472,7 @@ class EditHistory:
             placements={
                 slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
+            cards=_card_state(session.overlays),
             layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
             switch_timing={
@@ -511,6 +524,8 @@ class EditHistory:
                     layer.placement,
                     layer.edge_softness_pct,
                 ) = placement
+        for name, card in snapshot.cards.items():
+            getattr(session.overlays, name).placement = card
         retimed: set[str] = set()
         for slot, timing in snapshot.switch_timing.items():
             layer = session.layers.get(slot)
@@ -614,4 +629,6 @@ def _changed_scopes(
     for slot, placement in after.placements.items():
         if placement != before.placements.get(slot):
             scopes.add(placement_scope(slot))
+    if before.cards != after.cards:
+        scopes.add(OVERLAY_SCOPE)
     return frozenset(scopes)

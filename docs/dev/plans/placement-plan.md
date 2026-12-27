@@ -2,7 +2,7 @@
 
 Let the user put a layer, a card, or a piece of text anywhere on the frame, at any size, by dragging it on the preview. The first use is an equalizer on the full mix sitting in a corner over a broader visual.
 
-**Status:** phases 1 to 3 done, apart from checks by eye in the editor (see [Sizing](#sizing) and [Compositing](#compositing)). Phase 4 is next.
+**Status:** phases 1 to 4 done, apart from checks by eye in the editor (see [Sizing](#sizing), [Compositing](#compositing), and [Phase 4](#phase-4-cards)). Phase 5 is next.
 
 ## Decisions
 
@@ -139,19 +139,22 @@ Regions ignore placed layers in every pattern, with hard and soft edges; wipes o
 
 Where it lives: geometry in [placement.py](../../../cleave/placement.py) (`move_box`, `resize_box`, `snap_lines`), state and edits in [placement_controls.py](../../../cleave/viz/placement_controls.py), and drawing and hit testing in [shell_placement.py](../../../cleave/viz/shell_placement.py). The pointer maps to shares of the frame through `present_dest_rect` in [gl_fit.py](../../../cleave/gl_fit.py), which `present_content` uses too.
 
-Phases 4 and 5 plug in through `PlacementTarget` (read box, write box, resize rule, locked): give `PlacementControls.target` the selected card or text item, and add its box to `_other_boxes` so layers line up with it.
+Cards and, in phase 5, text items plug in through `PlacementTarget`: its box, the state a drag changes and Esc restores, its handles, and its own move and resize rules.
 
 ## Phase 4: cards
 
-Cards use one of five positions plus a margin, and every size is in output pixels, so a card looks half as big at 4K as at 1080p.
+- **Fields:** `CardPlacement` in [placement.py](../../../cleave/placement.py) holds an anchor (one of nine points), x and y of that anchor as shares of the frame, a scale, and an optional wrap width as a share of the frame's width. The card grows away from its anchor, so editing the text does not shift it. It replaces `position` and the background `margin`, with no conversion: an old project opens with its cards at the default spot.
+- **Sizes** (font, padding, border, gaps) are measured on a frame whose shorter side is 1080 and scaled to the output. For a wide frame that is a 1080-line one; an upright frame goes by its width, so its cards still fit. [overlay_card_layout.py](../../../cleave/viz/overlay_card_layout.py) measures text at one large size, so the box and the line breaks are the same at every resolution. Fonts are drawn at whole pixel sizes, so the text itself can be up to about 3% wider or narrower than its measure, and the difference is shared between its two sides.
+- **Limits:** a card's centre stays on the frame, as a layer's does, and the drawing enforces it too, since the text can grow. Its size has no limits of its own, only its scale (25% to 400%) and wrap width (5% to 100%).
+- **Resize:** a corner changes the scale and the wrap width together, so lines break in the same places. A side sets the wrap width. The top and bottom have no handles, since the text sets the height.
+- **Hold:** a card stays on screen at rest while its page is open. While the song plays through the card's own time it animates instead, unless it is being dragged, or its animation could not be tuned from its page. The handles follow the card at rest throughout. Play full screen holds nothing.
+- **Slide:** a card travelled its own size, so in the middle of the frame it popped up at full opacity. **slide** now starts from off the frame. **slide-fade** still travels its own size, since the fade hides the start, and cascades and wipes stay inside the card.
+- **Undo** has one scope for both cards, `OVERLAY_SCOPE`, under the Overlay lock.
 
-- **Fields:** an anchor (one of nine points), x and y of that anchor as shares of the frame, a scale, and an optional wrap width. The card grows away from its anchor, so editing the text does not shift it.
-- **Sizes** (font, padding, border, gaps) are measured on a 1080-line frame and scaled to the output, so a card looks the same at every resolution.
-- **Resize:** a corner scales the text, and a side sets the wrap width. Body text needs word wrap, which it does not have.
-- **Handles** show on the card's page, which also holds the card on screen while it is open.
-- **Slide animations** move by the card's own size, so check they still read well from the middle of the frame.
+Still to check by eye in the editor:
 
-Remove `position` and the background `margin` everywhere: [config_schema/render/overlays.py](../../../cleave/config_schema/render/overlays.py), session, rows, help, `panel_position`, and both project templates. Write no conversion or fallback. The section parser skips keys it does not know, so an old project should still open with its cards at the default spots; the only project in use will be regenerated.
+- [ ] Dragging feels steady. Text steps between whole font sizes inside a box that resizes smoothly.
+- [ ] Letting a card go when the song reaches its time, and holding it again after, does not look like a fault.
 
 ## Phase 5: text items
 

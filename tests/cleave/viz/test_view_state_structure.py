@@ -180,6 +180,19 @@ def test_structure_signature_invalidates_on_animation_type() -> None:
     assert sig_before != sig_after
 
 
+def test_structure_signature_invalidates_on_card_wrap() -> None:
+    controls = make_controls(("layer_1",))
+    session = controls.session
+    config_save = controls._config_save
+    page = _inspector_kinds(controls.build_view_state(paused=False), "overlay.opening_card")
+    assert RowKind.OVERLAY_CARD_WRAP_WIDTH not in page
+    sig_before = view_state_structure_signature(session, config_save)
+    controls.overlays.opening_card.set_wrap(True)
+    assert view_state_structure_signature(session, config_save) != sig_before
+    page = _inspector_kinds(controls.build_view_state(paused=False), "overlay.opening_card")
+    assert RowKind.OVERLAY_CARD_WRAP_WIDTH in page
+
+
 def _inspector_kinds(state, node_id: str) -> list[RowKind]:
     rows = build_inspector_rows(state, node_id)
     return [row.descriptor.kind for row in rows if row.descriptor is not None]

@@ -462,6 +462,7 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
             1.0,
             core.seed.session,
             overlay_preview=False,
+            held_card=None,
             panel_cache=None,
             song_duration=core.seed.duration_sec,
         )

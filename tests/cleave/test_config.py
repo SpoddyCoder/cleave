@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from cleave.config_schema.render.overlays import DEFAULT_RENDER_OVERLAY_PLACEMENT
+from cleave.placement import CARD_SCALE_MAX, CardPlacement
 from cleave.config import (
     VIZ_CONFIG_FILENAME,
     CleaveConfig,
@@ -737,9 +739,12 @@ render:
         slide-direction: left
         appear-at: 10
         display-time: 30
-      position: bottom-left
+      placement:
+        anchor: bottom-left
+        x: 0.1
+        y: 1.02
+        scale: 9
       background:
-        margin: 40
         padding: 20
         colour: "#000000"
         opacity: 0.7
@@ -763,9 +768,12 @@ render:
         slide-direction: left
         ends-at: end
         display-time: 30
-      position: bottom-left
+      placement:
+        anchor: bottom-left
+        x: 0.1
+        y: 1.02
+        scale: 9
       background:
-        margin: 40
         padding: 20
         colour: "#000000"
         opacity: 0.7
@@ -805,9 +813,9 @@ def _expected_opening_card() -> RenderOverlayCardConfig:
             appear_at=10.0,
             display_time=30.0,
         ),
-        position="bottom-left",
+        # The scale is held to its range, and y may hang the card off the frame.
+        placement=CardPlacement("bottom-left", 0.1, 1.02, CARD_SCALE_MAX),
         background=RenderOverlayBackgroundConfig(
-            margin=40,
             padding=20,
             colour=(0, 0, 0),
             opacity=0.7,
@@ -864,11 +872,23 @@ def test_parse_overlay_missing_background_colour() -> None:
     assert render.overlays.opening_card.title.background_colour is None
 
 
-def test_parse_overlay_rejects_invalid_position() -> None:
+def test_parse_overlay_rejects_invalid_anchor() -> None:
     data = yaml.safe_load(_OVERLAY_YAML)
-    data["render"]["overlays"]["opening-card"]["position"] = "middle"
-    with pytest.raises(ValueError, match="render.overlays.opening-card.position must be one of"):
+    data["render"]["overlays"]["opening-card"]["placement"]["anchor"] = "middle"
+    with pytest.raises(ValueError, match="render.overlays.opening-card.placement.anchor must be one of"):
         parse_render_section(data)
+
+
+def test_a_card_without_placement_sits_at_the_default_spot() -> None:
+    """A project from before placement: its position and margin are skipped."""
+    data = yaml.safe_load(_OVERLAY_YAML)
+    card = data["render"]["overlays"]["opening-card"]
+    del card["placement"]
+    card["position"] = "top-right"
+    card["background"]["margin"] = 40
+    render = parse_render_section(data)
+    assert render is not None and render.overlays is not None
+    assert render.overlays.opening_card.placement == DEFAULT_RENDER_OVERLAY_PLACEMENT
 
 
 def test_parse_overlay_closing_ends_at_seconds_floor() -> None:

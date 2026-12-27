@@ -53,6 +53,7 @@ from tests.support.config import (
     slot_for_stem,
     write_minimal_config,
 )
+from cleave.placement import CardPlacement
 from cleave.config_snapshot import (
     persisted_session_payload,
     persisted_session_signature,
@@ -703,9 +704,8 @@ def _overlay_card_cfg(
             background_colour=(51, 51, 255),
         ),
         animation=animation,
-        position="bottom-left",
+        placement=CardPlacement("bottom-left", 0.05, 0.95),
         background=RenderOverlayBackgroundConfig(
-            margin=10,
             padding=10,
             colour=(34, 51, 68),
             opacity=1.0,
@@ -745,9 +745,14 @@ def _opening_card_yaml() -> dict:
             "appear-at": 10,
             "display-time": 30,
         },
-        "position": "bottom-left",
+        "placement": {
+                                "anchor": "bottom-left",
+                                "x": 0.05,
+                                "y": 0.95,
+                                "scale": 1.0,
+                                "wrap-width": 0.4,
+                            },
         "background": {
-            "margin": 10,
             "padding": 10,
             "colour": "#223344",
             "opacity": 1.0,
@@ -809,9 +814,14 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                                 "ends-at": "end",
                                 "display-time": 30,
                             },
-                            "position": "bottom-left",
+                            "placement": {
+                                "anchor": "bottom-left",
+                                "x": 0.05,
+                                "y": 0.95,
+                                "scale": 1.0,
+                                "wrap-width": 0.4,
+                            },
                             "background": {
-                                "margin": 10,
                                 "padding": 10,
                                 "colour": "#223344",
                                 "opacity": 1.0,
@@ -845,7 +855,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
     opening = replace(
         default_overlay_card_runtime(),
         enabled=True,
-        position="top-right",
+        placement=CardPlacement("top-right", 0.9, 0.1, 1.5),
         title_font_size=14,
         title_font="dejavusans",
         title_margin_bottom=6,
@@ -853,7 +863,6 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
         body_font="ubuntumono",
         opacity_pct=75,
         border_width=4,
-        background_margin=33,
         background_padding=9,
         title_content="My Title",
         body_content="Line one\nLine two",
@@ -908,7 +917,14 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
     assert opening["body"]["content"] == "Line one\nLine two\n"
     assert opening["animation"]["appear-at"] == 20.0
     assert opening["animation"]["display-time"] == 40.0
-    assert opening["position"] == "top-right"
+    assert opening["placement"] == {
+        "anchor": "top-right",
+        "x": 0.9,
+        "y": 0.1,
+        "scale": 1.5,
+        # Off now, so the width the file had must not come back.
+        "wrap-width": None,
+    }
     assert opening["title"]["font-size"] == 14
     assert opening["title"]["font"] == "dejavusans"
     assert opening["title"]["margin-bottom"] == 6
@@ -916,7 +932,6 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
     assert opening["body"]["font"] == "ubuntumono"
     assert opening["title"]["font-colour"] == "#ffffff"
     assert opening["body"]["colour"] == "#ffffff"
-    assert opening["background"]["margin"] == 33
     assert opening["background"]["padding"] == 9
     assert opening["background"]["colour"] == "#000000"
     assert opening["background"]["opacity"] == 0.75
@@ -934,7 +949,9 @@ def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
     assert round_trip.overlays.opening_card.title.margin_bottom == 6
     assert round_trip.overlays.opening_card.body.font_size == 18
     assert round_trip.overlays.opening_card.body.font == "ubuntumono"
-    assert round_trip.overlays.opening_card.background.margin == 33
+    assert round_trip.overlays.opening_card.placement == CardPlacement(
+        "top-right", 0.9, 0.1, 1.5
+    )
     assert round_trip.overlays.opening_card.background.padding == 9
     assert round_trip.overlays.opening_card.background.opacity == 0.75
     assert round_trip.overlays.opening_card.background.border.width == 4
@@ -1243,7 +1260,14 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     opening = data["render"]["overlays"]["opening-card"]
     assert opening["title"]["content"] == "My Title"
-    assert opening["position"] == "top-right"
+    assert opening["placement"] == {
+        "anchor": "top-right",
+        "x": 0.9,
+        "y": 0.1,
+        "scale": 1.5,
+        # Off now, so the width the file had must not come back.
+        "wrap-width": None,
+    }
     assert opening["title"]["font-size"] == 14
 
 
@@ -1551,7 +1575,13 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "appear-at": 10,
                                 "display-time": 30,
                             },
-                            "position": "bottom-left",
+                            "placement": {
+                                "anchor": "bottom-left",
+                                "x": 0.05,
+                                "y": 0.95,
+                                "scale": 1.0,
+                                "wrap-width": 0.4,
+                            },
                             "title": {
                                 "content": "Round Trip Title",
                                 "font-size": 24,
@@ -1579,7 +1609,13 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                                 "ends-at": "end",
                                 "display-time": 30,
                             },
-                            "position": "bottom-left",
+                            "placement": {
+                                "anchor": "bottom-left",
+                                "x": 0.05,
+                                "y": 0.95,
+                                "scale": 1.0,
+                                "wrap-width": 0.4,
+                            },
                             "title": {
                                 "content": "Closing",
                                 "font-size": 24,

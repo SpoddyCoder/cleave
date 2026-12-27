@@ -107,6 +107,7 @@ from cleave.viz.welcome_host import (
 from cleave.viz.window_controls import WindowControls
 from cleave.viz.timeline_phase_controls import TimelinePhaseController
 from cleave.viz.edit_history import (
+    OVERLAY_SCOPE,
     TIMELINE_SCOPE,
     EditHistory,
     EditScope,
@@ -436,7 +437,7 @@ class TuningControls:
             get_screening_settings=self.screening_settings,
             get_frame_timer=lambda: self.settings.frame_timer,
         )
-        self.overlays = OverlaysControls(session, duration_sec)
+        self.overlays = OverlaysControls(session, duration_sec, self.edit_history)
         self.post_fx = PostFxControls(session)
         self.layout = LayoutControls(session, bindings=stack_bindings)
         self.settings = SettingsControls(
@@ -470,6 +471,7 @@ class TuningControls:
             self.edit_history,
             selected_id=lambda: self.shell_focus.selected_id,
             now=lambda: current_sec(self.playback, self.duration_sec),
+            duration_sec=duration_sec,
             scope_locked=self._edit_scope_locked,
         )
         self._layer_canvases = LayerCanvasSync(
@@ -1601,6 +1603,8 @@ class TuningControls:
         session = self.session
         if scope == TIMELINE_SCOPE:
             return bool(session.timeline.locked)
+        if scope == OVERLAY_SCOPE:
+            return bool(session.overlays.locked)
         slot = layer_scope_slot(scope)
         if slot is None or slot not in session.layers:
             return True
@@ -1620,6 +1624,8 @@ class TuningControls:
         if not scopes:
             return False
         names = ["the timeline"] if TIMELINE_SCOPE in scopes else []
+        if OVERLAY_SCOPE in scopes:
+            names.append("the Overlay")
         slots = {
             slot
             for scope in scopes

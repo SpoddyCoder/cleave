@@ -1142,7 +1142,10 @@ def test_render_calls_overlay_compositing_when_enabled(
         runtime.seed.session
     )
     expected_cfg = expected_opening
-    mock_build_layers.assert_called_once_with(expected_cfg)
+    resolution = runtime.seed.session.project.resolution
+    mock_build_layers.assert_called_once_with(
+        expected_cfg, resolution.width, resolution.height
+    )
     assert mock_composite.call_count == frame_count
     for call in mock_composite.call_args_list:
         assert call.args[0] == compositor

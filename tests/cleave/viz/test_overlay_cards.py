@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 import pygame
@@ -22,6 +22,7 @@ from cleave.config import (
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
 )
+from cleave.placement import CARD_ANCHORS, CardPlacement
 from cleave.easing import ease_out_cubic, ease_out_expo, linear, smoothstep
 from cleave.viz.overlay_cards import (
     OVERLAY_STAGGER_FRACTION,
@@ -52,6 +53,11 @@ from tests.support.overlay_cards import (
     opening_card_cfg,
     text_block,
 )
+
+
+TOP_LEFT = CardPlacement("top-left", 0.05, 0.05)
+BOTTOM_LEFT = CardPlacement("bottom-left", 0.05, 0.95)
+BOTTOM_RIGHT = CardPlacement("bottom-right", 0.95, 0.95)
 
 
 def test_overlay_visible_alpha_before_start() -> None:
@@ -121,7 +127,7 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
         enabled=False,
         appear_at=1.0,
         display_time=2.0,
-        position="top-left",
+        placement=TOP_LEFT,
         title_font_size=8,
         body_font_size=8,
         opacity=0.25,
@@ -130,7 +136,7 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
     runtime = replace(
         default_overlay_card_runtime(),
         enabled=True,
-        position="bottom-right",
+        placement=BOTTOM_RIGHT,
         title_font_size=14,
         title_font="dejavusans",
         title_margin_bottom=6,
@@ -140,7 +146,6 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
         border_width=4,
         title_content="Live title override",
         body_content="Live body override",
-        background_margin=12,
         background_padding=8,
         animation=OverlayAnimationRuntime(
             type="slide",
@@ -161,7 +166,7 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
     assert merged.animation.display_time == 40.0
     assert merged.animation.type == "slide"
     assert merged.animation.slide_direction == "right"
-    assert merged.position == "bottom-right"
+    assert merged.placement == BOTTOM_RIGHT
     assert merged.title.font_size == 14
     assert merged.title.font == "dejavusans"
     assert merged.title.margin_bottom == 6
@@ -171,9 +176,7 @@ def test_build_live_overlay_config_overrides_runtime_fields() -> None:
     assert merged.title.background_colour == runtime.title_background_colour
     assert merged.body.colour == runtime.body_colour
     assert merged.body.background_colour == runtime.body_background_colour
-    assert merged.background.margin == 12
     assert merged.background.padding == 8
-    assert merged.background.margin != base.background.margin
     assert merged.background.padding != base.background.padding
     assert merged.background.colour == runtime.background_colour
     assert merged.background.opacity == 0.75
@@ -242,14 +245,13 @@ def test_card_runtime_from_cfg_reads_colours() -> None:
     assert runtime.border_colour == (160, 170, 180)
 
 
-def test_card_runtime_from_cfg_reads_background_margin_and_padding() -> None:
+def test_card_runtime_from_cfg_reads_background_padding() -> None:
     base = opening_card_cfg()
     card = replace(
         base,
-        background=replace(base.background, margin=15, padding=7),
+        background=replace(base.background, padding=7),
     )
     runtime = _card_runtime_from_cfg(card)
-    assert runtime.background_margin == 15
     assert runtime.background_padding == 7
 
 
@@ -271,7 +273,6 @@ def test_overlay_card_persist_values_uses_runtime_colours() -> None:
     assert values["background"]["border"]["colour"] == (14, 15, 16)
     assert values["title"]["colour"] != base.title.colour
     assert values["background"]["colour"] != base.background.colour
-    assert values["background"]["margin"] == runtime.background_margin
     assert values["background"]["padding"] == runtime.background_padding
 
 
@@ -295,69 +296,39 @@ def test_build_live_overlay_config_uses_runtime_colours() -> None:
     assert merged.background.border.colour == (24, 25, 26)
     assert merged.title.colour != base.title.colour
     assert merged.background.colour != base.background.colour
-    assert merged.background.margin == runtime.background_margin
     assert merged.background.padding == runtime.background_padding
 
 
-def test_overlay_card_persist_values_uses_runtime_margin_and_padding() -> None:
-    base = opening_card_cfg(margin=10, padding=10)
+def test_overlay_card_persist_values_uses_runtime_padding() -> None:
+    base = opening_card_cfg(padding=10)
     runtime = _card_runtime_from_cfg(base)
-    runtime.background_margin = 33
     runtime.background_padding = 9
     values = _overlay_card_persist_values(runtime)
-    assert values["background"]["margin"] == 33
     assert values["background"]["padding"] == 9
-    assert values["background"]["margin"] != base.background.margin
     assert values["background"]["padding"] != base.background.padding
 
 
-def test_build_live_overlay_config_uses_runtime_margin_and_padding() -> None:
+def test_build_live_overlay_config_uses_runtime_padding() -> None:
     runtime = replace(
         default_overlay_card_runtime(),
-        background_margin=18,
         background_padding=5,
     )
     merged = build_live_overlay_config(runtime)
-    assert merged.background.margin == 18
     assert merged.background.padding == 5
 
 
-def test_panel_position_corners() -> None:
-    cfg = opening_card_cfg(margin=20, position="top-left")
-    assert panel_position(cfg, 100, 50, 1280, 720) == (20, 20)
-
-    cfg = opening_card_cfg(margin=20, position="top-right")
-    assert panel_position(cfg, 100, 50, 1280, 720) == (1160, 20)
-
-    cfg = opening_card_cfg(margin=20, position="bottom-left")
-    assert panel_position(cfg, 100, 50, 1280, 720) == (20, 650)
-
-    cfg = opening_card_cfg(margin=20, position="bottom-right")
-    assert panel_position(cfg, 100, 50, 1280, 720) == (1160, 650)
+@pytest.mark.parametrize("anchor", CARD_ANCHORS)
+def test_panel_position_puts_the_anchor_at_its_point(anchor) -> None:
+    cfg = opening_card_cfg(placement=CardPlacement(anchor, 0.5, 0.5))
+    x, y = panel_position(cfg, 100, 50, 1280, 720)
+    left = {"left": 640, "right": 540}.get(anchor.split("-")[-1], 590)
+    top = {"top": 360, "bottom": 310}.get(anchor.split("-")[0], 335)
+    assert (x, y) == (left, top)
 
 
-def test_panel_position_centre_ignores_margin() -> None:
-    cfg = opening_card_cfg(margin=99, position="centre")
-    assert panel_position(cfg, 200, 100, 1280, 720) == (540, 310)
-
-
-def test_title_font_size_and_bold() -> None:
-    pygame.init()
-    cfg = opening_card_cfg(title_font_size=12, body_font_size=10)
-    with patch("cleave.viz.overlay_cards.pygame.font.SysFont") as sys_font:
-        body_font = MagicMock()
-        title_font = MagicMock()
-        body_font.get_linesize.return_value = 12
-        title_font.get_linesize.return_value = 14
-        body_font.render.return_value = pygame.Surface((40, 12), pygame.SRCALPHA)
-        title_font.render.return_value = pygame.Surface((50, 14), pygame.SRCALPHA)
-        sys_font.side_effect = [body_font, title_font]
-
-        build_panel_surface(cfg)
-
-    assert sys_font.call_args_list[0].args == ("monospace", 10)
-    assert sys_font.call_args_list[1].args == ("monospace", 12)
-    assert sys_font.call_args_list[1].kwargs == {"bold": True}
+def test_panel_position_keeps_the_middle_on_the_frame() -> None:
+    cfg = opening_card_cfg(placement=CardPlacement("top-left", 3.0, -3.0))
+    assert panel_position(cfg, 100, 50, 1280, 720) == (1230, -25)
 
 
 def test_text_line_backgrounds_are_tight_to_glyphs() -> None:
@@ -378,16 +349,15 @@ def test_text_line_backgrounds_are_tight_to_glyphs() -> None:
             appear_at=10.0,
             display_time=30.0,
         ),
-        position="bottom-left",
+        placement=BOTTOM_LEFT,
         background=RenderOverlayBackgroundConfig(
-            margin=10,
             padding=10,
             colour=(34, 51, 68),
             opacity=1.0,
             border=RenderOverlayBorderConfig(colour=(200, 100, 50), width=2),
         ),
     )
-    panel = build_panel_surface(cfg)
+    panel = build_panel_surface(cfg, 1920, 1080)
     title_bg = cfg.title.background_colour
     body_bg = cfg.body.background_colour
     panel_bg = cfg.background.colour
@@ -427,16 +397,15 @@ def test_text_line_without_background_skips_tight_rect() -> None:
             appear_at=10.0,
             display_time=30.0,
         ),
-        position="bottom-left",
+        placement=BOTTOM_LEFT,
         background=RenderOverlayBackgroundConfig(
-            margin=10,
             padding=10,
             colour=(34, 51, 68),
             opacity=1.0,
             border=RenderOverlayBorderConfig(colour=(200, 100, 50), width=2),
         ),
     )
-    panel = build_panel_surface(cfg)
+    panel = build_panel_surface(cfg, 1920, 1080)
     title_bg = cfg.title.background_colour
     assert title_bg is not None
     stray_bg = (255, 51, 51)
@@ -460,7 +429,7 @@ def test_text_line_without_background_skips_tight_rect() -> None:
 def test_border_alpha_matches_background() -> None:
     pygame.init()
     cfg = opening_card_cfg(opacity=0.5, border_width=2)
-    panel = build_panel_surface(cfg)
+    panel = build_panel_surface(cfg, 1920, 1080)
     expected_alpha = _background_pixel_alpha(cfg)
 
     bg_colour = cfg.background.colour
@@ -489,8 +458,8 @@ def test_border_grows_outward_not_inward() -> None:
     pygame.init()
     cfg_no_border = opening_card_cfg(border_width=0)
     cfg_border = opening_card_cfg(border_width=4)
-    panel_none = build_panel_surface(cfg_no_border)
-    panel_border = build_panel_surface(cfg_border)
+    panel_none = build_panel_surface(cfg_no_border, 1920, 1080)
+    panel_border = build_panel_surface(cfg_border, 1920, 1080)
     w0, h0 = panel_none.get_size()
     w1, h1 = panel_border.get_size()
     assert w1 == w0 + 8
@@ -514,7 +483,7 @@ def test_composite_overlay_draws_when_visible() -> None:
     compositor.upload_overlay_texture.return_value = 99
     compositor.content_width = 1280
     cfg = opening_card_cfg(appear_at=0.0, display_time=30.0)
-    panel = build_panel_surface(cfg)
+    panel = build_panel_surface(cfg, 1920, 1080)
 
     composite_overlay(compositor, cfg, 15.0, 1280, 720, panel=panel)
 
@@ -535,7 +504,7 @@ def test_composite_overlay_with_alpha_uses_precomputed_alpha() -> None:
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 42
     cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
-    panel = build_panel_surface(cfg)
+    panel = build_panel_surface(cfg, 1920, 1080)
 
     composite_overlay_with_alpha(
         compositor, cfg, 0.5, 1280, 720, panel=panel
@@ -550,8 +519,8 @@ def test_composite_overlay_uses_content_not_display_target() -> None:
     pygame.init()
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 7
-    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, position="bottom-right")
-    panel = build_panel_surface(cfg)
+    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
+    panel = build_panel_surface(cfg, 1920, 1080)
     content_w, content_h = 1280, 720
     compositor.content_width = content_w
 
@@ -571,8 +540,8 @@ def test_composite_overlay_scales_to_smaller_content() -> None:
     pygame.init()
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 7
-    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, position="bottom-right")
-    panel = build_panel_surface(cfg)
+    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
+    panel = build_panel_surface(cfg, 1920, 1080)
     output_w, output_h = 1920, 1080
     compositor.content_width = 960
 
@@ -591,9 +560,11 @@ def test_composite_overlay_scales_to_smaller_content() -> None:
 
 
 def test_panel_surface_key_ignores_position() -> None:
-    cfg_a = opening_card_cfg(position="top-left")
-    cfg_b = opening_card_cfg(position="bottom-right")
-    assert panel_surface_key(cfg_a) == panel_surface_key(cfg_b)
+    cfg_a = opening_card_cfg(placement=TOP_LEFT)
+    cfg_b = opening_card_cfg(placement=BOTTOM_RIGHT)
+    assert panel_surface_key(cfg_a, 1920, 1080) == panel_surface_key(
+        cfg_b, 1920, 1080
+    )
 
 
 def test_slide_animation_offset_mid_entrance() -> None:
@@ -777,3 +748,34 @@ def test_controls_set_duration_and_step_easing() -> None:
     assert overlays.opening_card.animation.easing == "back"
     controls.step_easing(delta=1)
     assert overlays.opening_card.animation.easing == "back"
+
+
+def _slide_draw_x(placement: CardPlacement, direction: str, t_sec: float) -> tuple[int, int, int]:
+    """Where a sliding card is drawn: its left edge, width, and full width."""
+    pygame.init()
+    compositor = recording_compositor()
+    compositor.content_width = 1920
+    cfg = opening_card_cfg(
+        appear_at=0.0,
+        animation_type="slide",
+        slide_direction=direction,
+        easing="linear",
+        duration=1.0,
+        placement=placement,
+    )
+    composite_overlay_with_alpha(compositor, cfg, 1.0, 1920, 1080, t_sec=t_sec)
+    full = build_panel_surface(cfg, 1920, 1080).get_width()
+    if not compositor.draw_content_overlay.called:
+        return 0, 0, full
+    _tex, x, _y, w, _h = compositor.draw_content_overlay.call_args.args
+    return x, w, full
+
+
+@pytest.mark.parametrize("direction", ["left", "right"])
+def test_a_slide_from_the_middle_starts_off_the_frame(direction: str) -> None:
+    middle = CardPlacement("centre", 0.5, 0.5)
+    _x, shown, full = _slide_draw_x(middle, direction, 0.01)
+    # A hundredth of the way in, only a sliver has crossed the edge.
+    assert 0 < shown < full / 4
+    x, shown, full = _slide_draw_x(middle, direction, 5.0)
+    assert (x, shown) == ((1920 - full) // 2, full)

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from imgui_bundle import imgui
 
 from cleave.gl_fit import present_dest_rect
-from cleave.placement import HANDLES, Handle, Placement
+from cleave.placement import Handle, Placement
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_layout import SPLITTER_HIT_PX, Rect
@@ -46,8 +46,8 @@ def box_rect(box: Placement, frame: FloatRect) -> FloatRect:
 def reachable_rect(rect: FloatRect, preview: Rect, inset: float) -> FloatRect:
     """The part of *rect* on *preview*, less *inset* at its edges.
 
-    Handles sit here, so a box that fills the frame or hangs off it keeps all
-    eight in reach and clear of the splitters.
+    Handles sit here, so a box that fills the frame or hangs off it keeps them
+    all in reach and clear of the splitters.
     """
     px, py, pw, ph = preview
     left = max(rect[0], px + inset)
@@ -138,9 +138,10 @@ class ShellPlacement:
         if frame is None or not rect_has_point(layout.visualiser, x, y):
             return None
         rect = reachable_rect(
-            box_rect(target.read(), frame), layout.visualiser, _edge_inset()
+            box_rect(target.box(), frame), layout.visualiser, _edge_inset()
         )
-        return handle_at(rect, x, y, ui_chrome_px(_GRAB_PX))
+        held = handle_at(rect, x, y, ui_chrome_px(_GRAB_PX))
+        return held if held is None or held in target.handles else Handle(0, 0)
 
     def press(self, x: float, y: float) -> bool:
         """Take hold of the box under the pointer. False when there is none."""
@@ -222,18 +223,25 @@ class ShellPlacement:
         )
         try:
             self._draw_guides(draw, frame)
-            rect = box_rect(target.read(), frame)
+            rect = box_rect(target.box(), frame)
             locked = target.locked
             _stroke_rect(draw, rect, colors.locked if locked else colors.panel_focus_edge)
             if not locked:
                 mouse = imgui.get_mouse_pos()
                 shown = reachable_rect(rect, layout.visualiser, _edge_inset())
-                self._draw_handles(draw, shown, float(mouse.x), float(mouse.y))
+                self._draw_handles(
+                    draw, target.handles, shown, float(mouse.x), float(mouse.y)
+                )
         finally:
             draw.pop_clip_rect()
 
     def _draw_handles(
-        self, draw: imgui.ImDrawList, rect: FloatRect, x: float, y: float
+        self,
+        draw: imgui.ImDrawList,
+        handles: tuple[Handle, ...],
+        rect: FloatRect,
+        x: float,
+        y: float,
     ) -> None:
         size = ui_chrome_px(_HANDLE_PX)
         if self.dragging:
@@ -243,7 +251,7 @@ class ShellPlacement:
         else:
             lit = self._hit(x, y)
         colors = palette()
-        for handle in HANDLES:
+        for handle in handles:
             # A side too short for three handles keeps its corners. The side
             # still drags, by its edge.
             if not handle.corner and (rect[2] if handle.y else rect[3]) < size * 4:

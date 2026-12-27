@@ -1,4 +1,4 @@
-"""Where a layer sits on the frame, and the box geometry that goes with it.
+"""Where a layer or a card sits on the frame, and the box geometry that goes with it.
 
 Boxes are shares of the frame, not pixels, so a preview, a 1080p render, and a
 4K render agree. No OpenGL or viz imports.
@@ -6,6 +6,7 @@ Boxes are shares of the frame, not pixels, so a preview, a 1080p render, and a
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Literal, NamedTuple
@@ -39,6 +40,20 @@ class Placement:
 FULL_FRAME = Placement(0.5, 0.5, 1.0, 1.0)
 
 
+class SizeLimits(NamedTuple):
+    """Smallest and largest width and height a box may have."""
+
+    width: tuple[float, float]
+    height: tuple[float, float]
+
+
+LAYER_SIZES = SizeLimits(
+    (PLACEMENT_SIZE_MIN, PLACEMENT_SIZE_MAX), (PLACEMENT_SIZE_MIN, PLACEMENT_SIZE_MAX)
+)
+# For a box whose size is not its own to choose, such as a card's.
+ANY_SIZE = SizeLimits((0.0, math.inf), (0.0, math.inf))
+
+
 class PixelBox(NamedTuple):
     """A box in frame pixels from the top left. It may hang off the frame."""
 
@@ -52,7 +67,7 @@ def _clamp(value: float, low: float, high: float) -> float:
     return round(max(low, min(high, float(value))), _DECIMALS)
 
 
-def clamp_placement(box: Placement) -> Placement:
+def clamp_placement(box: Placement, sizes: SizeLimits = LAYER_SIZES) -> Placement:
     """*box* with its centre on the frame and its size in range.
 
     The box may hang off an edge, but part of it always shows.
@@ -60,8 +75,8 @@ def clamp_placement(box: Placement) -> Placement:
     return Placement(
         x=_clamp(box.x, 0.0, 1.0),
         y=_clamp(box.y, 0.0, 1.0),
-        width=_clamp(box.width, PLACEMENT_SIZE_MIN, PLACEMENT_SIZE_MAX),
-        height=_clamp(box.height, PLACEMENT_SIZE_MIN, PLACEMENT_SIZE_MAX),
+        width=_clamp(box.width, *sizes.width),
+        height=_clamp(box.height, *sizes.height),
     )
 
 
@@ -206,10 +221,14 @@ def _guides(
 
 
 def move_box(
-    box: Placement, dx: float, dy: float, snap: SnapLines | None = None
+    box: Placement,
+    dx: float,
+    dy: float,
+    snap: SnapLines | None = None,
+    sizes: SizeLimits = LAYER_SIZES,
 ) -> SnappedBox:
     """*box* moved by a share of the frame, caught on *snap*'s lines."""
-    moved = clamp_placement(replace(box, x=box.x + dx, y=box.y + dy))
+    moved = clamp_placement(replace(box, x=box.x + dx, y=box.y + dy), sizes)
     if snap is None:
         return SnappedBox(moved)
     moved = clamp_placement(
@@ -217,7 +236,8 @@ def move_box(
             moved,
             x=_snap_centre(moved.x, moved.width, snap.xs, snap.near_x),
             y=_snap_centre(moved.y, moved.height, snap.ys, snap.near_y),
-        )
+        ),
+        sizes,
     )
     half_w, half_h = moved.width / 2, moved.height / 2
     return SnappedBox(
@@ -236,6 +256,7 @@ class _ResizeAxis:
     fixed: float
     lines: tuple[float, ...]
     near: float
+    sizes: tuple[float, float]
 
     @property
     def limits(self) -> tuple[float, float]:
@@ -246,8 +267,8 @@ class _ResizeAxis:
             low, high = 2 * (self.fixed - 1.0), 2 * self.fixed
         # The size the drag began with always fits, whatever rounding says.
         return (
-            min(self.size, max(PLACEMENT_SIZE_MIN, low)),
-            max(self.size, min(PLACEMENT_SIZE_MAX, high)),
+            min(self.size, max(self.sizes[0], low)),
+            max(self.size, min(self.sizes[1], high)),
         )
 
     def scale_limits(self) -> tuple[float, float]:
@@ -275,6 +296,7 @@ def resize_box(
     *,
     frame_aspect: float,
     snap: SnapLines | None = None,
+    sizes: SizeLimits = LAYER_SIZES,
 ) -> SnappedBox:
     """*box* with *handle* dragged by a share of the frame.
 
@@ -288,6 +310,7 @@ def resize_box(
         box.x - handle.x * box.width / 2,
         snap.xs if snap else (),
         snap.near_x if snap else 0.0,
+        sizes.width,
     )
     y_axis = _ResizeAxis(
         handle.y,
@@ -295,6 +318,7 @@ def resize_box(
         box.y - handle.y * box.height / 2,
         snap.ys if snap else (),
         snap.near_y if snap else 0.0,
+        sizes.height,
     )
     held = [axis for axis in (x_axis, y_axis) if axis.side]
     if handle.corner:
@@ -319,7 +343,8 @@ def resize_box(
             y=y_axis.fixed + handle.y * height / 2,
             width=width,
             height=height,
-        )
+        ),
+        sizes,
     )
     if snap is None:
         return SnappedBox(resized)
@@ -330,3 +355,162 @@ def resize_box(
         _guides((edge_x,), None, snap.xs) if handle.x else (),
         _guides((edge_y,), None, snap.ys) if handle.y else (),
     )
+
+
+CardAnchor = Literal[
+    "top-left",
+    "top",
+    "top-right",
+    "left",
+    "centre",
+    "right",
+    "bottom-left",
+    "bottom",
+    "bottom-right",
+]
+
+# Each anchor's point on the card: 0 at its left or top edge, 1 at the far one.
+_ANCHOR_POINTS: dict[CardAnchor, tuple[float, float]] = {
+    "top-left": (0.0, 0.0),
+    "top": (0.5, 0.0),
+    "top-right": (1.0, 0.0),
+    "left": (0.0, 0.5),
+    "centre": (0.5, 0.5),
+    "right": (1.0, 0.5),
+    "bottom-left": (0.0, 1.0),
+    "bottom": (0.5, 1.0),
+    "bottom-right": (1.0, 1.0),
+}
+CARD_ANCHORS: tuple[CardAnchor, ...] = tuple(_ANCHOR_POINTS)
+
+CARD_SCALE_MIN = 0.25
+CARD_SCALE_MAX = 4.0
+CARD_WRAP_WIDTH_MIN = 0.05
+CARD_WRAP_WIDTH_MAX = 1.0
+
+# A card's top and bottom follow from its text, so only these can be dragged.
+CARD_HANDLES: tuple[Handle, ...] = tuple(h for h in HANDLES if h.x)
+
+
+@dataclass(frozen=True)
+class CardPlacement:
+    """Where a card sits and how big it is. The card grows away from its anchor.
+
+    The rest of its size comes from its text, so a box takes the card's
+    measured width and height as well, as shares of the frame.
+    """
+
+    anchor: CardAnchor
+    x: float  # the anchor, 0 to 1 across the frame
+    y: float  # the anchor, 0 to 1 down the frame
+    scale: float = 1.0
+    # The card's width as a share of the frame's. None fits its longest line.
+    wrap_width: float | None = None
+
+
+def clamp_card_scale(value: float) -> float:
+    return _clamp(value, CARD_SCALE_MIN, CARD_SCALE_MAX)
+
+
+def clamp_card_wrap_width(value: float) -> float:
+    return _clamp(value, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX)
+
+
+def card_box(card: CardPlacement, width: float, height: float) -> Placement:
+    """The box of a card this size. Its centre is kept on the frame, whatever
+    its text has grown to, so the card is never lost."""
+    ax, ay = _ANCHOR_POINTS[card.anchor]
+    return Placement(
+        max(0.0, min(1.0, card.x + (0.5 - ax) * width)),
+        max(0.0, min(1.0, card.y + (0.5 - ay) * height)),
+        width,
+        height,
+    )
+
+
+def card_in_box(card: CardPlacement, box: Placement) -> CardPlacement:
+    """*card* with its anchor on *box*, which is the card's size."""
+    ax, ay = _ANCHOR_POINTS[card.anchor]
+    return replace(
+        card,
+        x=round(box.x + (ax - 0.5) * box.width, _DECIMALS),
+        y=round(box.y + (ay - 0.5) * box.height, _DECIMALS),
+    )
+
+
+def card_anchor_limits(
+    anchor: CardAnchor, width: float, height: float
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """How far the anchor can go across and down with the card's centre on the frame."""
+    ax, ay = _ANCHOR_POINTS[anchor]
+    left, top = (ax - 0.5) * width, (ay - 0.5) * height
+    return (left, 1.0 + left), (top, 1.0 + top)
+
+
+def card_at_spot(card: CardPlacement, spot: CardAnchor) -> CardPlacement:
+    """*card* anchored at a usual spot, just in from the edges it is near."""
+    near, far = PLACEMENT_SAFE_MARGIN, 1.0 - PLACEMENT_SAFE_MARGIN
+    lines = {0.0: near, 0.5: 0.5, 1.0: far}
+    ax, ay = _ANCHOR_POINTS[spot]
+    return replace(card, anchor=spot, x=lines[ax], y=lines[ay])
+
+
+def resize_card(
+    card: CardPlacement,
+    box: Placement,
+    handle: Handle,
+    dx: float,
+    dy: float,
+    *,
+    frame_aspect: float,
+    snap: SnapLines | None = None,
+) -> tuple[CardPlacement, SnappedBox]:
+    """*card*, drawn in *box*, with *handle* dragged by a share of the frame.
+
+    A corner scales the card, line breaks and all; a side sets its wrap width.
+    The card's new size is for the caller to measure: see ``hold_card``.
+    """
+    if handle.corner:
+        low, high = CARD_SCALE_MIN / card.scale, CARD_SCALE_MAX / card.scale
+        if card.wrap_width is not None:
+            low = max(low, CARD_WRAP_WIDTH_MIN / card.wrap_width)
+            high = min(high, CARD_WRAP_WIDTH_MAX / card.wrap_width)
+        sizes = SizeLimits(
+            (box.width * low, box.width * high), (box.height * low, box.height * high)
+        )
+    else:
+        sizes = SizeLimits((CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX), ANY_SIZE.height)
+    resized = resize_box(
+        box, handle, dx, dy, frame_aspect=frame_aspect, snap=snap, sizes=sizes
+    )
+    if resized.box.width == round(box.width, _DECIMALS):
+        return card, resized
+    if not handle.corner:
+        return (
+            replace(card, wrap_width=clamp_card_wrap_width(resized.box.width)),
+            resized,
+        )
+    grown = resized.box.width / box.width
+    wrap = card.wrap_width
+    return (
+        replace(
+            card,
+            scale=clamp_card_scale(card.scale * grown),
+            wrap_width=None if wrap is None else clamp_card_wrap_width(wrap * grown),
+        ),
+        resized,
+    )
+
+
+def hold_card(
+    card: CardPlacement, box: Placement, handle: Handle, width: float, height: float
+) -> CardPlacement:
+    """*card* at its new size, with what is opposite *handle* where *box* had it.
+
+    A side leaves the card's anchor where it is down the frame, so the text
+    still grows away from it.
+    """
+    held = card_box(card, width, height)
+    x = box.x + handle.x * (width - box.width) / 2
+    y = box.y + handle.y * (height - box.height) / 2 if handle.y else held.y
+    return card_in_box(card, clamp_placement(replace(held, x=x, y=y), ANY_SIZE))

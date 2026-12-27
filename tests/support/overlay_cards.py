@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
+    DEFAULT_RENDER_OVERLAY_PLACEMENT,
 )
+from cleave.placement import CardPlacement
 from cleave.config import (
     RenderOverlayAnimationConfig,
     RenderOverlayBackgroundConfig,
@@ -44,8 +46,7 @@ def opening_card_cfg(
     slide_direction: str = "left",
     duration: float = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
     easing: str = "expo",
-    position: str = "bottom-left",
-    margin: int = 10,
+    placement: CardPlacement = DEFAULT_RENDER_OVERLAY_PLACEMENT,
     padding: int = 10,
     title_font_size: int = 12,
     body_font_size: int = 10,
@@ -69,9 +70,8 @@ def opening_card_cfg(
             appear_at=appear_at,
             display_time=display_time,
         ),
-        position=position,  # type: ignore[arg-type]
+        placement=placement,
         background=RenderOverlayBackgroundConfig(
-            margin=margin,
             padding=padding,
             colour=(34, 51, 68),
             opacity=opacity,
@@ -89,7 +89,7 @@ def closing_card_cfg(
     slide_direction: str = "left",
     duration: float = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
     easing: str = "expo",
-    position: str = "bottom-left",
+    placement: CardPlacement = DEFAULT_RENDER_OVERLAY_PLACEMENT,
 ) -> RenderOverlayCardConfig:
     return RenderOverlayCardConfig(
         enabled=enabled,
@@ -103,9 +103,8 @@ def closing_card_cfg(
             ends_at=ends_at,
             display_time=display_time,
         ),
-        position=position,  # type: ignore[arg-type]
+        placement=placement,
         background=RenderOverlayBackgroundConfig(
-            margin=10,
             padding=10,
             colour=(34, 51, 68),
             opacity=1.0,

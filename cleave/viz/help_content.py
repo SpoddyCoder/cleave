@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
-from cleave.viz.navigator import layer_slot_of
+from cleave.placement import CARD_ANCHORS
+from cleave.viz.navigator import card_of, layer_slot_of
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
+from cleave.viz.row_sections import card_spot_command_id
 from cleave.choice import ChoiceKind
 from cleave.viz.row_spec import RowSpec, layout_help_spec, row_choice_kind, row_spec
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
@@ -185,6 +187,27 @@ PREVIEW_BOX_SECTION = HelpSection(
     ),
 )
 
+PREVIEW_CARD_SECTION = HelpSection(
+    "Preview",
+    (
+        ("Arrows", "move the card"),
+        ("Shift + Arrows", "move it further"),
+        *PREVIEW_BOX_SECTION.entries[2:],
+    ),
+    (
+        ("Drag the card", "move it"),
+        ("Drag a corner", "scale it"),
+        ("Drag its left or right side", "set its width and wrap the text"),
+        *PREVIEW_BOX_SECTION.mouse_entries[3:],
+    ),
+)
+# The preview's help while it shows a box, by what the box belongs to.
+PreviewBox = Literal["layer", "card"]
+_PREVIEW_BOX_SECTIONS: dict[str, HelpSection] = {
+    "layer": PREVIEW_BOX_SECTION,
+    "card": PREVIEW_CARD_SECTION,
+}
+
 
 PRESET_BROWSER_SECTIONS: tuple[HelpContent, ...] = (
     description_section(
@@ -269,6 +292,10 @@ _INSPECTOR_COMMAND_KINDS = {
     "layers.place_bottom_right": RowKind.TRACK_PLACE_AT_SPOT,
     "layers.place_centre": RowKind.TRACK_PLACE_AT_SPOT,
     "layers.place_full_frame": RowKind.TRACK_PLACE_FULL_FRAME,
+    **{
+        card_spot_command_id(anchor): RowKind.OVERLAY_CARD_PLACE_AT_SPOT
+        for anchor in CARD_ANCHORS
+    },
     "timeline.generate": RowKind.TIMELINE_GENERATE,
     "timeline.reset": RowKind.TIMELINE_RESET,
     "timeline.snap_clips": RowKind.TIMELINE_SNAP_CLIPS,
@@ -746,13 +773,13 @@ def help_sections_for_stop(
     preset_curation: bool = False,
     layer_count: int = 4,
     layout_split: bool = False,
-    preview_box: bool = False,
+    preview_box: PreviewBox | None = None,
 ) -> tuple[HelpContent, ...]:
     """Help for one Tab stop."""
     if stop is CycleStop.MENU:
         return (navigation_section(preset_curation=preset_curation),)
     if stop is CycleStop.PREVIEW:
-        return (PREVIEW_BOX_SECTION if preview_box else PREVIEW_SECTION,)
+        return (_PREVIEW_BOX_SECTIONS.get(preview_box or "", PREVIEW_SECTION),)
     if stop is CycleStop.TIMELINE:
         return (
             timeline_strip_section(
@@ -792,12 +819,16 @@ def help_sections_for_stop(
 
 def _box_on_preview(
     view_state: TuningViewState, shell_focus: ShellFocusState | None
-) -> bool:
-    """True while the preview shows the selected layer's box."""
+) -> PreviewBox | None:
+    """Whose box the preview shows, from what the navigator has selected."""
     if shell_focus is None or view_state.settings.editor_mode == "preset_curation":
-        return False
+        return None
+    card = card_of(shell_focus.selected_id)
+    if card is not None:
+        enabled = getattr(view_state.overlays, card).runtime.enabled
+        return "card" if enabled else None
     track = view_state.tracks.get(layer_slot_of(shell_focus.selected_id) or "")
-    return track is not None and track.runtime.placed
+    return "layer" if track is not None and track.runtime.placed else None
 
 
 def help_section_kwargs(
@@ -844,7 +875,7 @@ def help_sections(
     preset_curation: bool = False,
     layer_count: int = 4,
     layout_split: bool = False,
-    preview_box: bool = False,
+    preview_box: PreviewBox | None = None,
 ) -> tuple[HelpContent, ...]:
     """Sections for the shell row's stop. The column passes Menu itself."""
     stop = help_stop_for_shell(

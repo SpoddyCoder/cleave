@@ -9,7 +9,6 @@ from typing import Any, Literal
 from cleave.config import (
     CleaveConfig,
     RenderOverlayAnimationType,
-    RenderOverlayPosition,
     RenderOverlaySlideDirection,
     TimelineFadeGroupConfig,
 )
@@ -112,7 +111,7 @@ from cleave.config_schema.timeline import (
 )
 from cleave.stems import DEFAULT_STEM_COUNT, StemSource, stem_sources
 from cleave.preset_list_entry import PresetListEntry
-from cleave.placement import Placement
+from cleave.placement import CardPlacement, Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
@@ -200,7 +199,7 @@ def default_overlay_closing_animation_runtime() -> (
 @dataclass
 class OverlayCardRuntime:
     enabled: bool
-    position: RenderOverlayPosition
+    placement: CardPlacement
     title_font_size: int
     title_font: str
     title_margin_bottom: int
@@ -215,7 +214,6 @@ class OverlayCardRuntime:
     body_colour: tuple[int, int, int]
     body_background_colour: tuple[int, int, int] | None
     background_colour: tuple[int, int, int]
-    background_margin: int
     background_padding: int
     border_colour: tuple[int, int, int]
     animation: OverlayAnimationRuntime | OverlayClosingAnimationRuntime
@@ -806,7 +804,7 @@ def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
     return replace(
         default_overlay_card_runtime(closing=closing),
         enabled=card.enabled,
-        position=card.position,
+        placement=card.placement,
         title_font_size=card.title.font_size,
         title_font=card.title.font,
         title_margin_bottom=card.title.margin_bottom,
@@ -821,7 +819,6 @@ def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
         body_colour=card.body.colour,
         body_background_colour=card.body.background_colour,
         background_colour=card.background.colour,
-        background_margin=card.background.margin,
         background_padding=card.background.padding,
         border_colour=card.background.border.colour,
         animation=animation,

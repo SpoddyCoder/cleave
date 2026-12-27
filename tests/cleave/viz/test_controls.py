@@ -842,35 +842,19 @@ def test_overlay_body_font_size_row() -> None:
     assert controls.session.overlays.opening_card.body_font_size == 17
 
 
-def test_overlay_background_margin_and_padding_placement() -> None:
+def test_overlay_background_padding_placement() -> None:
     controls = make_controls()
     view = controls.build_view_state(paused=False)
     colour = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_COLOUR, card="opening_card")
-    margin = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card")
     padding = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_PADDING, card="opening_card")
     border_width = RowDescriptor(RowKind.OVERLAY_CARD_BORDER_WIDTH, card="opening_card")
     _assert_card_order(
         view,
         "opening_card",
         colour.kind,
-        margin.kind,
         padding.kind,
         border_width.kind,
     )
-
-
-def test_overlay_background_margin_row() -> None:
-    controls = make_controls()
-    controls.session.overlays.opening_card.background_margin = 40
-    view = controls.build_view_state(paused=False)
-    margin_row = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card")
-    assert _row_text(view, margin_row) == "margin: 40px"
-
-    controls.focus_descriptor = _desc(view, margin_row)
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.overlays.opening_card.background_margin == 41
-    _press_focused(controls, keydown(pygame.K_PAGEDOWN))
-    assert controls.session.overlays.opening_card.background_margin == 31
 
 
 def test_overlay_background_padding_row() -> None:
@@ -4353,11 +4337,11 @@ def test_overlay_locked_skips_children_in_nav() -> None:
     controls = make_controls(("layer_1",))
     controls.session.overlays.locked = True
     view = controls.build_view_state(paused=False)
-    position_row = RowDescriptor(
-        RowKind.OVERLAY_CARD_POSITION, card="opening_card"
+    anchor_row = RowDescriptor(
+        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
     )
-    assert _row_value_color(view, position_row) == palette().locked
-    assert RowKind.OVERLAY_CARD_POSITION in _page_kinds(
+    assert _row_value_color(view, anchor_row) == palette().locked
+    assert RowKind.OVERLAY_CARD_ANCHOR in _page_kinds(
         view, "overlay.opening_card"
     )
 

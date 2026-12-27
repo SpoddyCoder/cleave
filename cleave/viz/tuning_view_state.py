@@ -1000,10 +1000,12 @@ def view_state_structure_signature(
             "opening_card": {
                 "enabled": ro.opening_card.enabled,
                 "animation_type": ro.opening_card.animation.type,
+                "wrap": ro.opening_card.placement.wrap_width is not None,
             },
             "closing_card": {
                 "enabled": ro.closing_card.enabled,
                 "animation_type": ro.closing_card.animation.type,
+                "wrap": ro.closing_card.placement.wrap_width is not None,
             },
         },
         "layout": {

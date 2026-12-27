@@ -16,6 +16,15 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
     RENDER_OVERLAY_ANIMATION_EASINGS,
 )
+from cleave.placement import (
+    CARD_ANCHORS,
+    CARD_SCALE_MAX,
+    CARD_SCALE_MIN,
+    CARD_WRAP_WIDTH_MAX,
+    CARD_WRAP_WIDTH_MIN,
+    CardPlacement,
+    card_anchor_limits,
+)
 from cleave.viz.colour_parse import (
     parse_hex_colour_or_none,
     validate_hex_colour,
@@ -24,20 +33,21 @@ from cleave.viz.colour_parse import (
 from cleave.viz.fonts import overlay_font_display
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.viz.numeric_entry import NumericEntry
+from cleave.viz.numeric_entry import NumericEntry, format_entry_number
 from cleave.viz.overlay_cards import (
     closing_card_end_time,
     closing_card_last_second,
 )
-from cleave.viz.row_spec import FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import lock_text, on_off_text
+from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
+from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
 
-from cleave.config_schema.render.overlays import RENDER_OVERLAY_ANIMATION_TYPES, RENDER_OVERLAY_POSITIONS, RENDER_OVERLAY_SLIDE_DIRECTIONS
+from cleave.config_schema.render.overlays import RENDER_OVERLAY_ANIMATION_TYPES, RENDER_OVERLAY_SLIDE_DIRECTIONS
 from cleave.viz.fonts import overlay_system_fonts
 from cleave.viz.row_specs.common import bool_choice, options_choice
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
+    from cleave.viz.overlay_controls import OverlayCardControls
 
 def _overlay_card_block(state: TuningViewState, desc: RowDescriptor):
     assert desc.card is not None
@@ -59,11 +69,6 @@ def overlay_card_panel_label(kind: RowKind, card: str | None) -> str | None:
     if kind == RowKind.OVERLAY_CARD_TIME:
         return "appear at" if card == "opening_card" else "disappear at"
     return None
-
-def _format_overlay_card_position(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return _overlay_card_block(state, desc).runtime.position
 
 def _format_overlay_card_title_font_size(
     state: TuningViewState, desc: RowDescriptor
@@ -145,11 +150,6 @@ def _format_overlay_card_background_colour(
 ) -> str:
     return _format_overlay_card_colour(state, desc, "background_colour")
 
-def _format_overlay_card_background_margin(
-    state: TuningViewState, desc: RowDescriptor
-) -> str:
-    return f"{_overlay_card_block(state, desc).runtime.background_margin}px"
-
 def _format_overlay_card_background_padding(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
@@ -195,14 +195,6 @@ def _format_overlay_card_easing(
     state: TuningViewState, desc: RowDescriptor
 ) -> str:
     return _overlay_card_block(state, desc).runtime.animation.easing
-
-def _apply_overlay_card_position(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    _overlay_card_controls(controls, desc).step_position(delta=1 if forward else -1)
 
 def _apply_overlay_card_title_font_size(
     controls: TuningControls,
@@ -344,19 +336,6 @@ def _apply_overlay_card_border_width(
     delta = step if forward else -step
     card = _overlay_card_block_session(controls, desc)
     _overlay_card_controls(controls, desc).set_border_width(card.border_width + delta)
-
-def _apply_overlay_card_background_margin(
-    controls: TuningControls,
-    desc: RowDescriptor,
-    forward: bool,
-    large: bool,
-) -> None:
-    step = 10 if large else 1
-    delta = step if forward else -step
-    card = _overlay_card_block_session(controls, desc)
-    _overlay_card_controls(controls, desc).set_background_margin(
-        card.background_margin + delta
-    )
 
 def _apply_overlay_card_background_padding(
     controls: TuningControls,
@@ -523,11 +502,6 @@ def _jump_overlay_card_slide_direction(
 ) -> None:
     _overlay_card_controls(controls, desc).step_slide_direction(delta=delta)
 
-def _jump_overlay_card_position(
-    controls: TuningControls, desc: RowDescriptor, delta: int
-) -> None:
-    _overlay_card_controls(controls, desc).step_position(delta=delta)
-
 def _jump_overlay_card_title_font(
     controls: TuningControls, desc: RowDescriptor, delta: int
 ) -> None:
@@ -582,11 +556,65 @@ def _card_time_limits(
     return 0.0, (last if math.isfinite(last) else None)
 
 
+def _card_wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
+    return _overlay_card_block(state, desc).runtime.placement.wrap_width is not None
+
+
+def _card_placement_rows(
+    field: str,
+    limits: Callable[[OverlayCardControls, CardPlacement], tuple[float, float]],
+) -> tuple[Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry]:
+    """How the row for one ``CardPlacement`` *field* shows, steps, and types it,
+    in percent. *limits* gives its range as shares."""
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        placement = _overlay_card_block_session(controls, desc).placement
+        return getattr(placement, field) * 100.0
+
+    def write(controls: TuningControls, desc: RowDescriptor, pct: float) -> None:
+        getattr(_overlay_card_controls(controls, desc), f"set_{field}")(pct / 100.0)
+
+    def display(state: TuningViewState, desc: RowDescriptor) -> str:
+        placement = _overlay_card_block(state, desc).runtime.placement
+        return f"{format_entry_number(getattr(placement, field) * 100.0, 1)}%"
+
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
+    ) -> None:
+        delta = 10 if large else 1
+        write(controls, desc, read(controls, desc) + (delta if forward else -delta))
+
+    def entry_limits(
+        controls: TuningControls, desc: RowDescriptor
+    ) -> tuple[float, float]:
+        card = _overlay_card_controls(controls, desc)
+        placement = _overlay_card_block_session(controls, desc).placement
+        low, high = limits(card, placement)
+        return low * 100.0, high * 100.0
+
+    entry = NumericEntry(
+        read=read, write=write, limits=entry_limits, decimals=1, unit="%"
+    )
+    return display, step, entry
+
+
+_FORMAT_X, _APPLY_X, _X_ENTRY = _card_placement_rows(
+    "x", lambda card, placed: card_anchor_limits(placed.anchor, *card.size())[0]
+)
+_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _card_placement_rows(
+    "y", lambda card, placed: card_anchor_limits(placed.anchor, *card.size())[1]
+)
+_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _card_placement_rows(
+    "scale", lambda _card, _placed: (CARD_SCALE_MIN, CARD_SCALE_MAX)
+)
+_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _card_placement_rows(
+    "wrap_width", lambda _card, _placed: (CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX)
+)
+
 _TITLE_FONT_SIZE_ENTRY = _card_entry("title_font_size", minimum=1)
 _TITLE_MARGIN_BOTTOM_ENTRY = _card_entry("title_margin_bottom", minimum=0)
 _BODY_FONT_SIZE_ENTRY = _card_entry("body_font_size", minimum=1)
 _CARD_OPACITY_ENTRY = _card_entry("opacity_pct", minimum=0, maximum=100, unit="%")
-_BACKGROUND_MARGIN_ENTRY = _card_entry("background_margin", minimum=0)
 _BACKGROUND_PADDING_ENTRY = _card_entry("background_padding", minimum=0)
 _BORDER_WIDTH_ENTRY = _card_entry("border_width", minimum=0)
 _CARD_TIME_ENTRY = NumericEntry(
@@ -754,19 +782,123 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay_animation",
     ),
-    RowKind.OVERLAY_CARD_POSITION: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="position",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_overlay_card_position,
-        apply_horizontal=_apply_overlay_card_position,
-        choice=options_choice(RENDER_OVERLAY_POSITIONS, lambda s, d: _overlay_card_block(s, d).runtime.position, jump=_jump_overlay_card_position),
-        help_title="Position",
+    RowKind.OVERLAY_CARD_PLACEMENT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Placement",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Card Placement",
         help_description=(
-            "The corner of the frame the card sits in.",
+            "Where the card sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
+            "You can also drag the card on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
+            "The card stays on screen while this page is open. When the song plays through the card's own time, you see its animation instead.",
+        ),
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_ANCHOR: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="anchor",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, d: _overlay_card_block(s, d).runtime.placement.anchor,
+        apply_horizontal=lambda c, d, forward, _large: _overlay_card_controls(
+            c, d
+        ).step_anchor(delta=1 if forward else -1),
+        choice=options_choice(
+            CARD_ANCHORS,
+            lambda s, d: _overlay_card_block(s, d).runtime.placement.anchor,
+            jump=lambda c, d, delta: _overlay_card_controls(c, d).step_anchor(delta=delta),
+        ),
+        help_title="Anchor",
+        help_description=(
+            "The point of the card that stays put when its text or scale changes, so a card anchored bottom right grows up and to the left. Changing it does not move the card.",
         ),
         repeatable=True,
         parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_X: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="x",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_X,
+        apply_horizontal=_APPLY_X,
+        numeric=_X_ENTRY,
+        help_title="X",
+        help_description=(
+            "Where the card's anchor sits across the frame: 0% is the left edge, 100% the right. The card can hang off an edge, up to its middle.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_Y: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="y",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_Y,
+        apply_horizontal=_APPLY_Y,
+        numeric=_Y_ENTRY,
+        help_title="Y",
+        help_description=(
+            "Where the card's anchor sits down the frame: 0% is the top edge, 100% the bottom. The card can hang off an edge, up to its middle.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_SCALE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="scale",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_SCALE,
+        apply_horizontal=_APPLY_SCALE,
+        numeric=_SCALE_ENTRY,
+        help_title="Scale",
+        help_description=(
+            "The size of the whole card: its text, padding, and border together. At 100% the sizes on this page are pixels on a 1080p frame, and they grow with the render size.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_WRAP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="wrap text",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, d: on_off_text(_card_wraps(s, d)),
+        apply_horizontal=lambda c, d, forward, _large: _overlay_card_controls(
+            c, d
+        ).set_wrap(forward),
+        choice=bool_choice(_card_wraps),
+        help_title="Wrap Text",
+        help_description=(
+            "On holds the card to a set width and breaks longer lines to fit. Off makes it as wide as its longest line. Dragging the card's side on the preview turns it on.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_WRAP_WIDTH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="wrap width",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_WRAP_WIDTH,
+        apply_horizontal=_APPLY_WRAP_WIDTH,
+        numeric=_WRAP_WIDTH_ENTRY,
+        help_title="Wrap Width",
+        help_description=(
+            "How much of the frame's width the card covers.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.OVERLAY_CARD_PLACE_AT_SPOT: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Place",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_horizontal=noop_horizontal,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Usual Spots",
+        help_description=(
+            "Moves the card to a corner, an edge, or the middle of the frame, just in from the edges, and anchors it there. Its size stays the same.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
     ),
     RowKind.OVERLAY_CARD_TITLE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
@@ -957,7 +1089,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Card Background",
         help_description=(
-            "The panel behind the card's text: its colour, opacity, and spacing.",
+            "The panel behind the card's text: its colour, opacity, and padding.",
         ),
         parent_group="overlay",
     ),
@@ -989,20 +1121,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         parent_group="overlay",
         blocked_by_section_lock=True,
-    ),
-    RowKind.OVERLAY_CARD_BACKGROUND_MARGIN: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="margin",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_overlay_card_background_margin,
-        apply_horizontal=_apply_overlay_card_background_margin,
-        numeric=_BACKGROUND_MARGIN_ENTRY,
-        help_title="Background Margin",
-        help_description=(
-            "Distance between the card and the edge of the frame.",
-        ),
-        repeatable=True,
-        parent_group="overlay",
     ),
     RowKind.OVERLAY_CARD_BACKGROUND_PADDING: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

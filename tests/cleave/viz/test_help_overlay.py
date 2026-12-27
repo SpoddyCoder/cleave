@@ -30,6 +30,7 @@ from cleave.viz.help_content import (
     PRESET_BROWSER_SECTIONS,
     PREVIEW_SECTION,
     control_groups,
+    _box_on_preview,
     help_sections,
     help_sections_for_stop,
     layer_section,
@@ -42,6 +43,7 @@ from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
 from tests.support.shell import no_placement
+from tests.support.viz import make_controls
 
 
 _ROW_SECTION_SKIP_TITLES = {NAVIGATION_SECTION.title, "Navigator"}
@@ -665,9 +667,9 @@ def test_overlay_remaining_colour_rows_help() -> None:
         assert dict(section.entries)["Enter"] == "edit hex value"
 
 
-def test_overlay_background_margin_and_padding_help() -> None:
+def test_card_placement_and_padding_help() -> None:
     for kind in (
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN,
+        RowKind.OVERLAY_CARD_SCALE,
         RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
     ):
         section = _keyboard_section(sections_for(kind))
@@ -1100,9 +1102,23 @@ def test_preview_stop_lists_its_menu_and_keys() -> None:
 def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
     focus = RowDescriptor(RowKind.MIXER_CHANNEL, slot="drums")
     shell = ShellFocusState(region=ShellRegion.PREVIEW, selected_id="layer:drums")
-    (section,) = help_sections(focus, shell_focus=shell, preview_box=True)
+    (section,) = help_sections(focus, shell_focus=shell, preview_box="layer")
     assert "Arrows" in dict(section.entries)
-    assert "Drag a corner" in dict(section.mouse_entries)
+    assert dict(section.mouse_entries)["Drag a side"] == "stretch it"
+    (section,) = help_sections(focus, shell_focus=shell, preview_box="card")
+    assert dict(section.entries)["Esc"] == "cancel a drag, or back to the navigator"
+    mouse = dict(section.mouse_entries)
+    assert mouse["Drag a corner"] == "scale it"
+    assert "Drag a side" not in mouse and "Alt while dragging" in mouse
+
+
+def test_the_preview_box_help_follows_the_open_card() -> None:
+    controls = make_controls()
+    controls.shell_focus.selected_id = "overlay.closing_card"
+    state = controls.build_view_state(paused=False)
+    assert _box_on_preview(state, controls.shell_focus) == "card"
+    controls.session.overlays.closing_card.enabled = False
+    assert _box_on_preview(state, controls.shell_focus) is None
 
 
 def test_controls_split_into_keyboard_and_mouse() -> None:

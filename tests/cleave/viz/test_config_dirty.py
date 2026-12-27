@@ -129,11 +129,11 @@ def _mutate_timeline_locked(controls: TuningControls) -> None:
     controls.navigator.handle_hotkey(keydown(pygame.K_l))
 
 
-def _mutate_overlay_position(controls: TuningControls) -> None:
+def _mutate_overlay_anchor(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_POSITION, card="opening_card"
+        RowKind.OVERLAY_CARD_ANCHOR, card="opening_card"
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -209,15 +209,6 @@ def _mutate_overlay_border_width(controls: TuningControls) -> None:
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
         RowKind.OVERLAY_CARD_BORDER_WIDTH, card="opening_card"
-    )
-    press_main_row(controls, keydown(pygame.K_RIGHT))
-
-
-def _mutate_overlay_background_margin(controls: TuningControls) -> None:
-    _expand_overlay(controls)
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN, card="opening_card"
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -421,7 +412,7 @@ _PERSISTED_MUTATIONS: list[
     ("stem.preset_switching", _mutate_preset_switching, ("layer_1",), {}),
     ("post_fx.fade.enabled", _mutate_post_fx_fade_enabled, ("layer_1",), {}),
     ("overlay.locked", _mutate_overlay_locked, ("layer_1",), {}),
-    ("overlay.position", _mutate_overlay_position, ("layer_1",), {}),
+    ("overlay.placement", _mutate_overlay_anchor, ("layer_1",), {}),
     ("overlay.title_font_size", _mutate_overlay_title_font_size, ("layer_1",), {}),
     ("overlay.title_content", _mutate_overlay_title_content, ("layer_1",), {}),
     ("overlay.title_colour", _mutate_overlay_title_colour, ("layer_1",), {}),
@@ -430,7 +421,6 @@ _PERSISTED_MUTATIONS: list[
     ("overlay.body_font_size", _mutate_overlay_body_font_size, ("layer_1",), {}),
     ("overlay.opacity_pct", _mutate_overlay_opacity, ("layer_1",), {}),
     ("overlay.border_width", _mutate_overlay_border_width, ("layer_1",), {}),
-    ("overlay.background_margin", _mutate_overlay_background_margin, ("layer_1",), {}),
     ("overlay.background_padding", _mutate_overlay_background_padding, ("layer_1",), {}),
     ("overlay.animation.appear_at", _mutate_overlay_start_delay, ("layer_1",), {}),
     ("overlay.animation.display_time", _mutate_overlay_display_time, ("layer_1",), {}),

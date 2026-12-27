@@ -1,0 +1,167 @@
+"""How big an overlay card is, and where its text breaks.
+
+A card is laid out in units: pixels on a frame whose shorter side is 1080.
+Text is measured at one large size and scaled, so a card has the same line
+breaks and covers the same share of the frame at every resolution. No OpenGL
+or session imports.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+
+import pygame
+
+from cleave.config import (
+    RenderOverlayBackgroundConfig,
+    RenderOverlayCardConfig,
+    RenderOverlayTextBlockConfig,
+)
+from cleave.placement import Placement, card_box
+
+# The frame's shorter side, in units.
+CARD_FRAME_UNITS = 1080
+LINE_GAP = 3
+# Text is measured this large, where rounding to whole pixels hardly shows.
+_MEASURE_PX = 100
+# A line may run over its width by this much before it breaks, so a width that
+# was rounded as it was stored still fits the text it was taken from.
+_WRAP_SLACK = 1.005
+
+
+def card_font(block: RenderOverlayTextBlockConfig, px: int, *, bold: bool) -> pygame.font.Font:
+    if not pygame.font.get_init():
+        pygame.font.init()
+    return pygame.font.SysFont(block.font, px, bold=bold)
+
+
+@dataclass(frozen=True)
+class TextLines:
+    """A text block's lines and size, in units."""
+
+    lines: tuple[str, ...]
+    width: float
+    line_height: float
+
+    @property
+    def height(self) -> float:
+        return len(self.lines) * self.line_height + (len(self.lines) - 1) * LINE_GAP
+
+
+@dataclass(frozen=True)
+class CardLayout:
+    """A card's text and full size, in units. ``px_per_unit`` draws it."""
+
+    title: TextLines
+    body: TextLines
+    content_width: float
+    width: float
+    height: float
+    px_per_unit: float
+    wrapped: bool
+
+
+def _break_line(line: str, font: pygame.font.Font, room: float) -> list[str]:
+    """*line* over as many lines as *room* needs, breaking a word only when it
+    does not fit on a line of its own."""
+
+    def fits(text: str) -> bool:
+        return font.size(text)[0] <= room
+
+    if fits(line):
+        return [line]
+    lines: list[str] = []
+    current = ""
+    for word in re.findall(r"\s*\S+", line):
+        if fits(current + word):
+            current += word
+            continue
+        if current:
+            lines.append(current)
+            word = word.lstrip()
+        while len(word) > 1 and not fits(word):
+            count = 1
+            while count < len(word) - 1 and fits(word[: count + 1]):
+                count += 1
+            lines.append(word[:count])
+            word = word[count:]
+        current = word
+    lines.append(current)
+    return lines
+
+
+def _text_lines(
+    block: RenderOverlayTextBlockConfig, wrap_width: float | None, *, bold: bool
+) -> TextLines:
+    font = card_font(block, _MEASURE_PX, bold=bold)
+    units = block.font_size / _MEASURE_PX
+    lines = block.content.splitlines() or [""]
+    if wrap_width is not None and units > 0:
+        room = max(0.0, wrap_width) / units * _WRAP_SLACK
+        lines = [part for line in lines for part in _break_line(line, font, room)]
+    return TextLines(
+        tuple(lines),
+        max(font.size(line)[0] for line in lines) * units,
+        font.get_linesize() * units,
+    )
+
+
+@lru_cache(maxsize=32)
+def _card_layout(
+    title: RenderOverlayTextBlockConfig,
+    body: RenderOverlayTextBlockConfig,
+    background: RenderOverlayBackgroundConfig,
+    scale: float,
+    wrap_width: float | None,
+    frame_w: int,
+    frame_h: int,
+) -> CardLayout:
+    px_per_unit = min(frame_w, frame_h) / CARD_FRAME_UNITS * scale
+    edges = 2 * (background.padding + background.border.width)
+    # The wrap width is the whole card's, so its text gets what the edges leave.
+    room = None if wrap_width is None else wrap_width * frame_w / px_per_unit - edges
+    title_lines = _text_lines(title, room, bold=True)
+    body_lines = _text_lines(body, room, bold=False)
+    content_width = max(title_lines.width, body_lines.width)
+    if room is not None:
+        # One character may still need more than a very narrow card has.
+        content_width = max(room, content_width / _WRAP_SLACK)
+    height = title_lines.height + title.margin_bottom + body_lines.height
+    return CardLayout(
+        title=title_lines,
+        body=body_lines,
+        content_width=content_width,
+        width=content_width + edges,
+        height=height + edges,
+        px_per_unit=px_per_unit,
+        wrapped=room is not None,
+    )
+
+
+def card_layout(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> CardLayout:
+    """*cfg*'s card on a frame of this size. Cached: the preview asks every frame."""
+    return _card_layout(
+        cfg.title,
+        cfg.body,
+        cfg.background,
+        cfg.placement.scale,
+        cfg.placement.wrap_width,
+        frame_w,
+        frame_h,
+    )
+
+
+def card_size(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> tuple[float, float]:
+    """The card's width and height as shares of the frame."""
+    layout = card_layout(cfg, frame_w, frame_h)
+    return (
+        layout.width * layout.px_per_unit / frame_w,
+        layout.height * layout.px_per_unit / frame_h,
+    )
+
+
+def card_rest_box(cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int) -> Placement:
+    """Where the card sits once its animation has settled."""
+    return card_box(cfg.placement, *card_size(cfg, frame_w, frame_h))

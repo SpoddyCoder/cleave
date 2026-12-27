@@ -20,9 +20,10 @@ from cleave.easing import (
     smoothstep,
 )
 from cleave.gl_compositor import GlCompositor
+from cleave.placement import card_box
+from cleave.viz.overlay_card_layout import LINE_GAP, card_font, card_layout
 from cleave.viz.session import OverlayCardRuntime
 
-LINE_GAP = 3
 _ALPHA_EPSILON = 0.01
 
 # Each cascade part starts this fraction of the animation duration after the one before.
@@ -113,13 +114,18 @@ def _text_block_surface_key(block: RenderOverlayTextBlockConfig) -> tuple:
     )
 
 
-def panel_surface_key(cfg: RenderOverlayCardConfig) -> tuple:
-    """Hashable key for cached panel surfaces (appearance only, not placement)."""
+def panel_surface_key(
+    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+) -> tuple:
+    """Hashable key for cached panel surfaces (what they look like, not where)."""
     bg = cfg.background
     return (
+        frame_w,
+        frame_h,
+        cfg.placement.scale,
+        cfg.placement.wrap_width,
         _text_block_surface_key(cfg.title),
         _text_block_surface_key(cfg.body),
-        bg.margin,
         bg.padding,
         bg.colour,
         bg.opacity,
@@ -179,9 +185,8 @@ def build_live_overlay_config(
             background_colour=runtime.body_background_colour,
         ),
         animation=animation,
-        position=runtime.position,
+        placement=runtime.placement,
         background=RenderOverlayBackgroundConfig(
-            margin=runtime.background_margin,
             padding=runtime.background_padding,
             colour=runtime.background_colour,
             opacity=runtime.opacity_pct / 100.0,
@@ -301,6 +306,14 @@ def live_overlay_alpha(
     return overlay_visible_alpha(t_sec, cfg)
 
 
+def card_in_window(
+    t_sec: float, cfg: RenderOverlayCardConfig, song_duration: float
+) -> bool:
+    """True while the song is at a time the card is on screen."""
+    local_t = t_sec - overlay_card_start_time(cfg, song_duration=song_duration)
+    return 0.0 <= local_t <= cfg.animation.display_time
+
+
 def overlay_visible_alpha(t_sec: float, cfg: RenderOverlayCardConfig) -> float:
     """Visibility multiplier for an opening card at *t_sec*."""
     anim = cfg.animation
@@ -344,27 +357,17 @@ def panel_position(
     screen_h: int,
 ) -> tuple[int, int]:
     """Top-left pixel position for a panel of *panel_w* x *panel_h*."""
-    margin = cfg.background.margin
-    position = cfg.position
-
-    if position == "centre":
-        return ((screen_w - panel_w) // 2, (screen_h - panel_h) // 2)
-    if position == "top-left":
-        return (margin, margin)
-    if position == "top-right":
-        return (screen_w - panel_w - margin, margin)
-    if position == "bottom-left":
-        return (margin, screen_h - panel_h - margin)
-    assert position == "bottom-right"
-    return (screen_w - panel_w - margin, screen_h - panel_h - margin)
+    box = card_box(cfg.placement, panel_w / screen_w, panel_h / screen_h)
+    return (
+        round(box.x * screen_w - panel_w / 2),
+        round(box.y * screen_h - panel_h / 2),
+    )
 
 
-def _body_font(cfg: RenderOverlayCardConfig) -> pygame.font.Font:
-    return pygame.font.SysFont(cfg.body.font, cfg.body.font_size)
-
-
-def _title_font(cfg: RenderOverlayCardConfig) -> pygame.font.Font:
-    return pygame.font.SysFont(cfg.title.font, cfg.title.font_size, bold=True)
+def _block_font(
+    block: RenderOverlayTextBlockConfig, scale: float, *, bold: bool
+) -> pygame.font.Font:
+    return card_font(block, max(1, round(block.font_size * scale)), bold=bold)
 
 
 def _background_pixel_alpha(cfg: RenderOverlayCardConfig) -> int:
@@ -372,9 +375,9 @@ def _background_pixel_alpha(cfg: RenderOverlayCardConfig) -> int:
 
 
 def _slide_delta(
-    direction: str, panel_w: int, panel_h: int, progress: float
+    direction: str, panel_w: float, panel_h: float, progress: float
 ) -> tuple[float, float]:
-    """Offset from settled position; progress 0 = fully off-screen, 1 = settled."""
+    """Offset from settled position; progress 0 = a full panel away, 1 = settled."""
     remaining = 1.0 - progress
     if direction == "left":
         return (-panel_w * remaining, 0.0)
@@ -384,6 +387,25 @@ def _slide_delta(
         return (0.0, -panel_h * remaining)
     assert direction == "bottom"
     return (0.0, panel_h * remaining)
+
+
+def _travel_from_edge(
+    direction: str,
+    pos: tuple[int, int],
+    panel_w: int,
+    panel_h: int,
+    frame_w: int,
+    frame_h: int,
+) -> float:
+    """How far a card at rest at *pos* is from being just off the frame."""
+    if direction == "left":
+        return max(0, pos[0] + panel_w)
+    if direction == "right":
+        return max(0, frame_w - pos[0])
+    if direction == "top":
+        return max(0, pos[1] + panel_h)
+    assert direction == "bottom"
+    return max(0, frame_h - pos[1])
 
 
 def _wipe_source_rect(
@@ -437,8 +459,13 @@ def overlay_animation_state(
     panel_w: int,
     panel_h: int,
     layer_names: tuple[str, ...] = OVERLAY_LAYER_ORDER,
+    slide_travel: float | None = None,
 ) -> OverlayAnimationState:
-    """Evaluate per-layer offset/alpha/wipe for *local_t* within the display window."""
+    """Evaluate per-layer offset/alpha/wipe for *local_t* within the display window.
+
+    A slide starts and ends *slide_travel* pixels away. None is the card's own
+    size, which is how far a slide that also fades goes.
+    """
     anim = cfg.animation
     anim_type = anim.type
     direction = anim.slide_direction
@@ -497,7 +524,10 @@ def overlay_animation_state(
 
     if anim_type in ("slide", "slide-fade"):
         u = ease(min(1.0, phase_t / duration))
-        ox, oy = _slide_delta(direction, panel_w, panel_h, u)
+        travel_w = travel_h = slide_travel
+        if slide_travel is None or anim_type == "slide-fade":
+            travel_w, travel_h = panel_w, panel_h
+        ox, oy = _slide_delta(direction, travel_w, travel_h, u)
         panel_alpha = max(0.0, min(1.0, u)) if anim_type == "slide-fade" else 1.0
         return OverlayAnimationState(
             visible=True,
@@ -543,107 +573,105 @@ def overlay_animation_state(
     )
 
 
-def _blit_text_only(
-    panel: pygame.Surface,
-    surf: pygame.Surface,
-    pos: tuple[int, int],
-) -> None:
-    panel.blit(surf, pos)
+def _text_surface(
+    lines: tuple[str, ...],
+    block: RenderOverlayTextBlockConfig,
+    font: pygame.font.Font,
+    pitch: float,
+    min_height: float,
+) -> tuple[pygame.Surface, pygame.Surface | None]:
+    """The text of *lines*, *pitch* pixels apart, and the fill behind it.
+
+    Each line's fill is as wide as its text. None without a background colour.
+    """
+    drawn = [font.render(line, True, block.colour) for line in lines]
+    tops = [int(round(index * pitch)) for index in range(len(drawn))]
+    size = (
+        max(surf.get_width() for surf in drawn),
+        max(int(round(min_height)), tops[-1] + drawn[-1].get_height()),
+    )
+    text = pygame.Surface(size, pygame.SRCALPHA)
+    fill = None
+    if block.background_colour is not None:
+        fill = pygame.Surface(size, pygame.SRCALPHA)
+    for surf, top in zip(drawn, tops):
+        text.blit(surf, (0, top))
+        if fill is not None:
+            fill.fill(
+                (*block.background_colour, 255), pygame.Rect((0, top), surf.get_size())
+            )
+    return text, fill
 
 
-def build_overlay_layers(cfg: RenderOverlayCardConfig) -> OverlayLayerSet:
-    """Build cached layer surfaces and a settled full-panel composite."""
-    body_font = _body_font(cfg)
-    title_font = _title_font(cfg)
-    padding = cfg.background.padding
+def build_overlay_layers(
+    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+) -> OverlayLayerSet:
+    """Build cached layer surfaces and a settled full-panel composite, for an
+    output frame of this size."""
+    layout = card_layout(cfg, frame_w, frame_h)
+    scale = layout.px_per_unit
+    title_font = _block_font(cfg.title, scale, bold=True)
+    body_font = _block_font(cfg.body, scale, bold=False)
+    title_surf, title_fill = _text_surface(
+        layout.title.lines,
+        cfg.title,
+        title_font,
+        (layout.title.line_height + LINE_GAP) * scale,
+        layout.title.height * scale,
+    )
+    body_surf, body_fill = _text_surface(
+        layout.body.lines,
+        cfg.body,
+        body_font,
+        (layout.body.line_height + LINE_GAP) * scale,
+        layout.body.height * scale,
+    )
 
-    title_surf = title_font.render(cfg.title.content, True, cfg.title.colour)
-    body_lines = cfg.body.content.splitlines() or [""]
-    body_surfs = [
-        body_font.render(line, True, cfg.body.colour) for line in body_lines
-    ]
-
-    line_h_body = body_font.get_linesize()
-    line_h_title = title_font.get_linesize()
-    content_w = max([title_surf.get_width(), *[surf.get_width() for surf in body_surfs]])
-    body_block_h = 0
-    if body_surfs:
-        body_block_h = (
-            len(body_surfs) * line_h_body + max(0, len(body_surfs) - 1) * LINE_GAP
-        )
-    content_h = line_h_title
-    if body_surfs:
-        content_h += cfg.title.margin_bottom + body_block_h
-
-    border_width = cfg.background.border.width
-    inner_w = content_w + padding * 2
-    inner_h = content_h + padding * 2
-    panel_w = inner_w + border_width * 2
-    panel_h = inner_h + border_width * 2
+    border = cfg.background.border.width
+    border_width = max(1, int(round(border * scale))) if border > 0 else 0
+    # Whole-pixel fonts can draw wider than their measure. The text may eat
+    # into the padding, but the panel always holds it.
+    drawn_w = max(title_surf.get_width(), body_surf.get_width())
+    panel_w = max(int(round(layout.width * scale)), drawn_w + border_width * 2)
+    panel_h = max(int(round(layout.height * scale)), border_width * 2 + 1)
+    inner_w = panel_w - border_width * 2
+    inner_h = panel_h - border_width * 2
 
     bg_alpha = _background_pixel_alpha(cfg)
     background = pygame.Surface((panel_w, panel_h), pygame.SRCALPHA)
-    border_colour = (*cfg.background.border.colour, bg_alpha)
-
-    if border_width > 0 and bg_alpha >= 1:
-        pygame.draw.rect(background, border_colour, (0, 0, panel_w, border_width))
-        pygame.draw.rect(
-            background,
-            border_colour,
-            (0, panel_h - border_width, panel_w, border_width),
-        )
-        pygame.draw.rect(
-            background, border_colour, (0, border_width, border_width, inner_h)
-        )
-        pygame.draw.rect(
-            background,
-            border_colour,
-            (panel_w - border_width, border_width, border_width, inner_h),
-        )
-
     if bg_alpha >= 1:
-        bg_rect = pygame.Rect(border_width, border_width, inner_w, inner_h)
-        background.fill((*cfg.background.colour, bg_alpha), bg_rect)
+        if border_width > 0:
+            background.fill((*cfg.background.border.colour, bg_alpha))
+        background.fill(
+            (*cfg.background.colour, bg_alpha),
+            pygame.Rect(border_width, border_width, inner_w, inner_h),
+        )
 
-    content_x = border_width + padding
-    title_y = border_width + padding
-    title_rect = pygame.Rect(content_x, title_y, title_surf.get_width(), line_h_title)
+    edge = (border + cfg.background.padding) * scale
+    # Share out what the drawn text differs from its measure by, so the space on
+    # its left and right stays even. A wrapped card's spare width stays on the right.
+    spare = layout.content_width * scale - drawn_w
+    if layout.wrapped:
+        spare = min(0.0, spare)
+    content_x = max(border_width, int(round(edge + spare / 2)))
+    title_rect = pygame.Rect((content_x, int(round(edge))), title_surf.get_size())
+    body_top = edge + (layout.title.height + cfg.title.margin_bottom) * scale
+    body_rect = pygame.Rect((content_x, int(round(body_top))), body_surf.get_size())
 
     title_bar_layer: OverlayLayerSurface | None = None
-    if cfg.title.background_colour is not None:
-        bar = pygame.Surface(title_surf.get_size(), pygame.SRCALPHA)
-        bar.fill((*cfg.title.background_colour, 255))
-        title_bar_layer = OverlayLayerSurface(bar, title_rect.copy())
+    if title_fill is not None:
+        title_bar_layer = OverlayLayerSurface(title_fill, title_rect.copy())
+    title_layer = OverlayLayerSurface(title_surf, title_rect)
+    if body_fill is not None:
+        body_fill.blit(body_surf, (0, 0))
+        body_surf = body_fill
+    body_layer = OverlayLayerSurface(body_surf, body_rect)
 
-    title_layer = OverlayLayerSurface(title_surf, title_rect.copy())
-
-    body_layer: OverlayLayerSurface | None = None
-    if body_surfs:
-        body_y = title_y + line_h_title + cfg.title.margin_bottom
-        body_h = body_block_h
-        body_w = max(surf.get_width() for surf in body_surfs)
-        body_surface = pygame.Surface((body_w, body_h), pygame.SRCALPHA)
-        y = 0
-        for index, surf in enumerate(body_surfs):
-            if cfg.body.background_colour is not None:
-                bg = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
-                bg.fill((*cfg.body.background_colour, 255))
-                body_surface.blit(bg, (0, y))
-            body_surface.blit(surf, (0, y))
-            y += line_h_body
-            if index < len(body_surfs) - 1:
-                y += LINE_GAP
-        body_layer = OverlayLayerSurface(
-            body_surface, pygame.Rect(content_x, body_y, body_w, body_h)
-        )
-
-    settled = pygame.Surface((panel_w, panel_h), pygame.SRCALPHA)
-    settled.blit(background, (0, 0))
+    settled = background.copy()
     if title_bar_layer is not None:
         settled.blit(title_bar_layer.surface, title_bar_layer.rect.topleft)
     settled.blit(title_layer.surface, title_layer.rect.topleft)
-    if body_layer is not None:
-        settled.blit(body_layer.surface, body_layer.rect.topleft)
+    settled.blit(body_layer.surface, body_layer.rect.topleft)
 
     return OverlayLayerSet(
         panel_w=panel_w,
@@ -658,9 +686,11 @@ def build_overlay_layers(cfg: RenderOverlayCardConfig) -> OverlayLayerSet:
     )
 
 
-def build_panel_surface(cfg: RenderOverlayCardConfig) -> pygame.Surface:
+def build_panel_surface(
+    cfg: RenderOverlayCardConfig, frame_w: int, frame_h: int
+) -> pygame.Surface:
     """Static SRCALPHA panel with background, border, title, and body text."""
-    return build_overlay_layers(cfg).settled_panel
+    return build_overlay_layers(cfg, frame_w, frame_h).settled_panel
 
 
 def compose_animated_panel(
@@ -764,7 +794,7 @@ def composite_overlay_with_alpha(
                 compositor, draw_surface, pos, draw_alpha, width, height
             )
             return
-        layers = build_overlay_layers(cfg)
+        layers = build_overlay_layers(cfg, width, height)
 
     panel_w = layers.panel_w
     panel_h = layers.panel_h
@@ -783,6 +813,10 @@ def composite_overlay_with_alpha(
         panel_w=panel_w,
         panel_h=panel_h,
         layer_names=layers.active_layer_names(),
+        # At full opacity it has to come from off the frame, wherever it sits.
+        slide_travel=_travel_from_edge(
+            cfg.animation.slide_direction, base_pos, panel_w, panel_h, width, height
+        ),
     )
     if not anim_state.visible:
         return

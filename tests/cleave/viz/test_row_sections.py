@@ -270,7 +270,7 @@ def test_overlay_section_kinds_from_tree() -> None:
         OVERLAY_SECTION_KINDS
     )
     assert RowKind.OVERLAY_CARD_BACKGROUND_COLOUR in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BACKGROUND_MARGIN in OVERLAY_SECTION_KINDS
+    assert RowKind.OVERLAY_CARD_WRAP_WIDTH in OVERLAY_SECTION_KINDS
     assert RowKind.OVERLAY_CARD_BACKGROUND_PADDING in OVERLAY_SECTION_KINDS
     assert RowKind.OVERLAY_CARD_BORDER_COLOUR in OVERLAY_SECTION_KINDS
 
@@ -316,6 +316,7 @@ def test_overlay_card_page_order() -> None:
     }
     assert list(blocks) == [
         RowKind.PAGE_GENERAL_HEADER,
+        RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
         RowKind.OVERLAY_CARD_ANIMATION_HEADER,
         RowKind.OVERLAY_CARD_TITLE_HEADER,
         RowKind.OVERLAY_CARD_BODY_HEADER,
@@ -324,19 +325,30 @@ def test_overlay_card_page_order() -> None:
     ]
     assert blocks[RowKind.PAGE_GENERAL_HEADER] == [
         RowKind.OVERLAY_CARD_ENABLED,
-        RowKind.OVERLAY_CARD_POSITION,
+    ]
+    assert blocks[RowKind.OVERLAY_CARD_PLACEMENT_HEADER] == [
+        RowKind.OVERLAY_CARD_ANCHOR,
+        RowKind.OVERLAY_CARD_X,
+        RowKind.OVERLAY_CARD_Y,
+        RowKind.OVERLAY_CARD_SCALE,
+        RowKind.OVERLAY_CARD_WRAP,
+        None,  # The wrap width, while wrap is on.
     ]
     assert blocks[RowKind.OVERLAY_CARD_BACKGROUND_HEADER] == [
         RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
         RowKind.OVERLAY_CARD_OPACITY,
-        RowKind.OVERLAY_CARD_BACKGROUND_MARGIN,
         RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
     ]
     assert blocks[RowKind.OVERLAY_CARD_BORDER_HEADER] == [
         RowKind.OVERLAY_CARD_BORDER_WIDTH,
         RowKind.OVERLAY_CARD_BORDER_COLOUR,
     ]
-    assert all(child.subsection is not None for child in children)
+    spots = [child.commands for child in children if child.subsection is None]
+    assert spots == [
+        ("overlay.place_top_left", "overlay.place_top", "overlay.place_top_right"),
+        ("overlay.place_left", "overlay.place_centre", "overlay.place_right"),
+        ("overlay.place_bottom_left", "overlay.place_bottom", "overlay.place_bottom_right"),
+    ]
 
 
 def test_overlay_body_text_is_first_body_child() -> None:

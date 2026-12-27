@@ -181,7 +181,7 @@ The whole editor works with the mouse:
 
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
-- **Drag** a [placed](#placement) layer's box on the preview to move or resize it.
+- **Drag** a [placed](#placement) layer's box, or the [credits card](#placing-a-card) whose page is open, on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
   On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, and Drop song marker at playhead and Snap clips to markers on Song Markers.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
@@ -256,7 +256,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement) (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to where a [credits card](#placing-a-card) sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, the clips or song markers of a locked timeline, or a card under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -331,7 +331,7 @@ While any page of a placed layer is open, the preview shows an outline around it
 | Press Esc while dragging | Put it back where it was. |
 | Arrow keys, with the preview focused | Nudge the box. Hold Shift to go further. |
 
-The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers. A yellow line shows what it has caught on. One drag is one step for [Undo](#undo).
+The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers and the [credits cards](#placing-a-card). A yellow line shows what it has caught on. One drag is one step for [Undo](#undo).
 
 Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
@@ -1254,18 +1254,44 @@ The **Overlay** adds a credits card at the start of the song and another near th
 
 Open **Overlay > Opening Card** or **Closing Card** in the navigator. Each card has its own on/off switch and settings for:
 
-- **position:** any of the four corners or the centre
+- **placement:** where the card sits and how big it is (see [Placing a card](#placing-a-card))
 - **timing:** when it appears (opening card) or disappears (closing card), in seconds from the start of the song, and how long it stays. The closing card's **disappear at** starts at **end**, the last whole second of the song, so its animation is over before the music stops; step back from end to finish it earlier, or past the last second to return to end.
 - **animation:** fade, slide, wipe, and more, with a **duration** for how long the card takes to come on and go off (0.8 seconds unless you change it), and an **easing** for how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles)
 - **title and body:** each has its own text, colour, background, font, and size
-- **background:** the panel's colour, opacity, margin, and padding
+- **background:** the panel's colour, opacity, and padding
 - **border:** its width and colour
 
 Click a text row to edit it in place, or a colour swatch to pick a colour with a live preview. The body text can run over several lines.
 
 A new project's opening card sits in the bottom left and cascades in from the left, each part after the one before. Its closing card sits in the bottom right with the title Credits and slide-fades in from the right; change its text to suit.
 
-Cards normally appear only at their set times. Turn on **preview** (the icon on the Overlay row or in an Overlay page's title, or V on the Overlay page) to hold them on screen while you work.
+Cards normally appear only at their set times. Turn on **preview** (the icon on the Overlay row or in an Overlay page's title, or V on the Overlay page) to hold both on screen while you work. A card also stays on screen while its own page is open, until the song plays through its set times, when you see its animation instead.
+
+### Placing a card
+
+With a card's page open, drag the card on the preview. It works like a [placed layer](#drag-it-on-the-preview), with these differences:
+
+| Do this | To |
+| --- | --- |
+| Drag inside the card | Move it. |
+| Drag a corner | Scale the whole card: text, padding, and border. The lines break in the same places. |
+| Drag the left or right side | Set the card's width. Longer lines wrap to fit. |
+
+Cards snap to the same lines as layers, and to each other's edges, so you can line a card up with a placed layer or give both cards the same edge. Alt, Esc, and the arrow keys work the same way too.
+
+The same settings are under **Placement** on the card's page:
+
+| Setting | What it does |
+| --- | --- |
+| anchor | The point of the card that stays put when its text or scale changes: a corner, the middle of a side, or the centre. A card anchored bottom right grows up and to the left. Changing the anchor does not move the card. |
+| x, y | Where the anchor sits across and down the frame. The card can hang off an edge, up to its middle. |
+| scale | The size of the whole card, from 25% to 400%. |
+| wrap text | On holds the card to a set width; off makes it as wide as its longest line. |
+| wrap width | How much of the frame's width the card covers, while wrap text is on. |
+
+The buttons at the bottom of the page move the card to a corner, an edge, or the centre, and anchor it there.
+
+A card covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K. The Overlay lock covers placement as well.
 
 ---
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import asdict
 from typing import Any, Literal
 
 from cleave.config_schema.descriptors import (
@@ -19,18 +20,17 @@ from cleave.config_schema.descriptors import (
     parse_section_fields,
     section_field_defaults,
 )
-
-RenderOverlayPosition = Literal[
-    "top-left", "top-right", "centre", "bottom-left", "bottom-right"
-]
-
-RENDER_OVERLAY_POSITIONS: tuple[RenderOverlayPosition, ...] = (
-    "top-left",
-    "top-right",
-    "centre",
-    "bottom-left",
-    "bottom-right",
+from cleave.placement import (
+    CARD_ANCHORS,
+    PLACEMENT_SAFE_MARGIN,
+    CardAnchor,
+    CardPlacement,
+    clamp_card_scale,
+    clamp_card_wrap_width,
 )
+
+OverlayCardName = Literal["opening_card", "closing_card"]
+OVERLAY_CARD_NAMES: tuple[OverlayCardName, ...] = ("opening_card", "closing_card")
 
 DEFAULT_RENDER_OVERLAY_TITLE = "Cleave Final Render"
 DEFAULT_RENDER_OVERLAY_BODY = (
@@ -116,13 +116,14 @@ RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES: tuple[
 
 DEFAULT_RENDER_OVERLAY_ANIMATION_EASING: RenderOverlayAnimationEasing = "expo"
 
-DEFAULT_RENDER_OVERLAY_POSITION: RenderOverlayPosition = "bottom-left"
+DEFAULT_RENDER_OVERLAY_PLACEMENT = CardPlacement(
+    "bottom-left", PLACEMENT_SAFE_MARGIN, 1.0 - PLACEMENT_SAFE_MARGIN
+)
 DEFAULT_RENDER_OVERLAY_FONT = "monospace"
 DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE = 24
 DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM = 10
 DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE = 18
 DEFAULT_RENDER_OVERLAY_TEXT_COLOUR = (255, 255, 255)
-DEFAULT_RENDER_OVERLAY_BACKGROUND_MARGIN = 40
 DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING = 20
 DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR = (0, 0, 0)
 DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY = 0.7
@@ -132,15 +133,30 @@ DEFAULT_RENDER_OVERLAY_CARD_ENABLED = True
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
 
 
-def _parse_render_overlay_position(
-    value: Any, ctx: ParseCtx, label: str = "render.overlays.position"
-) -> RenderOverlayPosition:
-    if not isinstance(value, str):
-        raise ValueError(f"{label} must be a string")
-    if value not in RENDER_OVERLAY_POSITIONS:
-        allowed = ", ".join(f"'{pos}'" for pos in RENDER_OVERLAY_POSITIONS)
+def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
+    if value not in CARD_ANCHORS:
+        allowed = ", ".join(f"'{anchor}'" for anchor in CARD_ANCHORS)
         raise ValueError(f"{label} must be one of: {allowed}")
     return value
+
+
+def _parse_card_share(value: Any, ctx: ParseCtx, label: str) -> float:
+    """A share of the frame. Below 0 or over 1 when the card hangs off an edge."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{label} must be a number")
+    if not math.isfinite(value):
+        raise ValueError(f"{label} must be finite")
+    return float(value)
+
+
+def _parse_card_scale(value: Any, ctx: ParseCtx, label: str) -> float:
+    return clamp_card_scale(parse_non_negative_float(value, ctx, label))
+
+
+def _parse_card_wrap_width(value: Any, ctx: ParseCtx, label: str) -> float | None:
+    if value is None:
+        return None
+    return clamp_card_wrap_width(parse_non_negative_float(value, ctx, label))
 
 
 def _parse_render_overlay_animation_type(
@@ -246,7 +262,6 @@ def _build_render_overlay_background(parsed: dict[str, Any]) -> Any:
     from cleave.config import RenderOverlayBackgroundConfig
 
     return RenderOverlayBackgroundConfig(
-        margin=parsed["margin"],
         padding=parsed["padding"],
         colour=parsed["colour"],
         opacity=parsed["opacity"],
@@ -288,7 +303,7 @@ def _build_render_overlay_card_config(parsed: dict[str, Any]) -> Any:
         title=parsed["title"],
         body=parsed["body"],
         animation=parsed["animation"],
-        position=parsed["position"],
+        placement=parsed["placement"],
         background=parsed["background"],
     )
 
@@ -420,12 +435,6 @@ RENDER_OVERLAY_BACKGROUND_SECTION = SectionDescriptor(
     yaml_key="background",
     fields=(
         FieldDescriptor(
-            "margin",
-            DEFAULT_RENDER_OVERLAY_BACKGROUND_MARGIN,
-            parse_non_negative_int,
-            dump_scalar,
-        ),
-        FieldDescriptor(
             "padding",
             DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
             parse_non_negative_int,
@@ -448,6 +457,40 @@ RENDER_OVERLAY_BACKGROUND_SECTION = SectionDescriptor(
         RENDER_OVERLAY_BORDER_SECTION,
     ),
     build=_build_render_overlay_background,
+)
+
+
+RENDER_OVERLAY_PLACEMENT_SECTION = SectionDescriptor(
+    yaml_key="placement",
+    fields=(
+        FieldDescriptor(
+            "anchor",
+            DEFAULT_RENDER_OVERLAY_PLACEMENT.anchor,
+            _parse_card_anchor,
+            dump_scalar,
+        ),
+        FieldDescriptor(
+            "x", DEFAULT_RENDER_OVERLAY_PLACEMENT.x, _parse_card_share, dump_scalar
+        ),
+        FieldDescriptor(
+            "y", DEFAULT_RENDER_OVERLAY_PLACEMENT.y, _parse_card_share, dump_scalar
+        ),
+        FieldDescriptor(
+            "scale",
+            DEFAULT_RENDER_OVERLAY_PLACEMENT.scale,
+            _parse_card_scale,
+            dump_scalar,
+        ),
+        # Written as null when off: a save merges into the project file, so a
+        # key left out would keep its old value.
+        FieldDescriptor(
+            "wrap-width",
+            DEFAULT_RENDER_OVERLAY_PLACEMENT.wrap_width,
+            _parse_card_wrap_width,
+            dump_scalar,
+        ),
+    ),
+    build=lambda parsed: CardPlacement(**parsed),
 )
 
 
@@ -557,12 +600,7 @@ def _render_overlay_card_fields(
         RENDER_OVERLAY_TITLE_SECTION,
         RENDER_OVERLAY_BODY_SECTION,
         animation_section,
-        FieldDescriptor(
-            "position",
-            DEFAULT_RENDER_OVERLAY_POSITION,
-            _parse_render_overlay_position,
-            dump_scalar,
-        ),
+        RENDER_OVERLAY_PLACEMENT_SECTION,
         RENDER_OVERLAY_BACKGROUND_SECTION,
     )
 
@@ -665,9 +703,8 @@ def _overlay_card_persist_values(runtime: Any) -> dict[str, Any]:
             "margin_bottom": 0,
         },
         "animation": animation_values,
-        "position": runtime.position,
+        "placement": asdict(runtime.placement),
         "background": {
-            "margin": runtime.background_margin,
             "padding": runtime.background_padding,
             "colour": runtime.background_colour,
             "opacity": runtime.opacity_pct / 100.0,
@@ -721,7 +758,7 @@ def default_render_overlay_card_runtime_values(
     )
     return {
         "enabled": DEFAULT_RENDER_OVERLAY_CARD_ENABLED,
-        "position": DEFAULT_RENDER_OVERLAY_POSITION,
+        "placement": DEFAULT_RENDER_OVERLAY_PLACEMENT,
         "title_font_size": DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
         "title_font": DEFAULT_RENDER_OVERLAY_FONT,
         "title_margin_bottom": DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
@@ -736,7 +773,6 @@ def default_render_overlay_card_runtime_values(
         "body_colour": DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
         "body_background_colour": None,
         "background_colour": DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
-        "background_margin": DEFAULT_RENDER_OVERLAY_BACKGROUND_MARGIN,
         "background_padding": DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
         "border_colour": DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
         "animation": animation,
