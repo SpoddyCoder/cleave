@@ -83,7 +83,7 @@ On first start, the **Welcome to Cleave** step lists the downloads Cleave needs 
 
 | Download | What it is for | Ticked by default |
 | --- | --- | --- |
-| Cleave Presets | Cleave's own equalizers and scopes (under 1 MB). | Required |
+| Cleave Presets | Cleave's own equalizers, scopes, and borders (under 1 MB). | Required |
 | Milkdrop Original | The presets from the last official Milkdrop release (about 2 MB). | Required |
 | Milkdrop Textures | The textures many presets draw with (about 4 MB). | Required |
 | Cream of the Crop | Jason Fletcher's pick of the best Milkdrop presets (about 31 MB). | No |
@@ -613,7 +613,7 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 ### Cleave's own presets
 
-The Cleave Presets pack holds 23 equalizers and scopes, in the **cleave-presets** folder of your preset library. They come in three folders.
+The Cleave Presets pack holds 32 equalizers, scopes, and borders, in the **cleave-presets** folder of your preset library. They come in four folders.
 
 **Spectrum and Meters** has clear readouts. They suit a [placed layer](#placement) in a corner, or a layer over something else:
 
@@ -637,6 +637,18 @@ The Cleave Presets pack holds 23 equalizers and scopes, in the **cleave-presets*
 - **Three Band Scope:** treble, mid, and bass as three separate traces.
 - **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
 
+**Borders** has decorative frames for the whole picture or for one layer. The middle stays empty, and they stay lit in silence. See [Adding a border](#adding-a-border).
+
+- **Border Scope** (thin): a thin white line along all four edges, with the waveform running around just inside it.
+- **Comet Border** (thin): four comets chase around a fine rainbow line, faster on kicks.
+- **Flame Border** (thick): fire that licks inward from every edge and climbs with the level.
+- **Gilded Border** (medium): gold art deco lines with stepped corners, a light that sweeps across them, and small sparkles.
+- **Marquee Border** (medium): theatre bulbs that chase around the frame and all flash on kicks.
+- **Neon Border** (medium): a pink and a blue neon tube with rounded corners, glowing brighter on kicks.
+- **Silk Border** (thick): six flowing threads of coloured light that sway wider as the music gets louder.
+- **Stained Glass Border** (thick): jewel-coloured panes in a gold frame that light up one by one.
+- **Stardust Border** (thick, soft): twinkling stars that drift along the edges and thin out toward the middle.
+
 **Scenes** has pictures driven by the spectrum, made to carry the whole frame:
 
 - **Aurora:** curtains of green and violet light that climb with the bands, bass on the left.
@@ -650,6 +662,16 @@ The Cleave Presets pack holds 23 equalizers and scopes, in the **cleave-presets*
 They adjust to loud and quiet stems, and work on one stem or the full mix. Most have a black background, so a blend mode such as screen lets the layers below show through. To have one in another colour, use the layer's [Colour settings](#layer-colour).
 
 Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `utility`, and they come first when you browse that tag. They are there for you to place yourself: **Generate timeline** and the splash leave out every preset tagged `utility`, your own included. Take the tag off a preset to let them pick it.
+
+#### Adding a border
+
+To put a moving border around the whole picture, whatever the [Layout](#layout-stack-or-split):
+
+1. Give a layer a preset from the **Borders** folder, and set [preset switching](#preset-switching) to **never**.
+2. On the layer's **Placement** page, turn **placed layer** on. Click the grid button and choose **Full frame**.
+3. Move the layer to the top of the Layers list, so nothing covers it. Any blend mode but **solid** keeps the picture showing through the middle.
+
+To frame another placed layer instead, drag the border's box until it snaps to that layer's edges. Keep **edge softness** at 0%, or the border fades out. To change a border's colours, use **hue** or **tint** in the layer's [Colour settings](#layer-colour). Border Scope is white, so only tint colours it.
 
 ### Importing Cleave's favourites
 

@@ -136,7 +136,7 @@ def _pack_items() -> tuple[FirstRunItem, ...]:
             FirstRunItemId.CLEAVE_PRESETS,
             packs.CLEAVE_PRESETS,
             name="Cleave Presets",
-            purpose="Cleave's own equalizers and scopes",
+            purpose="Cleave's own equalizers, scopes, and borders",
             default_on=True,
             required=True,
         ),

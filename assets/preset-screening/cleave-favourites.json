@@ -1,7 +1,7 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-27T15:39:14",
+ "created": "2026-12-27T16:22:25",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
@@ -771,6 +771,18 @@
   {
    "hash": "09e96ac05e6164b0db41bae2242d8e26",
    "name": "Cleave - Aurora.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c4c37c84d73caf2315294381392427af",
+   "name": "Cleave - Border Scope.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
