@@ -2,7 +2,7 @@
 
 Let the user put a layer, a card, or a piece of text anywhere on the frame, at any size, by dragging it on the preview. The first use is an equalizer on the full mix sitting in a corner over a broader visual.
 
-**Status:** agreed, not started. Phase 0 comes first, because its result decides how placed layers are sized.
+**Status:** phase 1 done, apart from two checks by eye in the editor (see [Sizing](#sizing)). Phase 2 is next.
 
 ## Decisions
 
@@ -13,6 +13,7 @@ Let the user put a layer, a card, or a piece of text anywhere on the frame, at a
 | Split layout | A placed layer leaves the split. The other layers divide the whole frame, and placed layers always sit above them. |
 | Stack layout | A placed layer keeps its position in the Layers list. |
 | One placement or many | One per layer for the whole song at first, built so that a clip can carry its own later (see [Placement per clip](#placement-per-clip)). |
+| Render size | A placed layer renders at the pixel size of its box. Speed comes first: presets may look different in a small box, and the user decides whether to accept that. |
 | Existing cards | Clean break. The new card fields replace position and margin, with no conversion code. |
 
 Phases 1 to 3 ship together as the headline feature. Phases 4 and 5 can follow in the same release or a later one.
@@ -33,26 +34,11 @@ class Placement:
 - Shares of the frame, not pixels, so a preview, a 1080p render, and a 4K render agree.
 - `LayerRuntime` gains `placed: bool` (default off), `placement: Placement`, and `edge_softness_pct: int`. Switching `placed` off keeps the box for next time.
 - The centre stays on the frame, so a layer can hang off an edge but never be lost. Width and height run from 5% to 100%.
-- The module also holds the shared geometry: box to pixels, clamping, moving, resizing from a handle, and snapping. Phases 3 to 5 reuse it.
+- The module also holds the shared geometry: box to pixels, clamping, and the usual spots, then moving, resizing from a handle, and snapping in phase 3. Phases 4 and 5 reuse it.
 
-Everything on the frame path asks one function, `placement_at(session, slot, t_sec) -> Placement | None`, where None means full frame. At first it ignores the time. No other code reads the layer's fields to decide where to draw.
+Everything on the frame path asks one function, `placement_at(session, slot, t_sec) -> Placement | None`, where None means full frame. It is in `cleave/viz/layer_placement.py`. At first it ignores the time. No other code reads the layer's fields to decide where to draw.
 
-It returns None in preset curation and while the preset browser auditions a layer, so presets are always judged full frame.
-
-## Phase 0: canvas size test
-
-Presets draw at fixed pixel sizes and feed each frame into the next, so the canvas size changes how they look (see [projectm-render-size](../../../.claude/rules/projectm-render-size.md)). Stretching a 16:9 picture into another shape also squashes circles and LED blocks.
-
-**Proposed rule:** the canvas has the box's shape, at the largest size that fits inside the full-frame canvas. The picture is then scaled down into the box. A 25% x 25% box on a 1080p frame renders at 1920 x 1080, and a 100% x 20% strip at 1920 x 216.
-
-Write a throwaway script that renders each preset for 10 seconds into three boxes (25% x 25%, 100% x 20%, 20% x 100%) in three ways: the proposed rule, a canvas the exact size of the box, and a full-frame picture stretched to fit. Use all five Cleave presets and five busy presets from the favourites. On WSL set `GALLIUM_DRIVER=d3d12`.
-
-Settle these before phase 1:
-
-- [ ] Does the proposed rule keep the look closest to full frame, and do the Cleave presets fill odd shapes without distortion? The Cleave presets do correct for aspect, but may need changes in [cleave-presets](https://github.com/SpoddyCoder/cleave-presets).
-- [ ] Does plain linear filtering shimmer when scaling down by four or more? If so, use mipmaps or a step-down pass.
-- [ ] Does projectM keep its picture when its canvas is resized while playing, or restart it? This decides what happens at the end of a drag, and matters more for placement per clip.
-- [ ] What does each placed layer cost per frame? The rule saves no GPU time in a small box.
+It returns None in preset curation and while the preset browser auditions a layer, so presets are always judged full frame. Until phase 2 it also returns None under split.
 
 ## Phase 1: placed layers in stack
 
@@ -66,8 +52,28 @@ Settle these before phase 1:
 
 ### Sizing
 
-- `preview_sizes_for_session` in [layer_preview_resolution.py](../../../cleave/viz/layer_preview_resolution.py) and `layer_size` in `LayerFramePipeline.build` both use the canvas rule from phase 0. The preview quality scale still applies on top.
-- `output_px_scale` assumes the layer canvas covers the frame's width. Give it the full-frame canvas width instead, or bloom and aberration change strength with the box's shape.
+A placed layer's canvas is its box in pixels, so a 25% x 25% box draws 1/16 of the pixels of a full frame. The picture maps 1:1 to the output, with no scaling pass and no squashing.
+
+Presets draw at fixed pixel sizes, so many look brighter and fuller in a small box (see [projectm-render-size](../../../.claude/rules/projectm-render-size.md)). Say so in the guide, and that **output** preview quality shows what the render will look like.
+
+- `canvas_sizes_for_session` in [layer_preview_resolution.py](../../../cleave/viz/layer_preview_resolution.py) and `layer_size` in `LayerFramePipeline.build` share one function for the box's canvas size.
+- Set a minimum canvas size. A smaller box renders at the minimum, keeping its shape, and is scaled down with linear filtering. Pick the number by eye.
+- Placed layers skip the preview quality scale for lower layers, except in the two performance modes. The minimum still applies.
+- `output_px_scale` assumes the layer canvas covers the frame's width. Give it the full-frame canvas width instead, or bloom and aberration change strength with the size of the box.
+
+Checked:
+
+- [x] The Cleave presets keep their shape in wide (8:1), tall (2:9), and square boxes, in offscreen renders: circles stay round and the bars and traces fill the box. No change needed in [cleave-presets](https://github.com/SpoddyCoder/cleave-presets).
+- [x] projectM restarts its picture when its canvas is resized: presets that build up over time go near black for a frame and take about 20 frames to come back. The end of a drag will blink.
+
+The minimum canvas is 256 x 144 pixels' worth, whatever the shape of the box (`PLACED_CANVAS_MIN_PIXELS`).
+
+Canvases resize once the box has been steady for a quarter of a second (`LayerCanvasSync`). Until then the current picture stretches, so phase 3 gets that behaviour during a drag.
+
+Still to check by eye in the editor:
+
+- [ ] Very small boxes look right at the minimum canvas size.
+- [ ] The blink after a resize is acceptable.
 
 ### Settings and undo
 
@@ -78,9 +84,16 @@ Settle these before phase 1:
 
 ### Tests
 
-Box geometry; every blend mode drawn only inside the box; flash clipped; soft edges; solid over bright and dark; canvas sizes; config round trip; undo. A full-frame layer must give the same pixels as before. Live and render must place a layer in the same spot at different sizes.
+Box geometry; every blend mode drawn only inside the box; flash clipped; soft edges; solid over bright and dark; canvas sizes, including the minimum; config round trip; undo. A full-frame layer must give the same pixels as before. Live and render must place a layer in the same spot at different sizes.
 
 ## Phase 2: split, Generate, and the guards
+
+Where phase 1 leaves things:
+
+- `placement_at` returns None unless `stack_layout_active(session)`, so a placed layer fills its region under split. Changing that test is the switch that turns phase 2 on.
+- `GlCompositor.draw_layer` already draws a layer in its box from `LayerFbo.placement` and `edge_softness`. The split compositor ignores both.
+- `placed` is already in `view_state_structure_signature()`, because it gates the Box rows.
+- The [guide](../../user-guide/README.md) (Placement and Blend mode sections) and the Unreleased changelog bullet say placement applies in stack only. Fix both in the same change.
 
 ### Compositing
 
@@ -95,7 +108,7 @@ With every visible layer placed, the background is black.
 
 ### Per layer, not per project
 
-Many places ask `session.layout.split` when they mean "is this layer in the split". Add `layer_in_split(session, slot)` and use it where the question is about one layer:
+Many places ask `session.layout.split` when they mean "is this layer in the split". `placement_at` must stop returning None under split. Add `layer_in_split(session, slot)` and use it where the question is about one layer:
 
 | Where | Effect for a placed layer |
 | --- | --- |
@@ -106,7 +119,7 @@ Many places ask `session.layout.split` when they mean "is this layer in the spli
 | [mixer_meters.py](../../../cleave/viz/mixer_meters.py) | No region share |
 | [row_specs/timeline.py](../../../cleave/viz/row_specs/timeline.py), [row_specs/track.py](../../../cleave/viz/row_specs/track.py) | Its clips offer opacity and blend |
 
-Layout pages, Generate's mode, and the Washout Guards still follow the project's layout. Whether a layer is placed gates rows, so it joins `view_state_structure_signature()`.
+Layout pages, Generate's mode, and the Washout Guards still follow the project's layout.
 
 ### Generate timeline
 
@@ -120,7 +133,7 @@ Generate treats every layer as a full picture, so it could make a corner equaliz
 
 ### Tests
 
-Regions ignore placed layers in every pattern, with hard and soft edges; wipes on placing and unplacing; all layers placed; Generate leaves placed lanes untouched in both modes; the limiter skips them; a structure signature test.
+Regions ignore placed layers in every pattern, with hard and soft edges; wipes on placing and unplacing; all layers placed; Generate leaves placed lanes untouched in both modes; the limiter skips them.
 
 ## Phase 3: drag on the preview
 
@@ -171,9 +184,9 @@ The layer's placement stays as the default, and a clip can carry its own. An equ
 - `SlotCue` gains `placement: Placement | None`, where None means "use the layer's". It works as `blend` does today, and `placement_at` is the only reader that changes.
 - A clip also needs a way to say "full frame", so placed or not has to be part of what it stores.
 - Dragging on the preview needs a clear target: the layer, or the selected clip.
-- Changing shape between clips resizes the canvas mid-song. The phase 0 result says whether that is safe. If it is not, keep one canvas per layer and only move and scale the picture.
+- Changing shape between clips resizes the canvas mid-song. The check in phase 1 says that is not safe, since the picture restarts: keep one canvas per layer and only move and scale the picture.
 - Moving smoothly between two clips' boxes can come after that.
 
 ## Not planned
 
-Rotation, cropping, masks shaped other than a box, audio-driven position or size, and more than eight layers.
+Rotation, cropping, masks shaped other than a box, a full-detail render option for small boxes, audio-driven position or size, and more than eight layers.

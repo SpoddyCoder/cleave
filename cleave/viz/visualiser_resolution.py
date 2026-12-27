@@ -1,4 +1,4 @@
-"""Size the live visualiser to what it shows, once edits and resizes settle."""
+"""Size the live visualiser and its layers to what they show, once edits settle."""
 
 from __future__ import annotations
 
@@ -85,3 +85,39 @@ class VisualiserResolutionSync:
             return
         self._applied = size
         self._on_apply(size)
+
+
+CanvasSizes = dict[str, tuple[int, int]]
+
+
+class LayerCanvasSync:
+    """Resize layer canvases that no longer fit their boxes.
+
+    A canvas follows the layer's box, which the Placement page, undo, the
+    layout mode, and the preset browser all change, so this polls. Until the
+    sizes have been steady for ``VISUALISER_RESOLUTION_SETTLE_SEC`` the current
+    picture is stretched over the new box.
+    """
+
+    def __init__(
+        self,
+        pending_sizes: Callable[[], CanvasSizes],
+        on_apply: Callable[[], None],
+    ) -> None:
+        self._pending_sizes = pending_sizes
+        self._on_apply = on_apply
+        self._waiting: CanvasSizes = {}
+        self._settle_sec = 0.0
+
+    def tick(self, dt_sec: float) -> None:
+        sizes = self._pending_sizes()
+        if sizes != self._waiting:
+            self._waiting = sizes
+            self._settle_sec = VISUALISER_RESOLUTION_SETTLE_SEC
+            return
+        if not sizes:
+            return
+        self._settle_sec -= max(0.0, dt_sec)
+        if self._settle_sec <= 0.0:
+            self._waiting = {}
+            self._on_apply()

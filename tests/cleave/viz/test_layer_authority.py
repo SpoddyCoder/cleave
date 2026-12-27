@@ -86,7 +86,7 @@ def test_build_seeds_fbo_from_session_not_cfg(
         audio_gain=5.0,
     )
 
-    compositor = MagicMock()
+    compositor = MagicMock(content_width=1600, content_height=900)
     fbo = MagicMock()
     compositor.create_layer_fbo.return_value = fbo
     pm = MagicMock()
@@ -124,7 +124,7 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
     existing = StemLayer(
         slot="layer_1",
         pm=MagicMock(),
-        fbo=MagicMock(),
+        fbo=MagicMock(width=1280, height=720),
         playlist=playlists["layer_1"],
     )
     existing.fbo.width = 1280
@@ -139,7 +139,7 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
     stem_layer = StemLayer(
         slot="layer_2",
         pm=MagicMock(),
-        fbo=MagicMock(),
+        fbo=MagicMock(width=1280, height=720),
         playlist=playlist,
     )
     stem_layer.fbo.width = 1280
@@ -149,7 +149,7 @@ def test_add_layer_save_round_trip_leaves_cfg_layers_untouched(
     manager = LayerManager(
         cfg=cfg,
         session=session,
-        compositor=MagicMock(),
+        compositor=MagicMock(content_width=1600, content_height=900),
         layers=[existing],
         layers_by_slot={"layer_1": existing},
         playlists={"layer_1": playlists["layer_1"]},

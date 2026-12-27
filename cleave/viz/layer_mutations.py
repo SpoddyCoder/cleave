@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from contextlib import nullcontext
+from collections.abc import Callable, Hashable
+from contextlib import AbstractContextManager, nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 from cleave.blend_modes import BLEND_MODES, BlendMode
@@ -24,6 +25,12 @@ from cleave.config_schema.layers import (
     preset_switching_mode_for_trigger,
     preset_switching_trigger_display,
 )
+from cleave.placement import (
+    PlacementSpot,
+    clamp_edge_softness_pct,
+    clamp_placement,
+    placement_at_spot,
+)
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import (
     is_top_level_browse_dir,
@@ -34,7 +41,7 @@ from cleave.preset_playlist import (
     scan_preset_playlist,
 )
 from cleave.choice import step_choice
-from cleave.viz.edit_history import EditHistory, preset_list_scope
+from cleave.viz.edit_history import EditHistory, placement_scope, preset_list_scope
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.preset_list_fill import needed_preset_count
 from cleave.viz.preset_switching import layer_notification
@@ -428,6 +435,54 @@ class LayerMutations:
 
     def set_blend(self, slot: str, mode: BlendMode) -> None:
         self.session.layers[slot].blend_mode = mode
+
+    def _recording_placement(
+        self, slot: str, label: str, part: Hashable | None = None
+    ) -> AbstractContextManager[object]:
+        """One undo step for *slot*'s placement; a run on one *part* folds into
+        one, and an edit made during a take joins the take's."""
+        history = self._history
+        if history is None or history.pending:
+            return nullcontext()
+        return history.recording(
+            label,
+            merge_key=None if part is None else ("placement", slot, part),
+            scope=placement_scope(slot),
+        )
+
+    def set_placed(self, slot: str, placed: bool) -> None:
+        """Draw *slot* in its box, or over the full frame. The box is kept."""
+        with self._recording_placement(
+            slot, "Place layer" if placed else "Unplace layer"
+        ):
+            self.session.layers[slot].placed = placed
+
+    def _set_box(self, slot: str, label: str, part: str, **changes: float) -> None:
+        layer = self.session.layers[slot]
+        with self._recording_placement(slot, label, part):
+            layer.placement = clamp_placement(replace(layer.placement, **changes))
+
+    def set_placement_x(self, slot: str, value: float) -> None:
+        self._set_box(slot, "Move layer", "position", x=value)
+
+    def set_placement_y(self, slot: str, value: float) -> None:
+        self._set_box(slot, "Move layer", "position", y=value)
+
+    def set_placement_width(self, slot: str, value: float) -> None:
+        self._set_box(slot, "Resize layer", "size", width=value)
+
+    def set_placement_height(self, slot: str, value: float) -> None:
+        self._set_box(slot, "Resize layer", "size", height=value)
+
+    def set_edge_softness(self, slot: str, pct: float) -> None:
+        with self._recording_placement(slot, "Edge softness", "edge_softness"):
+            self.session.layers[slot].edge_softness_pct = clamp_edge_softness_pct(pct)
+
+    def place_at_spot(self, slot: str, spot: PlacementSpot) -> None:
+        """Move *slot*'s box to a corner or the centre, or fill the frame."""
+        layer = self.session.layers[slot]
+        with self._recording_placement(slot, "Move layer"):
+            layer.placement = placement_at_spot(layer.placement, spot)
 
     def step_stem(self, slot: str, *, delta: int) -> None:
         layer = self.session.layers[slot]

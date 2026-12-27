@@ -255,7 +255,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement) (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, or the clips or song markers of a locked timeline, waits until you unlock it; one that changes both waits for both. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -263,7 +263,7 @@ The same icons, in the same order, also sit at the right of the icon line under 
 
 A **layer** is one Milkdrop visual driven by one stem. New projects start with one layer per stem (four, or six for a 6-stem project), and a project can hold up to eight.
 
-Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](#mixer). To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split.
+Layers stack from the top of the Layers list down, so the first layer sits in front. Milkdrop renders on black, and the default blend mode, colour, lets the bright parts of each layer show through over the ones below while keeping their colours vivid where layers overlap. Every layer's blend mode and opacity are set together on Layout > [Mixer](#mixer). To place layers side by side instead, set the [Layout](#layout-stack-or-split) to split, or to put one in a box anywhere on the frame, see [Placement](#placement).
 
 Each layer has these pages in the navigator:
 
@@ -273,6 +273,7 @@ Each layer has these pages in the navigator:
 | Milkdrop Preset | The preset the layer renders, then whether and how the layer changes presets automatically. |
 | Preset List | The presets the layer cycles through. |
 | Effects | The audio-reactive effects Cleave adds on top of the preset, under a **mixer** row that shows the layer's blend mode and opacity. |
+| Placement | Whether the layer fills the frame or sits in a box on it. |
 
 To manage layers:
 
@@ -303,6 +304,24 @@ These effects react to the audio on top of whatever the preset is already doing.
 Each effect is labelled with the feature of the audio that drives it: `pulse (rms)` follows overall loudness, for example, and `pulse (sub_bass)` follows the lowest frequencies.
 
 ![Cleave Effects on a vocals layer](images/cleave-effects.png)
+
+### Placement
+
+Every layer starts out filling the frame. To put one in a box instead, such as an equalizer in a corner over a broader visual, open its **Placement** page and turn **placed** on. The box starts in the middle of the frame at half its size, and these settings appear under **Box**:
+
+| Setting | What it does |
+| --- | --- |
+| x, y | Where the middle of the box sits across and down the frame, from 0% (left or top) to 100% (right or bottom). The box can hang off an edge. |
+| width, height | How much of the frame the box covers each way, from 5% to 100%. |
+| edge softness | How far in from its edges the layer fades out, so it blends into what is behind it. 0% is a hard edge; 100% fades all the way from the middle. |
+
+The buttons at the bottom of the page move the box to a corner or the centre without changing its size, or make it fill the frame. Turning **placed** off fills the frame again and remembers the box for next time.
+
+A placed layer keeps its position in the Layers list, so move it to the top if it should sit in front of everything. Its picture is still see-through where it is black: set its blend mode to **solid** on the [Mixer](#mixer) to cover what is behind it, which keeps an equalizer readable over a bright background. Its beat flash stays inside the box.
+
+The preset renders at the size of its box, so a small layer costs little to draw. Many presets draw lines and dots at a fixed pixel size, though, and can look brighter and fuller in a small box than they do full frame, more so in a small preview. Set **View > Preview quality** to **Output** to see what the render will look like. A preset starts its picture again when its box changes size, so expect a brief blink after a resize.
+
+Placement applies while the [Layout](#layout-stack-or-split) is stack. Under split, a placed layer fills its region like the others. The preset browser and preset curation mode always show a preset full frame.
 
 ---
 
@@ -1123,7 +1142,7 @@ The **Mixer** page shows every layer on one card, in the same order as the navig
 
 To give every layer the same blend mode or opacity at once, click the **blend mode** or **opacity** heading (left or right click; it lights up under the pointer) and point at **Set all to**. Blend mode lists every blend mode, and opacity lists 0%, 25%, 33%, 50%, 66%, 75%, and 100%; the value every layer already shares is ticked. Locked layers are left alone, and a locked Layout leaves them all alone. Setting every layer to 0% and then raising them one at a time is a quick way to bring layers in from nothing.
 
-**Blend mode** controls how a layer combines with everything beneath it. There are six:
+**Blend mode** controls how a layer combines with everything beneath it. There are seven:
 
 - **colour** (the default) keeps stacked layers vivid. Overlaps still glow, but each pixel takes its colour mostly from the strongest, most colourful layer there, and a layer on its own keeps its exact colour. The other modes work on each colour channel separately, so as layers pile up the colours drain towards a pale grey.
 - **screen** is the plain overlay, the classic Milkdrop look: black is see-through and overlaps brighten.
@@ -1131,6 +1150,7 @@ To give every layer the same blend mode or opacity at once, click the **blend mo
 - **lighten** keeps whichever layer is brighter, so overlaps never get brighter than either layer on its own.
 - **multiply** darkens the layers beneath it: white leaves them alone and black blacks them out. On the bottom layer it shows nothing, since there is nothing beneath it to darken. Lowering its opacity fades the darkening away.
 - **difference** inverts colours where bright layers overlap, for a psychedelic look.
+- **solid** covers the layers beneath it, black included. Use it for a layer [placed in a box](#placement), or lower its opacity to let what is behind show through evenly.
 
 Highlight a card to see every mode described in the help column. Colour applies in stack only; under split it draws as screen.
 

@@ -23,6 +23,7 @@ from cleave.config_schema.editor import (
     EditorPreviewQuality,
 )
 from cleave.config_schema.layers import MAX_LAYER_COUNT
+from cleave.placement import PlacementSpot
 from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -63,6 +64,14 @@ _RESOLVED_SHORTCUT_IDS = frozenset(
 # Clipboard shortcuts act on presets in the inspector and on clips on the strip.
 _CLIPBOARD_IDS = frozenset(
     {"edit.cut", "edit.copy", "edit.paste", "edit.paste_after", "edit.duplicate"}
+)
+_PLACEMENT_SPOT_LABELS: tuple[tuple[PlacementSpot, str], ...] = (
+    ("top_left", "Top left"),
+    ("top_right", "Top right"),
+    ("bottom_left", "Bottom left"),
+    ("bottom_right", "Bottom right"),
+    ("centre", "Centre"),
+    ("full_frame", "Full frame"),
 )
 # Shortcuts that act only on the strip, so they resolve only while it has scope.
 _STRIP_SHORTCUT_IDS = frozenset({"edit.select_all"})
@@ -570,7 +579,7 @@ def _delete_enabled(ctx: CommandContext) -> bool:
     )
 
 
-def _preset_list_enabled(ctx: CommandContext) -> bool:
+def _layer_unlocked(ctx: CommandContext) -> bool:
     return ctx.selected_slot is not None and not ctx.selected_layer_locked
 
 
@@ -602,6 +611,13 @@ def _run_randomize_presets(controls: TuningControls) -> None:
 
 def _run_resume_switching(controls: TuningControls) -> None:
     controls.preset_list.resume(_selected_slot(controls))
+
+
+def _run_place_at(spot: PlacementSpot) -> Callable[[TuningControls], None]:
+    def run(controls: TuningControls) -> None:
+        controls.layer_mutations.place_at_spot(_selected_slot(controls), spot)
+
+    return run
 
 
 def _run_add(controls: TuningControls) -> None:
@@ -944,8 +960,8 @@ _POPULATE_PRESETS = Command(
     id="layers.populate_presets",
     label="Populate list…",
     kind="command",
-    enabled=_preset_list_enabled,
-    run=_when_enabled(_preset_list_enabled, _run_populate_presets),
+    enabled=_layer_unlocked,
+    run=_when_enabled(_layer_unlocked, _run_populate_presets),
     locked=_layer_locked,
 )
 _RANDOMIZE_PRESETS = Command(
@@ -959,9 +975,20 @@ _RESUME_SWITCHING = Command(
     id="layers.resume_switching",
     label="Resume switching",
     kind="command",
-    enabled=_preset_list_enabled,
-    run=_when_enabled(_preset_list_enabled, _run_resume_switching),
+    enabled=_layer_unlocked,
+    run=_when_enabled(_layer_unlocked, _run_resume_switching),
     locked=_layer_locked,
+)
+_PLACE_AT: tuple[Command, ...] = tuple(
+    Command(
+        id=f"layers.place_{spot}",
+        label=label,
+        kind="command",
+        enabled=_layer_unlocked,
+        run=_when_enabled(_layer_unlocked, _run_place_at(spot)),
+        locked=_layer_locked,
+    )
+    for spot, label in _PLACEMENT_SPOT_LABELS
 )
 _CURATION = Command(
     id="presets.curation_mode",
@@ -1598,6 +1625,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _BACK_TO_EDITOR,
     _POPULATE_PRESETS,
     _RESUME_SWITCHING,
+    *_PLACE_AT,
     _RANDOMIZE_PRESETS,
     _SCREEN_PRESETS,
     _RESET_SCREENING,

@@ -98,6 +98,12 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TRACK_AUDIO_GAIN,
         RowKind.TRACK_MIX_BLEND,
         RowKind.TRACK_EFFECT,
+        RowKind.TRACK_PLACED,
+        RowKind.TRACK_PLACEMENT_X,
+        RowKind.TRACK_PLACEMENT_Y,
+        RowKind.TRACK_PLACEMENT_WIDTH,
+        RowKind.TRACK_PLACEMENT_HEIGHT,
+        RowKind.TRACK_EDGE_SOFTNESS,
         RowKind.OVERLAY_CARD_POSITION,
         RowKind.OVERLAY_CARD_ANIMATION_TYPE,
         RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION,
@@ -402,6 +408,15 @@ def test_track_sub_row_kinds() -> None:
             RowKind.TRACK_MIX_BLEND,
             RowKind.TRACK_EFFECTS_HEADER,
             RowKind.TRACK_EFFECT,
+            RowKind.TRACK_PLACEMENT_HEADER,
+            RowKind.TRACK_PLACED,
+            RowKind.TRACK_PLACEMENT_X,
+            RowKind.TRACK_PLACEMENT_Y,
+            RowKind.TRACK_PLACEMENT_WIDTH,
+            RowKind.TRACK_PLACEMENT_HEIGHT,
+            RowKind.TRACK_EDGE_SOFTNESS,
+            RowKind.TRACK_PLACE_AT_SPOT,
+            RowKind.TRACK_PLACE_FULL_FRAME,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
     )
@@ -416,6 +431,7 @@ def test_locked_navigable_sub_row_kinds() -> None:
             RowKind.TRACK_MILKDROP_PRESET_HEADER,
             RowKind.TRACK_PRESET_LIST,
             RowKind.TRACK_EFFECTS_HEADER,
+            RowKind.TRACK_PLACEMENT_HEADER,
             RowKind.LAYER_MANAGEMENT_DELETE,
         }
     )
@@ -442,6 +458,14 @@ def test_track_value_rows_blocked_by_section_lock() -> None:
             RowKind.TRACK_AUDIO_GAIN,
             RowKind.TRACK_MIX_BLEND,
             RowKind.TRACK_EFFECT,
+            RowKind.TRACK_PLACED,
+            RowKind.TRACK_PLACEMENT_X,
+            RowKind.TRACK_PLACEMENT_Y,
+            RowKind.TRACK_PLACEMENT_WIDTH,
+            RowKind.TRACK_PLACEMENT_HEIGHT,
+            RowKind.TRACK_EDGE_SOFTNESS,
+            RowKind.TRACK_PLACE_AT_SPOT,
+            RowKind.TRACK_PLACE_FULL_FRAME,
             RowKind.TRACK_PRESET_LIST_ITEM,
             RowKind.TRACK_PRESET_SWITCHING_RESUME,
         }
@@ -457,6 +481,7 @@ def test_only_page_headers_navigable_when_section_locked() -> None:
         RowKind.TRACK_MILKDROP_PRESET_HEADER,
         RowKind.TRACK_PRESET_LIST,
         RowKind.TRACK_EFFECTS_HEADER,
+        RowKind.TRACK_PLACEMENT_HEADER,
         RowKind.LAYER_MANAGEMENT_DELETE,
     }
     for kind in TRACK_SUB_ROW_KINDS:

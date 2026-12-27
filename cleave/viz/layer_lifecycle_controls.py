@@ -9,6 +9,7 @@ from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.stems import stem_control_label
 from cleave.viz.modal import ModalHost
 from cleave.viz.session import TuningSession
+from cleave.viz.visualiser_resolution import CanvasSizes
 
 if TYPE_CHECKING:
     from cleave.viz.wiring import LayerManager
@@ -44,6 +45,12 @@ class LayerLifecycleController:
     def apply_preview_resolutions(self) -> None:
         if self._layer_manager is not None:
             self._layer_manager.apply_preview_resolutions()
+
+    def pending_canvas_sizes(self) -> CanvasSizes:
+        """Layers whose canvas is not the size it should be, with that size."""
+        if self._layer_manager is None:
+            return {}
+        return self._layer_manager.pending_canvas_sizes()
 
     def apply_visualiser_resolution(self, size: tuple[int, int]) -> None:
         if self._layer_manager is not None:

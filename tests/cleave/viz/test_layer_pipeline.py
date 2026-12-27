@@ -30,6 +30,7 @@ def _stem_layer(slot: str, *, width: int = 1280, height: int = 720) -> StemLayer
     fbo = MagicMock()
     fbo.width = width
     fbo.height = height
+    fbo.full_frame_width = width
     pm = MagicMock()
     pm.consume_preset_changed.return_value = False
     return StemLayer(

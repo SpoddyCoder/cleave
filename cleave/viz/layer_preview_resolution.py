@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import math
 
-from cleave.config import CleaveConfig, EditorPreviewQuality
+from cleave.config import EditorPreviewQuality
 from cleave.gl_fit import aspect_fit_size
+from cleave.placement import Placement, box_pixels
+from cleave.viz.layer_placement import placement_at
 from cleave.viz.session import TuningSession
 
 PREVIEW_MIN_VIZ_SCALE = 0.25
@@ -15,6 +17,11 @@ PREVIEW_MIN_VIZ_SCALE = 0.25
 LIVE_CONTENT_WIDTH_STEP = 64
 # Narrowest fitted live width (unless the project itself is narrower).
 LIVE_CONTENT_MIN_WIDTH = 256
+
+# Fewest pixels in a placed layer's canvas (256x144 at 16:9). A smaller box
+# renders at this and is scaled down: presets fall apart on a tiny canvas. It
+# counts pixels, not a side, so a long thin box never grows into a huge canvas.
+PLACED_CANVAS_MIN_PIXELS = 256 * 144
 
 _BALANCED_SCALES: tuple[float, ...] = (1.00, 0.85, 0.70, 0.55, 0.40)
 _PERFORMANCE_SCALES: tuple[float, ...] = (0.75, 0.55, 0.40, 0.30)
@@ -92,14 +99,39 @@ def preview_layer_size(
     return w, h
 
 
-def preview_sizes_for_session(
-    cfg: CleaveConfig,
+def layer_canvas_size(
+    preview_quality: EditorPreviewQuality,
+    z_index: int,
+    base: tuple[int, int],
+    placement: Placement | None,
+) -> tuple[int, int]:
+    """Size *z_index*'s layer renders at on a frame of size *base*.
+
+    A placed layer renders at the pixel size of its box, so its picture maps
+    1:1 to the frame. Only the two performance modes scale it by z-order, since
+    a small box is already cheap. A render asks for ``output`` quality.
+    """
+    if placement is None:
+        return preview_layer_size(preview_quality, z_index, base)
+    box = box_pixels(placement, *base)
+    scale = 1.0
+    if preview_quality in ("performance", "ultra-performance"):
+        scale = preview_layer_size(preview_quality, z_index, base)[0] / base[0]
+    pixels = box.width * box.height * scale * scale
+    if pixels < PLACED_CANVAS_MIN_PIXELS:
+        scale *= math.sqrt(PLACED_CANVAS_MIN_PIXELS / pixels)
+    return max(1, round(box.width * scale)), max(1, round(box.height * scale))
+
+
+def canvas_sizes_for_session(
+    preview_quality: EditorPreviewQuality,
     session: TuningSession,
     base: tuple[int, int],
 ) -> dict[str, tuple[int, int]]:
-    """Layer sizes for the live content size *base*, keyed by slot."""
-    preview_quality = cfg.editor.preview_quality
+    """Canvas size of every layer on a frame of size *base*, keyed by slot."""
     return {
-        slot: preview_layer_size(preview_quality, z_index, base)
+        slot: layer_canvas_size(
+            preview_quality, z_index, base, placement_at(session, slot, 0.0)
+        )
         for z_index, slot in enumerate(session.layer_z_order)
     }

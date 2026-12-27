@@ -37,7 +37,7 @@ def _manager(
             for slot in slots
         },
     )
-    compositor = MagicMock()
+    compositor = MagicMock(content_width=1600, content_height=900)
     layers: list[StemLayer] = []
     layers_by_slot: dict[str, StemLayer] = {}
     playlists = {
@@ -52,7 +52,7 @@ def _manager(
         stem_layer = StemLayer(
             slot=slot,
             pm=MagicMock(),
-            fbo=MagicMock(),
+            fbo=MagicMock(width=1280, height=720),
             playlist=playlists[slot],
         )
         layers.append(stem_layer)
@@ -104,7 +104,7 @@ def test_add_layer_updates_session_and_collections_not_cfg(
     stem_layer = StemLayer(
         slot="layer_2",
         pm=MagicMock(),
-        fbo=MagicMock(),
+        fbo=MagicMock(width=1280, height=720),
         playlist=playlist,
     )
     build_single.return_value = stem_layer

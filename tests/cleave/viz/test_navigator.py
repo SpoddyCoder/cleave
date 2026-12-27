@@ -106,10 +106,12 @@ def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
 
     assert rails[layer_node_id(first)] == (True,)
     assert rails[layer_page_node_id(first, "milkdrop_preset")] == (True, True)
-    assert rails[layer_page_node_id(first, "effects")] == (True, False)
+    assert rails[layer_page_node_id(first, "effects")] == (True, True)
+    assert rails[layer_page_node_id(first, "placement")] == (True, False)
     assert rails[layer_node_id(second)] == (False,)
     assert rails[layer_page_node_id(second, "milkdrop_preset")] == (False, True)
-    assert rails[layer_page_node_id(second, "effects")] == (False, False)
+    assert rails[layer_page_node_id(second, "effects")] == (False, True)
+    assert rails[layer_page_node_id(second, "placement")] == (False, False)
 
 
 def test_top_level_order_and_labels() -> None:
@@ -158,9 +160,11 @@ def test_full_tree_order_and_labels() -> None:
         "Milkdrop Preset",
         "Preset List",
         "Effects",
+        "Placement",
         "2  BASS",
         "Milkdrop Preset",
         "Effects",
+        "Placement",
         "Timeline",
         "Beat / Bar Grid",
         "Clip Cuts",
@@ -345,6 +349,7 @@ def test_open_layer_shows_its_pages_only() -> None:
     assert tuple(node.id for node in pages) == (
         layer_page_node_id("layer_1", "milkdrop_preset"),
         layer_page_node_id("layer_1", "effects"),
+        layer_page_node_id("layer_1", "placement"),
     )
     assert all(node.parent_id == open_id for node in pages)
     assert all(node.slot == "layer_1" for node in pages)
@@ -883,11 +888,13 @@ def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
     preset_list = layer_page_node_id("layer_1", "preset_list")
 
     effects = layer_page_node_id("layer_1", "effects")
+    placement = layer_page_node_id("layer_1", "placement")
 
     assert page_tabs(session, layer) == (
         PageTab(layer, "Main", True, compact=""),
         PageTab(preset, "Preset", False),
         PageTab(effects, "Effects", False),
+        PageTab(placement, "Place", False),
     )
     session.layers["layer_1"].preset_switching_trigger = "timer"
     assert page_tabs(session, preset_list) == (
@@ -895,12 +902,14 @@ def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
         PageTab(preset, "Preset", False),
         PageTab(preset_list, "List", True),
         PageTab(effects, "Effects", False),
+        PageTab(placement, "Place", False),
     )
     assert [tab.active for tab in page_tabs(session, effects)] == [
         False,
         False,
         False,
         True,
+        False,
     ]
 
 

@@ -11,6 +11,7 @@ BlendMode = Literal[
     "lighten",
     "multiply",
     "difference",
+    "solid",
 ]
 
 BLEND_MODES: tuple[BlendMode, ...] = (
@@ -20,6 +21,7 @@ BLEND_MODES: tuple[BlendMode, ...] = (
     "lighten",
     "multiply",
     "difference",
+    "solid",
 )
 
 # Drawn by a shader pass on the stack, since they work in Oklab rather than
@@ -33,6 +35,7 @@ BLEND_MODE_HELP_ENTRIES: tuple[tuple[BlendMode, str], ...] = (
     ("lighten", "the brighter layer wins; overlaps do not brighten."),
     ("multiply", "darkens the layers below; black blacks them out."),
     ("difference", "inverts colours where bright layers overlap."),
+    ("solid", "covers the layers below, black included."),
 )
 
 

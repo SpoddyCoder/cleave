@@ -37,7 +37,10 @@ from cleave.config_schema.project_resolution import (
 from cleave.config_schema.layers import (
     DEFAULT_BLEND_MODE,
     DEFAULT_LAYER_ENABLED,
+    DEFAULT_EDGE_SOFTNESS_PCT,
     DEFAULT_LAYER_LOCKED,
+    DEFAULT_LAYER_PLACED,
+    DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
     DEFAULT_NEW_LAYER_STEM,
     DEFAULT_PRESET_SWITCHING,
@@ -109,6 +112,7 @@ from cleave.config_schema.timeline import (
 )
 from cleave.stems import DEFAULT_STEM_COUNT, StemSource, stem_sources
 from cleave.preset_list_entry import PresetListEntry
+from cleave.placement import Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
@@ -621,6 +625,11 @@ class LayerRuntime:
     easter_egg: float = DEFAULT_EASTER_EGG
     preset_start_clean: bool = DEFAULT_PRESET_START_CLEAN
     preset_list: list[PresetListEntry] = field(default_factory=list)
+    # The box the layer is drawn in while ``placed``; the full frame otherwise.
+    # Drawing code reads them through ``layer_placement.placement_at``.
+    placed: bool = DEFAULT_LAYER_PLACED
+    placement: Placement = DEFAULT_LAYER_PLACEMENT
+    edge_softness_pct: int = DEFAULT_EDGE_SOFTNESS_PCT
     # The layer's own preset (file or folder), saved as ``preset:``. While a
     # list plays (``plays_list``), browsing is a preview and leaves it alone.
     # None means "follow the browse playlist".
@@ -1111,6 +1120,9 @@ def session_from_cfg(
                 easter_egg=layer_cfg.easter_egg,
                 preset_start_clean=layer_cfg.preset_start_clean,
                 preset_list=list(layer_cfg.preset_switching_list),
+                placed=layer_cfg.placed,
+                placement=layer_cfg.placement,
+                edge_softness_pct=layer_cfg.edge_softness_pct,
             )
             for slot, layer_cfg in cfg.layers.items()
         },

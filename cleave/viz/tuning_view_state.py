@@ -956,6 +956,8 @@ def view_state_structure_signature(
             "hard_cut_enabled": layer.hard_cut_enabled,
             "easter_egg": layer.easter_egg,
             "preset_start_clean": layer.preset_start_clean,
+            # A placed layer shows its box rows.
+            "placed": layer.placed,
             "effects": sorted(layer.effects.keys()),
             "preset_list": _preset_list_identity(tuple(layer.preset_list)),
             "playlist": {

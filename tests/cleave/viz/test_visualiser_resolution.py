@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 from cleave.viz.session import TuningSession
 from cleave.viz.visualiser_resolution import (
     VISUALISER_RESOLUTION_SETTLE_SEC,
+    LayerCanvasSync,
     VisualiserResolutionSync,
 )
 from tests.support.viz import make_test_cfg
@@ -89,3 +90,22 @@ def test_project_resolution_change_applies() -> None:
     sync.tick(0.0)
     sync.tick(SETTLE)
     apply.assert_called_once_with((1600, 900))
+
+
+def test_layer_canvases_resize_once_the_box_settles() -> None:
+    pending: dict[str, tuple[int, int]] = {}
+    apply = MagicMock(side_effect=lambda: pending.clear())
+    sync = LayerCanvasSync(lambda: dict(pending), apply)
+    sync.tick(SETTLE)
+    apply.assert_not_called()
+
+    pending["layer_1"] = (480, 270)
+    sync.tick(SETTLE)
+    pending["layer_1"] = (490, 270)
+    sync.tick(SETTLE)
+    sync.tick(SETTLE / 2)
+    apply.assert_not_called()
+    sync.tick(SETTLE)
+    apply.assert_called_once_with()
+    sync.tick(SETTLE)
+    apply.assert_called_once_with()

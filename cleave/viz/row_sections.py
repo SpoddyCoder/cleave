@@ -1186,6 +1186,43 @@ TRACK_EFFECTS_SECTION = SectionDef(
     ),
 )
 
+TRACK_PLACEMENT_BOX_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_PLACEMENT_BOX_HEADER,
+    context="per_slot",
+    children=(
+        SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_X),
+        SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_Y),
+        SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_WIDTH),
+        SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_HEIGHT),
+        SectionNode(leaf_kind=RowKind.TRACK_EDGE_SOFTNESS),
+    ),
+)
+
+
+def _layer_placed(state: TuningViewState, desc: RowDescriptor) -> bool:
+    return desc.slot is not None and state.tracks[desc.slot].runtime.placed
+
+
+TRACK_PLACED_ROWS = ConditionalRowsDef(
+    name="track_placed",
+    predicate=_layer_placed,
+    children=(
+        SectionNode(subsection=TRACK_PLACEMENT_BOX_SECTION),
+        SectionNode(commands=("layers.place_top_left", "layers.place_top_right")),
+        SectionNode(commands=("layers.place_bottom_left", "layers.place_bottom_right")),
+        SectionNode(commands=("layers.place_centre", "layers.place_full_frame")),
+    ),
+)
+
+TRACK_PLACEMENT_SECTION = SectionDef(
+    header_kind=RowKind.TRACK_PLACEMENT_HEADER,
+    context="per_slot",
+    children=(
+        _general_section(RowKind.TRACK_PLACED, context="per_slot"),
+        SectionNode(conditional=TRACK_PLACED_ROWS),
+    ),
+)
+
 TRACK_SECTION = SectionDef(
     header_kind=RowKind.TRACK_HEADER,
     context="per_slot",

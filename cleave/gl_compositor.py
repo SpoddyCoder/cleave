@@ -21,8 +21,15 @@ from cleave.layer_blend import (
     LAYER_FLASH_RGB,
     apply_flash_blend,
     apply_layer_blend_mode,
+    opacity_as_alpha,
 )
 from cleave.layer_composite import LayerCompositeRequest, LayerShaderBlend
+from cleave.placement import (
+    Placement,
+    PixelBox,
+    box_pixels,
+    edge_softness_pixels,
+)
 from cleave.viz.theme import palette
 from OpenGL.GL import (
     GL_BLEND,
@@ -193,6 +200,17 @@ class LayerFbo:
     grit_strength: float = 0.0
     aberration_px: float = 0.0
     blend_mode: BlendMode = "screen"
+    # The box the layer is drawn in, or None for the full frame, and how much
+    # of the way to the box's middle its edges fade (0 to 1).
+    placement: Placement | None = None
+    edge_softness: float = 0.0
+
+    @property
+    def full_frame_width(self) -> float:
+        """Width the canvas would have at the same scale if it filled the frame."""
+        if self.placement is None:
+            return self.width
+        return self.width / self.placement.width
 
     def bind(self) -> None:
         glBindFramebuffer(GL_FRAMEBUFFER, self.fbo_id)
@@ -781,6 +799,52 @@ class GlCompositor:
         glBindTexture(GL_TEXTURE_2D, 0)
 
     @staticmethod
+    def _draw_soft_box(
+        texture_id: int | None,
+        box: PixelBox,
+        softness_px: float,
+        rgba: tuple[float, float, float, float],
+        edge_rgba: tuple[float, float, float, float],
+    ) -> None:
+        """Draw *box* in *rgba*, blending to *edge_rgba* at its edges.
+
+        Four trapezoids around an inner rectangle: the colour in each is linear
+        in the distance to its own edge, so the fade follows the nearest edge.
+        Without a texture the box is plain colour.
+        """
+        x0, y0 = float(box.x), float(box.y)
+        x1, y1 = x0 + box.width, y0 + box.height
+        s = softness_px
+        outer = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+        inner = ((x0 + s, y0 + s), (x1 - s, y0 + s), (x1 - s, y1 - s), (x0 + s, y1 - s))
+
+        def vertex(point: tuple[float, float], colour: tuple[float, ...]) -> None:
+            px, py = point
+            glColor4f(*colour)
+            # Flip V, as in _draw_textured_quad.
+            glTexCoord2f((px - x0) / box.width, 1.0 - (py - y0) / box.height)
+            glVertex2f(px, py)
+
+        if texture_id is None:
+            glDisable(GL_TEXTURE_2D)
+        else:
+            glBindTexture(GL_TEXTURE_2D, texture_id)
+        glBegin(GL_QUADS)
+        for point in inner:
+            vertex(point, rgba)
+        for i in range(4):
+            j = (i + 1) % 4
+            vertex(outer[i], edge_rgba)
+            vertex(outer[j], edge_rgba)
+            vertex(inner[j], rgba)
+            vertex(inner[i], rgba)
+        glEnd()
+        if texture_id is None:
+            glEnable(GL_TEXTURE_2D)
+        else:
+            glBindTexture(GL_TEXTURE_2D, 0)
+
+    @staticmethod
     def _draw_solid_quad(
         x: float,
         y: float,
@@ -830,6 +894,8 @@ class GlCompositor:
     ) -> None:
         """Stack *layer* onto the content FBO, then its beat flash.
 
+        Both are drawn only inside the layer's box, and fade at its soft edges.
+
         A shader blend mode goes through *shader_blend* (an Oklab pass that
         writes the content texture); without one it draws as screen.
         """
@@ -838,6 +904,14 @@ class GlCompositor:
         if layer.opacity <= 0.0 and layer.flash_alpha < LAYER_FLASH_MIN_ALPHA:
             return
         self._ensure_init()
+        if layer.placement is None:
+            box = PixelBox(0, 0, self.content_width, self.content_height)
+            softness_px = 0.0
+        else:
+            box = box_pixels(layer.placement, self.content_width, self.content_height)
+            softness_px = edge_softness_pixels(
+                layer.edge_softness, box.width, box.height
+            )
         if (
             layer.opacity > 0.0
             and shader_blend is not None
@@ -853,6 +927,8 @@ class GlCompositor:
                 layer.width,
                 layer.height,
                 rgb_scale=(r, g, b),
+                box=box,
+                edge_softness_px=softness_px,
             )
             self._bind_content_fbo()
         elif layer.opacity > 0.0:
@@ -861,14 +937,13 @@ class GlCompositor:
             apply_layer_blend_mode(layer.blend_mode)
             tint_rgb = self._lerp_tint_rgb(layer.hue_rgb, layer.hue_mix)
             rgba = self._layer_gl_color(tint_rgb, layer.opacity)
-            self._draw_textured_quad(
-                layer.texture_id,
-                0.0,
-                0.0,
-                self.content_width,
-                self.content_height,
-                rgba,
-            )
+            with opacity_as_alpha(layer.blend_mode == "solid"):
+                if softness_px > 0.0:
+                    self._draw_soft_box(
+                        layer.texture_id, box, softness_px, rgba, (0.0, 0.0, 0.0, 0.0)
+                    )
+                else:
+                    self._draw_textured_quad(layer.texture_id, *box, rgba)
         if layer.flash_alpha >= LAYER_FLASH_MIN_ALPHA:
             self._bind_content_fbo()
             blend_enabled, blend_src, blend_dst, blend_equation = (
@@ -877,13 +952,13 @@ class GlCompositor:
             try:
                 glEnable(GL_BLEND)
                 apply_flash_blend()
-                self._draw_solid_quad(
-                    0.0,
-                    0.0,
-                    self.content_width,
-                    self.content_height,
-                    (*LAYER_FLASH_RGB, layer.flash_alpha),
-                )
+                rgba = (*LAYER_FLASH_RGB, layer.flash_alpha)
+                if softness_px > 0.0:
+                    self._draw_soft_box(
+                        None, box, softness_px, rgba, (*LAYER_FLASH_RGB, 0.0)
+                    )
+                else:
+                    self._draw_solid_quad(*box, rgba)
             finally:
                 self._pop_blend_state(
                     blend_enabled, blend_src, blend_dst, blend_equation

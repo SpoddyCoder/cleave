@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from cleave.blend_modes import BlendMode
 from OpenGL.GL import (
+    GL_COMBINE,
+    GL_COMBINE_ALPHA,
+    GL_COMBINE_RGB,
     GL_DST_COLOR,
     GL_FUNC_ADD,
     GL_MAX,
+    GL_MODULATE,
     GL_ONE,
     GL_ONE_MINUS_DST_COLOR,
     GL_ONE_MINUS_SRC_ALPHA,
     GL_ONE_MINUS_SRC_COLOR,
+    GL_PRIMARY_COLOR,
+    GL_REPLACE,
+    GL_SRC0_ALPHA,
     GL_SRC_ALPHA,
+    GL_TEXTURE_ENV,
+    GL_TEXTURE_ENV_MODE,
     glBlendEquation,
     glBlendFunc,
+    glTexEnvi,
 )
 
 LAYER_FLASH_RGB: tuple[float, float, float] = (
@@ -29,7 +42,8 @@ def apply_layer_blend_mode(mode: BlendMode) -> None:
 
     The layer fragment is ``(rgb * opacity, opacity)``: every mode reads
     opacity from RGB, and ``multiply`` also reads it from alpha so opacity 0
-    leaves the layers below untouched instead of turning them black.
+    leaves the layers below untouched instead of turning them black. ``solid``
+    covers by that alpha; draw it inside :func:`opacity_as_alpha`.
 
     The shader blend mode ``colour`` has no GL blend equation. The stack draws
     it with a shader pass; anywhere else, such as the split compositor, it
@@ -49,10 +63,36 @@ def apply_layer_blend_mode(mode: BlendMode) -> None:
         # Exclusion: src + dst - 2 * src * dst.
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE_MINUS_SRC_COLOR)
+    elif mode == "solid":
+        # src * opacity + dst * (1 - opacity)
+        glBlendEquation(GL_FUNC_ADD)
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
     else:
         # screen, and colour outside the stack: src + dst * (1 - src).
         glBlendEquation(GL_FUNC_ADD)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_COLOR)
+
+
+@contextmanager
+def opacity_as_alpha(active: bool) -> Iterator[None]:
+    """While *active*, a textured quad's alpha is its vertex alpha alone.
+
+    projectM leaves arbitrary alpha in a layer's texture, which would punch
+    holes in a ``solid`` layer. RGB still multiplies texture by vertex colour.
+    """
+    if not active:
+        yield
+        return
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE)
+    # The other combine sources and operands keep their defaults: RGB is
+    # texture times the vertex colour.
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_MODULATE)
+    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_ALPHA, GL_REPLACE)
+    glTexEnvi(GL_TEXTURE_ENV, GL_SRC0_ALPHA, GL_PRIMARY_COLOR)
+    try:
+        yield
+    finally:
+        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE)
 
 
 def apply_flash_blend() -> None:

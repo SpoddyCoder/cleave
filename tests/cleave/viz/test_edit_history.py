@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from cleave.placement import FULL_FRAME, Placement
 from cleave.song_markers import SongMarker
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.edit_history import TIMELINE_SCOPE, EditHistory, preset_list_scope
+from cleave.viz.edit_history import (
+    TIMELINE_SCOPE,
+    EditHistory,
+    placement_scope,
+    preset_list_scope,
+)
 from cleave.viz.session import SongMarkerRuntime
 from tests.support.preset_list import entries
 
@@ -37,6 +43,9 @@ def _session() -> SimpleNamespace:
                 preset_duration=30.0,
                 soft_cut_duration=0.0,
                 hard_cut_enabled=True,
+                placed=False,
+                placement=FULL_FRAME,
+                edge_softness_pct=0,
                 layer_preset=None,
                 browse_snapshot=lambda: None,
             )
@@ -379,3 +388,21 @@ def test_holds_until_another_edit_begins() -> None:
     assert not history.holds(before)
     history.cancel()
     assert not history.holds(before)
+
+
+def test_a_placement_edit_carries_its_own_scope_and_undoes() -> None:
+    session = _session()
+    layer = session.layers["layer_1"]
+    history = EditHistory(session)
+    box = Placement(0.2, 0.2, 0.25, 0.25)
+    with history.recording("Move layer", scope=placement_scope("layer_1")):
+        layer.placed, layer.placement, layer.edge_softness_pct = True, box, 10
+    assert history.undo_scopes == {placement_scope("layer_1")}
+    history.undo()
+    assert (layer.placed, layer.placement, layer.edge_softness_pct) == (
+        False,
+        FULL_FRAME,
+        0,
+    )
+    history.redo()
+    assert (layer.placed, layer.placement, layer.edge_softness_pct) == (True, box, 10)

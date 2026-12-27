@@ -52,6 +52,7 @@ TOGGLE_LAYOUT_MODE = "layout_mode"
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
 LAYER_PAGE_EFFECTS = "effects"
+LAYER_PAGE_PLACEMENT = "placement"
 
 # Layer pages nested under another layer page, keyed by child page.
 _LAYER_SUBPAGE_PARENTS: dict[str, str] = {
@@ -62,6 +63,7 @@ _LAYER_PAGES: tuple[tuple[str, str], ...] = (
     (LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset"),
     (LAYER_PAGE_PRESET_LIST, "Preset List"),
     (LAYER_PAGE_EFFECTS, "Effects"),
+    (LAYER_PAGE_PLACEMENT, "Placement"),
 )
 
 
@@ -169,6 +171,7 @@ _PAGE_TAB_LABELS: dict[str, str] = {
     LAYER_PAGE_MILKDROP_PRESET: "Preset",
     LAYER_PAGE_PRESET_LIST: "List",
     LAYER_PAGE_EFFECTS: "Effects",
+    LAYER_PAGE_PLACEMENT: "Place",
 }
 
 # The first page tab: the root or layer page the other tabs sit under.
@@ -815,8 +818,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     Guards in stack or Regions in split). Layers has no Main and lists one tab per layer,
     its number in the stack and its stem (1 Drums), with the number alone as
     the compact label. A layer lists its Milkdrop Preset
-    page, its Preset List while preset switching is on, then its Effects
-    page. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets
+    page, its Preset List while preset switching is on, then its Effects and
+    Placement pages. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets
     pages, and every page in preset curation, have none.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
@@ -832,6 +835,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
                 LAYER_PAGE_MILKDROP_PRESET,
                 LAYER_PAGE_PRESET_LIST,
                 LAYER_PAGE_EFFECTS,
+                LAYER_PAGE_PLACEMENT,
             )
             if _layer_page_visible(session, slot, page)
         )

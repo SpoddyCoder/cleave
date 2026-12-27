@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.layers import (
@@ -9,6 +10,11 @@ from cleave.config_schema.layers import (
     hard_cut_enabled_display,
     preset_start_clean_display,
     preset_switching_trigger_display,
+)
+from cleave.placement import (
+    EDGE_SOFTNESS_PCT_MAX,
+    EDGE_SOFTNESS_PCT_MIN,
+    PLACEMENT_SIZE_MIN,
 )
 from cleave.preset_library import PRESET_FLAG_MARKERS, BlacklistReason
 from cleave.stems import stem_control_label
@@ -31,8 +37,8 @@ from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MIN,
 )
 from cleave.effects.constants import EFFECT_PCT_MAX, EFFECT_PCT_MIN
-from cleave.viz.numeric_entry import NumericEntry
-from cleave.viz.row_spec import FitStrategy, RowNavButton, RowPresentStyle, RowSpec
+from cleave.viz.numeric_entry import NumericEntry, format_entry_number
+from cleave.viz.row_spec import FieldMutator, FitStrategy, RowNavButton, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import lock_text, noop_horizontal, on_off_text
 from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 
@@ -42,6 +48,8 @@ from cleave.viz.session import active_stem_sources
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
+PLACEMENT_STEP = 1
+PLACEMENT_STEP_LARGE = 10
 MIX_BLEND_STEP = 1
 MIX_BLEND_STEP_LARGE = 10
 
@@ -685,6 +693,66 @@ def _layer_entry(
     )
 
 
+def _placement_rows(
+    field: str, minimum: float
+) -> tuple[Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry]:
+    """How the row for one ``Placement`` *field* shows, steps, and types it, in percent."""
+
+    def write(controls: TuningControls, desc: RowDescriptor, pct: float) -> None:
+        if desc.slot is not None:
+            setter = getattr(controls.layer_mutations, f"set_placement_{field}")
+            setter(desc.slot, pct / 100.0)
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        assert desc.slot is not None
+        return getattr(controls.session.layers[desc.slot].placement, field) * 100.0
+
+    def display(state: TuningViewState, desc: RowDescriptor) -> str:
+        pct = getattr(_track_block(state, desc).runtime.placement, field) * 100.0
+        return f"{format_entry_number(pct, 1)}%"
+
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
+    ) -> None:
+        if desc.slot is not None:
+            write(controls, desc, read(controls, desc) + _placement_step(forward, large))
+
+    entry = NumericEntry(
+        read=read, write=write, minimum=minimum, maximum=100.0, decimals=1, unit="%"
+    )
+    return display, step, entry
+
+
+def _placement_step(forward: bool, large: bool) -> int:
+    step = PLACEMENT_STEP_LARGE if large else PLACEMENT_STEP
+    return step if forward else -step
+
+
+def _format_track_placed(state: TuningViewState, desc: RowDescriptor) -> str:
+    return on_off_text(_track_block(state, desc).runtime.placed)
+
+
+def _apply_track_placed(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool,
+) -> None:
+    if desc.slot is not None:
+        controls.layer_mutations.set_placed(desc.slot, forward)
+
+
+def _format_track_edge_softness(state: TuningViewState, desc: RowDescriptor) -> str:
+    return f"{_track_block(state, desc).runtime.edge_softness_pct}%"
+
+
+def _apply_track_edge_softness(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool,
+) -> None:
+    if desc.slot is not None:
+        current = controls.session.layers[desc.slot].edge_softness_pct
+        controls.layer_mutations.set_edge_softness(
+            desc.slot, current + _placement_step(forward, large)
+        )
+
+
 def _read_effect_pct(controls: TuningControls, desc: RowDescriptor) -> float:
     assert desc.slot is not None and desc.effect_id is not None
     drivers = controls.session.layers[desc.slot].effects.get(desc.effect_id, {})
@@ -759,6 +827,23 @@ _EFFECT_ENTRY = NumericEntry(
     minimum=EFFECT_PCT_MIN,
     maximum=EFFECT_PCT_MAX,
     unit="%",
+)
+
+
+_EDGE_SOFTNESS_ENTRY = _layer_entry(
+    "edge_softness_pct",
+    "set_edge_softness",
+    minimum=EDGE_SOFTNESS_PCT_MIN,
+    maximum=EDGE_SOFTNESS_PCT_MAX,
+    unit="%",
+)
+_FORMAT_X, _APPLY_X, _X_ENTRY = _placement_rows("x", 0.0)
+_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _placement_rows("y", 0.0)
+_FORMAT_WIDTH, _APPLY_WIDTH, _WIDTH_ENTRY = _placement_rows(
+    "width", PLACEMENT_SIZE_MIN * 100
+)
+_FORMAT_HEIGHT, _APPLY_HEIGHT, _HEIGHT_ENTRY = _placement_rows(
+    "height", PLACEMENT_SIZE_MIN * 100
 )
 
 
@@ -1224,6 +1309,140 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="track",
+    ),
+    RowKind.TRACK_PLACEMENT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="placement",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Placement",
+        help_description=(
+            "Where the layer sits on the frame: the whole of it, or a box of any size anywhere on it, such as an equalizer in a corner over a broader visual.",
+        ),
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="placed",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_placed,
+        apply_horizontal=_apply_track_placed,
+        choice=bool_choice(lambda s, d: _track_block(s, d).runtime.placed),
+        help_title="Placed",
+        help_description=(
+            "On draws the layer inside its box; off fills the frame. The box is kept while this is off, so it is there when you switch it back on.",
+            "The layer keeps its place in the Layers list, so layers above it still draw over it. Set its blend mode to solid on Layout > Mixer to stop the layers below showing through.",
+            "It applies while the Layout is stack. Under split, the layer fills its region.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACEMENT_BOX_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Box",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Box",
+        help_description=(
+            "The box the layer is drawn in, as a share of the frame, so it looks the same in the preview and at any render size.",
+            "The preset renders at the size of the box. Many presets draw at fixed pixel sizes, so they can look brighter and fuller in a small one. Set preview quality to output to see what the render will look like.",
+        ),
+    ),
+    RowKind.TRACK_PLACEMENT_X: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="x",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_X,
+        apply_horizontal=_APPLY_X,
+        numeric=_X_ENTRY,
+        help_title="X",
+        help_description=(
+            "Where the middle of the box sits across the frame: 0% is the left edge, 100% the right. The box can hang off an edge.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACEMENT_Y: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="y",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_Y,
+        apply_horizontal=_APPLY_Y,
+        numeric=_Y_ENTRY,
+        help_title="Y",
+        help_description=(
+            "Where the middle of the box sits down the frame: 0% is the top edge, 100% the bottom. The box can hang off an edge.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACEMENT_WIDTH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="width",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_WIDTH,
+        apply_horizontal=_APPLY_WIDTH,
+        numeric=_WIDTH_ENTRY,
+        help_title="Width",
+        help_description=(
+            "How much of the frame's width the box covers. It grows and shrinks from its middle.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACEMENT_HEIGHT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="height",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_HEIGHT,
+        apply_horizontal=_APPLY_HEIGHT,
+        numeric=_HEIGHT_ENTRY,
+        help_title="Height",
+        help_description=(
+            "How much of the frame's height the box covers. It grows and shrinks from its middle.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_EDGE_SOFTNESS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="edge softness",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_track_edge_softness,
+        apply_horizontal=_apply_track_edge_softness,
+        numeric=_EDGE_SOFTNESS_ENTRY,
+        help_title="Edge Softness",
+        help_description=(
+            "How far in from its edges the layer fades out, so it blends into what is below. 0% is a hard edge; 100% fades all the way from the middle of the box.",
+        ),
+        repeatable=True,
+        parent_group="track",
+    ),
+    RowKind.TRACK_PLACE_AT_SPOT: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Place",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_horizontal=noop_horizontal,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Usual Spots",
+        help_description=(
+            "Moves the box to a corner, just in from the edges, or to the middle of the frame. Its size stays the same.",
+        ),
+        parent_group="track",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TRACK_PLACE_FULL_FRAME: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Full frame",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_horizontal=noop_horizontal,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Full Frame",
+        help_description=(
+            "Makes the box fill the frame. To go back to the full frame and keep the box for later, switch placed off instead.",
+        ),
+        parent_group="track",
+        blocked_by_section_lock=True,
     ),
     RowKind.LAYER_MANAGEMENT_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,

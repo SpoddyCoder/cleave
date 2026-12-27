@@ -39,6 +39,7 @@ from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_pipeline import LayerFramePipeline, apply_effect_modifiers
 from cleave.viz.layer_visibility import apply_layer_visibility
+from cleave.viz.visualiser_resolution import CanvasSizes
 from cleave.viz.mix_player import MixPlayer
 from cleave.viz.preset_switching import advance_preset_switching
 from cleave.stem_pcm import StemPcmBank
@@ -126,6 +127,12 @@ class LayerManager:
         add_layer_to_session(self.session, slot, runtime)
         self.apply_preview_resolutions()
         return slot
+
+    def pending_canvas_sizes(self) -> CanvasSizes:
+        """Layers whose canvas is not the size it should be, with that size."""
+        return LayerFramePipeline.pending_canvas_sizes(
+            self.cfg, self.session, self.layers_by_slot, self.compositor
+        )
 
     def apply_preview_resolutions(self) -> None:
         resized = LayerFramePipeline.apply_preview_resolutions(

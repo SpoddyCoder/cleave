@@ -15,6 +15,7 @@ def test_blend_modes_cycle_order() -> None:
         "lighten",
         "multiply",
         "difference",
+        "solid",
     )
 
 
@@ -35,10 +36,10 @@ def test_parse_blend_mode_rejects_unknown() -> None:
 def test_step_blend_stops_at_last_mode() -> None:
     controls = make_controls(("layer_1",))
     layer = controls.session.layers["layer_1"]
-    layer.blend_mode = "difference"
+    layer.blend_mode = "solid"
 
     controls.layer_mutations.step_blend("layer_1", delta=1)
-    assert layer.blend_mode == "difference"
+    assert layer.blend_mode == "solid"
 
 
 def test_step_blend_steps_backward() -> None:

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from cleave.gl_color_format import GlColorFormat
+from cleave.placement import PixelBox
 from cleave.split_mask import SplitMaskParams
 from cleave.split_transition import MaskTransition
 
@@ -59,6 +60,8 @@ class LayerShaderBlend(Protocol):
         layer_height: int,
         *,
         rgb_scale: tuple[float, float, float],
+        box: PixelBox | None = None,
+        edge_softness_px: float = 0.0,
     ) -> None: ...
 
 

@@ -1,16 +1,17 @@
-"""Undo and redo for timeline, song marker, and preset list edits.
+"""Undo and redo for timeline, song marker, preset list, and placement edits.
 
 Each entry holds the timeline (with its bar phase), the song markers, and every
-layer's preset list and switching trigger before and after one edit: a bulk
-command, a hand edit to a clip or song marker, a recorded take, a bar phase
-nudge, a preset list edit, or a change of when presets change. Undo runs only while that state still matches
+layer's preset list, switching trigger, and placement before and after one
+edit: a bulk command, a hand edit to a clip or song marker, a recorded take, a
+bar phase nudge, a preset list edit, a change of when presets change, or a layer
+placed, moved, or resized. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
 
 Each entry names its scopes, so the Undo command can refuse one that changes
-a locked section: :data:`TIMELINE_SCOPE`, and :func:`preset_list_scope` for
-each layer. They are the scope the edit was begun with plus whatever it
+a locked section: :data:`TIMELINE_SCOPE`, and :func:`preset_list_scope` and
+:func:`placement_scope` for each layer. They are the scope the edit was begun with plus whatever it
 changed. An edit a lock forbids is put back as it finishes, unrecorded.
 
 Edits that share a merge key and follow each other closely fold into one
@@ -33,11 +34,17 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
+from cleave.placement import Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
 from cleave.timeline import TimelineLane, copy_lane
 from cleave.viz.clip_selection import ClipSelection
-from cleave.viz.session import BrowseSnapshot, LayoutRuntime, TuningSession
+from cleave.viz.session import (
+    BrowseSnapshot,
+    LayerRuntime,
+    LayoutRuntime,
+    TuningSession,
+)
 
 _MAX_ENTRIES = 100
 _MERGE_WINDOW_SEC = 1.0
@@ -51,9 +58,14 @@ def preset_list_scope(slot: str) -> EditScope:
     return ("preset_list", slot)
 
 
-def preset_list_scope_slot(scope: EditScope) -> str | None:
-    """The layer a preset list scope names, or None for any other scope."""
-    if len(scope) == 2 and scope[0] == "preset_list":
+def placement_scope(slot: str) -> EditScope:
+    """Scope of an edit to where *slot* sits on the frame."""
+    return ("placement", slot)
+
+
+def layer_scope_slot(scope: EditScope) -> str | None:
+    """The layer a preset list or placement scope names, or None for any other."""
+    if len(scope) == 2 and scope[0] in ("preset_list", "placement"):
         return scope[1]
     return None
 
@@ -70,6 +82,8 @@ class EditSnapshot:
     # Each layer's switching trigger: entering or leaving "timeline clip" moves
     # presets between the list and the clips in the same step.
     triggers: dict[str, str]
+    # Each layer's placed switch, box, and edge softness.
+    placements: dict[str, tuple[bool, Placement, int]]
     layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
@@ -97,6 +111,7 @@ class EditSnapshot:
             and self.song_markers == other.song_markers
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
+            and self.placements == other.placements
             and self.layout == other.layout
             and self.opacities == other.opacities
             and self.switch_timing == other.switch_timing
@@ -148,8 +163,12 @@ def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
     )
 
 
+def _placement_state(layer: LayerRuntime) -> tuple[bool, Placement, int]:
+    return layer.placed, layer.placement, layer.edge_softness_pct
+
+
 class EditHistory:
-    """Bounded undo and redo stacks of timeline and preset list snapshots."""
+    """Bounded undo and redo stacks of edit snapshots."""
 
     def __init__(
         self,
@@ -417,6 +436,7 @@ class EditHistory:
             and all(
                 layer.preset_list == snapshot.preset_lists.get(slot)
                 and layer.preset_switching_trigger == snapshot.triggers.get(slot)
+                and _placement_state(layer) == snapshot.placements.get(slot)
                 for slot, layer in session.layers.items()
             )
         )
@@ -436,6 +456,9 @@ class EditHistory:
             triggers={
                 slot: layer.preset_switching_trigger
                 for slot, layer in session.layers.items()
+            },
+            placements={
+                slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
             layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
@@ -480,6 +503,14 @@ class EditHistory:
         for slot, opacity in snapshot.opacities.items():
             if slot in session.layers:
                 session.layers[slot].opacity_pct = opacity
+        for slot, placement in snapshot.placements.items():
+            if slot in session.layers:
+                layer = session.layers[slot]
+                (
+                    layer.placed,
+                    layer.placement,
+                    layer.edge_softness_pct,
+                ) = placement
         retimed: set[str] = set()
         for slot, timing in snapshot.switch_timing.items():
             layer = session.layers.get(slot)
@@ -580,4 +611,7 @@ def _changed_scopes(
             slot
         ) != before.triggers.get(slot):
             scopes.add(preset_list_scope(slot))
+    for slot, placement in after.placements.items():
+        if placement != before.placements.get(slot):
+            scopes.add(placement_scope(slot))
     return frozenset(scopes)

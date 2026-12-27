@@ -18,6 +18,7 @@ _YAML_DUMP_WIDTH = 2**31 - 1
 
 from cleave.blend_modes import BlendMode
 from cleave.paths import default_preset_root, default_texture_paths, resource_dir
+from cleave.placement import Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_list_entry import PresetListEntry
 from cleave.effects.constants import clamp_effect_pct
@@ -82,7 +83,10 @@ from cleave.config_schema.editor import (
 from cleave.config_schema.layers import (
     DEFAULT_BLEND_MODE,
     DEFAULT_LAYER_ENABLED,
+    DEFAULT_EDGE_SOFTNESS_PCT,
     DEFAULT_LAYER_LOCKED,
+    DEFAULT_LAYER_PLACED,
+    DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
     DEFAULT_LAYER_Z_ORDER,
     DEFAULT_NEW_LAYER_STEM,
@@ -247,6 +251,9 @@ class LayerConfig:
     easter_egg: float = DEFAULT_EASTER_EGG
     preset_start_clean: bool = DEFAULT_PRESET_START_CLEAN
     preset_switching_list: list[PresetListEntry] = field(default_factory=list)
+    placed: bool = DEFAULT_LAYER_PLACED
+    placement: Placement = DEFAULT_LAYER_PLACEMENT
+    edge_softness_pct: int = DEFAULT_EDGE_SOFTNESS_PCT
 
 
 @dataclass(frozen=True)

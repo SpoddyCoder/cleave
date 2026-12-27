@@ -12,11 +12,14 @@ from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.viz.layer_preview_resolution import (
     LIVE_CONTENT_MIN_WIDTH,
     LIVE_CONTENT_WIDTH_STEP,
+    PLACED_CANVAS_MIN_PIXELS,
     PREVIEW_MIN_VIZ_SCALE,
+    canvas_sizes_for_session,
+    layer_canvas_size,
     live_content_size,
     preview_layer_size,
-    preview_sizes_for_session,
 )
+from cleave.placement import Placement
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.user_config import user_config_path
 from tests.support.config import TEST_LAYER_STEMS
@@ -151,29 +154,29 @@ def test_full_quality_returns_base_size() -> None:
     assert preview_layer_size("full-quality", 0, (1600, 900)) == (1600, 900)
 
 
-def test_preview_sizes_for_session_keys_slots_with_z_order_indices() -> None:
+def test_canvas_sizes_for_session_keys_slots_with_z_order_indices() -> None:
     cfg = _cfg(preview_quality="balanced")
     session = _session(("layer_2", "layer_1"))
-    sizes = preview_sizes_for_session(cfg, session, BASE)
+    sizes = canvas_sizes_for_session(cfg.editor.preview_quality, session, BASE)
 
     assert set(sizes) == {"layer_2", "layer_1"}
     assert sizes["layer_2"] == preview_layer_size("balanced", 0, BASE)
     assert sizes["layer_1"] == preview_layer_size("balanced", 1, BASE)
 
 
-def test_preview_sizes_for_session_scale_from_passed_base() -> None:
+def test_canvas_sizes_for_session_scale_from_passed_base() -> None:
     cfg = _cfg(preview_quality="full-quality")
     session = _session(("layer_1",), size=(1080, 1920))
-    assert preview_sizes_for_session(cfg, session, (540, 960))["layer_1"] == (
+    assert canvas_sizes_for_session(cfg.editor.preview_quality, session, (540, 960))["layer_1"] == (
         540,
         960,
     )
 
 
-def test_preview_sizes_for_session_follows_cfg_preview_quality() -> None:
+def test_canvas_sizes_for_session_follows_cfg_preview_quality() -> None:
     cfg = replace(_cfg(), editor=_editor("performance"))
     session = _session(("layer_1",))
-    sizes = preview_sizes_for_session(cfg, session, (1280, 720))
+    sizes = canvas_sizes_for_session(cfg.editor.preview_quality, session, (1280, 720))
     assert sizes["layer_1"] == (960, 540)
 
 
@@ -223,3 +226,41 @@ def test_live_content_size_output_and_unknown_draw_use_project() -> None:
     assert live_content_size((3840, 2160), (1600, 900), "output") == (3840, 2160)
     assert live_content_size((3840, 2160), None, "full-quality") == (3840, 2160)
 
+
+
+QUARTER = Placement(0.2, 0.2, 0.25, 0.25)
+
+
+def test_a_placed_canvas_is_the_box_in_pixels() -> None:
+    assert layer_canvas_size("output", 0, (1920, 1080), QUARTER) == (480, 270)
+    assert layer_canvas_size("output", 0, (3840, 2160), QUARTER) == (960, 540)
+
+
+def test_a_placed_layer_skips_the_scale_for_lower_layers() -> None:
+    box = Placement(0.5, 0.5, 0.5, 0.5)
+    base = (1920, 1080)
+    assert layer_canvas_size("balanced", 4, base, box) == (960, 540)
+    assert layer_canvas_size("full-quality", 4, base, box) == (960, 540)
+    assert layer_canvas_size("performance", 0, base, box) == (720, 405)
+    assert layer_canvas_size("ultra-performance", 0, base, box) == (480, 270)
+
+
+@pytest.mark.parametrize("size", [(0.05, 0.05), (1.0, 0.05), (0.05, 1.0)])
+def test_a_small_box_renders_at_the_minimum_and_keeps_its_shape(
+    size: tuple[float, float],
+) -> None:
+    box = Placement(0.5, 0.5, *size)
+    width, height = layer_canvas_size("output", 0, (640, 360), box)
+    assert width * height == pytest.approx(PLACED_CANVAS_MIN_PIXELS, rel=0.03)
+    assert width / height == pytest.approx((640 * size[0]) / (360 * size[1]), rel=0.04)
+
+
+def test_canvas_sizes_follow_each_layers_placement() -> None:
+    session = _session(("layer_1", "layer_2"))
+    session.layout.mode = "stack"
+    session.layers["layer_1"].placement = QUARTER
+    full = canvas_sizes_for_session("output", session, (1920, 1080))
+    assert full == {"layer_1": (1920, 1080), "layer_2": (1920, 1080)}
+    session.layers["layer_1"].placed = True
+    placed = canvas_sizes_for_session("output", session, (1920, 1080))
+    assert placed == {"layer_1": (480, 270), "layer_2": (1920, 1080)}

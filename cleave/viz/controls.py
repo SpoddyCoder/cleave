@@ -109,7 +109,7 @@ from cleave.viz.edit_history import (
     TIMELINE_SCOPE,
     EditHistory,
     EditScope,
-    preset_list_scope_slot,
+    layer_scope_slot,
 )
 from cleave.viz.timeline_clip_edits import ClipEditor, row_clips
 from cleave.viz.timeline_preset_controls import TimelinePresetController
@@ -147,7 +147,10 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
-from cleave.viz.visualiser_resolution import VisualiserResolutionSync
+from cleave.viz.visualiser_resolution import (
+    LayerCanvasSync,
+    VisualiserResolutionSync,
+)
 from cleave.viz.still_capture import StillCaptureController
 from cleave.viz.use_on_layer import ALL_LOCKED_TEXT, use_on_layer_spec
 from cleave.viz.update_controls import UpdateNotice
@@ -460,6 +463,10 @@ class TuningControls:
             on_apply=lambda size: self.layer_lifecycle.apply_visualiser_resolution(
                 size
             ),
+        )
+        self._layer_canvases = LayerCanvasSync(
+            self.layer_lifecycle.pending_canvas_sizes,
+            self.layer_lifecycle.apply_preview_resolutions,
         )
         self.still_capture = StillCaptureController(
             self._modal_host,
@@ -1015,6 +1022,7 @@ class TuningControls:
         self.preset_browser.tick(dt_sec)
         self.value_nudge.tick(dt_sec)
         self.visualiser_resolution.tick(dt_sec)
+        self._layer_canvases.tick(dt_sec)
         self._notification_host.clear_expired()
         self.project_render.tick()
         self.project_backup.tick()
@@ -1584,7 +1592,7 @@ class TuningControls:
         session = self.session
         if scope == TIMELINE_SCOPE:
             return bool(session.timeline.locked)
-        slot = preset_list_scope_slot(scope)
+        slot = layer_scope_slot(scope)
         if slot is None or slot not in session.layers:
             return True
         return section_lock_blocks_mutation(
@@ -1603,13 +1611,13 @@ class TuningControls:
         if not scopes:
             return False
         names = ["the timeline"] if TIMELINE_SCOPE in scopes else []
-        slots = [
+        slots = {
             slot
             for scope in scopes
-            if (slot := preset_list_scope_slot(scope)) in self.session.layers
-        ]
+            if (slot := layer_scope_slot(scope)) in self.session.layers
+        }
         if slots:
-            names.append(layers_label(self.session, slots))
+            names.append(layers_label(self.session, sorted(slots)))
         self.show_notification(f"Unlock {' and '.join(names)} to {verb} this step")
         return True
 

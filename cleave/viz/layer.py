@@ -29,3 +29,6 @@ class StemLayer:
     resume_list_index: int | None = None
     # The preset browser borrowed the layer, and that is what paused switching.
     paused_by_borrow: bool = False
+    # The canvas changed shape, so a paused frame must redraw its held picture,
+    # which would otherwise show squashed.
+    reshaped: bool = False

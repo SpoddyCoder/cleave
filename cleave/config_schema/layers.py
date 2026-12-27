@@ -22,6 +22,11 @@ from cleave.config_schema.validators import parse_blend_mode
 from cleave.effects.constants import clamp_effect_pct
 from cleave.effects.registry import validate_effect_entry
 from cleave.paths import config_anchor_path, config_relative_path
+from cleave.placement import (
+    Placement,
+    clamp_edge_softness_pct,
+    clamp_placement,
+)
 from cleave.preset_library import (
     PresetCollection,
     collection_config,
@@ -89,6 +94,10 @@ DEFAULT_NEW_LAYER_STEM: StemSource = "full_mix"
 DEFAULT_LAYER_ENABLED = True
 DEFAULT_LAYER_OPACITY = 1.0
 DEFAULT_LAYER_LOCKED = False
+DEFAULT_LAYER_PLACED = False
+# The box a layer gets the first time it is placed.
+DEFAULT_LAYER_PLACEMENT = Placement(x=0.5, y=0.5, width=0.5, height=0.5)
+DEFAULT_EDGE_SOFTNESS_PCT = 0
 
 _SLOT_RE = re.compile(r"^layer_(\d+)$")
 
@@ -360,6 +369,52 @@ def sparse_effects(
     return out or None
 
 
+def _parse_placement(
+    slot: str, layer_raw: dict[str, Any]
+) -> tuple[bool, Placement, int]:
+    """Whether the layer is placed, its box, and its edge softness."""
+    where = f"layers.{slot}.placement"
+    raw = as_mapping(layer_raw.get("placement"), where)
+
+    def number(key: str, default: float) -> float:
+        return require_non_negative_number(raw.get(key, default), f"{where}.{key}")
+
+    default = DEFAULT_LAYER_PLACEMENT
+    return (
+        bool(raw.get("placed", DEFAULT_LAYER_PLACED)),
+        clamp_placement(
+            Placement(
+                x=number("x", default.x),
+                y=number("y", default.y),
+                width=number("width", default.width),
+                height=number("height", default.height),
+            )
+        ),
+        clamp_edge_softness_pct(number("edge_softness", DEFAULT_EDGE_SOFTNESS_PCT)),
+    )
+
+
+def _persist_placement(
+    placed: bool, box: Placement, edge_softness_pct: int
+) -> dict[str, Any] | None:
+    """``placement:`` for a layer, or None while it is all defaults. The box is
+    saved with *placed* off too, so it is there next time."""
+    if (placed, box, edge_softness_pct) == (
+        DEFAULT_LAYER_PLACED,
+        DEFAULT_LAYER_PLACEMENT,
+        DEFAULT_EDGE_SOFTNESS_PCT,
+    ):
+        return None
+    return {
+        "placed": placed,
+        "x": box.x,
+        "y": box.y,
+        "width": box.width,
+        "height": box.height,
+        "edge_softness": edge_softness_pct,
+    }
+
+
 def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
     from cleave.config import LayerConfig
 
@@ -417,6 +472,7 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             layer_raw.get("preset_start_clean", DEFAULT_PRESET_START_CLEAN)
         )
         preset_switching_list = _parse_preset_switching_list(slot, layer_raw, ctx)
+        placed, placement, edge_softness_pct = _parse_placement(slot, layer_raw)
         layers[slot] = LayerConfig(
             preset=_resolve_preset(preset_raw, preset_root),
             preset_folder=_parse_preset_folder(slot, layer_raw, preset_root),
@@ -445,6 +501,9 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             easter_egg=easter_egg,
             preset_start_clean=preset_start_clean,
             preset_switching_list=preset_switching_list,
+            placed=placed,
+            placement=placement,
+            edge_softness_pct=edge_softness_pct,
         )
     return layers
 
@@ -528,6 +587,11 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             layer_out["audio_gain"] = gain
         if runtime.mix_blend_pct != DEFAULT_MIX_BLEND_PCT:
             layer_out["mix_blend"] = runtime.mix_blend_pct
+        placement = _persist_placement(
+            runtime.placed, runtime.placement, runtime.edge_softness_pct
+        )
+        if placement is not None:
+            layer_out["placement"] = placement
         sparse = sparse_effects(effects)
         if sparse is not None:
             layer_out["effects"] = sparse

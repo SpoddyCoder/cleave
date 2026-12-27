@@ -29,10 +29,8 @@ from cleave.stem_pcm import (
     StemPcmBank,
 )
 from cleave.viz.layer import StemLayer
-from cleave.viz.layer_preview_resolution import (
-    preview_layer_size,
-    preview_sizes_for_session,
-)
+from cleave.viz.layer_placement import apply_layer_placements
+from cleave.viz.layer_preview_resolution import canvas_sizes_for_session
 from cleave.viz.editor_mode_controls import (
     stack_layout_active,
     render_sections_active,
@@ -160,8 +158,9 @@ PAUSED_PRESET_WARMUP_SEC = PAUSED_PRESET_WARMUP_FRAMES / LIVE_PROJECTM_FPS
 
 
 def paused_preset_pending(layers: list[StemLayer]) -> bool:
-    """True when a layer loaded a preset that a paused frame has not drawn."""
-    return any(layer.pm.preset_changed for layer in layers)
+    """True when a paused frame must redraw a layer: it loaded a preset the frame
+    has not drawn, or its canvas changed shape."""
+    return any(layer.pm.preset_changed or layer.reshaped for layer in layers)
 
 
 def _feed_layer_pcm(
@@ -219,11 +218,15 @@ def _render_layer_fbo(layer: StemLayer, pm: ProjectM) -> None:
         pm.render_to_fbo(fbo.fbo_id)
 
 
-def output_px_scale(layer_width: int, output_width: int) -> float:
-    """Factor from output pixels to layer pixels (1 at full output size)."""
+def output_px_scale(canvas_width: float, output_width: int) -> float:
+    """Factor from output pixels to layer pixels (1 at full output size).
+
+    *canvas_width* spans the whole frame (``LayerFbo.full_frame_width``), so
+    effects keep their strength whatever the size of a placed layer's box.
+    """
     if output_width <= 0:
         return 1.0
-    return layer_width / output_width
+    return canvas_width / output_width
 
 
 def _apply_layer_bloom(
@@ -239,7 +242,8 @@ def _apply_layer_bloom(
         fbo.width,
         fbo.height,
         fbo.bloom_strength,
-        blur_radius=BLOOM_BLUR_RADIUS * output_px_scale(fbo.width, output_width),
+        blur_radius=BLOOM_BLUR_RADIUS
+        * output_px_scale(fbo.full_frame_width, output_width),
     )
 
 
@@ -256,8 +260,15 @@ def _apply_layer_grit(
         fbo.width,
         fbo.height,
         fbo.grit_strength,
-        fbo.aberration_px * output_px_scale(fbo.width, output_width),
+        fbo.aberration_px * output_px_scale(fbo.full_frame_width, output_width),
     )
+
+
+def _same_shape(old: tuple[int, int], new: tuple[int, int]) -> bool:
+    """True when the sizes share an aspect ratio, give or take pixel rounding."""
+    old_w, old_h = old
+    new_w, new_h = new
+    return abs(old_w * new_h - new_w * old_h) <= max(old_w, old_h) + max(new_w, new_h)
 
 
 class LayerFramePipeline:
@@ -274,27 +285,42 @@ class LayerFramePipeline:
         compositor.resize_layer_fbo(layer.slot, width, height)
 
     @staticmethod
+    def pending_canvas_sizes(
+        cfg: CleaveConfig,
+        session: TuningSession,
+        layers_by_slot: dict[str, StemLayer],
+        compositor: GlCompositor,
+    ) -> dict[str, tuple[int, int]]:
+        """Layers whose canvas is not the size it should be, with that size.
+
+        The base is the compositor's live content size.
+        """
+        base = (compositor.content_width, compositor.content_height)
+        sizes = canvas_sizes_for_session(cfg.editor.preview_quality, session, base)
+        return {
+            slot: size
+            for slot, size in sizes.items()
+            if size != (layers_by_slot[slot].fbo.width, layers_by_slot[slot].fbo.height)
+        }
+
+    @staticmethod
     def apply_preview_resolutions(
         cfg: CleaveConfig,
         session: TuningSession,
         layers_by_slot: dict[str, StemLayer],
         compositor: GlCompositor,
     ) -> bool:
-        """Resize layers to their preview sizes. True when any layer changed.
-
-        The base is the compositor's live content size.
-        """
-        base = (compositor.content_width, compositor.content_height)
-        sizes = preview_sizes_for_session(cfg, session, base)
-        resized = False
-        for slot, (width, height) in sizes.items():
+        """Resize layers to their preview sizes. True when any layer changed."""
+        pending = LayerFramePipeline.pending_canvas_sizes(
+            cfg, session, layers_by_slot, compositor
+        )
+        for slot, (width, height) in pending.items():
             layer = layers_by_slot[slot]
             fbo = layer.fbo
-            if fbo.width == width and fbo.height == height:
-                continue
+            if not _same_shape((fbo.width, fbo.height), (width, height)):
+                layer.reshaped = True
             LayerFramePipeline.resize_layer(layer, compositor, width, height)
-            resized = True
-        return resized
+        return bool(pending)
 
     @staticmethod
     def set_projectm_fps(layers: list[StemLayer], fps: int) -> None:
@@ -402,22 +428,20 @@ class LayerFramePipeline:
         z_order = session.layer_z_order
 
         if preview_resolutions:
-            preview_quality = cfg.editor.preview_quality
-            base = (compositor.content_width, compositor.content_height)
-
-            def layer_size(slot: str) -> tuple[int, int]:
-                z_index = z_order.index(slot)
-                return preview_layer_size(preview_quality, z_index, base)
+            sizes = canvas_sizes_for_session(
+                cfg.editor.preview_quality,
+                session,
+                (compositor.content_width, compositor.content_height),
+            )
         else:
-            output_size = project_resolution(cfg)
-
-            def layer_size(slot: str) -> tuple[int, int]:
-                return output_size
+            sizes = canvas_sizes_for_session(
+                "output", session, project_resolution(cfg)
+            )
 
         preset_root = cfg.paths.preset_root
         for slot in z_order:
             runtime = session.layers[slot]
-            width, height = layer_size(slot)
+            width, height = sizes[slot]
             runtimes.append(
                 LayerFramePipeline.build_single(
                     slot,
@@ -534,9 +558,13 @@ class LayerFramePipeline:
             session, layers_by_slot, masked_compositor, t_sec, paused=paused
         )
 
-        preset_changed = {
-            layer.slot for layer in layers if layer.pm.consume_preset_changed()
-        }
+        apply_layer_placements(session, layers_by_slot, t_sec)
+
+        redraw_paused: set[str] = set()
+        for layer in layers:
+            if layer.pm.consume_preset_changed() or layer.reshaped:
+                redraw_paused.add(layer.slot)
+            layer.reshaped = False
         if not paused:
             for layer in layers:
                 if not _slot_should_render(layer, live_by_slot):
@@ -574,11 +602,11 @@ class LayerFramePipeline:
             layer for layer in layers if _slot_should_render(layer, live_by_slot)
         ]
         # Paused frames hold each layer's last image, except a layer whose
-        # preset just changed, which warms up its new preset.
+        # preset or canvas shape just changed, which warms up a new picture.
         drawn = {
             layer.slot
             for layer in rendered
-            if not paused or layer.slot in preset_changed
+            if not paused or layer.slot in redraw_paused
         }
         # projectM draws every layer before any post pass, so the passes
         # run back to back in one GL state batch. Layers are independent

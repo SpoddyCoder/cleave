@@ -26,6 +26,7 @@ from cleave.gl_state import (
     restore_gl_state,
     save_gl_state,
 )
+from cleave.placement import PixelBox
 from OpenGL.GL import (
     GL_BLEND,
     GL_DEPTH_TEST,
@@ -38,6 +39,7 @@ from OpenGL.GL import (
     glColorMask,
     glDisable,
     glEnable,
+    glScissor,
     glUseProgram,
 )
 
@@ -452,6 +454,11 @@ _COLOUR_BLEND_FRAG = """
 uniform sampler2D image;
 uniform sampler2D layer;
 uniform vec3 rgb_scale;
+// The layer's box as shares of the content, from the bottom left: x, y, width,
+// height. box_px is its size in pixels.
+uniform vec4 box;
+uniform vec2 box_px;
+uniform float edge_softness_px;
 uniform bool hdr;
 in vec2 uv;
 out vec4 fragColor;
@@ -491,7 +498,12 @@ vec2 weighted_ab(vec3 dst, vec3 src) {
 
 void main() {
     vec4 dst = texture(image, uv);
-    vec3 src_rgb = texture(layer, uv).rgb * rgb_scale;
+    vec2 in_box = (uv - box.xy) / box.zw;
+    vec3 src_rgb = texture(layer, in_box).rgb * rgb_scale;
+    if (edge_softness_px > 0.0) {
+        vec2 inset = min(in_box, 1.0 - in_box) * box_px;
+        src_rgb *= clamp(min(inset.x, inset.y) / edge_softness_px, 0.0, 1.0);
+    }
     vec3 d = linear_to_oklab(signed_pow(dst.rgb, DISPLAY_GAMMA));
     vec3 s = linear_to_oklab(signed_pow(src_rgb, DISPLAY_GAMMA));
     float l_dst = max(d.x, 0.0);
@@ -1074,9 +1086,13 @@ class GlPostProcess:
         texture: moderngl.Texture,
         extra_uniforms: dict[str, object] | None = None,
         extra_textures: dict[str, moderngl.Texture] | None = None,
+        scissor: tuple[int, int, int, int] | None = None,
     ) -> None:
         _ensure_moderngl_draw_state()
         fbo.use()
+        if scissor is not None:
+            glEnable(GL_SCISSOR_TEST)
+            glScissor(*scissor)
         texture.use(0)
         program["image"].value = 0
         if extra_textures:
@@ -1087,6 +1103,8 @@ class GlPostProcess:
             for name, value in extra_uniforms.items():
                 program[name].value = value
         self._quad_vao_for(program).render(moderngl.TRIANGLE_STRIP)
+        if scissor is not None:
+            glDisable(GL_SCISSOR_TEST)
 
     def queue_tone_grid(
         self,
@@ -1662,15 +1680,34 @@ class GlPostProcess:
         layer_height: int,
         *,
         rgb_scale: tuple[float, float, float],
+        box: PixelBox | None = None,
+        edge_softness_px: float = 0.0,
     ) -> None:
         """Blend one layer onto the content in Oklab, in place (``colour``).
 
         Luminance screens, so overlaps glow about as screen does; hue and
         chroma come mostly from the stronger, more colourful layer.
-        *rgb_scale* is the layer's tint times its opacity. The layer texture may be smaller than the content; it is
-        stretched over it as the fixed-function stack draw does.
+        *rgb_scale* is the layer's tint times its opacity. The layer texture
+        may be smaller than the content; it is stretched over *box*, or over
+        the whole content without one, as the fixed-function stack draw does.
+        Pixels outside *box* are neither copied nor drawn. The layer fades out
+        over *edge_softness_px* at the edges of its box.
         """
         if content_texture_id == 0 or layer_texture_id == 0:
+            return
+        if box is None:
+            box = PixelBox(0, 0, width, height)
+        # GL counts rows from the bottom.
+        box_bottom = height - box.y - box.height
+        left = max(0, box.x)
+        bottom = max(0, box_bottom)
+        scissor = (
+            left,
+            bottom,
+            min(width, box.x + box.width) - left,
+            min(height, box_bottom + box.height) - bottom,
+        )
+        if scissor[2] <= 0 or scissor[3] <= 0:
             return
 
         self._ensure_init()
@@ -1686,7 +1723,9 @@ class GlPostProcess:
             buffers = self._ensure_buffers(width, height)
 
             # Copy the content out first: the pass writes back into it.
-            self._draw_quad(self._copy_prog, buffers.copy_fbo, texture=content)
+            self._draw_quad(
+                self._copy_prog, buffers.copy_fbo, texture=content, scissor=scissor
+            )
 
             dest_fbo = self._dest_fbo_for(content_texture_id, width, height)
             self._draw_quad(
@@ -1695,9 +1734,18 @@ class GlPostProcess:
                 texture=buffers.copy_tex,
                 extra_uniforms={
                     "rgb_scale": rgb_scale,
+                    "box": (
+                        box.x / width,
+                        box_bottom / height,
+                        box.width / width,
+                        box.height / height,
+                    ),
+                    "box_px": (box.width, box.height),
+                    "edge_softness_px": edge_softness_px,
                     "hdr": self._color_format is RGBA16F,
                 },
                 extra_textures={"layer": layer},
+                scissor=scissor,
             )
 
     def destroy(self) -> None:
