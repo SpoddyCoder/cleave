@@ -613,26 +613,50 @@ Tags sort your favourites into groups of your own, such as `a-tier`, `b-tier`, o
 
 ### Cleave's own presets
 
-The Cleave Presets pack holds seven music displays, in the **Equalizer** folder of **cleave-presets** in your preset library:
+The Cleave Presets pack holds 23 equalizers and scopes, in the **cleave-presets** folder of your preset library. They come in three folders.
 
+**Spectrum and Meters** has clear readouts. They suit a [placed layer](#placement) in a corner, or a layer over something else:
+
+- **Analyzer Curve:** a smooth, filled curve like a studio analyzer, with a thin peak line above it.
+- **Bubble Bands:** 24 glowing bubbles, bass to treble, that swell and rise with their band.
 - **LED Bars:** a 32-band equalizer, green to red, with peaks that hang and fall.
 - **Logo Bars:** the Cleave logo brought to life. Bars in its six colours are mirrored around a white waveform, and the two halves split apart on bass hits.
 - **Logo Bars Full:** Logo Bars without the waveform, so solid bars grow from the centre to the top and bottom.
+- **Mirror Floor:** 64 thin rainbow bars on a glossy floor that reflects them.
 - **Radial Spectrum:** the LED Bars bands around a circle, with the bass at the bottom.
-- **Oscilloscope:** the waveform as a glowing green trace.
-- **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
+- **Stereo Bars:** left and right channels growing out from the centre, with the bass at the bottom.
+- **VU Meters:** two needle meters, left and right, with a lamp that lights in the red. The meter faces stay lit in silence.
 - **Waterfall:** a scrolling history of the sound, bass on the left and treble on the right.
 
-They adjust to loud and quiet stems, and work on one stem or the full mix. The background is black, so a blend mode such as screen lets the layers below show through. To have one in another colour, use the layer's [Colour settings](#layer-colour).
+**Scopes** has presets drawn from the waveform:
 
-Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `equalizer`, and they come first when you browse that tag.
+- **Lightning Scope:** a crackling electric arc that branches and flares on kicks.
+- **Oscilloscope:** the waveform as a glowing green trace.
+- **Radial Scope:** the waveform around a circle, sending coloured echoes outward.
+- **Silk Ribbons:** four coloured strands that drift across the frame and leave soft trails.
+- **Three Band Scope:** treble, mid, and bass as three separate traces.
+- **Vectorscope:** left against right, so wide stereo spreads out. A mono sound draws loops.
+
+**Scenes** has pictures driven by the spectrum, made to carry the whole frame:
+
+- **Aurora:** curtains of green and violet light that climb with the bands, bass on the left.
+- **City Blocks:** a block of lit towers, one for each band, with the bass at the back.
+- **Ink Spectrum:** plumes of coloured ink that rise from the bottom and curl.
+- **Mandala:** the spectrum folded into turning petals that send echoes outward.
+- **Neon Terrain:** a wireframe landscape that rolls toward you under a setting sun. A sound takes about three seconds to travel from the horizon to the front.
+- **Ridgeline:** white lines stacked into a mountain range, newest at the front.
+- **Spectrum Tunnel:** a flight through the last few seconds of the spectrum.
+
+They adjust to loud and quiet stems, and work on one stem or the full mix. Most have a black background, so a blend mode such as screen lets the layers below show through. To have one in another colour, use the layer's [Colour settings](#layer-colour).
+
+Cleave downloads the pack on first start. [Importing Cleave's favourites](#importing-cleaves-favourites) tags them `utility`, and they come first when you browse that tag.
 
 ### Importing Cleave's favourites
 
 You don't have to start from nothing: Cleave comes with a list of its author's favourite presets, and videos made from favourites tend to look much better than ones made from the whole library. Choose **Presets > Import Cleave favourites**, or the same button on the **Presets > Library** page. The dialog says how many favourites it would add. Choose **Import** to go ahead.
 
 - **Your choices come first.** Your own favourites, tags, and blacklist stay as they are, and a preset you have blacklisted is left out. Cleave saves your preset curation to the `backups` folder first.
-- **Import tags too** (on to start with) also brings in the author's tags, such as `a-tier`, `lots-of-black`, `novelty` (faces and other one-off scenes), and `equalizer` (spectrum and waveform displays, including [Cleave's own](#cleaves-own-presets)). A tag you already have by the same name is shared, so untick this to keep your own tags to yourself.
+- **Import tags too** (on to start with) also brings in the author's tags, such as `a-tier`, `lots-of-black`, `novelty` (faces and other one-off scenes), and `utility` (spectrum displays, scopes, and other useful presets, including [Cleave's own](#cleaves-own-presets)). A tag you already have by the same name is shared, so untick this to keep your own tags to yourself.
 - **Presets you don't have yet:** the list draws on [Cleave Presets](#cleaves-own-presets), Milkdrop Original, Cream of the Crop, and projectM Classic. Favourites from a pack you have not downloaded show up once you download it.
 
 Later versions of Cleave may come with more. A message in the editor tells you once when there are new ones, and importing again adds only those. Any you have since unfavourited stay off, unless you [reset your favourites](#starting-your-favourites-over).

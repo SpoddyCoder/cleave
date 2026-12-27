@@ -6,7 +6,7 @@ from common import *
 from cleave.placement import Placement
 
 LAYER = "layer_1"   # the top layer, so nothing draws over the box
-PRESET = "cleave-presets/Equalizer/Cleave - LED Bars.milk"
+PRESET = "cleave-presets/Spectrum and Meters/Cleave - LED Bars.milk"
 
 
 def place(rt, loop):

@@ -1,15 +1,15 @@
 {
  "format": "cleave-preset-curation",
  "version": 4,
- "created": "2026-12-27T14:38:25",
+ "created": "2026-12-27T15:39:14",
  "cleave_version": "0.6.0.dev0",
  "tags": [
   "a-tier",
   "b-tier",
-  "equalizer",
   "full-colour-wash",
   "lots-of-black",
-  "novelty"
+  "novelty",
+  "utility"
  ],
  "presets": [
   {
@@ -757,12 +757,84 @@
    "check_exempt": false
   },
   {
+   "hash": "96c3d7bac00869ce4e8bb19e5b87d5bc",
+   "name": "Cleave - Analyzer Curve.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "09e96ac05e6164b0db41bae2242d8e26",
+   "name": "Cleave - Aurora.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "fa60408530e651c39b47e3b82b4acb97",
+   "name": "Cleave - Bubble Bands.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "cf02632196b642101f2b845c77dd62aa",
+   "name": "Cleave - City Blocks.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "762c4dacbdcf00e0bf2671b7a3d945ad",
+   "name": "Cleave - Ink Spectrum.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
    "hash": "f5051bd60eefdafbf4fcaf5973303fc4",
    "name": "Cleave - LED Bars.milk",
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "6c4594b4a2fd14ab62e50385bb530735",
+   "name": "Cleave - Lightning Scope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -774,7 +846,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -786,7 +858,43 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "504f7584aa387591b383dd936230e82e",
+   "name": "Cleave - Mandala.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "588c1ac4d6c8fbfb61f00702ce09457a",
+   "name": "Cleave - Mirror Floor.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "1692ac83f6b19b0319b086d8c228ba8e",
+   "name": "Cleave - Neon Terrain.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -798,7 +906,19 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "8132121d30914a2d18cbfeb5eff43fe1",
+   "name": "Cleave - Radial Scope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -810,7 +930,67 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "c9c77736fc8f81e92fb7dbfe58a18313",
+   "name": "Cleave - Ridgeline.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "33c1c6ba848523fd9991db20754f7176",
+   "name": "Cleave - Silk Ribbons.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "e525edeb86021e061ac60d8eca440e44",
+   "name": "Cleave - Spectrum Tunnel.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "97552d8ac1f5f948962642099d4d81bd",
+   "name": "Cleave - Stereo Bars.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "43336c4effbd83b70f29321ac7879a72",
+   "name": "Cleave - Three Band Scope.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -822,7 +1002,19 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
+   ],
+   "blacklist_reason": "manual",
+   "blacklist_detail": "",
+   "check_exempt": false
+  },
+  {
+   "hash": "0ad1205bad45630ec6b699d999285633",
+   "name": "Cleave - VU Meters.milk",
+   "favourite": true,
+   "blacklisted": false,
+   "tags": [
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -834,7 +1026,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -1003,7 +1195,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2037,7 +2229,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2637,7 +2829,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2649,7 +2841,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -2661,7 +2853,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -3225,7 +3417,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
@@ -3249,7 +3441,7 @@
    "favourite": true,
    "blacklisted": false,
    "tags": [
-    "equalizer"
+    "utility"
    ],
    "blacklist_reason": "manual",
    "blacklist_detail": "",
