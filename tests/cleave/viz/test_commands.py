@@ -103,6 +103,7 @@ _STATIC_IDS = (
 
 _OFF_MENU_IDS = (
     "presets.screen",
+    "presets.reset_favourites",
     "presets.reset_blacklists",
     "settings.measure_latency",
     "settings.calibrate_tap_timing",
@@ -192,6 +193,7 @@ def _fake_controls(
         new_presets=SimpleNamespace(prompt=MagicMock()),
         curation_backup=SimpleNamespace(prompt_back_up=MagicMock(), prompt_restore=MagicMock()),
         blacklist_reset=SimpleNamespace(prompt=MagicMock()),
+        favourites_reset=SimpleNamespace(prompt=MagicMock()),
         default_blacklists=SimpleNamespace(prompt=MagicMock()),
         shipped_favourites=SimpleNamespace(prompt=MagicMock()),
         prompt_about=MagicMock(),
@@ -537,6 +539,7 @@ def test_wired_run_calls_controllers() -> None:
     command_by_id("presets.back_up_curation", menus).run(controls)
     command_by_id("presets.restore_curation", menus).run(controls)
     command_by_id("presets.reset_blacklists", menus).run(controls)
+    command_by_id("presets.reset_favourites", menus).run(controls)
     command_by_id("presets.import_default_blacklists", menus).run(controls)
     command_by_id("presets.import_favourites", menus).run(controls)
     controls.shipped_favourites.prompt.assert_called_once_with()
@@ -556,6 +559,7 @@ def test_wired_run_calls_controllers() -> None:
     controls.curation_backup.prompt_back_up.assert_called_once_with()
     controls.curation_backup.prompt_restore.assert_called_once_with()
     controls.blacklist_reset.prompt.assert_called_once_with()
+    controls.favourites_reset.prompt.assert_called_once_with()
     controls.default_blacklists.prompt.assert_called_once_with()
     controls.prompt_about.assert_called_once_with()
     controls.user_guide.prompt.assert_called_once_with()

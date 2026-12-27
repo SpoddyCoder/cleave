@@ -239,6 +239,13 @@ class PresetCurationController:
             body=delete_tag_body(self._library.tag_count(tag)),
         )
 
+    def favourites_reset(self, deleted_tags: Sequence[str]) -> None:
+        """After a favourites reset: move layers off *deleted_tags*, then refresh
+        every layer browsing favourites."""
+        for tag in deleted_tags:
+            self._move_layers_off(FavouriteTag(tag), "all_favourites")
+        self._refresh_collections()
+
     def _move_layers_off(self, old: FavouriteTag, new: PresetCollection) -> None:
         """Point layers playing *old* at *new*, keeping their preset, then refresh."""
         for layer in self.session.layers.values():

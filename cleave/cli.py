@@ -50,6 +50,7 @@ COMMANDS = (
     "restore",
     "screen-presets",
     "reset-blacklists",
+    "reset-favourites",
 )
 _PAUSE_PROMPT = "Press Enter to close…"
 _MB_ICONERROR = 0x00000010
@@ -736,6 +737,35 @@ def cmd_reset_blacklists(args: argparse.Namespace) -> None:
         print(f"Previous curation saved to {result.safety}")
 
 
+def cmd_reset_favourites(args: argparse.Namespace) -> None:
+    from cleave.paths import backups_dir
+    from cleave.preset_curation import CurationBackupError, reset_favourites
+    from cleave.shipped_favourites import PICKS_TAG
+
+    tag = PICKS_TAG if args.cleave_picks else None
+    library = _open_library()
+    try:
+        count = len(library.favourites_to_clear(tag))
+        if args.dry_run:
+            print(f"Favourites to clear: {count:,}")
+            if not args.keep_tags:
+                print(f"Tags to delete: {len(library.tags_left_empty(tag)):,}")
+            return
+        if not count:
+            print("Nothing to reset")
+            return
+        result = reset_favourites(
+            library, tag=tag, delete_tags=not args.keep_tags, safety_dir=backups_dir()
+        )
+    except (CurationBackupError, OSError, sqlite3.Error) as e:
+        _exit_error(f"error: {e}")
+    finally:
+        library.close()
+    print(f"Reset favourites: {result.summary()}")
+    if result.safety is not None:
+        print(f"Previous curation saved to {result.safety}")
+
+
 def cmd_backup(args: argparse.Namespace) -> None:
     from cleave.archive import backup_project
     from cleave.paths import resolve_project
@@ -1210,6 +1240,31 @@ def build_parser() -> argparse.ArgumentParser:
         help="Report what would be reset without changing anything",
     )
     reset.set_defaults(func=cmd_reset_blacklists)
+
+    favourites = subparsers.add_parser(
+        "reset-favourites",
+        prog="cleave reset-favourites",
+        help=(
+            "Clear your favourite presets, after backing up preset curation "
+            "(close the editor first)"
+        ),
+    )
+    favourites.add_argument(
+        "--cleave-picks",
+        action="store_true",
+        help="Only the favourites Import Cleave favourites added (default: all)",
+    )
+    favourites.add_argument(
+        "--keep-tags",
+        action="store_true",
+        help="Keep the tags this leaves empty (default: delete them)",
+    )
+    favourites.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report what would be reset without changing anything",
+    )
+    favourites.set_defaults(func=cmd_reset_favourites)
 
     return parser
 

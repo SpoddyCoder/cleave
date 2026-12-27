@@ -428,6 +428,10 @@ def _run_restore_curation(controls: TuningControls) -> None:
     controls.curation_backup.prompt_restore()
 
 
+def _run_reset_favourites(controls: TuningControls) -> None:
+    controls.favourites_reset.prompt()
+
+
 def _run_reset_blacklists(controls: TuningControls) -> None:
     controls.blacklist_reset.prompt()
 
@@ -1186,6 +1190,14 @@ _RESTORE_CURATION = Command(
     run=_run_restore_curation,
 )
 
+_RESET_FAVOURITES = Command(
+    id="presets.reset_favourites",
+    label="Reset favourites…",
+    kind="command",
+    enabled=_preset_jobs_idle,
+    run=_run_reset_favourites,
+)
+
 _RESET_BLACKLISTS = Command(
     id="presets.reset_blacklists",
     label="Reset blacklists…",
@@ -1590,6 +1602,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _SCREEN_PRESETS,
     _RESET_SCREENING,
     _OPEN_CRASH_LOG_FOLDER,
+    _RESET_FAVOURITES,
     _RESET_BLACKLISTS,
     _RESET_FRESH_INSTALL,
     _OPEN_THEMES_FOLDER,

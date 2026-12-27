@@ -368,6 +368,22 @@ def test_rename_and_delete_tag_move_layers_playing_it(tmp_path: Path) -> None:
     assert done == ["rename", "delete"]
 
 
+def test_favourites_reset_moves_layers_off_deleted_tags(tmp_path: Path) -> None:
+    src = tmp_path / "pack" / "demo.milk"
+    _write(src, "milk")
+    controller, session, _modal, library = _make_controller(tmp_path)
+    library.add_tag("dark")
+    library.set_tagged(src, "dark", True)
+    layer = session.layers["layer_1"]
+    layer.playlist = playlist_at_collection(
+        FavouriteTag("dark"), current_dir=tmp_path / "pack", catalog=library
+    )
+    _count, deleted = library.clear_favourites(delete_tags=True)
+    controller.favourites_reset(deleted)
+    assert layer.playlist.collection == "all_favourites"
+    assert layer.playlist.current == src.resolve()
+
+
 def test_new_tag_without_a_preset_only_adds_it(tmp_path: Path) -> None:
     _write(tmp_path / "pack" / "demo.milk", "milk")
     notes: list[str] = []

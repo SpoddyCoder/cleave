@@ -250,6 +250,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "timeline.snap_song_markers": RowKind.TIMELINE_SNAP_SONG_MARKERS,
     "timeline.set_cut_type": RowKind.TIMELINE_SET_CUT_TYPE,
     "settings.open_crash_log_folder": RowKind.SETTINGS_DEV_TOOLS_OPEN_CRASH_LOG_FOLDER,
+    "presets.reset_favourites": RowKind.PRESETS_RESET_FAVOURITES,
     "presets.reset_blacklists": RowKind.PRESETS_RESET_BLACKLISTS,
     "settings.reset_fresh_install": RowKind.SETTINGS_DEV_TOOLS_FRESH_INSTALL,
     "settings.open_themes_folder": RowKind.SETTINGS_UI_OPEN_THEMES_FOLDER,

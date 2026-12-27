@@ -540,3 +540,44 @@ def reset_blacklists(
         safety = write_backup(current, safety_dir, now=now)
     presets, cleared = library.clear_blacklists(reasons, exemptions=exemptions)
     return BlacklistResetResult(presets=presets, exemptions=cleared, safety=safety)
+
+
+@dataclass(frozen=True)
+class FavouritesResetResult:
+    """What :func:`reset_favourites` cleared, and the safety backup it saved."""
+
+    presets: int
+    """Presets that are no longer favourites."""
+    tags: tuple[str, ...]
+    """Tags deleted."""
+    safety: Path | None
+
+    def summary(self) -> str:
+        """Such as ``291 favourites cleared, 6 tags deleted``."""
+        text = f"{_plural(self.presets, 'favourite')} cleared"
+        if self.tags:
+            text += f", {_plural(len(self.tags), 'tag')} deleted"
+        return text
+
+
+def reset_favourites(
+    library: PresetLibrary,
+    *,
+    tag: str | None = None,
+    delete_tags: bool,
+    safety_dir: Path,
+    now: datetime | None = None,
+) -> FavouritesResetResult:
+    """Save the library's curation to *safety_dir*, then clear every favourite,
+    or the ones with *tag*.
+
+    See :meth:`PresetLibrary.clear_favourites`. Raises
+    :class:`CurationBackupError` when the safety backup fails; nothing is
+    cleared then.
+    """
+    safety: Path | None = None
+    current = library_curation(library)
+    if not current.empty:
+        safety = write_backup(current, safety_dir, now=now)
+    presets, tags = library.clear_favourites(tag, delete_tags=delete_tags)
+    return FavouritesResetResult(presets=presets, tags=tags, safety=safety)

@@ -38,6 +38,7 @@ from cleave.viz.layer_problems import layer_issues
 from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.preset_clipboard import PresetClipboard, PresetEditTarget
 from cleave.viz.preset_browser_controls import PresetBrowserControls, FolderActions
+from cleave.viz.favourites_reset_controls import FavouritesResetController
 from cleave.viz.tag_manager_controls import TagManagerController
 from cleave.viz.editor_mode_controls import (
     EditorModeController,
@@ -529,6 +530,13 @@ class TuningControls:
             self._modal_host,
             backups_dir=backups_dir,
             on_notification=self.show_notification,
+        )
+        self.favourites_reset = FavouritesResetController(
+            self.library,
+            self._modal_host,
+            backups_dir=backups_dir,
+            on_notification=self.show_notification,
+            on_reset=self._preset_curation.favourites_reset,
         )
         self.shipped_favourites = ShippedFavouritesController(
             self.library,

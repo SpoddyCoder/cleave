@@ -1094,6 +1094,24 @@ SPECS: dict[RowKind, RowSpec] = {
         is_pinned=True,
         parent_group="presets",
     ),
+    RowKind.PRESETS_RESET_FAVOURITES: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Reset favourites",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=_run_command("presets.reset_favourites"),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Reset Favourites",
+        help_entries=(("Enter", "choose which favourites to reset"),),
+        help_description=(
+            "Clears all your favourites, or only the ones Import Cleave "
+            "favourites added, and the tags that leaves empty. You can import "
+            "Cleave's favourites again afterwards.",
+            "Your preset curation is saved to the backups folder first, so "
+            "Restore preset curation can bring them back.",
+        ),
+        is_pinned=True,
+        parent_group="presets",
+    ),
     RowKind.PRESETS_IMPORT_DEFAULT_BLACKLISTS: RowSpec(
         affordance=RowAffordance.COMMAND,
         panel_label="Import default blacklists",

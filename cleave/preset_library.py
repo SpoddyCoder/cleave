@@ -823,6 +823,53 @@ class PresetLibrary:
         self.revision += 1
         return len(members)
 
+    def favourites_to_clear(self, tag: str | None = None) -> frozenset[str]:
+        """Hashes :meth:`clear_favourites` would clear: every favourite, or the
+        ones with *tag* (matched ignoring case)."""
+        if tag is None:
+            return frozenset(self._favourites)
+        return frozenset(
+            digest
+            for name, members in self._tag_members.items()
+            if name.casefold() == tag.casefold()
+            for digest in members
+        )
+
+    def tags_left_empty(self, tag: str | None = None) -> tuple[str, ...]:
+        """The tags clearing those favourites would leave empty: every tag, or
+        with *tag* only ones that hold presets now."""
+        if tag is None:
+            return self._tags
+        going = self.favourites_to_clear(tag)
+        return tuple(
+            name
+            for name in self._tags
+            if self._tag_members[name] and self._tag_members[name] <= going
+        )
+
+    def clear_favourites(
+        self, tag: str | None = None, *, delete_tags: bool
+    ) -> tuple[int, tuple[str, ...]]:
+        """Unfavourite every preset, or the ones with *tag*, and take their tags off.
+
+        Also forgets which Cleave favourites were imported, so they can be
+        imported again. *delete_tags* deletes the tags this leaves empty (see
+        :meth:`tags_left_empty`). Returns ``(presets unfavourited, tags deleted)``.
+        """
+        digests = self.favourites_to_clear(tag)
+        deleted = self.tags_left_empty(tag) if delete_tags else ()
+        rows = [(digest,) for digest in digests]
+        with self._db_lock, self._conn:
+            self._conn.executemany("DELETE FROM favourites WHERE hash = ?", rows)
+            self._conn.executemany("DELETE FROM favourite_tags WHERE hash = ?", rows)
+            self._conn.executemany(
+                "DELETE FROM tags WHERE name = ?", [(name,) for name in deleted]
+            )
+            self._conn.execute("DELETE FROM imported_favourites")
+        self._load_curation()
+        self.revision += 1
+        return len(digests), deleted
+
     def add_tag(self, text: str) -> str:
         """Create a tag (see :meth:`new_tag_name`) and return its name."""
         name = self.new_tag_name(text)

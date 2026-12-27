@@ -1535,6 +1535,43 @@ def test_cli_reset_blacklists_by_reason_backs_up_first(
         library.close()
 
 
+def test_cli_reset_favourites_backs_up_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from cleave.cli import cmd_reset_favourites
+    from cleave.paths import backups_dir, default_preset_root, library_db_path
+    from cleave.preset_library import PresetLibrary
+
+    monkeypatch.setenv("CLEAVE_DATA", str(tmp_path))
+    preset = default_preset_root() / "pack" / "a.milk"
+    preset.parent.mkdir(parents=True)
+    preset.write_text("a", encoding="utf-8")
+    library = PresetLibrary.open(library_db_path())
+    library.index(default_preset_root())
+    library.add_tag("dark")
+    library.set_tagged(preset, "dark", True)
+    library.close()
+
+    def run(*flags: str) -> str:
+        cmd_reset_favourites(build_parser().parse_args(["reset-favourites", *flags]))
+        return capsys.readouterr().out
+
+    assert run("--dry-run") == "Favourites to clear: 1\nTags to delete: 1\n"
+    assert run("--cleave-picks") == "Nothing to reset\n"
+    assert not backups_dir().exists()
+
+    out = run("--keep-tags")
+    assert "Reset favourites: 1 favourite cleared\n" in out
+    (backup,) = backups_dir().glob("*.json")
+    assert str(backup) in out
+    library = PresetLibrary.open(library_db_path())
+    try:
+        assert not library.is_favourite(preset)
+        assert library.tags() == ("dark",)
+    finally:
+        library.close()
+
+
 def test_cli_backup_without_presets_needs_project_and_destination() -> None:
     with pytest.raises(SystemExit):
         cmd_backup(build_parser().parse_args(["backup", "my-track"]))
