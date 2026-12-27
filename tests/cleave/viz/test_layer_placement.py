@@ -109,12 +109,12 @@ def test_the_box_rows_show_only_while_placed() -> None:
     assert _kinds(controls) == [
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.TRACK_PLACED,
+        RowKind.TRACK_EDGE_SOFTNESS,
         RowKind.TRACK_PLACEMENT_BOX_HEADER,
         RowKind.TRACK_PLACEMENT_X,
         RowKind.TRACK_PLACEMENT_Y,
         RowKind.TRACK_PLACEMENT_WIDTH,
         RowKind.TRACK_PLACEMENT_HEIGHT,
-        RowKind.TRACK_EDGE_SOFTNESS,
     ]
     assert not any(row.command_ids for row in _page(controls))
 

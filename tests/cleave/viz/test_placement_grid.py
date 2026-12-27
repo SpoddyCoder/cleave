@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from unittest.mock import patch
 
 import pygame
 import pytest
+from imgui_bundle import imgui
 
 from cleave.placement import FULL_FRAME, PLACEMENT_SPOTS, CardPlacement, Placement
+from cleave.viz import shell_inspector
 from cleave.viz.controls import TuningControls
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
@@ -263,12 +266,22 @@ def test_losing_the_window_closes_it(host: ShellHost, controls: TuningControls) 
     assert not controls.placement_grid.is_open
 
 
-def test_the_title_icon_opens_it(host: ShellHost, controls: TuningControls) -> None:
+@pytest.mark.parametrize(
+    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), "overlay.opening_card"]
+)
+def test_the_heading_button_opens_it(
+    host: ShellHost, controls: TuningControls, page: str
+) -> None:
     del host.inspector.draw
     del host.navigator.draw, host.navigator.visible_nodes
+    controls.session.overlays.opening_card.enabled = True
+    controls.navigator.select(page)
     draw_shell(host)
     rect = controls.placement_grid.button_rect
     assert rect is not None and rect != BUTTON
+    assert host.layout is not None
+    x, _y, w, _h = host.layout.inspector
+    assert x + w / 2 < rect[0] and rect[0] + rect[2] <= x + w
     pos = (rect[0] + rect[2] // 2, rect[1] + rect[3] // 2)
     host.process_event(mouse_motion(pos))
     draw_shell(host)
@@ -282,5 +295,47 @@ def test_the_title_icon_opens_it(host: ShellHost, controls: TuningControls) -> N
     draw_shell(host)
     assert not controls.placement_grid.is_open
     controls.session.layers["layer_1"].placed = False
+    controls.session.overlays.opening_card.enabled = False
     draw_shell(host)
     assert controls.placement_grid.button_rect is None
+
+
+def test_a_page_without_the_heading_closes_it(
+    host: ShellHost, controls: TuningControls
+) -> None:
+    del host.inspector.draw
+    controls.navigator.select(layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT))
+    controls.placement_grid.open()
+    draw_shell(host)
+    assert controls.placement_grid.is_open
+    controls.navigator.select(layer_node_id("layer_1"))
+    draw_shell(host)
+    assert not controls.placement_grid.is_open
+
+
+def test_opening_from_the_menu_scrolls_the_heading_into_view(
+    host: ShellHost, controls: TuningControls
+) -> None:
+    del host.inspector.draw
+    controls.session.overlays.opening_card.enabled = True
+    controls.navigator.select("overlay.opening_card")
+    draw_shell(host)
+    child_end = imgui.end_child
+
+    def scrolled_down() -> None:
+        imgui.set_scroll_y(imgui.get_scroll_max_y())
+        child_end()
+
+    with patch.object(shell_inspector.imgui, "end_child", scrolled_down):
+        draw_shell(host)
+        draw_shell(host)
+    draw_shell(host)
+    assert host.layout is not None
+    top = host.layout.inspector[1]
+    rect = controls.placement_grid.button_rect
+    assert rect is not None and rect[1] < top
+    controls.open_placement_grid()
+    draw_shell(host)
+    draw_shell(host)
+    rect = controls.placement_grid.button_rect
+    assert rect is not None and rect[1] > top

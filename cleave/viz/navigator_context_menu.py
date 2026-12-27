@@ -170,7 +170,7 @@ def _page_action_items(
 
 
 def _placement_grid_items(controls: TuningControls) -> tuple[ContextMenuItem, ...]:
-    """Opens the title's placement grid, while the page's item has a box."""
+    """Opens the page's placement grid, while the page's item has a box."""
     target = controls.placement.target()
     if target is None:
         return ()

@@ -1,6 +1,6 @@
 """The placement grid: a popover of nine squares that moves the selected box.
 
-It opens from the grid icon in the inspector's title and stays up until a press
+It opens from the button on a page's Placement heading and stays up until a press
 outside it, Esc, or a page with another box. No ImGui here:
 ``shell_placement_grid.py`` draws it and reads the pointer.
 """
@@ -44,7 +44,7 @@ class PlacementGrid:
         # Counts opens, so the surface can tell a new one from the last.
         self.generation = 0
         self.highlight: GridChoice | None = None
-        # Screen (x, y, w, h) of the title icon in the last draw, or None.
+        # Screen (x, y, w, h) of its button in the last draw, or None.
         self.button_rect: tuple[int, int, int, int] | None = None
 
     @property

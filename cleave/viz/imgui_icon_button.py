@@ -3,7 +3,8 @@
 Every icon or arrow a press acts on (navigator twisties and toggles, the
 inspector title's icon line, row icons, steppers, the transport bar) draws
 here. Back and Forward (the inspector title, the preset browser) draw with
-``history_button``, a solid button wider than an icon box, and the
+``history_button``, a solid button wider than an icon box; a button that opens
+something from a heading draws framed with ``framed_icon_button``; and the
 inspector title's page tabs with ``tab_button``.
 Callers pass the glyph, its colours and state, and the row's band; the box,
 the hover wash, glyph placement, the pointer, and the tooltip are the same
@@ -18,7 +19,13 @@ from dataclasses import dataclass
 
 from imgui_bundle import imgui
 
-from cleave.viz.button_paint import ButtonState, ButtonTone, paint_button
+from cleave.viz.button_paint import (
+    ButtonState,
+    ButtonTone,
+    button_text_role,
+    paint_button,
+    paint_gloss,
+)
 from cleave.viz.icon_button import (
     Band,
     FRect,
@@ -288,6 +295,39 @@ def history_button(
         colour = palette().off_control_muted
     x, y = ink_origin(box, glyph_ink(glyph))
     imgui.get_window_draw_list().add_text(imgui.ImVec2(x, y), _u32(colour), glyph)
+    return state
+
+
+def framed_icon_button(
+    item_id: str,
+    glyph: str,
+    box: FRect,
+    *,
+    lit: bool = False,
+    enabled: bool = True,
+    tooltip: Tooltip = None,
+) -> IconButtonState:
+    """A framed, glossy icon button over *box*, like the timeline strip's grid
+    button: primary blue while *lit*, and in the OFF tone, with the arrow
+    pointer, while not *enabled*."""
+    state = box_button(item_id, box, enabled=enabled, tooltip=tooltip)
+    tone = ButtonTone.PRIMARY if lit else ButtonTone.PLAIN
+    if not enabled:
+        tone = ButtonTone.OFF
+    look = ButtonState.REST
+    if enabled and state.held:
+        look = ButtonState.PRESSED
+    elif state.hovered:
+        look = ButtonState.HOVER
+    draw = imgui.get_window_draw_list()
+    paint_button(draw, box, tone, look)
+    if enabled:
+        paint_gloss(draw, box, look)
+        colour = button_text_role(tone, look) or palette().value
+    else:
+        colour = palette().off_control_muted
+    x, y = ink_origin(box, glyph_ink(glyph))
+    draw.add_text(imgui.ImVec2(x, y), _u32(colour), glyph)
     return state
 
 

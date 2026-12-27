@@ -120,9 +120,9 @@ _GENERATE_HELP = (
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
-    "Placed layers are left out: the arrangement treats every layer as a full picture, so a layer in a box keeps its clips, presets, and settings. One with no clips stays on for the whole song.",
+    "Placed layers are left out: the arrangement treats every layer as a full picture, so a placed layer keeps its clips, presets, and settings. One with no clips stays on for the whole song.",
 )
-_ALL_PLACED = "Every layer is placed, so Generate has no layer to arrange"
+_ALL_PLACED = "Every layer is a placed layer, so Generate has no layer to arrange"
 _DENSITY_HELP = (
     "How many layers tend to play at once: sparse favours solos, dense keeps more of the stack in.",
 )
@@ -537,7 +537,7 @@ class TimelinePresetController:
             lines.append(f"Replaces {_clips_label(count)} on the timeline")
         placed = [slot for slot in self.session.layer_z_order if slot not in planned]
         if placed:
-            lines.append(f"Leaves out {layers_label(self.session, placed)} (placed)")
+            lines.append(f"Leaves out placed {layers_label(self.session, placed)}")
         fades = cut_fades_info(self.session, self._cuts_given(values))
         if fades is not None:
             lines.append(fades)

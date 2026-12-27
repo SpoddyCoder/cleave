@@ -831,7 +831,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=(
             "Where the card sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
             "You can also drag the card on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
-            "The grid icon at the top of the page moves the card to a corner, an edge, or the centre.",
+            "The grid button on this heading moves the card to a corner, an edge, or the centre.",
             "When its text or scale changes, the card grows away from the edges it is near, so a card in the bottom right grows up and to the left.",
             "The card stays on screen while this page is open. When the song plays through the card's own time, you see its animation instead.",
         ),

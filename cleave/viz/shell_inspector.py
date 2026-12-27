@@ -14,8 +14,22 @@ from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, p
 from cleave.viz.choice_widgets import ChoiceTone
 from cleave.viz.commands import command_by_id, command_context, CommandContext
 from cleave.viz.drag_reorder import DRAG_MIXER, DRAG_PRESET
-from cleave.viz.icon_button import FRect, box_contains, glyph_x, icon_box, icon_gap
-from cleave.viz.imgui_icon_button import box_button, glyph_drop, paint_box, paint_hover, text_top
+from cleave.viz.icon_button import (
+    FRect,
+    box_contains,
+    glyph_x,
+    history_button_width,
+    icon_box,
+    icon_gap,
+)
+from cleave.viz.imgui_icon_button import (
+    box_button,
+    framed_icon_button,
+    glyph_drop,
+    paint_box,
+    paint_hover,
+    text_top,
+)
 from cleave.viz.imgui_theme import (
     first_line_band,
     padded_row_spacing_y,
@@ -95,7 +109,6 @@ from cleave.viz.shell_inspector_title import (
     page_toggle_buttons,
     TITLE_BACK,
     TITLE_FORWARD,
-    TITLE_PLACEMENT_GRID,
     title_crumb_targets,
     TitleButton,
 )
@@ -711,22 +724,37 @@ def _begin_inspector_rows() -> None:
         imgui.pop_style_var()
 
 
-def _draw_heading_with_value(label: str, value: str) -> None:
-    """A subheading, then its value in the same colour where a row's value sits."""
-    # A row's selectable reaches past the content region's right edge by the
-    # right half of the item spacing; its value ends one frame padding inside
-    # that.
-    spacing = imgui.get_style().item_spacing.x
-    right = (
+# The headings that carry the placement grid's button.
+_PLACEMENT_HEADINGS = frozenset(
+    (RowKind.TRACK_PLACEMENT_BOX_HEADER, RowKind.OVERLAY_CARD_PLACEMENT_HEADER)
+)
+
+
+def _heading_right_x() -> float:
+    """Where a row's value ends, for a heading drawn from the cursor's line.
+
+    A row's selectable reaches past the content region's right edge by the
+    right half of the item spacing; its value ends one frame padding inside
+    that.
+    """
+    style = imgui.get_style()
+    spacing = style.item_spacing.x
+    return (
         imgui.get_cursor_screen_pos().x
         + imgui.get_content_region_avail().x
         + spacing
         - math.floor(spacing * 0.5)
+        - style.frame_padding.x
     )
+
+
+def _draw_heading_with_value(label: str, value: str) -> None:
+    """A subheading, then its value in the same colour where a row's value sits."""
+    right = _heading_right_x()
     imgui.text_colored(rgba(palette().subheading), label)
     if not value:
         return
-    x = right - imgui.get_style().frame_padding.x - imgui.calc_text_size(value).x
+    x = right - imgui.calc_text_size(value).x
     imgui.get_window_draw_list().add_text(
         imgui.ImVec2(x, imgui.get_item_rect_min().y),
         imgui.get_color_u32(rgba(palette().subheading)),
@@ -749,6 +777,8 @@ class InspectorPanel:
         # Swipes the toast's accent bar under the inspector title when the
         # selection changes.
         self._title_attention = AttentionClock()
+        # The last open of the placement grid that had its button scrolled to.
+        self._grid_shown = 0
         # The inspector page's off and locked owners, read each frame.
         self._page_status = PageStatus()
         # The layer warning or notice mark on the title line in the last draw,
@@ -798,10 +828,7 @@ class InspectorPanel:
         button_rects: dict[str, tuple[float, float, float, float]] = {}
         tabs = page_tabs(session, focus.selected_id)
         crumb_targets = title_crumb_targets(focus.selected_id, title)
-        buttons = (
-            *self._placement_grid_button(),
-            *page_toggle_buttons(toggles, self._page_status),
-        )
+        buttons = page_toggle_buttons(toggles, self._page_status)
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
         icon_line = has_icon_line(buttons, tabs, subtitle)
         pressed = draw_inspector_title(
@@ -817,17 +844,6 @@ class InspectorPanel:
             crumb_targets,
         )
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
-        grid_rect = button_rects.get(TITLE_PLACEMENT_GRID)
-        self._ctx.controls.placement_grid.button_rect = (
-            None
-            if grid_rect is None
-            else (
-                round(grid_rect[0]),
-                round(grid_rect[1]),
-                round(grid_rect[2]),
-                round(grid_rect[3]),
-            )
-        )
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
             descriptor = node_control_descriptor(toggle.owner_id)
@@ -835,9 +851,6 @@ class InspectorPanel:
                 activate_header_toggle(
                     self._ctx.controls, toggle.toggle.id, descriptor
                 )
-        elif pressed == TITLE_PLACEMENT_GRID:
-            self._ctx.menu_state.blur()
-            self._ctx.controls.open_placement_grid()
         elif pressed == TITLE_BACK:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:
@@ -873,6 +886,8 @@ class InspectorPanel:
                 _draw_column_headings(song_marker_headings(state), title_rule_y)
         self.values.choice_rects = {}
         self.row_rects = {}
+        grid = self._ctx.controls.placement_grid
+        grid.button_rect = None
         self._mixer.begin_frame()
         # Only the rows scroll, so the title line stays in view and the
         # scrollbar spans the rows alone.
@@ -884,33 +899,55 @@ class InspectorPanel:
             self._row_drag.finish(DRAG_MIXER)
         finally:
             imgui.end_child()
+        if grid.is_open and grid.button_rect is None:
+            # Its page is no longer the one open.
+            grid.close()
         self.values.draw_colour_picker()
         self.values.draw_choice_list_window()
 
-    def _placement_grid_button(self) -> tuple[TitleButton, ...]:
-        """The placement grid's icon, on a page whose item shows in a box on
-        the preview. It stays lit while the grid is open."""
+    def _draw_placement_grid_button(self) -> None:
+        """The placement grid's button, at the right end of the heading just
+        drawn, while the page's item shows in a box on the preview."""
         controls = self._ctx.controls
         target = controls.placement.target()
         if target is None:
-            return ()
-        colors = palette()
-        lit = controls.placement_grid.is_open
-        locked_by = self._page_status.locked_by
-        return (
-            TitleButton(
-                TITLE_PLACEMENT_GRID,
-                PLACEMENT_GRID_GLYPH,
-                not target.locked,
-                lambda: (
-                    f"Locked: unlock {locked_by or target.noun} to move"
-                    if target.locked
-                    else f"Click to move the {target.noun} to a corner, an edge, or the centre"
-                ),
-                color=colors.on_hover if lit else None,
-                fill=colors.button_hover_bg if lit else None,
-            ),
+            return
+        grid = controls.placement_grid
+        half_gap = padded_row_spacing_y() * 0.5
+        band = (
+            imgui.get_item_rect_min().y - half_gap,
+            imgui.get_item_rect_max().y + half_gap,
         )
+        width = history_button_width(band[1] - band[0])
+        x = _heading_right_x() - width
+        box = (float(round(x)), band[0], width, band[1] - band[0])
+        grid.button_rect = (
+            round(box[0]),
+            round(box[1]),
+            round(box[2]),
+            round(box[3]),
+        )
+        if grid.is_open and grid.generation != self._grid_shown:
+            # The navigator's menu can open it with the heading out of view.
+            self._grid_shown = grid.generation
+            if not imgui.is_item_visible():
+                imgui.set_scroll_here_y(0.0)
+        locked_by = self._page_status.locked_by
+        pressed = framed_icon_button(
+            "##placement-grid-button",
+            PLACEMENT_GRID_GLYPH,
+            box,
+            lit=grid.is_open,
+            enabled=not target.locked,
+            tooltip=(
+                f"Locked: unlock {locked_by or target.noun} to move"
+                if target.locked
+                else f"Click to move the {target.noun} to a corner, an edge, or the centre"
+            ),
+        ).pressed
+        if pressed and not target.locked:
+            self._ctx.menu_state.blur()
+            controls.open_placement_grid()
 
     def _page_history_buttons(
         self, ctx: CommandContext
@@ -1023,6 +1060,8 @@ class InspectorPanel:
                     imgui.text_colored(
                         rgba(palette().subheading), f"{label} {value}".rstrip()
                     )
+                if desc.kind in _PLACEMENT_HEADINGS:
+                    self._draw_placement_grid_button()
                 return
             selected = _inspector_row_selected(self._ctx.controls.shell_focus, desc)
             label_color, value_color = inspector_field_colors(state, desc)

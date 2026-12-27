@@ -78,7 +78,7 @@ Still to check by eye in the editor:
 ### Settings and undo
 
 - Defaults and parsing go in [config_schema/layers.py](../../../cleave/config_schema/layers.py), and saving in `persisted_session_payload`.
-- Each layer gets a **Placement** page: **placed** under General, then **Box** (x, y, width, height, edge softness). The placement grid sets the usual spots (see [Placement grid](#placement-grid)).
+- Each layer gets a **Placement** page: **placed layer** and edge softness under General, then **Placement** (x, y, width, height). The placement grid sets the usual spots (see [Placement grid](#placement-grid)).
 - The rows go through `LayerMutations` and obey the layer's lock.
 - `EditSnapshot` in [edit_history.py](../../../cleave/viz/edit_history.py) gains each layer's placement, with its own scope and a merge key, so a run of steps is one undo.
 
@@ -92,7 +92,7 @@ Box geometry; every blend mode drawn only inside the box; flash clipped; soft ed
 
 `LayerFramePipeline.composite` draws the split first, then the placed layers over it with `GlCompositor`, without clearing.
 
-**Placed layers stay in the split's layer list but count as inactive.** The mask code already gives inactive layers no region and works out density from active ones, so channel numbers and wipes need no change, and switching **placed** during playback wipes the regions to make room. `_split_live_slots` and `composite` share `_split_active_slots`.
+**Placed layers stay in the split's layer list but count as inactive.** The mask code already gives inactive layers no region and works out density from active ones, so channel numbers and wipes need no change, and switching **placed layer** during playback wipes the regions to make room. `_split_live_slots` and `composite` share `_split_active_slots`.
 
 Still to check by eye in the editor:
 
@@ -158,7 +158,7 @@ Still to check by eye in the editor:
 
 ### Placement grid
 
-One popover, for layers and cards alike, in place of a page of buttons per item. An icon in the inspector title opens it while the item has a box on the preview. It has nine squares in the frame's shape, and **Full frame** for an item whose size is free. State and keys are in [placement_grid.py](../../../cleave/viz/placement_grid.py), and drawing and the pointer in [shell_placement_grid.py](../../../cleave/viz/shell_placement_grid.py). It works on a `PlacementTarget`, so phase 5's text items get it for free.
+One popover, for layers and cards alike, in place of a page of buttons per item. A button on the page's Placement heading opens it while the item has a box on the preview. It has nine squares in the frame's shape, and **Full frame** for an item whose size is free. State and keys are in [placement_grid.py](../../../cleave/viz/placement_grid.py), and drawing and the pointer in [shell_placement_grid.py](../../../cleave/viz/shell_placement_grid.py). It works on a `PlacementTarget`, so phase 5's text items get it for free.
 
 ## Phase 5: text items
 

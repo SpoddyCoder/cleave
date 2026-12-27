@@ -153,7 +153,7 @@ def _append_library_tag_rows(
 
 
 def _general_section(
-    *kinds: RowKind,
+    *rows: RowKind | ConditionalRowsDef,
     context: Literal["global", "per_slot"] = "global",
     card: str | None = None,
 ) -> SectionNode:
@@ -163,7 +163,12 @@ def _general_section(
             header_kind=RowKind.PAGE_GENERAL_HEADER,
             context=context,
             card=card,
-            children=tuple(SectionNode(leaf_kind=kind) for kind in kinds),
+            children=tuple(
+                SectionNode(conditional=row)
+                if isinstance(row, ConditionalRowsDef)
+                else SectionNode(leaf_kind=row)
+                for row in rows
+            ),
         )
     )
 
@@ -1210,7 +1215,6 @@ TRACK_PLACEMENT_BOX_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_Y),
         SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_WIDTH),
         SectionNode(leaf_kind=RowKind.TRACK_PLACEMENT_HEIGHT),
-        SectionNode(leaf_kind=RowKind.TRACK_EDGE_SOFTNESS),
     ),
 )
 
@@ -1218,6 +1222,12 @@ TRACK_PLACEMENT_BOX_SECTION = SectionDef(
 def _layer_placed(state: TuningViewState, desc: RowDescriptor) -> bool:
     return desc.slot is not None and state.tracks[desc.slot].runtime.placed
 
+
+TRACK_PLACED_EDGE_ROWS = ConditionalRowsDef(
+    name="track_placed_edge",
+    predicate=_layer_placed,
+    children=(SectionNode(leaf_kind=RowKind.TRACK_EDGE_SOFTNESS),),
+)
 
 TRACK_PLACED_ROWS = ConditionalRowsDef(
     name="track_placed",
@@ -1231,7 +1241,9 @@ TRACK_PLACEMENT_SECTION = SectionDef(
     header_kind=RowKind.TRACK_PLACEMENT_HEADER,
     context="per_slot",
     children=(
-        _general_section(RowKind.TRACK_PLACED, context="per_slot"),
+        _general_section(
+            RowKind.TRACK_PLACED, TRACK_PLACED_EDGE_ROWS, context="per_slot"
+        ),
         SectionNode(conditional=TRACK_PLACED_ROWS),
     ),
 )

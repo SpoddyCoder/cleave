@@ -1,4 +1,4 @@
-"""Draws the placement grid under its title icon and routes the pointer to it."""
+"""Draws the placement grid under its button and routes the pointer to it."""
 
 from __future__ import annotations
 

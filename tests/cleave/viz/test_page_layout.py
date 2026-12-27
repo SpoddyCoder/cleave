@@ -41,7 +41,9 @@ _LIST_PAGES = frozenset(
 )
 
 # Headings that repeat their page's name, each with its reason in the rules.
-_NAMED_AS_PAGE = frozenset({RowKind.POST_FX_COLOUR_COLOUR_HEADER})
+_NAMED_AS_PAGE = frozenset(
+    {RowKind.POST_FX_COLOUR_COLOUR_HEADER, RowKind.TRACK_PLACEMENT_BOX_HEADER}
+)
 
 _PAGE_NAMES: dict[str, str] = {
     **{node.id: node.label for node in _TOP_LEVEL},

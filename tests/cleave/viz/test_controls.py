@@ -1918,7 +1918,7 @@ def test_generate_leaves_placed_layers_alone(mode: str) -> None:
     switching = session.layers["layer_1"].preset_switching_trigger
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
-    assert "Leaves out layers 1 and 3 (placed)" in controls.modal_host.view_state().form_info
+    assert "Leaves out placed layers 1 and 3" in controls.modal_host.view_state().form_info
     _set_form_field(controls, "preset switching", "timer")
     choose_modal_option(controls, "Generate")
     lanes = session.timeline.lanes
@@ -1938,7 +1938,7 @@ def test_generate_refuses_when_every_layer_is_placed() -> None:
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.modal_host.active
-    assert "Every layer is placed" in controls.notification_active().message
+    assert "Every layer is a placed layer" in controls.notification_active().message
 
 
 def test_generate_all_soft_makes_projectm_switches_blend() -> None:
