@@ -235,6 +235,8 @@ def _append_section_children(
     section_slot = slot if section.context == "per_slot" else None
     section_card = section.card
     probe = RowDescriptor(RowKind.TRACK_HEADER, slot=section_slot, card=section_card)
+    if section.dynamic_children_first:
+        _append_dynamic_rows(rows, section, state, depth, slot)
     _append_nodes(
         rows,
         section.children,
@@ -245,6 +247,17 @@ def _append_section_children(
         section_card,
         probe,
     )
+    if not section.dynamic_children_first:
+        _append_dynamic_rows(rows, section, state, depth, slot)
+
+
+def _append_dynamic_rows(
+    rows: list[InspectorRow],
+    section: SectionDef,
+    state: TuningViewState,
+    depth: int,
+    slot: str | None,
+) -> None:
     if section.append_dynamic_children is None:
         return
     dynamic: list[RowDescriptor] = []

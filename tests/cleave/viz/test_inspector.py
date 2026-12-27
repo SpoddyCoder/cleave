@@ -309,6 +309,7 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_LIBRARY_FAVOURITES, ()),
         "divider",
         (RowKind.PRESETS_LIBRARY_TAGGED_HEADER, ()),
+        (None, ("presets.import_favourites", "presets.reset_favourites")),
         "divider",
         (RowKind.PRESETS_BLACKLISTED_HEADER, ()),
         (RowKind.PRESETS_BLACKLISTED_MANUAL, ()),
@@ -319,8 +320,6 @@ def test_presets_library_page_heads_each_block_with_its_count() -> None:
         (RowKind.PRESETS_BLACKLISTED_TOO_DARK, ()),
         (RowKind.PRESETS_BLACKLISTED_WHITEOUT, ()),
         (RowKind.PRESETS_BLACKLISTED_FADED, ()),
-        "divider",
-        (None, ("presets.import_favourites", "presets.reset_favourites")),
         (
             None,
             ("presets.import_blacklists", "presets.reset_blacklists"),
@@ -343,6 +342,11 @@ def test_presets_library_page_lists_each_tag_under_tagged() -> None:
     assert all(row.navigable and row.depth == 1 for row in tags)
     heading = rows[rows.index(tags[0]) - 1]
     assert heading.descriptor.kind is RowKind.PRESETS_LIBRARY_TAGGED_HEADER
+    buttons = rows[rows.index(tags[-1]) + 1]
+    assert buttons.command_ids == (
+        "presets.import_favourites",
+        "presets.reset_favourites",
+    )
 
 
 def _button_rows(section: SectionDef) -> Iterator[SectionNode]:

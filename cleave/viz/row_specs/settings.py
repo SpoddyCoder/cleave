@@ -1080,8 +1080,7 @@ SPECS: dict[RowKind, RowSpec] = {
             "Presets Cleave leaves out whenever it picks presets for you. The "
             "number beside the heading is the total; the rows under it say why: "
             "blacklisted by you, or found by a screening test.",
-            "To start a reason over, use Reset blacklists at the foot of the "
-            "page.",
+            "To start a reason over, use Reset blacklists under the counts.",
         ),
         is_pinned=True,
         parent_group="presets",

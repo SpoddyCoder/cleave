@@ -84,6 +84,8 @@ class SectionDef:
     append_dynamic_children: AppendDynamicChildrenFn | None = None
     # True: a divider between each pair of dynamic rows (Layout > Mixer cards).
     divide_dynamic_children: bool = False
+    # True: the dynamic rows go above ``children`` instead of below them.
+    dynamic_children_first: bool = False
     card: str | None = None
     # True: buttons stay where the page lists them, under the row they act
     # on, instead of moving to the bottom of the page.
@@ -268,7 +270,14 @@ PRESETS_LIBRARY_PRESETS_SECTION = SectionDef(
 PRESETS_LIBRARY_TAGGED_SECTION = SectionDef(
     header_kind=RowKind.PRESETS_LIBRARY_TAGGED_HEADER,
     context="global",
+    children=(
+        SectionNode(
+            commands=("presets.import_favourites", "presets.reset_favourites"),
+            last_right=True,
+        ),
+    ),
     append_dynamic_children=_append_library_tag_rows,
+    dynamic_children_first=True,
 )
 
 PRESETS_BLACKLISTED_SECTION = SectionDef(
@@ -283,6 +292,10 @@ PRESETS_BLACKLISTED_SECTION = SectionDef(
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_TOO_DARK),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_WHITEOUT),
         SectionNode(leaf_kind=RowKind.PRESETS_BLACKLISTED_FADED),
+        SectionNode(
+            commands=("presets.import_blacklists", "presets.reset_blacklists"),
+            last_right=True,
+        ),
     ),
 )
 
@@ -293,15 +306,8 @@ PRESETS_LIBRARY_SECTION = SectionDef(
         SectionNode(subsection=PRESETS_LIBRARY_PRESETS_SECTION),
         SectionNode(subsection=PRESETS_LIBRARY_TAGGED_SECTION),
         SectionNode(subsection=PRESETS_BLACKLISTED_SECTION),
-        SectionNode(
-            commands=("presets.import_favourites", "presets.reset_favourites"),
-            last_right=True,
-        ),
-        SectionNode(
-            commands=("presets.import_blacklists", "presets.reset_blacklists"),
-            last_right=True,
-        ),
     ),
+    commands_in_place=True,
 )
 
 PRESETS_SCREEN_ERRORS_SECTION = SectionDef(
