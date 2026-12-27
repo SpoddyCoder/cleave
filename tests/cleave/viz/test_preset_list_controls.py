@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from cleave.preset_library import UNFILTERED_CATALOG, PresetCatalog, PresetLibrary, preset_hash
 from cleave.preset_playlist import PresetPlaylist
+from cleave.timeline_presets.repopulate import ENOUGH_FAVOURITES
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.layer_mutations import move_layer_browse
 from cleave.viz.modal import ModalHost
@@ -718,3 +719,46 @@ def test_generate_skips_folders_and_favourites_on_the_default_blacklist() -> Non
                 controller.repopulate()
                 assert layer.playlist.current_dir in (demo.parent, good.parent)
                 assert layer.preset_list
+
+
+def test_generate_leaves_utility_presets_out_unless_the_layer_is_pointed_at_them() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve() / "presets"
+        demo = root / "pack" / "demo.milk"
+        good = root / "good" / "g.milk"
+        scopes = [root / "own" / "scopes" / f"s{n}.milk" for n in range(ENOUGH_FAVOURITES)]
+        for path in (demo, good, *scopes):
+            _write(path, path.stem)
+        library = PresetLibrary.in_memory()
+        library.index(root)
+        tag = library.add_tag("utility")
+        for path in scopes:
+            library.set_tagged(path, tag, True)
+        controller, session, _modal = _make_controller(
+            preset_root=root, project_dir=Path(tmp) / "project", catalog=library
+        )
+        assert controller.usable_favourites() == 0
+        library.set_favourite(good, True)
+        assert controller.usable_favourites() == 1
+
+        layer = session.layers["layer_1"]
+        layer.playlist.catalog = library
+        layer.preset_switching_trigger = "timer"
+        session.timeline.timeline_preset_repopulate = "directory random"
+        for directory in ("library", "favourites"):
+            session.timeline.timeline_preset_directory = directory
+            for _ in range(8):
+                controller.repopulate()
+                sources = {Path(e.source) for e in layer.preset_list}
+                assert sources and not sources & set(scopes)
+
+        session.timeline.timeline_preset_directory = "current"
+        move_layer_browse(session, root, "layer_1", folder=root)
+        controller.repopulate()
+        assert layer.playlist.current_dir in (demo.parent, good.parent)
+        move_layer_browse(session, root, "layer_1", folder=root / "own")
+        controller.repopulate()
+        assert layer.playlist.current_dir == scopes[0].parent
+        assert {Path(e.source) for e in layer.preset_list} <= set(scopes)
+        assert layer.preset_list
+

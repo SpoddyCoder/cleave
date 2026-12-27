@@ -491,3 +491,22 @@ def test_generate_never_picks_or_swaps_in_a_default_blacklisted_preset(
             assert picks
             for pick in picks:
                 assert files["shipped"] not in (pick.source, *pick.pool)
+
+
+def test_generate_pool_skips_utility_presets_unless_there_is_nothing_else(
+    tmp_path: Path,
+) -> None:
+    folder, files, library = _pack(tmp_path, "good", "scope")
+    tag = library.add_tag("utility")
+    library.set_favourite(files["good"], True)
+    library.set_tagged(files["scope"], tag, True)
+
+    everything = playlist_at_collection("all_favourites", current_dir=folder, catalog=library)
+    assert generate_pool(everything) == (files["good"],)
+    assert set(browse_pool(everything)) == set(files.values())
+    assert generate_pool(playlist_at_dir(folder, catalog=library)) == (files["good"],)
+
+    tagged = playlist_at_collection(
+        library.tag_collections()[0], current_dir=folder, catalog=library
+    )
+    assert generate_pool(tagged) == (files["scope"],)

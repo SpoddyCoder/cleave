@@ -4,7 +4,8 @@ Cleave's own (:func:`default_splash_preset`) ships in ``assets/splash/`` and
 plays while the user has no packs, so a first start still has one.
 
 Favourites win when there are any. Blacklisted presets never play: the user's
-own blacklist plus the default one (:mod:`cleave.default_blacklist`).
+own blacklist plus the default one (:mod:`cleave.default_blacklist`). Nor do
+presets tagged utility, such as equalizers and scopes.
 """
 
 from __future__ import annotations
@@ -72,6 +73,14 @@ def pick_splash_preset(
             library.close()
 
 
+def _never_plays(
+    digest: str, library: PresetLibrary | None, defaults: frozenset[str]
+) -> bool:
+    return is_blocked(digest, library, defaults) or (
+        library is not None and library.is_utility_hash(digest)
+    )
+
+
 def _pick_indexed(
     library: PresetLibrary, defaults: frozenset[str], rng: random.Random
 ) -> Path | None:
@@ -79,7 +88,7 @@ def _pick_indexed(
     favourites: list[Path] = []
     for path in library.indexed_paths():
         digest = library.hash_of(path)
-        if digest is None or is_blocked(digest, library, defaults):
+        if digest is None or _never_plays(digest, library, defaults):
             continue
         playable.append(path)
         if library.is_favourite(path):
@@ -106,7 +115,7 @@ def _pick_unindexed(
             digest = preset_hash(path)
         except OSError:
             continue
-        if not is_blocked(digest, library, defaults):
+        if not _never_plays(digest, library, defaults):
             return path
     return None
 

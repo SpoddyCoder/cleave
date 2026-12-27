@@ -62,6 +62,24 @@ def test_favourites_win_and_both_blacklists_apply(tmp_path: Path) -> None:
     assert _picks(root, db, frozenset({preset_hash(fav)})) == {plain}
 
 
+def test_utility_presets_never_play(tmp_path: Path) -> None:
+    root = tmp_path / "presets"
+    plain = _write(root, "plain.milk", "plain")
+    scope = _write(root, "scope.milk", "scope")
+    library, db = _indexed(tmp_path, root)
+    library.set_tagged(scope, library.add_tag("Utility"), True)
+    assert _picks(root, db, frozenset()) == {plain}
+
+    fav = _write(root, "fav.milk", "fav")
+    # The new file makes the index stale, so this takes the unindexed path.
+    assert _picks(root, db, frozenset()) == {plain, fav}
+    assert library.index(root)
+    library.set_favourite(fav, True)
+    library.close()
+    assert _picks(root, db, frozenset()) == {fav}
+    assert _picks(root, db, frozenset({preset_hash(plain), preset_hash(fav)})) == {None}
+
+
 def test_check_exempt_overrides_the_default_blacklist(tmp_path: Path) -> None:
     root = tmp_path / "presets"
     only = _write(root, "only.milk", "only")

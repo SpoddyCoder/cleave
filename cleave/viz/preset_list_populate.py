@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Literal
 
 from cleave.default_blacklist import without_default_blacklisted
-from cleave.preset_library import in_blacklisted
+from cleave.preset_library import in_blacklisted, without_utility
 from cleave.preset_screening.vet import Pick
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_playlist import PresetPlaylist, milk_files_in_dir
@@ -92,11 +92,14 @@ def browse_pool(playlist: PresetPlaylist) -> tuple[Path, ...]:
 
 
 def generate_pool(playlist: PresetPlaylist) -> tuple[Path, ...]:
-    """:func:`browse_pool` for Generate: the default blacklist excluded too."""
+    """:func:`browse_pool` for Generate: the default blacklist and presets
+    tagged utility excluded too. A layer pointed at a folder or tag that holds
+    only utility presets asked for those, so it gets them."""
     pool = browse_pool(playlist)
     if _browses_blacklisted(playlist):
         return pool
-    return without_default_blacklisted(pool, playlist.catalog)
+    pool = without_default_blacklisted(pool, playlist.catalog)
+    return without_utility(pool, playlist.catalog) or pool
 
 
 def browse_source(playlist: PresetPlaylist) -> PresetSource:

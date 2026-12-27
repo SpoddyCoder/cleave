@@ -271,9 +271,13 @@ class PresetListController:
         self._vet(picks, apply)
 
     def _generate_favourites(self) -> tuple[FolderSource, ...]:
-        """All favourites, then each tag with enough presets for Generate."""
+        """All favourites, then each tag with enough presets for Generate.
+        Presets tagged utility do not count."""
         return favourite_sources(
-            self._catalog, skip_defaults=True, min_tag_presets=ENOUGH_FAVOURITES
+            self._catalog,
+            skip_defaults=True,
+            skip_utility=True,
+            min_tag_presets=ENOUGH_FAVOURITES,
         )
 
     def usable_favourites(self) -> int:
@@ -303,10 +307,21 @@ class PresetListController:
             same_directory=False,
             folders=(
                 library_preset_folders(
-                    self._catalog, self.preset_root, skip_defaults=True
+                    self._catalog,
+                    self.preset_root,
+                    skip_defaults=True,
+                    skip_utility=True,
                 )
                 if directory != "favourites"
                 else {}
+            ),
+            # A layer pointed at a folder of only utility presets keeps to it.
+            within_fallback=(
+                library_preset_folders(
+                    self._catalog, self.preset_root, skip_defaults=True
+                )
+                if directory == "current"
+                else None
             ),
             favourites=(
                 self._generate_favourites()

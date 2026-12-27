@@ -107,6 +107,10 @@ class FavouriteTag:
 
 PresetCollection = BuiltinCollection | FavouriteTag
 
+UTILITY_TAG = "utility"
+"""The favourite tag, in any capitals, for equalizers, scopes, and other presets
+to place by hand. Generate timeline and the random splash leave them out."""
+
 PRESET_COLLECTIONS: tuple[BuiltinCollection, ...] = (  # the top level
     "favourites",
     "blacklisted",
@@ -365,6 +369,8 @@ class PresetCatalog(Protocol):
 
     def is_check_exempt_hash(self, digest: str) -> bool: ...
 
+    def is_utility_hash(self, digest: str) -> bool: ...
+
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]: ...
 
     def collection_paths(self, collection: PresetCollection) -> tuple[Path, ...]: ...
@@ -396,6 +402,10 @@ class UnfilteredCatalog:
         del digest
         return False
 
+    def is_utility_hash(self, digest: str) -> bool:
+        del digest
+        return False
+
     def visible(self, paths: Iterable[Path]) -> tuple[Path, ...]:
         return tuple(paths)
 
@@ -411,6 +421,16 @@ class UnfilteredCatalog:
 
 
 UNFILTERED_CATALOG = UnfilteredCatalog()
+
+
+def without_utility(paths: Iterable[Path], catalog: PresetCatalog) -> tuple[Path, ...]:
+    """*paths* minus the presets tagged :data:`UTILITY_TAG`."""
+
+    def utility(path: Path) -> bool:
+        digest = catalog.hash_of(path)
+        return digest is not None and catalog.is_utility_hash(digest)
+
+    return tuple(path for path in paths if not utility(path))
 
 
 def preset_hash(path: Path) -> str:
@@ -1046,6 +1066,12 @@ class PresetLibrary:
 
     def is_check_exempt_hash(self, digest: str) -> bool:
         return digest in self._check_exempt
+
+    def is_utility_hash(self, digest: str) -> bool:
+        return any(
+            tag.casefold() == UTILITY_TAG and digest in members
+            for tag, members in self._tag_members.items()
+        )
 
     def check_exempt_hashes(self) -> frozenset[str]:
         return frozenset(self._check_exempt)

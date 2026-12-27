@@ -168,12 +168,13 @@ SHIPPED_FAVOURITES_HINT = (
 )
 _DIRECTORY_HELP = (
     "The folder each layer's new presets come from, whenever preset list gives a layer new presets: a new list, a top up, or an empty list. Every layer gets its own folder, picked at random, and keeps it as its preset directory afterwards. A small folder is as likely as a big one, so a layer may repeat a few presets.",
+    "Presets you tagged utility, such as equalizers and scopes, are left out. Under current directory, a layer whose folder or tag holds nothing else still gets them.",
     "A layer that keeps its list as it is keeps its folder too. Shown only when some layer switches presets.",
-    f"It starts on my favourites once you have {ENOUGH_FAVOURITES} favourites Cleave can use (in your presets folder and not blacklisted), and on anywhere in the library until then. Your own choice is kept until you close Cleave.",
+    f"It starts on my favourites once you have {ENOUGH_FAVOURITES} favourites Cleave can use (in your presets folder, not blacklisted, and not tagged utility), and on anywhere in the library until then. Your own choice is kept until you close Cleave.",
 )
 _DIRECTORY_OPTION_HELP = {
     "library": "any folder in the whole library that holds presets, however deep.",
-    "favourites": f"All favourites, or one of your favourite tags that holds at least {ENOUGH_FAVOURITES} presets Cleave can use. Offered once you have a favourite.",
+    "favourites": f"All favourites, or one of your favourite tags that holds at least {ENOUGH_FAVOURITES} presets Cleave can use. Offered once you have a favourite it can use.",
     "current": "the folder each layer uses now, or any folder below it that holds presets, each as likely as the others. A layer whose folder holds only subfolders always gets one of them. A layer browsing a favourites collection keeps it.",
 }
 _MODE_HELP = (
