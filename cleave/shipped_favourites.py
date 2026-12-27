@@ -28,8 +28,6 @@ from cleave.preset_curation import (
 from cleave.preset_library import CurationEntry, PresetLibrary
 
 SHIPPED_FAVOURITES_NAME = "cleave-favourites.json"
-PICKS_TAG = "Cleave picks"
-"""The tag every imported favourite gets, so the set can be used on its own."""
 
 
 def shipped_favourites_path() -> Path:
@@ -104,8 +102,7 @@ def import_favourites(
 ) -> Path | None:
     """Save the library's curation to *safety_dir*, then apply *plan*.
 
-    Every new favourite gets :data:`PICKS_TAG`, plus its shipped tags with
-    *tags*. Returns the safety backup, or None when there was nothing to save.
+    New favourites get their shipped tags only with *tags*. Returns the safety backup, or None when there was nothing to save.
     Raises :class:`CurationBackupError` when the backup fails; nothing changes
     then.
     """
@@ -115,8 +112,7 @@ def import_favourites(
         safety = write_backup(current, safety_dir, now=now)
     library.apply_curation(
         tuple(
-            replace(entry, tags=(PICKS_TAG, *(entry.tags if tags else ())))
-            for entry in plan.entries
+            entry if tags else replace(entry, tags=()) for entry in plan.entries
         ),
         imported_favourites=(*(entry.hash for entry in plan.entries), *plan.held),
         replace=False,

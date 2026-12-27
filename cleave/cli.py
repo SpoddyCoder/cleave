@@ -745,7 +745,7 @@ def cmd_reset_favourites(args: argparse.Namespace) -> None:
     library = _open_library()
     try:
         by_name = {tag.casefold(): tag for tag in library.tags()}
-        everything = not args.tag and not args.untagged
+        everything = not (args.tag or args.untagged or args.cleave)
         chosen = set(by_name.values()) if everything else set()
         for name in args.tag or ():
             tag = by_name.get(name.casefold())
@@ -753,7 +753,10 @@ def cmd_reset_favourites(args: argparse.Namespace) -> None:
                 _exit_error(f"error: no favourite tag named {name}")
             chosen.add(tag)
         choice = FavouriteChoice(
-            frozenset(chosen), untagged=everything or args.untagged, shared=args.shared
+            frozenset(chosen),
+            untagged=everything or args.untagged,
+            cleave=everything or args.cleave,
+            shared=args.shared,
         )
         count = len(library.favourites_to_clear(choice))
         if args.dry_run:
@@ -1265,12 +1268,17 @@ def build_parser() -> argparse.ArgumentParser:
     favourites.add_argument(
         "--untagged",
         action="store_true",
-        help="Clear the favourites with no tag",
+        help="Clear your own favourites with no tag",
+    )
+    favourites.add_argument(
+        "--cleave",
+        action="store_true",
+        help="Clear the favourites on the list you imported from Cleave",
     )
     favourites.add_argument(
         "--shared",
         action="store_true",
-        help="Also clear favourites that have another tag you are keeping",
+        help="Also clear favourites that are in a tag or list you are keeping",
     )
     favourites.add_argument(
         "--dry-run",

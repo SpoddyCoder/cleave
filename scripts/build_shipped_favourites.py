@@ -36,6 +36,8 @@ LIST_PATH = REPO / "assets" / "preset-screening" / SHIPPED_FAVOURITES_NAME
 PACK_FOLDERS = frozenset(
     pack.dest_name for pack in STARTER_PACKS if pack.dest_parent_key == "presets"
 )
+# Dev builds of 0.6.0 put this on every imported favourite. It is not the author's.
+IMPORT_TAG = "Cleave picks"
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,8 @@ def library_favourites(db: Path, known_bad: frozenset[str]) -> LibraryFavourites
         conn.close()
     tags: dict[str, list[str]] = {}
     for digest, tag in tag_rows:
-        tags.setdefault(digest, []).append(tag)
+        if tag != IMPORT_TAG:
+            tags.setdefault(digest, []).append(tag)
     entries, bad, loose = [], [], []
     for digest, name in sorted(favourites, key=lambda row: (row[1].casefold(), row[0])):
         if digest in blacklist or digest in known_bad:

@@ -196,15 +196,25 @@ def collection_key(collection: PresetCollection | None) -> str | None:
 
 @dataclass(frozen=True)
 class FavouriteChoice:
-    """Which favourites to clear, by tag."""
+    """Which favourites to clear: by tag, Cleave's, and your own untagged ones.
+
+    A favourite in several of these groups stays while one it is in is left
+    out, unless ``shared``.
+    """
 
     tags: frozenset[str]
     """Tags to clear and delete."""
     untagged: bool = False
-    """Also the favourites with no tag."""
+    """Also the favourites with no tag that are not Cleave's."""
+    cleave: bool = False
+    """Also Cleave's favourites (:meth:`PresetLibrary.cleave_favourite_count`)."""
     shared: bool = False
-    """Also clear a favourite that has another tag not in ``tags``. Without,
-    it only loses the tags in ``tags``."""
+    """Also clear a favourite that is in a group left out. Without, it only
+    loses the tags in ``tags``."""
+
+    @property
+    def empty(self) -> bool:
+        return not (self.tags or self.untagged or self.cleave)
 
 
 def clean_tag_name(text: str) -> str:
@@ -843,7 +853,13 @@ class PresetLibrary:
         return len(self._untagged_favourites())
 
     def _untagged_favourites(self) -> set[str]:
-        return self._favourites.difference(*self._tag_members.values())
+        return self._favourites.difference(
+            self._imported_favourites, *self._tag_members.values()
+        )
+
+    def cleave_favourite_count(self) -> int:
+        """Favourites on the Cleave list the user imported, theirs before or not."""
+        return len(self._favourites & self._imported_favourites)
 
     def favourites_to_clear(self, choice: FavouriteChoice) -> frozenset[str]:
         """Hashes :meth:`clear_favourites` would unfavourite."""
@@ -851,6 +867,9 @@ class PresetLibrary:
         staying: set[str] = set()
         for name, members in self._tag_members.items():
             (going if name in choice.tags else staying).update(members)
+        (going if choice.cleave else staying).update(
+            self._favourites & self._imported_favourites
+        )
         if not choice.shared:
             going -= staying
         if choice.untagged:
@@ -858,7 +877,7 @@ class PresetLibrary:
         return frozenset(going)
 
     def shared_favourite_count(self, choice: FavouriteChoice) -> int:
-        """How many favourites have a tag in *choice* and one that is not."""
+        """How many favourites are in a group in *choice* and in one left out."""
         going = self.favourites_to_clear(replace(choice, shared=True))
         return len(going - self.favourites_to_clear(replace(choice, shared=False)))
 

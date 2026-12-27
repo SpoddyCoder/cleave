@@ -19,7 +19,6 @@ from cleave.preset_curation import (
 )
 from cleave.preset_library import CurationEntry, PresetLibrary, preset_hash
 from cleave.shipped_favourites import (
-    PICKS_TAG,
     SHIPPED_FAVOURITES_NAME,
     import_favourites,
     load_shipped_favourites,
@@ -69,7 +68,7 @@ def test_shipped_list_holds_only_usable_tagged_favourites() -> None:
     assert shipped.entries and not shipped.results and not shipped.imported_favourites
     assert all(e.favourite and not e.blacklisted for e in shipped.entries)
     assert not {e.hash for e in shipped.entries} & default_blacklist()
-    assert PICKS_TAG not in shipped.tags
+    assert build.IMPORT_TAG not in shipped.tags
 
 
 def test_windows_build_bundles_the_list() -> None:
@@ -81,17 +80,18 @@ def test_missing_list_is_empty(tmp_path: Path) -> None:
     assert load_shipped_favourites(tmp_path / "none.json").entries == ()
 
 
-def test_import_adds_favourites_with_the_picks_tag(tmp_path: Path) -> None:
+def test_import_adds_favourites_with_their_shipped_tags(tmp_path: Path) -> None:
     lib = _Lib(tmp_path)
     assert lib.do_import(lib.ship("ab")) is None  # nothing to back up
-    assert lib.library.tags_of(lib.paths["a"]) == ("a-tier", PICKS_TAG)
+    assert lib.library.tags_of(lib.paths["a"]) == ("a-tier",)
     assert not lib.library.is_favourite(lib.paths["c"])
 
 
-def test_import_without_tags_adds_only_the_picks_tag(tmp_path: Path) -> None:
+def test_import_without_tags_adds_none(tmp_path: Path) -> None:
     lib = _Lib(tmp_path)
     lib.do_import(lib.ship("a"), tags=False)
-    assert lib.library.tags() == (PICKS_TAG,)
+    assert lib.library.is_favourite(lib.paths["a"])
+    assert lib.library.tags() == ()
 
 
 def test_the_users_curation_wins(tmp_path: Path) -> None:
@@ -170,6 +170,8 @@ def test_build_ships_pack_favourites_and_reports_changes(tmp_path: Path) -> None
     library.set_favourite(loose, True)
     library.add_tag("top")
     library.set_tagged(lib.paths["a"], "top", True)
+    library.add_tag(build.IMPORT_TAG)
+    library.set_tagged(lib.paths["a"], build.IMPORT_TAG, True)
     library.set_blacklisted(lib.paths["b"], True)
     library.close()
 

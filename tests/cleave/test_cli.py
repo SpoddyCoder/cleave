@@ -1558,6 +1558,7 @@ def test_cli_reset_favourites_backs_up_first(
 
     assert run("--dry-run") == "Favourites to clear: 1\nTags to delete: 1\n"
     assert run("--untagged") == "Nothing to reset\n"
+    assert run("--cleave") == "Nothing to reset\n"
     with pytest.raises(SystemExit):
         run("--tag", "missing")
     capsys.readouterr()

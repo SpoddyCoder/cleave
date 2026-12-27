@@ -15,7 +15,6 @@ import yaml
 from cleave.preset_curation import Curation, CurationBackupError
 from cleave.preset_library import PresetLibrary
 from cleave.shipped_favourites import (
-    PICKS_TAG,
     FavouritesImportPlan,
     import_favourites,
     load_shipped_favourites,
@@ -37,8 +36,7 @@ HELP = (
     "Cleave ships a list of favourite presets from Cleave Presets, Milkdrop "
     "Original, Cream of the Crop, and projectM Classic. Generate timeline, "
     "Populate list, and Randomize presets can pick from them once they are yours.",
-    f"Each one it adds gets the {PICKS_TAG} tag, so you can browse them or "
-    "point a layer at them on their own.",
+    "To take them out again, use Reset favourites on Presets > Library.",
     "Presets from a pack you do not have yet are added too. They show up once "
     "you download the pack.",
     "Later versions of Cleave may ship more. Importing again adds only the new "

@@ -81,7 +81,7 @@ def test_dialog_says_what_it_adds_and_imports(tmp_path: Path) -> None:
     )
     harness.press(CONFIRM_LABEL)
     assert harness.notes == ["Cleave favourites imported: 3 favourites added"]
-    assert harness.library.tags_of(harness.paths["a"]) == ("Cleave picks", "top")
+    assert harness.library.tags_of(harness.paths["a"]) == ("top",)
 
     harness.controller.prompt()
     assert harness.view().message == NOTHING_NEW_TITLE
@@ -92,7 +92,7 @@ def test_unticking_tags_leaves_them_out(tmp_path: Path) -> None:
     harness.controller.prompt()
     harness.modal.set_form_value(0, 0)
     harness.press(CONFIRM_LABEL)
-    assert harness.library.tags() == ("Cleave picks",)
+    assert harness.library.tags() == ()
 
 
 def test_missing_list_says_so(tmp_path: Path) -> None:

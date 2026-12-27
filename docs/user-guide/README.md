@@ -549,7 +549,6 @@ Cleave downloads the pack on first start. [Importing Cleave's favourites](#impor
 You don't have to start from nothing: Cleave comes with a list of its author's favourite presets, and videos made from favourites tend to look much better than ones made from the whole library. Choose **Presets > Import Cleave favourites**, or the same button on the **Presets > Library** page. The dialog says how many favourites it would add. Choose **Import** to go ahead.
 
 - **Your choices come first.** Your own favourites, tags, and blacklist stay as they are, and a preset you have blacklisted is left out. Cleave saves your preset curation to the `backups` folder first.
-- **Cleave picks:** each favourite it adds gets this tag, so you can browse the set or play it on a layer on its own.
 - **Import tags too** (on to start with) also brings in the author's tags, such as `a-tier`, `lots-of-black`, `novelty` (faces and other one-off scenes), and `equalizer` (spectrum and waveform displays, including [Cleave's own](#cleaves-own-presets)). A tag you already have by the same name is shared, so untick this to keep your own tags to yourself.
 - **Presets you don't have yet:** the list draws on [Cleave Presets](#cleaves-own-presets), Milkdrop Original, Cream of the Crop, and projectM Classic. Favourites from a pack you have not downloaded show up once you download it.
 
@@ -562,12 +561,13 @@ To clear your favourites in one go, or only the ones with certain tags, choose *
 | List | What resetting it does |
 |------|------------------------|
 | Each tag | Deletes the tag and takes its presets out of your favourites. |
-| No tags | Takes the favourites you never tagged out of your favourites. |
-| Presets that share a tag | What happens to a preset with both an included tag and an excluded one. **Keep** (the default) leaves it a favourite with the tags you excluded. **Clear** takes it out of your favourites too. |
+| Cleave's favourites | Takes the presets on the list you imported from Cleave out of your favourites, including any that were already yours before you imported it. Listed only once you have imported. |
+| No tags | Takes your own favourites that have no tag out of your favourites. |
+| Presets also excluded | What happens to a preset that is in something you include and something you exclude, such as one with two tags. **Keep** (the default) leaves it a favourite with the tags you excluded. **Clear** takes it out of your favourites too. |
 
-Everything starts on Include, so Reset clears the lot unless you exclude something. The yellow lines under the settings say how many favourites and tags would go, and how many presets are kept for a tag you excluded. With a lot of tags the list scrolls. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Your blacklist and screening results stay as they are.
+Everything starts on Include, so Reset clears the lot unless you exclude something. The yellow lines under the settings say how many favourites and tags would go, and how many presets are kept because you also excluded them. With a lot of tags the list scrolls. The dialog starts on **Cancel** and remembers your choices until you close Cleave. Your blacklist and screening results stay as they are.
 
-To take out only the favourites you imported, include **Cleave picks**, exclude the rest, and set **Presets that share a tag** to **Clear**.
+To take out only the favourites you imported, include **Cleave's favourites**, exclude the rest, and set **Presets also excluded** to **Clear**.
 
 Layers keep the preset they are playing, and one browsing a tag that is deleted moves to **All favourites**. A layer browsing favourites has no new presets to pick from until you favourite some more. **Import Cleave favourites** offers the ones you cleared again; once you have cleared every favourite it offers its whole list, including any you had unfavourited.
 
@@ -577,9 +577,10 @@ Before anything changes, Cleave saves your whole preset curation to the `backups
 
 | Command | What it does |
 |---------|--------------|
-| `cleave reset-favourites` | Resets every tag and the untagged favourites. |
-| `cleave reset-favourites --tag dark` | Resets only that tag. Repeat `--tag` for more, and add `--untagged` for the favourites with no tag. |
-| `cleave reset-favourites --tag dark --shared` | Also clears its presets that have another tag you are keeping. |
+| `cleave reset-favourites` | Resets every tag, Cleave's favourites, and your untagged ones. |
+| `cleave reset-favourites --tag dark` | Resets only that tag. Repeat `--tag` for more, and add `--untagged` for your own favourites with no tag. |
+| `cleave reset-favourites --cleave --shared` | Clears the favourites you imported from Cleave, tagged or not, and keeps the rest. |
+| `cleave reset-favourites --tag dark --shared` | Also clears its presets that are in another tag, or Cleave's favourites, that you are keeping. |
 | `cleave reset-favourites --dry-run` | Says how many favourites and tags would go without changing anything. |
 
 ### Screening presets for problems
