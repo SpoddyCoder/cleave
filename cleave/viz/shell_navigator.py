@@ -414,6 +414,15 @@ def _nav_indent() -> float:
     return float(round(row_band_side()))
 
 
+def _text_layer_outdent() -> float:
+    """How far left a text layer's row and tree line move, on whole pixels.
+
+    Text Layers' twisty hangs in the gutter, so the column its rows' line would
+    drop down starts at its label. This centres the line under the label's T.
+    """
+    return float(round((_nav_indent() - imgui.calc_text_size("T").x) * 0.5))
+
+
 def _draw_nav_twisty(
     node: NavNode,
     twisty: str,
@@ -669,7 +678,8 @@ class NavigatorPanel:
         focus = self._ctx.controls.shell_focus
         # One icon column per level, so a child's twisty sits under its
         # parent's label and the stem from the parent's twisty has an arm.
-        indent = node.depth * _nav_indent()
+        outdent = _text_layer_outdent() if node.parent_id == TEXT_LAYERS_ID else 0.0
+        indent = node.depth * _nav_indent() - outdent
         left_x = imgui.get_cursor_screen_pos().x
         if indent:
             imgui.indent(indent)
@@ -748,7 +758,9 @@ class NavigatorPanel:
                     if bright:
                         imgui.pop_style_color()
             if not hung:
-                _draw_nav_tree_lines(rails, left_x, left_x + indent)
+                # The outdent moves every stem, but a text layer's row has only
+                # its own: Text Layers is Overlay's last page.
+                _draw_nav_tree_lines(rails, left_x - outdent, left_x + indent)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
