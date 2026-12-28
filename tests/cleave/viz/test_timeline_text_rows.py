@@ -721,27 +721,22 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: _Strip, monkeypatch) 
 def test_a_gap_says_how_to_add_a_clip(strip: _Strip, monkeypatch) -> None:
     shown: list[str] = []
     monkeypatch.setattr("cleave.viz.shell_strip.show_tooltip", shown.append)
-    monkeypatch.setattr("cleave.viz.shell_strip.imgui", MagicMock())
-    strip_imgui = __import__("cleave.viz.shell_strip", fromlist=["imgui"]).imgui
-    strip_imgui.is_any_mouse_down.return_value = False
-    strip_imgui.calc_text_size.return_value = SimpleNamespace(x=8.0, y=16.0)
-    monkeypatch.setattr("cleave.viz.shell_strip.packed_color", lambda _role: 0)
+    monkeypatch.setattr(
+        "cleave.viz.shell_strip.imgui.is_any_mouse_down", lambda: False
+    )
     router = StripPointerRouter(
         SimpleNamespace(controls=strip.controls), strip.pointer
     )
-    strip.pointer.motion(*strip.at(TOP, 40.0))
-    # The free time from the end of B to the start of C.
-    x, _y, w, _h = strip.pointer.gap_hint_box()
-    assert x == pytest.approx(strip.at(TOP, 30.0)[0], abs=2)
-    assert x + w == pytest.approx(strip.at(TOP, 60.0)[0], abs=2)
-    router.show_button_tooltip()
-    assert shown == ["Double-click to add a clip to Lyrics"]
+
+    def tooltip(key: str, t_sec: float) -> list[str]:
+        shown.clear()
+        strip.pointer.motion(*strip.at(key, t_sec))
+        router.show_button_tooltip()
+        return list(shown)
+
+    assert tooltip(TOP, 40.0) == ["Double-click to add a clip to Lyrics"]
     # Not on a layer's row, over a clip, or while text is locked.
-    strip.pointer.motion(*strip.at("layer_2", 40.0))
-    assert strip.pointer.gap_hint_box() is None
-    strip.pointer.motion(*strip.at(TOP, 15.0))
-    assert strip.pointer.gap_hint_box() is None
+    assert tooltip("layer_2", 40.0) == []
+    assert tooltip(TOP, 15.0) == ["Hello\nthere"]
     strip.session.overlays.locked = True
-    strip.pointer.motion(*strip.at(TOP, 40.0))
-    router.show_button_tooltip()
-    assert len(shown) == 1
+    assert tooltip(TOP, 40.0) == []

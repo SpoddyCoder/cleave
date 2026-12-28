@@ -1449,7 +1449,7 @@ Each text layer has a row on the [timeline strip](#reading-the-strip), above the
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, then type the words. Pointing at a gap shows a faint **+** as a reminder. |
+| Add a clip | Double-click a gap, then type the words. Point at a gap for a reminder. |
 | Change a clip's words | Double-click it. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words. |

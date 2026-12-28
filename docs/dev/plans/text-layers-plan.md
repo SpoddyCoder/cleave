@@ -200,7 +200,7 @@ This replaces what phases 3 and 4 say about the navigator, the pages, and the bu
 - The text layers' tabs show on that page and on each text layer's, and end with the **+**. The card pages and Overlay's own page no longer have it.
 - A text layer's page starts with its on/off switch, then one clip: which of how many, its words and times, **Add clip**, and **Delete clip**. A label, **Shared by every clip on this text layer**, leads into everything else.
 - **Add clip** starts at the playhead, or in the next gap with at least a second free.
-- Pointing at a gap on a text row shows a faint + and says to double-click.
+- Pointing at a gap on a text row shows a tooltip that says to double-click.
 
 Not done: keeping two text layers in the same look. **Duplicate** copies one to start from. If matching them by hand becomes a chore, add a command that copies a look to other text layers.
 
