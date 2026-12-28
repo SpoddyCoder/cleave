@@ -61,6 +61,7 @@ from cleave.viz.navigator import (
     TOGGLE_WARN,
     layer_slot_of,
     live_layer_toggle,
+    page_subtabs,
     page_tabs,
     page_nodes,
     page_status,
@@ -102,6 +103,7 @@ from cleave.viz.shell_inspector_values import (
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
+    draw_inspector_subtabs,
     draw_inspector_title,
     has_icon_line,
     inspector_title,
@@ -781,6 +783,8 @@ class InspectorPanel:
         self._title_attention = AttentionClock()
         # The last open of the placement grid that had its button scrolled to.
         self._grid_shown = 0
+        # The page whose tab under the icon line was last scrolled into view.
+        self._subtab_page = ""
         # The inspector page's off and locked owners, read each frame.
         self._page_status = PageStatus()
         # The layer warning or notice mark on the title line in the last draw,
@@ -849,6 +853,14 @@ class InspectorPanel:
             subtitle,
             crumb_targets,
         )
+        subtabs = page_subtabs(session, focus.selected_id)
+        pressed = (
+            draw_inspector_subtabs(
+                subtabs, line_gap, reveal=focus.selected_id != self._subtab_page
+            )
+            or pressed
+        )
+        self._subtab_page = focus.selected_id
         self.title_issue_hit = _title_issue_hit(toggles, button_rects)
         toggle = next((item for item in toggles if item.toggle.id == pressed), None)
         if toggle is not None:
@@ -862,7 +874,7 @@ class InspectorPanel:
         elif pressed == TITLE_FORWARD:
             self._ctx.controls.navigator.go_forward()
         elif pressed is not None and (
-            pressed in crumb_targets or any(tab.page_id == pressed for tab in tabs)
+            pressed in crumb_targets or any(tab.page_id == pressed for tab in (*tabs, *subtabs))
         ):
             self._ctx.controls.navigator.follow_link(pressed)
         title_rule_y = divider_rule_y(imgui.get_cursor_screen_pos().y)

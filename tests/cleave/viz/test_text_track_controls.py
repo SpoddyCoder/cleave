@@ -21,12 +21,14 @@ from cleave.viz.controls import TuningControls
 from cleave.viz.drag_reorder import DRAG_TEXT
 from cleave.viz.edit_history import OVERLAY_SCOPE
 from cleave.viz.help_content import help_sections_for_stop, sections_for
-from cleave.viz.inspector import build_inspector_rows
+from cleave.viz.inspector import build_inspector_rows, page_command_ids
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.navigator import (
     build_navigator,
     initial_expanded_ids,
+    page_subtabs,
     page_tabs,
+    TEXT_PAGE_ID,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.overlay_items import text_track_key, text_track_label
@@ -129,7 +131,7 @@ def test_add_text_puts_a_clip_at_the_playhead_ready_for_typing(controls) -> None
     controls.undo()
     controls.undo()
     assert _tracks(controls) == []
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == TEXT_PAGE_ID
 
 
 def test_text_added_near_the_end_keeps_its_length(controls) -> None:
@@ -302,43 +304,54 @@ def test_help_follows_the_selected_text(controls) -> None:
 # --- navigator
 
 
-def test_each_track_is_a_row_under_the_cards_with_a_switch(controls) -> None:
+def test_each_track_is_a_row_under_text_with_a_switch(controls) -> None:
     _tracks(controls).extend(
         [replace(text_track(ONE), name="A > B##c"), text_track(ONE, track_id="b")]
     )
-    rows = [n for n in build_navigator(controls.session, {"overlay"}) if n.depth == 1]
-    assert [row.label for row in rows] == [
-        "Opening Card",
-        "Closing Card",
-        "A - B# #c",
-        "Lyrics",
+    rows = [n for n in build_navigator(controls.session, {"overlay"}) if n.depth]
+    assert [(row.label, row.depth) for row in rows] == [
+        ("Opening Card", 1),
+        ("Closing Card", 1),
+        ("Text", 1),
+        ("A - B# #c", 2),
+        ("Lyrics", 2),
     ]
-    assert rows[2].draggable and not rows[2].drag_blocked
+    assert rows[3].draggable and not rows[3].drag_blocked
     closed = {n.id: n for n in build_navigator(controls.session, ())}["overlay"]
     assert closed.label_value == "2 on"
+    controls.session.overlays.opening_card.enabled = False
+    controls.session.overlays.closing_card.enabled = False
     assert "overlay" in initial_expanded_ids(controls.session)
-    controls.navigator.select(rows[2].id)
+    controls.navigator.select(rows[3].id)
     assert controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert not _tracks(controls)[0].enabled
     assert controls.edit_history.undo_label is None
 
 
-def test_tabs_keep_the_open_text_when_they_do_not_all_fit(controls) -> None:
+def test_texts_have_their_own_tabs_under_a_lit_text_tab(controls) -> None:
     _tracks(controls).extend(
         [
-            replace(text_track(ONE), name="A very long name indeed"),
+            replace(text_track(ONE), name="A very long name indeed, too long"),
             text_track(ONE, track_id="b"),
         ]
     )
-    tabs = page_tabs(controls.session, "overlay.text_track:b")
-    assert [tab.label for tab in tabs] == [
-        "Main",
-        "Opening",
-        "Closing",
-        "A very long n…",
-        "Lyrics",
-    ]
-    assert [tab.compact for tab in tabs] == ["", None, None, "", None]
+    session = controls.session
+    for page_id, lit in ((TEXT_PAGE_ID, []), ("overlay.text_track:b", ["Lyrics"])):
+        tabs = page_tabs(session, page_id)
+        assert [tab.label for tab in tabs] == ["Main", "Opening", "Closing", "Text"]
+        assert [tab.label for tab in tabs if tab.active] == ["Text"]
+        subtabs = page_subtabs(session, page_id)
+        assert [tab.label for tab in subtabs] == ["A very long name indeed…", "Lyrics"]
+        assert [tab.label for tab in subtabs if tab.active] == lit
+    assert page_subtabs(session, "overlay") == ()
+    assert page_subtabs(session, "overlay.opening_card") == ()
+
+
+def test_the_text_page_holds_the_add_button(controls) -> None:
+    view = _view(controls)
+    assert page_command_ids(view, TEXT_PAGE_ID) == ("overlay.add_text",)
+    assert page_command_ids(view, "overlay") == ()
+    assert _menu(controls, TEXT_PAGE_ID)["navigator.page.overlay.add_text"].enabled
 
 
 def test_a_blank_name_still_has_a_label() -> None:
@@ -370,7 +383,7 @@ def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert header.card == text_track_key(original.id)
 
 
-def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
+def test_delete_moves_to_the_nearest_text_and_then_the_text_page(controls) -> None:
     _tracks(controls).extend(text_track(ONE, track_id=name) for name in "abc")
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
@@ -379,7 +392,7 @@ def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
     controls.overlays.text_tracks.delete("a")
     assert controls.shell_focus.selected_id == "overlay.text_track:b"
     controls.overlays.text_tracks.delete("b")
-    assert controls.shell_focus.selected_id == "overlay"
+    assert controls.shell_focus.selected_id == TEXT_PAGE_ID
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
 
@@ -589,8 +602,8 @@ def test_the_overlay_lock_blocks_all_of_it(controls) -> None:
     items = _menu(controls, controls.shell_focus.selected_id)
     assert not any(item.enabled for name, item in items.items() if ".text." in name)
     rows = build_navigator(controls.session, {"overlay"})
-    assert all(row.drag_blocked for row in rows if row.draggable and row.depth == 1
-               and row.parent_id == "overlay")
+    texts = [row for row in rows if row.parent_id == TEXT_PAGE_ID]
+    assert texts and all(row.draggable and row.drag_blocked for row in texts)
 
 
 # --- drawn

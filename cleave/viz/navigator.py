@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 
 LAYER_ID_PREFIX = "layer:"
 OVERLAY_ID_PREFIX = "overlay."
+# The page every text track sits under, with the button that adds one.
+TEXT_PAGE_ID = "overlay.text"
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
 DEFAULT_SELECTED_ID = "layers"
@@ -161,6 +163,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
                 tab="Closing",
                 switch="overlays.closing_card.enabled",
             ),
+            NavPage(TEXT_PAGE_ID, "Text"),
         ),
     ),
 )
@@ -248,7 +251,7 @@ class NavNode:
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
 # Characters of a text track's name its tab shows.
-_TEXT_TAB_LENGTH = 14
+_TEXT_TAB_LENGTH = 24
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
@@ -337,6 +340,8 @@ def parent_id_of(node_id: str) -> str | None:
         if parent_page is None:
             return layer_node_id(slot)
         return layer_page_node_id(slot, parent_page)
+    if text_track_id_of(overlay_item_of(node_id)) is not None:
+        return TEXT_PAGE_ID
     root, separator, _child = node_id.partition(".")
     return root if separator else None
 
@@ -498,7 +503,7 @@ def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
         if any(
             toggle.id == TOGGLE_ENABLED and toggle.active for toggle in node.toggles
         ):
-            expanded.add(node.id if node.parent_id is None else node.parent_id)
+            expanded.add(root_id(node.id))
     return frozenset(expanded)
 
 
@@ -767,7 +772,8 @@ def _static_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ..
 
 
 def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]:
-    """The rows under *root*: its fixed pages, then under Overlay each text track."""
+    """The rows under *root*: its fixed pages, then each text track under
+    Overlay's last, Text."""
     children = _static_children(session, root)
     return children + _text_track_nodes(session) if root.id == "overlay" else children
 
@@ -779,8 +785,8 @@ def _text_track_nodes(session: TuningSession) -> tuple[NavNode, ...]:
         NavNode(
             id=overlay_node_id(text_track_key(track.id)),
             label=text_track_label(track),
-            depth=1,
-            parent_id="overlay",
+            depth=2,
+            parent_id=TEXT_PAGE_ID,
             toggles=(NavToggle(TOGGLE_ENABLED, track.enabled, overlays.locked),),
             draggable=True,
             drag_blocked=overlays.locked,
@@ -1017,7 +1023,7 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
 @dataclass(frozen=True)
 class PageTab:
     """One tab on the inspector title's icon line: a page in the open page's
-    group, its short *label*, and whether it is the open page. *compact*,
+    group, its short *label*, and whether it is the open page, or holds it. *compact*,
     when set, is a shorter label the title line falls back to, for every
     tab at once, when the labels do not fit. An empty one drops the tab."""
 
@@ -1038,6 +1044,9 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     page, its Preset List while preset switching is on, then its Effects and
     Placement pages. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets
     pages, and every page in preset curation, have none.
+
+    Overlay's Text tab is lit on every text track's page too, whose own tabs
+    are ``page_subtabs``.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
@@ -1065,23 +1074,27 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         return ()
     # A narrow inspector drops Main, whose page the breadcrumb also opens.
     main = PageTab(main_id, _MAIN_TAB_LABEL, main_id == node_id, compact="")
+    lit_id = TEXT_PAGE_ID if parent_id_of(node_id) == TEXT_PAGE_ID else node_id
     return (
         main,
-        *(PageTab(page_id, label, page_id == node_id) for page_id, label in pages),
-        *(_text_track_tabs(session, node_id) if main_id == "overlay" else ()),
+        *(PageTab(page_id, label, page_id == lit_id) for page_id, label in pages),
     )
 
 
-def _text_track_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
-    """A tab for each text track. When they do not all fit, only the open one
-    stays: a project may have many, with long names."""
+def page_subtabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
+    """The tabs under the page tabs: one for each text track, front to back,
+    on the Text page and on every text track's page. They wrap onto as many
+    lines as they need, so none is left out. Any other page has none."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return ()
+    if TEXT_PAGE_ID not in (node_id, parent_id_of(node_id)):
+        return ()
     tabs: list[PageTab] = []
     for node in _text_track_nodes(session):
-        active = node.id == node_id
         label = node.label
         if len(label) > _TEXT_TAB_LENGTH:
             label = f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"
-        tabs.append(PageTab(node.id, label, active, compact=None if active else ""))
+        tabs.append(PageTab(node.id, label, node.id == node_id))
     return tuple(tabs)
 
 

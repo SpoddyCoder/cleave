@@ -1,4 +1,4 @@
-"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right."""
+"""The inspector's title block: the breadcrumb with its accent swipe and the page history buttons at its right end, then, on a page with any, an icon line with the page tabs on the left and page toggles on the right, and under it a text page's tabs, on as many lines as they take."""
 
 from __future__ import annotations
 
@@ -68,13 +68,22 @@ from cleave.viz.shell_navigator import (
     navigator_toggle_fill,
     navigator_toggle_glyph,
 )
-from cleave.viz.shell_widgets import packed_color, PANEL_BORDER_PX, swipe_fill
+from cleave.viz.shell_widgets import (
+    ImguiTextSizer,
+    packed_color,
+    PANEL_BORDER_PX,
+    swipe_fill,
+)
+from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
 from cleave.viz.title_bar import title_block_growth, title_block_height
 
 if TYPE_CHECKING:
     from cleave.viz.session import TuningSession
 
+_SUBTABS = "##inspector-subtabs"
+# Most of the panel's height the tabs under the icon line take before they scroll.
+_SUBTABS_MAX_FRACTION = 0.4
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
 BREADCRUMB_SEPARATOR = " > "
@@ -611,4 +620,94 @@ def _draw_title_tabs(
         if tab_button(item_id, label, box, active=tab.active).pressed:
             pressed_id = tab.page_id
         x = box[0] + box[2] + icon_gap()
+    return pressed_id
+
+
+def wrap_tabs(
+    widths: Sequence[float], room: float, gap: float
+) -> tuple[tuple[float, ...], ...]:
+    """Tabs *widths* wide, *gap* apart, on as many lines of *room* as they
+    take: for each line, the x offset of each of its tabs, in order. A tab
+    wider than *room* has a line to itself."""
+    lines: list[list[float]] = []
+    x = 0.0
+    for width in widths:
+        if not lines or x + width > room:
+            lines.append([])
+            x = 0.0
+        lines[-1].append(x)
+        x += width + gap
+    return tuple(tuple(line) for line in lines)
+
+
+def subtab_lines_shown(line_count: int, panel_h: float, stride: float) -> int:
+    """How many of *line_count* lines of tabs, *stride* apart, show at once in
+    a panel *panel_h* tall: all of them, up to a share of it that leaves the
+    settings room, and never fewer than two."""
+    most = max(2, math.floor(panel_h * _SUBTABS_MAX_FRACTION / stride))
+    return min(line_count, most)
+
+
+def draw_inspector_subtabs(
+    tabs: Sequence[PageTab], line_gap: float, *, reveal: bool
+) -> str | None:
+    """A second set of tabs under the icon line, wrapped onto as many lines as
+    they take and lined up with the page tabs above them. No *tabs* take no
+    height.
+
+    Call right after ``draw_inspector_title``, with its *line_gap*: the
+    lines go between the icon line and the space above the divider, which
+    moves down by their height. Past ``subtab_lines_shown`` they scroll.
+    *reveal* scrolls to the open page's tab. Returns the page id of a pressed
+    tab.
+    """
+    if not tabs:
+        return None
+    cursor = imgui.get_cursor_screen_pos()
+    win_pos = imgui.get_window_pos()
+    win_size = imgui.get_window_size()
+    side = row_band_side()
+    gap = icon_gap()
+    stride = side + gap
+    # The title block's own margins (``title_bar_gap``).
+    inset = PANEL_BORDER_PX + line_gap
+    icon_line_bottom = win_pos.y + PANEL_BORDER_PX + 2.0 * (side + line_gap)
+    room = max(1.0, win_size.x - 2.0 * inset)
+    space_w = imgui.calc_text_size(" ").x
+
+    def layout(line_w: float) -> tuple[list[str], tuple[tuple[float, ...], ...]]:
+        sizer = ImguiTextSizer()
+        label_w = max(1, int(line_w - 2.0 * space_w))
+        labels = [fit_text_to_width(sizer, tab.label, label_w) for tab in tabs]
+        widths = [imgui.calc_text_size(label).x + 2.0 * space_w for label in labels]
+        return labels, wrap_tabs(widths, line_w, gap)
+
+    labels, lines = layout(room)
+    shown = subtab_lines_shown(len(lines), win_size.y, stride)
+    if shown < len(lines):
+        labels, lines = layout(room - imgui.get_style().scrollbar_size - gap)
+        shown = subtab_lines_shown(len(lines), win_size.y, stride)
+    imgui.set_cursor_screen_pos(
+        imgui.ImVec2(win_pos.x + inset, icon_line_bottom + gap)
+    )
+    pressed_id: str | None = None
+    imgui.begin_child(_SUBTABS, imgui.ImVec2(room, shown * stride - gap))
+    try:
+        origin = imgui.get_cursor_screen_pos()
+        places = [(x, line) for line, xs in enumerate(lines) for x in xs]
+        for tab, label, (x, line) in zip(tabs, labels, places):
+            y = origin.y + line * stride
+            box = tab_box(
+                origin.x + x, imgui.calc_text_size(label).x, space_w, (y, y + side)
+            )
+            item_id = f"##inspector-subtab-{tab.page_id}"
+            if tab_button(item_id, label, box, active=tab.active).pressed:
+                pressed_id = tab.page_id
+            if tab.active and reveal and shown < len(lines):
+                imgui.set_scroll_from_pos_y(y + side * 0.5 - imgui.get_window_pos().y)
+        imgui.set_cursor_screen_pos(origin)
+        imgui.dummy(imgui.ImVec2(1.0, len(lines) * stride - gap))
+    finally:
+        imgui.end_child()
+    imgui.set_cursor_screen_pos(imgui.ImVec2(cursor.x, cursor.y + shown * stride))
     return pressed_id

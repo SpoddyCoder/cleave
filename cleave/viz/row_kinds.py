@@ -98,6 +98,7 @@ class RowKind(Enum):
     OVERLAY_CARD_BORDER_COLOUR = auto()
     OVERLAY_CARD_TIME = auto()
     OVERLAY_CARD_DISPLAY_TIME = auto()
+    TEXT_PAGE_HEADER = auto()
     TEXT_TRACK_HEADER = auto()
     TEXT_TRACK_TEXT_HEADER = auto()
     TEXT_TRACK_ALIGN = auto()
