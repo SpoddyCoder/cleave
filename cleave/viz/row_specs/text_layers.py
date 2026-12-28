@@ -602,7 +602,7 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add text",
+        panel_label="Add text…",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, _d: c.overlays.text_layers.add(),
         fit_strategy=FitStrategy.NONE,
@@ -616,7 +616,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TEXT_LAYER_ADD_CARD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add card",
+        panel_label="Add card…",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, _d: c.overlays.text_layers.add_card(),
         fit_strategy=FitStrategy.NONE,
@@ -718,7 +718,7 @@ SPECS: dict[RowKind, RowSpec] = {
     ),
     RowKind.TEXT_CLIP_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add clip",
+        panel_label="Add clip…",
         present_style=RowPresentStyle.FULL_LINE,
         fit_strategy=FitStrategy.NONE,
         help_title="Add Clip",

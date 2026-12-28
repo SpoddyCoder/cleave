@@ -711,7 +711,7 @@ def add_text_layer_toggle(*, locked: bool) -> NavToggle:
         locked,
         detail="Locked: unlock Overlay to add a text layer"
         if locked
-        else "Add text",
+        else "Add text layer",
     )
 
 

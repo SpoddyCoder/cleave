@@ -596,11 +596,12 @@ def add_clip_entry(
     t_sec: float,
     add_clip_at: Callable[[str, float], None],
 ) -> ContextMenuItem:
-    """Item that adds a clip on *slot* from *t_sec*."""
+    """Item that adds a clip on *slot* from *t_sec*. On a text row it then asks
+    for the clip's words."""
     edit_hint = clip_edit_hint(editor)
     return ContextMenuItem(
         id="timeline.clip.add",
-        label="Add clip here",
+        label="Add clip here" if text_layer_id_of(slot) is None else "Add clip here…",
         run=lambda: add_clip_at(slot, t_sec),
         enabled=edit_hint is None,
         hint=edit_hint,

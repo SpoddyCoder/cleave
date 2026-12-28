@@ -498,8 +498,12 @@ class TimelineControls:
         return None
 
     def add_clip_at(self, slot: str, t_sec: float) -> None:
-        """Add a clip on *slot* from *t_sec*, snapped, and select it."""
-        editor = self.editor_for(slot)
+        """Add a clip on *slot* from *t_sec*, snapped, and select it. On a text
+        row, then edit its words."""
+        if is_text_key(slot):
+            self.open_text_at(slot, t_sec)
+            return
+        editor = self.clip_editor
         if editor.allowed and not editor.add_clip_at(slot, t_sec):
             self._notify("No room for a clip there")
 

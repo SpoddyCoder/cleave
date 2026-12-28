@@ -1448,7 +1448,7 @@ Each text layer has a row on the [timeline strip](#reading-the-strip), above the
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, then type the words, after the title on a card. Point at a gap for a reminder. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, after the title on a card. Point at a gap for a reminder. |
 | Change a clip's words | Double-click it. To change a card's title, right-click it, then **Edit title**. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words and title. |

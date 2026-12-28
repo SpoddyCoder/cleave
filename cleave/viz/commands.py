@@ -1041,7 +1041,7 @@ _GENERATE = Command(
 )
 _ADD_TEXT_LAYER = Command(
     id="overlay.add_text_layer",
-    label="Add text",
+    label="Add text…",
     kind="command",
     enabled=_text_edits_enabled,
     run=_when_enabled(_text_edits_enabled, _run_add_text_layer),
@@ -1049,7 +1049,7 @@ _ADD_TEXT_LAYER = Command(
 )
 _ADD_CARD = Command(
     id="overlay.add_card",
-    label="Add card",
+    label="Add card…",
     kind="command",
     enabled=_text_edits_enabled,
     run=_when_enabled(_text_edits_enabled, _run_add_card),
@@ -1066,7 +1066,7 @@ _DELETE_TEXT_LAYER = Command(
 )
 _ADD_TEXT_CLIP = Command(
     id="overlay.add_text_clip",
-    label="Add clip",
+    label="Add clip…",
     kind="command",
     enabled=_text_clip_edits_enabled,
     run=_when_enabled(_text_clip_edits_enabled, _run_add_text_clip),

@@ -661,8 +661,16 @@ def test_the_menu_lists_what_a_text_clip_can_do(strip: _Strip) -> None:
 def test_the_menu_in_a_gap_adds_a_clip(strip: _Strip) -> None:
     items = _menu(strip, LOW, 80.0)
     assert "Edit text…" not in items
-    items["Add clip here"].run()
+    items["Add clip here…"].run()
     assert len(strip.clips(LOW)) == 2
+    assert strip.controls.modal_host.view_state().cta == "Edit text"
+
+
+def test_the_menu_in_a_cards_gap_asks_for_the_title_first(strip: _Strip) -> None:
+    _show_titles(strip)
+    end = strip.clips()[-1].end
+    _menu(strip, TOP, end + 10.0)["Add clip here…"].run()
+    assert strip.controls.modal_host.view_state().cta == "Edit title"
 
 
 def test_a_locked_overlay_disables_the_menu_and_says_so(strip: _Strip) -> None:
