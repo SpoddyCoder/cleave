@@ -63,6 +63,7 @@ class RowKind(Enum):
     OVERLAYS_LOCKED = auto()
     OVERLAYS_TEXT_HEADER = auto()
     OVERLAYS_ADD_TEXT = auto()
+    TEXT_TRACK_DELETE = auto()
     OVERLAY_CARD_HEADER = auto()
     OVERLAY_CARD_ENABLED = auto()
     OVERLAY_CARD_ANIMATION_HEADER = auto()

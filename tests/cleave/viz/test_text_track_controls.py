@@ -105,6 +105,15 @@ def _kinds(controls: TuningControls) -> list[RowKind]:
     return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
 
+def _confirm(controls: TuningControls) -> None:
+    """Answer the open question with its action, not Cancel."""
+    host = controls.modal_host
+    assert host.active
+    host.handle_keydown(keydown(pygame.K_LEFT))
+    host.handle_keydown(keydown(pygame.K_RETURN))
+    assert not host.active
+
+
 def _menu(controls: TuningControls, node_id: str):
     entries = navigator_node_menu_entries(controls, node_id, lambda _id: None)
     return {entry.id: entry for entry in entries if hasattr(entry, "id")}
@@ -434,6 +443,7 @@ def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
     _tracks(controls).extend(text_track(ONE, track_id=name) for name in "abc")
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
+    _confirm(controls)
     assert controls.shell_focus.selected_id == "overlay.text_track:b"
     # Deleting another one leaves the open page alone.
     controls.overlays.text_tracks.delete("a")
@@ -441,6 +451,47 @@ def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
     controls.overlays.text_tracks.delete("b")
     assert controls.shell_focus.selected_id == "overlay"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
+
+
+def test_a_texts_page_ends_with_a_delete_button(controls) -> None:
+    _tracks(controls).extend(text_track(ONE, track_id=name) for name in "ab")
+    _open(controls, "b")
+    controls.navigator.activate()
+    rows = build_inspector_rows(_view(controls), controls.shell_focus.selected_id)
+    assert rows[-1].command_ids == ("overlay.delete_text",)
+    delete = command_by_id("overlay.delete_text")
+    controls.session.overlays.locked = True
+    delete.run(controls)
+    assert _ids(controls) == ["a", "b"]
+    controls.session.overlays.locked = False
+    delete.run(controls)
+    assert _ids(controls) == ["a", "b"]
+    controls.modal_host.dismiss()
+    assert _ids(controls) == ["a", "b"]
+    delete.run(controls)
+    _confirm(controls)
+    assert _ids(controls) == ["a"]
+    assert controls.shell_focus.selected_id == "overlay.text_track:a"
+    controls.undo()
+    assert _ids(controls) == ["a", "b"]
+    # Off a text's page there is nothing to delete.
+    controls.navigator.select("overlay")
+    delete.run(controls)
+    assert not controls.modal_host.active
+
+
+def test_the_menu_and_the_delete_key_ask_too(controls) -> None:
+    _tracks(controls).append(text_track(ONE))
+    _open(controls)
+    page_id = controls.shell_focus.selected_id
+    for ask in (
+        _menu(controls, page_id)["navigator.text.delete"].run,
+        lambda: controls.navigator.handle_hotkey(keydown(pygame.K_DELETE)),
+    ):
+        ask()
+        assert controls.modal_host.active
+        controls.modal_host.dismiss()
+        assert _ids(controls) == ["text_1"]
 
 
 def test_delete_on_a_settings_row_keeps_the_text(controls) -> None:
@@ -628,6 +679,7 @@ def test_the_overlay_lock_blocks_all_of_it(controls) -> None:
         tracks.add,
         lambda: tracks.duplicate("b"),
         lambda: tracks.delete("b"),
+        lambda: tracks.prompt_delete("b"),
         lambda: tracks.move_to("b", 0),
         lambda: tracks.rename("b", "x"),
         lambda: tracks.prompt_rename("b"),

@@ -654,6 +654,7 @@ def text_track_section(item: str, *, has_clips: bool) -> SectionDef:
                 RowKind.TEXT_TRACK_ALIGN,
             ),
             *_overlay_panel_sections(item),
+            SectionNode(commands=("overlay.delete_text",)),
         ),
     )
 
@@ -1598,7 +1599,7 @@ OVERLAY_SECTION_KINDS = (
     kinds_in_section(OVERLAYS_SECTION)
     | kinds_in_section(OVERLAY_PAGE_SECTION)
     | kinds_in_section(text_track_section("", has_clips=True))
-    | {RowKind.OVERLAYS_ADD_TEXT}
+    | {RowKind.OVERLAYS_ADD_TEXT, RowKind.TEXT_TRACK_DELETE}
 )
 POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION

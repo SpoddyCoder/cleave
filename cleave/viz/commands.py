@@ -31,7 +31,8 @@ from cleave.viz.config_pages import CONFIG_PAGES, ConfigPage
 from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift
-from cleave.viz.navigator import layer_node_id, layer_slot_of
+from cleave.viz.navigator import layer_node_id, layer_slot_of, overlay_item_of
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.theme import palette
 
@@ -597,12 +598,17 @@ def _overlay_locked(ctx: CommandContext) -> bool:
     return ctx.overlay_locked
 
 
-def _add_text_enabled(ctx: CommandContext) -> bool:
+def _text_edits_enabled(ctx: CommandContext) -> bool:
     return not is_preset_curation_mode(ctx.editor_mode) and not ctx.overlay_locked
 
 
 def _run_add_text(controls: TuningControls) -> None:
     controls.overlays.text_tracks.add()
+
+
+def _run_delete_text(controls: TuningControls) -> None:
+    item = overlay_item_of(controls.shell_focus.selected_id)
+    controls.overlays.text_tracks.prompt_delete(text_track_id_of(item) or "")
 
 
 def _selected_slot(controls: TuningControls) -> str:
@@ -1014,8 +1020,17 @@ _ADD_TEXT = Command(
     id="overlay.add_text",
     label="Add text",
     kind="command",
-    enabled=_add_text_enabled,
-    run=_when_enabled(_add_text_enabled, _run_add_text),
+    enabled=_text_edits_enabled,
+    run=_when_enabled(_text_edits_enabled, _run_add_text),
+    locked=_overlay_locked,
+)
+# On a text's page.
+_DELETE_TEXT = Command(
+    id="overlay.delete_text",
+    label="Delete text…",
+    kind="command",
+    enabled=_text_edits_enabled,
+    run=_when_enabled(_text_edits_enabled, _run_delete_text),
     locked=_overlay_locked,
 )
 _RESET = Command(
@@ -1659,6 +1674,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _ADD,
     _DELETE,
     _ADD_TEXT,
+    _DELETE_TEXT,
     _GENERATE,
     _RESET,
     _SNAP,

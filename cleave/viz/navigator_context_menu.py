@@ -171,6 +171,8 @@ def _page_action_items(
             command_by_id(command_id), controls, item_id=f"navigator.page.{command_id}"
         )
         for command_id in page_command_ids(view, node.id)
+        # A text's own items end with Delete.
+        if command_id != "overlay.delete_text"
     )
     return tuple(items)
 
@@ -408,8 +410,8 @@ def _text_track_items(
         CONTEXT_SEPARATOR,
         ContextMenuItem(
             id="navigator.text.delete",
-            label="Delete",
-            run=lambda: tracks.delete(track_id),
+            label="Delete…",
+            run=lambda: tracks.prompt_delete(track_id),
             enabled=hint is None,
             shortcut="Delete",
             hint=hint,

@@ -107,6 +107,20 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
+    RowKind.TEXT_TRACK_DELETE: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Delete text…",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=lambda c, d: c.overlays.text_tracks.prompt_delete(
+            text_track_id_of(d.card) or ""
+        ),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Delete Text",
+        help_entries=(("Enter", "delete this text"),),
+        help_description=("Removes this text from the video, once you confirm. Undo brings it back.",),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
     RowKind.OVERLAYS_TEXT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Text",

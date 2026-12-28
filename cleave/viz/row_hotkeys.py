@@ -242,11 +242,11 @@ def _hotkey_for_descriptor(
                 controls.preset_list.remove(slot, desc.preset_index)
             return True
         if kind == RowKind.TEXT_TRACK_HEADER:
-            # Only on its navigator row: it deletes without asking, and from a
-            # settings row it would not be clear what goes.
+            # Only on its navigator row: from a settings row it would not be
+            # clear what goes.
             if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
                 return False
-            controls.overlays.text_tracks.delete(text_track_id_of(desc.card) or "")
+            controls.overlays.text_tracks.prompt_delete(text_track_id_of(desc.card) or "")
             return True
         if row_triggers_layer_delete(kind):
             if is_preset_curation_mode(controls.session.settings.editor_mode):

@@ -1431,7 +1431,7 @@ To go from one text to another, use the [tabs](#page-tabs) under the inspector t
 | Drag a text's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the texts under it. Esc puts it back. |
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
 | Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times, right after it in the list. |
-| Right-click the row, then **Delete**, or press Delete on the row | Remove it. |
+| Choose **Delete text** at the bottom of the text's page, or right-click the row, then **Delete**, or press Delete on the row | Remove it, once you confirm. Ctrl+Z brings it back. |
 
 The credits cards are always in front of text. Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.
 

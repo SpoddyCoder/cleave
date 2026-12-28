@@ -253,6 +253,19 @@ class TextTracksControls:
         copy = replace(track, id=self._new_id(), name=self._free_name(track.name))
         self._insert("Duplicate text", self._tracks.index(track) + 1, copy)
 
+    def prompt_delete(self, track_id: str) -> None:
+        """Ask, then delete the track."""
+        track = find_text_track(self.session.overlays, track_id)
+        if track is None or self.locked or self._modal is None:
+            return
+        self._modal.prompt_confirm(
+            f"Delete {text_track_label(track)}?",
+            "Delete text",
+            lambda: self.delete(track_id),
+            body="The text and its settings are removed.",
+            destructive=True,
+        )
+
     def delete(self, track_id: str) -> None:
         track = find_text_track(self.session.overlays, track_id)
         if track is None or self.locked:
