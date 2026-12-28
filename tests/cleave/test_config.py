@@ -891,12 +891,12 @@ def test_a_card_without_placement_sits_at_the_default_spot() -> None:
     assert render.overlays.opening_card.placement == DEFAULT_RENDER_OVERLAY_PLACEMENT
 
 
-def test_parse_overlay_closing_ends_at_seconds_floor() -> None:
+def test_parse_overlay_closing_ends_at_keeps_fractions() -> None:
     data = yaml.safe_load(_OVERLAY_YAML)
     data["render"]["overlays"]["closing-card"]["animation"]["ends-at"] = 200.7
     render = parse_render_section(data)
     assert render is not None and render.overlays is not None
-    assert render.overlays.closing_card.animation.ends_at == 200.0
+    assert render.overlays.closing_card.animation.ends_at == 200.7
 
 
 def test_parse_overlay_closing_ends_at_defaults_to_end() -> None:

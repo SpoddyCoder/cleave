@@ -42,8 +42,8 @@ DEFAULT_RENDER_OVERLAY_BODY = (
     "Like musician names, year of release etc."
 )
 DEFAULT_RENDER_OVERLAY_APPEAR_AT = 10.0
-# A closing card's ends-at: whole seconds from the song start, or "end" (None)
-# for the song's last whole second.
+# A closing card's ends-at: seconds from the song start, or "end" (None) for the
+# song's last whole second, which a card keeps until its time is set.
 RENDER_OVERLAY_ENDS_AT_END = "end"
 DEFAULT_RENDER_OVERLAY_ENDS_AT: float | None = None
 DEFAULT_RENDER_OVERLAY_DISPLAY_TIME = 30.0
@@ -567,7 +567,7 @@ def _parse_render_overlay_ends_at(
 ) -> float | None:
     if isinstance(raw, str) and raw.strip() == RENDER_OVERLAY_ENDS_AT_END:
         return None
-    return float(math.floor(parse_non_negative_float(raw, ctx, label)))
+    return parse_non_negative_float(raw, ctx, label)
 
 
 def _dump_render_overlay_ends_at(value: float | None, ctx: PersistCtx) -> Any:

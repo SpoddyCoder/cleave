@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
 from cleave.config import RenderOverlayCardConfig
@@ -12,7 +11,6 @@ from cleave.viz.fonts import step_overlay_font
 from cleave.viz.overlay_cards import (
     build_live_overlay_config,
     closing_card_end_time,
-    closing_card_last_second,
 )
 from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.session import (
@@ -72,34 +70,25 @@ class OverlayCardControls(CardLookControls):
     def set_body_content(self, content: str) -> None:
         self._card().body_content = content
 
-    def set_appear_at(self, appear_at: float) -> None:
+    @property
+    def song_duration(self) -> float:
+        return self._duration_sec
+
+    def time(self) -> float:
+        """When the opening card appears, or the closing card is gone."""
         anim = self._card().animation
         if isinstance(anim, OverlayClosingAnimationRuntime):
-            return
-        anim.appear_at = max(0.0, appear_at)
+            return closing_card_end_time(anim.ends_at, self._duration_sec)
+        return anim.appear_at
 
-    def ends_at_seconds(self) -> float:
-        """The closing card's end time in seconds, with end of song resolved."""
+    def set_time(self, t_sec: float) -> None:
+        """Set ``time``, kept inside the song."""
+        t_sec = round(max(0.0, min(self._duration_sec, t_sec)), 3)
         anim = self._card().animation
-        if not isinstance(anim, OverlayClosingAnimationRuntime):
-            return 0.0
-        return closing_card_end_time(anim.ends_at, self._duration_sec)
-
-    def last_second(self) -> float:
-        """The latest a closing card can end: the song's last whole second."""
-        return closing_card_last_second(self._duration_sec)
-
-    def set_ends_at(self, ends_at: float) -> None:
-        """End the closing card at *ends_at* whole seconds; the last second or
-        later means end of song, which follows the song's length."""
-        anim = self._card().animation
-        if not isinstance(anim, OverlayClosingAnimationRuntime):
-            return
-        seconds = float(math.floor(max(0.0, ends_at)))
-        anim.ends_at = None if seconds >= self.last_second() else seconds
-
-    def step_ends_at(self, *, delta: float) -> None:
-        self.set_ends_at(self.ends_at_seconds() + delta)
+        if isinstance(anim, OverlayClosingAnimationRuntime):
+            anim.ends_at = t_sec
+        else:
+            anim.appear_at = t_sec
 
     def set_display_time(self, display_time: float) -> None:
         self._card().animation.display_time = max(0.0, display_time)

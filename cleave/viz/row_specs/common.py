@@ -41,8 +41,15 @@ def noop_horizontal(
     return
 
 
+CLIP_EDGE_HELP_ENTRIES = (
+    ("Left/Right", "move by one snap step, faster the longer you hold"),
+    ("PgUp/PgDn", "move by one bar"),
+)
+
+
 def clip_step_time(controls: TuningControls, t_sec: float, forward: bool) -> float:
-    """One Placement Snap step from *t_sec*, for rows that set a clip's edge."""
+    """One Placement Snap step from *t_sec*, for rows that set
+    when a clip or card comes on or goes."""
     return controls.clip_editor.step_time(t_sec, forward=forward, large=False)
 
 

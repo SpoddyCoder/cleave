@@ -43,6 +43,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Changed
 
 - A clip's **start** and **end** in the inspector cross a long song in seconds: the arrows and Left/Right speed up the longer you hold them, and a fast drag covers more of the song. A single press or a slow drag still moves one step.
+- The credits cards' **appear at** and **disappear at** are plain times, such as **03:45.00**, that you set like a text's start and end: they follow the snap grid, and speed up on a long hold or a fast drag. The closing card no longer shows **end**, and can finish at any point in the song, not only on a whole second.
 - The timeline strip opens no taller than half the window. Rows that do not fit scroll.
 - Post-FX lists its effects in the order they are applied: **Mirror**, **Bloom**, **Colour**, then **Fade**. The picture is unchanged. The **FX** button on the Mixer's Output card opens Mirror, now the first.
 - Layers are named the same way everywhere, such as **1  Drums**. The navigator, inspector title, and Mixer used capitals.

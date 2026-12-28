@@ -12,7 +12,11 @@ from cleave.viz.numeric_entry import Limits, NumericEntry
 from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
-from cleave.viz.row_specs.common import clip_step_time, options_choice
+from cleave.viz.row_specs.common import (
+    CLIP_EDGE_HELP_ENTRIES,
+    clip_step_time,
+    options_choice,
+)
 from cleave.viz.text_track_controls import TextTrackControls
 from cleave.viz.tuning_view_state import TextTrackBlock, TuningViewState
 
@@ -85,12 +89,6 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
         clock=True,
         limits=limits,
     )
-
-
-_EDGE_HELP_ENTRIES = (
-    ("Left/Right", "move by one snap step, faster the longer you hold"),
-    ("PgUp/PgDn", "move by one bar"),
-)
 
 
 SPECS: dict[RowKind, RowSpec] = {
@@ -176,7 +174,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_edge_entry("start"),
         step_time=clip_step_time,
         help_title="Clip Start",
-        help_entries=_EDGE_HELP_ENTRIES,
+        help_entries=CLIP_EDGE_HELP_ENTRIES,
         help_description=(
             "When the words come on, including their animation. Steps follow Placement Snap.",
         ),
@@ -192,7 +190,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=_edge_entry("end"),
         step_time=clip_step_time,
         help_title="Clip End",
-        help_entries=_EDGE_HELP_ENTRIES,
+        help_entries=CLIP_EDGE_HELP_ENTRIES,
         help_description=(
             "When the words are gone, animation included. Steps follow Placement Snap.",
         ),

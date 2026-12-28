@@ -48,6 +48,13 @@ from cleave.viz.session import (
     default_overlay_card_runtime,
 )
 from cleave.viz.overlay_controls import OverlayCardControls
+from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_spec import (
+    apply_field_horizontal,
+    apply_field_travel,
+    row_spec,
+)
+from tests.support.viz import make_controls
 from tests.support.overlay_cards import (
     closing_card_cfg,
     opening_card_cfg,
@@ -624,10 +631,10 @@ def test_closing_card_start_time_counts_from_song_start() -> None:
     ) == 75.0
 
 
-def test_closing_card_end_floors_to_last_whole_second() -> None:
+def test_closing_card_ends_on_the_last_whole_second_until_set() -> None:
     assert closing_card_last_second(225.7) == 225.0
     assert closing_card_end_time(None, 225.7) == 225.0
-    assert closing_card_end_time(226.0, 225.7) == 225.0
+    assert closing_card_end_time(226.0, 225.7) == 225.7
     assert closing_card_end_time(200.0, 225.7) == 200.0
     cfg = closing_card_cfg(ends_at=None, display_time=30.0)
     assert closing_overlay_visible_alpha(225.1, cfg, 225.7) == 0.0
@@ -673,28 +680,33 @@ def _closing_controls(song_duration: float) -> OverlayCardControls:
     return OverlayCardControls(session, "closing_card", song_duration)
 
 
-def test_closing_card_controls_step_back_from_end() -> None:
+def test_closing_card_time_is_a_plain_time_inside_the_song() -> None:
     controls = _closing_controls(225.7)
-    assert controls.ends_at_seconds() == 225.0
-    controls.step_ends_at(delta=-1.0)
-    assert controls._card().animation.ends_at == 224.0
+    assert controls.time() == 225.0
+    for typed, kept in ((100.93, 100.93), (300.0, 225.7), (-5.0, 0.0)):
+        controls.set_time(typed)
+        assert controls.time() == controls._card().animation.ends_at == kept
 
 
-def test_closing_card_controls_step_past_last_second_returns_to_end() -> None:
-    controls = _closing_controls(225.7)
-    controls.set_ends_at(224.0)
-    controls.step_ends_at(delta=30.0)
-    assert controls._card().animation.ends_at is None
-    controls.step_ends_at(delta=1.0)
-    assert controls._card().animation.ends_at is None
+@pytest.mark.parametrize("card", ("opening_card", "closing_card"))
+def test_card_time_rows_step_and_travel_like_a_text_clip(card: str) -> None:
+    controls = make_controls(("layer_1",))
+    controls.session.timeline.placement_snap = "off"
+    desc = RowDescriptor(RowKind.OVERLAY_CARD_TIME, card=card)
+    spec = row_spec(desc.kind)
 
+    def shown() -> str:
+        return spec.format_value(controls.build_view_state(paused=True), desc)
 
-def test_closing_card_controls_floor_typed_seconds() -> None:
-    controls = _closing_controls(225.7)
-    controls.set_ends_at(100.9)
-    assert controls._card().animation.ends_at == 100.0
-    controls.set_ends_at(-5.0)
-    assert controls._card().animation.ends_at == 0.0
+    spec.numeric.write(controls, desc, 30.0)
+    assert shown() == "00:30.00"
+    apply_field_horizontal(controls, desc, True, False)
+    assert shown() == "00:30.10"
+    apply_field_travel(controls, desc, True, 60.0)
+    assert spec.numeric.read(controls, desc) == pytest.approx(90.1, abs=0.11)
+    apply_field_travel(controls, desc, True, 60.0)
+    assert shown() == "02:00.00"
+    assert spec.numeric.limits(controls, desc) == (0.0, 120.0)
 
 
 @pytest.mark.parametrize(

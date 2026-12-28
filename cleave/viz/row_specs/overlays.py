@@ -24,22 +24,25 @@ from cleave.placement import (
     Placement,
     card_wrap_width,
 )
+from cleave.song_markers import format_marker_time
 from cleave.viz.fonts import overlay_font_display
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
-from cleave.viz.numeric_entry import NumericEntry, format_entry_number
+from cleave.viz.numeric_entry import Limits, NumericEntry, format_entry_number
 from cleave.viz.overlay_card_layout import card_rest_box
-from cleave.viz.overlay_cards import (
-    closing_card_end_time,
-    closing_card_last_second,
-)
+from cleave.viz.overlay_cards import closing_card_end_time
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import colour_edit_action, lock_text, on_off_text
 from cleave.viz.tuning_view_state import TuningViewState
 
 from cleave.config_schema.render.overlays import RENDER_OVERLAY_ANIMATION_TYPES, RENDER_OVERLAY_SLIDE_DIRECTIONS
 from cleave.viz.fonts import overlay_system_fonts
-from cleave.viz.row_specs.common import bool_choice, options_choice
+from cleave.viz.row_specs.common import (
+    CLIP_EDGE_HELP_ENTRIES,
+    bool_choice,
+    clip_step_time,
+    options_choice,
+)
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
@@ -159,11 +162,9 @@ def _format_overlay_card_time(
 ) -> str:
     anim = _overlay_card_block(state, desc).runtime.animation
     if desc.card == "opening_card":
-        return f"{getattr(anim, 'appear_at', 0.0):.1f}s"
-    last = closing_card_last_second(state.overlays.song_duration)
-    if anim.ends_at is None:
-        return f"end ({last:.0f}s)" if math.isfinite(last) else "end"
-    return f"{closing_card_end_time(anim.ends_at, state.overlays.song_duration):.0f}s"
+        return format_marker_time(getattr(anim, "appear_at", 0.0))
+    end = closing_card_end_time(anim.ends_at, state.overlays.song_duration)
+    return format_marker_time(end) if math.isfinite(end) else "-"
 
 def _format_overlay_card_display_time(
     state: TuningViewState, desc: RowDescriptor
@@ -330,14 +331,9 @@ def _apply_overlay_card_time(
     forward: bool,
     large: bool,
 ) -> None:
-    step = 30.0 if large else 1.0
-    delta = step if forward else -step
-    card_controls = _overlay_card_controls(controls, desc)
-    anim = _overlay_card_block_session(controls, desc).animation
-    if desc.card == "opening_card":
-        card_controls.set_appear_at(getattr(anim, "appear_at", 0.0) + delta)
-        return
-    card_controls.step_ends_at(delta=delta)
+    current = _read_card_time(controls, desc)
+    target = controls.clip_editor.step_time(current, forward=forward, large=large)
+    _write_card_time(controls, desc, target)
 
 def _apply_overlay_card_display_time(
     controls: TuningControls,
@@ -507,28 +503,17 @@ def _card_entry(
 
 
 def _read_card_time(controls: TuningControls, desc: RowDescriptor) -> float:
-    if desc.card == "opening_card":
-        anim = _overlay_card_block_session(controls, desc).animation
-        return float(getattr(anim, "appear_at", 0.0))
-    return _overlay_card_controls(controls, desc).ends_at_seconds()
+    return _overlay_card_controls(controls, desc).time()
 
 
 def _write_card_time(
     controls: TuningControls, desc: RowDescriptor, value: float
 ) -> None:
-    card_controls = _overlay_card_controls(controls, desc)
-    if desc.card == "opening_card":
-        card_controls.set_appear_at(value)
-        return
-    card_controls.set_ends_at(value)
+    _overlay_card_controls(controls, desc).set_time(value)
 
 
-def _card_time_limits(
-    controls: TuningControls, desc: RowDescriptor
-) -> tuple[float | None, float | None]:
-    if desc.card == "opening_card":
-        return 0.0, None
-    last = _overlay_card_controls(controls, desc).last_second()
+def _card_time_limits(controls: TuningControls, desc: RowDescriptor) -> Limits:
+    last = _overlay_card_controls(controls, desc).song_duration
     return 0.0, (last if math.isfinite(last) else None)
 
 
@@ -639,9 +624,10 @@ _BORDER_WIDTH_ENTRY = _card_entry("border_width", minimum=0)
 _CARD_TIME_ENTRY = NumericEntry(
     read=_read_card_time,
     write=_write_card_time,
-    limits=_card_time_limits,
-    decimals=1,
+    decimals=2,
     unit="s",
+    clock=True,
+    limits=_card_time_limits,
 )
 _DISPLAY_TIME_ENTRY = NumericEntry(
     read=lambda c, d: _overlay_card_block_session(c, d).animation.display_time,
@@ -1184,9 +1170,11 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_overlay_card_time,
         apply_horizontal=_apply_overlay_card_time,
         numeric=_CARD_TIME_ENTRY,
+        step_time=clip_step_time,
         help_title="Card Time",
+        help_entries=CLIP_EDGE_HELP_ENTRIES,
         help_description=(
-            "When the card appears (opening card) or is gone (closing card), in seconds from the start of the song. The closing card starts at end, the song's last whole second, so its animation finishes before the audio stops; step past the last second to go back to end.",
+            "When the card appears (opening card) or is gone (closing card), animation included. Both count from the start of the song. Steps follow Placement Snap.",
         ),
         repeatable=True,
         parent_group="overlay_animation",

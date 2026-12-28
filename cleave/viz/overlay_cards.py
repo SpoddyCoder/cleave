@@ -240,7 +240,8 @@ def text_clip_card_config(
 
 
 def closing_card_last_second(song_duration: float) -> float:
-    """The song's last whole second: where a closing card set to end finishes.
+    """The song's last whole second: where a closing card finishes until its
+    time is set.
 
     Rounding down keeps the card's animation inside the audio, so it is gone
     before the song stops rather than cut off a fraction of a second early.
@@ -251,11 +252,10 @@ def closing_card_last_second(song_duration: float) -> float:
 
 
 def closing_card_end_time(ends_at: float | None, song_duration: float) -> float:
-    """When a closing card is gone: *ends_at*, never past the last whole second."""
-    last = closing_card_last_second(song_duration)
+    """When a closing card is gone: *ends_at*, never past the song's end."""
     if ends_at is None:
-        return last
-    return min(float(ends_at), last)
+        return closing_card_last_second(song_duration)
+    return min(float(ends_at), song_duration)
 
 
 def closing_card_start_time(
