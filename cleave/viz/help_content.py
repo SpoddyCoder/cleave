@@ -302,7 +302,6 @@ _INSPECTOR_COMMAND_KINDS = {
     "presets.import_blacklists": RowKind.PRESETS_IMPORT_BLACKLISTS,
     "project.render": RowKind.PROJECT_RENDER_RUN,
     "overlay.add_text_layer": RowKind.TEXT_LAYER_ADD,
-    "overlay.add_card": RowKind.TEXT_LAYER_ADD_CARD,
     "overlay.delete_text_layer": RowKind.TEXT_LAYER_DELETE,
     "overlay.add_text_clip": RowKind.TEXT_CLIP_ADD,
     "overlay.delete_text_clip": RowKind.TEXT_CLIP_DELETE,

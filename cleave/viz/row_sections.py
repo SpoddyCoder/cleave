@@ -587,29 +587,21 @@ def _overlay_panel_sections(item: str) -> tuple[SectionNode, ...]:
 
 
 def _overlay_title_section(item: str) -> SectionNode:
-    """The title's switch, then its style while it is on."""
-    style = ConditionalRowsDef(
-        name=f"overlay_{item}_title",
-        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
-        children=tuple(
-            SectionNode(leaf_kind=kind)
-            for kind in (
-                RowKind.TEXT_LAYER_TITLE_COLOUR,
-                RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
-                RowKind.TEXT_LAYER_TITLE_FONT,
-                RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
-                RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
-            )
-        ),
-    )
+    """The title's style, while the layer is a card."""
     return SectionNode(
-        subsection=SectionDef(
-            header_kind=RowKind.TEXT_LAYER_TITLE_HEADER,
-            context="global",
-            text_layer=item,
+        conditional=ConditionalRowsDef(
+            name=f"overlay_{item}_title",
+            predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
             children=(
-                SectionNode(leaf_kind=RowKind.TEXT_LAYER_TITLE_ENABLED),
-                SectionNode(conditional=style),
+                _overlay_item_section(
+                    item,
+                    RowKind.TEXT_LAYER_TITLE_HEADER,
+                    RowKind.TEXT_LAYER_TITLE_COLOUR,
+                    RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+                    RowKind.TEXT_LAYER_TITLE_FONT,
+                    RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
+                    RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
+                ),
             ),
         )
     )
@@ -621,7 +613,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
 
     The layer's switch, then one clip's own settings, then a heading over the
     groups every clip shares. The clip rows show while there is a clip, and its
-    title while the layer shows titles.
+    title while the layer is a card.
     """
     title = ConditionalRowsDef(
         name=f"overlay_{item}_clip_title",
@@ -654,7 +646,9 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
         context="global",
         text_layer=item,
         children=(
-            _general_section(RowKind.TEXT_LAYER_ENABLED, text_layer=item),
+            _general_section(
+                RowKind.TEXT_LAYER_ENABLED, RowKind.TEXT_LAYER_TYPE, text_layer=item
+            ),
             SectionNode(subsection=clip),
             _overlay_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
             *_overlay_place_sections(item),
@@ -691,7 +685,7 @@ _TEXT_LAYERS_SECTION = SectionDef(
     header_kind=RowKind.TEXT_LAYERS_HEADER,
     context="global",
     children=(
-        SectionNode(commands=("overlay.add_text_layer", "overlay.add_card")),
+        SectionNode(commands=("overlay.add_text_layer",)),
     ),
     append_dynamic_children=_append_text_layer_rows,
 )
@@ -1615,7 +1609,6 @@ OVERLAY_SECTION_KINDS = (
     | {
         RowKind.OVERLAYS_HEADER,
         RowKind.TEXT_LAYER_ADD,
-        RowKind.TEXT_LAYER_ADD_CARD,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_LAYER_ITEM,
         RowKind.TEXT_CLIP_ADD,

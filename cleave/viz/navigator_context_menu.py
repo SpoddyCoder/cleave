@@ -7,7 +7,7 @@ layer. A sub-row (a text layer, an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
 adds dropping a marker at the playhead, and a text layer its rename,
-duplicate, move, and delete. The Overlay row adds Add text and Add card. The right-click has already selected
+duplicate, move, and delete. The Overlay row adds Add text layer. The right-click has already selected
 the row, so its page shows in the inspector. While the timeline or the
 layer's stem decides when a layer shows, its row adds a jump to that switch. Each item calls the same path
 as its icon, button, or key, and a disabled item says why in its hint.
@@ -110,7 +110,7 @@ def navigator_node_menu_entries(
     if node.id == "layout":
         groups.append(layout_mode_items(controls, "navigator.layout"))
     if node.id == "overlay":
-        groups.append(_add_text_items(controls))
+        groups.append((_add_text_layer_item(controls),))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
@@ -362,18 +362,12 @@ def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:
     )
 
 
-def _add_text_items(controls: TuningControls) -> tuple[ContextMenuItem, ...]:
-    return tuple(
-        command_menu_item(
-            command_by_id(command_id),
-            controls,
-            item_id=item_id,
-            disabled_hint=_LOCKED_HINT,
-        )
-        for command_id, item_id in (
-            ("overlay.add_text_layer", "navigator.text.add"),
-            ("overlay.add_card", "navigator.text.add_card"),
-        )
+def _add_text_layer_item(controls: TuningControls) -> ContextMenuItem:
+    return command_menu_item(
+        command_by_id("overlay.add_text_layer"),
+        controls,
+        item_id="navigator.text.add",
+        disabled_hint=_LOCKED_HINT,
     )
 
 

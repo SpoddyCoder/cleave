@@ -294,7 +294,7 @@ def _text_page(title: bool) -> list[RowKind]:
     return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
 
-def test_a_text_layers_page_adds_its_title_rows_while_it_shows_titles() -> None:
+def test_a_text_layers_page_adds_its_title_rows_while_it_is_a_card() -> None:
     words = [
         RowKind.TEXT_CLIP_INDEX,
         RowKind.TEXT_CLIP_TEXT,
@@ -311,9 +311,11 @@ def test_a_text_layers_page_adds_its_title_rows_while_it_shows_titles() -> None:
         RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
         RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
     ]
-    switch = on.index(RowKind.TEXT_LAYER_TITLE_ENABLED)
-    assert on[switch - 1] is RowKind.TEXT_LAYER_TITLE_HEADER
-    assert on[switch + 1 : switch + 6] == style
+    header = on.index(RowKind.TEXT_LAYER_TITLE_HEADER)
+    assert on[header + 1 : header + 6] == style
+    style.append(RowKind.TEXT_LAYER_TITLE_HEADER)
+    general = on.index(RowKind.TEXT_LAYER_ENABLED)
+    assert on[general + 1] is RowKind.TEXT_LAYER_TYPE
     assert [kind for kind in on if kind not in {*style, RowKind.TEXT_CLIP_TITLE}] == off
 
 

@@ -1366,19 +1366,22 @@ A text layer that shows a title above its words is a [card](#cards).
 To add your first text:
 
 1. Move the playhead to where the words should appear.
-2. Open **Overlay** and choose **Add text**, or **Add card** for words with a title. You can also right-click the Overlay row and choose either there. The green **+** after the text layers' [tabs](#page-tabs) adds text.
-3. Type the words and choose **Confirm**. A card asks for its title first. The words can run over several lines.
+2. Open **Overlay** and choose **Add text layer**. You can also right-click the Overlay row and choose it there, or click the green **+** after the text layers' [tabs](#page-tabs).
+3. Choose the **type**: **text** for plain words, or **card** for a title with words under it.
+4. Type the words, and the title on a card, then choose **Confirm**. Tab moves between the boxes. Shift+Enter starts a new line in the words. Cancel adds nothing.
+
+The dialog opens on the type you added last.
 
 New text layers are named **Text 1**, **Text 2**, and so on, and cards **Card 1**, **Card 2**, and so on. They go at the end of the list, behind the ones before them. The first clip runs for 5 seconds from the playhead. Text starts in the middle of the frame, and a card in the bottom left. The layer's page opens so you can change it. The page has the layer's switch at the top, then one clip's settings, then the ones every clip shares:
 
 | Heading | What you set |
 | --- | --- |
-| General | Whether the text layer is on. Off hides all its clips. |
+| General | Whether the text layer is on, and its **type**, text or [card](#cards). Off hides all its clips. |
 | Clip | One clip: which one you are editing (**2 of 5**), its words, its title on a card, and when it starts and ends. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 | Shared by every clip on this text layer | A label: everything from here down applies to every clip. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break (see [Placing text](#placing-text)). |
 | Animation | How each clip comes on and goes off: fade, slide, wipe, cascade, and more. **duration** is how long that takes (0.8 seconds unless you change it), and **easing** is how it speeds up and slows down: **linear**, **smooth**, **cubic**, **expo** (the default, fast then settling), or **back** (overshoots a little, then settles). When a clip is on screen for less time than the animation takes, it speeds up to fit. |
-| Title | **show title** turns the title on or off. While it is on, the title's colour, background, font, size, and the gap under it. |
+| Title | On a card, the title's colour, background, font, size, and the gap under it. |
 | Text | Font, size, colour, and background, and **align**: which side the lines, and the title, line up on. |
 | Background, Border | The panel behind the words. While you set the border, the outline and handles on the preview hide so you can see it; point at the text to bring them back. |
 
@@ -1397,9 +1400,9 @@ To go from one text layer to another, use the tabs under the inspector title, th
 
 ### Cards
 
-A card is a text layer with **show title** on. Each clip's title sits above its words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. Everything else works as it does for any text layer, so a card can hold several clips too, such as a run of credits that share one look.
+A card is a text layer with its **type** set to **card**. Each clip's title sits above its words, in a style of its own, and the two animate as one: with the **cascade** animation the panel comes in first, then the title's background, the title, and the words. Everything else works as it does for any text layer, so a card can hold several clips too, such as a run of credits that share one look.
 
-You can turn any text into a card, or a card into plain text, with **show title** on its page. Turning it off keeps the titles for when you turn it on again. Leave a clip's title empty to show only its words, or its words empty to show only the title.
+You can turn any text into a card, or a card into plain text, with **type** at the top of its page. The layer stays where it is. If you have not changed its look, it takes the usual look of its new type; once you have styled it, it keeps yours. A numbered name follows the type, so **Text 1** becomes **Card 1**. Changing to text keeps the titles for when you change back. Leave a clip's title empty to show only its words, or its words empty to show only the title.
 
 A new project has one card, **Card 1**, in the bottom left. It has two clips of 30 seconds each; change their words to suit:
 
@@ -1448,7 +1451,7 @@ Each text layer has a row on the [timeline strip](#reading-the-strip), above the
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, after the title on a card. Point at a gap for a reminder. |
+| Add a clip | Double-click a gap, or right-click it and choose Add clip here, then type the words, and the title on a card. Point at a gap for a reminder. |
 | Change a clip's words | Double-click it. To change a card's title, right-click it, then **Edit title**. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words and title. |

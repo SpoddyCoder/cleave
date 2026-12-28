@@ -8,7 +8,7 @@ which never changes. Names the user typed are left alone.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 
 from cleave.config import RenderTextLayerConfig
@@ -46,7 +46,22 @@ def close_name_gap(
 
 def restored_name(current: str, before: str) -> str:
     """The name undo gives a layer that was called *before*: that one when both
-    are numbered, else *current*, since undo does not cover typed names."""
-    if _numbered(current) is None or _numbered(before) is None:
+    are numbered after the same word, else *current*, since undo covers neither
+    typed names nor a layer's type."""
+    now, then = _numbered(current), _numbered(before)
+    if now is None or then is None or now[0] != then[0]:
         return current
     return before
+
+
+def retyped_name(name: str, stem: str, taken: Collection[str]) -> str:
+    """A numbered *name* once its layer's type goes by *stem*: the lowest
+    number not in *taken*, so changing back gives the old name again. A typed
+    name stays."""
+    numbered = _numbered(name)
+    if numbered is None or numbered[0] == stem:
+        return name
+    number = 1
+    while f"{stem} {number}" in taken:
+        number += 1
+    return f"{stem} {number}"

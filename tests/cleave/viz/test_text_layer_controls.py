@@ -125,23 +125,38 @@ def _menu(controls: TuningControls, node_id: str):
 # --- adding and typing
 
 
-def test_add_text_puts_a_clip_at_the_playhead_ready_for_typing(controls) -> None:
+def _drafts(controls: TuningControls) -> dict[str, str]:
+    view = controls.modal_host.view_state()
+    return {field.label: field.draft for field in view.text_fields}
+
+
+def _press(controls: TuningControls, *keys: int, mod: int = 0) -> None:
+    for key in keys:
+        controls.modal_host.handle_keydown(keydown(key, mod=mod))
+
+
+def test_add_text_layer_asks_for_the_words_and_adds_them_at_the_playhead(
+    controls,
+) -> None:
     controls.navigator.select("overlay")
     _seek(controls, 12.0)
     command_by_id("overlay.add_text_layer").run(controls)
+    # Nothing is added until the dialog is confirmed.
+    assert _layers(controls) == []
+    assert controls.modal_host.view_state().text_choice.options == ("text", "card")
+    assert _drafts(controls) == {"text": "Text"}
+    # Typing replaces the sample.
+    controls.modal_host.handle_text_input("Hello\tthere")
+    _press(controls, pygame.K_RETURN, mod=pygame.KMOD_SHIFT)
+    controls.modal_host.handle_text_input("you")
+    _press(controls, pygame.K_RETURN, pygame.K_RETURN)
+    assert not controls.modal_host.active
     (layer,) = _layers(controls)
-    (clip,) = layer.clips
-    assert (clip.start, clip.end) == (12.0, 17.0)
+    assert layer.clips == (TextClip(12.0, 17.0, "Hello there\nyou"),)
+    assert (layer.name, layer.title.enabled) == ("Text 1", False)
     assert (layer.placement.anchor, layer.placement.x) == ("centre", 0.5)
     assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(layer.id)}"
     assert controls.shell_focus.inspector_cursor.kind is RowKind.TEXT_CLIP_TEXT
-    state = controls.modal_host._text_state
-    # The placeholder is selected, so typing replaces it.
-    assert (state.anchor_index, state.caret_index) == (0, len(state.draft))
-    _type(controls, "Hello\tthere\nyou")
-    assert _layers(controls)[0].clips[0].text == "Hello there\nyou"
-    assert controls.edit_history.undo_label == "Edit text"
-    controls.undo()
     controls.undo()
     assert _layers(controls) == []
     assert controls.shell_focus.selected_id == "overlay"
@@ -154,37 +169,61 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     assert (clip.start, clip.end) == (115.0, 120.0)
 
 
-def test_add_card_asks_for_its_title_and_then_its_words(controls) -> None:
+def test_choosing_card_asks_for_a_title_and_words_together(controls) -> None:
     _seek(controls, 12.0)
-    command_by_id("overlay.add_card").run(controls)
+    command_by_id("overlay.add_text_layer").run(controls)
+    controls.modal_host.set_text_choice(1, edit=True)
+    assert _drafts(controls) == {"title": "Title", "text": "Text"}
+    controls.modal_host.handle_text_input("The Band")
+    _press(controls, pygame.K_RETURN)
+    controls.modal_host.handle_text_input("Live")
+    _press(controls, pygame.K_RETURN, pygame.K_RETURN)
     (layer,) = _layers(controls)
     assert (layer.name, layer.title.enabled) == ("Card 1", True)
-    assert layer.clips == (TextClip(12.0, 17.0, "Text", "Title"),)
-    assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(layer.id)}"
-    assert controls.modal_host.view_state().cta == "Edit title"
-    _type(controls, "The Band")
-    assert controls.modal_host.view_state().cta == "Edit text"
-    # Under a title the words may be left out.
-    _type(controls, "")
-    assert not controls.modal_host.active
-    assert _layers(controls)[0].clips[0] == TextClip(12.0, 17.0, "", "The Band")
-    for _ in range(3):
-        controls.undo()
+    assert layer.placement.anchor == "bottom-left"
+    assert layer.clips == (TextClip(12.0, 17.0, "Live", "The Band"),)
+    controls.undo()
     assert _layers(controls) == []
+    # The dialog opens on the type last added.
+    command_by_id("overlay.add_text_layer").run(controls)
+    assert _drafts(controls) == {"title": "Title", "text": "Text"}
 
 
-def test_esc_on_a_new_cards_title_leaves_the_sample(controls) -> None:
-    controls.overlays.text_layers.add_card()
-    controls.modal_host.dismiss()
-    assert not controls.modal_host.active
-    assert _layers(controls)[0].clips[0].title == "Title"
+def test_a_card_needs_a_title_or_words(controls) -> None:
+    controls.overlays.text_layers.prompt_add()
+    host = controls.modal_host
+    host.set_text_choice(1)
+    for field in host._text_state.fields:
+        field.draft = " "
+    host.activate_text_button(0)
+    assert host.view_state().error == "Type a title or some words"
+    host._text_state.fields[0].draft = "Name"
+    host.activate_text_button(0)
+    assert _layers(controls)[0].clips[0].title == "Name"
+
+
+def test_a_title_typed_before_choosing_text_is_left_out(controls) -> None:
+    controls.overlays.text_layers.prompt_add()
+    host = controls.modal_host
+    host.set_text_choice(1, edit=True)
+    host.handle_text_input("Name")
+    host.set_text_choice(0, edit=True)
+    assert _drafts(controls) == {"text": "Text"}
+    host.activate_text_button(0)
+    assert _layers(controls)[0].clips[0].title == ""
+
+
+def test_cancel_adds_nothing(controls) -> None:
+    controls.overlays.text_layers.prompt_add()
+    controls.modal_host.activate_text_button(1)
+    assert _layers(controls) == []
+    assert controls.edit_history.undo_label is None
 
 
 def test_cards_and_texts_count_separately(controls) -> None:
     layers = controls.overlays.text_layers
-    for add in (layers.add, layers.add_card, layers.add, layers.add_card):
-        add()
-        controls.modal_host.dismiss()
+    for card_type in (False, True, False, True):
+        layers.add(card=card_type)
     names = [layer.name for layer in _layers(controls)]
     assert names == ["Text 1", "Card 1", "Text 2", "Card 2"]
     layers.delete(_ids(controls)[1])
@@ -193,17 +232,11 @@ def test_cards_and_texts_count_separately(controls) -> None:
     assert [layer.name for layer in _layers(controls)] == names
 
 
-def test_a_locked_overlay_adds_no_card(controls) -> None:
-    controls.session.overlays.locked = True
-    command_by_id("overlay.add_card").run(controls)
-    assert _layers(controls) == []
-
-
-def test_turning_titles_on_gives_the_clip_one_to_see(controls) -> None:
+def test_changing_to_card_gives_the_clip_a_title_to_see(controls) -> None:
     _layers(controls).append(text_layer(ONE, FAR))
     _open(controls)
     assert RowKind.TEXT_CLIP_TITLE not in _kinds(controls)
-    show = _row(RowKind.TEXT_LAYER_TITLE_ENABLED)
+    show = _row(RowKind.TEXT_LAYER_TYPE)
     apply_field_horizontal(controls, show, True, False)
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Title", ""]
     assert RowKind.TEXT_CLIP_TITLE in _kinds(controls)
@@ -216,11 +249,64 @@ def test_turning_titles_on_gives_the_clip_one_to_see(controls) -> None:
     assert [clip.title for clip in _layers(controls)[0].clips] == ["Name", ""]
 
 
-def test_blank_words_are_refused(controls) -> None:
+def test_an_unstyled_layer_takes_the_look_of_its_new_type(controls) -> None:
+    layers = controls.overlays.text_layers
+    layers.add()
+    plain = _layers(controls)[0]
+    layers.set_card("text_1", True)
+    made = _layers(controls)[0]
+    assert (made.animation.type, made.text.align) == ("cascade", "left")
+    # It stays where it was.
+    assert made.placement == plain.placement
+    layers.set_card("text_1", False)
+    assert _layers(controls)[0] == replace(plain, clips=made.clips)
+
+
+def test_a_styled_layer_keeps_its_look_when_its_type_changes(controls) -> None:
+    layers = controls.overlays.text_layers
+    layers.add()
+    layers.layer("text_1").set_border_width(9)
+    before = _layers(controls)[0]
+    layers.set_card("text_1", True)
+    after = _layers(controls)[0]
+    assert after.title == replace(before.title, enabled=True)
+    assert (after.background, after.text) == (before.background, before.text)
+
+
+def test_a_numbered_name_follows_the_type_and_a_typed_one_stays(controls) -> None:
+    layers = controls.overlays.text_layers
+
+    def names() -> list[str]:
+        return [layer.name for layer in _layers(controls)]
+
+    layers.add()
+    layers.add()
+    layers.add(card=True)
+    layers.set_card("text_1", True)
+    assert names() == ["Card 2", "Text 2", "Card 1"]
+    # Undo covers the added card, not the type, so the name keeps up with it.
+    controls.undo()
+    controls.undo()
+    assert names() == ["Card 2", "Text 2"]
+    layers.set_card("text_1", False)
+    assert names() == ["Text 1", "Text 2"]
+    layers.rename("text_1", "Chorus")
+    layers.set_card("text_1", True)
+    assert names() == ["Chorus", "Text 2"]
+
+
+def test_the_overlay_lock_holds_the_type(controls) -> None:
     controls.overlays.text_layers.add()
+    controls.session.overlays.locked = True
+    controls.overlays.text_layers.set_card("text_1", True)
+    assert not _layers(controls)[0].title.enabled
+
+
+def test_blank_words_are_refused(controls) -> None:
+    controls.overlays.text_layers.prompt_add()
     _type(controls, "  \n")
-    assert controls.modal_host.active
-    assert _layers(controls)[0].clips[0].text == "Text"
+    assert controls.modal_host.view_state().error == "Type some words"
+    assert _layers(controls) == []
 
 
 def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
@@ -269,8 +355,7 @@ def test_deleting_text_closes_the_gap_in_the_numbers(controls) -> None:
 
 def test_a_label_survives_a_save(controls) -> None:
     _seek(controls, 1 / 3)
-    controls.overlays.text_layers.add()
-    _type(controls, "Line one\nLine two")
+    controls.overlays.text_layers.add("Line one\nLine two")
     controls.overlays.text_layers.layer("text_1").set_x(0.123)
     controls.overlays.text_layers.layer("text_1").set_opacity(35)
     controls.overlays.text_layers.layer("text_1").set_align("right")
@@ -332,7 +417,7 @@ def test_start_and_end_step_type_and_stop_at_their_neighbours(controls) -> None:
 
 
 def test_the_page_groups_run_in_order(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+    _layers(controls).append(text_layer(ONE, title=True))
     _open(controls)
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
     assert [row_spec(kind).panel_label for kind in headings] == [
@@ -356,7 +441,7 @@ def test_the_page_groups_run_in_order(controls) -> None:
 
 
 def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
-    _layers(controls).append(text_layer(ONE, FAR, animation_type="slide"))
+    _layers(controls).append(text_layer(ONE, FAR, animation_type="slide", title=True))
     _open(controls)
     for kind in _kinds(controls):
         spec, desc = row_spec(kind), _row(kind)
@@ -386,7 +471,7 @@ def test_align_and_colours_reach_the_layer(controls) -> None:
     assert _layers(controls)[0].background.border.colour == (1, 2, 3)
 
 
-def test_only_the_title_help_speaks_of_cards() -> None:
+def test_only_the_type_and_title_help_speak_of_cards() -> None:
     section = text_layer_section("text_layer:text_1", has_clips=True)
     for kind in kinds_in_section(section):
         lines: list[str] = []
@@ -396,7 +481,7 @@ def test_only_the_title_help_speaks_of_cards() -> None:
         if kind not in (
             RowKind.TEXT_LAYER_HEADER,
             RowKind.TEXT_LAYER_TITLE_HEADER,
-            RowKind.TEXT_LAYER_TITLE_ENABLED,
+            RowKind.TEXT_LAYER_TYPE,
         ):
             assert "card" not in " ".join(lines).lower(), kind
 
@@ -565,7 +650,7 @@ def test_overlay_page_adds_and_lists_its_text_layers(controls) -> None:
     view = _view(controls)
     rows = build_inspector_rows(view, "overlay")
     assert [row.command_ids for row in rows if row.command_ids] == [
-        ("overlay.add_text_layer", "overlay.add_card")
+        ("overlay.add_text_layer",)
     ]
     items = [
         row.descriptor
@@ -618,7 +703,7 @@ def test_the_text_layer_tabs_end_with_an_add_button(
             assert seen[-1] == "overlay.add_text_layer"
         press = True
         frame()
-    assert len(_layers(controls)) == (1 if locked else 2)
+    assert controls.modal_host.active is not locked
 
 
 def test_a_blank_name_still_has_a_label() -> None:
@@ -627,7 +712,6 @@ def test_a_blank_name_still_has_a_label() -> None:
 
 def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert _menu(controls, "overlay")["navigator.text.add"].enabled
-    assert _menu(controls, "overlay")["navigator.text.add_card"].enabled
     _layers(controls).append(text_layer(ONE))
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)

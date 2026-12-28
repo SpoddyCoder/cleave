@@ -588,13 +588,19 @@ def test_a_cards_menu_edits_its_title_too(strip: _Strip) -> None:
     assert (modal.view_state().cta, modal.view_state().draft) == ("Edit title", "Name")
 
 
-def test_a_clip_added_to_a_card_asks_for_its_title(strip: _Strip) -> None:
+def test_a_clip_added_to_a_card_asks_for_its_title_and_words(strip: _Strip) -> None:
     _show_titles(strip)
     end = strip.clips()[-1].end
     strip.double_click(TOP, end + 10.0)
     added = strip.clips()[-1]
     assert (added.title, added.text) == (NEW_TEXT_CLIP_TITLE, NEW_TEXT_CLIP_TEXT)
-    assert strip.controls.modal_host.view_state().cta == "Edit title"
+    view = strip.controls.modal_host.view_state()
+    assert [field.label for field in view.text_fields] == ["title", "text"]
+    for words in ("Verse", "La la"):
+        strip.controls.modal_host.handle_text_input(words)
+        strip.controls.modal_host.handle_keydown(keydown(pygame.K_RETURN))
+    strip.controls.modal_host.activate_text_button(0)
+    assert (strip.clips()[-1].title, strip.clips()[-1].text) == ("Verse", "La la")
 
 
 def test_a_copied_clip_keeps_its_title(strip: _Strip) -> None:
@@ -666,11 +672,11 @@ def test_the_menu_in_a_gap_adds_a_clip(strip: _Strip) -> None:
     assert strip.controls.modal_host.view_state().cta == "Edit text"
 
 
-def test_the_menu_in_a_cards_gap_asks_for_the_title_first(strip: _Strip) -> None:
+def test_the_menu_in_a_cards_gap_asks_for_the_title_and_words(strip: _Strip) -> None:
     _show_titles(strip)
     end = strip.clips()[-1].end
     _menu(strip, TOP, end + 10.0)["Add clip here…"].run()
-    assert strip.controls.modal_host.view_state().cta == "Edit title"
+    assert strip.controls.modal_host.view_state().cta == "Edit title and text"
 
 
 def test_a_locked_overlay_disables_the_menu_and_says_so(strip: _Strip) -> None:

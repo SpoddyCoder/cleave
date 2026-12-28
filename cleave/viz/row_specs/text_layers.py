@@ -41,7 +41,7 @@ from cleave.viz.row_specs.common import (
     on_off_text,
     options_choice,
 )
-from cleave.viz.text_layer_controls import TextLayerControls
+from cleave.viz.text_layer_controls import TEXT_LAYER_TYPES, TextLayerControls
 from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
@@ -80,10 +80,16 @@ def _edit_clip_title(controls: TuningControls, desc: RowDescriptor) -> None:
         )
 
 
-def _step_title(
+def _step_type(
     controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
 ) -> None:
-    _controls(controls, desc).set_title_enabled(forward)
+    layer_id = text_layer_id_of(desc.text_layer)
+    assert layer_id is not None
+    controls.overlays.text_layers.set_card(layer_id, forward)
+
+
+def _layer_type(state: TuningViewState, desc: RowDescriptor) -> str:
+    return TEXT_LAYER_TYPES[_block(state, desc).runtime.title_enabled]
 
 
 def _format_title_font_size(
@@ -602,28 +608,16 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add text…",
+        panel_label="Add text layer…",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, _d: c.overlays.text_layers.add(),
+        apply_action=lambda c, _d: c.overlays.text_layers.prompt_add(),
         fit_strategy=FitStrategy.NONE,
-        help_title="Add Text",
+        help_title="Add Text Layer",
         help_entries=(("Enter", "add a text layer at the playhead"),),
         help_description=(
-            "Puts words on the video, such as a label or a caption. They start at the playhead, in the middle of the frame, with their text open for typing. Drag them on the preview to place them.",
+            "Puts words on the video. Choose text for plain words, such as a label or a caption, or card for a title with words under it, then type them. You can change the type later on the layer's page.",
+            "They start at the playhead: text in the middle of the frame, a card in the bottom left. Drag them on the preview to place them.",
             "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
-        ),
-        blocked_by_section_lock=True,
-    ),
-    RowKind.TEXT_LAYER_ADD_CARD: RowSpec(
-        affordance=RowAffordance.COMMAND,
-        panel_label="Add card…",
-        present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, _d: c.overlays.text_layers.add_card(),
-        fit_strategy=FitStrategy.NONE,
-        help_title="Add Card",
-        help_entries=(("Enter", "add a card at the playhead"),),
-        help_description=(
-            "Adds a text layer with a title above its words, in the look of a new project's card. It starts at the playhead, in the bottom left, with its title open for typing and then its words.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -823,19 +817,23 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay_body",
     ),
-    RowKind.TEXT_LAYER_TITLE_ENABLED: RowSpec(
+    RowKind.TEXT_LAYER_TYPE: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
-        panel_label="show title",
+        panel_label="type",
         present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda s, d: on_off_text(_block(s, d).runtime.title_enabled),
-        apply_horizontal=_step_title,
-        choice=bool_choice(lambda s, d: _block(s, d).runtime.title_enabled),
-        help_title="Show Title",
+        format_value=_layer_type,
+        apply_horizontal=_step_type,
+        choice=options_choice(TEXT_LAYER_TYPES, _layer_type),
+        help_title="Type",
+        help_entries=(
+            ("text", "each clip is plain words."),
+            ("card", "each clip has a title above its words."),
+        ),
         help_description=(
-            "On gives every clip of this text layer a title above its words, which makes it a card. Off hides the titles and keeps their text for when you turn it on again.",
+            "Changing to text hides the titles and keeps them for when you change back. A layer whose look you have not changed takes the usual look of its new type; one you have styled keeps yours.",
         ),
         repeatable=True,
-        parent_group="overlay_title",
+        parent_group="overlay",
     ),
     RowKind.TEXT_CLIP_TITLE: RowSpec(
         affordance=RowAffordance.VALUE_TEXT,
@@ -1042,7 +1040,7 @@ SPECS: dict[RowKind, RowSpec] = {
         fit_strategy=FitStrategy.NONE,
         help_title="Title",
         help_description=(
-            "A line above the words, in a style of its own. A text layer with its title on is a card, such as the one a new project starts with.",
+            "A line above the words, in a style of its own. It shows while the text layer's type is card.",
             "Each clip has its own title text, set under Clip.",
         ),
         parent_group="overlay",

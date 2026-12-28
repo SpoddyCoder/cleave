@@ -140,7 +140,7 @@ _EXPECTED_REPEAT_ROW_KINDS = frozenset(
         RowKind.TEXT_LAYER_OPACITY,
         RowKind.TEXT_LAYER_BACKGROUND_PADDING,
         RowKind.TEXT_LAYER_BORDER_WIDTH,
-        RowKind.TEXT_LAYER_TITLE_ENABLED,
+        RowKind.TEXT_LAYER_TYPE,
         RowKind.POST_FX_FADE_IN_START,
         RowKind.POST_FX_FADE_IN_END,
         RowKind.POST_FX_FADE_IN_TYPE,
@@ -345,9 +345,6 @@ def test_parent_group_on_row_specs() -> None:
         "overlay"
     )
     assert row_spec(RowKind.TEXT_LAYER_TITLE_FONT).parent_group == (
-        "overlay_title"
-    )
-    assert row_spec(RowKind.TEXT_LAYER_TITLE_ENABLED).parent_group == (
         "overlay_title"
     )
     assert row_spec(RowKind.TEXT_LAYER_TITLE_COLOUR).parent_group == (

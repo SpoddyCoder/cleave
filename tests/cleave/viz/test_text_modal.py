@@ -13,6 +13,9 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalOption,
+    TextAnswer,
+    TextChoice,
+    TextField,
     TextFocusRegion,
 )
 
@@ -1407,3 +1410,85 @@ def test_escape_restores_the_text_and_drops_the_selection() -> None:
     view = modal.view_state()
     assert view.draft == "hello"
     assert view.selection is None
+
+
+# --- a choice and several fields
+
+
+def _open_fields(modal: ModalHost) -> list[TextAnswer]:
+    confirmed: list[TextAnswer] = []
+    modal.prompt_text_fields(
+        "Add",
+        (
+            TextField("title", "Title", single_line=True, option=1),
+            TextField("text", "Text"),
+        ),
+        confirmed.append,
+        choice=TextChoice("type", ("text", "card")),
+        validate=lambda answer: None if answer[1][1].strip() else "Type",
+    )
+    return confirmed
+
+
+def _at(modal: ModalHost) -> tuple[TextFocusRegion | None, str | None, bool]:
+    view = modal.view_state()
+    assert view is not None
+    return view.focus_region, view.draft, view.editing
+
+
+def test_tab_goes_round_the_choice_the_shown_fields_and_the_buttons() -> None:
+    modal = ModalHost()
+    _open_fields(modal)
+    assert _at(modal) == (TextFocusRegion.FIELD, "Text", True)
+    modal.handle_keydown(_keydown(pygame.K_TAB, pygame.KMOD_SHIFT))
+    assert _at(modal)[0] is TextFocusRegion.CHOICE
+    assert not modal.typing_text
+    modal.handle_keydown(_keydown(pygame.K_RIGHT))
+    modal.handle_keydown(_keydown(pygame.K_TAB))
+    assert _at(modal) == (TextFocusRegion.FIELD, "Title", True)
+    modal.handle_keydown(_keydown(pygame.K_TAB))
+    assert _at(modal) == (TextFocusRegion.FIELD, "Text", True)
+    modal.handle_keydown(_keydown(pygame.K_TAB))
+    assert _at(modal)[0] is TextFocusRegion.BUTTONS
+    modal.handle_keydown(_keydown(pygame.K_TAB))
+    assert _at(modal)[0] is TextFocusRegion.CHOICE
+
+
+def test_choosing_an_option_that_hides_the_field_moves_to_one_shown() -> None:
+    modal = ModalHost()
+    _open_fields(modal)
+    modal.set_text_choice(1, edit=True)
+    assert _at(modal) == (TextFocusRegion.FIELD, "Title", True)
+    modal.set_text_choice(0)
+    assert _at(modal)[1] == "Text"
+    # Past either end stops there.
+    modal.set_text_choice(5)
+    view = modal.view_state()
+    assert view is not None and view.text_choice is not None
+    assert view.text_choice.value == 1
+
+
+def test_each_field_keeps_its_own_words_and_caret() -> None:
+    modal = ModalHost()
+    confirmed = _open_fields(modal)
+    modal.set_text_choice(1, edit=True)
+    modal.handle_text_input("Name")
+    modal.focus_text_field(2, field=1)
+    modal.handle_text_input("-")
+    # A drag that began in another field does not select across the two.
+    modal.focus_text_field(1, extend=True, field=0)
+    view = modal.view_state()
+    assert view is not None
+    assert (view.draft, view.caret_index, view.selection) == ("Name", 1, None)
+    modal.activate_text_button(0)
+    assert confirmed == [(1, ("Name", "Te-xt"))]
+
+
+def test_a_dialog_with_fields_validates_them_together() -> None:
+    modal = ModalHost()
+    confirmed = _open_fields(modal)
+    modal.handle_text_input(" ")
+    modal.activate_text_button(0)
+    view = modal.view_state()
+    assert view is not None and view.error == "Type"
+    assert confirmed == []

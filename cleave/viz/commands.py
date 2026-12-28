@@ -610,11 +610,7 @@ def _text_edits_enabled(ctx: CommandContext) -> bool:
 
 
 def _run_add_text_layer(controls: TuningControls) -> None:
-    controls.overlays.text_layers.add()
-
-
-def _run_add_card(controls: TuningControls) -> None:
-    controls.overlays.text_layers.add_card()
+    controls.overlays.text_layers.prompt_add()
 
 
 def _run_delete_text_layer(controls: TuningControls) -> None:
@@ -1041,18 +1037,10 @@ _GENERATE = Command(
 )
 _ADD_TEXT_LAYER = Command(
     id="overlay.add_text_layer",
-    label="Add text…",
+    label="Add text layer…",
     kind="command",
     enabled=_text_edits_enabled,
     run=_when_enabled(_text_edits_enabled, _run_add_text_layer),
-    locked=_overlay_locked,
-)
-_ADD_CARD = Command(
-    id="overlay.add_card",
-    label="Add card…",
-    kind="command",
-    enabled=_text_edits_enabled,
-    run=_when_enabled(_text_edits_enabled, _run_add_card),
     locked=_overlay_locked,
 )
 # On a text layer's page.
@@ -1721,7 +1709,6 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _ADD,
     _DELETE,
     _ADD_TEXT_LAYER,
-    _ADD_CARD,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
     _DELETE_TEXT_CLIP,

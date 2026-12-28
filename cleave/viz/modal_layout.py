@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Protocol
 
 from cleave.choice import ChoiceKind
@@ -15,6 +16,7 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
+    TextFieldView,
     list_detail_text,
 )
 from cleave.viz.choice_layout import (
@@ -38,6 +40,9 @@ PROGRESS_PANEL_MIN_BASE = 420
 
 TEXT_BUTTON_LABELS = ("Confirm", "Cancel")
 EDITING_HINT = "Press Enter to confirm or ESC to cancel"
+# For a dialog with a choice or several fields. It stays up while nothing is
+# being typed, so the dialog holds still.
+FIELDS_HINT = "Press Tab to move, Enter to confirm, or ESC to cancel"
 CARET_WIDTH = 2
 # Banner logo height in text lines.
 BANNER_HEIGHT_LINES = 6
@@ -500,6 +505,8 @@ def measure_panel(
 
 def text_cta_lines(state: ModalViewState) -> tuple[str, ...]:
     cta = state.cta if state.cta is not None else ""
+    if state.text_fields:
+        return (cta, FIELDS_HINT)
     if state.editing:
         return (cta, EDITING_HINT)
     return (cta,)
@@ -514,7 +521,7 @@ def text_error_line(state: ModalViewState) -> str | None:
 
 def text_field_lines(
     measure: TextMeasure,
-    state: ModalViewState,
+    state: ModalViewState | TextFieldView,
     *,
     screen_w: int,
 ) -> list[str]:
@@ -534,13 +541,14 @@ def text_max_field_lines(
     screen_h: int | None,
     cta_line_count: int,
     has_error: bool = False,
+    extra_h: int = 0,
 ) -> int | None:
     if screen_h is None:
         return None
     max_panel_h = max(1, int(screen_h * MESSAGE_MAX_SCREEN_FRACTION))
     cta_h = text_cta_height(cta_line_count, line_h)
     section_gap = line_h + line_gap
-    overhead = panel_pad_y() * 2 + cta_h + section_gap * 2 + line_h
+    overhead = panel_pad_y() * 2 + cta_h + section_gap * 2 + line_h + extra_h
     if has_error:
         overhead += line_h + line_gap
     max_field_h = max(line_h, max_panel_h - overhead)
@@ -580,6 +588,83 @@ def single_line_scroll_x(
     return max(0, caret_x - visible_caret_w)
 
 
+@dataclass(frozen=True)
+class TextBlock:
+    """A text field as drawn: its wrapped ``lines``, and the ``visible`` ones
+    from ``first_line``. ``caret`` is the visible line and column it is on."""
+
+    field: TextFieldView
+    lines: tuple[str, ...]
+    visible: tuple[str, ...]
+    first_line: int
+    caret: tuple[int, int]
+    height: int
+
+
+def text_box_pad() -> int:
+    """Space inside the box of a labelled text field."""
+    return form_row_pad_y() * 2
+
+
+def text_choice_height(state: ModalViewState, line_h: int, line_gap: int) -> int:
+    """The choice over the fields, and the space under it."""
+    if state.text_choice is None:
+        return 0
+    return form_row_height(line_h) + line_gap * 2
+
+
+def labelled_field_overhead(line_h: int, line_gap: int) -> int:
+    """What a labelled field takes beyond its lines: its label and its box."""
+    return line_h + line_gap + text_box_pad() * 2
+
+
+def text_blocks(
+    measure: TextMeasure,
+    state: ModalViewState,
+    *,
+    line_gap: int,
+    screen_w: int,
+    screen_h: int | None,
+) -> tuple[TextBlock, ...]:
+    """The dialog's shown fields, sharing the height it may take."""
+    line_h = measure.get_linesize()
+    fields = state.text_fields or (
+        TextFieldView(0, "", state.draft or "", state.single_line, state.caret_index),
+    )
+    extra_h = text_choice_height(state, line_h, line_gap)
+    if state.text_fields:
+        extra_h += len(fields) * labelled_field_overhead(line_h, line_gap)
+        extra_h += (len(fields) - 1) * line_gap * 2
+    room = text_max_field_lines(
+        line_h=line_h,
+        line_gap=line_gap,
+        screen_h=screen_h,
+        cta_line_count=len(text_cta_lines(state)),
+        has_error=text_error_line(state) is not None,
+        extra_h=extra_h,
+    )
+    if room is not None:
+        long = sum(not field.single_line for field in fields)
+        room = max(1, (room - (len(fields) - long)) // max(1, long))
+    blocks: list[TextBlock] = []
+    for field in fields:
+        lines = text_field_lines(measure, field, screen_w=screen_w)
+        line, column = caret_line_column(field.draft, lines, field.caret_index)
+        line = max(0, min(line, len(lines) - 1))
+        visible, visual = visible_field_lines(lines, line, room)
+        blocks.append(
+            TextBlock(
+                field,
+                tuple(lines),
+                tuple(visible),
+                line - visual,
+                (visual, column),
+                lines_block_height(len(visible), line_h, line_gap),
+            )
+        )
+    return tuple(blocks)
+
+
 def measure_text_panel(
     measure: TextMeasure,
     state: ModalViewState,
@@ -596,29 +681,29 @@ def measure_text_panel(
     cta_w = max((measure.size(line)[0] for line in cta_lines), default=0)
     cta_h = text_cta_height(len(cta_lines), line_h)
 
-    field_lines = text_field_lines(measure, state, screen_w=screen_w)
-    field_w = max((measure.size(line)[0] for line in field_lines), default=0)
-    field_w += CARET_WIDTH
-    field_w = min(field_w, wrap_w)
-    error_line = text_error_line(state)
-    draft = state.draft if state.draft is not None else ""
-    caret_line, _ = caret_line_column(draft, field_lines, state.caret_index)
-    max_field_lines = text_max_field_lines(
-        line_h=line_h,
-        line_gap=line_gap,
-        screen_h=screen_h,
-        cta_line_count=len(cta_lines),
-        has_error=error_line is not None,
+    blocks = text_blocks(
+        measure, state, line_gap=line_gap, screen_w=screen_w, screen_h=screen_h
     )
-    visible_lines, _ = visible_field_lines(field_lines, caret_line, max_field_lines)
-    field_h = lines_block_height(len(visible_lines), line_h, line_gap)
+    field_w = max(measure.size(line)[0] for block in blocks for line in block.lines)
+    field_w = min(field_w + CARET_WIDTH, wrap_w)
+    fields_h = sum(block.height for block in blocks)
+    if state.text_fields:
+        field_w += text_box_pad() * 2
+        fields_h += len(blocks) * labelled_field_overhead(line_h, line_gap)
+        fields_h += (len(blocks) - 1) * line_gap * 2
+    choice = state.text_choice
+    if choice is not None:
+        fields_h += text_choice_height(state, line_h, line_gap)
+        choice_w = measure.size(choice.label)[0] + form_label_gap()
+        field_w = max(field_w, choice_w + choice_width(measure, choice.options))
+    error_line = text_error_line(state)
 
     buttons_w, buttons_h = measure_button_row(measure, TEXT_BUTTON_LABELS)
 
     content_w = max(cta_w, field_w, buttons_w)
     if error_line is not None:
         content_w = max(content_w, min(measure.size(error_line)[0], wrap_w))
-    content_h = cta_h + section_gap + field_h + section_gap + buttons_h
+    content_h = cta_h + section_gap + fields_h + section_gap + buttons_h
     if error_line is not None:
         content_h += line_h + line_gap
     return (

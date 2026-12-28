@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
@@ -39,11 +39,13 @@ from cleave.viz.modal import (
     ModalKind,
     ModalLabeledLine,
     ModalViewState,
+    TextChoice,
     TextFocusRegion,
     list_detail_text,
 )
 from cleave.viz.modal_layout import (
     CARET_WIDTH,
+    TextBlock,
     TEXT_BUTTON_LABELS,
     TextMeasure,
     banner_size,
@@ -55,6 +57,7 @@ from cleave.viz.modal_layout import (
     form_field_height,
     form_divider_height,
     form_info_lines,
+    form_label_gap,
     form_measure_rows,
     has_form_results,
     form_heading_height,
@@ -81,10 +84,10 @@ from cleave.viz.modal_layout import (
     single_line_scroll_x,
     text_cta_lines,
     text_error_line,
-    text_field_lines,
-    text_max_field_lines,
+    text_blocks,
+    text_box_pad,
+    text_choice_height,
     title_bar_bottom,
-    visible_field_lines,
 )
 from cleave.viz.title_bar import paint_title_bar
 from cleave.viz.theme import BORDER_WIDTH, palette, tuning_ui_metrics, ui_px
@@ -116,6 +119,7 @@ class ModalPointerKind(Enum):
     # A double-click in the field selects the word under it.
     SELECT_TEXT_WORD = "select_text_word"
     HOVER_TEXT_FIELD = "hover_text_field"
+    SET_TEXT_CHOICE = "set_text_choice"
     HOVER_TEXT_BUTTON = "hover_text_button"
     ACTIVATE_TEXT_BUTTON = "activate_text_button"
     FOCUS_FORM_ROW = "focus_form_row"
@@ -137,8 +141,9 @@ class ModalPointerKind(Enum):
 class ModalPointerIntent:
     """One pointer result for the frame.
 
-    ``index`` is an option, a text button, a form row, or a list row.
-    ``value`` is the form option chosen, the step for ``PRESS_FORM_STEP``, the
+    ``index`` is an option, a text field, a text button, a form row, or a list
+    row.
+    ``value`` is the form or text dialog option chosen, the step for ``PRESS_FORM_STEP``, the
     list row for ``HOVER_FORM_CHOICE`` and ``PICK_FORM_CHOICE``, a list row's
     icon for ``HOVER_LIST_ACTION`` and ``RUN_LIST_ACTION``, or the rows to
     scroll for ``SCROLL_ROWS``.
@@ -167,14 +172,17 @@ def apply_modal_pointer(host: ModalHost, intent: ModalPointerIntent | None) -> N
         host.cancel()
     elif kind is ModalPointerKind.FOCUS_TEXT_FIELD:
         caret = 0 if intent.caret_index is None else intent.caret_index
-        host.focus_text_field(caret)
+        host.focus_text_field(caret, field=intent.index)
     elif kind is ModalPointerKind.EXTEND_TEXT_SELECTION:
         caret = 0 if intent.caret_index is None else intent.caret_index
-        host.focus_text_field(caret, extend=True)
+        host.focus_text_field(caret, extend=True, field=intent.index)
     elif kind is ModalPointerKind.SELECT_TEXT_WORD:
-        host.select_text_word(0 if intent.caret_index is None else intent.caret_index)
+        caret = 0 if intent.caret_index is None else intent.caret_index
+        host.select_text_word(caret, field=intent.index)
     elif kind is ModalPointerKind.HOVER_TEXT_FIELD:
-        host.hover_text_field()
+        host.hover_text_field(intent.index)
+    elif kind is ModalPointerKind.SET_TEXT_CHOICE:
+        host.set_text_choice(intent.value, edit=True)
     elif kind is ModalPointerKind.HOVER_TEXT_BUTTON:
         host.hover_text_button(_intent_index(intent))
     elif kind is ModalPointerKind.ACTIVATE_TEXT_BUTTON:
@@ -211,7 +219,7 @@ def _draw_text_selection(
     draw: imgui.ImDrawList,
     measure: TextMeasure,
     draft: str,
-    lines: list[str],
+    lines: Sequence[str],
     selection: tuple[int, int],
     *,
     first_line: int,
@@ -225,8 +233,8 @@ def _draw_text_selection(
     A selection that runs past the end of a line marks that with one space's
     width, so a selected line break shows.
     """
-    start_line, start_col = caret_line_column(draft, lines, selection[0])
-    end_line, end_col = caret_line_column(draft, lines, selection[1])
+    start_line, start_col = caret_line_column(draft, list(lines), selection[0])
+    end_line, end_col = caret_line_column(draft, list(lines), selection[1])
     x0, y0 = origin
     colour = _packed(palette().text_selection_bg)
     space = measure.size(" ")[0]
@@ -253,8 +261,12 @@ def _draw_text_selection(
 
 @dataclass(frozen=True)
 class _TextFieldHit:
-    lines: tuple[str, ...]
-    visible_start: int
+    """A text field on screen: where its words are, and where a press counts,
+    which takes in its box."""
+
+    block: TextBlock
+    rect: Rect
+    press_rect: Rect
     scroll_x: int
     line_gap: int
 
@@ -948,7 +960,8 @@ class ModalSurface:
 
     ``intent`` is the pointer result of the last ``draw`` (one, or None).
     ``panel_rect``, ``option_rects``, ``text_button_rects``, and
-    ``text_field_rect`` are that frame's hit targets, in screen pixels.
+    ``text_field_rect`` (the field with the caret) are that frame's hit
+    targets, in screen pixels.
     ``passthrough`` returns rects, read at draw time, where a press does not
     cancel.
     """
@@ -979,7 +992,8 @@ class ModalSurface:
         self._scroll_rect: Rect | None = None
         self.choice_list_rows: tuple[Rect, ...] = ()
         self.text_field_rect: Rect | None = None
-        self._text_field_hit: _TextFieldHit | None = None
+        self.text_choice_rects: tuple[Rect, ...] = ()
+        self._text_field_hits: tuple[_TextFieldHit, ...] = ()
 
     def draw(self) -> Rect:
         self.intent = None
@@ -992,7 +1006,8 @@ class ModalSurface:
         self._scroll_rect = None
         self.choice_list_rows = ()
         self.text_field_rect = None
-        self._text_field_hit = None
+        self.text_choice_rects = ()
+        self._text_field_hits = ()
 
         display = imgui.get_io().display_size
         screen_w = max(1, int(display.x))
@@ -1226,83 +1241,23 @@ class ModalSurface:
             y += line_h
         y += section_gap
 
-        draft = view.draft if view.draft is not None else ""
-        field_lines = text_field_lines(measure, view, screen_w=screen_w)
+        if view.text_choice is not None:
+            self._draw_text_choice(draw, view.text_choice, (ox, oy, panel_w), x, y)
+            y += text_choice_height(view, line_h, line_gap)
         error = text_error_line(view)
-        caret_line, caret_col = caret_line_column(
-            draft, field_lines, view.caret_index
+        blocks = text_blocks(
+            measure, view, line_gap=line_gap, screen_w=screen_w, screen_h=screen_h
         )
-        max_lines = text_max_field_lines(
-            line_h=line_h,
-            line_gap=line_gap,
-            screen_h=screen_h,
-            cta_line_count=len(cta),
-            has_error=error is not None,
-        )
-        visible, visual_caret = visible_field_lines(
-            field_lines, caret_line, max_lines
-        )
-        clamped = max(0, min(caret_line, max(0, len(field_lines) - 1)))
-        field_h = lines_block_height(len(visible), line_h, line_gap)
-        field_rect = (x, y, content_w, field_h)
-        scroll_x = 0
-        if view.single_line:
-            field_line = visible[0] if visible else ""
-            scroll_x = single_line_scroll_x(
-                measure, field_line, caret_col, content_w
+        hits: list[_TextFieldHit] = []
+        for index, block in enumerate(blocks):
+            if index:
+                y += line_gap * 2
+            hit, y = self._draw_text_field(
+                draw, block, (ox, oy, panel_w), (x, y, content_w), line_gap
             )
-        self.text_field_rect = field_rect
-        self._text_field_hit = _TextFieldHit(
-            lines=tuple(field_lines),
-            visible_start=clamped - visual_caret,
-            scroll_x=scroll_x,
-            line_gap=line_gap,
-        )
+            hits.append(hit)
+        self._text_field_hits = tuple(hits)
 
-        if not view.editing and view.focus_region == TextFocusRegion.FIELD:
-            hx, hy, hw, hh = focus_highlight_rect(
-                measure, panel_width=panel_w, y=y - oy, line_h=field_h
-            )
-            _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
-
-        with _clipped(draw, field_rect):
-            if view.selection is not None:
-                _draw_text_selection(
-                    draw,
-                    measure,
-                    draft,
-                    field_lines,
-                    view.selection,
-                    first_line=clamped - visual_caret,
-                    visible_count=len(visible),
-                    origin=(x - scroll_x, y),
-                    line_h=line_h,
-                    line_gap=line_gap,
-                )
-            line_y = y
-            for index, line in enumerate(visible):
-                _text(draw, x - scroll_x, line_y, line, palette().value)
-                line_y += line_h
-                if index + 1 < len(visible):
-                    line_y += line_gap
-            if view.caret_visible and visible:
-                caret_text = (
-                    visible[visual_caret]
-                    if 0 <= visual_caret < len(visible)
-                    else ""
-                )
-                column = max(0, min(caret_col, len(caret_text)))
-                caret_x = x + measure.size(caret_text[:column])[0] - scroll_x
-                caret_y = y + visual_caret * (line_h + line_gap)
-                draw.add_rect_filled(
-                    imgui.ImVec2(float(caret_x), float(caret_y)),
-                    imgui.ImVec2(
-                        float(caret_x + CARET_WIDTH), float(caret_y + line_h)
-                    ),
-                    _packed(palette().highlight),
-                )
-
-        y += field_h
         if error is not None:
             y += line_gap
             with _clipped(draw, (x, y, content_w, line_h)):
@@ -1318,6 +1273,117 @@ class ModalSurface:
             y=y,
             line_h=line_h,
         )
+
+    def _draw_text_choice(
+        self,
+        draw: imgui.ImDrawList,
+        choice: TextChoice,
+        panel: tuple[int, int, int],
+        x: int,
+        y: int,
+    ) -> None:
+        """The label and segments over the fields."""
+        measure = self.measure
+        line_h = measure.get_linesize()
+        height = form_row_height(line_h)
+        if self.view.focus_region is TextFocusRegion.CHOICE:
+            ox, oy, panel_w = panel
+            hx, hy, hw, hh = focus_highlight_rect(
+                measure, panel_width=panel_w, y=y - oy, line_h=height
+            )
+            _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
+        _text(draw, x, y + (height - line_h) // 2, choice.label, palette().label)
+        self.text_choice_rects = draw_segments(
+            draw,
+            measure,
+            choice.options,
+            choice.value,
+            x=x + measure.size(choice.label)[0] + form_label_gap(),
+            y=y,
+            height=height,
+        )
+
+    def _draw_text_field(
+        self,
+        draw: imgui.ImDrawList,
+        block: TextBlock,
+        panel: tuple[int, int, int],
+        at: tuple[int, int, int],
+        line_gap: int,
+    ) -> tuple[_TextFieldHit, int]:
+        """One field from *at* (x, y, width), with its label and box when the
+        dialog has several. Returns it and the y under it."""
+        view = self.view
+        measure = self.measure
+        line_h = measure.get_linesize()
+        field = block.field
+        active = not view.text_fields or field.index == view.text_field_index
+        x, y, width = at
+        rect = press_rect = (x, y, width, block.height)
+        if view.text_fields:
+            _text(draw, x, y, field.label, palette().label)
+            y += line_h + line_gap
+            pad = text_box_pad()
+            press_rect = (x, y, width, block.height + pad * 2)
+            rect = (x + pad, y + pad, width - pad * 2, block.height)
+        x, y, width, height = rect
+        bottom = press_rect[1] + press_rect[3]
+        visual_caret, caret_col = block.caret
+        visible = block.visible
+        scroll_x = 0
+        if field.single_line:
+            scroll_x = single_line_scroll_x(measure, visible[0], caret_col, width)
+
+        if active and not view.editing and view.focus_region == TextFocusRegion.FIELD:
+            ox, oy, panel_w = panel
+            hx, hy, hw, hh = focus_highlight_rect(
+                measure,
+                panel_width=panel_w,
+                y=press_rect[1] - oy,
+                line_h=press_rect[3],
+            )
+            _highlight_option(draw, (ox + hx, oy + hy, hw, hh))
+        if view.text_fields:
+            typing = active and view.editing
+            bx, by, bw, bh = press_rect
+            draw.add_rect(
+                imgui.ImVec2(float(bx), float(by)),
+                imgui.ImVec2(float(bx + bw), float(by + bh)),
+                _packed(palette().panel_focus_edge if typing else palette().panel_edge),
+            )
+
+        with _clipped(draw, rect):
+            if active and view.selection is not None:
+                _draw_text_selection(
+                    draw,
+                    measure,
+                    field.draft,
+                    block.lines,
+                    view.selection,
+                    first_line=block.first_line,
+                    visible_count=len(visible),
+                    origin=(x - scroll_x, y),
+                    line_h=line_h,
+                    line_gap=line_gap,
+                )
+            for index, line in enumerate(visible):
+                line_y = y + index * (line_h + line_gap)
+                _text(draw, x - scroll_x, line_y, line, palette().value)
+            if active and view.caret_visible:
+                caret_text = visible[visual_caret]
+                column = max(0, min(caret_col, len(caret_text)))
+                caret_x = x + measure.size(caret_text[:column])[0] - scroll_x
+                caret_y = y + visual_caret * (line_h + line_gap)
+                draw.add_rect_filled(
+                    imgui.ImVec2(float(caret_x), float(caret_y)),
+                    imgui.ImVec2(
+                        float(caret_x + CARET_WIDTH), float(caret_y + line_h)
+                    ),
+                    _packed(palette().highlight),
+                )
+        if active:
+            self.text_field_rect = rect
+        return _TextFieldHit(block, rect, press_rect, scroll_x, line_gap), bottom
 
     def _record_pointer(self, panel: Rect) -> None:
         progress = self.view.kind == ModalKind.PROGRESS
@@ -1411,32 +1477,42 @@ class ModalSurface:
     def _record_text(
         self, panel: Rect, x: float, y: float, clicked: bool
     ) -> None:
-        field = self.text_field_rect
-        in_field = field is not None and _contains(field, x, y)
+        field = next(
+            (hit for hit in self._text_field_hits if _contains(hit.press_rect, x, y)),
+            None,
+        )
         button = _index_at(self.text_button_rects, x, y)
-        if in_field:
+        option = _index_at(self.text_choice_rects, x, y)
+        if field is not None:
             request_pointer(PointerShape.TEXT)
         elif button is not None:
             request_pointer(PointerShape.HAND)
-        if in_field and imgui.is_mouse_double_clicked(0):
-            self.intent = ModalPointerIntent(
-                ModalPointerKind.SELECT_TEXT_WORD,
-                caret_index=self._caret_at(x, y),
+        if field is not None and imgui.is_mouse_double_clicked(0):
+            self.intent = _field_intent(
+                ModalPointerKind.SELECT_TEXT_WORD, field, self._caret_at(field, x, y)
             )
             return
-        if clicked and in_field:
+        if clicked and field is not None:
             extend = self.view.editing and imgui.get_io().key_shift
-            self.intent = ModalPointerIntent(
+            self.intent = _field_intent(
                 ModalPointerKind.EXTEND_TEXT_SELECTION
                 if extend
                 else ModalPointerKind.FOCUS_TEXT_FIELD,
-                caret_index=self._caret_at(x, y),
+                field,
+                self._caret_at(field, x, y),
             )
             return
-        if self._dragging_in_field(field):
-            self.intent = ModalPointerIntent(
+        dragged = self._dragged_field()
+        if dragged is not None:
+            self.intent = _field_intent(
                 ModalPointerKind.EXTEND_TEXT_SELECTION,
-                caret_index=self._caret_at(x, y),
+                dragged,
+                self._caret_at(dragged, x, y),
+            )
+            return
+        if clicked and option is not None:
+            self.intent = ModalPointerIntent(
+                ModalPointerKind.SET_TEXT_CHOICE, value=option
             )
             return
         if clicked and button is not None:
@@ -1447,8 +1523,8 @@ class ModalSurface:
         if clicked and not _contains(panel, x, y):
             self.intent = ModalPointerIntent(ModalPointerKind.CANCEL)
             return
-        if in_field:
-            self.intent = ModalPointerIntent(ModalPointerKind.HOVER_TEXT_FIELD)
+        if field is not None:
+            self.intent = _field_intent(ModalPointerKind.HOVER_TEXT_FIELD, field)
             return
         # Hover must not steal the caret. A click on the button is
         # ACTIVATE_TEXT_BUTTON, which commits or discards and runs it.
@@ -1457,26 +1533,36 @@ class ModalSurface:
                 ModalPointerKind.HOVER_TEXT_BUTTON, index=button
             )
 
-    def _dragging_in_field(self, field: Rect | None) -> bool:
-        """The button is held after a press in the field, and has moved."""
-        if field is None or not self.view.editing or not imgui.is_mouse_dragging(0, 0.0):
-            return False
+    def _dragged_field(self) -> _TextFieldHit | None:
+        """The field being edited, while a press in it is held and has moved."""
+        if not self.view.editing or not imgui.is_mouse_dragging(0, 0.0):
+            return None
         pos = imgui.get_io().mouse_pos
         delta = imgui.get_mouse_drag_delta(0, 0.0)
-        return _contains(field, float(pos.x - delta.x), float(pos.y - delta.y))
+        x, y = float(pos.x - delta.x), float(pos.y - delta.y)
+        for hit in self._text_field_hits:
+            if hit.block.field.index == self.view.text_field_index and _contains(
+                hit.press_rect, x, y
+            ):
+                return hit
+        return None
 
-    def _caret_at(self, x: float, y: float) -> int:
-        hit = self._text_field_hit
-        field = self.text_field_rect
-        if hit is None or field is None:
-            return 0
+    def _caret_at(self, hit: _TextFieldHit, x: float, y: float) -> int:
         return caret_index_at_point(
-            self.view.draft if self.view.draft is not None else "",
-            list(hit.lines),
-            hit.visible_start,
-            int(x - field[0]),
-            int(y - field[1]),
+            hit.block.field.draft,
+            list(hit.block.lines),
+            hit.block.first_line,
+            int(x - hit.rect[0]),
+            int(y - hit.rect[1]),
             self.measure,
             hit.line_gap,
             hit.scroll_x,
         )
+
+
+def _field_intent(
+    kind: ModalPointerKind, hit: _TextFieldHit, caret_index: int | None = None
+) -> ModalPointerIntent:
+    return ModalPointerIntent(
+        kind, index=hit.block.field.index, caret_index=caret_index
+    )

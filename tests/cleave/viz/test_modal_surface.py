@@ -27,6 +27,8 @@ from cleave.viz.modal import (
     ModalLabeledLine,
     ModalOption,
     ModalViewState,
+    TextChoice,
+    TextField,
     TextFocusRegion,
 )
 from cleave.viz.modal_layout import (
@@ -438,9 +440,88 @@ def test_click_text_field_places_caret_at_prefix() -> None:
         )
         _pointer(host, surface, (field[0] + local_x, field[1] + local_y), click=True)
         assert surface.intent == ModalPointerIntent(
-            ModalPointerKind.FOCUS_TEXT_FIELD, caret_index=expected
+            ModalPointerKind.FOCUS_TEXT_FIELD, index=0, caret_index=expected
         )
         assert expected == len(prefix)
+
+
+def _fields(value: int = 1) -> ModalHost:
+    host = ModalHost()
+    host.prompt_text_fields(
+        "Add text layer",
+        (
+            TextField("title", "Title", single_line=True, option=1),
+            TextField("text", "One\nTwo"),
+        ),
+        lambda _answer: None,
+        choice=TextChoice("type", ("text", "card"), value),
+    )
+    return host
+
+
+def test_a_dialog_with_fields_draws_each_one_shown_inside_the_panel() -> None:
+    heights = []
+    with headless_shell_host() as host:
+        for value, count in ((0, 1), (1, 2)):
+            view = _fields(value).view_state()
+            assert view is not None
+            surface = ModalSurface(view, ImGuiTextMeasure())
+            _idle(host, surface)
+            rects = [hit.press_rect for hit in surface._text_field_hits]
+            assert len(rects) == count
+            assert surface.panel_rect is not None
+            left, top, width, height = surface.panel_rect
+            stacked = [
+                surface.text_choice_rects[0],
+                *rects,
+                surface.text_button_rects[0],
+            ]
+            for above, below in zip(stacked, stacked[1:]):
+                assert above[1] + above[3] < below[1]
+            for x, y, w, h in (*stacked, *surface.text_choice_rects):
+                assert left <= x and x + w <= left + width
+                assert top <= y and y + h <= top + height
+            heights.append(height)
+    assert heights[0] < heights[1]
+
+
+def test_clicks_reach_the_field_or_option_under_them() -> None:
+    dialog = _fields()
+    view = dialog.view_state()
+    assert view is not None
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        second = surface._text_field_hits[1].rect
+        _pointer(host, surface, (second[0] + 1, second[1] + 1), click=True)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.FOCUS_TEXT_FIELD, index=1, caret_index=0
+        )
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        _pointer(host, surface, rect_center(surface.text_choice_rects[0]), click=True)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.SET_TEXT_CHOICE, value=0
+        )
+    apply_modal_pointer(dialog, surface.intent)
+    after = dialog.view_state()
+    assert after is not None
+    assert [field.label for field in after.text_fields] == ["text"]
+    assert after.editing
+
+
+def test_long_words_keep_the_dialog_within_the_screen() -> None:
+    dialog = _fields()
+    dialog.focus_text_field(0, field=1)
+    dialog.handle_text_input("line\n" * 80)
+    view = dialog.view_state()
+    assert view is not None
+    with headless_shell_host() as host:
+        surface = ModalSurface(view, ImGuiTextMeasure())
+        _idle(host, surface)
+        assert surface.panel_rect is not None
+        assert surface.panel_rect[3] <= host.imgui.display_size[1] * 0.6
 
 
 def test_click_confirm_activates_text_button() -> None:
@@ -477,11 +558,15 @@ def test_apply_modal_pointer_dispatches_each_kind() -> None:
     host.cancel.assert_called_once_with()
     apply_modal_pointer(
         host,
-        ModalPointerIntent(ModalPointerKind.FOCUS_TEXT_FIELD, caret_index=3),
+        ModalPointerIntent(
+            ModalPointerKind.FOCUS_TEXT_FIELD, index=0, caret_index=3
+        ),
     )
-    host.focus_text_field.assert_called_once_with(3)
-    apply_modal_pointer(host, ModalPointerIntent(ModalPointerKind.HOVER_TEXT_FIELD))
-    host.hover_text_field.assert_called_once_with()
+    host.focus_text_field.assert_called_once_with(3, field=0)
+    apply_modal_pointer(
+        host, ModalPointerIntent(ModalPointerKind.HOVER_TEXT_FIELD, index=0)
+    )
+    host.hover_text_field.assert_called_once_with(0)
     apply_modal_pointer(
         host, ModalPointerIntent(ModalPointerKind.HOVER_TEXT_BUTTON, index=1)
     )
@@ -619,7 +704,7 @@ def test_click_scrolled_field_uses_scroll_and_clip() -> None:
         assert expected != unscrolled
         _pointer(host, surface, (field[0] + local_x, field[1] + local_y), click=True)
         assert surface.intent == ModalPointerIntent(
-            ModalPointerKind.FOCUS_TEXT_FIELD, caret_index=expected
+            ModalPointerKind.FOCUS_TEXT_FIELD, index=0, caret_index=expected
         )
 
 
@@ -683,7 +768,7 @@ def test_click_multiline_field_uses_visible_window() -> None:
         assert expected != from_first_line
         _pointer(host, surface, (field[0] + local_x, field[1] + local_y), click=True)
         assert surface.intent == ModalPointerIntent(
-            ModalPointerKind.FOCUS_TEXT_FIELD, caret_index=expected
+            ModalPointerKind.FOCUS_TEXT_FIELD, index=0, caret_index=expected
         )
 
 
@@ -774,7 +859,9 @@ def test_text_button_colours_follow_focus() -> None:
         assert _lit_buttons(colors) == 0
         assert _pack(palette().highlight) not in colors
         _pointer(host, surface, rect_center(surface.text_field_rect), click=False)
-        assert surface.intent == ModalPointerIntent(ModalPointerKind.HOVER_TEXT_FIELD)
+        assert surface.intent == ModalPointerIntent(
+            ModalPointerKind.HOVER_TEXT_FIELD, index=0
+        )
 
         surface = ModalSurface(confirming, ImGuiTextMeasure())
         _idle(host, surface)

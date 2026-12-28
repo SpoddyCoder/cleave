@@ -126,12 +126,12 @@ DEFAULT_RENDER_TEXT_LAYER_ENABLED = True
 DEFAULT_RENDER_CARD_NAME = "Card"
 DEFAULT_RENDER_TEXT_LAYER_TITLE_ENABLED = False
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
-# What Add text makes: words in the middle of the frame, to drag from there.
+# What Add text layer makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_TITLE = "Title"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
-# What Add card makes, as a project file has it: the look of the card a new
+# A new layer of type card, as a project file has it: the look of the card a new
 # project starts with (assets/project-templates).
 NEW_CARD_LAYER: dict[str, Any] = {
     "title": {
