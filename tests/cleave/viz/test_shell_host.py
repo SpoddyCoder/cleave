@@ -576,7 +576,7 @@ def test_page_toggle_buttons_draw_solo_and_preview_like_navigator_icons() -> Non
     assert (previewing.id, previewing.glyph, previewing.fill) == (
         TOGGLE_PREVIEW, PREVIEW_GLYPH, palette().nav_off_bg
     )
-    assert previewing.tooltip() == "Click to preview cards"
+    assert previewing.tooltip() == "Click to preview cards and text"
 
 
 def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:

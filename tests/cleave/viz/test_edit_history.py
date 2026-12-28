@@ -57,6 +57,8 @@ def _session() -> SimpleNamespace:
         overlays=SimpleNamespace(
             opening_card=SimpleNamespace(placement=CARD),
             closing_card=SimpleNamespace(placement=CARD),
+            text_tracks=[],
+            selected_text_clip=None,
         ),
         layout=SimpleNamespace(
             mode="stack", pattern="stripes", density=3.0, feather_pct=5, transition=2.0

@@ -228,6 +228,8 @@ class OverlaysRuntime:
     closing_card: OverlayCardRuntime
     # Front to back. An edit swaps the track for a changed copy.
     text_tracks: list[RenderTextTrackConfig] = field(default_factory=list)
+    # Track id and start of the clip last added or edited. Not saved.
+    selected_text_clip: tuple[str, float] | None = None
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 

@@ -44,7 +44,7 @@ def test_overlay_card_layout_uses_output_size() -> None:
             0.0,
             session,
             overlay_preview=True,
-            held_card=None,
+            held_item=None,
             panel_cache=None,
             song_duration=60.0,
         )
@@ -449,7 +449,7 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
             1.0,
             core.seed.session,
             overlay_preview=True,
-            held_card=None,
+            held_item=None,
             panel_cache=None,
             song_duration=core.seed.duration_sec,
         )

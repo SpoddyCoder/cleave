@@ -12,7 +12,7 @@ from imgui_bundle import imgui
 
 from cleave.gl_fit import present_dest_rect
 from cleave.placement import Handle, Placement
-from cleave.viz.overlay_controls import card_placement_key
+from cleave.viz.card_look_controls import card_placement_key
 from cleave.viz.placement_controls import PlacementTarget
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_kinds import RowKind

@@ -30,9 +30,12 @@ from cleave.viz.navigator import (
     layer_page_node_id,
     layer_page_of,
     layer_slot_of,
+    overlay_item_of,
     root_id,
 )
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.row_spec import (
     PRESET_FILE_ROW_KINDS,
     apply_field_toggle_enabled,
@@ -71,11 +74,6 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "timeline.song_markers": RowKind.SONG_MARKERS_HEADER,
 }
 
-_NODE_CARDS: dict[str, str] = {
-    "overlay.opening_card": "opening_card",
-    "overlay.closing_card": "closing_card",
-}
-
 _POST_FX_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.POST_FX_FADE_HEADER,
@@ -111,9 +109,11 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
         page = layer_page_of(node_id)
         kind = RowKind.TRACK_HEADER if page is None else _LAYER_PAGE_HEADER_KINDS[page]
         return RowDescriptor(kind, slot=slot)
-    card = _NODE_CARDS.get(node_id)
-    if card is not None:
-        return RowDescriptor(RowKind.OVERLAY_CARD_HEADER, card=card)
+    item = overlay_item_of(node_id)
+    if item is not None:
+        text = text_track_id_of(item) is not None
+        kind = RowKind.TEXT_TRACK_HEADER if text else RowKind.OVERLAY_CARD_HEADER
+        return RowDescriptor(kind, card=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
     return None if kind is None else RowDescriptor(kind)
 
@@ -121,14 +121,14 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
 def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     """Header that owns the navigator icons and E/S/L keys for a page.
 
-    A layer, a root, and a child page with its own switch (a card, a Post-FX
-    effect) own their controls. Any other page uses the controls of its
+    A layer, a root, and a child page with its own switch (a card, a text
+    track, a Post-FX effect) own their controls. Any other page uses the controls of its
     parent.
     """
     slot = layer_slot_of(node_id)
     if slot is not None:
         return RowDescriptor(RowKind.TRACK_HEADER, slot=slot)
-    if node_id in SWITCHED_CHILD_IDS:
+    if node_id in SWITCHED_CHILD_IDS or overlay_item_of(node_id) is not None:
         return node_header_descriptor(node_id)
     return node_header_descriptor(root_id(node_id))
 
@@ -141,7 +141,11 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
         if slot is not None:
             controls.toggle_layer_locked(slot)
         return True
-    if kind in (RowKind.OVERLAYS_HEADER, RowKind.OVERLAY_CARD_HEADER):
+    if kind in (
+        RowKind.OVERLAYS_HEADER,
+        RowKind.OVERLAY_CARD_HEADER,
+        RowKind.TEXT_TRACK_HEADER,
+    ):
         controls.toggle_overlay_locked()
         return True
     if kind == RowKind.POST_FX_HEADER or kind in _POST_FX_CHILD_HEADER_KINDS:
@@ -237,6 +241,13 @@ def _hotkey_for_descriptor(
                     return True
                 controls.preset_list.remove(slot, desc.preset_index)
             return True
+        if kind == RowKind.TEXT_TRACK_HEADER:
+            # Only on its navigator row: it deletes without asking, and from a
+            # settings row it would not be clear what goes.
+            if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
+                return False
+            controls.overlays.text_tracks.delete(text_track_id_of(desc.card) or "")
+            return True
         if row_triggers_layer_delete(kind):
             if is_preset_curation_mode(controls.session.settings.editor_mode):
                 return True
@@ -259,6 +270,11 @@ def _hotkey_for_descriptor(
             return True
 
     if event.key == pygame.K_m:
+        if kind == RowKind.TEXT_TRACK_HEADER:
+            controls.overlays.text_tracks.enter_move_mode(
+                text_track_id_of(desc.card) or ""
+            )
+            return True
         if kind == RowKind.TRACK_HEADER:
             slot = desc.slot
             if slot is not None:

@@ -188,15 +188,15 @@ class NavigatorControls:
         """Show the previous page in the history."""
         page_id = self._controls.page_history.back(self.page_filter())
         if page_id is not None:
-            self._show_history_page(page_id)
+            self.show_in_place(page_id)
 
     def go_forward(self) -> None:
         """Show the next page in the history."""
         page_id = self._controls.page_history.forward(self.page_filter())
         if page_id is not None:
-            self._show_history_page(page_id)
+            self.show_in_place(page_id)
 
-    def _show_history_page(self, page_id: str) -> None:
+    def show_in_place(self, page_id: str) -> None:
         """Select *page_id* and keep the focus region where it is.
 
         The inspector cursor moves to the page's first row, or focus returns

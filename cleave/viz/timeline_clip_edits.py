@@ -733,7 +733,7 @@ class ClipEditor:
         if clip is None:
             return
         current = clip.start if edge == "start" else clip.end
-        target = self._step_time(current, forward=forward, large=large)
+        target = self.step_time(current, forward=forward, large=large)
         with self.history.recording("Trim clip", merge_key=("trim", slot, edge)):
             self._trim(slot, clip, edge, target)
 
@@ -930,7 +930,7 @@ class ClipEditor:
             return None
         return self.selected(slot)
 
-    def _step_time(self, t_sec: float, *, forward: bool, large: bool) -> float:
+    def step_time(self, t_sec: float, *, forward: bool, large: bool) -> float:
         """The next grid time from *t_sec*: the snap grid, or bars when *large*."""
         tl = self.session.timeline
         bars = (

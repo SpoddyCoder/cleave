@@ -36,6 +36,7 @@ def _draw(
     *,
     cache: OverlaysPanelCache | None = None,
     preview: bool = False,
+    held_item: str | None = None,
     content: tuple[int, int] = (1920, 1080),
 ) -> MagicMock:
     core = MagicMock()
@@ -46,7 +47,7 @@ def _draw(
         t_sec,
         session,
         overlay_preview=preview,
-        held_card=None,
+        held_item=held_item,
         panel_cache=cache,
         song_duration=SONG,
     )
@@ -73,7 +74,7 @@ def test_touching_clips_hand_over_without_both_on_screen() -> None:
 
 def test_a_track_that_is_off_or_out_of_mode_draws_nothing() -> None:
     session = _session(text_track(ONE, enabled=False))
-    with patch("cleave.viz.frame_finish.text_clip_at") as find:
+    with patch("cleave.viz.frame_finish.held_text_clip") as find:
         assert _drawn_text(session, 2.0) == []
         find.assert_not_called()
     session = _session(text_track(ONE))
@@ -93,6 +94,19 @@ def test_tracks_draw_from_the_bottom_of_the_list_with_the_cards_in_front() -> No
         "opening",
         "closing",
     ]
+
+
+def test_a_held_track_shows_its_current_clip_at_rest() -> None:
+    session = _session(text_track(ONE, TWO), text_track(TWO, track_id="text_2"))
+    assert _drawn_text(session, 0.0) == []
+    assert _drawn_text(session, 0.0, held_item="text_track:text_1") == ["one"]
+    assert _drawn_text(session, 0.0, preview=True) == ["two two", "one"]
+    session.overlays.selected_text_clip = ("text_1", TWO.start)
+    held = _draw(session, 0.0, held_item="text_track:text_1").call_args
+    assert held.kwargs["alpha"] == 1.0
+    assert _drawn_text(session, 0.0, held_item="text_track:text_1") == ["two two"]
+    # The render holds nothing, whatever the editor has selected.
+    assert _drawn_text(session, 2.0) == ["one"]
 
 
 def test_a_clip_shorter_than_its_animation_still_shows_in_full() -> None:

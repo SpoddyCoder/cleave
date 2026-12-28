@@ -96,6 +96,7 @@ class CommandContext:
     timeline_scope: bool = False
     timeline_recording: bool = False
     timeline_locked: bool = False
+    overlay_locked: bool = False
     can_undo: bool = False
     can_redo: bool = False
     # The section the top Undo / Redo entry edits is locked.
@@ -212,6 +213,7 @@ def command_context(controls: TuningControls) -> CommandContext:
         timeline_scope=timeline_scope,
         timeline_recording=bool(timeline.recording),
         timeline_locked=bool(timeline.locked),
+        overlay_locked=bool(session.overlays.locked),
         can_undo=controls.edit_history.can_undo,
         can_redo=controls.edit_history.can_redo,
         undo_locked=controls.edit_history.undo_locked,
@@ -589,6 +591,18 @@ def _layer_locked(ctx: CommandContext) -> bool:
 
 def _timeline_locked(ctx: CommandContext) -> bool:
     return ctx.timeline_locked
+
+
+def _overlay_locked(ctx: CommandContext) -> bool:
+    return ctx.overlay_locked
+
+
+def _add_text_enabled(ctx: CommandContext) -> bool:
+    return not is_preset_curation_mode(ctx.editor_mode) and not ctx.overlay_locked
+
+
+def _run_add_text(controls: TuningControls) -> None:
+    controls.overlays.text_tracks.add()
 
 
 def _selected_slot(controls: TuningControls) -> str:
@@ -995,6 +1009,14 @@ _GENERATE = Command(
     enabled=_timeline_actions_enabled,
     run=_when_enabled(_timeline_actions_enabled, _run_generate),
     locked=_timeline_locked,
+)
+_ADD_TEXT = Command(
+    id="overlay.add_text",
+    label="Add text",
+    kind="command",
+    enabled=_add_text_enabled,
+    run=_when_enabled(_add_text_enabled, _run_add_text),
+    locked=_overlay_locked,
 )
 _RESET = Command(
     id="timeline.reset",
@@ -1636,6 +1658,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _CALIBRATE_TAP_TIMING,
     _ADD,
     _DELETE,
+    _ADD_TEXT,
     _GENERATE,
     _RESET,
     _SNAP,

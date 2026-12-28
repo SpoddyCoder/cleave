@@ -164,16 +164,16 @@ def test_the_open_card_is_held_but_animates_in_its_own_time(
     anim.appear_at, anim.display_time = 10.0, 5.0
     for now, held in ((0.0, "opening_card"), (12.0, None), (16.0, "opening_card")):
         monkeypatch.setattr(placement, "_now", lambda now=now: now)
-        assert placement.held_card(paused=False) == held
-        assert placement.held_card(paused=True) == "opening_card"
+        assert placement.held_item(paused=False) == held
+        assert placement.held_item(paused=True) == "opening_card"
     monkeypatch.setattr(placement, "_now", lambda: 12.0)
     placement.begin_drag(None)
-    assert placement.held_card(paused=False) == "opening_card"
+    assert placement.held_item(paused=False) == "opening_card"
     placement.end_drag()
     controls.shell_focus.selected_id = "overlay"
-    assert placement.held_card(paused=True) is None
+    assert placement.held_item(paused=True) is None
     controls.shell_focus.selected_id = "overlay.closing_card"
-    assert placement.held_card(paused=True) is None
+    assert placement.held_item(paused=True) is None
 
 
 @pytest.mark.parametrize(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any, Literal
 
 from cleave.config_schema.descriptors import (
@@ -27,6 +27,7 @@ from cleave.placement import (
     PLACEMENT_SAFE_MARGIN,
     CardAnchor,
     CardPlacement,
+    card_at_spot,
     clamp_card_scale,
     clamp_card_wrap_width,
 )
@@ -142,6 +143,10 @@ DEFAULT_RENDER_TEXT_TRACK_ALIGN: TextAlign = "centre"
 DEFAULT_RENDER_TEXT_TRACK_NAME = "Text"
 DEFAULT_RENDER_TEXT_TRACK_ENABLED = True
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
+# What Add text makes: words in the middle of the frame, to drag from there.
+NEW_TEXT_CLIP_TEXT = "Text"
+NEW_TEXT_CLIP_SEC = 5.0
+NEW_TEXT_TRACK_SPOT: CardAnchor = "centre"
 
 
 def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
@@ -799,6 +804,18 @@ def _parse_text_tracks(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
             raise ValueError(f"{track_label}.id '{parsed['id']}' is already in use")
         tracks.append(RenderTextTrackConfig(**parsed))
     return tuple(tracks)
+
+
+def new_text_track(track_id: str, name: str, clips: TextClips) -> Any:
+    """A text track with the default look, placed in the middle of the frame."""
+    (track,) = _parse_text_tracks(
+        [{"id": track_id, "name": name}], ParseCtx(), "render.overlays.text-tracks"
+    )
+    return replace(
+        track,
+        placement=card_at_spot(track.placement, NEW_TEXT_TRACK_SPOT),
+        clips=clips,
+    )
 
 
 def _dump_text_tracks(tracks: Any, ctx: PersistCtx) -> list[dict[str, Any]]:

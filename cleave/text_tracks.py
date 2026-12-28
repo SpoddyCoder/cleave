@@ -46,6 +46,20 @@ def text_clip_at(clips: Sequence[TextClip], t_sec: float) -> TextClip | None:
     return None
 
 
+def nearest_text_clip(clips: Sequence[TextClip], t_sec: float) -> TextClip | None:
+    """The clip on screen at *t_sec*, or in a gap the one closest to it."""
+    return min(
+        clips,
+        key=lambda clip: (max(clip.start - t_sec, t_sec - clip.end, 0.0), -clip.start),
+        default=None,
+    )
+
+
+def clean_clip_text(text: str) -> str:
+    """*text* without the characters that cannot be drawn: tabs become spaces."""
+    return text.replace("\r\n", "\n").replace("\t", " ").replace("\0", "")
+
+
 def _room(
     clips: Sequence[TextClip], clip: TextClip, duration_sec: float
 ) -> tuple[float, float]:
@@ -97,6 +111,17 @@ def move_text_clip(
     return _swap(clips, clip, replace(clip, start=start, end=start + length))
 
 
+def text_clip_trim_limits(
+    clips: Sequence[TextClip], clip: TextClip, edge: ClipEdge, duration_sec: float
+) -> tuple[float, float]:
+    """The earliest and latest *edge* of *clip* can go."""
+    low, high = _room(clips, clip, duration_sec)
+    if edge == "start":
+        # A clip already shorter than the shortest keeps its edge.
+        return low, max(clip.start, clip.end - MIN_CLIP_SEC)
+    return min(clip.end, clip.start + MIN_CLIP_SEC), high
+
+
 def trim_text_clip(
     clips: Sequence[TextClip],
     clip: TextClip,
@@ -105,13 +130,16 @@ def trim_text_clip(
     duration_sec: float,
 ) -> TextClips:
     """Move one edge of *clip*, stopping at its neighbour and at the shortest clip."""
-    low, high = _room(clips, clip, duration_sec)
+    earliest, latest = text_clip_trim_limits(clips, clip, edge, duration_sec)
     if edge == "start":
-        # A clip already shorter than the shortest keeps its edge.
-        latest = max(clip.start, clip.end - MIN_CLIP_SEC)
-        return _swap(clips, clip, replace(clip, start=max(low, min(latest, t_sec))))
-    earliest = min(clip.end, clip.start + MIN_CLIP_SEC)
-    return _swap(clips, clip, replace(clip, end=min(high, max(earliest, t_sec))))
+        return _swap(clips, clip, replace(clip, start=max(earliest, min(latest, t_sec))))
+    return _swap(clips, clip, replace(clip, end=min(latest, max(earliest, t_sec))))
+
+
+def set_text_clip_text(
+    clips: Sequence[TextClip], clip: TextClip, text: str
+) -> TextClips:
+    return _swap(clips, clip, replace(clip, text=clean_clip_text(text)))
 
 
 def split_text_clip(

@@ -510,110 +510,150 @@ CURATION_LAYER_SECTION = SectionDef(
     ),
 )
 
-def _build_overlay_card_section(card: str) -> SectionDef:
-    title_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_TITLE_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_TEXT),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_FONT),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_FONT_SIZE),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TITLE_MARGIN_BOTTOM),
+def _overlay_item_section(item: str, header: RowKind, *rows: RowKind) -> SectionNode:
+    """A headed group on a card's or a text track's page."""
+    return SectionNode(
+        subsection=SectionDef(
+            header_kind=header,
+            context="global",
+            card=item,
+            children=tuple(SectionNode(leaf_kind=row) for row in rows),
+        )
+    )
+
+
+def _overlay_place_sections(item: str) -> tuple[SectionNode, ...]:
+    """Where a card or a text track sits."""
+    return (
+        _overlay_item_section(
+            item,
+            RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
+            RowKind.OVERLAY_CARD_X,
+            RowKind.OVERLAY_CARD_Y,
+            RowKind.OVERLAY_CARD_SCALE,
+        ),
+        _overlay_item_section(
+            item,
+            RowKind.OVERLAY_CARD_WRAP_HEADER,
+            RowKind.OVERLAY_CARD_WRAP,
+            RowKind.OVERLAY_CARD_WRAP_WIDTH,
         ),
     )
-    body_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_BODY_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_TEXT),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_FONT),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BODY_FONT_SIZE),
-        ),
-    )
-    background_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_OPACITY),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BACKGROUND_PADDING),
-        ),
-    )
-    border_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_BORDER_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_WIDTH),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_BORDER_COLOUR),
-        ),
-    )
-    slide_conditional = ConditionalRowsDef(
-        name=f"overlay_{card}_animation_slide_direction",
+
+
+def _overlay_animation_section(item: str, *times: RowKind) -> SectionNode:
+    slides = ConditionalRowsDef(
+        name=f"overlay_{item}_animation_slide_direction",
         predicate=(
-            lambda state, _desc, card=card: getattr(
-                state.overlays, card
-            ).runtime.animation.type
+            lambda state, _desc: state.overlays.item(item).runtime.animation.type
             != "fade"
         ),
         children=(
-            SectionNode(
-                leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION
+            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION),
+        ),
+    )
+    return SectionNode(
+        subsection=SectionDef(
+            header_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
+            context="global",
+            card=item,
+            children=(
+                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_TYPE),
+                SectionNode(conditional=slides),
+                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_DURATION),
+                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_EASING),
+                *(SectionNode(leaf_kind=row) for row in times),
             ),
+        )
+    )
+
+
+def _overlay_panel_sections(item: str) -> tuple[SectionNode, ...]:
+    """The panel behind a card's or a text track's words."""
+    return (
+        _overlay_item_section(
+            item,
+            RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
+            RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
+            RowKind.OVERLAY_CARD_OPACITY,
+            RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
+        ),
+        _overlay_item_section(
+            item,
+            RowKind.OVERLAY_CARD_BORDER_HEADER,
+            RowKind.OVERLAY_CARD_BORDER_WIDTH,
+            RowKind.OVERLAY_CARD_BORDER_COLOUR,
         ),
     )
-    placement_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_X),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_Y),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_SCALE),
-        ),
-    )
-    wrap_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_WRAP_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_WRAP_WIDTH),
-        ),
-    )
-    animation_section = SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
-        context="global",
-        card=card,
-        children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_TYPE),
-            SectionNode(conditional=slide_conditional),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_DURATION),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_EASING),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_TIME),
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_DISPLAY_TIME),
-        ),
-    )
+
+
+def _build_overlay_card_section(card: str) -> SectionDef:
     return SectionDef(
         header_kind=RowKind.OVERLAY_CARD_HEADER,
         context="global",
         card=card,
         children=(
             _general_section(RowKind.OVERLAY_CARD_ENABLED, card=card),
-            SectionNode(subsection=placement_section),
-            SectionNode(subsection=wrap_section),
-            SectionNode(subsection=animation_section),
-            SectionNode(subsection=title_section),
-            SectionNode(subsection=body_section),
-            SectionNode(subsection=background_section),
-            SectionNode(subsection=border_section),
+            *_overlay_place_sections(card),
+            _overlay_animation_section(
+                card, RowKind.OVERLAY_CARD_TIME, RowKind.OVERLAY_CARD_DISPLAY_TIME
+            ),
+            _overlay_item_section(
+                card,
+                RowKind.OVERLAY_CARD_TITLE_HEADER,
+                RowKind.OVERLAY_CARD_TITLE_TEXT,
+                RowKind.OVERLAY_CARD_TITLE_COLOUR,
+                RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
+                RowKind.OVERLAY_CARD_TITLE_FONT,
+                RowKind.OVERLAY_CARD_TITLE_FONT_SIZE,
+                RowKind.OVERLAY_CARD_TITLE_MARGIN_BOTTOM,
+            ),
+            _overlay_item_section(
+                card,
+                RowKind.OVERLAY_CARD_BODY_HEADER,
+                RowKind.OVERLAY_CARD_BODY_TEXT,
+                RowKind.OVERLAY_CARD_BODY_COLOUR,
+                RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+                RowKind.OVERLAY_CARD_BODY_FONT,
+                RowKind.OVERLAY_CARD_BODY_FONT_SIZE,
+            ),
+            *_overlay_panel_sections(card),
+        ),
+    )
+
+
+@lru_cache(maxsize=64)
+def text_track_section(item: str, *, has_clips: bool) -> SectionDef:
+    """The page of the text track with the overlay item key *item*.
+
+    It shares the cards' rows. The clip rows show while it has a clip.
+    """
+    clip = _overlay_item_section(
+        item,
+        RowKind.TEXT_CLIP_HEADER,
+        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_START,
+        RowKind.TEXT_CLIP_END,
+    )
+    return SectionDef(
+        header_kind=RowKind.TEXT_TRACK_HEADER,
+        context="global",
+        card=item,
+        children=(
+            _general_section(RowKind.OVERLAY_CARD_ENABLED, card=item),
+            *((clip,) if has_clips else ()),
+            *_overlay_place_sections(item),
+            _overlay_animation_section(item),
+            _overlay_item_section(
+                item,
+                RowKind.TEXT_TRACK_TEXT_HEADER,
+                RowKind.OVERLAY_CARD_BODY_COLOUR,
+                RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+                RowKind.OVERLAY_CARD_BODY_FONT,
+                RowKind.OVERLAY_CARD_BODY_FONT_SIZE,
+                RowKind.TEXT_TRACK_ALIGN,
+            ),
+            *_overlay_panel_sections(item),
         ),
     )
 
@@ -633,6 +673,7 @@ OVERLAY_PAGE_SECTION = SectionDef(
             RowKind.OVERLAYS_PREVIEW,
             RowKind.OVERLAYS_LOCKED,
         ),
+        SectionNode(commands=("overlay.add_text",)),
     ),
 )
 
@@ -1546,8 +1587,11 @@ TIMELINE_PAGE_SECTION = SectionDef(
     ),
 )
 
-OVERLAY_SECTION_KINDS = kinds_in_section(OVERLAYS_SECTION) | kinds_in_section(
-    OVERLAY_PAGE_SECTION
+OVERLAY_SECTION_KINDS = (
+    kinds_in_section(OVERLAYS_SECTION)
+    | kinds_in_section(OVERLAY_PAGE_SECTION)
+    | kinds_in_section(text_track_section("", has_clips=True))
+    | {RowKind.OVERLAYS_ADD_TEXT}
 )
 POST_FX_SECTION_KINDS = kinds_in_section(POST_FX_SECTION) | kinds_in_section(
     POST_FX_PAGE_SECTION

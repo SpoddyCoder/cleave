@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from operator import attrgetter
 from typing import TYPE_CHECKING
 
-from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES, OverlayCardName
+from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES
 from cleave.effects.registry import effect_roster
 from cleave.stems import stem_overlay_header
 from cleave.config_schema.layers import MAX_LAYER_COUNT
@@ -23,6 +23,11 @@ from cleave.viz.layer_problems import (
     layer_issues,
     layer_issues_tooltip,
 )
+from cleave.viz.overlay_items import (
+    text_track_id_of,
+    text_track_key,
+    text_track_label,
+)
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.theme import palette
 
@@ -32,6 +37,7 @@ if TYPE_CHECKING:
 
 
 LAYER_ID_PREFIX = "layer:"
+OVERLAY_ID_PREFIX = "overlay."
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
 DEFAULT_SELECTED_ID = "layers"
@@ -241,6 +247,8 @@ class NavNode:
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
+# Characters of a text track's name its tab shows.
+_TEXT_TAB_LENGTH = 14
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
@@ -295,11 +303,20 @@ def layer_slot_of(node_id: str) -> str | None:
     return node_id[len(LAYER_ID_PREFIX) :].partition(":")[0]
 
 
-def card_of(node_id: str) -> OverlayCardName | None:
-    """The overlay card whose page *node_id* is, or None."""
-    return next(
-        (card for card in OVERLAY_CARD_NAMES if node_id == f"overlay.{card}"), None
-    )
+def overlay_node_id(item: str) -> str:
+    """Navigator id for a card's or a text track's page, by overlay item key."""
+    return f"{OVERLAY_ID_PREFIX}{item}"
+
+
+def overlay_item_of(node_id: str) -> str | None:
+    """The overlay item key of the card or text track whose page *node_id* is,
+    or None."""
+    if not node_id.startswith(OVERLAY_ID_PREFIX):
+        return None
+    item = node_id[len(OVERLAY_ID_PREFIX) :]
+    if item in OVERLAY_CARD_NAMES or text_track_id_of(item) is not None:
+        return item
+    return None
 
 
 def layer_page_of(node_id: str) -> str | None:
@@ -378,7 +395,7 @@ def build_navigator(
         if page.id == "layers":
             nodes.extend(_layer_children(session, expanded, layer_pages))
         else:
-            nodes.extend(_static_children(session, page))
+            nodes.extend(_root_children(session, page))
     return tuple(nodes)
 
 
@@ -395,7 +412,7 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
     if node.id in ("post_fx", "overlay"):
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
-            for child in _static_children(session, _ROOTS_BY_ID[node.id])
+            for child in _root_children(session, _ROOTS_BY_ID[node.id])
             for toggle in child.toggles
         )
         return replace(node, label_value=f"{on} on") if on else node
@@ -749,6 +766,29 @@ def _static_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ..
     )
 
 
+def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]:
+    """The rows under *root*: its fixed pages, then under Overlay each text track."""
+    children = _static_children(session, root)
+    return children + _text_track_nodes(session) if root.id == "overlay" else children
+
+
+def _text_track_nodes(session: TuningSession) -> tuple[NavNode, ...]:
+    """A row for each text track, front to back."""
+    overlays = session.overlays
+    return tuple(
+        NavNode(
+            id=overlay_node_id(text_track_key(track.id)),
+            label=text_track_label(track),
+            depth=1,
+            parent_id="overlay",
+            toggles=(NavToggle(TOGGLE_ENABLED, track.enabled, overlays.locked),),
+            draggable=True,
+            drag_blocked=overlays.locked,
+        )
+        for track in overlays.text_tracks
+    )
+
+
 def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, ...]:
     return tuple(
         page
@@ -1028,7 +1068,21 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     return (
         main,
         *(PageTab(page_id, label, page_id == node_id) for page_id, label in pages),
+        *(_text_track_tabs(session, node_id) if main_id == "overlay" else ()),
     )
+
+
+def _text_track_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
+    """A tab for each text track. When they do not all fit, only the open one
+    stays: a project may have many, with long names."""
+    tabs: list[PageTab] = []
+    for node in _text_track_nodes(session):
+        active = node.id == node_id
+        label = node.label
+        if len(label) > _TEXT_TAB_LENGTH:
+            label = f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"
+        tabs.append(PageTab(node.id, label, active, compact=None if active else ""))
+    return tuple(tabs)
 
 
 def layer_tab_label(session: TuningSession, slot: str) -> str:

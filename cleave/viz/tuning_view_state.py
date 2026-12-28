@@ -163,6 +163,18 @@ from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
+from cleave.text_tracks import TextClip
+from cleave.viz.overlay_cards import build_live_overlay_config
+from cleave.viz.overlay_items import (
+    TextTrackLook,
+    blank_text_track,
+    current_text_clip,
+    text_track_card_config,
+    text_track_id_of,
+    text_track_key,
+    text_track_look,
+)
 from cleave.viz.session import (
     BloomRuntime,
     ChromaBoostRuntime,
@@ -287,6 +299,25 @@ class OverlayCardBlock:
         default_factory=default_overlay_card_runtime
     )
 
+    @property
+    def config(self) -> RenderOverlayCardConfig:
+        """How the card draws, to measure it."""
+        return build_live_overlay_config(self.runtime)
+
+
+@dataclass
+class TextTrackBlock:
+    """A text track, with its look under a card's names, and its current clip."""
+
+    track: RenderTextTrackConfig
+    runtime: TextTrackLook
+    clip: TextClip | None
+    song_duration: float
+
+    @property
+    def config(self) -> RenderOverlayCardConfig:
+        return text_track_card_config(self.track, self.clip, self.song_duration)
+
 
 @dataclass
 class OverlaysBlock:
@@ -298,18 +329,43 @@ class OverlaysBlock:
             runtime=default_overlay_card_runtime(closing=True)
         )
     )
+    # Front to back, by overlay item key.
+    text_tracks: dict[str, TextTrackBlock] = field(default_factory=dict)
     preview: bool = False
     locked: bool = _RO_OVERLAYS_DEFAULTS["locked"]
     song_duration: float = math.inf
 
+    def item(self, key: str) -> OverlayCardBlock | TextTrackBlock:
+        """A card, or a text track by its overlay item key."""
+        if text_track_id_of(key) is None:
+            return getattr(self, key)
+        return self.text_track(key)
+
+    def text_track(self, key: str) -> TextTrackBlock:
+        """The track, or a blank one for a row that outlives it by a frame."""
+        block = self.text_tracks.get(key)
+        if block is not None:
+            return block
+        track = blank_text_track(text_track_id_of(key) or "gone")
+        return TextTrackBlock(track, text_track_look(track), None, self.song_duration)
+
     @classmethod
     def from_session(
-        cls, session: TuningSession, song_duration: float
+        cls, session: TuningSession, song_duration: float, position_sec: float
     ) -> OverlaysBlock:
         ro = session.overlays
         return cls(
             opening_card=OverlayCardBlock(runtime=ro.opening_card),
             closing_card=OverlayCardBlock(runtime=ro.closing_card),
+            text_tracks={
+                text_track_key(track.id): TextTrackBlock(
+                    track,
+                    text_track_look(track),
+                    current_text_clip(ro, track, position_sec),
+                    song_duration,
+                )
+                for track in ro.text_tracks
+            },
             preview=session.overlay_preview,
             locked=ro.locked,
             song_duration=song_duration,
@@ -1008,6 +1064,15 @@ def view_state_structure_signature(
                 "enabled": ro.closing_card.enabled,
                 "animation_type": ro.closing_card.animation.type,
             },
+            "text_tracks": [
+                {
+                    "id": track.id,
+                    "enabled": track.enabled,
+                    "animation_type": track.animation.type,
+                    "has_clips": bool(track.clips),
+                }
+                for track in ro.text_tracks
+            ],
         },
         "layout": {
             # mode picks the Regions or Washout Guards page and each layer's blend and
@@ -1469,7 +1534,9 @@ class TuningViewStateBuilder:
             config_dirty=self._config_save.config_dirty,
             solo_slot=session.solo_slot,
             solo_active=session.solo_slot is not None,
-            overlays=OverlaysBlock.from_session(session, self.duration_sec),
+            overlays=OverlaysBlock.from_session(
+                session, self.duration_sec, position_sec
+            ),
             post_fx=PostFxBlock.from_session(session),
             layout=LayoutBlock.from_runtime(
                 session.layout, has_bars=session.has_bar_grid

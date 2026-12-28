@@ -16,8 +16,10 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PRESET_LIST,
     layer_page_of,
     layer_slot_of,
+    overlay_item_of,
     timeline_row_slot_of,
 )
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     BEAT_BAR_GRID_SECTION,
@@ -53,6 +55,7 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
+    text_track_section,
 )
 from cleave.viz.row_spec import row_spec
 
@@ -137,6 +140,12 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     """Section behind a navigator page, or None for a page with no rows."""
     if timeline_row_slot_of(node_id) is not None:
         return TIMELINE_ROW_SECTION
+    item = overlay_item_of(node_id)
+    if text_track_id_of(item) is not None:
+        track = state.overlays.text_tracks.get(item)
+        if track is None:
+            return None
+        return text_track_section(item, has_clips=track.clip is not None)
     if layer_slot_of(node_id) is None:
         return _PAGE_SECTIONS.get(node_id)
     page = layer_page_of(node_id)

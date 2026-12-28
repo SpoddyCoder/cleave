@@ -12,7 +12,7 @@ from imgui_bundle import imgui
 
 from cleave.viz.commands import command_by_id
 from cleave.viz.config_pages import is_config_page
-from cleave.viz.drag_reorder import DRAG_LAYER
+from cleave.viz.drag_reorder import DRAG_LAYER, DRAG_TEXT
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.icon_button import icon_columns, icon_gap
 from cleave.viz.imgui_icon_button import icon_button
@@ -64,7 +64,9 @@ from cleave.viz.navigator import (
     TOGGLE_WARN,
     TWISTY_COLLAPSED,
     TWISTY_EXPANDED,
+    overlay_item_of,
 )
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.scroll_follow import ScrollFollow
@@ -208,9 +210,9 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return "Solo: click to end solo" if toggle.active else "Click to solo"
     if toggle.id == TOGGLE_PREVIEW:
         return (
-            "Previewing cards: click to end preview"
+            "Previewing cards and text: click to end preview"
             if toggle.active
-            else "Click to preview cards"
+            else "Click to preview cards and text"
         )
     if not toggle.active:
         return "Off: click to turn on"
@@ -522,7 +524,7 @@ def _nav_toggle_xs(
 
 
 class NavigatorPanel:
-    """The navigator: title bar, rows, twisties, toggles, and the layer drag."""
+    """The navigator: title bar, rows, twisties, toggles, and the layer and text drags."""
 
     def __init__(self, context: ShellContext, row_drag: RowDrag) -> None:
         self._ctx = context
@@ -624,9 +626,10 @@ class NavigatorPanel:
             if visible:
                 self._draw_rows(nodes)
             self._row_drag.finish(DRAG_LAYER)
+            self._row_drag.finish(DRAG_TEXT)
             drag = self._row_drag.gesture
             self._ctx.controls.navigator_follow.dragging = (
-                drag is not None and drag.kind == DRAG_LAYER
+                drag is not None and drag.kind in (DRAG_LAYER, DRAG_TEXT)
             )
         finally:
             imgui.end_child()
@@ -686,11 +689,7 @@ class NavigatorPanel:
                 # item gap. The twisty draws over that column once the row is done.
                 imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + _nav_indent())
             with row_band(band_state) as mark_band:
-                moving = (
-                    node.draggable
-                    and node.slot is not None
-                    and node.slot == self._ctx.controls.layer_lifecycle.move_mode_slot
-                )
+                moving = node.draggable and self._is_moving(node)
                 text_color = navigator_row_text_color(
                     node, selected=selected, moving=moving
                 )
@@ -706,6 +705,9 @@ class NavigatorPanel:
                         # The handle draws its part of the label itself.
                         lead = drag_glyph_lead() + space_lead(handle_text)
                         label = label[len(handle_text):]
+                    if text_track_id_of(overlay_item_of(node.id)) is not None:
+                        # Its name is the user's, and may be of any length.
+                        label = self._fit_label(node, lead, label)
                     overlap = (
                         bool(node.toggles) or node.draggable or twisty is not None
                     )
@@ -746,7 +748,7 @@ class NavigatorPanel:
             if node.closed_marks:
                 self._draw_closed_marks(node, row_right_x, span)
             if node.draggable:
-                self._layer_row_drag(node, text_pos.x, span, text_color)
+                self._draw_drag_handle(node, text_pos.x, span, text_color)
             twisty_clicked = twisty is not None and _draw_nav_twisty(
                 node, twisty, selected, row_x, span
             )
@@ -884,20 +886,45 @@ class NavigatorPanel:
         # The user closed it, so the tree does not open it again.
         self._ctx.controls.navigator_follow.skip()
 
-    def _layer_row_drag(
+    def _is_moving(self, node: NavNode) -> bool:
+        controls = self._ctx.controls
+        track_id = text_track_id_of(overlay_item_of(node.id))
+        if track_id is not None:
+            return track_id == controls.overlays.text_tracks.move_mode_track
+        return (
+            node.slot is not None
+            and node.slot == controls.layer_lifecycle.move_mode_slot
+        )
+
+    def _fit_label(self, node: NavNode, lead: str, label: str) -> str:
+        """*label* cut to end before the icons of the row about to be drawn."""
+        x = imgui.get_cursor_screen_pos().x
+        right_x = x + imgui.get_content_region_avail().x
+        xs = _nav_toggle_xs(node.toggles, right_x)
+        room = min(xs[toggle.id] for toggle in node.toggles) - icon_gap() - x
+        room -= imgui.calc_text_size(lead).x
+        return fit_text_to_width(ImguiTextSizer(), label, max(0, int(room)))
+
+    def _draw_drag_handle(
         self,
         node: NavNode,
         x: float,
         span: tuple[float, float],
         text_color: tuple[int, int, int],
     ) -> None:
-        slot = node.slot
-        order = self._ctx.controls.session.layer_z_order
+        controls = self._ctx.controls
+        track_id = text_track_id_of(overlay_item_of(node.id))
+        if track_id is not None:
+            kind, slot = DRAG_TEXT, track_id
+            order = [track.id for track in controls.session.overlays.text_tracks]
+        else:
+            kind, slot = DRAG_LAYER, node.slot
+            order = controls.session.layer_z_order
         if slot is None or slot not in order:
             return
         index = order.index(slot)
         if self._row_drag.draw_handle(
-            f"##drag-layer-{slot}",
+            f"##drag-{kind}-{slot}",
             x,
             span,
             blocked=node.drag_blocked,
@@ -905,8 +932,8 @@ class NavigatorPanel:
             text=nav_handle_text(node),
             text_color=text_color,
         ):
-            self._row_drag.begin(DRAG_LAYER, slot, index)
+            self._row_drag.begin(kind, slot, index)
             self._ctx.controls.navigator.select_row(node.id)
         drag = self._row_drag.gesture
-        if drag is not None and drag.kind == DRAG_LAYER:
+        if drag is not None and drag.kind == kind:
             drag.record_span(index, *span)

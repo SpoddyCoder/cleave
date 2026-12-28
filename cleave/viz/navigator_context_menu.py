@@ -6,7 +6,8 @@ all problems, then adds a page jump, move up and down, and add and delete
 layer. A sub-row (a card, an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
-adds dropping a marker at the playhead. The right-click has already selected
+adds dropping a marker at the playhead, and a text track its rename,
+duplicate, move, and delete. The Overlay row adds Add text. The right-click has already selected
 the row, so its page shows in the inspector. While the timeline or the
 layer's stem decides when a layer shows, its row adds a jump to that switch. Each item calls the same path
 as its icon, button, or key, and a disabled item says why in its hint.
@@ -42,11 +43,12 @@ from cleave.viz.navigator import (
     TOGGLE_SOLO,
     NavNode,
     NavToggle,
-    card_of,
     layer_page_nodes,
     layer_page_of,
+    overlay_item_of,
     page_toggles,
 )
+from cleave.viz.overlay_items import text_track_id_of
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 
@@ -91,6 +93,7 @@ def navigator_node_menu_entries(
             [
                 _owner_switch_items(controls, node, nodes),
                 _page_action_items(controls, node),
+                _text_track_items(controls, node),
             ]
         )
     layer_row = _is_layer_row(controls, node)
@@ -101,13 +104,15 @@ def navigator_node_menu_entries(
     ]
     if node.id == "layout":
         groups.append(layout_mode_items(controls, "navigator.layout"))
+    if node.id == "overlay":
+        groups.append((_add_text_item(controls),))
     if layer_row:
         groups.append(_layer_items(controls, node))
     return join_groups(groups)
 
 
 def _is_sub_row(node: NavNode) -> bool:
-    """A card, a Post-FX effect, a root's child page, or a layer page."""
+    """A card, a text track, a Post-FX effect, a root's child page, or a layer page."""
     return node.parent_id is not None and node.parent_id != "layers"
 
 
@@ -155,7 +160,10 @@ def _page_action_items(
     items: list[ContextMenuEntry] = []
     if node.id == "timeline.song_markers":
         items.append(_drop_marker_item(controls))
-    if card_of(node.id) is not None or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT:
+    if (
+        overlay_item_of(node.id) is not None
+        or layer_page_of(node.id) == LAYER_PAGE_PLACEMENT
+    ):
         items.extend(_placement_grid_items(controls))
     view = controls.build_view_state(paused=controls.playback.paused)
     items.extend(
@@ -343,6 +351,69 @@ def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:
         label="Add layer",
         enabled=not blocked,
         disabled_hint="Layer limit reached",
+    )
+
+
+def _add_text_item(controls: TuningControls) -> ContextMenuItem:
+    return command_menu_item(
+        command_by_id("overlay.add_text"),
+        controls,
+        item_id="navigator.text.add",
+        disabled_hint=_LOCKED_HINT,
+    )
+
+
+def _text_track_items(
+    controls: TuningControls, node: NavNode
+) -> tuple[ContextMenuEntry, ...]:
+    """Name, copy, order, and remove, on a text track's row."""
+    track_id = text_track_id_of(overlay_item_of(node.id))
+    if track_id is None:
+        return ()
+    tracks = controls.overlays.text_tracks
+    index = tracks.index_of(track_id)
+    if index is None:
+        return ()
+    last = len(controls.session.overlays.text_tracks) - 1
+    hint = _LOCKED_HINT if tracks.locked else None
+    return (
+        ContextMenuItem(
+            id="navigator.text.rename",
+            label="Rename…",
+            run=lambda: tracks.prompt_rename(track_id),
+            enabled=hint is None,
+            hint=hint,
+        ),
+        ContextMenuItem(
+            id="navigator.text.duplicate",
+            label="Duplicate",
+            run=lambda: tracks.duplicate(track_id),
+            enabled=hint is None,
+            hint=hint,
+        ),
+        ContextMenuItem(
+            id="navigator.text.move_up",
+            label="Move up",
+            run=lambda: tracks.step(track_id, -1),
+            enabled=hint is None and index > 0,
+            hint=hint or (None if index > 0 else "Already the first text"),
+        ),
+        ContextMenuItem(
+            id="navigator.text.move_down",
+            label="Move down",
+            run=lambda: tracks.step(track_id, 1),
+            enabled=hint is None and index < last,
+            hint=hint or (None if index < last else "Already the last text"),
+        ),
+        CONTEXT_SEPARATOR,
+        ContextMenuItem(
+            id="navigator.text.delete",
+            label="Delete",
+            run=lambda: tracks.delete(track_id),
+            enabled=hint is None,
+            shortcut="Delete",
+            hint=hint,
+        ),
     )
 
 

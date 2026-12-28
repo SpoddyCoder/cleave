@@ -2,7 +2,7 @@
 
 Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
 
-Status: phases 1 and 2 are built. The rest is proposed.
+Status: phases 1 to 3 are built. The rest is proposed.
 
 Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md).
 
@@ -141,6 +141,13 @@ Makes a label possible without the strip.
 - A user can add, type, style, place, time, duplicate, and delete a label, save, reopen, and render it.
 - The Overlay lock blocks all of it.
 - README, the user guide, and the changelog cover it.
+
+**Found while building**
+
+- The clip on show is `overlays.selected_text_clip`, a track id and a start time, on the session. The strip should set it when a text clip is selected. `TextTracksControls.tick` drops it once the playhead reaches another clip.
+- A track id is never used twice in a session, since Undo can bring a deleted track back.
+- A new track goes to the top of the list, which is the front.
+- Clip edits are in `text_track_controls.py`, over the pure helpers in `cleave/text_tracks.py`. The strip's text clip editor should use the same helpers and undo labels.
 
 ## Phase 4: Text rows on the strip
 

@@ -27,7 +27,7 @@ You don't need to read this guide cover to cover before starting. Open a song, p
 - [The timeline](#the-timeline)
 - [Layout: stack or split](#layout-stack-or-split)
   - [Mixer](#mixer)
-- [Credits cards (Overlay)](#credits-cards-overlay)
+- [Credits cards and text (Overlay)](#credits-cards-and-text-overlay)
 - [Finishing touches (Post-FX)](#finishing-touches-post-fx)
 - [Watching your show](#watching-your-show)
 - [Rendering a video](#rendering-a-video)
@@ -181,9 +181,9 @@ The whole editor works with the mouse:
 
 - **Click** a row to select it, and click a setting's options or arrows to change it.
 - **Drag** a number sideways for quick, coarse changes. Over any setting you can drag, its value lights up and the pointer turns into a left-right arrow. **Double-click** the setting (or select it and press Enter) to type a value instead. You can leave the unit off or type it (`75` or `75%`), and times also take minutes and seconds (`1:30`). A value outside the setting's range turns the field red and says what it accepts; fix it and press Enter, or press Esc to keep the old value.
-- **Drag** a [placed layer](#placement)'s box, or the [credits card](#placing-a-card) whose page is open, on the preview to move or resize it.
+- **Drag** a [placed layer](#placement)'s box, or the [credits card](#placing-a-card) or [text](#text) whose page is open, on the preview to move or resize it.
 - **Right-click** a navigator row, a preset, the preview, or anything on the timeline strip for a context menu.
-  On a sub-row (a card, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](#placement-grid), on a card or a placed layer's Placement page.
+  On a sub-row (a card, a text, a Post-FX effect, a layer's page, or a Timeline or Layout page), the menu has the switches that act for that page, such as Solo and Locked for its layer, with the owner's name in brackets when it belongs to the row above, then the page's own buttons: the list's Paste, Populate list, and Clear list on Preset List, Snap clips and Snap song markers on Beat / Bar Grid, Set cut type on clips on Clip Cuts, Drop song marker at playhead and Snap clips to markers on Song Markers, and Position on frame, which opens the [placement grid](#placement-grid), on a card, a text, or a placed layer's Placement page. A text's menu also has Rename, Duplicate, Move up, Move down, and Delete.
 - **Drag** the borders between panels to resize them, including the divider between the navigator and the inspector. A small rounded handle sits at the middle of each border you can drag, and lights up when the pointer is over it. **Double-click** a border to reset it, or use **View > Reset panel layout** to reset them all. Help resets to the same width as the navigator and inspector column. Above 100% UI scale, both reset to a wider width so the larger text fits. Each border stops before the layout becomes unusable: the navigator and inspector column is at least 390 pixels wide and help at least 240, the navigator and the inspector are each at least 100 pixels tall, the preview is at least 100 pixels wide, and the timeline can take up to half the window. Above 100% UI scale the column and panel minimums grow with the text.
 - **Scroll** long lists with the mouse wheel.
 
@@ -204,7 +204,7 @@ Everything can also be driven from the keyboard:
 
 ### Editing text
 
-Text boxes (a card's title, a typed number or time, a dialog that asks for a name, the preset browser's filter) work like text boxes elsewhere. A box you open from the inspector or the transport bar starts with its text selected, so typing replaces it; press End or click to put the caret where you want it.
+Text boxes (a card's title, the words of a text, a typed number or time, a dialog that asks for a name, the preset browser's filter) work like text boxes elsewhere. A box you open from the inspector or the transport bar starts with its text selected, so typing replaces it; press End or click to put the caret where you want it.
 
 | Key or mouse | What it does |
 | --- | --- |
@@ -232,7 +232,7 @@ A project with everything open fills a long list, which leaves less room for the
 
 With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
-In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects or cards are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects, or cards and texts, are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
 
 ### Back and Forward
 
@@ -253,7 +253,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
-- **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
+- **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card), then each [text](#text) by name. A long name is cut short.
 
 ### On, solo, and lock icons
 
@@ -263,7 +263,7 @@ Many navigator rows carry icons on the right. The ones in boxes are controls: a 
 - On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and a grey box means it is hidden. Hover it to see what is in control, or right-click the layer's row and choose **Go to Timeline** or **Go to Automatic layer visibility** to open the page with the switch that hands control back. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.
 - **Solo** (**S**) isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
-- **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking. It is yellow while the cards are held.
+- **Preview** (an eye, Overlay only) holds the credits cards and [text](#text) on screen so you can style them without seeking. It is yellow while they are held.
 
 Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
 
@@ -271,11 +271,11 @@ Icons with no box, left of the controls, tell you something about a layer. They 
 - **Held** (a yellow pause icon) shows while you [preview a preset](#previewing-presets-while-switching-is-on). Click it to resume preset switching.
 - **Problem** (a red exclamation mark) shows when the layer cannot do what it is set to do, and an amber one is a notice. Click it to go to the cause. See [When a layer has a problem](#when-a-layer-has-a-problem).
 
-The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards from any Overlay page. When the inspector is too narrow for the tabs and the icons, the placed icon is left out there. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
+The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the cards and text from any Overlay page. When the inspector is too narrow for the tabs and the icons, the placed icon is left out there. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to where a [credits card](#placing-a-card) sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, the clips or song markers of a locked timeline, or a card under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), to where a [credits card](#placing-a-card) sits, and to [text](#text): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, the clips or song markers of a locked timeline, or a card or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -365,7 +365,7 @@ While any page of a placed layer is open, the preview shows an outline around it
 | Press Esc while dragging | Put it back where it was. |
 | Arrow keys, with the preview focused | Nudge the box. Hold Shift to go further. |
 
-The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers and the [credits cards](#placing-a-card). A yellow line shows what it has caught on. One drag is one step for [Undo](#undo).
+The box snaps to the frame's edges and centre lines, to a margin just inside the edges, and to the edges of other placed layers and any [credits cards](#placing-a-card) and [text](#text) that are on. A yellow line shows what it has caught on. One drag is one step for [Undo](#undo).
 
 Only the layer you have selected shows its outline, so pick another layer in the navigator to work on that one. A locked layer shows a plain outline with no handles. The outline and handles never appear in a render, a grabbed still, or Play full screen.
 
@@ -1348,9 +1348,9 @@ How long the regions take to reshape when a layer comes or goes is the **transit
 
 ---
 
-## Credits cards (Overlay)
+## Credits cards and text (Overlay)
 
-The **Overlay** adds a credits card at the start of the song and another near the end, typically for the track title, artist, and year.
+The **Overlay** adds a credits card at the start of the song and another near the end, typically for the track title, artist, and year. It also holds any [text](#text) of your own, such as a label or a line of lyrics.
 
 ![The opening and closing cards held on screen with preview](images/overlay-card.png)
 
@@ -1367,7 +1367,7 @@ Click a text row to edit it in place, or a colour swatch to pick a colour with a
 
 A new project's opening card sits in the bottom left and cascades in from the left, each part after the one before. Its closing card sits in the bottom right with the title Credits and slide-fades in from the right; change its text to suit.
 
-Cards normally appear only at their set times. Turn on **preview** (the icon on the Overlay row or in an Overlay page's title, or V on the Overlay page) to hold both on screen while you work. A card also stays on screen while its own page is open, until the song plays through its set times, when you see its animation instead.
+Cards normally appear only at their set times. Turn on **preview** (the icon on the Overlay row or in an Overlay page's title, or V on the Overlay page) to hold both on screen while you work, along with any text. A card also stays on screen while its own page is open, until the song plays through its set times, when you see its animation instead.
 
 ### Placing a card
 
@@ -1402,6 +1402,40 @@ The grid button at the right of the **Placement** heading opens the same [placem
 When its text or scale changes, a card grows away from the edges it is near. One in the bottom right corner grows up and to the left, so it stays in its corner, and one in the middle grows evenly.
 
 A card covers the same share of the frame in the preview and at any render size. Its font sizes, padding, and border are in pixels on a 1080p frame, so they double at 4K. The Overlay lock covers placement as well.
+
+### Text
+
+Put your own words on the video: a label, a caption, or a few lines of lyrics. Each text is a row under **Overlay** with its own look, place, and times.
+
+1. Move the playhead to where the words should appear.
+2. Open **Overlay** and choose **Add text**, or right-click the Overlay row.
+3. Type the words and choose **Confirm**. They can run over several lines.
+
+New text sits in the middle of the frame for 5 seconds from the playhead, and its page opens so you can change it:
+
+| Heading | What you set |
+| --- | --- |
+| General | Whether the text is on. |
+| Clip | The words, and when they start and end. |
+| Placement, Text wrapping | Where the text sits, how big it is, and where long lines break, as on a [card](#placing-a-card). |
+| Animation | How the text comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
+| Text | Font, size, colour, and background, and **align**: which side the lines line up on. |
+| Background, Border | The panel behind the words. |
+
+With the page open, drag the text on the preview, or use the arrow keys or the [placement grid](#placement-grid), just as with a card. It snaps to the cards, placed layers, and other text. The text stays on screen while its page is open, until the song plays through it, when you see its animation instead.
+
+To arrange your texts:
+
+| Do this | To |
+| --- | --- |
+| Drag a text's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the texts under it. Esc puts it back. |
+| Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
+| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times. |
+| Right-click the row, then **Delete**, or press Delete on the row | Remove it. |
+
+The credits cards are always in front of text. Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.
+
+The bundled font covers Latin, Greek, Cyrillic, and Arabic letters and music notes. Emoji and other scripts, such as Chinese, Japanese, Korean, Hebrew, and Thai, show as boxes.
 
 ---
 

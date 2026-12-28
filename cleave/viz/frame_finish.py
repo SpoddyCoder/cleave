@@ -19,16 +19,13 @@ session; live play may mutate ``session.overlays`` at runtime.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 import pygame
 
-from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
-from cleave.config_schema.render.overlays import OverlayCardName
+from cleave.config import RenderOverlayCardConfig
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
-from cleave.text_tracks import text_clip_at
 
 if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
@@ -56,7 +53,8 @@ from cleave.viz.overlay_cards import (
     panel_surface_key,
     text_clip_card_config,
 )
-from cleave.viz.session import TuningSession
+from cleave.viz.overlay_items import held_text_clip, text_track_key
+from cleave.viz.session import OverlaysRuntime, TuningSession
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
 
 
@@ -106,21 +104,28 @@ class _TimedCard:
 
 
 def _text_cards(
-    tracks: Sequence[RenderTextTrackConfig],
+    overlays: OverlaysRuntime,
     t_sec: float,
+    *,
+    overlay_preview: bool,
+    held_item: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> list[_TimedCard]:
-    """The clip each text track shows at *t_sec*, back to front."""
+    """The clip each text track shows at *t_sec*, back to front. A held track
+    shows its current clip."""
     cards: list[_TimedCard] = []
-    for track in reversed(tracks):
-        clip = text_clip_at(track.clips, t_sec) if track.enabled else None
+    for track in reversed(overlays.text_tracks):
+        if not track.enabled:
+            continue
+        held = overlay_preview or held_item == text_track_key(track.id)
+        clip = held_text_clip(overlays, track, t_sec, held=held)
         if clip is None:
             continue
         cards.append(
             _TimedCard(
                 text_clip_card_config(track, clip, song_duration),
-                held=False,
+                held=held,
                 cache=None if panel_cache is None else panel_cache.text_track(track.id),
             )
         )
@@ -132,18 +137,25 @@ def _overlay_cards(
     t_sec: float,
     *,
     overlay_preview: bool,
-    held_card: OverlayCardName | None,
+    held_item: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> list[_TimedCard]:
     """What the overlay may draw at *t_sec*, back to front."""
     overlays = session.overlays
-    cards = _text_cards(overlays.text_tracks, t_sec, panel_cache, song_duration)
+    cards = _text_cards(
+        overlays,
+        t_sec,
+        overlay_preview=overlay_preview,
+        held_item=held_item,
+        panel_cache=panel_cache,
+        song_duration=song_duration,
+    )
     if overlays.opening_card.enabled:
         cards.append(
             _TimedCard(
                 build_live_overlay_config(overlays.opening_card),
-                held=overlay_preview or held_card == "opening_card",
+                held=overlay_preview or held_item == "opening_card",
                 cache=None if panel_cache is None else panel_cache.opening,
             )
         )
@@ -151,7 +163,7 @@ def _overlay_cards(
         cards.append(
             _TimedCard(
                 build_live_overlay_config(overlays.closing_card),
-                held=overlay_preview or held_card == "closing_card",
+                held=overlay_preview or held_item == "closing_card",
                 cache=None if panel_cache is None else panel_cache.closing,
             )
         )
@@ -164,7 +176,7 @@ def _composite_overlay(
     session: TuningSession,
     *,
     overlay_preview: bool,
-    held_card: OverlayCardName | None,
+    held_item: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> None:
@@ -176,7 +188,7 @@ def _composite_overlay(
         session,
         t_sec,
         overlay_preview=overlay_preview,
-        held_card=held_card,
+        held_item=held_item,
         panel_cache=panel_cache,
         song_duration=song_duration,
     ):
@@ -218,7 +230,7 @@ def finish_content_frame(
     session: TuningSession | None = None,
     post_fx_solo: bool = False,
     overlay_preview: bool = False,
-    held_card: OverlayCardName | None = None,
+    held_item: str | None = None,
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
     output: OutputEncoding = SDR_OUTPUT,
@@ -226,7 +238,7 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *overlay_preview* holds both cards on screen at rest, and *held_card* one
+    *overlay_preview* holds both cards and each text track on screen at rest, and *held_item* one
     of them. *output_probe* (the live Mixer's light meters) reads the frame
     after the Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
@@ -341,7 +353,7 @@ def finish_content_frame(
         t_sec,
         session,
         overlay_preview=overlay_preview,
-        held_card=held_card,
+        held_item=held_item,
         panel_cache=panel_cache,
         song_duration=duration_sec,
     )

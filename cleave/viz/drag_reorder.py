@@ -35,6 +35,7 @@ def drop_index(
 DRAG_PRESET = "preset"
 DRAG_LAYER = "layer"
 DRAG_MIXER = "mixer"
+DRAG_TEXT = "text"
 
 
 @dataclass
@@ -43,7 +44,8 @@ class RowDragGesture:
 
     *kind* is ``DRAG_PRESET`` (a row in *slot*'s preset list), or ``DRAG_LAYER``
     (a navigator layer row) or ``DRAG_MIXER`` (a Layout > Mixer card), both
-    moving *slot* in the layer z-order. *index* is the dragged row's current position.
+    moving *slot* in the layer z-order, or ``DRAG_TEXT`` (a navigator text track
+    row), whose *slot* is the track's id. *index* is the dragged row's current position.
 
     The press lands partway through drawing the list, so that frame has spans
     only for the rows from the dragged one down. No target is given until the

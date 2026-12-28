@@ -135,6 +135,8 @@ from cleave.viz.navigator import (
     layer_node_id,
     layer_page_node_id,
     layer_slot_of,
+    overlay_item_of,
+    overlay_node_id,
     timeline_row_node_id,
     timeline_row_slot_of,
 )
@@ -147,9 +149,11 @@ from cleave.viz.shell_focus import (
     reconcile_nav_id,
 )
 from cleave.viz.layer_visibility import VisibilityOwner
+from cleave.viz.overlay_items import find_text_track, text_track_id_of, text_track_key
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
+from cleave.viz.text_track_controls import TextTracksControls
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import (
     LayerCanvasSync,
@@ -444,7 +448,22 @@ class TuningControls:
             get_screening_settings=self.screening_settings,
             get_frame_timer=lambda: self.settings.frame_timer,
         )
-        self.overlays = OverlaysControls(session, duration_sec, self.edit_history)
+        self.overlays = OverlaysControls(
+            session,
+            duration_sec,
+            self.edit_history,
+            text_tracks=TextTracksControls(
+                session,
+                duration_sec,
+                self.edit_history,
+                now=self.playhead_sec,
+                step_time=self.clip_editor.step_time,
+                modal=self._modal_host,
+                on_open=self._show_text_track,
+                on_removed=self._leave_text_track,
+                on_notification=self.show_notification,
+            ),
+        )
         self.post_fx = PostFxControls(session)
         self.layout = LayoutControls(session, bindings=stack_bindings)
         self.settings = SettingsControls(
@@ -826,6 +845,7 @@ class TuningControls:
         return (
             self.layer_lifecycle.move_mode_slot is not None
             or self.preset_list.move_mode_preset is not None
+            or self.overlays.text_tracks.move_mode_track is not None
         )
 
     @property
@@ -1033,6 +1053,7 @@ class TuningControls:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
         # An open menu hangs off a row, so the rows wait for it to close.
+        self.overlays.text_tracks.tick()
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
         self.page_history.observe(self.shell_focus.selected_id, dt_sec)
@@ -1227,6 +1248,10 @@ class TuningControls:
         if self.preset_list.move_mode_preset is not None:
             self.preset_list.swap_item(direction)
             return
+        text_tracks = self.overlays.text_tracks
+        if text_tracks.move_mode_track is not None:
+            text_tracks.step(text_tracks.move_mode_track, direction)
+            return
         slot = self.layer_lifecycle.move_mode_slot
         if slot is not None:
             self.layer_lifecycle.swap_stem_in_z_order(slot, direction)
@@ -1234,10 +1259,12 @@ class TuningControls:
     def _confirm_move_mode(self) -> None:
         self.layer_lifecycle.confirm_move_mode()
         self.preset_list.confirm_move_mode()
+        self.overlays.text_tracks.confirm_move_mode()
 
     def _cancel_move_mode(self) -> None:
         self.layer_lifecycle.cancel_move_mode()
         self.preset_list.cancel_move_mode()
+        self.overlays.text_tracks.cancel_move_mode()
 
     def _rebuild_view(self) -> None:
         self._confirm_move_mode()
@@ -1246,6 +1273,30 @@ class TuningControls:
     def _focus_layer_inspector(self, node_id: str) -> None:
         self.navigator.select(node_id)
         self.navigator.activate()
+
+    def _show_text_track(self, track_id: str) -> None:
+        """Open a text track's page with its words focused."""
+        item = text_track_key(track_id)
+        self._show_inspector_row(
+            overlay_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, card=item)
+        )
+
+    def _leave_text_track(self, track_id: str, nearest: str | None) -> None:
+        """Move off the page of a text track that is gone."""
+        if self.shell_focus.selected_id != overlay_node_id(text_track_key(track_id)):
+            return
+        page = "overlay"
+        if nearest is not None:
+            page = overlay_node_id(text_track_key(nearest))
+        self.navigator.show_in_place(page)
+
+    def _leave_undone_text_track(self) -> None:
+        """Move off a text track's page when Undo or Redo took the track away."""
+        track_id = text_track_id_of(overlay_item_of(self.shell_focus.selected_id))
+        if track_id is not None and (
+            find_text_track(self.session.overlays, track_id) is None
+        ):
+            self._leave_text_track(track_id, None)
 
     def _focus_added_layer(self) -> None:
         order = self.session.layer_z_order
@@ -1627,6 +1678,7 @@ class TuningControls:
             return
         label = self.edit_history.undo()
         if label is not None:
+            self._leave_undone_text_track()
             self.show_notification(f"Undid {label}")
 
     def _notify_locks(self, scopes: frozenset[EditScope], verb: str) -> bool:
@@ -1651,6 +1703,7 @@ class TuningControls:
             return
         label = self.edit_history.redo()
         if label is not None:
+            self._leave_undone_text_track()
             self.show_notification(f"Redid {label}")
 
     def seek_song_marker(self, desc: RowDescriptor) -> None:

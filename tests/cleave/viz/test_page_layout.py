@@ -18,6 +18,7 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
+    text_track_section,
 )
 from cleave.viz.row_spec import row_spec
 
@@ -25,6 +26,7 @@ _PAGES: dict[str, SectionDef] = {
     **inspector._PAGE_SECTIONS,
     **inspector._LAYER_PAGE_SECTIONS,
     "layer": TRACK_SECTION,
+    "text track": text_track_section("text_track:text_1", has_clips=True),
     "layer (curation)": CURATION_LAYER_SECTION,
     # One clip selected, or several: the strip row page shows one or the other.
     "clip": SectionDef(

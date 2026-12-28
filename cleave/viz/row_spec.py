@@ -238,6 +238,7 @@ from cleave.viz.row_specs.overlays import (
     SPECS as _OVERLAY_SPECS,
     overlay_card_panel_label,
 )
+from cleave.viz.row_specs.text_tracks import SPECS as _TEXT_TRACK_SPECS
 from cleave.viz.row_specs.post_fx import SPECS as _POST_FX_SPECS
 from cleave.viz.row_specs.project import SPECS as _PROJECT_SPECS
 from cleave.viz.row_specs.settings import SPECS as _SETTINGS_SPECS
@@ -249,6 +250,7 @@ ROW_SPECS: dict[RowKind, RowSpec] = {
     **_PROJECT_SPECS,
     **_TRACK_SPECS,
     **_OVERLAY_SPECS,
+    **_TEXT_TRACK_SPECS,
     **_POST_FX_SPECS,
     **_LAYOUT_SPECS,
     **_MIXER_SPECS,
@@ -262,6 +264,7 @@ _duplicate_overlap = (
     + len(_PROJECT_SPECS)
     + len(_TRACK_SPECS)
     + len(_OVERLAY_SPECS)
+    + len(_TEXT_TRACK_SPECS)
     + len(_POST_FX_SPECS)
     + len(_LAYOUT_SPECS)
     + len(_MIXER_SPECS)

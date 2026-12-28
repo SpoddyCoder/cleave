@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from imgui_bundle import imgui
 
 from cleave.viz.button_paint import ButtonState, ButtonTone, button_text_role, paint_button
-from cleave.viz.drag_reorder import DRAG_PRESET, RowDragGesture
+from cleave.viz.drag_reorder import DRAG_PRESET, DRAG_TEXT, RowDragGesture
 from cleave.viz.icon_button import icon_gap, text_box
 from cleave.viz.imgui_icon_button import box_button, paint_box
 from cleave.viz.imgui_theme import rgba, row_band_side
@@ -482,8 +482,11 @@ class RowDrag:
         controls = self._ctx.controls
         controls.layer_lifecycle.confirm_move_mode()
         controls.preset_list.confirm_move_mode()
+        controls.overlays.text_tracks.confirm_move_mode()
         if kind == DRAG_PRESET:
             controls.preset_list.enter_move_mode(slot, index)
+        elif kind == DRAG_TEXT:
+            controls.overlays.text_tracks.enter_move_mode(slot)
         else:
             controls.layer_lifecycle.enter_move_mode(slot)
         self.gesture = RowDragGesture(kind, slot, index)
@@ -492,6 +495,8 @@ class RowDrag:
         controls = self._ctx.controls
         if drag.kind == DRAG_PRESET:
             return controls.preset_list.move_mode_preset == (drag.slot, drag.index)
+        if drag.kind == DRAG_TEXT:
+            return controls.overlays.text_tracks.move_mode_track == drag.slot
         return controls.layer_lifecycle.move_mode_slot == drag.slot
 
     def finish(self, kind: str) -> None:
@@ -510,6 +515,8 @@ class RowDrag:
         if not imgui.is_mouse_down(0):
             if kind == DRAG_PRESET:
                 controls.preset_list.confirm_move_mode()
+            elif kind == DRAG_TEXT:
+                controls.overlays.text_tracks.confirm_move_mode()
             else:
                 controls.layer_lifecycle.confirm_move_mode()
             self.gesture = None
@@ -522,6 +529,11 @@ class RowDrag:
             controls.preset_list.move_item_to(target)
             moved = controls.preset_list.move_mode_preset
             drag.index = drag.index if moved is None else moved[1]
+        elif kind == DRAG_TEXT:
+            text_tracks = controls.overlays.text_tracks
+            text_tracks.move_to(drag.slot, target)
+            index = text_tracks.index_of(drag.slot)
+            drag.index = drag.index if index is None else index
         else:
             controls.layer_lifecycle.move_slot_to(drag.slot, target)
             drag.index = controls.session.layer_z_order.index(drag.slot)

@@ -819,7 +819,10 @@ class ModalHost:
         *,
         single_line: bool = False,
         validate: Callable[[str], str | None] | None = None,
+        select_all: bool = False,
     ) -> None:
+        """Open a dialog that edits *initial*. With *select_all* it starts
+        selected, so typing replaces it."""
         self.prompt(
             ModalRequest(
                 kind=ModalKind.TEXT,
@@ -840,6 +843,7 @@ class ModalHost:
             on_cancel=on_cancel,
             initial=initial,
             validate=validate,
+            anchor_index=0 if select_all and initial else None,
         )
         self.start_text_input()
 

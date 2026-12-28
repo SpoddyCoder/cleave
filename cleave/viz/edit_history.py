@@ -1,10 +1,11 @@
 """Undo and redo for timeline, song marker, preset list, and placement edits.
 
 Each entry holds the timeline (with its bar phase), the song markers, every
-layer's preset list, switching trigger, and placement, and where the overlay
-cards sit, before and after one edit: a bulk command, a hand edit to a clip or song marker, a recorded take, a
-bar phase nudge, a preset list edit, a change of when presets change, or a layer or
-card placed, moved, or resized. Undo runs only while that state still matches
+layer's preset list, switching trigger, and placement, where the overlay
+cards sit, and the text tracks, before and after one edit: a bulk command, a
+hand edit to a clip or song marker, a recorded take, a bar phase nudge, a preset
+list edit, a change of when presets change, a layer, card, or text track placed,
+moved, or resized, or a text track added, reordered, removed, or its clips edited. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
 slot.
@@ -28,16 +29,18 @@ and puts them back on every layer.
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Hashable, Iterator
+from collections.abc import Callable, Hashable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from cleave.config import RenderTextTrackConfig
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
 from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
+from cleave.text_tracks import TextClips
 from cleave.timeline import TimelineLane, copy_lane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.session import (
@@ -53,7 +56,8 @@ _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
-# Where the overlay cards sit. One lock covers both.
+# Where the overlay cards and text tracks sit, and each text track's clips.
+# One lock covers them all.
 OVERLAY_SCOPE: EditScope = ("overlay",)
 
 
@@ -90,6 +94,9 @@ class EditSnapshot:
     placements: dict[str, tuple[bool, Placement, int]]
     # Where each overlay card sits and how big it is, by card.
     cards: dict[str, CardPlacement]
+    # Every text track, front to back. Its words, times, and place count as a
+    # change; its look, name, and switch do not.
+    text_tracks: tuple[RenderTextTrackConfig, ...]
     layout: tuple[str, str, float, int, float]
     # Each layer's opacity, which Generate timeline may set. Restored with the
     # rest, but a later opacity change does not stop undo.
@@ -103,6 +110,7 @@ class EditSnapshot:
     cut_fades: tuple[bool, bool, bool]
     # Restored with the rest, but never counts as a change.
     clip_selection: ClipSelection
+    text_clip_selection: tuple[str, float] | None
     # Restored when the markers are, but never counts as a change.
     selected_marker: int | None
     # Each layer's own preset and browse position. Restored for a layer whose
@@ -119,6 +127,8 @@ class EditSnapshot:
             and self.triggers == other.triggers
             and self.placements == other.placements
             and self.cards == other.cards
+            and _text_track_state(self.text_tracks)
+            == _text_track_state(other.text_tracks)
             and self.layout == other.layout
             and self.opacities == other.opacities
             and self.switch_timing == other.switch_timing
@@ -178,6 +188,13 @@ def _card_state(overlays: OverlaysRuntime) -> dict[str, CardPlacement]:
     return {name: getattr(overlays, name).placement for name in OVERLAY_CARD_NAMES}
 
 
+def _text_track_state(
+    tracks: Sequence[RenderTextTrackConfig],
+) -> list[tuple[str, TextClips, CardPlacement]]:
+    """What undo covers of each text track, in order."""
+    return [(track.id, track.clips, track.placement) for track in tracks]
+
+
 class EditHistory:
     """Bounded undo and redo stacks of edit snapshots."""
 
@@ -219,6 +236,9 @@ class EditHistory:
         self._undo: list[_Entry] = []
         self._redo: list[_Entry] = []
         self._pending: _Pending | None = None
+        # Text tracks an undo or redo took away, as they last looked. Their
+        # look is not part of a step, so it is kept here for their return.
+        self._removed_text_tracks: dict[str, RenderTextTrackConfig] = {}
 
     @contextmanager
     def recording(
@@ -442,6 +462,8 @@ class EditHistory:
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
             and session.song_markers.markers == snapshot.song_markers
             and _card_state(session.overlays) == snapshot.cards
+            and _text_track_state(session.overlays.text_tracks)
+            == _text_track_state(snapshot.text_tracks)
             and _layout_state(layout)
             == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
@@ -473,6 +495,7 @@ class EditHistory:
                 slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
             cards=_card_state(session.overlays),
+            text_tracks=tuple(session.overlays.text_tracks),
             layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
             switch_timing={
@@ -489,6 +512,7 @@ class EditHistory:
                 bool(session.timeline.soft_cut_fades.crossfade),
             ),
             clip_selection=session.timeline.clip_selection,
+            text_clip_selection=session.overlays.selected_text_clip,
             selected_marker=session.song_markers.selected_index,
             browse={
                 slot: (layer.layer_preset, layer.browse_snapshot())
@@ -526,6 +550,7 @@ class EditHistory:
                 ) = placement
         for name, card in snapshot.cards.items():
             getattr(session.overlays, name).placement = card
+        self._restore_text_tracks(snapshot)
         retimed: set[str] = set()
         for slot, timing in snapshot.switch_timing.items():
             layer = session.layers.get(slot)
@@ -574,6 +599,22 @@ class EditHistory:
                 self._on_preset_list_change(slot)
         if restores_browse:
             self._restore_browse(snapshot)
+
+    def _restore_text_tracks(self, snapshot: EditSnapshot) -> None:
+        """Put back the tracks, their order, words, times, and place. A track
+        keeps the look it has now, or had when a step took it away."""
+        overlays = self.session.overlays
+        live = {track.id: track for track in overlays.text_tracks}
+        restored: list[RenderTextTrackConfig] = []
+        for track in snapshot.text_tracks:
+            removed = self._removed_text_tracks.pop(track.id, track)
+            look = live.pop(track.id, removed)
+            restored.append(
+                replace(look, clips=track.clips, placement=track.placement)
+            )
+        self._removed_text_tracks.update(live)
+        overlays.text_tracks = restored
+        overlays.selected_text_clip = snapshot.text_clip_selection
 
     def _restore_song_markers(self, snapshot: EditSnapshot) -> None:
         markers = self.session.song_markers
@@ -629,6 +670,8 @@ def _changed_scopes(
     for slot, placement in after.placements.items():
         if placement != before.placements.get(slot):
             scopes.add(placement_scope(slot))
-    if before.cards != after.cards:
+    if before.cards != after.cards or _text_track_state(
+        before.text_tracks
+    ) != _text_track_state(after.text_tracks):
         scopes.add(OVERLAY_SCOPE)
     return frozenset(scopes)

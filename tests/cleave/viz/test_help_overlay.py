@@ -271,11 +271,11 @@ def test_help_follows_navigator_render_node() -> None:
     )
     description = _description_section(overlays)
     assert description is not None
-    assert description.title == "Credits Overlays"
+    assert description.title == "Overlay"
     keyboard = dict(_keyboard_section(overlays).entries)
     assert "E" not in keyboard
     assert "S" not in keyboard
-    assert keyboard["V"] == "preview cards"
+    assert keyboard["V"] == "preview cards and text"
     assert overlays != (navigation_section(),)
 
     post = help_sections(

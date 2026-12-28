@@ -21,13 +21,14 @@ from cleave.placement import (
     CARD_SCALE_MIN,
     CARD_WRAP_WIDTH_MAX,
     CARD_WRAP_WIDTH_MIN,
+    Placement,
     card_wrap_width,
 )
-from cleave.viz.card_placement import runtime_box_at_rest
 from cleave.viz.fonts import overlay_font_display
 from cleave.viz.inline_edit import ColourTarget
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.numeric_entry import NumericEntry, format_entry_number
+from cleave.viz.overlay_card_layout import card_rest_box
 from cleave.viz.overlay_cards import (
     closing_card_end_time,
     closing_card_last_second,
@@ -44,15 +45,15 @@ if TYPE_CHECKING:
 
 def _overlay_card_block(state: TuningViewState, desc: RowDescriptor):
     assert desc.card is not None
-    return getattr(state.overlays, desc.card)
+    return state.overlays.item(desc.card)
 
 def _overlay_card_controls(controls: TuningControls, desc: RowDescriptor):
     assert desc.card is not None
-    return controls.overlays.card(desc.card)
+    return controls.overlays.item(desc.card)
 
 def _overlay_card_block_session(controls: TuningControls, desc: RowDescriptor):
     assert desc.card is not None
-    return getattr(controls.session.overlays, desc.card)
+    return controls.overlays.item(desc.card).look()
 
 def overlay_card_panel_label(kind: RowKind, card: str | None) -> str | None:
     if card is None:
@@ -461,7 +462,9 @@ def _visibility_overlays(
 ) -> tuple[bool, bool]:
     block = state.overlays
     any_enabled = (
-        block.opening_card.runtime.enabled or block.closing_card.runtime.enabled
+        block.opening_card.runtime.enabled
+        or block.closing_card.runtime.enabled
+        or any(track.runtime.enabled for track in block.text_tracks.values())
     )
     return (any_enabled, block.preview)
 
@@ -574,13 +577,16 @@ def _card_percent_rows(
     return display, step, entry
 
 
+def _rest_box(state: TuningViewState, desc: RowDescriptor) -> Placement:
+    cfg = _overlay_card_block(state, desc).config
+    return card_rest_box(cfg, state.project.width, state.project.height)
+
+
 def _card_position_rows(field: str) -> CardRows:
     """The middle of the card, as a layer's x and y are the middle of its box."""
 
     def shown(state: TuningViewState, desc: RowDescriptor) -> float:
-        card = _overlay_card_block(state, desc).runtime
-        box = runtime_box_at_rest(card, state.project.width, state.project.height)
-        return getattr(box, field)
+        return getattr(_rest_box(state, desc), field)
 
     return _card_percent_rows(
         field,
@@ -605,10 +611,8 @@ def _card_wrap_width_rows() -> CardRows:
     """The width wrap uses, or would once on."""
 
     def shown(state: TuningViewState, desc: RowDescriptor) -> float:
-        card = _overlay_card_block(state, desc).runtime
-        project = state.project
-        box = runtime_box_at_rest(card, project.width, project.height)
-        return card_wrap_width(card.placement, box.width)
+        placement = _overlay_card_block(state, desc).runtime.placement
+        return card_wrap_width(placement, _rest_box(state, desc).width)
 
     def read(controls: TuningControls, desc: RowDescriptor) -> float:
         placement = _overlay_card_block_session(controls, desc).placement
@@ -663,9 +667,9 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         visibility_icon=_visibility_overlays,
-        help_title="Credits Overlays",
+        help_title="Overlay",
         help_description=(
-            "Opening and closing credits cards drawn over the visuals.",
+            "Opening and closing credits cards, and any text you add, drawn over the visuals.",
         ),
         toggle_preview=_toggle_overlays_preview,
     ),
@@ -678,7 +682,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, _d: s.overlays.preview),
         help_title="Overlay Preview",
         help_description=(
-            "Holds the cards on screen regardless of the playhead, so you can style them without seeking. Not saved with the project.",
+            "Holds the cards and text on screen regardless of the playhead, so you can style them without seeking. Not saved with the project.",
         ),
         blocked_by_section_lock=False,
     ),

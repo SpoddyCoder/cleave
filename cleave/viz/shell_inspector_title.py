@@ -239,8 +239,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return "Switch to stack" if toggle.active else "Switch to split"
     if toggle.id == TOGGLE_PREVIEW:
         if toggle.active:
-            return "Previewing cards: click to end preview"
-        return "Click to preview cards"
+            return "Previewing cards and text: click to end preview"
+        return "Click to preview cards and text"
     if toggle.active:
         return f"{name} is locked: click to unlock"
     return f"{name} is unlocked: click to lock"
