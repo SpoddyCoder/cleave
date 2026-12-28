@@ -1018,9 +1018,9 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
     overlay.visibility = 1.0
     menu = MenuBarState()
     nodes = (
-        NavNode("settings", "Settings", 0, None, locked=True),
-        NavNode("settings.ui", "UI", 1, None, parent_id="settings"),
-        NavNode("project", "Project", 0, None),
+        NavNode("settings", "Settings", 0),
+        NavNode("settings.ui", "UI", 1, parent_id="settings"),
+        NavNode("project", "Project", 0),
     )
     focus = ShellFocusState(region=ShellRegion.NAVIGATOR, selected_id="settings")
     controls = _shell_controls()
@@ -1071,7 +1071,6 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
             has_band = band in colors
             has_value = _color_u32(palette().value) in colors
             has_label = _color_u32(palette().label) in colors
-            has_lock = _color_u32(palette().lock_icon) in colors
             del lists, content, colors
             focus.region = ShellRegion.INSPECTOR
             rings.clear()
@@ -1093,7 +1092,6 @@ def test_navigator_row_is_focused_only_while_that_region_is_active() -> None:
     assert has_band
     assert has_value
     assert has_label
-    assert has_lock
 
 
 def test_focused_inspector_label_is_value() -> None:

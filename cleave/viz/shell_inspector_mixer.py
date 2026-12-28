@@ -31,7 +31,7 @@ colourless. Its meters carry icons too
 the limiter figure lines up with its bar. WG opens the Washout Guards, M
 beside it (in line with the layer cards' mute) mutes them all, lit like a
 layer's mute while they are off, and FX, in line with the layer cards' FX,
-opens Post-FX on its first effect, Fade. Under split the guards and limiter stand down, so the
+opens Post-FX on its first effect, Mirror. Under split the guards and limiter stand down, so the
 card drops WG, M, and the limiter's figure and bar, and line 1 holds the
 regions under the blend mode column, then the light, and the lamp beside the
 name is the hot lamp, lit while the frame runs near white.
@@ -131,9 +131,9 @@ GAIN_REDUCTION_TOOLTIP = (
 )
 DRIVE_TOOLTIP = "Drive: how washed out the frame is before the limiter, against its threshold"
 WASHOUT_GUARDS_TOOLTIP = "Washout Guards: open the guards that keep the stack from washing out"
-POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Fade, Colour, Bloom, Mirror)"
+POST_FX_TOOLTIP = "Post-FX: open the effects on the finished frame (Mirror, Bloom, Colour, Fade)"
 # The Output card's FX opens Post-FX on its first effect.
-POST_FX_FADE_PAGE = "post_fx.fade"
+POST_FX_FIRST_PAGE = "post_fx.mirror"
 MUTE_GUARDS_TOOLTIP = "Mute: switch the Washout Guards off to see the layers stacked raw"
 UNMUTE_GUARDS_TOOLTIP = "Unmute: switch the Washout Guards back on"
 GUARDS_LOCKED_TOOLTIP = "Locked: unlock Layout to change"
@@ -1041,7 +1041,7 @@ class MixerCards:
             self._open_layer_page(slot, LAYER_PAGE_EFFECTS)
 
     def _draw_post_fx(self, x: float, band: tuple[float, float]) -> None:
-        """The Output card's FX: opens Post-FX on its first effect, Fade."""
+        """The Output card's FX: opens Post-FX on its first effect, Mirror."""
         press = icon_button(
             "##mixer-output-fx",
             "FX",
@@ -1055,7 +1055,7 @@ class MixerCards:
             self._values.control_hovered = True
         if press.pressed:
             navigator = self._ctx.controls.navigator
-            navigator.select(POST_FX_FADE_PAGE)
+            navigator.select(POST_FX_FIRST_PAGE)
             navigator.activate()
             self._values.press_swallowed = True
 

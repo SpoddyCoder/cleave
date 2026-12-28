@@ -24,11 +24,11 @@ from cleave.stems import (
 
 
 def test_stem_overlay_header() -> None:
-    assert stem_overlay_header("drums") == "DRUMS"
-    assert stem_overlay_header("bass") == "BASS"
-    assert stem_overlay_header("vocals") == "VOCALS"
-    assert stem_overlay_header("other") == "OTHER"
-    assert stem_overlay_header("full_mix") == "MIX"
+    assert stem_overlay_header("drums") == "Drums"
+    assert stem_overlay_header("bass") == "Bass"
+    assert stem_overlay_header("vocals") == "Vocals"
+    assert stem_overlay_header("other") == "Other"
+    assert stem_overlay_header("full_mix") == "Mix"
 
 
 def test_stem_control_label() -> None:

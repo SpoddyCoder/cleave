@@ -164,7 +164,7 @@ def title_buttons_beside_tabs(
     buttons: Sequence[TitleButton], tabs_w: float, avail: float, side: float, gap: float
 ) -> tuple[TitleButton, ...]:
     """*buttons*, without the placed icon when it would run into tabs *tabs_w*
-    wide: the Place tab beside it already leads to the same page."""
+    wide: the Placement tab beside it already leads to the same page."""
     kept = tuple(buttons)
     if not tabs_w or not any(button.id == TOGGLE_PLACED for button in kept):
         return kept

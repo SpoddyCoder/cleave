@@ -232,7 +232,7 @@ A project with everything open fills a long list, which leaves less room for the
 
 With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
-In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects or cards are on, such as **Post-FX: 2 on**.
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects or cards are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
 
 ### Back and Forward
 
@@ -250,9 +250,9 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 
 - **Layout**: **Mixer**, then **Guards** (Washout Guards) while the layout is stack, or **Regions** while it is split.
 - **Layers**: one tab for each layer in the project, in the order of the Layers list, each showing the layer's number and stem (**1 Drums**, **2 Bass**, and so on). When the inspector is too narrow for them all, the tabs show just the numbers: **1**, **2**, and so on. These show on the Layers page only, which has no **Main** tab; a layer's own page shows its page tabs.
-- **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, and **Effects**.
+- **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
-- **Post-FX**: **Fade**, **Colour**, **Bloom**, and **Mirror**.
+- **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
 - **Overlay**: **Opening** (Opening Card) and **Closing** (Closing Card).
 
 ### On, solo, and lock icons
@@ -263,7 +263,7 @@ Many navigator rows carry icons on the right. The ones in boxes are controls: a 
 - On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and a grey box means it is hidden. Hover it to see what is in control, or right-click the layer's row and choose **Go to Timeline** or **Go to Automatic layer visibility** to open the page with the switch that hands control back. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.
 - **Solo** (**S**) isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
-- **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking.
+- **Preview** (an eye, Overlay only) holds the credits cards on screen so you can style them without seeking. It is yellow while the cards are held.
 
 Icons with no box, left of the controls, tell you something about a layer. They show only when they apply:
 
@@ -1303,7 +1303,7 @@ While the Layout is split, each layer fills its own region at full strength, so 
 
 #### Output
 
-The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (fade, colour, bloom, and mirror) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
+The last card, **Output**, shows what the finished frame looks like after the Washout Guards, before [Post-FX](#finishing-touches-post-fx) (mirror, bloom, colour, and fade) and the overlay cards. Its one switch, **M**, mutes the guards; the guards' settings are on [Washout Guards](#washout-guards).
 
 Each bar starts with an icon so you can tell them apart at a glance: squeezing arrows for the limiter, a light bulb for light, a gauge for drive, and tiles for regions. The limiter figure sits right above its bar.
 
@@ -1317,7 +1317,7 @@ Each bar starts with an icon so you can tell them apart at a glance: squeezing a
 | Washout lamp (stack) | before Output, first line | Lights red while more of the frame than the visual limiter's threshold is bright but has lost its colour, even after the limiter, the pale wash stacked layers pile up to, and stays lit for a second so you catch it. Hover it for the share of the frame washed out, averaged over each half second and updated once per half second so you can read it |
 | Hot lamp (split) | before Output, first line | Lights red while more than a sliver of the frame is near white, and stays lit for a second so you catch it |
 
-Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the layers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest layers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX on its first page, Fade, where the tabs lead on to the other effects on the finished frame.
+Use it to tune the stack. If the drive sits past the threshold and the limiter works hard through most of the song, the layers are too bright together: lower their opacity, or pick a gentler blend mode, rather than leaning on the limiter. If the washout lamp keeps lighting, the layers are piling up to a pale wash even where the limiter lets them through: lower the opacity of the brightest layers (their light meters show which), pick a gentler blend mode, or raise chroma boost to win back colour. The guards keep a stacked frame from reaching white, which is why stack has a washout lamp instead of the hot lamp split uses. **WG** opens the Washout Guards page, as does Enter or a double-click on the card. **M**, in line with the layer cards' mute buttons, mutes all the guards at once, the same switch as the on/off icon on the Washout Guards row in the navigator, and lights while they are off: mute them to watch the meters with the layers stacked raw, then unmute, and each guard comes back as it was. It does nothing while Layout is locked. **FX**, in line with the layer cards' FX buttons, opens Post-FX on its first page, Mirror, where the tabs lead on to the other effects on the finished frame.
 
 While the Layout is split the Washout Guards stand down, so the card leaves out WG, M, and the limiter. Its first line holds the hot lamp before Output, then the regions bar, then the light; the second line keeps FX.
 
@@ -1406,25 +1406,14 @@ A card covers the same share of the frame in the preview and at any render size.
 
 ## Finishing touches (Post-FX)
 
-**Post-FX** are finishing effects applied to the combined picture, each with its own on/off switch. They are all off in a new project.
+**Post-FX** are finishing effects applied to the combined picture, each with its own on/off switch. They are all off in a new project. They are listed in the order they are applied.
 
 | Effect | What it does |
 | --- | --- |
-| Fade | Fades up from black at the start of the song and down to black at the end. |
-| Colour | Grades the picture's brightness, contrast, and colour. |
-| Bloom | A soft glow around the bright parts of the picture. |
 | Mirror | Reflects the picture into a symmetric pattern, or turns it into a kaleidoscope. |
-
-Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Under the **General** heading that holds that switch, its settings sit under two more: **Glow** for what glows and how far (threshold and radius), and **Mix** for how the glow is laid back over the picture (strength and blend).
-
-| Setting | What it does |
-| --- | --- |
-| threshold | How bright a part of the picture must be to glow. Many presets are bright already, so the default of 60% keeps the glow on the highlights; lower it for a softer, all-over haze. |
-| radius | How far the glow spreads, as a share of the picture height, so a small preview and a full-size render glow alike. |
-| strength | How bright the glow is; over 100% it outshines the light it comes from. |
-| blend | **screen** (the default) lightens without burning bright areas to white; **add** is hotter and can clip. |
-
-If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
+| Bloom | A soft glow around the bright parts of the picture. |
+| Colour | Grades the picture's brightness, contrast, and colour. |
+| Fade | Fades up from black at the start of the song and down to black at the end. |
 
 Mirror folds the picture onto itself for a symmetric, mandala-like look. It works on the finished picture, after the Washout Guards and before bloom, the fade, and the overlay cards, so bloom glows around the mirrored shapes and the cards are never reflected. Turn it on with the icon on its navigator row, **enabled** on its page, or E, then pick a **mode** under **Pattern**:
 
@@ -1445,6 +1434,17 @@ In horizontal, vertical, and quad, **flip** under the mode keeps the other side 
 | spin | Keeps turning the kaleidoscope, in degrees a second; below zero turns the other way. It follows the song's time, so the render matches the preview. |
 
 Many Milkdrop presets swirl out from the centre of the screen, which is where the kaleidoscope folds, so they make strong patterns. A spin of a few degrees a second keeps the pattern moving without fighting the preset's own motion; if the middle of a preset is too busy, raise the zoom.
+
+Bloom makes waveforms, sparks, and bright shapes spill light into the dark around them, for a hazier, more luminous look. It works on the finished picture, after the Washout Guards and before the fade and the overlay cards, so the guards do not fight it and the fade still takes it to black. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Under the **General** heading that holds that switch, its settings sit under two more: **Glow** for what glows and how far (threshold and radius), and **Mix** for how the glow is laid back over the picture (strength and blend).
+
+| Setting | What it does |
+| --- | --- |
+| threshold | How bright a part of the picture must be to glow. Many presets are bright already, so the default of 60% keeps the glow on the highlights; lower it for a softer, all-over haze. |
+| radius | How far the glow spreads, as a share of the picture height, so a small preview and a full-size render glow alike. |
+| strength | How bright the glow is; over 100% it outshines the light it comes from. |
+| blend | **screen** (the default) lightens without burning bright areas to white; **add** is hotter and can clip. |
+
+If a bright preset turns to a white wash with bloom on, raise the threshold or lower the strength, or keep the blend on screen.
 
 Colour grades the finished picture, to give a whole video one look or to bring presets with clashing colours into one palette. It works after bloom, so the glow is graded too, and before the fade and the overlay cards, so the cards keep their own colours. Every setting starts neutral, so switching it on changes nothing until you move one; switch it off and on again to compare before and after. Turn it on with the icon on its navigator row, **enabled** on its page, or E. Under the **General** heading that holds that switch, its settings sit under three more: **Light** for the whole picture's brightness and contrast, **Colour** for saturation, hue, and temperature, and **Tones** for the shadows, midtones, and highlights on their own.
 

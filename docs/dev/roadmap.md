@@ -4,8 +4,8 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Cleave presets follow-ups, Lyrics overlay cards
-- **Editor and UI:** Windows display scaling (high DPI), Consistent navigator rows, Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
+- **Up next:** Lyrics overlay cards
+- **Editor and UI:** Windows display scaling (high DPI), Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
 - **Rendering, compositing, and Post-FX:** Preview and render size, HDR output, Post-FX effects, Ducking where layers overlap, Geometric transition wipes, Placement follow-ups, Split layout follow-ups
@@ -16,10 +16,6 @@ Contents:
 ---
 
 ## Up next
-
-### Cleave presets follow-ups
-
-Cleave's own presets are in their own pack, [cleave-presets](https://github.com/SpoddyCoder/cleave-presets), which has authoring notes too. It has variants in other colours, bar counts, and line widths. Next: more new ideas.
 
 ### Lyrics overlay cards
 
@@ -39,10 +35,6 @@ How the editor window looks and behaves.
 ### Windows display scaling (high DPI)
 
 Cleave does not declare itself DPI aware, so at Windows display scaling above 100% (125-150% is the default on most 1080p laptops and 4K monitors) Windows stretches the whole window as a bitmap and the editor looks soft. SDL also reports the scaled-down desktop (1536 x 864 for 1080p at 125%), so the first-launch window size (`cleave/config_schema/window.py`, `first_launch_geometry`) and the minimum window size are worked out for a smaller screen than the user has. Declare per-monitor DPI awareness (SDL hint or the application manifest in `packaging/`), size the window and the GL framebuffer in physical pixels, and set the default UI scale from the display's scale on first launch. Check moving the window between monitors with different scaling, and the frozen build.
-
-### Consistent navigator rows
-
-The inspector's pages follow one set of rules (Page layout in `.claude/rules/live-tuning-ui.md`). Do the same for the navigator: which rows carry on/off, solo, lock, and preview icons, which roots and pages are listed, and how child pages are named. Write the rules beside the inspector's and test them.
 
 ### Theme follow-ups
 
@@ -179,7 +171,7 @@ An HDR window in Play fullscreen through DXGI interop, Windows only, after a spi
 
 ### Post-FX effects
 
-Post-FX has Fade, Bloom, Mirror, and Colour. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
+Post-FX has Mirror, Bloom, Colour, and Fade. Add more finishing effects on the combined frame, each with its own on/off switch, off in a new project, and its own page under Post-FX. Each is one fragment-shader pass after the Washout Guards and before the overlay cards.
 
 - **Vignette.** Amount, size, and softness.
 - **Letterbox.** Bars for 2.39:1, 1.85:1, or a custom aspect, with a bar colour.

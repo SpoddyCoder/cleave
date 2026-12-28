@@ -62,8 +62,8 @@ def parse_stem_count(raw: object) -> StemCount:
 
 def stem_overlay_header(stem: StemSource) -> str:
     if stem == "full_mix":
-        return "MIX"
-    return stem.upper()
+        return "Mix"
+    return stem.capitalize()
 
 
 def stem_control_label(stem: StemSource) -> str:

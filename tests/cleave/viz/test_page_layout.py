@@ -8,7 +8,7 @@ import pytest
 
 from cleave.viz import inspector
 from cleave.viz.config_pages import CONFIG_PAGES
-from cleave.viz.navigator import _LAYER_PAGES, _STATIC_CHILDREN, _TOP_LEVEL
+from cleave.viz.navigator import LAYER_PAGES, NAV_ROOTS
 from cleave.viz.row_kinds import RowKind
 from cleave.viz.row_sections import (
     CURATION_LAYER_SECTION,
@@ -46,10 +46,9 @@ _NAMED_AS_PAGE = frozenset(
 )
 
 _PAGE_NAMES: dict[str, str] = {
-    **{node.id: node.label for node in _TOP_LEVEL},
-    **{page: name for pages in _STATIC_CHILDREN.values() for page, name in pages},
+    **{page.id: page.label for root in NAV_ROOTS for page in (root, *root.children)},
     **{page.id: page.label for page in CONFIG_PAGES},
-    **dict(_LAYER_PAGES),
+    **{page.id: page.label for page in LAYER_PAGES},
 }
 
 

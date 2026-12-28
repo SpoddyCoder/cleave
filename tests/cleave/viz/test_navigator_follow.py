@@ -54,10 +54,10 @@ def test_only_the_selected_section_is_open(mode: str) -> None:
     assert _rows(controls) == ["layout", "layout.mixer", "layout.washout_guards", *_ROOTS[1:]]
     _go(controls, "post_fx.bloom")
     assert [node.id for node in controls.navigator.rows() if node.depth == 1] == [
-        "post_fx.fade",
-        "post_fx.colour",
-        "post_fx.bloom",
         "post_fx.mirror",
+        "post_fx.bloom",
+        "post_fx.colour",
+        "post_fx.fade",
     ]
 
 
@@ -187,6 +187,42 @@ def test_closed_sections_show_what_they_hide() -> None:
     opened = {node.id: node for node in build_navigator(session, {"layers", "post_fx"})}
     assert opened["post_fx"].label_value == ""
     assert opened["layers"].closed_marks == ()
+
+
+def test_closed_layout_says_when_the_guards_are_off() -> None:
+    session = make_controls(_LAYERS).session
+
+    def value(expanded=()) -> str:
+        return build_navigator(session, expanded)[0].label_value
+
+    session.layout.mode = "stack"
+    session.layout.washout_guards = True
+    assert value() == "STACK"
+    session.layout.washout_guards = False
+    assert value() == "STACK, guards off"
+    assert value({"layout"}) == "STACK"
+    # Split lists no Washout Guards, so nothing is hidden.
+    session.layout.mode = "split"
+    assert value() == "SPLIT"
+
+
+def test_closed_layer_counts_its_effects() -> None:
+    session = make_controls(_LAYERS).session
+    layer = session.layers["layer_1"]
+    layer.stem, layer.effects = "drums", {}
+    layer_id = layer_node_id("layer_1")
+
+    def value(expanded=("layers",)) -> str:
+        nodes = {node.id: node for node in build_navigator(session, expanded)}
+        return nodes[layer_id].label_value
+
+    assert value() == ""
+    # Drums have no pitch effect, so a leftover one does not count.
+    layer.effects = {"pulse": {"onset": 40}, "flash": {"onset": 0}, "hue": {"pitch": 50}}
+    assert value() == "1 effect"
+    layer.colour = replace(layer.colour, hue_deg=90)
+    assert value() == "2 effects"
+    assert value(("layers", layer_id)) == ""
 
 
 def _shell_host():

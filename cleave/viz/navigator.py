@@ -7,9 +7,11 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
+from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES, OverlayCardName
+from cleave.effects.registry import effect_roster
 from cleave.stems import stem_overlay_header
 from cleave.config_schema.layers import MAX_LAYER_COUNT
 from cleave.viz.config_pages import is_config_page
@@ -32,8 +34,6 @@ if TYPE_CHECKING:
 LAYER_ID_PREFIX = "layer:"
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
-SOLO_BADGE = "solo"
-HIDDEN_BADGE = "hidden"
 DEFAULT_SELECTED_ID = "layers"
 DEFAULT_EXPANDED_IDS = frozenset({"layers"})
 # The ImGui atlas must include these; the default Latin range draws them as "?".
@@ -55,21 +55,129 @@ INFO_TOGGLES = frozenset({TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_HOLD, TOGGLE_PLACED
 # Layout's stack / split switch: active while split, so the icon shows the mode.
 TOGGLE_LAYOUT_MODE = "layout_mode"
 
+# Controls that share the column between on/off and lock: the one control
+# special to a row, so a row has at most one of them.
+SPECIAL_TOGGLES = (TOGGLE_SOLO, TOGGLE_PREVIEW, TOGGLE_LAYOUT_MODE, TOGGLE_ADD)
+
 LAYER_PAGE_MILKDROP_PRESET = "milkdrop_preset"
 LAYER_PAGE_PRESET_LIST = "preset_list"
 LAYER_PAGE_EFFECTS = "effects"
 LAYER_PAGE_PLACEMENT = "placement"
 
-# Layer pages nested under another layer page, keyed by child page.
-_LAYER_SUBPAGE_PARENTS: dict[str, str] = {
-    LAYER_PAGE_PRESET_LIST: LAYER_PAGE_MILKDROP_PRESET,
-}
 
-_LAYER_PAGES: tuple[tuple[str, str], ...] = (
-    (LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset"),
-    (LAYER_PAGE_PRESET_LIST, "Preset List"),
-    (LAYER_PAGE_EFFECTS, "Effects"),
-    (LAYER_PAGE_PLACEMENT, "Placement"),
+@dataclass(frozen=True)
+class NavPage:
+    """What one navigator page is called and which controls its row carries.
+
+    The rules these follow are under Navigator rows in live-tuning-ui.md.
+    ``tab`` is the page's name on the inspector's tabs where the label is too
+    long. ``switch`` is the session path of the on/off value for a page that
+    can be bypassed. ``special`` is the control in the middle column.
+    ``block``, on a root, is the session attribute whose ``locked`` covers the
+    root and its children; only the root's row carries the lock. ``mode`` is
+    the one Layout mode that lists the page. ``parent`` is the layer page a
+    layer page sits under, or None for the layer itself.
+    """
+
+    id: str
+    label: str
+    tab: str = ""
+    switch: str | None = None
+    special: str | None = None
+    block: str | None = None
+    mode: str | None = None
+    parent: str | None = None
+    children: tuple[NavPage, ...] = ()
+
+    @property
+    def tab_label(self) -> str:
+        return self.tab or self.label
+
+
+# In the order the frame is built. Post-FX children are in the order the
+# passes run (``frame_finish.finish_content_frame``).
+NAV_ROOTS: tuple[NavPage, ...] = (
+    NavPage(
+        "layout",
+        "Layout",
+        special=TOGGLE_LAYOUT_MODE,
+        block="layout",
+        children=(
+            NavPage("layout.mixer", "Mixer"),
+            NavPage(
+                "layout.washout_guards",
+                "Washout Guards",
+                tab="Guards",
+                switch="layout.washout_guards",
+                mode="stack",
+            ),
+            NavPage("layout.regions", "Regions", mode="split"),
+        ),
+    ),
+    NavPage("layers", "Layers", special=TOGGLE_ADD),
+    NavPage(
+        "timeline",
+        "Timeline",
+        switch="timeline.enabled",
+        block="timeline",
+        children=(
+            NavPage("timeline.grid", "Beat / Bar Grid", tab="Grid"),
+            NavPage("timeline.clip_cuts", "Clip Cuts", tab="Cuts"),
+            NavPage("timeline.song_markers", "Song Markers", tab="Markers"),
+        ),
+    ),
+    NavPage(
+        "post_fx",
+        "Post-FX",
+        block="post_fx",
+        children=(
+            NavPage("post_fx.mirror", "Mirror", switch="post_fx.mirror.enabled"),
+            NavPage("post_fx.bloom", "Bloom", switch="post_fx.bloom.enabled"),
+            NavPage("post_fx.colour", "Colour", switch="post_fx.colour.enabled"),
+            NavPage("post_fx.fade", "Fade", switch="post_fx.fade.enabled"),
+        ),
+    ),
+    NavPage(
+        "overlay",
+        "Overlay",
+        special=TOGGLE_PREVIEW,
+        block="overlays",
+        children=(
+            NavPage(
+                "overlay.opening_card",
+                "Opening Card",
+                tab="Opening",
+                switch="overlays.opening_card.enabled",
+            ),
+            NavPage(
+                "overlay.closing_card",
+                "Closing Card",
+                tab="Closing",
+                switch="overlays.closing_card.enabled",
+            ),
+        ),
+    ),
+)
+
+# Pages under each layer. The layer's own row carries their controls.
+LAYER_PAGES: tuple[NavPage, ...] = (
+    NavPage(LAYER_PAGE_MILKDROP_PRESET, "Milkdrop Preset", tab="Preset"),
+    NavPage(
+        LAYER_PAGE_PRESET_LIST,
+        "Preset List",
+        tab="List",
+        parent=LAYER_PAGE_MILKDROP_PRESET,
+    ),
+    NavPage(LAYER_PAGE_EFFECTS, "Effects"),
+    NavPage(LAYER_PAGE_PLACEMENT, "Placement"),
+)
+
+_ROOTS_BY_ID = {root.id: root for root in NAV_ROOTS}
+_LAYER_PAGES_BY_ID = {page.id: page for page in LAYER_PAGES}
+
+# Child pages with their own on/off switch. Their lock stays the root's.
+SWITCHED_CHILD_IDS = frozenset(
+    page.id for root in NAV_ROOTS for page in root.children if page.switch is not None
 )
 
 
@@ -112,14 +220,12 @@ class NavNode:
     id: str
     label: str
     depth: int
-    badge: str | None
     parent_id: str | None = None
     expandable: bool = False
     slot: str | None = None
-    locked: bool = False
-    # A setting's value drawn after the label in the value colour, as in
-    # "Layout: stack", or how many of a closed section's switches are on, as
-    # in "Post-FX: 2 on". The label itself stays the page's name.
+    # Drawn after the label in the value colour: Layout's mode, as in "Layout:
+    # STACK", and what a closed row hides, as in "Post-FX: 2 on". The label
+    # itself stays the page's name.
     label_value: str = ""
     toggles: tuple[NavToggle, ...] = ()
     # What the layers under a closed Layers row would show: a problem or notice
@@ -133,64 +239,10 @@ class NavNode:
     handle_text: str = ""
 
 
-_TOP_LEVEL: tuple[NavNode, ...] = (
-    NavNode("layout", "Layout", 0, None, expandable=True),
-    NavNode("layers", "Layers", 0, None, expandable=True),
-    NavNode("timeline", "Timeline", 0, None, expandable=True),
-    NavNode("post_fx", "Post-FX", 0, None, expandable=True),
-    NavNode("overlay", "Overlay", 0, None, expandable=True),
-)
-
-_STATIC_CHILDREN: dict[str, tuple[tuple[str, str], ...]] = {
-    "overlay": (
-        ("overlay.opening_card", "Opening Card"),
-        ("overlay.closing_card", "Closing Card"),
-    ),
-    "post_fx": (
-        ("post_fx.fade", "Fade"),
-        ("post_fx.colour", "Colour"),
-        ("post_fx.bloom", "Bloom"),
-        ("post_fx.mirror", "Mirror"),
-    ),
-    # Stack lists the Mixer and Washout Guards against layers piling up; split
-    # lists its Regions. _static_children lists only the current mode's.
-    "layout": (
-        ("layout.mixer", "Mixer"),
-        ("layout.washout_guards", "Washout Guards"),
-        ("layout.regions", "Regions"),
-    ),
-    "timeline": (
-        ("timeline.grid", "Beat / Bar Grid"),
-        ("timeline.clip_cuts", "Clip Cuts"),
-        ("timeline.song_markers", "Song Markers"),
-    ),
-}
-
-# Short names for the page tabs on the inspector title's icon line, which
-# has little room at the default panel width.
-_PAGE_TAB_LABELS: dict[str, str] = {
-    "layout.mixer": "Mixer",
-    "layout.washout_guards": "Guards",
-    "layout.regions": "Regions",
-    "timeline.grid": "Grid",
-    "timeline.clip_cuts": "Cuts",
-    "timeline.song_markers": "Markers",
-    "post_fx.fade": "Fade",
-    "post_fx.bloom": "Bloom",
-    "post_fx.mirror": "Mirror",
-    "post_fx.colour": "Colour",
-    "overlay.opening_card": "Opening",
-    "overlay.closing_card": "Closing",
-    LAYER_PAGE_MILKDROP_PRESET: "Preset",
-    LAYER_PAGE_PRESET_LIST: "List",
-    LAYER_PAGE_EFFECTS: "Effects",
-    LAYER_PAGE_PLACEMENT: "Place",
-}
-
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
 
-TOP_LEVEL_IDS: tuple[str, ...] = tuple(node.id for node in _TOP_LEVEL)
+TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
 
 _HIDDEN_IN_CURATION = frozenset({"overlay", "post_fx", "layout", "timeline"})
 
@@ -264,7 +316,7 @@ def parent_id_of(node_id: str) -> str | None:
         page = layer_page_of(node_id)
         if page is None:
             return "layers"
-        parent_page = _LAYER_SUBPAGE_PARENTS.get(page)
+        parent_page = _LAYER_PAGES_BY_ID[page].parent
         if parent_page is None:
             return layer_node_id(slot)
         return layer_page_node_id(slot, parent_page)
@@ -315,18 +367,18 @@ def build_navigator(
         expanded = DEFAULT_EXPANDED_IDS
     visible = frozenset(visible_top_level_ids(session))
     nodes: list[NavNode] = []
-    for node in _TOP_LEVEL:
-        if node.id not in visible:
+    for page in NAV_ROOTS:
+        if page.id not in visible:
             continue
-        root = _root_node(session, node)
-        if node.id not in expanded:
+        root = _root_node(session, page)
+        if page.id not in expanded:
             nodes.append(_closed_root(session, root))
             continue
         nodes.append(root)
-        if node.id == "layers":
+        if page.id == "layers":
             nodes.extend(_layer_children(session, expanded, layer_pages))
         else:
-            nodes.extend(_static_children(session, node.id))
+            nodes.extend(_static_children(session, page))
     return tuple(nodes)
 
 
@@ -336,10 +388,14 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
         if is_preset_curation_mode(session.settings.editor_mode):
             return node
         return replace(node, closed_marks=_closed_layer_marks(session))
+    if node.id == "layout":
+        if session.layout.split or session.layout.washout_guards:
+            return node
+        return replace(node, label_value=f"{node.label_value}, guards off")
     if node.id in ("post_fx", "overlay"):
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
-            for child in _static_children(session, node.id)
+            for child in _static_children(session, _ROOTS_BY_ID[node.id])
             for toggle in child.toggles
         )
         return replace(node, label_value=f"{on} on") if on else node
@@ -521,7 +577,7 @@ def page_status(
         ):
             off_by = name
         lock = toggles.get(TOGGLE_LOCK)
-        if locked_by is None and (node.locked or (lock is not None and lock.active)):
+        if locked_by is None and lock is not None and lock.active:
             locked_by = name
     return PageStatus(off_by=off_by, locked_by=locked_by)
 
@@ -533,9 +589,7 @@ _PAGE_TOGGLE_ORDER = (
     TOGGLE_HOLD,
     TOGGLE_PLACED,
     TOGGLE_ENABLED,
-    TOGGLE_SOLO,
-    TOGGLE_PREVIEW,
-    TOGGLE_LAYOUT_MODE,
+    *(toggle_id for toggle_id in SPECIAL_TOGGLES if toggle_id != TOGGLE_ADD),
     TOGGLE_LOCK,
 )
 
@@ -569,6 +623,8 @@ def page_toggles(
     card's on/off acts on the card while its preview and lock are Overlay's.
     Config pages and preset curation have none.
     """
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return ()
     found: dict[str, PageToggle] = {}
     for node in _page_chain(session, node_id, nodes):
         for toggle in node.toggles:
@@ -642,97 +698,63 @@ def navigator_tree_rails(nodes: Sequence[NavNode]) -> tuple[tuple[bool, ...], ..
     return tuple(reversed(rails))
 
 
-def _root_node(session: TuningSession, node: NavNode) -> NavNode:
-    if node.id == "overlay":
-        overlays = session.overlays
-        return replace(
-            node,
-            toggles=(
-                NavToggle(TOGGLE_PREVIEW, session.overlay_preview),
-                NavToggle(TOGGLE_LOCK, overlays.locked),
-            ),
-        )
-    if node.id == "post_fx":
-        return replace(
-            node, toggles=(NavToggle(TOGGLE_LOCK, session.post_fx.locked),)
-        )
-    if node.id == "layout":
-        # Never off, so no on/off icon: the label shows the mode, and a
-        # switch left of the lock flips it.
-        layout = session.layout
-        return replace(
-            node,
-            label_value=layout.mode.upper(),
-            toggles=(
-                NavToggle(TOGGLE_LAYOUT_MODE, layout.split, layout.locked),
-                NavToggle(TOGGLE_LOCK, layout.locked),
-            ),
-        )
-    if node.id == "timeline":
-        return replace(node, toggles=_block_toggles(session.timeline))
-    if node.id == "layers" and not is_preset_curation_mode(
-        session.settings.editor_mode
-    ):
-        full = len(session.layer_z_order) >= MAX_LAYER_COUNT
-        return replace(node, toggles=(NavToggle(TOGGLE_ADD, True, full),))
-    return node
-
-
-def _block_toggles(block: object) -> tuple[NavToggle, ...]:
-    return (
-        NavToggle(TOGGLE_ENABLED, block.enabled, block.locked),
-        NavToggle(TOGGLE_LOCK, block.locked),
+def _root_node(session: TuningSession, page: NavPage) -> NavNode:
+    return NavNode(
+        id=page.id,
+        label=page.label,
+        depth=0,
+        expandable=True,
+        label_value=session.layout.mode.upper() if page.id == "layout" else "",
+        toggles=_page_row_toggles(session, page, page),
     )
 
 
-def _static_children(session: TuningSession, parent_id: str) -> tuple[NavNode, ...]:
+def _page_row_toggles(
+    session: TuningSession, root: NavPage, page: NavPage
+) -> tuple[NavToggle, ...]:
+    """The on/off, special, then lock icons ``NavPage`` gives *page*'s row.
+
+    *root*'s lock refuses its children's switches too.
+    """
+    locked = root.block is not None and getattr(session, root.block).locked
+    toggles: list[NavToggle] = []
+    if page.switch is not None:
+        toggles.append(
+            NavToggle(TOGGLE_ENABLED, attrgetter(page.switch)(session), locked)
+        )
+    if page.special == TOGGLE_ADD:
+        if not is_preset_curation_mode(session.settings.editor_mode):
+            full = len(session.layer_z_order) >= MAX_LAYER_COUNT
+            toggles.append(NavToggle(TOGGLE_ADD, True, full))
+    elif page.special == TOGGLE_LAYOUT_MODE:
+        toggles.append(NavToggle(TOGGLE_LAYOUT_MODE, session.layout.split, locked))
+    elif page.special == TOGGLE_PREVIEW:
+        # Changes nothing in the project, so the lock leaves it alone.
+        toggles.append(NavToggle(TOGGLE_PREVIEW, session.overlay_preview))
+    if page.block is not None:
+        toggles.append(NavToggle(TOGGLE_LOCK, locked))
+    return tuple(toggles)
+
+
+def _static_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]:
     return tuple(
         NavNode(
-            id=node_id,
-            label=label,
+            id=page.id,
+            label=page.label,
             depth=1,
-            badge=None,
-            parent_id=parent_id,
-            toggles=_static_child_toggles(session, node_id),
+            parent_id=root.id,
+            toggles=_page_row_toggles(session, root, page),
         )
-        for node_id, label in _STATIC_CHILDREN.get(parent_id, ())
-        if _static_child_visible(session, node_id)
+        for page in _visible_children(session, root)
     )
 
 
-def _static_child_visible(session: TuningSession, node_id: str) -> bool:
-    if node_id == "layout.washout_guards":
-        return not session.layout.split
-    if node_id == "layout.regions":
-        return session.layout.split
-    return True
-
-
-def _static_child_toggles(
-    session: TuningSession, node_id: str
-) -> tuple[NavToggle, ...]:
-    overlays = session.overlays
-    if node_id == "overlay.opening_card":
-        return (
-            NavToggle(TOGGLE_ENABLED, overlays.opening_card.enabled, overlays.locked),
-        )
-    if node_id == "overlay.closing_card":
-        return (
-            NavToggle(TOGGLE_ENABLED, overlays.closing_card.enabled, overlays.locked),
-        )
-    post_fx = session.post_fx
-    if node_id == "post_fx.fade":
-        return (NavToggle(TOGGLE_ENABLED, post_fx.fade.enabled, post_fx.locked),)
-    if node_id == "post_fx.bloom":
-        return (NavToggle(TOGGLE_ENABLED, post_fx.bloom.enabled, post_fx.locked),)
-    if node_id == "post_fx.mirror":
-        return (NavToggle(TOGGLE_ENABLED, post_fx.mirror.enabled, post_fx.locked),)
-    if node_id == "post_fx.colour":
-        return (NavToggle(TOGGLE_ENABLED, post_fx.colour.enabled, post_fx.locked),)
-    layout = session.layout
-    if node_id == "layout.washout_guards":
-        return (NavToggle(TOGGLE_ENABLED, layout.washout_guards, layout.locked),)
-    return ()
+def _visible_children(session: TuningSession, root: NavPage) -> tuple[NavPage, ...]:
+    return tuple(
+        page
+        for page in root.children
+        if page.mode is None or page.mode == session.layout.mode
+    )
 
 
 def _layer_children(
@@ -742,9 +764,13 @@ def _layer_children(
     nodes: list[NavNode] = []
     for slot in _child_slots(session):
         node = _layer_node(session, slot, expandable=not curation and layer_pages)
-        nodes.append(node)
         if node.expandable and node.id in expanded:
+            nodes.append(node)
             nodes.extend(layer_page_nodes(session, slot))
+        elif curation:
+            nodes.append(node)
+        else:
+            nodes.append(replace(node, label_value=_effects_on_text(session, slot)))
     return tuple(nodes)
 
 
@@ -766,16 +792,46 @@ def _layer_node(session: TuningSession, slot: str, *, expandable: bool) -> NavNo
         id=layer_node_id(slot),
         label=f"{number}  {stem_overlay_header(layer.stem)}",
         depth=1,
-        badge=_layer_badge(session, slot) if curation else None,
         parent_id="layers",
         expandable=expandable,
         slot=slot,
-        locked=curation and layer.locked,
-        toggles=() if curation else _layer_toggles(session, slot),
+        toggles=(
+            _curation_toggles(session, slot)
+            if curation
+            else _layer_toggles(session, slot)
+        ),
         draggable=not curation,
         drag_blocked=layer.locked,
         handle_text="" if curation else number,
     )
+
+
+def _effects_on_text(session: TuningSession, slot: str) -> str:
+    """How many of *slot*'s effects are on, for its closed row; empty for none.
+    Its Colour settings count as one while they change the picture."""
+    layer = session.layers[slot]
+    on = sum(
+        layer.effects.get(effect.effect_id, {}).get(effect.driver_slug, 0) > 0
+        for effect in effect_roster(layer.stem)
+    )
+    on += not layer.colour.neutral
+    if not on:
+        return ""
+    return "1 effect" if on == 1 else f"{on} effects"
+
+
+def _curation_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
+    """The layer's controls in preset curation, only those out of the ordinary:
+    off, soloed, or locked. Anything else would be a distraction there."""
+    layer = session.layers[slot]
+    toggles: list[NavToggle] = []
+    if not layer.enabled:
+        toggles.append(NavToggle(TOGGLE_ENABLED, False, layer.locked))
+    if session.solo_slot == slot:
+        toggles.append(NavToggle(TOGGLE_SOLO, True))
+    if layer.locked:
+        toggles.append(NavToggle(TOGGLE_LOCK, True))
+    return tuple(toggles)
 
 
 def placed_mark_tooltip(*, split: bool) -> str:
@@ -788,12 +844,12 @@ def placed_mark_tooltip(*, split: bool) -> str:
 
 
 def preset_preview_tooltip(owner: str) -> str:
-    """Hover text for the pause icon while *owner* (such as "1 DRUMS") previews."""
+    """Hover text for the pause icon while *owner* (such as "1 Drums") previews."""
     return f"{owner} is previewing presets: click to resume preset switching."
 
 
 def _layer_name(session: TuningSession, slot: str) -> str:
-    """*slot*'s number and stem, such as "1 DRUMS"."""
+    """*slot*'s number and stem, such as "1 Drums"."""
     header = stem_overlay_header(session.layers[slot].stem)
     return f"{session.layer_z_order.index(slot) + 1} {header}"
 
@@ -907,15 +963,14 @@ def layer_page_nodes(session: TuningSession, slot: str) -> tuple[NavNode, ...]:
     """Page rows under *slot*, as the navigator shows them while it is open."""
     return tuple(
         NavNode(
-            id=layer_page_node_id(slot, page),
-            label=label,
-            depth=3 if page in _LAYER_SUBPAGE_PARENTS else 2,
-            badge=None,
-            parent_id=parent_id_of(layer_page_node_id(slot, page)),
+            id=layer_page_node_id(slot, page.id),
+            label=page.label,
+            depth=2 if page.parent is None else 3,
+            parent_id=parent_id_of(layer_page_node_id(slot, page.id)),
             slot=slot,
         )
-        for page, label in _LAYER_PAGES
-        if _layer_page_visible(session, slot, page)
+        for page in LAYER_PAGES
+        if _layer_page_visible(session, slot, page.id)
     )
 
 
@@ -952,14 +1007,9 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
             return ()
         main_id = layer_node_id(slot)
         pages = tuple(
-            (layer_page_node_id(slot, page), _PAGE_TAB_LABELS[page])
-            for page in (
-                LAYER_PAGE_MILKDROP_PRESET,
-                LAYER_PAGE_PRESET_LIST,
-                LAYER_PAGE_EFFECTS,
-                LAYER_PAGE_PLACEMENT,
-            )
-            if _layer_page_visible(session, slot, page)
+            (layer_page_node_id(slot, page.id), page.tab_label)
+            for page in LAYER_PAGES
+            if _layer_page_visible(session, slot, page.id)
         )
     elif timeline_row_slot_of(node_id) is not None:
         return ()
@@ -967,10 +1017,9 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
         return _layers_tabs(session)
     else:
         main_id = root_id(node_id)
-        pages = tuple(
-            (child_id, _PAGE_TAB_LABELS[child_id])
-            for child_id, _label in _STATIC_CHILDREN.get(main_id, ())
-            if _static_child_visible(session, child_id)
+        root = _ROOTS_BY_ID.get(main_id)
+        pages = () if root is None else tuple(
+            (page.id, page.tab_label) for page in _visible_children(session, root)
         )
     if not pages:
         return ()
@@ -984,9 +1033,7 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
 
 def layer_tab_label(session: TuningSession, slot: str) -> str:
     """A layer's number in the stack and its stem, as its tab shows it (1 Drums)."""
-    number = session.layer_z_order.index(slot) + 1
-    name = stem_overlay_header(session.layers[slot].stem).capitalize()
-    return f"{number} {name}"
+    return _layer_name(session, slot)
 
 
 def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:
@@ -999,12 +1046,3 @@ def _layers_tabs(session: TuningSession) -> tuple[PageTab, ...]:
         )
         for index, slot in enumerate(session.layer_z_order)
     )
-
-
-def _layer_badge(session: TuningSession, slot: str) -> str | None:
-    if session.solo_slot == slot:
-        return SOLO_BADGE
-    if not session.layers[slot].enabled:
-        return HIDDEN_BADGE
-    return None
-

@@ -51,6 +51,7 @@ from cleave.viz.navigator import (
     NavNode,
     NavToggle,
     timeline_row_slot_of,
+    SPECIAL_TOGGLES,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
@@ -71,7 +72,6 @@ from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
 from cleave.viz.shell_widgets import (
-    draw_aligned_parts,
     draw_button,
     drawn_row_rect,
     ImguiTextSizer,
@@ -87,18 +87,10 @@ from cleave.viz.text_fit import fit_text_to_width
 from cleave.viz.theme import palette
 from cleave.viz.title_bar import paint_title_bar, title_bar_gap
 
-_NAV_LOCK_MARK = "[lock]"
 _NAVIGATOR_ROWS = "##navigator-rows"
 _CURATION_TITLE = "Preset curation"
 # The button under the layer list in preset curation mode.
 _BACK_TO_EDITOR = "view.back_to_editor"
-# The controls' fixed columns, so a row without solo keeps its icons under the
-# rows that have it. Information icons close up to their left.
-_NAV_TOGGLE_COLUMNS = (
-    TOGGLE_ENABLED,
-    TOGGLE_SOLO,
-    TOGGLE_LOCK,
-)
 
 if TYPE_CHECKING:
     from cleave.viz.tuning_view_state import TuningViewState
@@ -109,13 +101,6 @@ def navigator_twisty(node: NavNode, expanded: Collection[str]) -> str | None:
     if not node.expandable:
         return None
     return TWISTY_EXPANDED if node.id in expanded else TWISTY_COLLAPSED
-
-
-def navigator_lock_mark(node: NavNode) -> str | None:
-    """Lock mark for a locked navigator node."""
-    if not node.locked:
-        return None
-    return _NAV_LOCK_MARK
 
 
 def navigator_toggle_glyph(toggle: NavToggle) -> str:
@@ -158,8 +143,8 @@ def navigator_toggle_edge(toggle: NavToggle) -> tuple[int, int, int] | None:
 
 
 def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
-    """Square behind a toggle: green on, red solo or preview, amber lock, blue
-    stack or magenta split, bright green add, and neutral for the rest. An
+    """Square behind a toggle: green on, red solo, yellow preview, amber
+    lock, blue stack or magenta split, bright green add, and neutral for the rest. An
     information icon has none: a box means a control."""
     if toggle.id in INFO_TOGGLES:
         return None
@@ -171,8 +156,10 @@ def navigator_toggle_fill(toggle: NavToggle) -> tuple[int, int, int] | None:
         return palette().nav_split_bg if toggle.active else palette().nav_stack_bg
     if toggle.id == TOGGLE_LOCK:
         return palette().nav_lock_bg
-    if toggle.id in (TOGGLE_SOLO, TOGGLE_PREVIEW):
+    if toggle.id == TOGGLE_SOLO:
         return palette().solo_bg
+    if toggle.id == TOGGLE_PREVIEW:
+        return palette().override_bg
     return palette().nav_on_bg
 
 
@@ -186,6 +173,8 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
         return palette().on_lit_icon
     if not toggle.active:
         return palette().locked if toggle.blocked else palette().off_control_text
+    if toggle.id == TOGGLE_PREVIEW:
+        return palette().override_glyph
     if toggle.id == TOGGLE_WARN:
         return palette().problem_icon
     if toggle.id == TOGGLE_NOTICE:
@@ -236,16 +225,14 @@ def navigator_toggle_xs(
     """Left edge of each toggle's column, ending flush at *right_x*.
 
     A control's column is fixed, so a row without solo keeps its icons under
-    the rows that have it. Add, Overlay's preview, and Layout's stack / split
-    switch share the solo column. *info*, the row's information icons left to
+    the rows that have it. ``SPECIAL_TOGGLES`` share the middle column. *info*, the row's information icons left to
     right, close up against the on/off column, so one that is missing leaves
     no hole.
     """
-    xs = dict(zip(_NAV_TOGGLE_COLUMNS, icon_columns(right_x, len(_NAV_TOGGLE_COLUMNS), side, gap)))
-    xs[TOGGLE_ADD] = xs[TOGGLE_SOLO]
-    xs[TOGGLE_PREVIEW] = xs[TOGGLE_SOLO]
-    xs[TOGGLE_LAYOUT_MODE] = xs[TOGGLE_SOLO]
-    info_right_x = xs[TOGGLE_ENABLED] - gap
+    enabled_x, special_x, lock_x = icon_columns(right_x, 3, side, gap)
+    xs = {TOGGLE_ENABLED: enabled_x, TOGGLE_LOCK: lock_x}
+    xs.update(dict.fromkeys(SPECIAL_TOGGLES, special_x))
+    info_right_x = enabled_x - gap
     xs.update(zip(info, icon_columns(info_right_x, len(info), side, gap)))
     return xs
 
@@ -464,10 +451,6 @@ def navigator_height_for_rows(
     return max(1, int(math.ceil(measured_px + (rows - measured_rows) * step)))
 
 
-def _draw_item_suffix(text: str, color: imgui.ImVec4) -> None:
-    draw_aligned_parts([(text, color)])
-
-
 def nav_handle_text(node: NavNode) -> str:
     """The part of a navigator label drawn inside its drag handle."""
     text = node.handle_text
@@ -505,38 +488,36 @@ def _draw_nav_tree_lines(
         draw.add_line(imgui.ImVec2(x1, y1), imgui.ImVec2(x2, y2), color)
 
 
-def nav_label_value_prefix(node: NavNode) -> str:
-    """The label text the value follows, as "Layout: " before "stack"."""
-    return f"{node.label}: " if node.label_value else node.label
-
-
-def _draw_nav_label_value(text_pos: imgui.ImVec2, node: NavNode) -> None:
-    """The colon after the label in the row's colour, then the value in white."""
+def _draw_nav_label_value(
+    text_pos: imgui.ImVec2, drawn_label: str, value: str, right_x: float
+) -> None:
+    """The colon after *drawn_label* in the row's colour, then *value* in white,
+    shortened to end before the row's icons at *right_x*."""
     draw_list = imgui.get_window_draw_list()
-    label_x = text_pos.x + imgui.calc_text_size(node.label).x
+    colon_x = text_pos.x + imgui.calc_text_size(drawn_label).x
+    value_x = colon_x + imgui.calc_text_size(": ").x
+    room = right_x - value_x
+    if room <= 0:
+        return
     draw_list.add_text(
-        imgui.ImVec2(label_x, text_pos.y), imgui.get_color_u32(imgui.Col_.text), ":"
+        imgui.ImVec2(colon_x, text_pos.y), imgui.get_color_u32(imgui.Col_.text), ":"
     )
     draw_list.add_text(
-        imgui.ImVec2(
-            text_pos.x + imgui.calc_text_size(nav_label_value_prefix(node)).x,
-            text_pos.y,
-        ),
+        imgui.ImVec2(value_x, text_pos.y),
         imgui.get_color_u32(rgba(palette().value)),
-        node.label_value,
+        fit_text_to_width(ImguiTextSizer(), value, int(room)),
     )
 
 
-def _draw_nav_lock_mark(text_pos: imgui.ImVec2, label: str, mark: str) -> None:
-    gap = imgui.get_style().item_spacing.x
-    origin = imgui.ImVec2(
-        text_pos.x + imgui.calc_text_size(label).x + gap,
-        text_pos.y,
-    )
-    imgui.get_window_draw_list().add_text(
-        origin,
-        imgui.get_color_u32(rgba(palette().lock_icon)),
-        mark,
+def _nav_toggle_xs(
+    toggles: Sequence[NavToggle], row_right_x: float
+) -> dict[str, float]:
+    """``navigator_toggle_xs`` for *toggles* on a row that ends at *row_right_x*."""
+    return navigator_toggle_xs(
+        row_right_x - imgui.get_style().frame_padding.x,
+        row_band_side(),
+        icon_gap(),
+        [toggle.id for toggle in toggles if toggle.id in INFO_TOGGLES],
     )
 
 
@@ -743,20 +724,23 @@ class NavigatorPanel:
                     row_right_x = imgui.get_item_rect_max().x
                     self._record_row_rect(node.id, left_x)
                     if node.label_value:
-                        _draw_nav_label_value(text_pos, node)
+                        xs = _nav_toggle_xs(node.toggles, row_right_x)
+                        _draw_nav_label_value(
+                            text_pos,
+                            f"{lead}{label}",
+                            node.label_value,
+                            min(
+                                (xs[toggle.id] for toggle in node.toggles),
+                                default=row_right_x,
+                            )
+                            - icon_gap(),
+                        )
                     if selected and self._sized:
                         self._follow.follow(node.id)
                 finally:
                     if bright:
                         imgui.pop_style_color()
             _draw_nav_tree_lines(rails, left_x, left_x + indent)
-            mark = navigator_lock_mark(node)
-            if mark is not None:
-                _draw_nav_lock_mark(
-                    text_pos, nav_label_value_prefix(node) + node.label_value, mark
-                )
-            if node.badge:
-                _draw_item_suffix(node.badge, rgba(palette().label))
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
@@ -825,12 +809,7 @@ class NavigatorPanel:
         descriptor = node_control_descriptor(node.id)
         if descriptor is None and not node.toggles:
             return
-        xs = navigator_toggle_xs(
-            row_right_x - imgui.get_style().frame_padding.x,
-            row_band_side(),
-            icon_gap(),
-            [toggle.id for toggle in node.toggles if toggle.id in INFO_TOGGLES],
-        )
+        xs = _nav_toggle_xs(node.toggles, row_right_x)
         for owned in node.toggles:
             toggle = owned
             if owned.owner is not None and self._view_state is not None:
@@ -866,12 +845,7 @@ class NavigatorPanel:
     ) -> None:
         """Icons for the layers a closed Layers row hides. A press acts on the
         layer. Add has the solo column, so solo sits in the on/off one."""
-        xs = navigator_toggle_xs(
-            row_right_x - imgui.get_style().frame_padding.x,
-            row_band_side(),
-            icon_gap(),
-            [mark.id for mark in node.closed_marks if mark.id in INFO_TOGGLES],
-        )
+        xs = _nav_toggle_xs(node.closed_marks, row_right_x)
         xs[TOGGLE_SOLO] = xs[TOGGLE_ENABLED]
         for mark in node.closed_marks:
             assert mark.slot is not None

@@ -17,6 +17,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    SWITCHED_CHILD_IDS,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -75,18 +76,6 @@ _NODE_CARDS: dict[str, str] = {
     "overlay.closing_card": "closing_card",
 }
 
-# Child pages with their own on/off switch. Their lock stays the parent's.
-_NODES_WITH_OWN_SWITCH = frozenset(
-    {
-        *_NODE_CARDS,
-        "post_fx.fade",
-        "post_fx.bloom",
-        "post_fx.mirror",
-        "post_fx.colour",
-        "layout.washout_guards",
-    }
-)
-
 _POST_FX_CHILD_HEADER_KINDS = frozenset(
     {
         RowKind.POST_FX_FADE_HEADER,
@@ -139,7 +128,7 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     slot = layer_slot_of(node_id)
     if slot is not None:
         return RowDescriptor(RowKind.TRACK_HEADER, slot=slot)
-    if node_id in _NODES_WITH_OWN_SWITCH:
+    if node_id in SWITCHED_CHILD_IDS:
         return node_header_descriptor(node_id)
     return node_header_descriptor(root_id(node_id))
 

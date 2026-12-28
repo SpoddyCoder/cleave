@@ -214,7 +214,7 @@ def test_stem_owned_switch_shows_whether_the_layer_shows() -> None:
     assert navigator_toggle_color(hidden) == palette().off_control_text
     assert navigator_toggle_edge(showing) is None
     (title,) = page_toggle_buttons(
-        (PageToggle(hidden, "layer:layer_3", "3 VOCALS"),), PageStatus()
+        (PageToggle(hidden, "layer:layer_3", "3 Vocals"),), PageStatus()
     )
     assert (title.fill, title.edge) == (palette().nav_off_bg, palette().nav_off_edge)
     assert navigator_toggle_fill(showing) == palette().nav_on_bg
@@ -250,9 +250,9 @@ def test_switch_names_the_solo_that_hides_the_layer(timeline: bool) -> None:
     session.solo_slot = "layer_2"
     hidden = _enabled_toggle(session, "layer_1")
     suffix = "" if timeline else ". Click to turn off"
-    assert navigator_toggle_tooltip(hidden) == f"Hidden while 2 BASS is soloed{suffix}"
-    title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "1 DRUMS"), PageStatus())
-    assert title.startswith("Hidden while 2 BASS is soloed")
+    assert navigator_toggle_tooltip(hidden) == f"Hidden while 2 Bass is soloed{suffix}"
+    title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "1 Drums"), PageStatus())
+    assert title.startswith("Hidden while 2 Bass is soloed")
     assert _enabled_toggle(session, "layer_2").detail == ""
     session.layers["layer_1"].enabled = False
     assert bool(_enabled_toggle(session, "layer_1").detail) is timeline

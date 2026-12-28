@@ -10,8 +10,6 @@ from cleave.preset_playlist import PresetPlaylist
 from cleave.stems import StemSource
 from cleave.viz.editor_mode_controls import curation_focus_slot
 from cleave.viz.navigator import (
-    HIDDEN_BADGE,
-    SOLO_BADGE,
     TOGGLE_ENABLED,
     TOGGLE_LAYOUT_MODE,
     TOGGLE_LOCK,
@@ -158,12 +156,12 @@ def test_full_tree_order_and_labels() -> None:
         "Mixer",
         "Regions",
         "Layers",
-        "1  DRUMS",
+        "1  Drums",
         "Milkdrop Preset",
         "Preset List",
         "Effects",
         "Placement",
-        "2  BASS",
+        "2  Bass",
         "Milkdrop Preset",
         "Effects",
         "Placement",
@@ -172,10 +170,10 @@ def test_full_tree_order_and_labels() -> None:
         "Clip Cuts",
         "Song Markers",
         "Post-FX",
-        "Fade",
-        "Colour",
-        "Bloom",
         "Mirror",
+        "Bloom",
+        "Colour",
+        "Fade",
         "Overlay",
         "Opening Card",
         "Closing Card",
@@ -291,11 +289,9 @@ def test_song_markers_has_no_badge() -> None:
     )
     assert markers.parent_id == "timeline"
     assert markers.depth == 1
-    assert markers.badge is None
 
     session.song_markers.times = [1.0, 4.5, 9.0]
     nodes = {node.id: node for node in build_navigator(session, {"timeline"})}
-    assert nodes["timeline.song_markers"].badge is None
 
 
 def test_preset_curation_keeps_only_layers() -> None:
@@ -306,7 +302,6 @@ def test_preset_curation_keeps_only_layers() -> None:
     assert visible_top_level_ids(session) == ("layers",)
     assert tuple(node.id for node in nodes) == ("layers",)
     assert nodes[0].expandable is True
-    assert all(node.badge is None for node in nodes)
 
 
 def test_layer_children_follow_z_order() -> None:
@@ -314,7 +309,7 @@ def test_layer_children_follow_z_order() -> None:
     children = tuple(node for node in nodes if node.parent_id == "layers")
 
     assert tuple(node.slot for node in children) == ("layer_2", "layer_1")
-    assert tuple(node.label for node in children) == ("1  DRUMS", "2  BASS")
+    assert tuple(node.label for node in children) == ("1  Drums", "2  Bass")
     assert all(node.depth == 1 for node in children)
     assert all(node.expandable for node in children)
 
@@ -406,9 +401,11 @@ def test_curation_shows_only_the_focus_layer_without_pages() -> None:
 
     assert curation_focus_slot(session) == "layer_2"
     assert tuple(node.id for node in children) == (focus_id,)
-    assert children[0].label == "1  VOCALS"
-    assert children[0].locked is True
-    assert children[0].toggles == ()
+    assert children[0].label == "1  Vocals"
+    assert children[0].toggles == (NavToggle(TOGGLE_LOCK, True),)
+    # The page has no icon line there, and still says why it refuses edits.
+    assert page_toggles(session, focus_id) == ()
+    assert page_status(session, focus_id).locked_by == "1 Vocals"
     assert children[0].expandable is False
     assert children[0].draggable is False
     assert not any(node.depth == 2 for node in nodes)
@@ -447,10 +444,6 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     assert tuple(toggles) == (TOGGLE_ENABLED, TOGGLE_LOCK)
     assert toggles[TOGGLE_ENABLED] == NavToggle(TOGGLE_ENABLED, False, True)
     assert toggles[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
-    for node_id in ("overlay", "post_fx", "layout", "timeline"):
-        assert nodes[node_id].badge is None
-    for node_id in ("overlay", "post_fx", "layout", "timeline"):
-        assert nodes[node_id].locked is False
 
 
 def test_cards_have_their_own_enabled_toggle() -> None:
@@ -464,7 +457,6 @@ def test_cards_have_their_own_enabled_toggle() -> None:
     assert nodes["overlay.closing_card"].toggles == (
         NavToggle(TOGGLE_ENABLED, True),
     )
-    assert nodes["overlay.opening_card"].badge is None
 
 
 def test_other_pages_have_no_toggles() -> None:
@@ -500,14 +492,14 @@ def test_layer_lock_and_visibility_badges() -> None:
     assert session.timeline.enabled is True
     nodes = {node.id: node for node in build_navigator(session, {"layers"})}
     assert nodes[layer_node_id("layer_2")].toggles[0] == NavToggle(
-        TOGGLE_ENABLED, False, inert=True, detail="Hidden while 3 VOCALS is soloed"
+        TOGGLE_ENABLED, False, inert=True, detail="Hidden while 3 Vocals is soloed"
     )
     session.timeline.enabled = False
     nodes = {node.id: node for node in build_navigator(session, {"layers"})}
 
     assert nodes[layer_node_id("layer_1")].toggles == (
         NavToggle(
-            TOGGLE_ENABLED, True, True, detail="Hidden while 3 VOCALS is soloed"
+            TOGGLE_ENABLED, True, True, detail="Hidden while 3 Vocals is soloed"
         ),
         NavToggle(TOGGLE_SOLO, False),
         NavToggle(TOGGLE_LOCK, True),
@@ -518,10 +510,6 @@ def test_layer_lock_and_visibility_badges() -> None:
         NavToggle(TOGGLE_LOCK, False),
     )
     assert nodes[layer_node_id("layer_3")].toggles[1] == NavToggle(TOGGLE_SOLO, True)
-    for slot in ("layer_1", "layer_2", "layer_3"):
-        node = nodes[layer_node_id(slot)]
-        assert node.badge is None
-        assert node.locked is False
 
 
 def test_select_opens_ancestors_and_closes_nothing() -> None:
@@ -800,7 +788,7 @@ def test_held_switching_adds_a_hold_toggle_to_the_layer() -> None:
         TOGGLE_HOLD,
         True,
         False,
-        detail="1 DRUMS is previewing presets: click to resume preset switching.",
+        detail="1 Drums is previewing presets: click to resume preset switching.",
     )
     assert first.owner_id == node_id
 
@@ -832,10 +820,10 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
     assert _tabs(session, "post_fx") == [
         ("post_fx", "Main", True),
-        ("post_fx.fade", "Fade", False),
-        ("post_fx.colour", "Colour", False),
-        ("post_fx.bloom", "Bloom", False),
         ("post_fx.mirror", "Mirror", False),
+        ("post_fx.bloom", "Bloom", False),
+        ("post_fx.colour", "Colour", False),
+        ("post_fx.fade", "Fade", False),
     ]
     assert _tabs(session, "overlay") == [
         ("overlay", "Main", True),
@@ -896,7 +884,7 @@ def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
         PageTab(layer, "Main", True, compact=""),
         PageTab(preset, "Preset", False),
         PageTab(effects, "Effects", False),
-        PageTab(placement, "Place", False),
+        PageTab(placement, "Placement", False),
     )
     session.layers["layer_1"].preset_switching_trigger = "timer"
     assert page_tabs(session, preset_list) == (
@@ -904,7 +892,7 @@ def test_layer_tabs_list_the_preset_list_only_while_switching() -> None:
         PageTab(preset, "Preset", False),
         PageTab(preset_list, "List", True),
         PageTab(effects, "Effects", False),
-        PageTab(placement, "Place", False),
+        PageTab(placement, "Placement", False),
     )
     assert [tab.active for tab in page_tabs(session, effects)] == [
         False,

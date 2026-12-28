@@ -62,7 +62,6 @@ from cleave.viz.shell_inspector_title import (
 from cleave.viz.shell_navigator import (
     navigator_height_for_rows,
     navigator_title,
-    navigator_lock_mark,
     navigator_toggle_color,
     navigator_toggle_edge,
     navigator_toggle_fill,
@@ -195,6 +194,9 @@ def test_navigator_toggle_presentation() -> None:
         assert navigator_toggle_edge(toggle) is None
     assert navigator_toggle_fill(blocked) == palette().nav_on_bg
     assert navigator_toggle_fill(solo) == palette().solo_bg
+    preview = NavToggle(TOGGLE_PREVIEW, True)
+    assert navigator_toggle_fill(preview) == palette().override_bg
+    assert navigator_toggle_color(preview) == palette().override_glyph
     assert navigator_toggle_fill(locked) == palette().nav_lock_bg
     assert navigator_toggle_tooltip(off) == "Off: click to turn on"
     inert = NavToggle(TOGGLE_ENABLED, True, inert=True)
@@ -287,23 +289,26 @@ def test_header_toggle_changes_the_header_flag() -> None:
     assert controls.session.overlays.closing_card.enabled is True
 
 
-def test_lock_mark_shows_only_in_preset_curation() -> None:
+def test_curation_layer_shows_only_the_controls_out_of_the_ordinary() -> None:
     session = _session()
-    layer_id = layer_node_id("layer_1")
-    node = next(
-        node for node in build_navigator(session, {"layers"}) if node.id == layer_id
-    )
-    assert navigator_lock_mark(node) is None
-
     session.settings.editor_mode = "preset_curation"
     session.solo_slot = None
-    curation = next(
-        node
-        for node in build_navigator(session, {"layers"})
-        if node.slot is not None
+    slot = session.layer_z_order[0]
+
+    def row():
+        nodes = build_navigator(session, {"layers"})
+        return next(node for node in nodes if node.slot == slot)
+
+    layer = session.layers[slot]
+    layer.enabled, layer.locked = True, False
+    assert row().toggles == ()
+    layer.enabled, layer.locked = False, True
+    session.solo_slot = slot
+    assert row().toggles == (
+        NavToggle(TOGGLE_ENABLED, False, True),
+        NavToggle(TOGGLE_SOLO, True),
+        NavToggle(TOGGLE_LOCK, True),
     )
-    assert curation.toggles == ()
-    assert navigator_lock_mark(replace(curation, locked=True)) == "[lock]"
 
 
 def test_layer_number_belongs_to_the_drag_handle() -> None:

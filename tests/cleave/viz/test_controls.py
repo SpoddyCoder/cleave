@@ -3732,7 +3732,7 @@ def _controls_with_playlist(
             "layer_1": LayerRuntime(
                 playlist=playlist_at_dir(current_dir, index=index),
                 browse_floor=floor,
-                stem="layer_1",
+                stem="drums",
                 opacity_pct=50,
             )
         },
