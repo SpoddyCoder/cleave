@@ -113,7 +113,15 @@ from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
 from cleave.song_length import SongLengthUnit
 from cleave.song_markers import SongMarker
-from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, whole_song_lane
+from cleave.timeline import (
+    ClipGrip,
+    SlotCue,
+    TimelineLane,
+    copy_lane,
+    lane_blend_at,
+    lane_role_at,
+    whole_song_lane,
+)
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.layer_problems import PresetHealth
 from cleave.viz.timeline_view import StripView
@@ -437,6 +445,35 @@ class TimelineRuntime:
     def lane(self, slot: str) -> TimelineLane:
         """*slot*'s clips; one for the whole song on a row never given any."""
         return self.lanes.get(slot) or whole_song_lane()
+
+    def in_take(self, slot: str) -> bool:
+        """Whether a take is recording over *slot*'s clips now."""
+        return self.recording and slot in self.record_baseline
+
+    def take_lane(self, slot: str) -> TimelineLane:
+        """*slot*'s take so far, for a slot in ``record_baseline``.
+
+        It opens at the level the layer had when the take reached it, with
+        the blend and role its clips hold there. Presses carry neither, as in
+        the clips the take leaves behind.
+        """
+        start = self.record_slot_start_sec.get(slot, self.record_start_sec) or 0.0
+        clips = self.lane(slot)
+        opening = SlotCue(
+            t=0.0,
+            level=self.record_baseline[slot],
+            blend=lane_blend_at(clips, start),
+            role=lane_role_at(clips, start),
+        )
+        return TimelineLane(
+            baseline=opening.level,
+            cues=[opening, *self.record_buffer.get(slot, [])],
+        )
+
+    def playing_lane(self, slot: str) -> TimelineLane:
+        """The lane the picture follows: the take so far on a row in one, else
+        the row's own clips."""
+        return self.take_lane(slot) if self.in_take(slot) else self.lane(slot)
 
 
 def default_timeline_runtime() -> TimelineRuntime:

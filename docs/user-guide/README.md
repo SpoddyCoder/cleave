@@ -1142,7 +1142,7 @@ You can also perform the timeline live, bringing layers in and out by hand as th
 3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop.
 
-Only armed rows are recorded, and each take is a single undo step. Starting a take ends solo, so you can see what you record. Layers cannot be turned on or off until the take stops. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
+Only armed rows are recorded, and each take is a single undo step. Starting a take ends solo, so you can see what you record. The other layers look as they do in normal playback. A layer in the take shows at its clip's opacity and steps on and off without fades until you stop, so you see each press as you make it. Layers cannot be turned on or off until the take stops. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
 
 ### Song markers
 

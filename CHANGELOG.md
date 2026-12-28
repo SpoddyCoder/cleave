@@ -53,6 +53,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - While you record a take, the number at the left of each armed row on the timeline strip is a button that shows and hides the layer, as its number key does. It is lit while the layer shows.
 - The number keys on the timeline strip open a layer's page, as they do in the rest of the editor, except while you record. They used to show and hide layers.
 - Starting a take ends solo, with a message, so you can see what you are recording.
+- Recording a take leaves the other layers alone. They keep their clips' opacity, blend modes, and fades, and the visual limiter goes on working. A layer in the take shows at its clip's opacity, and steps on and off without fades until you stop.
 - Turning the timeline on for the first time gives every layer a clip for the whole song, including layers that are off.
 - Turning the timeline on or off, **Generate timeline**, and **Reset timeline** no longer open or close the timeline strip. Use **View > Timeline strip**.
 - The timeline strip opens no taller than half the window. Rows that do not fit scroll.

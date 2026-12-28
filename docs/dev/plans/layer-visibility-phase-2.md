@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: step 1 is done, 2026-12-28. Step 2 is next.
+Status: steps 1 and 2 are done, 2026-12-28. Step 3 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -25,7 +25,7 @@ Status: step 1 is done, 2026-12-28. Step 2 is next.
 
 These were settled on 2026-12-28, on top of what the proposal says.
 
-1. **A take leaves the other rows alone.** Rows outside the take keep their clip opacity, blend, and fades. Today every layer loses them while recording. Rows in the take use their clip opacity, and step on and off without fades until it stops.
+1. **A take leaves the other rows alone.** Rows outside the take keep their clip opacity, blend, and fades. Rows in the take use their clip opacity, and step on and off without fades until it stops.
 2. **Generate writes clips for layers that are off**, as Fill all rows does. It plans as if they were on, and they stay off. The message says how many: "1 layer still off". The plan may give the lead to a layer that is off, so its part shows only once it is turned on.
 3. **A stem with more clips than the layer has presets holds the last preset.** The list does not start again. This is for layers whose presets change on each clip.
 4. **A layer's lock stops edits, not its stem.** It refuses on/off, clip edits, filling, Follow stem, and recording. Clips placed by Cleave still move when something they depend on changes: a stem setting, the bar phase, a marker, or another layer going off. To pin them, make the row the user's own first. The Timeline lock also holds the stem settings.
@@ -57,7 +57,6 @@ The rest of the project file waits for phase 4.
 
 - **Most code reads `timeline.lanes` directly.** A row that follows its stem has nothing there, so every reader left behind sees an empty row and raises no error. Beyond the frame path, this includes `clip_switch` in `preset_switching.py`, `on_segment_count` in `preset_list_populate.py`, and `fill_budget_spans.py`.
 - **Tools that change every lane must skip rows that follow their stems.** These are the bar phase, song marker moves, Snap clips, and Set cut type. Setting the bar phase already moves the stems' clips by itself, so shifting them as well would move them twice.
-- **A take turns off more than the fades.** `timeline_levels_apply` is false for every layer while recording, so the visual limiter also finds no layers to act on.
 - **The preset sync compares clips from before and after an edit.** `sync_each_clip_layers` would see a row that has just become the user's own as having had no clips. It has to compare with the stem's clips instead, or a preset removed by the edit goes back into the list in the wrong place.
 - **Held clips become empty clips.** When a stem's clips outnumber the presets, making the row the user's own leaves the later clips with no preset. An empty clip already plays on with the preset before it, so the picture stays the same, but the layer then shows its usual "no preset" notice. While the row follows its stem, it should not.
 - **`_stem_lanes` depends on which layers are on, not on which follow.** Keep it that way: a layer with its own clips still counts. Otherwise giving one row its own clips moves the others.
@@ -88,13 +87,21 @@ What the next steps can use:
 - `seed_timeline` gives layers that are off a clip too. Generate also plans them as if they were on, but does not yet say how many are off. That message is still for step 4.
 - Text layers can be turned on and off during a take, since a take does not record them.
 
-### 2. Keep the picture during a take
+### 2. Keep the picture during a take (done)
 
 - Decide levels, blend, and fades for each row. Only rows in the take leave the normal path.
 - Rows in the take show their clip opacity from the take so far, with no fades.
 - The visual limiter goes on working on every layer that shows.
 
 Tests: starting a take changes no level, blend, or limiter weight on rows outside it; a row in the take plays at its clip's opacity.
+
+What the next steps can use:
+
+- `TimelineRuntime.playing_lane(slot)` is the lane the picture follows: the take so far on a row in one, else `lane(slot)`. The level, clip blend, limiter role, and Mixer card all read it. `lane(slot)` is still the row's own clips. Step 4 has to keep the two apart when `row_lanes` takes over the frame path.
+- `TimelineRuntime.in_take(slot)` says whether a row is in the take. Use it on the frame path instead of `recording`, which is true for every row.
+- `timeline_level_multiplier` steps for a row in the take, and fades and glides for the rest.
+- A row in the take keeps the blend and role its clip had where the take began, until its first press. Presses carry neither, like the clips the take leaves.
+- Preset changes do not follow the take. `clip_switch` reads the row's own clips until the take stops.
 
 ### 3. One set of fades
 

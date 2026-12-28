@@ -150,9 +150,10 @@ class VisualLimiterState:
 def visual_limiter_active(frame: LimiterFrameState) -> bool:
     """True when the limiter may duck layers.
 
-    Composite busyness is the signal whether or not the timeline is enabled.
-    Preset curation, solo, a preset browser audition, recording, and timeline preview stay idle. The Post
-    FX master and post-FX solo do not gate this.
+    Composite busyness is the signal whether or not the timeline is enabled,
+    and a take does not change that. Preset curation, solo, and a preset
+    browser audition stay idle. The Post FX master and post-FX solo do not
+    gate this.
     """
     if is_preset_curation_mode(frame.editor_mode):
         return False
@@ -163,9 +164,6 @@ def visual_limiter_active(frame: LimiterFrameState) -> bool:
     # Washout Guards only: split regions never pile up, and dimming one leaves
     # a dark patch; the Washout Guards switch turns the limiter off with them.
     if not frame.guards_live:
-        return False
-    tl = frame.timeline
-    if tl.recording:
         return False
     return True
 
@@ -265,7 +263,7 @@ def collect_hot_layers(
                 continue
             if layer.visibility_level <= LEVEL_EPS:
                 continue
-            lane = frame.timeline.lane(slot)
+            lane = frame.timeline.playing_lane(slot)
             role = lane_role_at(lane, t_sec)
             level = float(layer.visibility_level)
         else:

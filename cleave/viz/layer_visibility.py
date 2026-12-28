@@ -57,19 +57,13 @@ def timeline_committed_level(
     )
 
 
-def _recording_lane(session: TuningSession, slot: str) -> TimelineLane:
-    baseline = session.timeline.record_baseline[slot]
-    cues = session.timeline.record_buffer.get(slot, [])
-    return TimelineLane(baseline=baseline, cues=list(cues))
-
-
 def armed_recording_level(
     session: TuningSession,
     slot: str,
     t_sec: float,
 ) -> float:
     """Level for a record-pass slot during an active take."""
-    return lane_level_at(_recording_lane(session, slot), t_sec)
+    return lane_level_at(session.timeline.take_lane(slot), t_sec)
 
 
 def committed_level_outside_punch(
@@ -283,9 +277,7 @@ def layer_enabled_in_mix(
         if stem_presence_applies(session, slot):
             return stem_presence_playing(session, slot, t_sec)
         return True
-    if tl.recording and slot in tl.record_baseline:
-        return armed_recording_level(session, slot, t_sec) > LEVEL_EPS
-    return timeline_committed_level(session, slot, t_sec) > LEVEL_EPS
+    return lane_level_at(tl.playing_lane(slot), t_sec) > LEVEL_EPS
 
 
 def timeline_levels_apply(frame: LimiterFrameState, slot: str) -> bool:
@@ -296,7 +288,7 @@ def timeline_levels_apply(frame: LimiterFrameState, slot: str) -> bool:
         return False
     if slot in frame.off_slots:
         return False
-    return frame.timeline.enabled and not frame.timeline.recording
+    return frame.timeline.enabled
 
 
 def _level_eval_duration(lane: TimelineLane, t_sec: float, fade_out: float) -> float:
@@ -310,8 +302,13 @@ def timeline_level_multiplier(
     slot: str,
     t_sec: float,
 ) -> float:
-    """Committed-lane level in ``[0, 1]`` (ignores solo, the layer's switch, and preview)."""
-    lane = session.timeline.lane(slot)
+    """*slot*'s clip level in ``[0, 1]`` (ignores solo, the layer's switch, and preview).
+
+    A row in a take steps with its presses. Every other row fades and glides.
+    """
+    lane = session.timeline.playing_lane(slot)
+    if session.timeline.in_take(slot):
+        return lane_level_at(lane, t_sec)
     hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     glide = clip_glide_seconds(session)
     max_fade_out = 0.0
@@ -340,7 +337,7 @@ def timeline_drives_level(session: TuningSession, slot: str) -> bool:
 
 def timeline_blend_at(session: TuningSession, slot: str, t_sec: float) -> str | None:
     """The clip blend mode *slot* holds at *t_sec*; None keeps the layer's own."""
-    return lane_blend_at(session.timeline.lane(slot), t_sec)
+    return lane_blend_at(session.timeline.playing_lane(slot), t_sec)
 
 
 def apply_layer_visibility(
@@ -359,7 +356,7 @@ def apply_layer_visibility(
             layer.visibility_level = level
             layer.fbo.enabled = level > LEVEL_EPS
             if compositing:
-                cue_blend = lane_blend_at(session.timeline.lane(slot), t_sec)
+                cue_blend = timeline_blend_at(session, slot, t_sec)
                 if cue_blend is not None:
                     layer.fbo.blend_mode = cue_blend
                 else:
