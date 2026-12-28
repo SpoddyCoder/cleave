@@ -659,7 +659,7 @@ def test_timeline_row_selection_opens_its_inspector_page() -> None:
     assert controls.shell_focus.selected_id == "timeline.row:layer_2"
     controls.set_timeline_focus_row(0)
     assert controls.shell_focus.selected_id == "timeline.row:layer_1"
-    controls.close_timeline_panel()
+    controls.show_timeline_strip(False)
     assert controls.shell_focus.selected_id == "timeline"
 
 
@@ -3236,7 +3236,6 @@ def test_timeline_e_toggles_enabled() -> None:
     assert controls.session.timeline.enabled is False
     assert _press_timeline_hotkey(controls, pygame.K_e) is True
     assert controls.session.timeline.enabled is True
-    assert controls.session.timeline.panel_open is True
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
     assert not isinstance(controls.focus_cursor, TimelineFocus)
 
@@ -3474,17 +3473,6 @@ def test_panel_notification_enter_dismisses_without_focusing_toast() -> None:
         assert controls.cfg.editor.notification_display_sec == display_sec
 
 
-def test_timeline_enable_opens_panel() -> None:
-    controls = make_controls()
-    assert controls.session.timeline.enabled is False
-    assert controls.session.timeline.panel_open is False
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert controls.session.timeline.enabled is True
-    assert controls.session.timeline.panel_open is True
-    assert controls.shell_focus.region is ShellRegion.NAVIGATOR
-    assert isinstance(controls.focus_cursor, MainFocus)
-
-
 def test_timeline_right_does_not_open_the_strip() -> None:
     controls = make_controls(timeline_enabled=True)
     controls.shell_focus.selected_id = "timeline"
@@ -3492,15 +3480,6 @@ def test_timeline_right_does_not_open_the_strip() -> None:
     controls.navigator.handle_keydown(keydown(pygame.K_RIGHT))
     assert controls.session.timeline.panel_open is False
     assert controls.session.timeline.focus_row == 2
-
-
-def test_timeline_disable_closes_panel() -> None:
-    controls = make_controls()
-    controls.session.timeline.enabled = True
-    controls.session.timeline.panel_open = True
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert controls.session.timeline.enabled is False
-    assert controls.session.timeline.panel_open is False
 
 
 def test_timeline_header_eye_color_when_disabled() -> None:

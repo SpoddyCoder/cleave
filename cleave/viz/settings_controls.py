@@ -166,6 +166,12 @@ class SettingsControls:
         self.cfg.editor = replace(self.cfg.editor, show_fps=on)
         persist_editor_settings(self.cfg)
 
+    def set_show_timeline_strip(self, on: bool) -> None:
+        if self.cfg.editor.show_timeline_strip == on:
+            return
+        self.cfg.editor = replace(self.cfg.editor, show_timeline_strip=on)
+        persist_editor_settings(self.cfg)
+
     def set_animated_splash(self, on: bool) -> None:
         if self.cfg.editor.animated_splash == on:
             return

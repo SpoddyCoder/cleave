@@ -61,6 +61,7 @@ from cleave.config_schema.editor import (
     DEFAULT_HELP_SIDE,
     DEFAULT_HIGHLIGHT_NEW_PAGE,
     DEFAULT_SHOW_FPS,
+    DEFAULT_SHOW_TIMELINE_STRIP,
     DEFAULT_SHOW_TOOLTIPS,
     DEFAULT_ANIMATED_SPLASH,
     DEFAULT_SPLASH_PRESET,
@@ -276,6 +277,7 @@ class EditorConfig:
     highlight_new_page: bool = DEFAULT_HIGHLIGHT_NEW_PAGE
     show_tooltips: bool = DEFAULT_SHOW_TOOLTIPS
     show_fps: bool = DEFAULT_SHOW_FPS
+    show_timeline_strip: bool = DEFAULT_SHOW_TIMELINE_STRIP
     animated_splash: bool = DEFAULT_ANIMATED_SPLASH
     splash_preset: SplashPreset = DEFAULT_SPLASH_PRESET
     check_for_updates: bool = DEFAULT_CHECK_FOR_UPDATES

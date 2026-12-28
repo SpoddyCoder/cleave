@@ -258,7 +258,7 @@ def test_back_skips_a_page_whose_layer_was_removed() -> None:
 
 def test_back_from_the_strip_to_a_navigator_page_leaves_the_strip() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel()
+    controls.session.timeline.panel_open = True
     _visit(controls, "overlay")
     controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(1)

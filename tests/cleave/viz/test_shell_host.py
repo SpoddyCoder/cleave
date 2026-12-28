@@ -148,7 +148,7 @@ def test_child_page_breadcrumbs() -> None:
     )
 
 
-def test_timeline_toggle_opens_and_closes_the_strip() -> None:
+def test_timeline_header_toggles_the_switch_and_lock_not_the_strip() -> None:
     controls = make_controls(("layer_1",), timeline_enabled=True)
     assert controls.session.timeline.panel_open is False
     desc = RowDescriptor(RowKind.TIMELINE_HEADER)
@@ -157,7 +157,7 @@ def test_timeline_toggle_opens_and_closes_the_strip() -> None:
     assert controls.session.timeline.panel_open is False
     activate_header_toggle(controls, "enabled", desc)
     assert controls.session.timeline.enabled is True
-    assert controls.session.timeline.panel_open is True
+    assert controls.session.timeline.panel_open is False
     activate_header_toggle(controls, "lock", desc)
     assert controls.session.timeline.locked is True
 

@@ -873,7 +873,8 @@ def test_click_in_timeline_rect_sets_timeline_region() -> None:
 
 def test_click_in_navigator_sets_navigator_and_keeps_strip_open() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel(enter_submenu=True)
+    controls.session.timeline.panel_open = True
+    controls.set_shell_region(ShellRegion.TIMELINE)
     with _host() as host:
         host.context.controls = controls
         layout = _open_strip_layout()
@@ -887,7 +888,8 @@ def test_click_in_navigator_sets_navigator_and_keeps_strip_open() -> None:
 
 def test_click_in_inspector_sets_inspector_and_keeps_strip_open() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel(enter_submenu=True)
+    controls.session.timeline.panel_open = True
+    controls.set_shell_region(ShellRegion.TIMELINE)
     with _host() as host:
         host.context.controls = controls
         layout = _open_strip_layout()
@@ -901,7 +903,8 @@ def test_click_in_inspector_sets_inspector_and_keeps_strip_open() -> None:
 
 def test_click_in_help_leaves_the_region() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel(enter_submenu=True)
+    controls.session.timeline.panel_open = True
+    controls.set_shell_region(ShellRegion.TIMELINE)
     controls.set_timeline_focus_row(1)
     controls.session.help_visible = True
     with _host() as host:
@@ -922,7 +925,8 @@ def test_click_in_help_leaves_the_region() -> None:
 
 def test_click_in_visualiser_focuses_the_preview() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel(enter_submenu=True)
+    controls.session.timeline.panel_open = True
+    controls.set_shell_region(ShellRegion.TIMELINE)
     with _host() as host:
         host.context.controls = controls
         layout = _open_strip_layout()
@@ -935,7 +939,8 @@ def test_click_in_visualiser_focuses_the_preview() -> None:
 
 def test_click_in_menu_or_transport_does_not_change_region() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.open_timeline_panel(enter_submenu=True)
+    controls.session.timeline.panel_open = True
+    controls.set_shell_region(ShellRegion.TIMELINE)
     with _host() as host:
         host.context.controls = controls
         layout = _open_strip_layout()

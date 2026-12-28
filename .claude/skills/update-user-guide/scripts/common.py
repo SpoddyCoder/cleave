@@ -74,12 +74,8 @@ def menu(name):
 
 
 def strip_open(rt, loop):
-    """Open the timeline strip.
-
-    Needed after Generate timeline on a project whose timeline was off,
-    until the Generate strip bug in docs/dev/todos.md is fixed.
-    """
-    rt.controls.open_timeline_panel()
+    """Show the timeline strip, in case the saved preference hides it."""
+    rt.controls.show_timeline_strip(True)
 
 
 def setup(t=60.0):
@@ -91,7 +87,7 @@ def setup(t=60.0):
 
 
 def generate():
-    """Generate a timeline with the dialog's current choices and open the strip."""
+    """Generate a timeline with the dialog's current choices and show the strip."""
     return [
         ("call", run("timeline.generate")), ("wait", 25), ("key", "return"), ("wait", 200),
         ("call", strip_open), ("wait", 20), ("call", clear_toast), ("wait", 10),

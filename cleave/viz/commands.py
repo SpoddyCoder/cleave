@@ -59,6 +59,7 @@ _RESOLVED_SHORTCUT_IDS = frozenset(
         HELP_OVERLAY_ID,
         "view.fullscreen_editor",
         "view.play_fullscreen",
+        "view.timeline_strip",
         "page.settings.ui",
         "layers.add",
         "edit.undo",
@@ -132,6 +133,9 @@ class CommandContext:
     can_reseparate: bool = False
     preview_quality: EditorPreviewQuality = "full-quality"
     show_fps: bool = DEFAULT_SHOW_FPS
+    timeline_strip_shown: bool = False
+    # A latency calibration has the preview and has closed the strip.
+    calibrating: bool = False
     navigator_sections: NavigatorSections = DEFAULT_NAVIGATOR_SECTIONS
 
 
@@ -252,6 +256,9 @@ def command_context(controls: TuningControls) -> CommandContext:
         ),
         preview_quality=controls.cfg.editor.preview_quality,
         show_fps=controls.cfg.editor.show_fps,
+        timeline_strip_shown=bool(timeline.panel_open),
+        # Command fakes without calibrations read as idle.
+        calibrating=bool(getattr(controls, "calibrating", False)),
         navigator_sections=controls.cfg.editor.navigator_sections,
     )
 
@@ -1493,6 +1500,25 @@ _SHOW_FPS = Command(
     checked=lambda ctx: ctx.show_fps,
 )
 
+
+def _timeline_strip_enabled(ctx: CommandContext) -> bool:
+    return not is_preset_curation_mode(ctx.editor_mode) and not ctx.calibrating
+
+
+def _toggle_timeline_strip(controls: TuningControls) -> None:
+    controls.show_timeline_strip(not controls.session.timeline.panel_open)
+
+
+_TIMELINE_STRIP = Command(
+    id="view.timeline_strip",
+    label="Timeline strip",
+    kind="check",
+    shortcut="Ctrl+T",
+    enabled=_timeline_strip_enabled,
+    run=_when_enabled(_timeline_strip_enabled, _toggle_timeline_strip),
+    checked=lambda ctx: ctx.timeline_strip_shown,
+)
+
 _RESET_PANEL_LAYOUT = Command(
     id="view.reset_panel_layout",
     label="Reset panel layout",
@@ -1548,6 +1574,7 @@ _SHORTCUT_KEYS: dict[str, tuple[int, bool, bool, bool | None]] = {
     "Ctrl+Z": (pygame.K_z, True, False, None),
     "Ctrl+,": (pygame.K_COMMA, True, False, None),
     "Ctrl+F": (pygame.K_f, True, False, None),
+    "Ctrl+T": (pygame.K_t, True, False, None),
     "Ctrl+X": (pygame.K_x, True, False, None),
     "Ctrl+C": (pygame.K_c, True, False, None),
     "Ctrl+V": (pygame.K_v, True, False, False),
@@ -1677,6 +1704,7 @@ def build_menus(
                     _PREVIEW_QUALITY,
                     _SHOW_FPS,
                     SEPARATOR,
+                    _TIMELINE_STRIP,
                     _NAVIGATOR_SECTIONS,
                     _RESET_PANEL_LAYOUT,
                 ),
@@ -1819,7 +1847,7 @@ def command_for_shortcut(
     undo, redo, the clipboard (cut, copy, paste, paste after, duplicate:
     presets in the inspector, clips on the strip), Select all clips (only
     while *timeline_scope* is set),
-    show-timeline-strip, and Settings > UI (Ctrl+,) resolve from menu
+    Timeline strip, and Settings > UI (Ctrl+,) resolve from menu
     rows. Add-layer resolves from its inspector button. Layer jumps
     (``1``–``8``) resolve from commands that are not menu rows, and stay
     unresolved while *timeline_scope* is set. Other shortcut text stays

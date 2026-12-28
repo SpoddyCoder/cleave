@@ -87,6 +87,7 @@ _STATIC_IDS = (
     "view.preview_quality.performance",
     "view.preview_quality.ultra-performance",
     "view.show_fps",
+    "view.timeline_strip",
     "view.navigator_sections.keep-open",
     "view.navigator_sections.one-at-a-time",
     "view.navigator_sections.compact",
@@ -272,6 +273,7 @@ def test_menus_list_taxonomy_ids_once() -> None:
         "view.preview_quality",
         "view.show_fps",
         None,
+        "view.timeline_strip",
         "view.navigator_sections",
         "view.reset_panel_layout",
     ]

@@ -122,6 +122,7 @@ _VIEW_ENTRIES: tuple[HelpEntry, ...] = (
     ("H", "show / hide help"),
     ("Ctrl + F", "play full screen (Esc returns)"),
     ("F11", "full screen editor"),
+    ("Ctrl + T", "show / hide the timeline strip"),
 )
 _QUIT_ENTRY: HelpEntry = ("Ctrl + Q", "quit")
 

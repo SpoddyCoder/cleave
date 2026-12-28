@@ -2,15 +2,15 @@
 
 The plan for phase 1 of the [layers and clips proposal](layer-visibility-proposal.md). The strip stops depending on the timeline switch, and its rows show what plays while the timeline is off.
 
-Status: steps 1 to 3 are done, 2026-12-28, with the full test suite passing. Step 4 is next.
+Status: steps 1 to 4 are done, 2026-12-28, with the full test suite passing. Step 5 is next.
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 
 ## Picking this up
 
-- Check that `TIMELINE_OFF_CLIPS_REASON` is in `cleave/viz/timeline_clip_edits.py` before starting.
-- The strip draws and refuses correctly with the timeline off, but it still closes with the timeline. The one way to see that state today is Undo: it does not open or close the strip, so undoing "Turn timeline on" leaves it open.
-- Do one step at a time, in order. Step 4 is the first that changes much for users, so it needs its `CHANGELOG.md` entry, and any guide statement it makes wrong corrected, in the same change. Step 5 has the rest.
+- Check that `show_timeline_strip` is in `cleave/viz/controls.py` before starting.
+- Steps 1 to 4 are committed on `0.6.0`. Only step 5 is left, and it is documents only. It lists the passages to look at.
+- If the "Check in the editor" list has not been done, ask for it first. What it finds could change what the documents say.
 - The full test suite takes over two minutes in one go. Run it as two parts at the same time: `python -m pytest tests/cleave/viz`, and `python tests/run_unit_tests.py --ignore=tests/cleave/viz`. (`run_unit_tests.py` always adds the whole `tests` folder, so naming files does not narrow it.) Use the Python that [AGENTS.md](../../../AGENTS.md) names.
 
 ## What changes for the user
@@ -106,32 +106,35 @@ Choices made on the way:
 - Arms and takeovers made earlier are kept but not shown, and return with the timeline. A take still running when the timeline goes off can be stopped as usual.
 - In the ruler's Timeline submenu, Snap clips, Snap clips to markers, and Set cut type are disabled with the reason. Generate and Reset stay, since they turn the timeline on. The same buttons on the Timeline pages still work with it off, as before.
 
-### 4. Separate the strip from the switch
+### 4. Separate the strip from the switch (done)
 
-- `config_schema/editor.py`, `config.py`, `user_config.py`, `settings_controls.py`: the `show_timeline_strip` preference.
-- `session.py`: fill `panel_open` from the preference.
-- `controls.py`: `_show_timeline_enabled` stops opening and closing the strip and only refreshes the layers. One new method shows or hides the strip and saves the preference. Hiding hands the focus to the navigator, as `close_timeline_panel` does now, and is refused during a take with a message.
-- `commands.py`: **View > Timeline strip**, ticked while shown, with Ctrl+T. It is disabled in preset curation.
+What step 5 can use:
 
-From reading the code, for whoever picks this up:
+- `show_timeline_strip` is the editor preference, on by default. `timeline.panel_open` is filled from it in `timeline_runtime_from_cfg`.
+- `TuningControls.show_timeline_strip(shown)` is the only thing that shows or hides the strip and saves the choice. It replaces `open_timeline_panel` and `close_timeline_panel`, which are gone. Preset curation and the calibrations still set `panel_open` themselves.
+- `view.timeline_strip` is the menu item, with Ctrl+T. The help column lists the key under Navigation / Global.
+- Already corrected in the user guide: the window tour, the timeline introduction, Generate, Reading the strip (what rows show with the timeline off), presets on clips, and the shortcut table. `CHANGELOG.md` has its entries, `README.md` does not mention the strip, and the user guide script uses the new method.
 
-- `show_fps` is the pattern to copy for the preference: `config_schema/editor.py`, `config.py`, `user_config.py`, `SettingsControls.set_show_fps`, and `_SHOW_FPS` in `commands.py`. It also has a Settings row, which this preference does not need.
-- `session.py` sets `panel_open=enabled` in two places, one for each `TimelineRuntime` it can return. `session_from_cfg` has `cfg.editor` to read the preference from.
-- `_show_timeline_enabled` in `controls.py` has two callers: `_after_timeline_enabled_change`, and the `on_timeline_on` callback that Generate and Reset use. Undo and Redo already leave the strip alone, since `edit_history.py` sets `timeline.enabled` itself.
-- `_begin_calibration_ui` and `_restore_calibration_ui` save and restore `panel_open`, so they should work unchanged.
-- Preset curation closes the strip through `_prepare_curation_runtime` and `_reload_active_config(panel_open=False)` in `editor_mode_controls.py`. Leaving it rebuilds the session, which then fills `panel_open` from the preference.
-- T alone is already the tags key on preset rows (`row_hotkeys.py`). Nothing uses Ctrl+T.
-- The strip now shows in more tests' sessions. Fixtures that expect it closed with the timeline off will need changing.
+Choices made on the way:
 
-Tests: the switch, Generate, and Undo leave the strip alone; hiding it marks nothing as unsaved and survives a restart; curation and both calibrations close it and put it back; and Ctrl+T works from every panel but not in a text field.
+- The item is also disabled during a latency calibration. Tap timing lets shortcuts through while it listens, so Ctrl+T could have opened the strip under it.
+- Hiding during a take is refused with "Stop recording to hide the timeline strip". The menu item stays enabled, so it can say so.
+- Turning the timeline off from the strip leaves the focus on the strip.
 
-"A take shows the strip" needs nothing yet, since R only works on the strip until phase 3.
+Tests are in `tests/cleave/viz/test_show_timeline_strip.py`, with the default and round trip in `test_user_config.py`. Nobody has looked at the strip in the running editor yet: see "Check in the editor".
 
 ### 5. Documents
 
-- User guide: the timeline introduction, Generate ("opens the strip"), presets on clips with the timeline off, text on the strip, the Mixer's note on Mute if it needs it, the window tour, and the shortcut table.
-- `CHANGELOG.md`, `README.md` if it mentions the strip, [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), and the status lines here and in the proposal.
-- `.claude/skills/update-user-guide/scripts/common.py`, which uses the strip's open and close methods.
+- [User guide](../../user-guide/README.md): read the parts step 4 corrected once more, then:
+  - Text layers and the opening steps: say that text can be timed with the timeline off, wherever they send the reader to turn it on first.
+  - The Mixer's note on Mute (**M** under "Mixer"): with the timeline off, M, the strip's eye, and the number keys are the same switch.
+- [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), which step 4 did not touch:
+  - The timeline strip paragraph: the strip shows from `editor.show_timeline_strip`, through `TuningControls.show_timeline_strip`, whatever the timeline switch says. Rows draw from `strip_lanes`.
+  - Context menus, the row header paragraph: with the timeline off, the eye and number keys switch the layer itself, and there are no overrides.
+  - Mouse pointer: `strip_target_pressable` also refuses arm and record while the timeline is off, and clips placed by Cleave take no pointer.
+  - Keyboard dispatch: layer clip keys refuse with a message while the timeline is off.
+- [The user guide skill](../../../.claude/skills/update-user-guide/SKILL.md): one bullet says Generate leaves the strip closed because of a backlogged bug. That no longer applies, and `strip_open` now only covers a saved preference that hides the strip.
+- Status lines here and in the proposal: phase 1 is done.
 - Screenshots of the whole window with the timeline off will be out of date. Retake them after phase 2, not now.
 
 ## Check in the editor

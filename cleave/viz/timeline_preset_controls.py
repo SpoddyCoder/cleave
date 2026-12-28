@@ -1007,7 +1007,7 @@ class TimelinePresetController:
         self._notify(message)
 
     def _switch_timeline_on(self) -> None:
-        """Turn the timeline on, opening the strip when it was off."""
+        """Turn the timeline on if it is off."""
         tl = self.session.timeline
         if tl.enabled:
             return

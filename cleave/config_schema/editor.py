@@ -100,6 +100,8 @@ DEFAULT_HIGHLIGHT_NEW_PAGE = True
 DEFAULT_SHOW_TOOLTIPS = True
 # Show the live frame rate over the preview.
 DEFAULT_SHOW_FPS = False
+# Whether the timeline strip shows along the bottom of the window.
+DEFAULT_SHOW_TIMELINE_STRIP = True
 # Play projectM behind the screens shown before the editor opens.
 DEFAULT_ANIMATED_SPLASH = True
 # Which preset the animated splash plays: Cleave's own, or a random one from the
@@ -504,6 +506,12 @@ EDITOR_FIELDS: tuple[FieldDescriptor, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
+        "show_timeline_strip",
+        DEFAULT_SHOW_TIMELINE_STRIP,
+        _parse_bool,
+        dump_scalar,
+    ),
+    FieldDescriptor(
         "animated_splash",
         DEFAULT_ANIMATED_SPLASH,
         _parse_bool,
@@ -574,6 +582,7 @@ def parse_editor_section(data: dict[str, Any]) -> Any:
         highlight_new_page=parsed["highlight_new_page"],
         show_tooltips=parsed["show_tooltips"],
         show_fps=parsed["show_fps"],
+        show_timeline_strip=parsed["show_timeline_strip"],
         animated_splash=parsed["animated_splash"],
         splash_preset=parsed["splash_preset"],
         check_for_updates=parsed["check_for_updates"],
@@ -603,6 +612,7 @@ def dump_editor_section(editor: Any) -> dict[str, Any]:
         "highlight_new_page": editor.highlight_new_page,
         "show_tooltips": editor.show_tooltips,
         "show_fps": editor.show_fps,
+        "show_timeline_strip": editor.show_timeline_strip,
         "animated_splash": editor.animated_splash,
         "splash_preset": editor.splash_preset,
         "check_for_updates": editor.check_for_updates,
@@ -640,6 +650,7 @@ def editor_config_from_settings(editor: Any | None = None) -> Any:
         highlight_new_page=editor.highlight_new_page,
         show_tooltips=editor.show_tooltips,
         show_fps=editor.show_fps,
+        show_timeline_strip=editor.show_timeline_strip,
         animated_splash=editor.animated_splash,
         splash_preset=editor.splash_preset,
         check_for_updates=editor.check_for_updates,

@@ -417,7 +417,7 @@ class TuningControls:
             usable_favourites=self.preset_list.usable_favourites,
             new_shipped_favourites=lambda: self.shipped_favourites.new_count(),
             history=self.edit_history,
-            on_timeline_on=lambda: self._show_timeline_enabled(True),
+            on_timeline_on=self._refresh_timeline_layers,
         )
         self.timeline_phase = TimelinePhaseController(
             session,
@@ -1501,7 +1501,7 @@ class TuningControls:
             self._apply_timeline_enabled(enabled)
         if edit.refused is not None:
             return
-        self._after_timeline_enabled_change(enabled)
+        self._after_timeline_enabled_change()
 
     def _apply_timeline_enabled(self, enabled: bool) -> None:
         """Switch the timeline; the first time it goes on, seed it."""
@@ -1509,8 +1509,8 @@ class TuningControls:
         if enabled and timeline_is_empty(self.session):
             seed_timeline(self.session)
 
-    def _after_timeline_enabled_change(self, enabled: bool) -> None:
-        self._show_timeline_enabled(enabled)
+    def _after_timeline_enabled_change(self) -> None:
+        self._refresh_timeline_layers()
         self.show_notification(timeline_enabled_notification(self.session))
 
     def set_auto_visibility(self, enabled: bool) -> None:
@@ -1520,12 +1520,8 @@ class TuningControls:
         self.layout.set_auto_visibility(enabled)
         self.show_notification(visibility_notification(self.session))
 
-    def _show_timeline_enabled(self, enabled: bool) -> None:
-        """Open or close the strip and rebind layers for the timeline switch."""
-        if enabled:
-            self.open_timeline_panel()
-        else:
-            self.close_timeline_panel()
+    def _refresh_timeline_layers(self) -> None:
+        """Refresh the layers after the timeline goes on or off."""
         if self._layer_bindings is not None:
             self._layer_bindings.on_timeline_enabled_change()
 
@@ -1538,7 +1534,7 @@ class TuningControls:
         session = self.session
         if not session.timeline.enabled:
             self._apply_timeline_enabled(True)
-            self._after_timeline_enabled_change(True)
+            self._after_timeline_enabled_change()
         enter_each_clip(session, slot, previous, self.duration_sec)
 
     def _confirm_each_clip(self, slot: str, apply: Callable[[], None]) -> None:
@@ -1818,17 +1814,16 @@ class TuningControls:
             return
         self.session.timeline.focus_row = row
 
-    def open_timeline_panel(self, *, enter_submenu: bool = False) -> None:
-        tl = self.session.timeline
-        tl.panel_open = True
-        if enter_submenu:
-            self.set_shell_region(ShellRegion.TIMELINE)
-
-    def close_timeline_panel(self) -> None:
-        tl = self.session.timeline
-        if not tl.panel_open:
+    def show_timeline_strip(self, shown: bool) -> None:
+        """Show or hide the strip and remember the choice. A take keeps it open."""
+        timeline = self.session.timeline
+        if not shown and timeline.recording:
+            self.show_notification("Stop recording to hide the timeline strip")
             return
-        tl.panel_open = False
+        timeline.panel_open = shown
+        self.settings.set_show_timeline_strip(shown)
+        if shown:
+            return
         if self.shell_focus.region is ShellRegion.TIMELINE:
             self.set_shell_region(ShellRegion.NAVIGATOR)
         self._leave_timeline_row_page()

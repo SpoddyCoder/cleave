@@ -1006,7 +1006,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, _d: s.timeline.enabled),
         help_title="Timeline Enabled",
         help_description=(
-            "Hands layer visibility to the timeline's clips and opens the timeline strip.",
+            "Hands layer visibility to the timeline's clips.",
         ),
         blocked_by_section_lock=True,
     ),

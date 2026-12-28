@@ -169,7 +169,7 @@ The numbers below refer to the screenshot at the top of this guide.
 4. **Inspector:** the settings for the page selected in the navigator. The navigator and inspector share a column on the right of the window, beside the help column; to move them to the left, set **Settings > UI > navigator side** to **left**.
 5. **Preview:** the live output, at your video's aspect ratio.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
-7. **Timeline strip:** visible while the timeline is on. See [The timeline](#the-timeline).
+7. **Timeline strip:** shows when each layer and text plays. **View > Timeline strip** (Ctrl+T) hides or shows it. See [The timeline](#the-timeline).
 
 The first time Cleave opens, the window is sized to your screen so that a new project's preview is 16:9 beside the navigator and inspector column and above the timeline, centred in the space the taskbar leaves. On an ultrawide monitor it keeps that shape, with the desktop showing either side. After that, Cleave opens at the size you left it, maximised if you left it maximised.
 
@@ -453,7 +453,7 @@ A layer can move through presets on its own. Two settings work together here: th
 | projectM | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use timer or timeline clip when the order and timing must be the same every time. |
 | timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
 
-While the timeline is on, the timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
+The timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
 The rows under it control how long each preset plays and how it transitions into the next; the help column describes each setting.
 
@@ -867,7 +867,9 @@ From a source checkout, run these as `./cleave.py backup --presets` and so on.
 
 The timeline sequences your layers across the song. Without it, every enabled layer plays throughout, unless you set the Layout to bring each layer in [only while its stem plays](#layers-that-follow-their-stems). With it, layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse.
 
-Enable it with the on/off icon on the **Timeline** row in the navigator, and the **timeline strip** opens along the bottom of the window. While the timeline is on, it owns layer visibility and the layers' own on/off switches are ignored: each layer's on/off icon shows a timeline icon instead, green while the layer is showing at the playhead.
+The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. Turning the timeline on or off does not open or close it.
+
+Turn the timeline on with the on/off icon on the **Timeline** row in the navigator. While it is on, it owns layer visibility and the layers' own on/off switches are ignored: each layer's on/off icon shows a timeline icon instead, green while the layer is showing at the playhead.
 
 The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its preset switching setting. Ctrl+Z turns it back off.
 
@@ -926,7 +928,7 @@ In stack mode one layer leads at full opacity and the others sit back, so the pi
 
 The music moves that number too. Away from typed sections, one or two layers usually play, and three or four overlap only where the song is fuller than usual. After about 12 bars of three or more, the layers thin out again. A song that stays much the same all the way through stays at about two. Choruses, drops, and builds keep their layers stacked.
 
-If the timeline is off, Generate (and Reset timeline) turns it on and opens the strip. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
+If the timeline is off, Generate (and Reset timeline) turns it on. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
 
 #### Split mode
 
@@ -970,7 +972,9 @@ Each layer row's header holds:
 - the layer **number** and stem
 - **arm**, for recording takes (see below)
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
-- the **eye**, which shows whether the layer is visible right now
+- the **eye**, which shows whether the layer is visible right now (with the timeline off, it is the layer's own on/off switch)
+
+With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a darker fill and a bright outline, and you cannot edit them or record until you turn the timeline on. A layer that is off has grey clips. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -980,7 +984,7 @@ To move around the strip:
 - **Scroll** to zoom. When zoomed in, drag a row sideways, use Shift+wheel, or drag the scrollbar to pan.
 - **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
 - **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer or text in the navigator, bring its row into view.
-- **Esc** returns focus to the navigator and leaves the strip open.
+- **Esc** returns focus to the navigator and leaves the strip open. **Ctrl+T** hides the strip, except while you are recording.
 
 ### Editing clips
 
@@ -1035,7 +1039,7 @@ A pasted clip keeps its opacity, blend, and cuts. On a layer whose presets chang
 
 ### Presets on clips
 
-While the timeline is on, every row shows what its layer's presets do, depending on the layer's **preset switching** setting:
+Every row shows what its layer's presets do, depending on the layer's **preset switching** setting:
 
 | Preset switching | What the row shows |
 | --- | --- |
@@ -1046,7 +1050,7 @@ While the timeline is on, every row shows what its layer's presets do, depending
 
 A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. With the timeline off, only timeline clip layers show names on the strip.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. With the timeline off, a timeline clip layer plays one preset throughout, so its row names that one.
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and clicking a clip still shows its preset in the inspector.
 
@@ -1684,6 +1688,7 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 | Ctrl+, | Open Settings > UI. |
 | Ctrl+F | Play full screen. Esc returns. |
 | F11 | Full screen editor. |
+| Ctrl+T | Hide or show the timeline strip. |
 | Alt+Left / Alt+Right | Back / forward through pages. |
 | Tab / Shift+Tab | Cycle focus between areas. |
 | Ctrl+Up / Ctrl+Down | Jump to the previous or next top-level navigator row. |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 from cleave.config import TimelineConfig
@@ -29,18 +30,24 @@ def _playlists_for(cfg) -> dict[str, PresetPlaylist]:
     return {slot: make_playlist(slot) for slot in cfg.layers}
 
 
-def test_session_from_cfg_opens_timeline_strip_when_enabled() -> None:
+def test_session_from_cfg_shows_the_strip_by_default() -> None:
     cfg = make_test_cfg(("layer_1",))
     session = session_from_cfg(cfg, _playlists_for(cfg))
     assert session.timeline.enabled is True
     assert session.timeline.panel_open is True
 
 
-def test_session_from_cfg_keeps_timeline_strip_closed_when_disabled() -> None:
+def test_session_from_cfg_takes_the_strip_from_the_preference_not_the_switch() -> None:
     cfg = make_test_cfg(("layer_1",))
     cfg.timeline = TimelineConfig(enabled=False, lanes={})
     session = session_from_cfg(cfg, _playlists_for(cfg))
     assert session.timeline.enabled is False
+    assert session.timeline.panel_open is True
+
+    cfg.timeline = TimelineConfig(enabled=True, lanes={})
+    cfg.editor = replace(cfg.editor, show_timeline_strip=False)
+    session = session_from_cfg(cfg, _playlists_for(cfg))
+    assert session.timeline.enabled is True
     assert session.timeline.panel_open is False
 
 
