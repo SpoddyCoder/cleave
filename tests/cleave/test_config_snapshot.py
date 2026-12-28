@@ -53,6 +53,7 @@ from tests.support.config import (
     slot_for_stem,
     write_minimal_config,
 )
+from tests.support.overlay_cards import text_track
 from cleave.placement import CardPlacement
 from cleave.config_snapshot import (
     persisted_session_payload,
@@ -61,6 +62,7 @@ from cleave.config_snapshot import (
 )
 from cleave.stems import FOUR_STEM_NAMES
 from cleave.preset_playlist import playlist_at_dir
+from cleave.text_tracks import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.session import (
     LayerRuntime,
@@ -70,6 +72,7 @@ from cleave.viz.session import (
     ProjectRuntime,
     TuningSession,
     default_overlay_card_runtime,
+    overlays_runtime_from_cfg,
     session_from_cfg,
 )
 
@@ -1798,3 +1801,37 @@ def test_load_config_snapshot_resolves_switching_list_and_manifest_from_project(
     ]
     assert loaded_tmp.full_mix_audio_gain == DEFAULT_FULL_MIX_AUDIO_GAIN
     assert loaded_tmp.stem_audio_gain == DEFAULT_STEM_AUDIO_GAIN
+
+
+def test_text_tracks_survive_a_save(tmp_path: Path) -> None:
+    cfg, session, out_path = _snapshot_fixture(tmp_path)
+    tracks = [
+        text_track(
+            TextClip(1.5, 4.25, "Caf\u00e9 au lait: yes"),
+            TextClip(4.25, 6.0, "two\nlines\n"),
+            TextClip(7.0, 8.0, ""),
+            background_colour=(1, 2, 3),
+        ),
+        text_track(track_id="text_2", enabled=False, align="right"),
+    ]
+    session.overlays.text_tracks = list(tracks)
+    write_session_snapshot(out_path, cfg=cfg, session=session)
+
+    data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
+    saved = parse_render_section(data)
+    assert saved is not None and saved.overlays is not None
+    assert saved.overlays.text_tracks == tuple(tracks)
+    reopened = overlays_runtime_from_cfg(replace(cfg, render=saved))
+    assert reopened.text_tracks == tracks
+
+
+def test_deleted_text_tracks_do_not_come_back_from_the_file(tmp_path: Path) -> None:
+    cfg, session, _ = _snapshot_fixture(tmp_path)
+    session.overlays.text_tracks = [text_track(TextClip(1.0, 2.0, "Gone"))]
+    write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
+    before = persisted_session_signature(cfg, session)
+    session.overlays.text_tracks.clear()
+    assert persisted_session_signature(cfg, session) != before
+    write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
+    data = yaml.safe_load(cfg.config_path.read_text(encoding="utf-8"))
+    assert data["render"]["overlays"]["text-tracks"] == []

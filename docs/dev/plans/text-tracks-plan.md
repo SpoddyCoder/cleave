@@ -2,7 +2,7 @@
 
 Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
 
-Status: phase 1 is built. The rest is proposed.
+Status: phases 1 and 2 are built. The rest is proposed.
 
 Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md).
 
@@ -107,6 +107,13 @@ No controls yet. A project file with text tracks loads, saves, and draws in the 
 - Existing projects draw their opening and closing cards exactly as before.
 - Tests cover clip functions, YAML round trip, bad values, touching clips, clips shorter than the animation, and draw order.
 
+**Found while building**
+
+- On an RTX 5080 at 4K, one line costs about 1.4 ms a frame, and a line change adds about 0.1 ms. The cost is the upload of the panel, which happens on every frame, so it grows with the size and number of tracks: six lines take about 6 ms, and text that fills a third of the frame about 8.5 ms.
+- The bundled font, DejaVu Sans Mono, has Latin, Greek, Cyrillic, Arabic, and music notes. It lacks Hebrew, Devanagari, Thai, Chinese, Japanese, Korean, and emoji. There is no fallback to another font, so those draw as boxes.
+- `font.metrics` does not report a missing character: it returns the size of the box. To find one, compare how it draws with how a character no font has, such as U+10FFFF, draws.
+- A null character cannot be drawn at all, and a tab may draw as a box. The paste dialog should strip the first and turn the second into a space.
+
 ## Phase 3: Navigator, inspector, and preview
 
 Makes a label possible without the strip.
@@ -209,7 +216,8 @@ Makes a label possible without the strip.
 
 - **Phase 4 row identity** touches the most code. Landing it alone, with no visible change, keeps faults easy to find.
 - **Strip drawing cost.** The static panel is redrawn when its signature changes, and scrolling changes it on every notch. If that drops frames, draw all rows once and move the picture.
-- **Fonts.** Lyrics bring scripts the bundled fonts may not cover. Check this in phase 2, before the paste dialog depends on it.
+- **Fonts.** Lyrics bring scripts the bundled font does not cover (see phase 2). The paste dialog has to report them.
+- **Text upload.** Each panel is uploaded on every frame, changed or not. If six tracks in phase 4 miss full frame rate, keep a texture per track and upload only when its text changes.
 
 ## Shipping
 

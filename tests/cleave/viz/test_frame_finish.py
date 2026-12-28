@@ -9,8 +9,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from cleave.output_encoding import OutputEncoding
-from cleave.viz.frame_finish import _composite_one_overlay_card, finish_content_frame
-from cleave.viz.session import default_layout_runtime
+from cleave.viz.frame_finish import _composite_overlay, finish_content_frame
+from cleave.viz.session import TuningSession, default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 from tests.support.config import post_fx_runtime_all_off
 
@@ -33,21 +33,20 @@ def test_overlay_card_layout_uses_output_size() -> None:
     core = _make_core()
     core.compositor.content_width = 540
     core.compositor.content_height = 960
-    card_cfg = MagicMock()
+    session = TuningSession(layer_z_order=[])
+    session.project.resolution.width = 1080
+    session.project.resolution.height = 1920
+    session.overlays.closing_card.enabled = False
 
-    with (
-        patch("cleave.viz.frame_finish.live_overlay_alpha", return_value=1.0),
-        patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite,
-    ):
-        _composite_one_overlay_card(
+    with patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite:
+        _composite_overlay(
             core,
-            1.0,
-            card_cfg=card_cfg,
-            enabled=True,
-            overlay_preview=False,
+            0.0,
+            session,
+            overlay_preview=True,
+            held_card=None,
             panel_cache=None,
             song_duration=60.0,
-            output_size=(1080, 1920),
         )
 
     composite.assert_called_once()
@@ -423,8 +422,6 @@ def test_finish_content_frame_post_fx_solo_still_applies_display_transform() -> 
 
 
 def test_finish_content_frame_skips_render_sections_in_curation() -> None:
-    from cleave.viz.frame_finish import _composite_overlay
-
     core = _make_core()
     core.seed.session.settings.editor_mode = "preset_curation"
     core.seed.session.overlays.opening_card.enabled = True
@@ -446,28 +443,17 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
     core.post_process.apply_chroma_boost.assert_not_called()
     core.compositor.apply_frame_fade.assert_called_once_with(1.0)
 
-    with (
-        patch(
-            "cleave.viz.frame_finish.resolve_overlay_configs",
-            return_value=(MagicMock(), MagicMock()),
-        ),
-        patch(
-            "cleave.viz.frame_finish.live_overlay_alpha",
-            return_value=0.0,
-        ) as alpha,
-        patch("cleave.viz.frame_finish.composite_overlay_with_alpha"),
-    ):
+    with patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite:
         _composite_overlay(
             core,
             1.0,
             core.seed.session,
-            overlay_preview=False,
+            overlay_preview=True,
             held_card=None,
             panel_cache=None,
             song_duration=core.seed.duration_sec,
         )
-    assert alpha.call_count == 2
-    assert all(call.kwargs["enabled"] is False for call in alpha.call_args_list)
+    composite.assert_not_called()
 
 
 def test_finish_content_frame_skips_bloom_while_off() -> None:

@@ -107,6 +107,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- A credits card with a line holding only invisible characters, which pasted text can bring in, no longer stops the preview or the render with an error.
 - Ctrl+S saves and Ctrl+Q quits while a right-click menu, the timeline's grid menu, or the placement grid is open. Saving leaves the menu open.
 - Presets now hear the song as it is. Cleave used to compress the audio for each frame, more so at low frame rates, which raised its pitch and made presets miss beats. Equalizer presets show the right frequencies, and presets react to the same sound live and in a render at any frame rate. Some presets will move a little differently from before.
 - Leaving the preset browser with Esc or Back while a layer was switching presets left switching paused on a preview. Switching now carries on as before.

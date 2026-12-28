@@ -10,6 +10,7 @@ from cleave.config import (
     CleaveConfig,
     RenderOverlayAnimationType,
     RenderOverlaySlideDirection,
+    RenderTextTrackConfig,
     TimelineFadeGroupConfig,
 )
 from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
@@ -225,6 +226,8 @@ class OverlayCardRuntime:
 class OverlaysRuntime:
     opening_card: OverlayCardRuntime
     closing_card: OverlayCardRuntime
+    # Front to back. An edit swaps the track for a changed copy.
+    text_tracks: list[RenderTextTrackConfig] = field(default_factory=list)
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 
@@ -835,6 +838,7 @@ def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
             default_overlays_runtime(),
             opening_card=_card_runtime_from_cfg(overlays.opening_card),
             closing_card=_card_runtime_from_cfg(overlays.closing_card),
+            text_tracks=list(overlays.text_tracks),
             locked=overlays.locked,
         )
     return default_overlays_runtime()

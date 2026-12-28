@@ -15,7 +15,11 @@ from cleave.config import (
     RenderOverlayClosingAnimationConfig,
     RenderOverlaysConfig,
     RenderOverlayTextBlockConfig,
+    RenderTextTrackAnimationConfig,
+    RenderTextTrackConfig,
+    RenderTextTrackStyleConfig,
 )
+from cleave.text_tracks import TextClip
 
 
 def text_block(
@@ -123,4 +127,43 @@ def overlays_cfg(
         opening_card=opening if opening is not None else opening_card_cfg(),
         closing_card=closing if closing is not None else closing_card_cfg(),
         locked=locked,
+    )
+
+
+def text_track(
+    *clips: TextClip,
+    track_id: str = "text_1",
+    enabled: bool = True,
+    align: str = "centre",
+    font_size: int = 30,
+    animation_type: str = "fade",
+    duration: float = 0.5,
+    placement: CardPlacement = CardPlacement("bottom", 0.5, 0.9),
+    background_colour: tuple[int, int, int] | None = None,
+) -> RenderTextTrackConfig:
+    return RenderTextTrackConfig(
+        id=track_id,
+        name="Lyrics",
+        enabled=enabled,
+        text=RenderTextTrackStyleConfig(
+            font="monospace",
+            font_size=font_size,
+            colour=(255, 170, 0),
+            background_colour=background_colour,
+            align=align,  # type: ignore[arg-type]
+        ),
+        animation=RenderTextTrackAnimationConfig(
+            type=animation_type,  # type: ignore[arg-type]
+            slide_direction="left",
+            duration=duration,
+            easing="linear",
+        ),
+        placement=placement,
+        background=RenderOverlayBackgroundConfig(
+            padding=10,
+            colour=(34, 51, 68),
+            opacity=0.5,
+            border=RenderOverlayBorderConfig(colour=(200, 100, 50), width=2),
+        ),
+        clips=clips,
     )

@@ -179,7 +179,12 @@ from cleave.config_schema.render import (
     RenderOverlaySlideDirection,
     parse_render_section,
 )
-from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
+from cleave.config_schema.render.overlays import (
+    DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN,
+    RenderOverlayAnimationEasing,
+    TextAlign,
+)
+from cleave.text_tracks import TextClips
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
@@ -287,12 +292,15 @@ class EditorConfig:
 
 @dataclass(frozen=True)
 class RenderOverlayTextBlockConfig:
+    """Words and their look. ``align`` lines up lines of different lengths."""
+
     content: str
     font: str
     font_size: int
     colour: tuple[int, int, int]
     background_colour: tuple[int, int, int] | None = None
     margin_bottom: int = 0
+    align: TextAlign = DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN
 
 
 @dataclass(frozen=True)
@@ -331,8 +339,10 @@ class RenderOverlayClosingAnimationConfig:
 
 @dataclass(frozen=True)
 class RenderOverlayCardConfig:
+    """A card as it is drawn. A text clip is drawn as a card without a title."""
+
     enabled: bool
-    title: RenderOverlayTextBlockConfig
+    title: RenderOverlayTextBlockConfig | None
     body: RenderOverlayTextBlockConfig
     animation: RenderOverlayAnimationConfig | RenderOverlayClosingAnimationConfig
     placement: CardPlacement
@@ -340,9 +350,46 @@ class RenderOverlayCardConfig:
 
 
 @dataclass(frozen=True)
+class RenderTextTrackAnimationConfig:
+    """How each clip comes and goes. The clip has the times."""
+
+    type: RenderOverlayAnimationType
+    slide_direction: RenderOverlaySlideDirection
+    duration: float
+    easing: RenderOverlayAnimationEasing
+
+
+@dataclass(frozen=True)
+class RenderTextTrackStyleConfig:
+    """The look of a text track's words."""
+
+    font: str
+    font_size: int
+    colour: tuple[int, int, int]
+    background_colour: tuple[int, int, int] | None
+    align: TextAlign
+
+
+@dataclass(frozen=True)
+class RenderTextTrackConfig:
+    """Text clips that share one look and place. Swapped whole when edited."""
+
+    id: str
+    name: str
+    enabled: bool
+    text: RenderTextTrackStyleConfig
+    animation: RenderTextTrackAnimationConfig
+    placement: CardPlacement
+    background: RenderOverlayBackgroundConfig
+    clips: TextClips
+
+
+@dataclass(frozen=True)
 class RenderOverlaysConfig:
     opening_card: RenderOverlayCardConfig
     closing_card: RenderOverlayCardConfig
+    # Front to back.
+    text_tracks: tuple[RenderTextTrackConfig, ...] = ()
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 

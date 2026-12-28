@@ -9,9 +9,12 @@ from dataclasses import dataclass
 import pygame
 
 from cleave.config import (
+    RenderOverlayAnimationConfig,
     RenderOverlayCardConfig,
     RenderOverlayTextBlockConfig,
+    RenderTextTrackConfig,
 )
+from cleave.config_schema.render.overlays import TextAlign
 from cleave.easing import (
     ease_out_back,
     ease_out_cubic,
@@ -21,7 +24,8 @@ from cleave.easing import (
 )
 from cleave.gl_compositor import GlCompositor
 from cleave.placement import card_box
-from cleave.viz.overlay_card_layout import LINE_GAP, card_font, card_layout
+from cleave.text_tracks import TextClip
+from cleave.viz.overlay_card_layout import LINE_GAP, TextLines, card_font, card_layout
 from cleave.viz.session import OverlayCardRuntime
 
 _ALPHA_EPSILON = 0.01
@@ -58,7 +62,7 @@ class OverlayLayerSet:
     panel_h: int
     background: OverlayLayerSurface
     title_bar: OverlayLayerSurface | None
-    title: OverlayLayerSurface
+    title: OverlayLayerSurface | None
     body: OverlayLayerSurface | None
     settled_panel: pygame.Surface
 
@@ -66,7 +70,8 @@ class OverlayLayerSet:
         names: list[str] = ["background"]
         if self.title_bar is not None:
             names.append("title_bar")
-        names.append("title")
+        if self.title is not None:
+            names.append("title")
         if self.body is not None:
             names.append("body")
         return tuple(names)
@@ -103,7 +108,11 @@ class OverlayAnimationState:
     layers: dict[str, LayerAnimState]
 
 
-def _text_block_surface_key(block: RenderOverlayTextBlockConfig) -> tuple:
+def _text_block_surface_key(
+    block: RenderOverlayTextBlockConfig | None,
+) -> tuple | None:
+    if block is None:
+        return None
     return (
         block.content,
         block.font,
@@ -111,6 +120,7 @@ def _text_block_surface_key(block: RenderOverlayTextBlockConfig) -> tuple:
         block.colour,
         block.background_colour,
         block.margin_bottom,
+        block.align,
     )
 
 
@@ -139,7 +149,6 @@ def build_live_overlay_config(
 ) -> RenderOverlayCardConfig:
     """Build overlay card config from live-tuned session runtime."""
     from cleave.config import (
-        RenderOverlayAnimationConfig,
         RenderOverlayBackgroundConfig,
         RenderOverlayBorderConfig,
         RenderOverlayClosingAnimationConfig,
@@ -195,6 +204,38 @@ def build_live_overlay_config(
                 width=runtime.border_width,
             ),
         ),
+    )
+
+
+def text_clip_card_config(
+    track: RenderTextTrackConfig, clip: TextClip, song_duration: float | None
+) -> RenderOverlayCardConfig:
+    """*clip* in its track's look, as a card with no title.
+
+    A clip that runs past the song ends with it, so it still animates out.
+    """
+    end = clip.end if song_duration is None else min(clip.end, song_duration)
+    return RenderOverlayCardConfig(
+        enabled=track.enabled,
+        title=None,
+        body=RenderOverlayTextBlockConfig(
+            content=clip.text,
+            font=track.text.font,
+            font_size=track.text.font_size,
+            colour=track.text.colour,
+            background_colour=track.text.background_colour,
+            align=track.text.align,
+        ),
+        animation=RenderOverlayAnimationConfig(
+            type=track.animation.type,
+            slide_direction=track.animation.slide_direction,
+            duration=track.animation.duration,
+            easing=track.animation.easing,
+            appear_at=clip.start,
+            display_time=end - clip.start,
+        ),
+        placement=track.placement,
+        background=track.background,
     )
 
 
@@ -573,32 +614,46 @@ def overlay_animation_state(
     )
 
 
+def _aligned(align: TextAlign, room: float) -> float:
+    """How far in from the left something sits with *room* pixels to spare."""
+    return room * {"left": 0.0, "centre": 0.5, "right": 1.0}[align]
+
+
 def _text_surface(
-    lines: tuple[str, ...],
+    lines: TextLines,
     block: RenderOverlayTextBlockConfig,
-    font: pygame.font.Font,
-    pitch: float,
-    min_height: float,
+    scale: float,
+    *,
+    bold: bool,
 ) -> tuple[pygame.Surface, pygame.Surface | None]:
-    """The text of *lines*, *pitch* pixels apart, and the fill behind it.
+    """The text of *lines* at *scale* pixels per unit, and the fill behind it.
 
     Each line's fill is as wide as its text. None without a background colour.
     """
-    drawn = [font.render(line, True, block.colour) for line in lines]
+    font = _block_font(block, scale, bold=bold)
+    pitch = (lines.line_height + LINE_GAP) * scale
+    drawn = [
+        # A line of only invisible characters has no width, which cannot be drawn.
+        font.render(line if font.size(line)[0] > 0 else "", True, block.colour)
+        for line in lines.lines
+    ]
     tops = [int(round(index * pitch)) for index in range(len(drawn))]
+    width = max(surf.get_width() for surf in drawn)
     size = (
-        max(surf.get_width() for surf in drawn),
-        max(int(round(min_height)), tops[-1] + drawn[-1].get_height()),
+        width,
+        max(int(round(lines.height * scale)), tops[-1] + drawn[-1].get_height()),
     )
     text = pygame.Surface(size, pygame.SRCALPHA)
     fill = None
     if block.background_colour is not None:
         fill = pygame.Surface(size, pygame.SRCALPHA)
     for surf, top in zip(drawn, tops):
-        text.blit(surf, (0, top))
+        left = int(round(_aligned(block.align, width - surf.get_width())))
+        text.blit(surf, (left, top))
         if fill is not None:
             fill.fill(
-                (*block.background_colour, 255), pygame.Rect((0, top), surf.get_size())
+                (*block.background_colour, 255),
+                pygame.Rect((left, top), surf.get_size()),
             )
     return text, fill
 
@@ -610,28 +665,21 @@ def build_overlay_layers(
     output frame of this size."""
     layout = card_layout(cfg, frame_w, frame_h)
     scale = layout.px_per_unit
-    title_font = _block_font(cfg.title, scale, bold=True)
-    body_font = _block_font(cfg.body, scale, bold=False)
-    title_surf, title_fill = _text_surface(
-        layout.title.lines,
-        cfg.title,
-        title_font,
-        (layout.title.line_height + LINE_GAP) * scale,
-        layout.title.height * scale,
-    )
-    body_surf, body_fill = _text_surface(
-        layout.body.lines,
-        cfg.body,
-        body_font,
-        (layout.body.line_height + LINE_GAP) * scale,
-        layout.body.height * scale,
-    )
+    title_surf: pygame.Surface | None = None
+    title_fill: pygame.Surface | None = None
+    if cfg.title is not None and layout.title is not None:
+        title_surf, title_fill = _text_surface(
+            layout.title, cfg.title, scale, bold=True
+        )
+    body_surf, body_fill = _text_surface(layout.body, cfg.body, scale, bold=False)
 
     border = cfg.background.border.width
     border_width = max(1, int(round(border * scale))) if border > 0 else 0
     # Whole-pixel fonts can draw wider than their measure. The text may eat
     # into the padding, but the panel always holds it.
-    drawn_w = max(title_surf.get_width(), body_surf.get_width())
+    drawn_w = body_surf.get_width()
+    if title_surf is not None:
+        drawn_w = max(title_surf.get_width(), drawn_w)
     panel_w = max(int(round(layout.width * scale)), drawn_w + border_width * 2)
     panel_h = max(int(round(layout.height * scale)), border_width * 2 + 1)
     inner_w = panel_w - border_width * 2
@@ -648,30 +696,41 @@ def build_overlay_layers(
         )
 
     edge = (border + cfg.background.padding) * scale
-    # Share out what the drawn text differs from its measure by, so the space on
-    # its left and right stays even. A wrapped card's spare width stays on the right.
     spare = layout.content_width * scale - drawn_w
-    if layout.wrapped:
-        spare = min(0.0, spare)
-    content_x = max(border_width, int(round(edge + spare / 2)))
-    title_rect = pygame.Rect((content_x, int(round(edge))), title_surf.get_size())
-    body_top = edge + (layout.title.height + cfg.title.margin_bottom) * scale
-    body_rect = pygame.Rect((content_x, int(round(body_top))), body_surf.get_size())
 
+    def text_rect(
+        surf: pygame.Surface, block: RenderOverlayTextBlockConfig, top: float
+    ) -> pygame.Rect:
+        # Share out what the drawn text differs from its measure by, so the
+        # space on its left and right stays even. A wrapped card's spare width
+        # goes where its alignment puts it.
+        left = edge + spare / 2
+        if layout.wrapped and spare > 0:
+            left = edge + _aligned(block.align, spare)
+        x = max(border_width, int(round(left)))
+        x += int(round(_aligned(block.align, drawn_w - surf.get_width())))
+        return pygame.Rect((x, int(round(top))), surf.get_size())
+
+    title_layer: OverlayLayerSurface | None = None
     title_bar_layer: OverlayLayerSurface | None = None
-    if title_fill is not None:
-        title_bar_layer = OverlayLayerSurface(title_fill, title_rect.copy())
-    title_layer = OverlayLayerSurface(title_surf, title_rect)
+    body_top = edge
+    if cfg.title is not None and layout.title is not None and title_surf is not None:
+        title_rect = text_rect(title_surf, cfg.title, edge)
+        title_layer = OverlayLayerSurface(title_surf, title_rect)
+        if title_fill is not None:
+            title_bar_layer = OverlayLayerSurface(title_fill, title_rect.copy())
+        body_top = edge + (layout.title.height + cfg.title.margin_bottom) * scale
     if body_fill is not None:
         body_fill.blit(body_surf, (0, 0))
         body_surf = body_fill
-    body_layer = OverlayLayerSurface(body_surf, body_rect)
+    body_layer = OverlayLayerSurface(
+        body_surf, text_rect(body_surf, cfg.body, body_top)
+    )
 
     settled = background.copy()
-    if title_bar_layer is not None:
-        settled.blit(title_bar_layer.surface, title_bar_layer.rect.topleft)
-    settled.blit(title_layer.surface, title_layer.rect.topleft)
-    settled.blit(body_layer.surface, body_layer.rect.topleft)
+    for layer in (title_bar_layer, title_layer, body_layer):
+        if layer is not None:
+            settled.blit(layer.surface, layer.rect.topleft)
 
     return OverlayLayerSet(
         panel_w=panel_w,

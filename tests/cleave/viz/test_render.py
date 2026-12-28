@@ -50,7 +50,7 @@ from tests.support.overlay_cards import (
 
 
 render_mod = importlib.import_module("cleave.viz.render")
-from cleave.viz.frame_finish import resolve_overlay_configs
+from cleave.viz.overlay_cards import build_live_overlay_config
 from cleave.viz.render import (  # noqa: E402
     RenderSegment,
     _default_output_path,
@@ -1138,10 +1138,9 @@ def test_render_calls_overlay_compositing_when_enabled(
 
     render_mod.render(project)
 
-    expected_opening, expected_closing = resolve_overlay_configs(
-        runtime.seed.session
+    expected_cfg = build_live_overlay_config(
+        runtime.seed.session.overlays.opening_card
     )
-    expected_cfg = expected_opening
     resolution = runtime.seed.session.project.resolution
     mock_build_layers.assert_called_once_with(
         expected_cfg, resolution.width, resolution.height

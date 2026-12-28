@@ -12,8 +12,10 @@ from cleave.config_schema.descriptors import (
     PersistCtx,
     SchemaField,
     SectionDescriptor,
+    as_mapping,
     dump_hex_colour,
     dump_scalar,
+    dump_section_fields,
     parse_hex_colour,
     parse_non_negative_float,
     parse_non_negative_int,
@@ -28,6 +30,7 @@ from cleave.placement import (
     clamp_card_scale,
     clamp_card_wrap_width,
 )
+from cleave.text_tracks import TextClip, TextClips, ordered_clips
 
 OverlayCardName = Literal["opening_card", "closing_card"]
 OVERLAY_CARD_NAMES: tuple[OverlayCardName, ...] = ("opening_card", "closing_card")
@@ -130,6 +133,14 @@ DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY = 0.7
 DEFAULT_RENDER_OVERLAY_BORDER_COLOUR = (255, 255, 255)
 DEFAULT_RENDER_OVERLAY_BORDER_WIDTH = 4
 DEFAULT_RENDER_OVERLAY_CARD_ENABLED = True
+
+TextAlign = Literal["left", "centre", "right"]
+TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
+# A card's text is always on the left. Only text tracks have the setting.
+DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN: TextAlign = "left"
+DEFAULT_RENDER_TEXT_TRACK_ALIGN: TextAlign = "centre"
+DEFAULT_RENDER_TEXT_TRACK_NAME = "Text"
+DEFAULT_RENDER_TEXT_TRACK_ENABLED = True
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
 
 
@@ -314,26 +325,18 @@ def _build_render_overlays_config(parsed: dict[str, Any]) -> Any:
     return RenderOverlaysConfig(
         opening_card=parsed["opening_card"],
         closing_card=parsed["closing_card"],
+        text_tracks=parsed["text_tracks"],
         locked=parsed["locked"],
     )
 
 
-def _overlay_text_block_fields(
+def _overlay_text_style_fields(
     *,
-    content_default: str,
     font_size_default: int,
     colour_yaml_key: str,
     colour_alt_keys: tuple[str, ...],
-    margin_bottom_default: int,
-    include_margin_bottom_in_dump: bool,
 ) -> tuple[FieldDescriptor, ...]:
     return (
-        FieldDescriptor(
-            "content",
-            content_default,
-            _parse_overlay_content,
-            _dump_overlay_content,
-        ),
         FieldDescriptor(
             "font",
             DEFAULT_RENDER_OVERLAY_FONT,
@@ -362,6 +365,30 @@ def _overlay_text_block_fields(
             dump_hex_colour,
             attr_key="background_colour",
             omit_when=lambda value: value is None,
+        ),
+    )
+
+
+def _overlay_text_block_fields(
+    *,
+    content_default: str,
+    font_size_default: int,
+    colour_yaml_key: str,
+    colour_alt_keys: tuple[str, ...],
+    margin_bottom_default: int,
+    include_margin_bottom_in_dump: bool,
+) -> tuple[FieldDescriptor, ...]:
+    return (
+        FieldDescriptor(
+            "content",
+            content_default,
+            _parse_overlay_content,
+            _dump_overlay_content,
+        ),
+        *_overlay_text_style_fields(
+            font_size_default=font_size_default,
+            colour_yaml_key=colour_yaml_key,
+            colour_alt_keys=colour_alt_keys,
         ),
         FieldDescriptor(
             "margin-bottom",
@@ -651,6 +678,136 @@ RENDER_OVERLAY_CLOSING_CARD_SECTION = SectionDescriptor(
     attr_key="closing_card",
 )
 
+
+
+def _build_render_text_track_style(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderTextTrackStyleConfig
+
+    return RenderTextTrackStyleConfig(**parsed)
+
+
+def _build_render_text_track_animation(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderTextTrackAnimationConfig
+
+    return RenderTextTrackAnimationConfig(**parsed)
+
+
+def _parse_text_align(raw: Any, ctx: ParseCtx, label: str) -> TextAlign:
+    if raw not in TEXT_ALIGNS:
+        allowed = ", ".join(f"'{item}'" for item in TEXT_ALIGNS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return raw
+
+
+def _parse_text_track_string(raw: Any, ctx: ParseCtx, label: str) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError(f"{label} must be a non-empty string")
+    return raw
+
+
+def _parse_text_clip_time(clip_map: dict[str, Any], key: str, label: str) -> float:
+    raw = clip_map.get(key)
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ValueError(f"{label}.{key} must be a number")
+    if not math.isfinite(raw) or raw < 0:
+        raise ValueError(f"{label}.{key} must be a time from 0 up")
+    return float(raw)
+
+
+def _parse_text_clips(raw: Any, ctx: ParseCtx, label: str) -> TextClips:
+    if not isinstance(raw, list):
+        raise ValueError(f"{label} must be a list")
+    clips: list[TextClip] = []
+    for index, item in enumerate(raw):
+        clip_label = f"{label}[{index}]"
+        clip_map = as_mapping(item, clip_label)
+        start = _parse_text_clip_time(clip_map, "start", clip_label)
+        end = _parse_text_clip_time(clip_map, "end", clip_label)
+        if end <= start:
+            raise ValueError(f"{clip_label}.end must be after its start")
+        text = _parse_overlay_content(clip_map.get("text"), ctx, f"{clip_label}.text")
+        clips.append(TextClip(start, end, text))
+    try:
+        return ordered_clips(clips)
+    except ValueError as exc:
+        raise ValueError(f"{label}: {exc}") from exc
+
+
+def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
+    return [
+        {**clip, "text": _dump_overlay_content(clip["text"], ctx)} for clip in clips
+    ]
+
+
+RENDER_TEXT_TRACK_FIELDS: tuple[SchemaField, ...] = (
+    # No default: a track without an id is refused.
+    FieldDescriptor("id", None, _parse_text_track_string, dump_scalar),
+    FieldDescriptor(
+        "name",
+        DEFAULT_RENDER_TEXT_TRACK_NAME,
+        _parse_text_track_string,
+        dump_scalar,
+    ),
+    FieldDescriptor(
+        "enabled",
+        DEFAULT_RENDER_TEXT_TRACK_ENABLED,
+        lambda raw, _ctx, _label: bool(raw),
+        dump_scalar,
+    ),
+    SectionDescriptor(
+        yaml_key="text",
+        fields=(
+            *_overlay_text_style_fields(
+                font_size_default=DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
+                colour_yaml_key="colour",
+                colour_alt_keys=(),
+            ),
+            FieldDescriptor(
+                "align",
+                DEFAULT_RENDER_TEXT_TRACK_ALIGN,
+                _parse_text_align,
+                dump_scalar,
+            ),
+        ),
+        build=_build_render_text_track_style,
+    ),
+    SectionDescriptor(
+        yaml_key="animation",
+        fields=_render_overlay_animation_shared_fields(),
+        build=_build_render_text_track_animation,
+    ),
+    RENDER_OVERLAY_PLACEMENT_SECTION,
+    RENDER_OVERLAY_BACKGROUND_SECTION,
+    FieldDescriptor("clips", (), _parse_text_clips, _dump_text_clips),
+)
+
+
+def _parse_text_tracks(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
+    from cleave.config import RenderTextTrackConfig
+
+    if not isinstance(raw, list):
+        raise ValueError(f"{label} must be a list")
+    tracks: list[RenderTextTrackConfig] = []
+    for index, item in enumerate(raw):
+        track_label = f"{label}[{index}]"
+        parsed = parse_section_fields(
+            as_mapping(item, track_label), RENDER_TEXT_TRACK_FIELDS, ctx, track_label
+        )
+        if parsed["id"] is None:
+            raise ValueError(f"{track_label}.id is required")
+        if any(track.id == parsed["id"] for track in tracks):
+            raise ValueError(f"{track_label}.id '{parsed['id']}' is already in use")
+        tracks.append(RenderTextTrackConfig(**parsed))
+    return tuple(tracks)
+
+
+def _dump_text_tracks(tracks: Any, ctx: PersistCtx) -> list[dict[str, Any]]:
+    return [
+        dump_section_fields(RENDER_TEXT_TRACK_FIELDS, asdict(track), ctx)
+        for track in tracks
+    ]
+
+
 RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
     FieldDescriptor(
         "locked",
@@ -660,6 +817,7 @@ RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
     ),
     RENDER_OVERLAY_OPENING_CARD_SECTION,
     RENDER_OVERLAY_CLOSING_CARD_SECTION,
+    FieldDescriptor("text-tracks", (), _parse_text_tracks, _dump_text_tracks),
 )
 
 
@@ -728,6 +886,7 @@ def overlays_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "locked": runtime.locked,
         "opening_card": _overlay_card_persist_values(runtime.opening_card),
         "closing_card": _overlay_card_persist_values(runtime.closing_card),
+        "text_tracks": runtime.text_tracks,
     }
 
 

@@ -4,28 +4,31 @@ After layer compositing, both paths run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
-live, 10-bit steps for a 10-bit render), overlay card composite, then
-present to the display framebuffer.
+live, 10-bit steps for a 10-bit render), overlay composite (text tracks,
+then the opening and closing cards in front), then present to the display
+framebuffer.
 
 An HDR render (``OutputEncoding.hdr``) scales the display transform to its
 peak, and ends fade -> overlay -> HDR encode -> 10-bit dither, so the
 dither works on code values and the cards sit at SDR white.
 
-Overlay cards are built from ``session.overlays``. Config is YAML
+Overlay cards and text are built from ``session.overlays``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
 session; live play may mutate ``session.overlays`` at runtime.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 import pygame
 
-from cleave.config import RenderOverlayCardConfig
+from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
 from cleave.config_schema.render.overlays import OverlayCardName
 from cleave.output_encoding import SDR_OUTPUT, OutputEncoding
+from cleave.text_tracks import text_clip_at
 
 if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
@@ -51,6 +54,7 @@ from cleave.viz.overlay_cards import (
     composite_overlay_with_alpha,
     live_overlay_alpha,
     panel_surface_key,
+    text_clip_card_config,
 )
 from cleave.viz.session import TuningSession
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
@@ -67,6 +71,10 @@ class OverlayPanelCache:
 class OverlaysPanelCache:
     opening: OverlayPanelCache = field(default_factory=OverlayPanelCache)
     closing: OverlayPanelCache = field(default_factory=OverlayPanelCache)
+    text_tracks: dict[str, OverlayPanelCache] = field(default_factory=dict)
+
+    def text_track(self, track_id: str) -> OverlayPanelCache:
+        return self.text_tracks.setdefault(track_id, OverlayPanelCache())
 
 
 def ensure_overlay_layers(
@@ -88,56 +96,66 @@ def ensure_overlay_panel(
     return ensure_overlay_layers(cache, cfg, frame_w, frame_h).settled_panel
 
 
-def resolve_overlay_card_config(
+@dataclass(frozen=True)
+class _TimedCard:
+    """One thing the overlay may draw this frame. Its config holds its times."""
+
+    cfg: RenderOverlayCardConfig
+    held: bool
+    cache: OverlayPanelCache | None
+
+
+def _text_cards(
+    tracks: Sequence[RenderTextTrackConfig],
+    t_sec: float,
+    panel_cache: OverlaysPanelCache | None,
+    song_duration: float | None,
+) -> list[_TimedCard]:
+    """The clip each text track shows at *t_sec*, back to front."""
+    cards: list[_TimedCard] = []
+    for track in reversed(tracks):
+        clip = text_clip_at(track.clips, t_sec) if track.enabled else None
+        if clip is None:
+            continue
+        cards.append(
+            _TimedCard(
+                text_clip_card_config(track, clip, song_duration),
+                held=False,
+                cache=None if panel_cache is None else panel_cache.text_track(track.id),
+            )
+        )
+    return cards
+
+
+def _overlay_cards(
     session: TuningSession,
-    card: OverlayCardName,
-) -> RenderOverlayCardConfig:
-    return build_live_overlay_config(getattr(session.overlays, card))
-
-
-def resolve_overlay_configs(
-    session: TuningSession,
-) -> tuple[RenderOverlayCardConfig, RenderOverlayCardConfig]:
-    return (
-        resolve_overlay_card_config(session, "opening_card"),
-        resolve_overlay_card_config(session, "closing_card"),
-    )
-
-
-def _composite_one_overlay_card(
-    core: VisualizerCore,  # noqa: F821 — TYPE_CHECKING import
     t_sec: float,
     *,
-    card_cfg: RenderOverlayCardConfig,
-    enabled: bool,
     overlay_preview: bool,
-    panel_cache: OverlayPanelCache | None,
+    held_card: OverlayCardName | None,
+    panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
-    output_size: tuple[int, int],
-) -> None:
-    alpha = live_overlay_alpha(
-        t_sec,
-        card_cfg,
-        enabled=enabled,
-        preview=overlay_preview,
-        song_duration=song_duration,
-    )
-    if alpha <= 0.01:
-        return
-    layers = None
-    if panel_cache is not None:
-        layers = ensure_overlay_layers(panel_cache, card_cfg, *output_size)
-    composite_overlay_with_alpha(
-        core.compositor,
-        card_cfg,
-        alpha,
-        output_size[0],
-        output_size[1],
-        layers=layers,
-        t_sec=t_sec,
-        preview=overlay_preview,
-        song_duration=song_duration,
-    )
+) -> list[_TimedCard]:
+    """What the overlay may draw at *t_sec*, back to front."""
+    overlays = session.overlays
+    cards = _text_cards(overlays.text_tracks, t_sec, panel_cache, song_duration)
+    if overlays.opening_card.enabled:
+        cards.append(
+            _TimedCard(
+                build_live_overlay_config(overlays.opening_card),
+                held=overlay_preview or held_card == "opening_card",
+                cache=None if panel_cache is None else panel_cache.opening,
+            )
+        )
+    if overlays.closing_card.enabled:
+        cards.append(
+            _TimedCard(
+                build_live_overlay_config(overlays.closing_card),
+                held=overlay_preview or held_card == "closing_card",
+                cache=None if panel_cache is None else panel_cache.closing,
+            )
+        )
+    return cards
 
 
 def _composite_overlay(
@@ -150,33 +168,40 @@ def _composite_overlay(
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> None:
-    opening_cfg, closing_cfg = resolve_overlay_configs(session)
-    sections_on = render_sections_active(session)
-    overlays = session.overlays
-    opening_cache = None if panel_cache is None else panel_cache.opening
-    closing_cache = None if panel_cache is None else panel_cache.closing
+    if not render_sections_active(session):
+        return
     resolution = session.project.resolution
     output_size = (resolution.width, resolution.height)
-    _composite_one_overlay_card(
-        core,
+    for card in _overlay_cards(
+        session,
         t_sec,
-        card_cfg=opening_cfg,
-        enabled=overlays.opening_card.enabled and sections_on,
-        overlay_preview=overlay_preview or held_card == "opening_card",
-        panel_cache=opening_cache,
+        overlay_preview=overlay_preview,
+        held_card=held_card,
+        panel_cache=panel_cache,
         song_duration=song_duration,
-        output_size=output_size,
-    )
-    _composite_one_overlay_card(
-        core,
-        t_sec,
-        card_cfg=closing_cfg,
-        enabled=overlays.closing_card.enabled and sections_on,
-        overlay_preview=overlay_preview or held_card == "closing_card",
-        panel_cache=closing_cache,
-        song_duration=song_duration,
-        output_size=output_size,
-    )
+    ):
+        alpha = live_overlay_alpha(
+            t_sec,
+            card.cfg,
+            enabled=True,
+            preview=card.held,
+            song_duration=song_duration,
+        )
+        if alpha <= 0.01:
+            continue
+        layers = None
+        if card.cache is not None:
+            layers = ensure_overlay_layers(card.cache, card.cfg, *output_size)
+        composite_overlay_with_alpha(
+            core.compositor,
+            card.cfg,
+            alpha,
+            *output_size,
+            layers=layers,
+            t_sec=t_sec,
+            preview=card.held,
+            song_duration=song_duration,
+        )
 
 
 class ContentProbe(Protocol):
