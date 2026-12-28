@@ -81,6 +81,8 @@ class TimelineViewState:
     # Visible time window mapped onto the bar. An end of None is the song end.
     view_start_sec: float = 0.0
     view_end_sec: float | None = None
+    # Pixels of rows scrolled off the top; the layout clamps it.
+    row_offset: int = 0
     # How each row's presets change, for the names on its clips.
     presets: dict[str, RowPresets] = field(default_factory=dict)
 

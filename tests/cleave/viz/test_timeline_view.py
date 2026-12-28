@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from cleave.viz.timeline_view import MIN_VIEW_SPAN_SEC, StripView
+from cleave.viz.timeline_view import MIN_VIEW_SPAN_SEC, RowsExtent, StripView
 
 
 def test_default_window_is_the_whole_song() -> None:
@@ -104,3 +104,43 @@ def test_follow_does_nothing_at_full_zoom() -> None:
     view.follow_playhead(10.0, 100.0, paused=False)
     view.follow_playhead(99.0, 100.0, paused=False)
     assert view.span_sec is None and view.start_sec == 0.0
+
+
+# Eight 20 px rows, 2 px apart, seen through a 60 px area.
+_ROWS = RowsExtent(viewport_h=60, content_h=174, row_h=20, row_gap=2)
+
+
+def test_row_scroll_clamps_to_the_rows() -> None:
+    view = StripView()
+    view.place_rows(_ROWS)
+    view.scroll_rows_by(1)
+    assert view.row_offset == 22
+    view.scroll_rows_by(100)
+    assert view.row_offset == 114
+    view.scroll_rows_by(-100)
+    assert view.row_offset == 0
+    view.scroll_rows_to(80)
+    # A taller strip shows every row, so there is nothing left to scroll.
+    view.place_rows(RowsExtent(viewport_h=174, content_h=174, row_h=20, row_gap=2))
+    assert view.row_offset == 0
+
+
+def test_revealed_row_scrolls_no_further_than_it_needs() -> None:
+    view = StripView()
+    for row, offset in ((1, 0), (2, 4), (7, 114), (6, 114), (5, 110), (0, 0)):
+        view.reveal_row(row)
+        view.place_rows(_ROWS)
+        assert view.row_offset == offset
+    # The request is spent: a later scroll stays where it was put.
+    view.scroll_rows_to(114)
+    view.place_rows(_ROWS)
+    assert view.row_offset == 114
+
+
+def test_playback_never_scrolls_the_rows() -> None:
+    view = StripView(span_sec=10.0)
+    view.place_rows(_ROWS)
+    view.scroll_rows_to(50)
+    for t_sec in (0.0, 9.0, 11.0):
+        view.follow_playhead(t_sec, 100.0, paused=False)
+    assert view.start_sec > 0.0 and view.row_offset == 50

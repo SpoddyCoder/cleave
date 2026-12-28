@@ -603,23 +603,32 @@ def test_timeline_splitter_request_height_is_from_the_band_bottom() -> None:
     assert splitter_request_timeline_height(layout, 800.0) == 0
 
 
-def test_timeline_band_height_clamps_between_fit_and_half_the_window() -> None:
-    assert clamp_timeline_band_height(0, 120, display_h=720, top_h=46) == 120
-    assert clamp_timeline_band_height(80, 120, display_h=720, top_h=46) == 120
-    assert clamp_timeline_band_height(300, 120, display_h=720, top_h=46) == 300
-    assert clamp_timeline_band_height(5000, 120, display_h=720, top_h=46) == 360
+def _band(requested: int, fit: int, minimum: int, *, display_h: int = 720) -> int:
+    return clamp_timeline_band_height(
+        requested, fit, minimum, display_h=display_h, top_h=46
+    )
+
+
+def test_timeline_band_opens_at_its_rows_up_to_half_the_window() -> None:
+    assert _band(0, 120, 80) == 120
+    assert _band(0, 600, 80) == 360
+    assert _band(0, 0, 0) == 0
+    assert _band(300, 0, 0) == 0
+
+
+def test_timeline_band_drag_goes_below_the_fit_down_to_the_minimum() -> None:
+    assert _band(100, 120, 80) == 100
+    assert _band(20, 120, 80) == 80
+    assert _band(300, 120, 80) == 300
+    assert _band(5000, 120, 80) == 360
 
 
 def test_timeline_band_height_keeps_two_minimum_panes_above_it() -> None:
-    top_h = 46
-    display_h = 400
-    assert (
-        clamp_timeline_band_height(5000, 60, display_h=display_h, top_h=top_h)
-        == display_h - top_h - MIN_PANE_HEIGHT * 2
-    )
-    # A band whose fit already leaves less than that stays at its fit.
-    assert clamp_timeline_band_height(5000, 300, display_h=display_h, top_h=top_h) == 300
-    assert clamp_timeline_band_height(300, 0, display_h=720, top_h=46) == 0
+    room = 400 - 46 - MIN_PANE_HEIGHT * 2
+    assert _band(5000, 60, 40, display_h=400) == room
+    assert _band(0, 300, 40, display_h=400) == room
+    # The minimum rows win where even they leave less than that.
+    assert _band(0, 300, room + 20, display_h=400) == room + 20
 
 
 def test_splitter_grips_sit_on_each_boundary_the_hit_test_finds() -> None:

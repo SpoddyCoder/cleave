@@ -33,6 +33,7 @@ from cleave.viz.timeline_strip_layout import (
     StripLayout,
     compute_strip_layout,
     playhead_x,
+    strip_rows_extent,
     time_in_view,
 )
 from cleave.viz.timeline_strip_live import (
@@ -51,6 +52,7 @@ from cleave.viz.timeline_strip_static import (
     build_ruler,
     build_static_panel,
 )
+from cleave.viz.timeline_view import RowsExtent
 
 
 class TimelineOverlay:
@@ -148,6 +150,33 @@ class TimelineOverlay:
         """Seconds the window start moves per pixel of thumb travel. 0 when it cannot move."""
         return 0.0 if self._hits is None else self._hits.scrollbar_sec_per_px()
 
+    def wheel_scrolls_rows_at(self, x: float, y: float) -> bool:
+        """True where the wheel scrolls the rows rather than zooming."""
+        return self._hits is not None and self._hits.wheel_scrolls_rows_at(x, y)
+
+    def row_offset(self) -> int:
+        """Pixels of rows scrolled off the top in the last compose."""
+        return 0 if self._hits is None else self._hits.layout.row_offset
+
+    def rows_offset_centred_at(self, y: float) -> float:
+        """Row offset that centres the rows area on screen *y* along its track."""
+        return 0.0 if self._hits is None else self._hits.rows_offset_centred_at(y)
+
+    def rows_px_per_px(self) -> float:
+        """Row pixels scrolled per pixel of thumb travel. 0 when all rows show."""
+        return 0.0 if self._hits is None else self._hits.rows_px_per_px()
+
+    def rows_extent(self, state: TimelineViewState, band_h: int) -> RowsExtent:
+        """The rows and their area as a compose in a band *band_h* tall lays them out."""
+        return strip_rows_extent(
+            len(state.layer_z_order),
+            band_h,
+            font_size=self._font_size,
+            padding=self._padding,
+            row_gap=self._row_gap,
+            bar_lane=state.bar_lane,
+        )
+
     def _ensure_upload_scratch(
         self,
         upload_w: int,
@@ -191,6 +220,7 @@ class TimelineOverlay:
             timeline_rect=timeline_rect,
             any_override=bool(state.override_slots),
             bar_lane=state.bar_lane,
+            row_offset=state.row_offset,
         )
         if layout is None:
             return None
@@ -205,6 +235,7 @@ class TimelineOverlay:
             panel_w=panel_w,
             panel_h=panel_h,
             visibility=visibility,
+            row_offset=layout.row_offset,
         )
         cache = self._cache
         can_reuse_static = (

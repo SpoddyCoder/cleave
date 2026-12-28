@@ -151,6 +151,8 @@ def patch_live_overlay(
     if marker_flash_rect is not None:
         flash_dirty.append(marker_flash_rect)
     for row_index in live_flash_row_indices(state):
+        if not layout.row_in_view(row_index):
+            continue
         flash_dirty.extend(
             _draw_row_live_flash(upload, static, state, layout, row_index=row_index)
         )
@@ -320,10 +322,18 @@ def _draw_row_live_flash(
     monitor_eye_x = layout.header_button_x("eye")
     slot_w = layout.slot_w
     icon_y = layout.icon_y(upload_y)
-    dirty: list[Rect] = []
+    # Everything here stays inside the rows area, so a row partly scrolled out
+    # of view never draws over the ruler or the scrollbar.
+    rows_rect = layout.rows_rect().move(0, static.panel_y_offset)
 
-    arm_rect = (arm_x, upload_y, slot_w, row_h)
-    static.restore(upload, arm_rect)
+    def in_rows(x: int, w: int) -> Rect:
+        return tuple(pygame.Rect(x, upload_y, w, row_h).clip(rows_rect))
+
+    dirty = [in_rows(arm_x, slot_w), in_rows(monitor_eye_x, slot_w)]
+    for rect in dirty:
+        static.restore(upload, rect)
+
+    upload.set_clip(rows_rect)
     if arm_button_lit(
         armed=slot in state.armed_slots,
         recording=state.recording,
@@ -340,48 +350,50 @@ def _draw_row_live_flash(
             ),
             (arm_x, icon_y),
         )
-    dirty.append(arm_rect)
-
-    monitor_rect = (monitor_eye_x, upload_y, slot_w, row_h)
-    static.restore(upload, monitor_rect)
     monitor_icon = render_visibility_icon(
         enabled=state.monitor_visible.get(slot, True),
         override=_monitor_eye_override(state, slot),
         line_height=layout.icon_h,
     )
     upload.blit(monitor_icon, (monitor_eye_x, icon_y))
-    dirty.append(monitor_rect)
 
+    span = _flashing_clip_span(state, layout, slot)
+    if span is not None:
+        left, right = span
+        pygame.draw.rect(
+            upload,
+            selected_clip_flash_color(state.selected_clip_flash_start_ms),
+            pygame.Rect(left, upload_y, right - left, row_h),
+            SELECTED_CLIP_FLASH_OUTLINE_WIDTH,
+        )
+        dirty.append(in_rows(left, right - left))
+    upload.set_clip(None)
+    return dirty
+
+
+def _flashing_clip_span(
+    state: TimelineViewState, layout: StripLayout, slot: str
+) -> tuple[int, int] | None:
+    """Pixel ``(left, right)`` of *slot*'s clip while its selection flash runs."""
     selected_t = None if state.recording else _anchor_start(state, slot)
     if selected_t is None or not selected_clip_flash_active(
         state.selected_clip_flash_start_ms
     ):
-        return dirty
+        return None
     clip = next(
         (clip for clip in row_clips_for_view(state, slot) if clip.start == selected_t),
         None,
     )
     if clip is None:
-        return dirty
+        return None
     view_start, view_end = view_window(state)
-    span = clip_bar_span(
+    return clip_bar_span(
         clip,
         bar_left=layout.bar_left,
         bar_width=layout.bar_width,
         view_start_sec=view_start,
         view_end_sec=view_end,
     )
-    if span is not None:
-        left, right = span
-        clip_rect = (left, upload_y, right - left, row_h)
-        pygame.draw.rect(
-            upload,
-            selected_clip_flash_color(state.selected_clip_flash_start_ms),
-            pygame.Rect(clip_rect),
-            SELECTED_CLIP_FLASH_OUTLINE_WIDTH,
-        )
-        dirty.append(clip_rect)
-    return dirty
 
 
 def _draw_song_markers(

@@ -36,6 +36,10 @@ in a row (or on a clip while clips cannot be edited) or a middle drag on the
 ruler or a row pans, and the scrollbar under the rows
 drags the window along the song (a press on its track centres it there).
 
+While there are rows out of view, the wheel over the row headers, or with
+Ctrl anywhere on the strip, scrolls the rows, and so does the scrollbar
+beside them.
+
 The strip is a pygame texture, so hits come from the overlay's last compose
 (``TimelineOverlay.hit_at``). Every action goes through ``TimelineControls``,
 the same paths the strip keys use.
@@ -77,6 +81,7 @@ LEFT_BUTTON: int = 0
 RIGHT_BUTTON: int = 1
 MIDDLE_BUTTON: int = 2
 _SCROLLBAR_TARGETS = ("scroll_thumb", "scroll_track")
+_ROWS_SCROLLBAR_TARGETS = ("rows_thumb", "rows_track")
 _ROW_BUTTON_TARGETS = frozenset(ROW_HEADER_BUTTONS)
 
 # What a clip drag does: move the body, trim one clip's start or end, or roll
@@ -100,6 +105,14 @@ class StripGeometry(Protocol):
     def view_sec_per_px(self) -> float: ...
 
     def scrollbar_sec_per_px(self) -> float: ...
+
+    def wheel_scrolls_rows_at(self, x: float, y: float) -> bool: ...
+
+    def row_offset(self) -> int: ...
+
+    def rows_offset_centred_at(self, y: float) -> float: ...
+
+    def rows_px_per_px(self) -> float: ...
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None: ...
 
@@ -207,14 +220,21 @@ class TimelinePointer:
         self._scrubbing = False
         self._over_ruler = False
         self._over_scrollbar = False
+        self._over_rows_scrollbar = False
+        # Where the hover was last read, and the row offset it was read at.
+        self._hover_at: tuple[float, float, int] | None = None
         self._pending_t: float | None = None
-        # Held drag: a pan or the scrollbar thumb move the window; "clip"
+        # Held drag: a pan or the scrollbar thumb move the window; "rows"
+        # scrolls the rows by the scrollbar beside them; "clip"
         # moves or trims the selected clip through the clip editor, and
         # "marker" moves a song marker.
-        self._drag: Literal["pan", "thumb", "clip", "marker"] | None = None
+        self._drag: Literal["pan", "thumb", "rows", "clip", "marker"] | None = None
         self._drag_x = 0.0
         self._drag_start_sec = 0.0
         self._drag_sec_per_px = 0.0
+        # The rows scrollbar's press: pointer y, and the row offset there.
+        self._rows_drag_y = 0.0
+        self._rows_drag_offset = 0
         # X of a held row press that has not yet moved far enough to pan.
         self._pan_pending_x: float | None = None
         # Held press on a clip that has not yet moved far enough to drag:
@@ -289,6 +309,13 @@ class TimelinePointer:
         """True while the thumb is dragged, or the pointer rests on a scrollbar that can move."""
         return self._drag == "thumb" or (
             self._drag is None and self._over_scrollbar and self._view.zoomed
+        )
+
+    @property
+    def rows_scrollbar_active(self) -> bool:
+        """True while the rows' scrollbar is dragged, or the pointer rests on it."""
+        return self._drag == "rows" or (
+            self._drag is None and self._over_rows_scrollbar
         )
 
     @property
@@ -380,6 +407,7 @@ class TimelinePointer:
         """Focus *row* and return its menu, with its selected clip's items."""
         self._last_row_press = None
         self._actions.focus_row(row)
+        self._view.reveal_row(row)
         return timeline_row_menu(self._actions, self._session, row)
 
     def row_menu_anchor(self, row: int) -> tuple[float, float] | None:
@@ -428,6 +456,12 @@ class TimelinePointer:
                 if hit.target == "scroll_track" and hit.t_sec is not None:
                     self._view.centre_on(hit.t_sec, self._actions.duration_sec)
                 self._begin_thumb_drag(x)
+            elif hit.target in _ROWS_SCROLLBAR_TARGETS:
+                if hit.target == "rows_track":
+                    self._view.scroll_rows_to(self._geometry.rows_offset_centred_at(y))
+                self._drag = "rows"
+                self._rows_drag_y = y
+                self._rows_drag_offset = self._view.row_offset
             elif hit.marker_index is not None:
                 marker_t = self._marker_time(hit.marker_index)
                 self._actions.select_song_marker(hit.marker_index)
@@ -578,10 +612,28 @@ class TimelinePointer:
             self._drag_start_sec + delta_sec, self._actions.duration_sec
         )
 
-    def wheel(self, x: float, dx: float, dy: float, *, shift: bool = False) -> None:
-        """Zoom about the time under *x*; Shift or a sideways wheel pans."""
+    def wheel(
+        self,
+        x: float,
+        y: float,
+        dx: float,
+        dy: float,
+        *,
+        shift: bool = False,
+        ctrl: bool = False,
+    ) -> None:
+        """Zoom about the time under *x*; Shift or a sideways wheel pans.
+
+        While there are rows out of view, Ctrl or a pointer over the row
+        headers scrolls the rows instead.
+        """
         if self._drag is not None or self._scrubbing:
             return
+        if self._view.rows.max_offset and (
+            ctrl or (not shift and self._geometry.wheel_scrolls_rows_at(x, y))
+        ):
+            self._view.scroll_rows_by(-dy)
+            dy = 0.0
         anchor = self._geometry.time_at_x(x)
         if anchor is None:
             return
@@ -669,6 +721,12 @@ class TimelinePointer:
         if self._drag == "marker":
             self._drag_marker_to(x)
             return
+        if self._drag == "rows":
+            self._view.scroll_rows_to(
+                self._rows_drag_offset
+                + (y - self._rows_drag_y) * self._geometry.rows_px_per_px()
+            )
+            return
         if self._drag is not None:
             self._drag_to(x)
             return
@@ -696,11 +754,18 @@ class TimelinePointer:
             self._actions.select_only_clip_at(*select_only)
 
     def _update_hover(self, x: float, y: float) -> None:
+        self._hover_at = (x, y, self._geometry.row_offset())
         hit = self._geometry.hit_at(x, y)
         self._over_scrollbar = hit is not None and hit.target in _SCROLLBAR_TARGETS
+        self._over_rows_scrollbar = (
+            hit is not None and hit.target in _ROWS_SCROLLBAR_TARGETS
+        )
         hover = (
             (hit.target, hit.row)
-            if hit is not None and hit.target and not self._over_scrollbar
+            if hit is not None
+            and hit.target
+            and not self._over_scrollbar
+            and not self._over_rows_scrollbar
             else None
         )
         timeline = self._session.timeline
@@ -734,6 +799,8 @@ class TimelinePointer:
         self._session.timeline.strip_hover_marker = None
         self._over_ruler = False
         self._over_scrollbar = False
+        self._over_rows_scrollbar = False
+        self._hover_at = None
 
     def cancel(self) -> None:
         """Stop a scrub or drag without applying a pending scrub target.
@@ -756,12 +823,20 @@ class TimelinePointer:
         self._view.held = False
 
     def tick(self) -> None:
-        """Once per frame: apply the latest scrub target, and re-place a dragged
-        clip or song marker when the snap bypass key changes."""
+        """Once per frame: apply the latest scrub target, re-place a dragged
+        clip or song marker when the snap bypass key changes, and read the
+        hover again when the rows scrolled under a still pointer."""
         if not self._session.timeline.panel_open:
             self.cancel()
             self.clear_hover()
             return
+        if (
+            self._hover_at is not None
+            and self._drag is None
+            and not self._scrubbing
+            and self._hover_at[2] != self._geometry.row_offset()
+        ):
+            self._update_hover(*self._hover_at[:2])
         if (
             self._snap_drag_x is not None
             and self._snap_bypassed() != self._snap_drag_free

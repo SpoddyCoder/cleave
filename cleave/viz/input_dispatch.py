@@ -261,6 +261,8 @@ def _commit_cycle_stop(runtime: LiveVisualizerRuntime, stop: CycleStop) -> None:
     if stop is CycleStop.TIMELINE:
         if _strip_open(runtime):
             controls.set_shell_region(ShellRegion.TIMELINE)
+            timeline = controls.session.timeline
+            timeline.strip_view.reveal_row(timeline.focus_row)
         return
     controls.set_shell_region(_STOP_REGIONS[stop])
 

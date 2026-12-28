@@ -98,7 +98,8 @@ class StripPointerRouter:
     def wheel(
         self, event: pygame.event.Event, pos: tuple[float, float] | None
     ) -> bool:
-        """Wheel at *pos* over the open strip zooms or pans it. False leaves it to ImGui."""
+        """Wheel at *pos* over the open strip zooms, pans, or scrolls its rows.
+        False leaves it to ImGui."""
         if pos is None:
             return False
         x, y = pos
@@ -107,8 +108,15 @@ class StripPointerRouter:
         pointer = self.under(x, y)
         if pointer is None:
             return False
-        shift = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-        pointer.wheel(x, float(event.x), float(event.y), shift=shift)
+        mods = pygame.key.get_mods()
+        pointer.wheel(
+            x,
+            y,
+            float(event.x),
+            float(event.y),
+            shift=bool(mods & pygame.KMOD_SHIFT),
+            ctrl=bool(mods & pygame.KMOD_CTRL),
+        )
         return True
 
     def cancel(self) -> None:
@@ -192,7 +200,7 @@ class StripPointerRouter:
         show_tooltip(text)
 
     def pointer_shape(self) -> PointerShape | None:
-        """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, move over a clip."""
+        """Hand over a strip button, left-right over the ruler, a song marker, a scrub, or a clip edge, up-down over the rows scrollbar, move over a clip."""
         pointer = self.pointer
         if pointer is None:
             return None
@@ -208,6 +216,8 @@ class StripPointerRouter:
             or pointer.marker_grabbable
         ):
             return PointerShape.RESIZE_EW
+        if pointer.rows_scrollbar_active:
+            return PointerShape.RESIZE_NS
         # A clip body moves, a clip edge trims, and the middle of a boundary
         # two clips share rolls it, where clips can be edited.
         clip_gesture = pointer.clip_gesture

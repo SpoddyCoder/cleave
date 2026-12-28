@@ -16,7 +16,10 @@ from cleave.viz.shell_layout import (
     splitter_width_bounds,
 )
 from cleave.viz.timeline_pointer import DOUBLE_CLICK_PX, DOUBLE_CLICK_SEC
-from cleave.viz.timeline_strip_layout import timeline_band_height_px
+from cleave.viz.timeline_strip_layout import (
+    timeline_band_height_px,
+    timeline_band_min_height_px,
+)
 
 
 class SplitterDrag:
@@ -153,20 +156,24 @@ class SplitterDrag:
         self.active = None
 
     def _drawn_timeline_height(self, requested: int) -> int:
-        """Saved timeline height for *requested*: 0 at the fit, else the clamp."""
+        """Saved timeline height for *requested*, clamped. 0, the height that
+        follows the rows, when it is what the strip opens at."""
         layout = self._ctx.layout
         if layout is None:
             return requested
         rows = len(self._ctx.controls.session.layer_z_order)
-        fit_h = timeline_band_height_px(
-            rows, bar_lane=self._ctx.controls.bar_lane_shown
-        )
+        bar_lane = self._ctx.controls.bar_lane_shown
+        fit_h = timeline_band_height_px(rows, bar_lane=bar_lane)
+        min_h = timeline_band_min_height_px(rows, bar_lane=bar_lane)
         top_h = layout.menu[3]
         display_h = layout.timeline[1] + layout.timeline[3]
-        height = clamp_timeline_band_height(
-            requested, fit_h, display_h=display_h, top_h=top_h
+        height, natural = (
+            clamp_timeline_band_height(
+                wanted, fit_h, min_h, display_h=display_h, top_h=top_h
+            )
+            for wanted in (max(1, requested), 0)
         )
-        return 0 if height <= fit_h else height
+        return 0 if height == natural else height
 
     def cancel(self) -> None:
         self.active = None

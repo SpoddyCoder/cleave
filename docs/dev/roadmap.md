@@ -4,7 +4,7 @@ Enhancements and ideas, grouped by area. Must-do work lives in [todos.md](todos.
 
 Contents:
 
-- **Up next:** Lyrics overlay cards
+- **Up next:** Text tracks
 - **Editor and UI:** Windows display scaling (high DPI), Theme follow-ups, Drop a file onto the window, Edit: Undo and Copy / Paste
 - **Timeline:** Timeline follow-ups, Timeline richer cue types, Reprise and auto form
 - **Presets:** Preset screening follow-ups, Preset traits follow-ups, Preset rotation history, Named hardcut profiles
@@ -17,14 +17,9 @@ Contents:
 
 ## Up next
 
-### Lyrics overlay cards
+### Text tracks
 
-Add a third type of overlay card, for lyrics, beside the opening and closing cards. The user places lyrics at a specific time, in any of the usual card positions, with the same kind of styling and animations. Unlike the opening and closing cards, a song will probably need several.
-
-Later: show lyrics in time with the vocal, as they are sung. This needs more thought.
-
-- **Timing.** One idea is to record it by hand: the user presses Enter as the song plays to step to the next word or line, and each press drops a marker.
-- **Line or word.** A line at a time may be better than a word at a time.
+Labels and lyrics on the video, timed on the timeline strip. A text track shares one style and placement across its clips, and each clip is a line of text. Includes vertical scrolling for the strip. Plan: [plans/text-tracks-plan.md](plans/text-tracks-plan.md).
 
 ---
 
@@ -220,15 +215,6 @@ Layer-local wipe shaders (plasma, checkerboard, curtain, and similar) when a lay
 ### Placement follow-ups
 
 Layers and cards can be placed and resized anywhere on the frame. Plan: [plans-completed/placement-plan.md](plans-completed/placement-plan.md). Left over:
-
-#### Text items
-
-Any number of short text labels, placed and resized like cards, each with its own start, end, and animation.
-
-- A list under **Overlay**, with add, duplicate, reorder, and delete. Opening and closing cards stay as they are.
-- Share the card's text drawing, animation, and placement code. Do not copy it. Dragging and the placement grid work through `PlacementTarget`, so text items plug in there.
-- Make the frame path take a list of timed items, since [Lyrics overlay cards](#lyrics-overlay-cards) need the same thing.
-- Open: whether items get a row on the timeline strip or only times on their page. Decide this first.
 
 #### Placement per clip
 

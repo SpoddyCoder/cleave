@@ -13,6 +13,15 @@ from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.theme import palette, timeline_panel_height_px, timeline_ui_metrics
 from cleave.viz.timeline_panel_cache import timeline_badge_reserve_px, timeline_bar_lane_px
 from cleave.viz.timeline_ruler import ruler_tick_top
+from cleave.viz.timeline_view import RowsExtent
+
+# Rows the strip's top edge can be dragged down to.
+MIN_VISIBLE_ROWS: int = 2
+
+
+def timeline_band_min_height_px(row_count: int, *, bar_lane: bool = False) -> int:
+    """The shortest shell band: ``MIN_VISIBLE_ROWS`` rows, or all of fewer."""
+    return timeline_band_height_px(min(row_count, MIN_VISIBLE_ROWS), bar_lane=bar_lane)
 
 
 def timeline_band_height_px(row_count: int, *, bar_lane: bool = False) -> int:
@@ -60,27 +69,29 @@ def time_in_view(t_sec: float, view_start_sec: float, view_end_sec: float) -> bo
 
 
 def scrollbar_thumb_span(
-    track_w: int,
-    view_start_sec: float,
-    view_end_sec: float,
-    duration_sec: float,
+    track_len: int,
+    view_start: float,
+    view_end: float,
+    total: float,
     *,
     min_thumb: int,
 ) -> tuple[int, int]:
-    """Thumb ``(offset, width)`` along a track *track_w* pixels wide.
+    """Thumb ``(offset, length)`` along a track *track_len* pixels long.
 
-    The width is the visible share of the song, never under *min_thumb*. The
-    offset runs the thumb's free travel as the window runs the song.
+    The view is a window on *total*: song seconds for the scrollbar under the
+    rows, row pixels for the one beside them. The length is the visible
+    share, never under *min_thumb*. The offset runs the thumb's free travel
+    as the window runs the total.
     """
-    track_w = max(0, track_w)
-    span = view_end_sec - view_start_sec
-    if duration_sec <= 0 or span <= 0 or span >= duration_sec:
-        return (0, track_w)
-    thumb_w = max(min(min_thumb, track_w), int(round(track_w * span / duration_sec)))
-    thumb_w = min(thumb_w, track_w)
-    travel = track_w - thumb_w
-    offset = int(round(travel * view_start_sec / (duration_sec - span)))
-    return (max(0, min(travel, offset)), thumb_w)
+    track_len = max(0, track_len)
+    span = view_end - view_start
+    if total <= 0 or span <= 0 or span >= total:
+        return (0, track_len)
+    thumb = max(min(min_thumb, track_len), int(round(track_len * span / total)))
+    thumb = min(thumb, track_len)
+    travel = track_len - thumb
+    offset = int(round(travel * view_start / (total - span)))
+    return (max(0, min(travel, offset)), thumb)
 
 
 StripTarget = Literal[
@@ -94,6 +105,8 @@ StripTarget = Literal[
     "release",
     "scroll_thumb",
     "scroll_track",
+    "rows_thumb",
+    "rows_track",
 ]
 
 # A row's header buttons after its label, left to right, each a square icon
@@ -286,10 +299,16 @@ class StripLayout:
     badge_reserve: int
     # Bar numbers between the time ruler and the rows; part of badge_reserve.
     bar_lane_h: int
+    # The rows area: rows show through it, and scroll when they do not fit.
     bar_top: int
     bar_bottom: int
+    rows: RowsExtent
+    # Pixels of rows scrolled off the top of the rows area.
+    row_offset: int
     # Scrollbar track under the rows, in panel coordinates.
     scrollbar_rect: tuple[int, int, int, int]
+    # Scrollbar track beside the rows, or None while every row is in view.
+    rows_scrollbar_rect: tuple[int, int, int, int] | None
 
     @property
     def band_h(self) -> int:
@@ -306,14 +325,43 @@ class StripLayout:
         return self.layer_num_width + self.stem_abbrev_width
 
     def row_y(self, display_i: int) -> int:
-        return self.padding + display_i * (self.row_h + self.row_gap)
+        """Top of a row, which is outside the rows area when scrolled out of view."""
+        return self.padding + display_i * self.rows.pitch - self.row_offset
+
+    def row_in_view(self, display_i: int) -> bool:
+        """True when any of the row shows."""
+        row_y = self.row_y(display_i)
+        return row_y < self.bar_bottom and row_y + self.row_h > self.bar_top
+
+    @property
+    def rows_right(self) -> int:
+        """Right edge of the rows, short of a scrollbar beside them."""
+        return self.bar_left + self.bar_width
+
+    def rows_rect(self) -> pygame.Rect:
+        """The rows area: everything drawn for a row is clipped to it."""
+        return pygame.Rect(
+            0, self.bar_top, self.rows_right, self.bar_bottom - self.bar_top
+        )
+
+    def rows_thumb_span(self) -> tuple[int, int]:
+        """Thumb ``(offset, height)`` along the scrollbar beside the rows."""
+        return scrollbar_thumb_span(
+            self.rows.viewport_h,
+            self.row_offset,
+            self.row_offset + self.rows.viewport_h,
+            self.rows.content_h,
+            min_thumb=timeline_ui_metrics().scrollbar_min_thumb,
+        )
 
     def icon_y(self, row_y: int) -> int:
         """Top of the nominal-height icon line centred in the row at *row_y*."""
         return row_y + (self.row_h - self.icon_h) // 2
 
     def row_rect(self, row_y: int) -> pygame.Rect:
-        return pygame.Rect(self.padding, row_y, self.panel_w - self.padding * 2, self.row_h)
+        return pygame.Rect(
+            self.padding, row_y, self.rows_right - self.padding, self.row_h
+        )
 
     def bar_rect(self, row_y: int) -> pygame.Rect:
         """The level bar of the row at *row_y*, inset from the row's top and bottom."""
@@ -373,6 +421,42 @@ class StripLayout:
         return (playhead_left - width, y, width * 2 + 1, y_offset + self.bar_bottom - y)
 
 
+def strip_rows_extent(
+    row_count: int,
+    band_h: int | None,
+    *,
+    font_size: int,
+    padding: int,
+    row_gap: int,
+    bar_lane: bool = False,
+) -> RowsExtent:
+    """Row height and rows area for *row_count* rows in a band *band_h* tall.
+
+    Rows share any band height past the nominal fit. A shorter band shows as
+    much of the rows as it has room for. None is a band that fits the rows.
+    """
+    if row_count <= 0:
+        return RowsExtent()
+    row_h = timeline_ui_metrics().row_height
+    spare = 0
+    if band_h is not None:
+        spare = (
+            band_h
+            - timeline_badge_reserve_px(
+                font_size=font_size, padding=padding, bar_lane=bar_lane
+            )
+            - timeline_panel_height_px(row_count)
+        )
+    row_h += max(0, spare) // row_count
+    content_h = row_count * row_h + (row_count - 1) * row_gap
+    return RowsExtent(
+        viewport_h=max(1, content_h + min(0, spare)),
+        content_h=content_h,
+        row_h=row_h,
+        row_gap=row_gap,
+    )
+
+
 def compute_strip_layout(
     row_count: int,
     *,
@@ -385,8 +469,12 @@ def compute_strip_layout(
     timeline_rect: tuple[int, int, int, int] | None = None,
     any_override: bool = False,
     bar_lane: bool = False,
+    row_offset: int = 0,
 ) -> StripLayout | None:
     """Lay the strip out for *row_count* rows, or None when there is no room.
+
+    Rows that do not fit the band scroll by *row_offset*, and a scrollbar
+    takes the right end of the bars.
 
     The back-to-timeline column is laid out only when *any_override*.
 
@@ -407,11 +495,20 @@ def compute_strip_layout(
     badge_reserve = timeline_badge_reserve_px(
         font_size=font_size, padding=padding, bar_lane=bar_lane
     )
-    # Rows share any band height past the nominal fit.
-    fit_h = timeline_panel_height_px(row_count)
-    spare = band_h - badge_reserve - fit_h if fills_band else 0
-    row_h = icon_h + max(0, spare) // row_count
-    panel_h = fit_h + (row_h - icon_h) * row_count
+    rows = strip_rows_extent(
+        row_count,
+        band_h if fills_band else None,
+        font_size=font_size,
+        padding=padding,
+        row_gap=row_gap,
+        bar_lane=bar_lane,
+    )
+    row_h = rows.row_h
+    panel_h = (
+        timeline_panel_height_px(row_count)
+        + (row_h - icon_h) * row_count
+        - rows.max_offset
+    )
     panel_w = band_w
 
     prefix = layer_num_prefix(max(row_count, 1))
@@ -422,8 +519,9 @@ def compute_strip_layout(
         layer_num_width, stem_abbrev_width, icon_h, header_buttons, padding=padding
     )
     bar_left = padding + prefix_width
-    bar_width = max(1, panel_w - padding * 2 - prefix_width)
-    bar_bottom = padding + row_count * row_h + (row_count - 1) * row_gap
+    rows_bar_w = metrics.scrollbar_height + metrics.scrollbar_gap if rows.max_offset else 0
+    bar_width = max(1, panel_w - padding * 2 - prefix_width - rows_bar_w)
+    bar_bottom = padding + rows.viewport_h
     return StripLayout(
         panel_w=panel_w,
         panel_h=panel_h,
@@ -444,10 +542,22 @@ def compute_strip_layout(
         bar_lane_h=timeline_bar_lane_px(font_size) if bar_lane else 0,
         bar_top=padding,
         bar_bottom=bar_bottom,
+        rows=rows,
+        row_offset=rows.clamp(row_offset),
         scrollbar_rect=(
             bar_left,
             bar_bottom + metrics.scrollbar_gap,
             bar_width,
             metrics.scrollbar_height,
+        ),
+        rows_scrollbar_rect=(
+            (
+                bar_left + bar_width + metrics.scrollbar_gap,
+                padding,
+                metrics.scrollbar_height,
+                rows.viewport_h,
+            )
+            if rows.max_offset
+            else None
         ),
     )

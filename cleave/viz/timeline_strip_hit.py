@@ -35,14 +35,15 @@ CLIP_ROLL_HIT_PX: int = 3
 class StripHit:
     """What a screen point lands on in the strip.
 
-    ``row`` is None for the ruler and the scrollbar. ``t_sec`` is None outside
+    ``row`` is None for the ruler and the scrollbars. ``t_sec`` is None outside
     the bar span (row labels and buttons). ``tolerance_sec`` is
     ``STRIP_HIT_PX`` in song time. ``target`` names a control: the corner
     ``CORNER_BUTTONS``, a row's ``"label"`` (layer number and
     stem abbreviation), one of its ``ROW_HEADER_BUTTONS`` (``"arm"``,
     ``"solo"``, ``"eye"``, ``"release"``), or the scrollbar's
-    ``"scroll_thumb"`` / ``"scroll_track"``. On the
-    scrollbar ``t_sec`` is the song time at that point along the track.
+    ``"scroll_thumb"`` / ``"scroll_track"``, or ``"rows_thumb"`` /
+    ``"rows_track"`` on the one beside the rows. On the scrollbar under the
+    rows ``t_sec`` is the song time at that point along the track.
     ``marker_index`` is the song marker within ``STRIP_HIT_PX`` of the point on
     the ruler or in a row's bar, or None. ``clip_start`` is the start of the
     row's clip under the point, and ``clip_grip`` what an edge press grabs
@@ -183,6 +184,18 @@ class StripHitMap:
                 tolerance_sec=tolerance,
                 target="scroll_thumb" if on_thumb else "scroll_track",
             )
+        # A row scrolled out of view is behind the ruler or the scrollbar.
+        if not layout.bar_top <= local_y < layout.bar_bottom:
+            return None
+        if layout.rows_scrollbar_rect is not None and local_x >= layout.rows_right:
+            thumb_y, thumb_h = layout.rows_thumb_span()
+            on_thumb = thumb_y <= local_y - layout.bar_top < thumb_y + thumb_h
+            return StripHit(
+                row=None,
+                t_sec=None,
+                tolerance_sec=tolerance,
+                target="rows_thumb" if on_thumb else "rows_track",
+            )
         header_target = row_header_target_at(
             local_x,
             padding=layout.padding,
@@ -223,16 +236,48 @@ class StripHitMap:
         return (layout.panel_x + x, layout.panel_y - layout.badge_reserve + y, w, h)
 
     def row_label_rect(self, row: int) -> tuple[int, int, int, int] | None:
-        """Screen rect of *row*'s label (number and stem)."""
+        """Screen rect of the visible part of *row*'s label (number and stem).
+
+        A row scrolled out of view gives an empty rect at the edge it is past.
+        """
         layout = self.layout
         if not 0 <= row < layout.row_count:
             return None
+        row_y = layout.row_y(row)
+        top, bottom = (
+            max(layout.bar_top, min(layout.bar_bottom, y))
+            for y in (row_y, row_y + layout.row_h)
+        )
         return (
             layout.panel_x + layout.padding,
-            layout.panel_y + layout.row_y(row),
+            layout.panel_y + top,
             layout.label_width,
-            layout.row_h,
+            bottom - top,
         )
+
+    def wheel_scrolls_rows_at(self, x: float, y: float) -> bool:
+        """True over the row headers or the scrollbar beside the rows, while
+        there are rows out of view."""
+        layout = self.layout
+        if not layout.rows.max_offset:
+            return False
+        local_x = x - layout.panel_x
+        return layout.bar_top <= y - layout.panel_y < layout.panel_h and not (
+            layout.bar_left <= local_x < layout.rows_right
+        )
+
+    def rows_offset_centred_at(self, y: float) -> float:
+        """Row offset that centres the rows area on screen *y* along its track."""
+        layout = self.layout
+        rows = layout.rows
+        share = (y - layout.panel_y - layout.bar_top) / max(1, rows.viewport_h)
+        return share * rows.content_h - rows.viewport_h / 2.0
+
+    def rows_px_per_px(self) -> float:
+        """Row pixels scrolled per pixel of thumb travel. 0 when all rows show."""
+        rows = self.layout.rows
+        travel = rows.viewport_h - self.layout.rows_thumb_span()[1]
+        return rows.max_offset / travel if travel > 0 else 0.0
 
     def time_at_x(self, x: float) -> float:
         """Song time under screen *x*, clamped to the bar."""

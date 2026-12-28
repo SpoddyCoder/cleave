@@ -368,6 +368,7 @@ class TimelineControls:
             nxt = 0
         elif nxt >= count:
             nxt = count - 1
+        self.session.timeline.strip_view.reveal_row(nxt)
         if nxt == self.session.timeline.focus_row:
             return
         if self._on_focus_row is not None:
@@ -686,6 +687,7 @@ class TimelineControls:
         return clip_edits_allowed(self.session)
 
     def _step_selected_clip(self, *, forward: bool) -> None:
+        self.session.timeline.strip_view.reveal_row(self.session.timeline.focus_row)
         step_clip_selection(
             self.session,
             self._focused_slot(),

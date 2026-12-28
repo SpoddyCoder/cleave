@@ -521,6 +521,8 @@ def timeline_strip_section(
             ("Drag row / scrollbar", "scroll when zoomed"),
             ("Wheel", "zoom in / out"),
             ("Shift + Wheel", "scroll left / right"),
+            ("Wheel on headers", "scroll rows out of view"),
+            ("Ctrl + Wheel", "the same, anywhere on the strip"),
         )
     )
     return HelpSection("Timeline", tuple(entries), tuple(mouse))

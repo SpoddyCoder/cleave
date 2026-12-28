@@ -978,7 +978,8 @@ To move around the strip:
 
 - **Click or drag the time ruler**, or **double-click a row**, to move the playhead. Hold the second click and drag to scrub.
 - **Scroll** to zoom. When zoomed in, drag a row sideways, use Shift+wheel, or drag the scrollbar to pan.
-- **Drag the strip's top edge** to make it taller, and double-click the edge to fit it to its rows again.
+- **Drag the strip's top edge** to make it taller or shorter, down to two rows. Double-click the edge to fit it to its rows again, up to half the window.
+- **When some rows are out of view**, scroll with the pointer over the row headers, use Ctrl+wheel anywhere on the strip, or drag the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring that layer's row into view.
 - **Esc** returns focus to the navigator and leaves the strip open.
 
 ### Editing clips

@@ -72,6 +72,7 @@ class TimelineStaticSignature:
     record_playhead_sec: float | None
     panel_w: int
     panel_h: int
+    row_offset: int
     visibility_bucket: int
     show_bar_grid: bool
     show_preset_names: bool
@@ -164,6 +165,7 @@ def timeline_static_signature(
     panel_w: int,
     panel_h: int,
     visibility: float,
+    row_offset: int = 0,
 ) -> TimelineStaticSignature:
     return TimelineStaticSignature(
         layer_z_order=tuple(state.layer_z_order),
@@ -188,6 +190,7 @@ def timeline_static_signature(
         record_playhead_sec=state.position_sec if state.recording else None,
         panel_w=panel_w,
         panel_h=panel_h,
+        row_offset=row_offset,
         visibility_bucket=visibility_bucket(visibility),
         show_bar_grid=state.show_bar_grid,
         show_preset_names=state.show_preset_names,

@@ -58,6 +58,8 @@ from cleave.viz.timeline_strip_layout import (
     playhead_x,
     row_header_target_at,
     row_prefix_width,
+    timeline_band_height_px,
+    timeline_band_min_height_px,
     visible_header_buttons,
     stem_abbrev_label,
     stem_label_text,
@@ -2032,3 +2034,143 @@ def test_clip_label_font_size_follows_opacity_and_row_height() -> None:
     assert clip_label_font_size(1.0, 40, row_growth=1.2) == 35
     assert clip_label_font_size(1.0, 40, row_growth=3.0) == 43
     assert clip_label_font_size(1.0, 40, row_growth=0.5) == 33
+
+
+_EIGHT = [f"layer_{n}" for n in range(1, 9)]
+
+
+def _compose_short(
+    overlay: TimelineOverlay, *, row_offset: int = 0, band_h: int | None = None, **kwargs
+):
+    """Eight rows in a band with room for two, unless *band_h* says otherwise."""
+    pygame.init()
+    state = strip_view_state(
+        layer_z_order=list(_EIGHT), defaults=dict.fromkeys(_EIGHT, 1.0), **kwargs
+    )
+    state.row_offset = row_offset
+    if band_h is None:
+        band_h = timeline_band_min_height_px(8)
+    composed = overlay.compose_panel(
+        state,
+        viewport_width=900,
+        viewport_height=700,
+        timeline_rect=(0, 700 - band_h, 900, band_h),
+    )
+    assert composed is not None and overlay.layout is not None
+    return composed, overlay.layout
+
+
+def test_a_short_band_keeps_its_ruler_and_scrollbar_and_scrolls_the_rows() -> None:
+    overlay = TimelineOverlay()
+    composed, layout = _compose_short(overlay)
+    assert layout.panel_h + layout.badge_reserve == timeline_band_min_height_px(8)
+    assert layout.rows.viewport_h == 2 * layout.row_h + layout.row_gap
+    assert layout.row_h == timeline_ui_metrics().row_height
+    assert [entry[0] for entry in overlay.row_layout] == [0, 1]
+    assert overlay.rows_extent(
+        strip_view_state(layer_z_order=list(_EIGHT)), timeline_band_min_height_px(8)
+    ) == layout.rows
+    _composed, scrolled = _compose_short(overlay, row_offset=10_000)
+    assert scrolled.row_offset == scrolled.rows.max_offset
+    assert [entry[0] for entry in overlay.row_layout] == [6, 7]
+    assert scrolled.scrollbar_rect == layout.scrollbar_rect
+    assert scrolled.bar_bottom == layout.bar_bottom
+
+
+def test_no_rows_scrollbar_while_every_row_is_in_view() -> None:
+    overlay = TimelineOverlay()
+    fit = timeline_band_height_px(8)
+    for band_h in (fit, fit + 100):
+        _composed, layout = _compose_short(overlay, band_h=band_h, row_offset=50)
+        assert layout.row_offset == 0 and layout.rows_scrollbar_rect is None
+        assert layout.rows_right == layout.panel_w - layout.padding
+        assert not overlay.wheel_scrolls_rows_at(layout.padding + 1, 700 - 40)
+
+
+def test_hits_on_scrolled_rows_stop_at_the_rows_area() -> None:
+    overlay = TimelineOverlay()
+    _composed, first = _compose_short(overlay)
+    half = first.row_h // 2
+    _composed, layout = _compose_short(overlay, row_offset=first.rows.pitch + half)
+    x = layout.panel_x + layout.padding + 1
+    top = layout.panel_y + layout.bar_top
+    bottom = layout.panel_y + layout.bar_bottom
+
+    def row_at(y: float):
+        hit = overlay.hit_at(x, y)
+        return None if hit is None else hit.row
+
+    # Row 1 is half hidden: its lower half is on, its upper half is the ruler's.
+    assert row_at(top) == 1
+    assert row_at(top + layout.row_h - half) is None
+    assert row_at(top + layout.row_h - half + layout.row_gap) == 2
+    assert row_at(top - 1) is None
+    assert row_at(bottom) is None
+    bar_x = layout.panel_x + layout.bar_left + 5
+    assert overlay.hit_at(bar_x, bottom).target in ("scroll_thumb", "scroll_track")
+    assert overlay.row_label_rect(0)[3] == 0
+    assert overlay.row_label_rect(1)[1:4:2] == (top, layout.row_h - half)
+
+
+def test_rows_scrollbar_hits_and_wheel_area() -> None:
+    overlay = TimelineOverlay()
+    _composed, layout = _compose_short(overlay)
+    x = layout.panel_x + layout.rows_right + 2
+    top = layout.panel_y + layout.bar_top
+    assert overlay.hit_at(x, top).target == "rows_thumb"
+    assert overlay.hit_at(x, top + layout.rows.viewport_h - 1).target == "rows_track"
+    assert overlay.wheel_scrolls_rows_at(x, top)
+    assert overlay.wheel_scrolls_rows_at(layout.panel_x + layout.padding, top)
+    assert not overlay.wheel_scrolls_rows_at(layout.panel_x + layout.bar_left, top)
+    assert not overlay.wheel_scrolls_rows_at(layout.panel_x + layout.padding, top - 2)
+    _thumb_y, thumb_h = layout.rows_thumb_span()
+    travel = layout.rows.viewport_h - thumb_h
+    assert overlay.rows_px_per_px() * travel == pytest.approx(layout.rows.max_offset)
+    middle = overlay.rows_offset_centred_at(top + layout.rows.viewport_h / 2)
+    assert middle == pytest.approx(layout.rows.max_offset / 2)
+
+
+def test_half_hidden_row_never_draws_outside_the_rows_area(monkeypatch) -> None:
+    """Armed, selected, and focused rows at both edges leave the rest alone."""
+    monkeypatch.setattr(pygame.time, "get_ticks", lambda: 0)
+
+    def outside(**kwargs) -> tuple[bytes, bytes]:
+        overlay = TimelineOverlay()
+        composed, layout = _compose_short(overlay, row_offset=33, **kwargs)
+        upload = composed.upload_surface
+        top = layout.badge_reserve + layout.bar_top
+        bottom = layout.badge_reserve + layout.bar_bottom
+        width = upload.get_width()
+        corner = layout.transport_rects()[-1]
+        ruler_x = corner[0] + corner[2]
+        return (
+            pygame.image.tobytes(
+                upload.subsurface((ruler_x, 0, width - ruler_x, top)), "RGBA"
+            ),
+            pygame.image.tobytes(
+                upload.subsurface((0, bottom, width, upload.get_height() - bottom)),
+                "RGBA",
+            ),
+        )
+
+    plain = outside()
+    for row in (1, 3):
+        slot = _EIGHT[row]
+        assert plain == outside(
+            armed_slots={slot},
+            focus_row=row,
+            submenu_focused=True,
+            clip_selection=ClipSelection.of([(slot, 0.0)]),
+            selected_clip_flash_start_ms=0,
+        )
+
+
+def test_scrolling_redraws_the_same_as_a_fresh_strip() -> None:
+    kept = TimelineOverlay()
+    for offset in (0, 13, 200, 0):
+        state = dict(row_offset=offset, armed_slots={"layer_1", "layer_2"})
+        reused, _layout = _compose_short(kept, **state)
+        fresh, _layout = _compose_short(TimelineOverlay(), **state)
+        assert pygame.image.tobytes(reused.upload_surface, "RGBA") == pygame.image.tobytes(
+            fresh.upload_surface, "RGBA"
+        )

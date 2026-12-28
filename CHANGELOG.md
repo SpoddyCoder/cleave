@@ -29,6 +29,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - **Timeline > Song Markers** has headings over its columns: **time**, **type**, and **intensity**. Double-click a marker's time to type a new one, so you can nudge it earlier or later. It can move anywhere between the markers either side. The marker at the start of the song stays put, and a message says so.
 - **Move clips with song markers**, in the grid button's menu and on **Timeline > Beat / Bar Grid**: clip edges sitting on a song marker move with it, on every layer, when you drag the marker or type a new time for it. The message says how many moved, and one Ctrl+Z puts it all back. It is on by default, in existing projects too.
 - **G** on the timeline strip turns snap off, and back on as you last had it.
+- The timeline strip's rows scroll, so a project with many layers leaves room for the preview. Drag the strip's top edge down to show as few as two rows, then scroll them with the wheel over the row headers, Ctrl+wheel anywhere on the strip, or the scrollbar at the right. Up/Down on the strip, and choosing a layer in the navigator, bring its row into view.
 - Drag a song marker left or right on the timeline strip to move it, on the time ruler or in a gap on a row. It snaps to beats or bars while snap is on, stays between the markers either side, and shows its time as you drag. Esc puts it back. Clicking a marker still moves the playhead to it, but dragging one no longer scrubs.
 - Hold **Alt** while dragging a clip or song marker to ignore snap.
 - A **Main** tab, first in the row of tabs under the inspector title, opens the parent page: the main settings of Layout, Timeline, Post-FX, or Overlay, or a layer's own page. It is lit while you are on that page, and is left out when the inspector is too narrow for every tab.
@@ -40,6 +41,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The timeline strip opens no taller than half the window. Rows that do not fit scroll.
 - Post-FX lists its effects in the order they are applied: **Mirror**, **Bloom**, **Colour**, then **Fade**. The picture is unchanged. The **FX** button on the Mixer's Output card opens Mirror, now the first.
 - Layers are named the same way everywhere, such as **1  Drums**. The navigator, inspector title, and Mixer used capitals.
 - The Overlay **preview** icon is yellow while the cards are held on screen, so it no longer looks like a layer's red solo.

@@ -1,4 +1,4 @@
-"""Timeline strip static panel: rows, level bars, cue ticks, clip outlines, scrollbar.
+"""Timeline strip static panel: rows, level bars, cue ticks, clip outlines, scrollbars.
 
 Each row names on its clips the presets its layer plays; rows on a timer also
 mark where their presets change.
@@ -379,7 +379,7 @@ def build_static_panel(
     *,
     font_size: int,
 ) -> tuple[pygame.Surface, list[RowLayoutEntry]]:
-    """The cached panel under the live layer, and where each row sits on it."""
+    """The cached panel under the live layer, and where each row in view sits on it."""
     panel_w = layout.panel_w
     panel_h = layout.panel_h
     row_count = layout.row_count
@@ -420,7 +420,11 @@ def build_static_panel(
             1,
         )
 
+    # A row partly scrolled out of view stops at the rows area.
+    panel.set_clip(layout.rows_rect())
     for display_i in range(row_count):
+        if not layout.row_in_view(display_i):
+            continue
         row_index = display_i
         slot = state.layer_z_order[row_index]
         stem_source = state.slot_stems.get(slot, slot)
@@ -634,6 +638,7 @@ def build_static_panel(
         if focused:
             # The edge goes over the clips, as on inspector rows.
             draw_row_edge(panel, row_rect, _FOCUSED_LOOK)
+    panel.set_clip(None)
 
     # Song start and end marks continue the ruler's down through every row.
     for bound_x in song_bound_xs(
@@ -652,6 +657,7 @@ def build_static_panel(
         )
 
     _draw_scrollbar(panel, state, layout)
+    _draw_rows_scrollbar(panel, layout)
     return panel, row_layout
 
 
@@ -755,6 +761,26 @@ def _draw_scrollbar(
         palette().timeline_scroll_thumb,
         (track_x + thumb_x, track_y, thumb_w, track_h),
         border_radius=track_h // 2,
+    )
+
+
+def _draw_rows_scrollbar(panel: pygame.Surface, layout: StripLayout) -> None:
+    """Rail and thumb beside the rows, only while there are rows out of view."""
+    if layout.rows_scrollbar_rect is None:
+        return
+    track_x, track_y, track_w, track_h = layout.rows_scrollbar_rect
+    rail_w = max(1, track_w // 3)
+    pygame.draw.rect(
+        panel,
+        palette().timeline_scroll_rail,
+        (track_x + (track_w - rail_w) // 2, track_y, rail_w, track_h),
+    )
+    thumb_y, thumb_h = layout.rows_thumb_span()
+    pygame.draw.rect(
+        panel,
+        palette().timeline_scroll_thumb,
+        (track_x, track_y + thumb_y, track_w, thumb_h),
+        border_radius=track_w // 2,
     )
 
 

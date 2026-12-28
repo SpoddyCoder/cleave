@@ -9,8 +9,9 @@ right under it.
 The navigator and the inspector share one side column. The navigator is the
 top of that column. It fits its rows until the user drags the boundary, then
 keeps that height. The inspector is the remainder.
-The timeline band spans the window bottom. It fits its rows until the user
-drags its top edge, then keeps that height (never shorter than the fit).
+The timeline band spans the window bottom. It fits its rows, up to a share of
+the window, until the user drags its top edge, then keeps that height. Rows
+that do not fit scroll inside it.
 Help is its own full-height column. Each column chooses left or right. When
 they share a side, help sits at the window edge and the navigator column
 stays against the visualiser.
@@ -234,30 +235,31 @@ def splitter_width_bounds(layout: ShellLayout, which: str) -> tuple[int, int]:
 def clamp_timeline_band_height(
     requested: int,
     fit_h: int,
+    min_h: int,
     *,
     display_h: int,
     top_h: int,
 ) -> int:
     """Timeline band height for a *requested* drag or saved height.
 
-    The band is never shorter than *fit_h*, its rows at their nominal height.
-    It grows to *requested*, up to TIMELINE_MAX_SCREEN_FRACTION of
-    *display_h*, while the columns above keep two minimum-height panes (at
-    least two navigator rows) under the *top_h* of menu and transport. 0 or
-    less is the fit.
+    A *requested* of 0 or less asks for *fit_h*, every row at its nominal
+    height. The band goes up to TIMELINE_MAX_SCREEN_FRACTION of *display_h*,
+    while the columns above keep two minimum-height panes (at least two
+    navigator rows) under the *top_h* of menu and transport. It is never
+    shorter than *min_h*, which wins in a small window.
     """
     fit_h = max(0, int(fit_h))
     if fit_h <= 0:
         return 0
     requested = int(requested)
-    if requested <= fit_h:
-        return fit_h
+    if requested <= 0:
+        requested = fit_h
     panes = max(min_pane_height(ui_scale_percent()), navigator_row_px()) * 2
     max_h = min(
         int(int(display_h) * TIMELINE_MAX_SCREEN_FRACTION),
         int(display_h) - int(top_h) - panes,
     )
-    return max(fit_h, min(requested, max_h))
+    return max(int(min_h), min(requested, max_h))
 
 
 def splitter_hit(

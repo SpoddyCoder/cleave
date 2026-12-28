@@ -2177,3 +2177,16 @@ def test_audition_stays_out_of_takes_and_overrides() -> None:
     assert session.timeline.override_visible["layer_2"] is shown
     controls.handle_keydown(keydown(pygame.K_r))
     assert session.timeline.record_baseline == {"layer_1": 1.0}
+
+
+def test_up_down_reveal_the_focused_row_and_a_click_does_not() -> None:
+    controls, session, *_ = make_timeline_controls()
+    view = session.timeline.strip_view
+    controls.focus_row(2)
+    assert view.pending_row is None
+    controls.handle_keydown(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0))
+    assert view.pending_row == 3
+    # At the last row there is nowhere to step, but the row still comes back.
+    view.pending_row = None
+    controls.handle_keydown(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0))
+    assert view.pending_row == 3

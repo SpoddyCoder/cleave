@@ -72,7 +72,10 @@ from cleave.viz.tooltips import set_tooltips_enabled
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.shell_layout import ShellLayout, clamp_timeline_band_height
 from cleave.viz.timeline_overlay import TimelineOverlay
-from cleave.viz.timeline_strip_layout import timeline_band_height_px
+from cleave.viz.timeline_strip_layout import (
+    timeline_band_height_px,
+    timeline_band_min_height_px,
+)
 from cleave.viz.playback import PlaybackState, init_playback
 from cleave.viz.projectm_frame_clock import ProjectMFrameClock
 from cleave.viz.frame_finish import ContentProbe, OverlaysPanelCache, finish_content_frame
@@ -662,6 +665,10 @@ def draw_live_overlay(
             beat_times=signals.beat_times if signals is not None else (),
             paused=runtime.playback.paused,
         )
+        tl.strip_view.place_rows(
+            runtime.timeline_overlay.rows_extent(timeline_state, layout.timeline[3])
+        )
+        timeline_state.row_offset = tl.strip_view.row_offset
 
     OverlayDrawer.draw_timeline(
         runtime.compositor,
@@ -691,12 +698,12 @@ def live_shell_layout(runtime: LiveVisualizerRuntime) -> ShellLayout:
         requested_tl = editor.timeline_height
         if shell is not None and shell.timeline_height is not None:
             requested_tl = shell.timeline_height
+        rows = len(runtime.seed.session.layer_z_order)
+        bar_lane = runtime.controls.bar_lane_shown
         timeline_h = clamp_timeline_band_height(
             requested_tl,
-            timeline_band_height_px(
-                len(runtime.seed.session.layer_z_order),
-                bar_lane=runtime.controls.bar_lane_shown,
-            ),
+            timeline_band_height_px(rows, bar_lane=bar_lane),
+            timeline_band_min_height_px(rows, bar_lane=bar_lane),
             display_h=display_h,
             top_h=menu_h,
         )

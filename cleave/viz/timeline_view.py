@@ -1,7 +1,9 @@
-"""Visible time window of the timeline strip: zoom, pan, and playhead follow.
+"""What the timeline strip shows: the time window (zoom, pan, playhead follow)
+and how far the rows are scrolled.
 
 The strip maps ``window(duration_sec)`` onto its bar width. ``span_sec`` of
-None shows the whole song. Pure state and arithmetic, no pygame.
+None shows the whole song. ``row_offset`` is the pixels of rows above the
+strip's rows area. Pure state and arithmetic, no pygame.
 """
 
 from __future__ import annotations
@@ -20,6 +22,34 @@ FOLLOW_LEAD_FRACTION: float = 0.1
 _EPS: float = 1e-9
 
 
+@dataclass(frozen=True)
+class RowsExtent:
+    """The strip's rows and the area they show through, in pixels."""
+
+    viewport_h: int = 0
+    content_h: int = 0
+    row_h: int = 0
+    row_gap: int = 0
+
+    @property
+    def max_offset(self) -> int:
+        """The furthest the rows scroll. 0 while every row is in view."""
+        return max(0, self.content_h - self.viewport_h)
+
+    @property
+    def pitch(self) -> int:
+        """From the top of one row to the top of the next."""
+        return self.row_h + self.row_gap
+
+    def clamp(self, offset: float) -> int:
+        return max(0, min(self.max_offset, int(round(offset))))
+
+    def offset_showing(self, row: int, offset: int) -> int:
+        """The offset nearest *offset* with the whole of *row* in view."""
+        top = row * self.pitch
+        return self.clamp(min(max(offset, top + self.row_h - self.viewport_h), top))
+
+
 @dataclass
 class StripView:
     start_sec: float = 0.0
@@ -28,6 +58,11 @@ class StripView:
     held: bool = False
     # Playhead position at the last ``follow_playhead``.
     followed_sec: float | None = None
+    # Pixels of rows scrolled off the top, and the rows it was clamped to.
+    row_offset: int = 0
+    rows: RowsExtent = RowsExtent()
+    # Row to bring into view at the next ``place_rows``.
+    pending_row: int | None = None
 
     @property
     def zoomed(self) -> bool:
@@ -116,3 +151,25 @@ class StripView:
             )
         else:
             self.centre_on(position_sec, duration_sec)
+
+    def place_rows(self, rows: RowsExtent) -> None:
+        """Fit the scroll to *rows* and bring a requested row into view.
+
+        Call once per frame, before the strip is laid out.
+        """
+        self.rows = rows
+        self.row_offset = rows.clamp(self.row_offset)
+        if self.pending_row is not None:
+            self.row_offset = rows.offset_showing(self.pending_row, self.row_offset)
+            self.pending_row = None
+
+    def scroll_rows_to(self, offset: float) -> None:
+        self.row_offset = self.rows.clamp(offset)
+
+    def scroll_rows_by(self, rows: float) -> None:
+        """Scroll down by *rows* rows; negative scrolls up."""
+        self.scroll_rows_to(self.row_offset + rows * self.rows.pitch)
+
+    def reveal_row(self, row: int) -> None:
+        """Scroll *row* into view when the strip is next laid out."""
+        self.pending_row = row

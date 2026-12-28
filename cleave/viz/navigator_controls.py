@@ -15,6 +15,7 @@ from cleave.viz.navigator import (
     all_navigator_ids,
     ancestor_ids,
     build_navigator,
+    layer_slot_of,
     parent_id_of,
     root_id,
     timeline_row_node_id,
@@ -104,7 +105,10 @@ class NavigatorControls:
         self._controls.navigator_follow.defer()
 
     def select(self, node_id: str) -> None:
-        """Select *node_id*, open its ancestors, and stay on the navigator."""
+        """Select *node_id*, open its ancestors, and stay on the navigator.
+
+        A layer, or one of its pages, scrolls the layer's strip row into view.
+        """
         self._close_preset_browser()
         focus = self._controls.shell_focus
         focus.nav_expanded |= ancestor_ids(node_id)
@@ -116,6 +120,10 @@ class NavigatorControls:
         focus.nav_expanded |= ancestor_ids(node_id)
         self._controls.set_shell_region(ShellRegion.NAVIGATOR)
         focus.selected_id = node_id
+        slot = layer_slot_of(node_id)
+        session = self._controls.session
+        if slot in session.layer_z_order:
+            session.timeline.strip_view.reveal_row(session.layer_z_order.index(slot))
 
     def select_row(self, node_id: str) -> None:
         """Select a row for a press on its icon, handle, or menu.

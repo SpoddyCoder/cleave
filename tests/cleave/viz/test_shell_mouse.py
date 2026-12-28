@@ -48,6 +48,10 @@ from cleave.viz.shell_layout import (
     clamp_column_widths,
     splitter_hit,
 )
+from cleave.viz.timeline_strip_layout import (
+    timeline_band_height_px,
+    timeline_band_min_height_px,
+)
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 from tests.support.shell import closed_placement_grid, no_placement
@@ -1013,6 +1017,23 @@ def test_timeline_splitter_below_the_fit_saves_fit_to_rows() -> None:
         host.context.controls.settings.set_timeline_height.assert_called_once_with(0)
 
 
+def test_timeline_splitter_keeps_a_height_shorter_than_the_rows() -> None:
+    fit, shortest = timeline_band_height_px(8), timeline_band_min_height_px(8)
+    between = (fit + shortest) // 2
+    for height, saved in ((between, between), (5, shortest), (fit, 0)):
+        with _host() as host:
+            host.context.controls.session.layer_z_order = [
+                f"layer_{n}" for n in range(1, 9)
+            ]
+            host.set_layout(_open_strip_layout())
+            top = host.layout.timeline[1]
+            host.process_event(_button(pygame.MOUSEBUTTONDOWN, (640, top)))
+            host.process_event(_button(pygame.MOUSEBUTTONUP, (640, 720 - height)))
+            host.context.controls.settings.set_timeline_height.assert_called_once_with(
+                saved
+            )
+
+
 def test_strip_pointer_gets_press_drag_and_release_in_timeline_rect() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
@@ -1073,7 +1094,9 @@ def test_wheel_over_the_open_strip_zooms_it_and_skips_imgui() -> None:
         pos = _rect_center(layout.timeline)
         host.process_event(_motion(pos))
         host.process_event(wheel)
-        pointer.wheel.assert_called_once_with(float(pos[0]), 0.0, 1.0, shift=False)
+        pointer.wheel.assert_called_once_with(
+            float(pos[0]), float(pos[1]), 0.0, 1.0, shift=False, ctrl=False
+        )
         assert host.imgui._wheel_y == 1.0
 
 
@@ -1105,6 +1128,8 @@ def test_strip_pan_asks_for_move_and_the_scrollbar_for_left_right() -> None:
         assert _gesture_pointer(host) is PointerShape.MOVE
         _strip_host(host, scrollbar_active=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
+        _strip_host(host, rows_scrollbar_active=True)
+        assert _gesture_pointer(host) is PointerShape.RESIZE_NS
 
 
 def test_strip_pointer_cancels_when_window_loses_focus() -> None:
@@ -1123,6 +1148,7 @@ def _strip_host(
     scrubbing=False,
     panning=False,
     scrollbar_active=False,
+    rows_scrollbar_active=False,
     clip_gesture=None,
     marker_grabbable=False,
 ):
@@ -1134,6 +1160,7 @@ def _strip_host(
         scrubbing=scrubbing,
         panning=panning,
         scrollbar_active=scrollbar_active,
+        rows_scrollbar_active=rows_scrollbar_active,
         hover_pressable=hover is not None and hover != ("eye", 3),
     )
     host.context.controls.session = SimpleNamespace(

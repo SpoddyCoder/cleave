@@ -316,3 +316,14 @@ def test_follow_link_to_the_open_page_stays_on_it(page_id: str) -> None:
     controls.navigator.follow_link(page_id)
     assert focus.selected_id == page_id
     assert focus.nav_expanded == expanded
+
+
+def test_selecting_a_layer_or_its_page_reveals_its_strip_row() -> None:
+    controls = make_controls(("layer_1", "layer_2"))
+    view = controls.session.timeline.strip_view
+    controls.navigator.select("overlay")
+    assert view.pending_row is None
+    controls.navigator.select(layer_node_id("layer_2"))
+    assert view.pending_row == 1
+    controls.navigator.select(layer_page_node_id("layer_1", "effects"))
+    assert view.pending_row == 0

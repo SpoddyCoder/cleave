@@ -10,12 +10,13 @@ from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem
 from cleave.viz.timeline_strip_hit import StripHit
 from cleave.viz.timeline_pointer import MIDDLE_BUTTON, TimelinePointer
-from cleave.viz.timeline_view import StripView
+from cleave.viz.timeline_view import RowsExtent, StripView
 
 
 class _Geometry:
     def __init__(self, hit: StripHit | None) -> None:
         self.hit = hit
+        self.composed_row_offset = 0
 
     def hit_at(self, x: float, y: float) -> StripHit | None:
         return self.hit
@@ -28,6 +29,18 @@ class _Geometry:
 
     def scrollbar_sec_per_px(self) -> float:
         return 0.5
+
+    def wheel_scrolls_rows_at(self, x: float, y: float) -> bool:
+        return x < 100
+
+    def row_offset(self) -> int:
+        return self.composed_row_offset
+
+    def rows_offset_centred_at(self, y: float) -> float:
+        return y
+
+    def rows_px_per_px(self) -> float:
+        return 2.0
 
 
 class _Actions:
@@ -480,20 +493,20 @@ def test_wheel_zooms_about_the_time_under_the_pointer() -> None:
     view = StripView()
     pointer = TimelinePointer(_Geometry(None), _Actions(), _session(view=view))
     # time_at_x(500) is 50s, the middle of the 100s song.
-    pointer.wheel(500, 0.0, 1.0)
+    pointer.wheel(500, 5, 0.0, 1.0)
     assert view.span_sec == pytest.approx(80.0)
     assert view.start_sec == pytest.approx(10.0)
-    pointer.wheel(500, 0.0, -1.0)
+    pointer.wheel(500, 5, 0.0, -1.0)
     assert view.span_sec is None
 
 
 def test_shift_or_sideways_wheel_pans_a_tenth_of_the_window() -> None:
     view = _zoomed_view()
     pointer = TimelinePointer(_Geometry(None), _Actions(), _session(view=view))
-    pointer.wheel(500, 0.0, 1.0, shift=True)
+    pointer.wheel(500, 5, 0.0, 1.0, shift=True)
     assert view.start_sec == pytest.approx(38.0) and view.span_sec == 20.0
-    pointer.wheel(500, 0.0, -1.0, shift=True)
-    pointer.wheel(500, 1.0, 0.0)
+    pointer.wheel(500, 5, 0.0, -1.0, shift=True)
+    pointer.wheel(500, 5, 1.0, 0.0)
     assert view.start_sec == pytest.approx(42.0) and view.span_sec == 20.0
 
 
@@ -1461,3 +1474,72 @@ def test_a_clip_over_a_marker_hides_the_marker_hover() -> None:
     pointer.motion(300, 0)
     assert session.timeline.strip_hover_marker is None
     assert not pointer.marker_grabbable
+
+
+def _scrolling_view() -> StripView:
+    view = StripView()
+    view.place_rows(RowsExtent(viewport_h=60, content_h=174, row_h=20, row_gap=2))
+    return view
+
+
+def test_wheel_on_the_headers_or_with_ctrl_scrolls_the_rows() -> None:
+    view = _scrolling_view()
+    pointer = TimelinePointer(_Geometry(None), _Actions(), _session(view=view))
+    pointer.wheel(50, 5, 0.0, -1.0)
+    assert view.row_offset == 22 and not view.zoomed
+    pointer.wheel(500, 5, 0.0, -1.0, ctrl=True)
+    assert view.row_offset == 44 and not view.zoomed
+    pointer.wheel(500, 5, 0.0, 1.0)
+    assert view.row_offset == 44 and view.zoomed
+
+
+def test_wheel_zooms_everywhere_while_every_row_is_in_view() -> None:
+    for x, ctrl in ((50, False), (500, True)):
+        view = StripView()
+        pointer = TimelinePointer(_Geometry(None), _Actions(), _session(view=view))
+        pointer.wheel(x, 5, 0.0, 1.0, ctrl=ctrl)
+        assert view.zoomed and view.row_offset == 0
+
+
+def test_rows_thumb_drag_follows_the_pointer_and_moves_nothing_else() -> None:
+    view = _scrolling_view()
+    actions = _Actions()
+    pointer = TimelinePointer(
+        _Geometry(StripHit(None, None, 0.2, target="rows_thumb")),
+        actions,
+        _session(view=view),
+    )
+    pointer.press(900, 10)
+    assert pointer.rows_scrollbar_active and not pointer.scrollbar_active
+    pointer.motion(950, 20)
+    assert view.row_offset == 20
+    pointer.motion(900, 500)
+    assert view.row_offset == 114
+    pointer.release()
+    assert actions.calls == [] and not view.zoomed
+
+
+def test_rows_track_press_jumps_there_then_drags() -> None:
+    view = _scrolling_view()
+    pointer = TimelinePointer(
+        _Geometry(StripHit(None, None, 0.2, target="rows_track")),
+        _Actions(),
+        _session(view=view),
+    )
+    pointer.press(900, 40)
+    assert view.row_offset == 40
+    pointer.motion(900, 45)
+    assert view.row_offset == 50
+
+
+def test_hover_is_read_again_when_rows_scroll_under_a_still_pointer() -> None:
+    session = _session(view=_scrolling_view())
+    geometry = _Geometry(StripHit(0, None, 0.2, target="solo"))
+    pointer = TimelinePointer(geometry, _Actions(), session)
+    pointer.motion(50, 5)
+    geometry.hit = StripHit(1, None, 0.2, target="solo")
+    pointer.tick()
+    assert session.timeline.strip_hover == ("solo", 0)
+    geometry.composed_row_offset = 22
+    pointer.tick()
+    assert session.timeline.strip_hover == ("solo", 1)

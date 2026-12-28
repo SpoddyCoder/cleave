@@ -1,0 +1,216 @@
+# Text tracks plan
+
+Labels and lyrics on the video, timed on the timeline strip. One feature covers two roadmap items: lyrics overlay cards, and the text items left over from placement.
+
+Status: phase 1 is built. The rest is proposed.
+
+Related: [roadmap.md](../roadmap.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md).
+
+---
+
+## The idea
+
+A **text track** is a named set of text clips that share one look.
+
+- The **track** owns the style, placement, and animation. It is a page under **Overlay** in the navigator and a row on the timeline strip.
+- Each **clip** owns its words, start, and end.
+
+A label is a track with one clip. Lyrics are a track with one clip per line. Restyling or moving the track changes every line at once. Text that needs another look, such as backing vocals on the other side of the frame, goes on a second track.
+
+The opening and closing cards stay as they are. They have a title and a body, and the closing card is timed from the end of the song.
+
+## What the user does
+
+| Task | Steps |
+| --- | --- |
+| Add a label | **Add text** on the Overlay page. A clip appears at the playhead with its text open for typing. Drag it on the preview to place it, and drag its edges on the strip to time it. |
+| Add lyrics | **Add lyrics** on the Overlay page, then paste the words. Each line becomes a clip. |
+| Time lyrics | **Tap timing** on the track's page. The song plays, and Enter starts each line as it is sung. |
+| Fix a line | Select its clip. Edit the words in the inspector, or drag the clip. |
+| Restyle | Change the track's page once. |
+
+## Decisions
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Timeline row per item or per track | Per track | Forty lyric lines need one row, not forty. |
+| Overlapping clips on one track | Not allowed; they can touch | Same rule as layer clips. Text that overlaps in time needs its own track. |
+| Row order | Text rows above the layer rows, split off by a rule | Text draws in front of the layers, and the top row is the front. |
+| On/off and lock | The track's own switch and the Overlay lock | Turning off or locking the timeline must not hide or lock the lyrics. |
+| Fades between lines | The track's animation, not Clip Cuts | Cards already animate in and out within their time, and short clips shorten the animation to fit. |
+| Placement per line | Not now | A drag on the preview always moves the track, so its target is never in doubt. |
+| Line or word timing | Line | A word at a time is hard to tap and to edit. |
+
+---
+
+## Phase 1: Vertical scrolling on the strip
+
+Useful without text tracks, since eight layers already make a tall strip. It comes first because every text track adds a row.
+
+Today the strip is never shorter than all its rows at nominal height: `clamp_timeline_band_height` in `shell_layout.py` lets the fit height beat the screen limit, so more rows squeeze the preview and inspector.
+
+**Behaviour**
+
+- The strip opens tall enough for all its rows, up to a share of the window height. Past that, the rows scroll.
+- The splitter can make the strip shorter than its rows, down to two rows. Taller than its rows, they grow to fill it, as now.
+- The time ruler, bar numbers, corner buttons, and the horizontal scrollbar stay put. Only the rows move.
+- A vertical scrollbar shows at the right edge, only when there are rows out of view.
+- The wheel over the row headers scrolls the rows. Over the clips it still zooms, and Shift+wheel still pans. Ctrl+wheel anywhere on the strip scrolls the rows.
+- Up/Down, and selecting a layer in the navigator, scroll the focused row into view. Playback never scrolls the rows.
+
+**Work**
+
+- `timeline_view.py`: a row offset beside the time window, with clamping and "bring row into view". Session only, like the zoom.
+- `timeline_strip_layout.py`: `StripLayout` gains the rows' viewport height, content height, and offset. `row_y` applies the offset. `bar_bottom` and the scrollbar follow the viewport, not the last row.
+- `timeline_strip_static.py`, `timeline_strip_live.py`: clip rows, flashes, and glyphs to the viewport. Skip rows out of view.
+- `timeline_strip_hit.py`: reject hits outside the viewport, so a hidden row cannot be clicked through the ruler or scrollbar. Add vertical scrollbar targets.
+- `timeline_panel_cache.py`: the offset joins the static signature.
+- `timeline_pointer.py`, `shell_strip.py`: pass the pointer's y and Ctrl to `wheel`, and add the vertical thumb drag.
+- `shell_layout.py`, `shell_splitters.py`: split the fit height into a minimum and a natural height. `_drawn_timeline_height` saves 0 for "natural", so a saved height below natural must now be kept.
+
+**Done when**
+
+- Eight layers in a small window leave the preview usable, and every row can be reached by wheel, scrollbar, and keys.
+- With all rows in view the strip looks and behaves as it does now.
+- Tests cover offset clamping, hit tests at an offset and at a half-hidden row, focus into view, and saved heights below natural.
+
+## Phase 2: Text tracks in the project and the render
+
+No controls yet. A project file with text tracks loads, saves, and draws in the preview and the render.
+
+**Data**
+
+- New `cleave/text_tracks.py`, outside viz: `TextClip(start, end, text)`, and pure functions to add, move, trim, split, and remove clips, and to find the clip at a time. Clips stay sorted, never overlap, and stay inside the song.
+- Do not store text in `TimelineLane`. Its cues carry level, blend, role, and preset, which mean nothing for text.
+- Each track has a stable id for page and undo keys, a name, an enabled switch, a `CardPlacement`, a style, an animation, and its clips.
+- The style is one text block, a background, and a border, using the card's existing parsers and defaults. The animation has a type, direction, duration, and easing, with no times of its own.
+
+**Config**
+
+- `render.overlays.text-tracks`, a list, empty in a new project. Extend `config_schema/render/overlays.py`, and persist through `persisted_session_payload`.
+
+**Drawing**
+
+- `frame_finish.py` composites a list of timed items in place of its two fixed calls. Each item is a card config, a start, a display time, a held flag, and a cache. The opening and closing cards become two entries in that list.
+- A text clip becomes an item by joining its track's style to its own words, then uses the same layout, animation, and placement code as a card. Text goes in one block, with no empty second block adding height.
+- Draw order: text tracks from the bottom of the list up, then the opening and closing cards in front.
+- Skip disabled tracks before any work, and find each track's current clip by bisection.
+- Key each track's cached panel by its content, as `panel_surface_key` does. A line change costs one text draw. Measure this in a 4K render.
+
+**Alignment**
+
+- Text is drawn from the left today, which looks wrong for wrapped, centred lyrics. Add an align setting (left, centre, right) to the shared text drawing. Tracks default to centre. Cards keep left, with no new setting on their pages.
+
+**Done when**
+
+- The preview and the render put the same text in the same place at the same time.
+- Existing projects draw their opening and closing cards exactly as before.
+- Tests cover clip functions, YAML round trip, bad values, touching clips, clips shorter than the animation, and draw order.
+
+## Phase 3: Navigator, inspector, and preview
+
+Makes a label possible without the strip.
+
+**Navigator and pages**
+
+- Each track is a row under **Overlay**, after Closing Card, with an on/off icon. Follow how layer pages are built per layer, since `NAV_ROOTS` is a fixed list.
+- **Add text** is on the Overlay page and the Overlay row's right-click menu. A track's own menu has Rename, Duplicate, Delete, and Position on frame. Drag to reorder.
+- The track page has General (enabled), Placement, Text wrapping, Animation, Text (font, size, colour, align), Background, and Border. Share the card's row specs rather than copying them.
+- A clip section shows the selected clip's text, start, and end. With no clip selected, it uses the clip at the playhead, then the nearest one.
+
+**Preview**
+
+- `TextTrackPlacementTarget` implements `PlacementTarget`, so dragging, arrow keys, snapping, and the placement grid work. `CardPlacementTarget` and `overlay_controls.py` are keyed by card name, so move the shared part out first.
+- The box is measured from the clip on show. The track's anchor is what is stored, so lines of different lengths stay lined up on the anchored edge or centre.
+- With a track's page open, its current clip is held on screen until playback runs through it, as cards do. Overlay's **preview** holds each track's current clip too.
+
+**Undo**
+
+- `EditSnapshot` gains each track's clips and placement, and the track order. All use `OVERLAY_SCOPE`.
+- Style changes stay outside undo, as they do for cards, and must not stop an undo. A deleted track comes back with its style.
+
+**Done when**
+
+- A user can add, type, style, place, time, duplicate, and delete a label, save, reopen, and render it.
+- The Overlay lock blocks all of it.
+- README, the user guide, and the changelog cover it.
+
+## Phase 4: Text rows on the strip
+
+**Row identity**
+
+- Rows are numbers into `layer_z_order` throughout: `focus_row`, `StripHit.row`, context menus, tooltips, and splitter height. Bring in one ordered row list, where each row is a layer or a text track, and resolve through it everywhere. Do this as its own change with no visible difference.
+- The number keys keep naming layers, whatever rows sit above them.
+
+**Rows**
+
+- A text row has a text icon and the track's name, cut to fit, where a layer has its number and stem. Its eye is the track's on/off switch. It has no arm, solo, or back-to-timeline button.
+- Clips show their words, cut to fit, in one colour set apart from the layer colours. Hover shows the full line.
+
+**Editing**
+
+- Click, Ctrl+click, Shift+click, drag, edge trim, roll, split at playhead, delete, and copy and paste work as on a layer row, with the same snapping and Alt to ignore it.
+- Double-click a clip to edit its words. Double-click a gap to add a clip.
+- Splitting copies the words to both halves.
+- Reuse the pointer gestures, and send edits to a text clip editor beside `ClipEditor` in `timeline_clip_edits.py`. Keep level, blend, cut, and preset out of it.
+- A selection holds layer clips or text clips, never both. Text clips paste only onto text rows.
+- The Overlay lock governs text rows, and the timeline lock governs layer rows. Text rows stay editable while the timeline is off.
+
+**Left alone by timeline commands**
+
+- Generate timeline, Reset timeline, Snap clips, Set cut type on clips, takes, and moving a song marker do not touch text clips.
+
+**Done when**
+
+- Every gesture works on a text row, with undo, and layer rows behave as before.
+- Six text tracks over eight layers scroll and draw at full frame rate.
+- Tests cover row mapping with and without text tracks, locks, mixed selections, and each command that must leave text alone.
+
+## Phase 5: Paste lyrics
+
+- **Add lyrics** makes a track named Lyrics and opens a dialog with a large text box. The modal has no multi-line text field yet, so build one here. It must take paste, scroll, and wrap.
+- Each line becomes a clip. Blank lines and section headings such as `[Chorus]` are skipped, and the dialog says how many lines it will add.
+- Lines are spread evenly from the playhead to the end of the song. They are real clips from the start, so there is no separate "untimed" state to store or show.
+- **Edit lyrics** on the track page opens the same dialog with the current lines. If the number of lines is unchanged, each keeps its time. Otherwise, matching lines keep theirs, and new ones share the gap between their neighbours. If there is no gap, the line before gives up half its time.
+- The Lyrics track starts centred near the bottom, wrapped, with no background, and with a short fade.
+
+**Done when** pasting a full song's words gives an editable track in one undo step, with accents and non-Latin text either drawn or reported as missing from the font.
+
+## Phase 6: Tap timing
+
+- **Tap timing** on the track page starts playback a few seconds before the selected clip, or at the start of the song with none selected. A panel shows the current line, the next line, and the keys.
+
+| Key | Does |
+| --- | --- |
+| Enter | Start the next line, and end the one before |
+| C | Clear the screen, for an instrumental break |
+| Backspace | Undo the last tap and jump back to just before it |
+| Space | Pause or play |
+| Esc | Finish and keep the taps so far |
+
+- Tap times come from `tap_sec`, so the user's tap latency setting applies. Placement snap does not, since singing rarely lands on the grid.
+- The last line ends at C, or after the average length of the tapped lines.
+- Stopping early spreads the lines not reached over the time left. Lines before the starting clip never move.
+- The whole pass is one undo step. While it runs it owns the keyboard, as tap latency calibration does, and recording a take is off.
+
+**Done when** a user can time a song in one play through, fix the second half in another pass without touching the first, and undo either.
+
+---
+
+## Later
+
+- Import and export timed lyric files (`.lrc`).
+- Highlight each word as it is sung, inside a line's clip.
+- Time lines from the vocal stem. Its loud and quiet parts could suggest line starts without speech recognition.
+- Placement per clip, together with the same idea for layers in the [roadmap](../roadmap.md).
+- Show the opening and closing cards on the strip.
+
+## Risks
+
+- **Phase 4 row identity** touches the most code. Landing it alone, with no visible change, keeps faults easy to find.
+- **Strip drawing cost.** The static panel is redrawn when its signature changes, and scrolling changes it on every notch. If that drops frames, draw all rows once and move the picture.
+- **Fonts.** Lyrics bring scripts the bundled fonts may not cover. Check this in phase 2, before the paste dialog depends on it.
+
+## Shipping
+
+Phase 1 can ship alone. Phases 2 to 4 make the first text tracks release. Phases 5 and 6 are best shipped together, since pasted lyrics are little use until they are timed.
