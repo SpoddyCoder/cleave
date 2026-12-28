@@ -56,6 +56,7 @@ from cleave.timeline import (
     update_clip,
 )
 from cleave.preset_list_entry import PresetListEntry
+from cleave.song_markers import format_marker_time
 from cleave.viz.clip_presets import (
     ClipPresetPick,
     clip_preset_lock_reason,
@@ -71,6 +72,7 @@ from cleave.viz.overlay_items import find_text_layer, text_layer_id_of
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
+from cleave.viz.modal import ModalHost
 from cleave.viz.strip_rows import is_text_key, rows_like
 
 # Length of a new clip, and the large trim step, when the song has no bar grid.
@@ -410,6 +412,26 @@ class _ClipDrag:
     before: EditSnapshot
 
 
+def ask_delete_clips(
+    modal: ModalHost,
+    starts: Sequence[float],
+    delete: Callable[[], None],
+    *,
+    body: str | None = None,
+) -> None:
+    """Confirm before *delete* removes the clips starting at *starts*."""
+    several = len(starts) > 1
+    modal.prompt_confirm(
+        f"Delete {len(starts)} clips?"
+        if several
+        else f"Delete clip at {format_marker_time(starts[0])}?",
+        "Delete clips" if several else "Delete clip",
+        delete,
+        body=body,
+        destructive=True,
+    )
+
+
 class ClipEditor:
     """Edits to one layer's clips, each recorded for undo."""
 
@@ -422,12 +444,14 @@ class ClipEditor:
         beat_times: Sequence[float] = (),
         bar_times: Sequence[float] = (),
         pick_preset: ClipPresetPick | None = None,
+        modal: ModalHost | None = None,
     ) -> None:
         """``pick_preset`` chooses a preset for a clip that starts a new one
         on a layer whose presets change on each clip."""
         self.session = session
         self.history = history
         self.duration_sec = duration_sec
+        self.modal = modal if modal is not None else ModalHost()
         self._pick_preset = pick_preset
         self._beat_times = tuple(beat_times)
         self._bar_times = tuple(bar_times)
@@ -530,8 +554,36 @@ class ClipEditor:
                 return clip
         return targets[0][1]
 
+    def delete_lock_reason(self, slot: str) -> str | None:
+        """Which lock keeps the selected clips, as deleting one frees its preset."""
+        return next(
+            (
+                reason
+                for target_slot, clip in self.targets(slot)
+                if clip.preset is not None
+                and (reason := clip_preset_lock_reason(self.session, target_slot))
+                is not None
+            ),
+            None,
+        )
+
+    def prompt_delete_selected(self, slot: str) -> None:
+        """Ask, then delete the selected clips."""
+        targets = self.targets(slot)
+        if not self.allowed or not targets:
+            return
+        reason = self.delete_lock_reason(slot)
+        if reason is not None:
+            self.history.report_refused(reason)
+            return
+        ask_delete_clips(
+            self.modal,
+            [clip.start for _, clip in targets],
+            lambda: self.delete_selected(slot),
+        )
+
     def delete_selected(self, slot: str, *, label: str | None = None) -> None:
-        """Turn the selected clips off; *label* names the undo step (Cut clips).
+        """Turn the selected clips off, without asking; *label* names the undo step (Cut clips).
 
         One clip: the next clip on its row is selected, else the previous.
         Several: the selection is cleared.

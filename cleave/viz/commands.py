@@ -1062,7 +1062,7 @@ _ADD_TEXT_CLIP = Command(
 )
 _DELETE_TEXT_CLIP = Command(
     id="overlay.delete_text_clip",
-    label="Delete clip",
+    label="Delete clip…",
     kind="command",
     enabled=_text_clip_edits_enabled,
     run=_when_enabled(_text_clip_edits_enabled, _run_delete_text_clip),

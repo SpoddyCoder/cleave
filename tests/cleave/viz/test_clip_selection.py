@@ -11,6 +11,7 @@ from cleave.viz.context_menu import ContextMenuItem
 from cleave.viz.navigator import timeline_row_title
 from cleave.viz.timeline_clip_edits import clip_edits_allowed
 from cleave.viz.tuning_view_state import clip_group_view
+from tests.support.confirm import confirm
 from tests.support.timeline import make_lane, make_timeline_controls
 from tests.support.viz import keydown
 
@@ -168,6 +169,14 @@ def test_delete_removes_every_selected_clip_and_clears() -> None:
     controls, session = _controls()
     _select_two(session)
     controls.handle_keydown(keydown(pygame.K_DELETE))
+    modal = controls.clip_editor.modal
+    view = modal.view_state()
+    assert (view.message, view.options) == (
+        "Delete 2 clips?",
+        ("Delete clips", "Cancel"),
+    )
+    assert _starts(session, "layer_1") == [4.0, 16.0]
+    confirm(modal)
     assert _starts(session, "layer_1") == [16.0]
     assert _starts(session, "layer_2") == [30.0]
     assert session.timeline.clip_selection.empty
@@ -271,9 +280,10 @@ def test_group_menu_lists_only_items_for_every_clip() -> None:
         split_at_playhead=lambda: None,
     )
     labels = [entry.label for entry in entries]
-    assert labels == ["Split at playhead", "Cut in", "Cut out", "Delete clips"]
+    assert labels == ["Split at playhead", "Cut in", "Cut out", "Delete clips…"]
     delete = entries[-1]
     assert isinstance(delete, ContextMenuItem)
     assert clip_edits_allowed(session)
     delete.run()
+    confirm(controls.clip_editor.modal)
     assert session.timeline.clip_selection.empty

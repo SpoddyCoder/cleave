@@ -241,7 +241,7 @@ def _hotkey_for_descriptor(
             if slot is not None and desc.preset_index is not None:
                 if section_lock_blocks_mutation(controls.session, desc):
                     return True
-                controls.preset_list.remove(slot, desc.preset_index)
+                controls.preset_list.prompt_remove(slot, desc.preset_index)
             return True
         if kind == RowKind.TEXT_LAYER_HEADER:
             # Only on its navigator row: from a settings row it would not be

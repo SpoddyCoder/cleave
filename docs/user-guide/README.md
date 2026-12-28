@@ -487,7 +487,7 @@ Below the directory, **preset switching** shows how the layer changes presets: *
 - The **+** button on the Milkdrop Preset page's preset row, just left of its arrows (or P from any of the layer's rows), appends the preset you are looking at. The page's **List** tab, under its title, opens the Preset List page.
 - **Populate list**, the button under the preset switching row, just above the list, rebuilds the whole list. Under **pick from**, choose **shuffled (current directory)** or **in order (current directory)** to fill it from the layer's preset folder. On a layer whose presets change on each clip, Populate list gives every clip a new preset.
 - **Click** an entry, or press **Enter** on it, to preview it; click the layer's pause icon, or **Resume switching**, to return to the schedule. A double-click opens the preset browser to replace the entry instead. The highlighted entry is the one scheduled for this point in the song, and, while you preview another preset, the one switching goes back to. Enter on it does not preview it, since it is already playing; during a preview it resumes switching.
-- **Drag** an entry's handle, or press M, to reorder it, and press **Delete** to remove it (Ctrl+Z puts it back).
+- **Drag** an entry's handle, or press M, to reorder it, and press **Delete** to remove it, once you confirm (Ctrl+Z puts it back).
 - **Clear list**, in the right-click menu of any entry or of the page itself, empties the whole list after asking you to confirm (Ctrl+Z puts it back).
 
 All of these are also in the entry's context menu.
@@ -506,7 +506,7 @@ Right-click an entry to rework the list without starting over:
 | Replace with (or double-click the entry) | Open the preset browser in this entry's folder. The layer previews presets as you move through them; Enter (or a double-click) puts the one you pick in the entry's place and keeps it playing as a preview, and Esc leaves the list as it was. |
 | Current preset > Replace this entry / Insert after this entry / Add to end of list | Use the preset the layer is showing now. |
 | Screen presets in this list | Screen every preset in the list for problems. See [Screening presets for problems](#screening-presets-for-problems). |
-| Move up / Move down / Remove from list (Delete) | Reorder or remove the entry. |
+| Move up / Move down / Remove from list (Delete) | Reorder or remove the entry. Removing asks first. |
 
 The menu ends with the curation items, Favourite, Tags, and Blacklist, which act on the entry's preset (see [Curating your presets](#curating-your-presets)).
 
@@ -994,7 +994,7 @@ Click a clip to select it and edit its details in the inspector. The inspector's
 | Roll the edit point between two touching clips | Drag the centre of the join; one clip grows as the other shrinks. |
 | Trim one of two touching clips | Grab just inside that clip, next to the join, and drag. This opens a gap. |
 | Split a clip | Ctrl+K splits at the playhead. The context menu's Split submenu splits at the playhead or where you right-clicked. |
-| Delete a clip | Press Delete. |
+| Delete a clip | Press Delete, then confirm. |
 | Nudge its opacity | `,` and `.` nudge it down and up. |
 | Change its transitions | C cycles the cut in, and Shift+C the cut out. |
 
@@ -1014,7 +1014,7 @@ Select several clips to edit them together, on one layer or across layers. Every
 | Clear the selection | Click a gap. Clicking a clip on its own selects just that clip. |
 | Move them together | Drag any selected clip. They keep their spacing and stop together when one meets another clip or the start or end of the song. |
 
-The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
+The clip keys act on every selected clip: `,` and `.` nudge each one's opacity, B, C, and Shift+C set them all to the next blend, cut in, or cut out after the clip you clicked last, Delete deletes them all once you confirm, and Ctrl+K splits each one the playhead crosses. Each is one step for Ctrl+Z. Dragging an end still trims only that clip.
 
 The inspector shows the selection on the page of any layer it includes, titled such as Timeline > 6 clips on 3 layers (or Timeline > 2  Bass > 4 clips on one layer), with the span from the first clip's start to the last one's end under it. It lists cut in, cut out, and, while the layout is stack or it is a [placed layer](#placement), opacity and blend; a setting that differs between the clips reads **mixed**, and changing it sets it on them all. A clip's preset, its start and end, and what happens at its start belong to one clip, so they show only when it is selected on its own. Right-click a selected clip for the items that act on them all: Split at playhead, Cut in, Cut out, and Delete clips.
 
@@ -1422,7 +1422,7 @@ New text layers are named **Text 1**, **Text 2**, and so on, and go at the end o
 
 | Heading | What you set |
 | --- | --- |
-| Clip | One clip: which one you are editing (**2 of 5**), its words, and when they start and end. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip** are here too. |
+| Clip | One clip: which one you are editing (**2 of 5**), its words, and when they start and end. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip**, which asks first, are here too. |
 | Shared by all 5 clips | Whether the text layer is on. Everything from here down applies to every clip. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break, as on a [card](#placing-a-card). |
 | Animation | How each clip comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
@@ -1452,7 +1452,7 @@ Each text layer has a row on the [timeline strip](#reading-the-strip), above the
 | Change a clip's words | Double-click it. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words. |
-| Delete it | Press Delete. |
+| Delete it | Press Delete, then confirm. |
 
 Selecting, rolling a join, copying, pasting, and [snapping](#snapping) work as they do for [layer clips](#editing-clips), including Alt to ignore snap. A selection holds layer clips or text clips, not both, and text clips paste only onto text rows. Right-click a clip or a gap for the same edits, along with the row's own items such as Rename and Duplicate.
 

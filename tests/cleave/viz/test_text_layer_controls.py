@@ -53,6 +53,7 @@ from cleave.viz.shell_focus import CycleStop, ShellRegion
 from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
+from tests.support.confirm import confirm
 from tests.support.overlay_cards import text_layer
 from tests.support.viz import keydown, make_controls
 
@@ -430,9 +431,17 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
     delete = command_by_id("overlay.delete_text_clip")
     controls.session.overlays.locked = True
     delete.run(controls)
-    assert len(_layers(controls)[0].clips) == 3
+    assert not controls.modal_host.active
     controls.session.overlays.locked = False
     delete.run(controls)
+    view = controls.modal_host.view_state()
+    assert view.message.startswith("Delete clip at ")
+    assert view.options == ("Delete clip", "Cancel")
+    controls.modal_host.handle_keydown(keydown(pygame.K_RETURN))
+    # Cancel is the starting button.
+    assert len(_layers(controls)[0].clips) == 3
+    delete.run(controls)
+    confirm(controls.modal_host)
     assert _layers(controls)[0].clips == (ONE, FAR)
     assert _index(controls) == "2 of 2"
     controls.undo()

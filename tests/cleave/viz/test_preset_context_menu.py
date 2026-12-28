@@ -21,6 +21,7 @@ from cleave.viz.preset_context_menu import (
     preset_row_menu_entries,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from tests.support.confirm import confirm
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
@@ -121,7 +122,7 @@ def test_list_item_menu_lists_its_items_in_order() -> None:
         for item_id in paste_ids:
             assert items[item_id].enabled is False
             assert items[item_id].hint == "Nothing copied"
-        assert items["preset.remove"].label == "Remove from list"
+        assert items["preset.remove"].label == "Remove from list…"
         assert [
             items[i].shortcut
             for i in ("preset.cut", "preset.copy", "preset.duplicate")
@@ -252,11 +253,12 @@ def test_add_current_needs_switching_on() -> None:
         assert add.hint == "Turn on preset switching first"
 
 
-def test_remove_runs_at_once_and_undo_restores_it() -> None:
+def test_remove_asks_first_and_undo_restores_it() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         controls, _paths = _controls_with_list(tmp)
         _entries(controls, _item_desc(0))["preset.remove"].run()
-        assert not controls.modal_host.active
+        assert _names(controls) == ["a.milk", "b.milk", "c.milk"]
+        confirm(controls.modal_host)
         assert _names(controls) == ["b.milk", "c.milk"]
         controls.undo()
         assert _names(controls) == ["a.milk", "b.milk", "c.milk"]
@@ -388,6 +390,7 @@ def test_an_each_clip_list_can_gain_and_lose_entries() -> None:
         ):
             assert items[item_id].enabled is True, item_id
         items["preset.remove"].run()
+        confirm(controls.modal_host)
         assert _names(controls) == ["a.milk", "c.milk"]
 
 

@@ -17,6 +17,7 @@ import cleave.viz.row_hotkeys as row_hotkeys
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import apply_field_horizontal, apply_field_nav_button
 from cleave.viz.shell_focus import ShellRegion
+from tests.support.confirm import confirm
 from tests.support.viz import (
     keydown,
     layer_page_id_for_row,
@@ -163,7 +164,9 @@ def test_inspector_preset_item_delete_and_move_stay_on_the_item() -> None:
     runtime = _runtime(controls)
 
     assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
-    assert controls.modal_host.view_state() is None
+    assert controls.modal_host.view_state().message == "Remove preset from list?"
+    assert len(layer.preset_list) == 2
+    confirm(controls.modal_host)
     assert layer.preset_list == entries("/tmp/presets/b.milk")
     manager.remove_layer.assert_not_called()
     assert "layer_1" in controls.session.layers
@@ -255,11 +258,11 @@ def test_section_lock_inspector_refuses_edits_and_delete_still_prompts() -> None
         RowKind.TRACK_PRESET_LIST_ITEM, slot="layer_1", preset_index=0
     )
     _focus_inspector(controls, "layer_1", item)
-    controls.preset_list.remove = MagicMock()
+    controls.preset_list.prompt_remove = MagicMock()
     assert dispatch_keydown(keydown(pygame.K_m), runtime) is True
     assert controls.preset_list.move_mode_preset is None
     assert dispatch_keydown(keydown(pygame.K_DELETE), runtime) is True
-    controls.preset_list.remove.assert_not_called()
+    controls.preset_list.prompt_remove.assert_not_called()
     assert controls.modal_host.view_state() is None
 
     assert dispatch_keydown(keydown(pygame.K_l), runtime) is True

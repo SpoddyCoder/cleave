@@ -60,7 +60,6 @@ from cleave.viz.clip_context_menu import (
     timer_preset_entries,
 )
 from cleave.viz.clip_presets import (
-    clip_preset_list,
     clip_preset_lock_reason,
     is_each_clip,
 )
@@ -452,8 +451,8 @@ def _list_edit_items(
         ),
         ContextMenuItem(
             id="preset.remove",
-            label="Remove from list",
-            run=lambda: preset_list.remove(slot, index),
+            label="Remove from list…",
+            run=lambda: preset_list.prompt_remove(slot, index),
             enabled=remove_hint is None,
             shortcut="Delete",
             hint=remove_hint,
@@ -467,10 +466,7 @@ def _take_out_hint(
     """Why entry *index* cannot leave the list: a lock on it, or on its clip."""
     if section_lock_blocks_mutation(controls.session, desc):
         return _LOCK_HINT
-    held = len(clip_preset_list(controls.session, slot, controls.duration_sec))
-    if index >= held:
-        return None
-    return clip_preset_lock_reason(controls.session, slot)
+    return controls.preset_list.take_out_lock_reason(slot, index)
 
 
 def _clear_item(

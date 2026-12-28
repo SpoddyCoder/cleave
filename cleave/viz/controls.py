@@ -404,6 +404,7 @@ class TuningControls:
             beat_times=beat_times,
             bar_times=bar_times,
             pick_preset=self._clip_preset_pick,
+            modal=self._modal_host,
         )
         self.text_clip_editor = TextClipEditor(self.clip_editor)
         self._timeline_presets = TimelinePresetController(
@@ -1320,12 +1321,12 @@ class TuningControls:
         self.overlays.text_layers.prompt_clip_text(layer_id, select_all=True)
 
     def delete_text_clip(self, key: str) -> None:
-        """Remove the clip the text layer's page shows."""
+        """Ask, then remove the clip the text layer's page shows."""
         clip = self._current_text_clip(key)
         if clip is None or not self.text_clip_editor.allowed:
             return
         select_clip(self.session, key, clip.start)
-        self.text_clip_editor.delete_selected(key)
+        self.text_clip_editor.prompt_delete_selected(key)
 
     def _show_text_layer(self, layer_id: str) -> None:
         """Open a text layer's page with its words focused."""

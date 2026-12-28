@@ -36,6 +36,7 @@ from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
+    ask_delete_clips,
     clear_clip_selection,
     clip_selection_allowed,
     select_all_clips,
@@ -43,6 +44,18 @@ from cleave.viz.timeline_clip_edits import (
     set_clip_selection,
     text_edits_allowed,
 )
+
+
+# As much of a clip's words as names it in a dialog.
+_SHORT_WORDS_CHARS = 60
+
+
+def _short_words(text: str) -> str:
+    """*text* on one line, cut to a length that names the clip."""
+    words = " ".join(text.split())
+    if len(words) <= _SHORT_WORDS_CHARS:
+        return words
+    return words[: _SHORT_WORDS_CHARS - 1].rstrip() + "…"
 
 
 @dataclass
@@ -64,10 +77,11 @@ class TextClipEditor:
     """Edits to the clips of text rows."""
 
     def __init__(self, layer_clips: ClipEditor) -> None:
-        """*layer_clips* lends its history, snap, and grid."""
+        """*layer_clips* lends its history, dialogs, snap, and grid."""
         self.session = layer_clips.session
         self.history = layer_clips.history
         self.duration_sec = layer_clips.duration_sec
+        self.modal = layer_clips.modal
         self._grid = layer_clips
         self._drag: _TextDrag | None = None
 
@@ -164,8 +178,20 @@ class TextClipEditor:
             index = max(0, min(len(clips) - 1, index))
             select_clip(self.session, key, clips[index].start)
 
+    def prompt_delete_selected(self, key: str) -> None:
+        """Ask, then delete the selected clips. One clip is named by its words."""
+        targets = self.targets(key)
+        if not self.allowed or not targets:
+            return
+        ask_delete_clips(
+            self.modal,
+            [clip.start for _, clip in targets],
+            lambda: self.delete_selected(key),
+            body=_short_words(targets[0][1].text) if len(targets) == 1 else None,
+        )
+
     def delete_selected(self, key: str, *, label: str | None = None) -> None:
-        """Remove the selected clips. After one, the next on its row is
+        """Remove the selected clips, without asking. After one, the next on its row is
         selected, else the one before; after several, none."""
         targets = self.targets(key)
         if not self.allowed or not targets:

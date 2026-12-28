@@ -9,6 +9,7 @@ import pytest
 
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
+from tests.support.confirm import confirm
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.stems import FOUR_STEM_NAMES
 from cleave.timeline import (
@@ -1986,10 +1987,12 @@ def test_delete_turns_the_selected_clip_off_and_selects_the_next() -> None:
     )
     session.timeline.clip_selection = ClipSelection.only("layer_1", 2.0)
     controls.handle_keydown(keydown(pygame.K_DELETE))
+    confirm(controls.clip_editor.modal)
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [6.0]
     assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
 
     controls.handle_keydown(keydown(pygame.K_DELETE))
+    confirm(controls.clip_editor.modal)
     assert session.timeline.lanes["layer_1"].cues == []
     assert not session.timeline.clip_selection.on_slot("layer_1")
 
@@ -2011,6 +2014,7 @@ def test_delete_of_a_butted_clip_leaves_its_neighbours() -> None:
     )
     session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     controls.handle_keydown(keydown(pygame.K_DELETE))
+    confirm(controls.clip_editor.modal)
     clips = controls.clip_editor.clips("layer_1")
     assert [(clip.start, clip.end) for clip in clips] == [(2.0, 4.0), (6.0, 8.0)]
     assert session.timeline.clip_selection.sole_start("layer_1") == 6.0
@@ -2064,6 +2068,7 @@ def test_delete_is_blocked_while_locked() -> None:
     session.timeline.clip_selection = ClipSelection.only("layer_1", 2.0)
     session.timeline.locked = True
     controls.handle_keydown(keydown(pygame.K_DELETE))
+    assert not controls.clip_editor.modal.active
     assert [cue.t for cue in session.timeline.lanes["layer_1"].cues] == [2.0]
 
 

@@ -8,6 +8,7 @@ from cleave.viz.clip_selection import ClipSelection
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem, ContextSubmenu
 from cleave.viz.timeline_context_menu import timeline_row_menu, timeline_row_menu_entries
+from tests.support.confirm import confirm
 from tests.support.viz import keydown
 from tests.support.timeline import make_timeline_controls
 
@@ -251,8 +252,9 @@ def test_delete_clip_item_turns_the_selected_clip_off() -> None:
     controls, session, _, _, _, _ = _clip_controls()
     session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
     item = _entries_by_id(controls, session, 0)["timeline.clip.delete"]
-    assert (item.label, item.shortcut) == ("Delete clip", "Delete")
+    assert (item.label, item.shortcut) == ("Delete clip…", "Delete")
     item.run()
+    confirm(controls.clip_editor.modal)
     assert session.timeline.lanes["layer_1"].cues == []
     assert not session.timeline.clip_selection.on_slot("layer_1")
 

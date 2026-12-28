@@ -92,10 +92,7 @@ def clip_menu_entries(
             if split_t is None
             else "Too close to the clip's edge"
         )
-    delete_hint = edit_hint
-    if editable and clip.preset is not None:
-        # Deleting the clip would free its preset.
-        delete_hint = clip_preset_lock_reason(session, slot)
+    delete_hint = edit_hint or editor.delete_lock_reason(slot)
     start = clip.start
     preset_entries: tuple[ContextMenuEntry, ...] = ()
     if is_each_clip(session, slot):
@@ -184,8 +181,8 @@ def clip_menu_entries(
         ),
         ContextMenuItem(
             id="timeline.clip.delete",
-            label="Delete clip",
-            run=lambda: editor.delete_selected(slot),
+            label="Delete clip…",
+            run=lambda: editor.prompt_delete_selected(slot),
             enabled=delete_hint is None,
             shortcut="Delete",
             hint=delete_hint,
@@ -219,18 +216,7 @@ def clip_group_menu_entries(
     cut_out_hint = edit_hint
     if editable and not any_end_cue:
         cut_out_hint = "None of these clips has an end of its own"
-    delete_hint = edit_hint
-    if editable:
-        delete_hint = next(
-            (
-                reason
-                for target_slot, clip in targets
-                if clip.preset is not None
-                and (reason := clip_preset_lock_reason(session, target_slot))
-                is not None
-            ),
-            None,
-        )
+    delete_hint = edit_hint or editor.delete_lock_reason(slot)
     return (
         ContextMenuItem(
             id="timeline.clip.split",
@@ -270,8 +256,8 @@ def clip_group_menu_entries(
         ),
         ContextMenuItem(
             id="timeline.clip.delete",
-            label="Delete clips",
-            run=lambda: editor.delete_selected(slot),
+            label="Delete clips…",
+            run=lambda: editor.prompt_delete_selected(slot),
             enabled=delete_hint is None,
             shortcut="Delete",
             hint=delete_hint,
@@ -451,8 +437,8 @@ def text_clip_menu_entries(
     several = len(targets) > 1
     delete = ContextMenuItem(
         id="timeline.clip.delete",
-        label="Delete clips" if several else "Delete clip",
-        run=lambda: editor.delete_selected(key),
+        label="Delete clips…" if several else "Delete clip…",
+        run=lambda: editor.prompt_delete_selected(key),
         enabled=edit_hint is None,
         shortcut="Delete",
         hint=edit_hint,

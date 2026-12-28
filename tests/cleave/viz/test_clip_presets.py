@@ -553,3 +553,15 @@ def test_undoing_the_trigger_restores_the_layer_preset_and_browsing() -> None:
     assert layer.preset_switching == "off"
     assert (layer.layer_preset, layer.browse_snapshot()) == before
     assert not controls.edit_history.can_undo
+
+
+def test_a_locked_layer_refuses_a_delete_before_asking() -> None:
+    controls = _controls(A, B, C)
+    controls.session.layers["layer_1"].locked = True
+    controls.session.timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
+    controls.clip_editor.prompt_delete_selected("layer_1")
+    assert not controls.modal_host.active
+    assert _last_toast(controls) == "Unlock layer 1 to change its presets"
+    controls.preset_list.prompt_remove("layer_1", 0)
+    assert not controls.modal_host.active
+    assert _last_toast(controls) == "Unlock layer 1 to change its presets"

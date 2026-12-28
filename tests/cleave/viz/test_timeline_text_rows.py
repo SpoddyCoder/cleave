@@ -25,6 +25,7 @@ from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX, TimelinePointer
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
 from cleave.viz.wiring import make_timeline_controls
+from tests.support.confirm import confirm
 from tests.support.overlay_cards import text_layer
 from tests.support.viz import keydown, make_controls
 
@@ -125,6 +126,10 @@ class _Strip:
 
     def key(self, key: int, mod: int = 0) -> None:
         self.strip.handle_keydown(keydown(key, mod=mod))
+
+    def delete(self) -> None:
+        self.key(pygame.K_DELETE)
+        confirm(self.controls.modal_host)
 
     def clips(self, key: str = TOP) -> tuple[TextClip, ...]:
         return self.strip.text_clip_editor.clips(key)
@@ -413,7 +418,7 @@ def test_split_and_delete_act_on_every_selected_clip(strip: _Strip) -> None:
     strip.seek(15.0)
     strip.key(pygame.K_k, pygame.KMOD_CTRL)
     assert strip.selection == {(TOP, 15.0), (LOW, 15.0)}
-    strip.key(pygame.K_DELETE)
+    strip.delete()
     assert _spans(strip.clips()) == [(10, 15), (20, 30), (60, 70)]
     assert _spans(strip.clips(LOW)) == [(12, 15)]
     assert strip.selection == set()
@@ -421,11 +426,11 @@ def test_split_and_delete_act_on_every_selected_clip(strip: _Strip) -> None:
 
 def test_delete_moves_on_to_the_next_clip(strip: _Strip) -> None:
     strip.click(TOP, 25.0)
-    strip.key(pygame.K_DELETE)
+    strip.delete()
     assert strip.clips() == (A, C)
     assert strip.selection == {(TOP, 60.0)}
-    strip.key(pygame.K_DELETE)
-    strip.key(pygame.K_DELETE)
+    strip.delete()
+    strip.delete()
     assert strip.clips() == ()
 
 
@@ -467,6 +472,9 @@ def _edit_everything(strip: _Strip, key: str) -> None:
     strip.seek(14.0)
     strip.key(pygame.K_k, pygame.KMOD_CTRL)
     strip.key(pygame.K_DELETE)
+    # Only a row that can be edited asks.
+    if strip.controls.modal_host.active:
+        confirm(strip.controls.modal_host)
     strip.drag(key, 15.0, 45.0)
     for command in ("edit.copy", "edit.cut", "edit.duplicate", "edit.paste"):
         command_by_id(command).run(strip.controls)
@@ -474,6 +482,9 @@ def _edit_everything(strip: _Strip, key: str) -> None:
 
 def test_the_overlay_lock_holds_text_rows_and_not_layer_rows(strip: _Strip) -> None:
     strip.session.overlays.locked = True
+    strip.click(TOP, 15.0)
+    strip.key(pygame.K_DELETE)
+    assert not strip.controls.modal_host.active
     _edit_everything(strip, TOP)
     assert strip.clips() == (A, B, C)
     _edit_everything(strip, "layer_1")
@@ -586,7 +597,7 @@ def _menu(strip: _Strip, key: str, t_sec: float) -> dict[str, ContextMenuItem]:
 
 def test_the_menu_lists_what_a_text_clip_can_do(strip: _Strip) -> None:
     items = _menu(strip, TOP, 15.0)
-    assert {"Edit text…", "Here", "Delete clip", "Copy", "Paste here"} <= items.keys()
+    assert {"Edit text…", "Here", "Delete clip…", "Copy", "Paste here"} <= items.keys()
     assert not {"Cut in", "Cut out", "Arm for recording", "Solo layer"} & items.keys()
     items["Here"].run()
     assert _spans(strip.clips())[:2] == [(10, 15), (15, 20)]
@@ -606,7 +617,7 @@ def test_the_menu_in_a_gap_adds_a_clip(strip: _Strip) -> None:
 def test_a_locked_overlay_disables_the_menu_and_says_so(strip: _Strip) -> None:
     strip.session.overlays.locked = True
     items = _menu(strip, TOP, 15.0)
-    for label in ("Edit text…", "Delete clip", "Show text layer", "Rename…"):
+    for label in ("Edit text…", "Delete clip…", "Show text layer", "Rename…"):
         assert not items[label].enabled
         assert "Overlay" in items[label].hint
     assert items["Copy"].enabled

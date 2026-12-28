@@ -47,6 +47,7 @@ Windows users run the frozen editor (Start Menu, desktop, drop on `cleave.exe`) 
 
 - Design the in-window path first (overlay, centered modal, or loading screen). No native menu bar means no Win32 menu. An ImGui menu bar in the OpenGL window is the intended chrome.
 - Share logic outside viz; the editor presents. CLI may print to stderr when a console exists.
+- Every delete or remove action asks in a confirm modal first, from every button, menu, and key, even when Undo covers it. Rules: "Deletes ask first" in [.claude/rules/live-tuning-ui.md](.claude/rules/live-tuning-ui.md).
 - Do not ship a feature whose only progress or error channel is stdout/stderr.
 - Long jobs (stem split, weight download, offline render, backup) show named status in the window, plus a progress bar when the work reports fraction. Failures use a modal or panel notification.
 - CLI-only is fine for CI, `--help` / `--version`, and headless smoke. That does not replace the editor path for the same job.

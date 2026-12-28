@@ -351,7 +351,7 @@ class TimelineControls:
             return True
 
         if delete_key_pressed(event):
-            self.clip_editor.delete_selected(self._focused_row())
+            self.clip_editor.prompt_delete_selected(self._focused_row())
             return True
 
         return True
@@ -363,7 +363,7 @@ class TimelineControls:
             self.split_at_playhead()
             return True
         if delete_key_pressed(event):
-            self.text_clip_editor.delete_selected(self._focused_row())
+            self.text_clip_editor.prompt_delete_selected(self._focused_row())
             return True
         if event.key == pygame.K_RETURN:
             return mod_shift(event.mod)

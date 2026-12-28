@@ -38,6 +38,7 @@ from cleave.viz.pick_vet_controls import PickVetController
 from cleave.preset_list_fill import needed_preset_count
 from cleave.viz.clip_presets import (
     changed_clip_count,
+    clip_preset_list,
     clip_preset_lock_reason,
     deal_list_onto_clips,
     is_each_clip,
@@ -646,6 +647,29 @@ class PresetListController:
             slot, index + 1, self._edit_message(slot, "Duplicated", entry, edit)
         )
 
+    def take_out_lock_reason(self, slot: str, index: int) -> str | None:
+        """Which lock keeps entry *index*, when a clip holds it."""
+        held = len(clip_preset_list(self.session, slot, self.duration_sec))
+        return clip_preset_lock_reason(self.session, slot) if index < held else None
+
+    def prompt_remove(self, slot: str, index: int) -> None:
+        """Ask, then take entry *index* out of the list."""
+        entry = self.entry(slot, index)
+        if entry is None:
+            return
+        reason = self.take_out_lock_reason(slot, index)
+        if reason is not None:
+            if self._on_notification is not None:
+                self._on_notification(reason)
+            return
+        self._modal.prompt_confirm(
+            "Remove preset from list?",
+            "Remove",
+            lambda: self.remove(slot, index),
+            body=entry.display_name,
+            destructive=True,
+        )
+
     def remove(
         self,
         slot: str,
@@ -654,7 +678,7 @@ class PresetListController:
         label: str = "Remove preset",
         verb: str = "Removed",
     ) -> None:
-        """Take entry *index* out of the list. Undo puts it back."""
+        """Take entry *index* out of the list, without asking. Undo puts it back."""
         if not self._valid(slot, index):
             return
         presets = self.session.layers[slot].preset_list
