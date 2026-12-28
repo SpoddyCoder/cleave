@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phases 0 and 1 are done: see [the phase 1 plan](layer-visibility-phase-1.md). Phase 2 is next.
+Status: agreed, 2026-12-28. Phases 0 and 1 are done: see [the phase 1 plan](layer-visibility-phase-1.md). Phase 2 is next: see [its plan](layer-visibility-phase-2.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
@@ -78,7 +78,7 @@ Text rows always have their own clips.
 
 - A visualizer row's right-click menu has **Follow stem**, **Fill whole song**, **Clear row**, and **Fill all rows**. The row's page has the first three as buttons, under a count of its clips and where they come from. While the row follows its stem, the Follow stem button there reads **Keep as my own**.
 - **Fill all rows** does the same for every visualizer at once, and is on the Timeline page too. It replaces **Reset timeline**, a name nobody would look under to make every layer play throughout. It asks what to fill them with: **stems**, **whole song**, or **nothing**. A layer that is off gets its clips but stays off, and the message says so: "1 layer still off".
-- **Generate timeline** writes each row's own clips, as now.
+- **Generate timeline** writes each row's own clips, as now. A layer that is off gets clips too but stays off, and the message says so.
 
 Each says how many of the user's own clips it replaces before it does so. Clear row always asks. Fill whole song and Follow stem do not ask when there are none to lose.
 
@@ -114,7 +114,7 @@ Playing layers in and out as the song runs is the quickest way to a decent video
 | What shows on the strip? | Rows in the take light their arm button and tint from where they joined to the playhead. Stopping disarms every row. |
 | How do I start from an empty song? | Fill all rows, with nothing. |
 
-Snapping, tap latency, Ctrl+number (split the clip at this moment), and the clip's last opacity on return work as they do now. Text rows are not recorded.
+Rows outside the take look the same as when it is not running. Rows in it play at their clip's opacity, without fades, until it stops. Snapping, tap latency, Ctrl+number (split the clip at this moment), and the clip's last opacity on return work as they do now. Text rows are not recorded.
 
 ### The strip
 
@@ -167,8 +167,8 @@ The stem settings are for the whole project, and dim with a reason while no row 
 
 ### Locks
 
-- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot join a take.
-- The **Timeline** lock covers every clip and marker on the strip, text included.
+- A **layer's** lock covers its settings and its clips, for every type, so a locked layer cannot join a take. Clips placed by Cleave still move when a stem setting, the bar phase, a marker, or another layer's switch changes.
+- The **Timeline** lock covers every clip and marker on the strip, text included, and the stem settings.
 
 ---
 
@@ -186,7 +186,7 @@ The stem settings are for the whole project, and dim with a reason while no row 
 
 One `layers` list, front to back, each with an `id` and a `type`. A visualizer holds `follow_stem` or its cues, and a text layer holds its clips. `layer_z_order`, `timeline.lanes`, `timeline.enabled`, `render.overlays`, and `render.layout.auto_visibility` go.
 
-A project from an earlier version is refused in the window with a plain message, not a crash or a half-loaded project.
+Projects from earlier versions are not supported. There is no conversion and no check for them.
 
 ### Details that are easy to miss
 
@@ -243,13 +243,15 @@ Plan: [layer-visibility-phase-1.md](layer-visibility-phase-1.md).
 
 ### Phase 2: One rule
 
-The largest phase. Remove both switches, the takeover, and start levels taken from on/off. Add Follow stem per row, edits that make a row the user's own, one on/off switch, dimmed rows during solo, the on screen now line, filling rows, and the change to fades. Recording works as now, with armed rows, on rows of either kind, except that the row's number takes the eye's place as the button to press during a take.
+The largest phase. Remove both switches, the takeover, and start levels taken from on/off. Add Follow stem per row, edits that make a row the user's own, one on/off switch, dimmed rows during solo, the on screen now line, filling rows, and the change to fades. Recording works as now, with armed rows, on rows of either kind, except that the row's number takes the eye's place as the button to press during a take. The number keys jump to the layer outside a take, and a visualizer's lock covers its clips.
+
+Plan: [layer-visibility-phase-2.md](layer-visibility-phase-2.md).
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
 ### Phase 3: Recording without arming
 
-Rows join on the first press, the keys work whichever panel has the focus, and they jump to the layer outside a take.
+Rows join on the first press, and during a take the keys work whichever panel has the focus.
 
 **Done when** a new project can go from opening to a finished take with R and the number keys alone, and one Undo restores every row.
 
@@ -267,7 +269,7 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 
 ## Settled questions
 
-1. **A layer set to change presets on each timeline clip, while it follows its stem,** plays its preset list in order, one entry for each clip. Stem clips move as settings change, so they cannot hold a preset each: the presets are worked out as the timer's are and never stored. "A new preset every time the vocals come in" is then something a user gets for free. Turning the row into the user's own writes those presets onto the clips.
+1. **A layer set to change presets on each timeline clip, while it follows its stem,** plays its preset list in order, one entry for each clip. When the list runs out, the last preset holds. Stem clips move as settings change, so they cannot hold a preset each: the presets are worked out as the timer's are and never stored. "A new preset every time the vocals come in" then needs only a list long enough. Turning the row into the user's own writes those presets onto the clips.
 2. **Arming keeps its column on the strip** through phase 3. Joining on the first press covers most takes, so remove it afterwards if nobody uses it.
 3. **The Timeline lock covers text clips.** The text layers plan kept them apart so that lyrics could be timed with the timeline off or locked. The switch is going, and one lock for the whole strip is easier to explain.
 4. **The strip may be tall in a small window.** A new project has five or seven rows, and the strip stops at half the window and scrolls. Ctrl+T hides it.
@@ -314,7 +316,7 @@ Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-lay
 ## Documents
 
 - The user guide's Layers, timeline, Layout, Mixer, Overlay, and shortcut sections, and most full-window screenshots.
-- The changelog, including that projects from earlier versions do not open.
+- The changelog, including that projects from earlier versions have to be made again.
 - Help text, [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), and the file map in [AGENTS.md](../../../AGENTS.md).
 
 ## Done when
