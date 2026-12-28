@@ -1041,6 +1041,11 @@ class TuningControls:
         self.value_nudge.release()
 
     @property
+    def key_held_sec(self) -> float:
+        """How long the repeating key has been down; 0 with none."""
+        return self._key_repeat.held_sec
+
+    @property
     def key_repeat_armed(self) -> bool:
         return self._key_repeat.is_armed
 

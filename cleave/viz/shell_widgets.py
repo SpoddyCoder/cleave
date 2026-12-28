@@ -32,6 +32,27 @@ if TYPE_CHECKING:
 PANEL_BORDER_PX = 2.0
 # One Left/Right step per this many pixels of sideways drag.
 VALUE_DRAG_THRESHOLD_PX = 10.0
+# Dragging a time slower than the first speed takes single steps. Above it, each
+# pixel covers more of the song, up to the most at the second speed.
+_TIME_DRAG_SLOW_PX_PER_SEC = 150.0
+_TIME_DRAG_FAST_PX_PER_SEC = 1500.0
+_TIME_DRAG_MAX_SEC_PER_PX = 0.5
+_DRAG_SPEED_SMOOTH_SEC = 0.05
+
+
+def smoothed_drag_speed(speed: float, delta_x: float, dt_sec: float) -> float:
+    """Pointer speed in pixels a second, evened out over a few frames."""
+    if dt_sec <= 0.0:
+        return speed
+    share = min(1.0, dt_sec / _DRAG_SPEED_SMOOTH_SEC)
+    return speed + (abs(delta_x) / dt_sec - speed) * share
+
+
+def drag_travel_sec(speed: float) -> float:
+    """How far one drag step moves a time at *speed*. 0 is a single step."""
+    span = _TIME_DRAG_FAST_PX_PER_SEC - _TIME_DRAG_SLOW_PX_PER_SEC
+    share = min(1.0, max(0.0, (speed - _TIME_DRAG_SLOW_PX_PER_SEC) / span))
+    return share * _TIME_DRAG_MAX_SEC_PER_PX * VALUE_DRAG_THRESHOLD_PX
 
 
 def value_drag_steps(accum: float, threshold: float) -> tuple[int, float]:

@@ -39,6 +39,7 @@ from cleave.viz.row_spec import (
     apply_field_choice,
     apply_field_horizontal,
     apply_field_nav_button,
+    apply_field_travel,
     row_inert,
     row_spec,
     RowNavButton,
@@ -47,10 +48,12 @@ from cleave.viz.row_spec import (
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_widgets import (
     cluster_widths,
+    drag_travel_sec,
     draw_button,
     ImguiTextSizer,
     row_text_y,
     selectable_label_origin,
+    smoothed_drag_speed,
     value_drag_steps,
     VALUE_DRAG_THRESHOLD_PX,
 )
@@ -124,13 +127,15 @@ def apply_value_drag(
     delta_x: float,
     accum: float,
     *,
+    speed: float = 0.0,
     threshold: float = VALUE_DRAG_THRESHOLD_PX,
 ) -> tuple[float, bool]:
     """Apply one Left/Right step per *threshold* pixels of horizontal motion.
 
     *delta_x* is this frame's mouse delta, added to *accum*. Rightward motion
     is ``forward=True``. ``large`` stays false. A refused mutation still
-    consumes its steps so those pixels are not retried later.
+    consumes its steps so those pixels are not retried later. At a high
+    *speed*, in pixels a second, each step takes a time further.
 
     Returns the leftover accumulator and whether this call consumed a step.
     """
@@ -139,7 +144,7 @@ def apply_value_drag(
         return remaining, False
     forward = steps > 0
     for _ in range(abs(steps)):
-        apply_field_horizontal(controls, desc, forward, False)
+        apply_field_travel(controls, desc, forward, drag_travel_sec(speed))
     return remaining, True
 
 
@@ -200,6 +205,7 @@ class ValueControls:
         self.choice_rects: dict[Hashable, tuple[int, int, int, int]] = {}
         self.choice_list_rows: tuple[tuple[int, int, int, int], ...] = ()
         self.value_drag_accum = 0.0
+        self._value_drag_speed = 0.0
         self.value_drag_crossed = False
         self.press_swallowed = False
         # True once a control on the row being drawn has the pointer, so the
@@ -725,13 +731,19 @@ class ValueControls:
             return
         if activated:
             self.value_drag_accum = 0.0
+            self._value_drag_speed = 0.0
             self.value_drag_crossed = False
-        delta_x = float(imgui.get_io().mouse_delta.x)
+        io = imgui.get_io()
+        delta_x = float(io.mouse_delta.x)
+        self._value_drag_speed = smoothed_drag_speed(
+            self._value_drag_speed, delta_x, float(io.delta_time)
+        )
         remaining, crossed = apply_value_drag(
             self._ctx.controls,
             desc,
             delta_x,
             self.value_drag_accum,
+            speed=self._value_drag_speed,
         )
         self.value_drag_accum = remaining
         if not crossed:

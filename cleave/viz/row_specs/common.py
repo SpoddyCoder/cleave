@@ -41,6 +41,11 @@ def noop_horizontal(
     return
 
 
+def clip_step_time(controls: TuningControls, t_sec: float, forward: bool) -> float:
+    """One Placement Snap step from *t_sec*, for rows that set a clip's edge."""
+    return controls.clip_editor.step_time(t_sec, forward=forward, large=False)
+
+
 def bool_choice(
     value: Callable[[TuningViewState, RowDescriptor], bool],
     display: Callable[[bool], str] = on_off_text,

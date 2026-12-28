@@ -17,12 +17,14 @@ from cleave.viz.row_spec import (
     apply_field_choice,
     apply_field_horizontal,
     apply_field_second_choice,
+    apply_field_travel,
     row_available,
     row_inert,
     row_spec,
     second_choice_target,
     section_lock_blocks_mutation,
 )
+from cleave.viz.key_repeat import hold_travel_sec
 from cleave.viz.numeric_entry import begin_numeric_entry
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.shell_focus import ShellFocusState, ShellRegion
@@ -207,7 +209,11 @@ class InspectorControls:
 
         def on_repeat(key: int, _mod: int) -> None:
             step_forward = key in (pygame.K_RIGHT, pygame.K_PAGEUP)
-            apply_field_horizontal(self._controls, desc, step_forward, page)
+            if page:
+                apply_field_horizontal(self._controls, desc, step_forward, True)
+                return
+            travel = hold_travel_sec(self._controls.key_held_sec)
+            apply_field_travel(self._controls, desc, step_forward, travel)
 
         self._controls.arm_key_repeat(event.key, event.mod, on_repeat=on_repeat)
 

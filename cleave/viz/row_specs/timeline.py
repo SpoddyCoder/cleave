@@ -62,6 +62,7 @@ from cleave.viz.timeline_clip_edits import clip_level_min_pct
 from cleave.viz.row_spec import (
     ChoiceJump,
     FieldMutator,
+    StepTimeFn,
     FitStrategy,
     RowChoice,
     RowNavButton,
@@ -83,6 +84,7 @@ from cleave.config_schema.timeline import TIMELINE_PLACEMENT_SNAP_OPTIONS
 from cleave.viz.placement_snap import set_marker_snap, set_placement_snap
 from cleave.viz.row_specs.common import (
     bool_choice,
+    clip_step_time,
     options_choice,
     song_length_entry,
 )
@@ -896,6 +898,7 @@ def _clip_spec(
     blocked_by_section_lock: bool = True,
     tooltip: Callable[[TuningViewState, RowDescriptor], str] | None = None,
     numeric: NumericEntry | None = None,
+    step_time: StepTimeFn | None = None,
 ) -> RowSpec:
     """One field of the selected strip clip. Edits match the strip's clip keys."""
     return RowSpec(
@@ -915,6 +918,7 @@ def _clip_spec(
         blocked_by_section_lock=blocked_by_section_lock,
         tooltip=tooltip,
         numeric=numeric,
+        step_time=step_time,
     )
 
 
@@ -1507,10 +1511,11 @@ SPECS: dict[RowKind, RowSpec] = {
         _clip_trim_row("start"),
         _clip_edits_available,
         numeric=_CLIP_START_ENTRY,
+        step_time=clip_step_time,
         repeatable=True,
         help_title="Clip Start",
         help_entries=(
-            ("Left/Right", "trim by one snap step"),
+            ("Left/Right", "trim by one snap step, faster the longer you hold"),
             ("PgUp/PgDn", "trim by one bar"),
         ),
         help_description=(
@@ -1523,10 +1528,11 @@ SPECS: dict[RowKind, RowSpec] = {
         _clip_trim_row("end"),
         _clip_edits_available,
         numeric=_CLIP_END_ENTRY,
+        step_time=clip_step_time,
         repeatable=True,
         help_title="Clip End",
         help_entries=(
-            ("Left/Right", "trim by one snap step"),
+            ("Left/Right", "trim by one snap step, faster the longer you hold"),
             ("PgUp/PgDn", "trim by one bar"),
         ),
         help_description=(

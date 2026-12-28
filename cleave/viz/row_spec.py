@@ -53,6 +53,8 @@ class FitStrategy(Enum):
 
 
 FieldMutator = Callable[["TuningControls", RowDescriptor, bool, bool], None]
+# (controls, time in seconds, forward) -> the time one step on.
+StepTimeFn = Callable[["TuningControls", float, bool], float]
 ActionMutator = Callable[["TuningControls", RowDescriptor], None]
 ColourTargetFn = Callable[["TuningControls", RowDescriptor], ColourTarget]
 VisibilityIconFn = Callable[[TuningViewState, RowDescriptor], tuple[bool, bool]]
@@ -215,6 +217,9 @@ class RowSpec:
     # Set on a number stepper: the pointer shows it drags sideways, and a
     # double-click or Enter opens a field to type the value.
     numeric: NumericEntry | None = None
+    # Set on a row whose ``numeric`` is a time in the song: the time one step
+    # on from another. A long hold or a fast drag then takes many steps at once.
+    step_time: StepTimeFn | None = None
 
 
 def row_inert(state: object, desc: RowDescriptor) -> bool:
@@ -494,6 +499,36 @@ def apply_field_horizontal(
     if section_lock_blocks_mutation(controls.session, desc):
         return False
     spec.apply_horizontal(controls, desc, forward, large)
+    return True
+
+
+def apply_field_travel(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    travel_sec: float,
+) -> bool:
+    """One Left/Right step or, on a row that sets a time, as many as fit in
+    *travel_sec* of the song, as one edit."""
+    spec = ROW_SPECS.get(desc.kind)
+    if (
+        travel_sec <= 0.0
+        or spec is None
+        or spec.step_time is None
+        or spec.numeric is None
+    ):
+        return apply_field_horizontal(controls, desc, forward, False)
+    if section_lock_blocks_mutation(controls.session, desc):
+        return False
+    start = spec.numeric.read(controls, desc)
+    target = spec.step_time(controls, start, forward)
+    while True:
+        beyond = spec.step_time(controls, target, forward)
+        # A step that goes nowhere would never use up the distance.
+        if beyond == target or abs(beyond - start) > travel_sec:
+            break
+        target = beyond
+    spec.numeric.write(controls, desc, target)
     return True
 
 

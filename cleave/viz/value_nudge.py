@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from cleave.viz.choice_layout import STEPPER_BACK, STEPPER_FORWARD
-from cleave.viz.key_repeat import RepeatClock
+from cleave.viz.key_repeat import RepeatClock, hold_travel_sec
 from cleave.viz.row_kinds import RowDescriptor
-from cleave.viz.row_spec import apply_field_horizontal
+from cleave.viz.row_spec import apply_field_travel
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
@@ -230,4 +230,6 @@ class ValueNudgeHold:
         if clock is None or desc is None:
             return
         for _ in range(clock.tick(dt_sec)):
-            apply_field_horizontal(self._controls, desc, self._forward, False)
+            apply_field_travel(
+                self._controls, desc, self._forward, hold_travel_sec(clock.held_sec)
+            )

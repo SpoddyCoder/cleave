@@ -11,6 +11,10 @@ INITIAL_DELAY_SEC = 0.25
 SLOW_INTERVAL_SEC = 0.08
 FAST_INTERVAL_SEC = 0.03
 ACCEL_AFTER_SEC = 1.0
+# Holding a row that sets a time moves it this many seconds of song per second
+# in the end, whatever its step. It climbs there evenly from ACCEL_AFTER_SEC.
+TRAVEL_MAX_RATE = 60.0
+TRAVEL_RAMP_SEC = 3.0
 
 _REPEAT_KEYS = frozenset(
     {
@@ -53,6 +57,12 @@ def add_current_preset_key_pressed(key: int, mod: int) -> bool:
     """True for the P key that adds the current preset in user-defined mode."""
     del mod
     return key == pygame.K_p
+
+
+def hold_travel_sec(held_sec: float) -> float:
+    """How far one repeat moves a time after *held_sec*. 0 is a single step."""
+    climbed = min(1.0, max(0.0, (held_sec - ACCEL_AFTER_SEC) / TRAVEL_RAMP_SEC))
+    return TRAVEL_MAX_RATE * climbed * FAST_INTERVAL_SEC
 
 
 class RepeatClock:
@@ -130,6 +140,10 @@ class KeyRepeatController:
     @property
     def is_armed(self) -> bool:
         return self._active is not None
+
+    @property
+    def held_sec(self) -> float:
+        return 0.0 if self._active is None else self._active.clock.held_sec
 
     def tick(self, dt_sec: float) -> None:
         active = self._active
