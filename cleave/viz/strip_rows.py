@@ -1,8 +1,8 @@
-"""The timeline strip's rows, top to bottom: text tracks, then layers.
+"""The timeline strip's rows, top to bottom: text layers, then layers.
 
 Text draws in front of the layers and the top row is the front, so the text
 rows come first. A row is named by a key: a layer's slot, or
-``text_track:<id>`` (``overlay_items.text_track_key``). A row number counts
+``text_layer:<id>`` (``overlay_items.text_layer_key``). A row number counts
 from the top of the strip, so it is a layer's index only while there is no
 text. Everything that turns a row number into a layer or a text goes through
 here.
@@ -14,20 +14,20 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.overlay_items import text_track_id_of, text_track_key
+from cleave.viz.overlay_items import text_layer_id_of, text_layer_key
 from cleave.viz.session import TuningSession
 
 
 def is_text_key(key: str | None) -> bool:
-    """True when a row key names a text track rather than a layer."""
-    return text_track_id_of(key) is not None
+    """True when a row key names a text layer rather than a layer."""
+    return text_layer_id_of(key) is not None
 
 
 def text_row_keys(session: TuningSession) -> tuple[str, ...]:
     """The text rows. Preset curation has no overlay, so it has none."""
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
-    return tuple(text_track_key(track.id) for track in session.overlays.text_tracks)
+    return tuple(text_layer_key(text_layer.id) for text_layer in session.overlays.text_layers)
 
 
 def strip_row_keys(session: TuningSession) -> tuple[str, ...]:
@@ -65,7 +65,7 @@ def strip_row_of(session: TuningSession, key: str) -> int | None:
 @contextmanager
 def keeping_focus_row(session: TuningSession) -> Iterator[None]:
     """Hold the strip lane on its row while a block adds, removes, or reorders
-    text tracks, which moves the rows under it. A row that goes leaves the lane
+    text layers, which moves the rows under it. A row that goes leaves the lane
     where it was, on the row that took its place."""
     timeline = session.timeline
     key = strip_row_key(session, timeline.focus_row)

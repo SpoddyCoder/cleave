@@ -22,7 +22,7 @@ from cleave.blend_modes import BlendMode
 from cleave.cue_roles import CueRole
 from cleave.cut_types import CutType
 from cleave.preset_list_entry import PresetListEntry
-from cleave.text_tracks import TextClip, paste_text_clip
+from cleave.text_layers import TextClip, paste_text_clip
 from cleave.timeline import (
     MIN_CLIP_SEC,
     TimelineClip,

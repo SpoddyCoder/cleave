@@ -10,7 +10,7 @@ import pygame
 import pytest
 
 from cleave.config_schema.render.overlays import NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT
-from cleave.text_tracks import TextClip
+from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
@@ -25,11 +25,11 @@ from cleave.viz.timeline_overlay import TimelineOverlay
 from cleave.viz.timeline_pointer import MARKER_SNAP_PX, TimelinePointer
 from cleave.viz.timeline_strip_layout import timeline_band_height_px
 from cleave.viz.wiring import make_timeline_controls
-from tests.support.overlay_cards import text_track
+from tests.support.overlay_cards import text_layer
 from tests.support.viz import keydown, make_controls
 
-TOP = "text_track:text_1"
-LOW = "text_track:text_2"
+TOP = "text_layer:text_1"
+LOW = "text_layer:text_2"
 A = TextClip(10.0, 20.0, "Hello\nthere")
 B = TextClip(20.0, 30.0, "bee")  # touches A
 C = TextClip(60.0, 70.0, "sea")
@@ -43,10 +43,10 @@ class _Strip:
     def __init__(self, *, texts: bool = True, **kwargs) -> None:
         self.controls = make_controls(("layer_1", "layer_2", "layer_3"), **kwargs)
         self.session = self.controls.session
-        tracks = self.session.overlays.text_tracks
+        layers = self.session.overlays.text_layers
         if texts:
-            tracks.append(text_track(A, B, C, track_id="text_1"))
-            tracks.append(text_track(D, track_id="text_2"))
+            layers.append(text_layer(A, B, C, layer_id="text_1"))
+            layers.append(text_layer(D, layer_id="text_2"))
         timeline = self.session.timeline
         timeline.panel_open = True
         timeline.enabled = True
@@ -195,11 +195,11 @@ def test_the_eye_turns_the_text_off_unless_the_overlay_is_locked(strip: _Strip) 
     x = strip.overlay.layout.header_button_x("eye") + 2
     strip.session.timeline.locked = True
     strip.pointer.press(x, strip.row_y(1))
-    assert [t.enabled for t in strip.session.overlays.text_tracks] == [True, False]
+    assert [t.enabled for t in strip.session.overlays.text_layers] == [True, False]
     strip.session.overlays.locked = True
     assert not strip.strip.strip_target_pressable("eye", 1)
     strip.pointer.press(x, strip.row_y(1))
-    assert not strip.session.overlays.text_tracks[1].enabled
+    assert not strip.session.overlays.text_layers[1].enabled
 
 
 def test_focusing_a_row_shows_its_page(strip: _Strip) -> None:
@@ -219,25 +219,25 @@ def test_focusing_a_row_shows_its_page(strip: _Strip) -> None:
 
 def test_the_strip_stays_on_its_row_as_texts_come_and_go(strip: _Strip) -> None:
     timeline = strip.session.timeline
-    tracks = strip.controls.overlays.text_tracks
+    layers = strip.controls.overlays.text_layers
 
     def focused() -> str | None:
         return strip_row_key(strip.session, timeline.focus_row)
 
     strip.click("layer_2", 5.0)
-    tracks.delete("text_1")
+    layers.delete("text_1")
     assert focused() == "layer_2"
     strip.controls.undo()
     assert focused() == "layer_2"
     assert strip.controls.shell_focus.selected_id == timeline_row_node_id("layer_2")
     strip.click(TOP, 5.0)
-    tracks.move_to("text_1", 1)
+    layers.move_to("text_1", 1)
     assert focused() == TOP
 
 
 def test_undoing_an_added_text_leaves_the_strip_on_a_row_that_exists() -> None:
     strip = _Strip(texts=False)
-    strip.controls.overlays.text_tracks.add()
+    strip.controls.overlays.text_layers.add()
     strip.controls.modal_host.dismiss()
     strip.controls.set_timeline_focus_row(0)
     strip.controls.set_shell_region(ShellRegion.TIMELINE)
@@ -297,16 +297,16 @@ def test_arrows_step_between_the_clips(strip: _Strip) -> None:
 
 
 def test_a_clip_can_be_picked_while_another_plays(strip: _Strip) -> None:
-    tracks = strip.controls.overlays.text_tracks
+    layers = strip.controls.overlays.text_layers
     strip.seek(12.0)
-    tracks.tick()
+    layers.tick()
     strip.click(TOP, 65.0)
     strip.seek(12.5)
-    tracks.tick()
+    layers.tick()
     assert strip.selection == {(TOP, 60.0)}
     # The next clip along takes over.
     strip.seek(20.5)
-    tracks.tick()
+    layers.tick()
     assert strip.selection == set()
     assert strip.session.overlays.selected_text_clip is None
 
@@ -405,8 +405,8 @@ def test_split_copies_the_words_to_both_halves(strip: _Strip) -> None:
 
 
 def test_split_and_delete_act_on_every_selected_clip(strip: _Strip) -> None:
-    strip.session.overlays.text_tracks[1] = text_track(
-        TextClip(12.0, 18.0, "low"), track_id="text_2"
+    strip.session.overlays.text_layers[1] = text_layer(
+        TextClip(12.0, 18.0, "low"), layer_id="text_2"
     )
     strip.click(TOP, 15.0)
     strip.click(LOW, 15.0, ctrl=True)
@@ -590,8 +590,8 @@ def test_the_menu_lists_what_a_text_clip_can_do(strip: _Strip) -> None:
     assert not {"Cut in", "Cut out", "Arm for recording", "Solo layer"} & items.keys()
     items["Here"].run()
     assert _spans(strip.clips())[:2] == [(10, 15), (15, 20)]
-    items["Show text"].run()
-    assert not strip.session.overlays.text_tracks[0].enabled
+    items["Show text layer"].run()
+    assert not strip.session.overlays.text_layers[0].enabled
     items["Edit text…"].run()
     assert strip.controls.modal_host.active
 
@@ -606,7 +606,7 @@ def test_the_menu_in_a_gap_adds_a_clip(strip: _Strip) -> None:
 def test_a_locked_overlay_disables_the_menu_and_says_so(strip: _Strip) -> None:
     strip.session.overlays.locked = True
     items = _menu(strip, TOP, 15.0)
-    for label in ("Edit text…", "Delete clip", "Show text", "Rename…"):
+    for label in ("Edit text…", "Delete clip", "Show text layer", "Rename…"):
         assert not items[label].enabled
         assert "Overlay" in items[label].hint
     assert items["Copy"].enabled
@@ -617,13 +617,13 @@ def test_a_locked_overlay_disables_the_menu_and_says_so(strip: _Strip) -> None:
 
 def test_trimming_in_the_inspector_keeps_the_clip_selected(strip: _Strip) -> None:
     strip.click(TOP, 65.0)
-    strip.controls.overlays.text_tracks.track("text_1").trim_to("start", 55.0)
+    strip.controls.overlays.text_layers.layer("text_1").trim_to("start", 55.0)
     assert strip.selection == {(TOP, 55.0)}
 
 
 def test_deleting_a_text_lets_go_of_its_clips(strip: _Strip) -> None:
     strip.click(TOP, 65.0)
-    strip.controls.overlays.text_tracks.delete("text_1")
+    strip.controls.overlays.text_layers.delete("text_1")
     assert strip.selection == set()
 
 
@@ -704,4 +704,33 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: _Strip, monkeypatch) 
         strip.overlay.layout.header_button_x("eye") + 2, strip.row_y(0)
     )
     router.show_button_tooltip()
-    assert shown == ["Hello\nthere", "Lyrics", "Turn this text off"]
+    assert shown == ["Hello\nthere", "Lyrics", "Turn this text layer off"]
+
+
+def test_a_gap_says_how_to_add_a_clip(strip: _Strip, monkeypatch) -> None:
+    shown: list[str] = []
+    monkeypatch.setattr("cleave.viz.shell_strip.show_tooltip", shown.append)
+    monkeypatch.setattr("cleave.viz.shell_strip.imgui", MagicMock())
+    strip_imgui = __import__("cleave.viz.shell_strip", fromlist=["imgui"]).imgui
+    strip_imgui.is_any_mouse_down.return_value = False
+    strip_imgui.calc_text_size.return_value = SimpleNamespace(x=8.0, y=16.0)
+    monkeypatch.setattr("cleave.viz.shell_strip.packed_color", lambda _role: 0)
+    router = StripPointerRouter(
+        SimpleNamespace(controls=strip.controls), strip.pointer
+    )
+    strip.pointer.motion(*strip.at(TOP, 40.0))
+    # The free time from the end of B to the start of C.
+    x, _y, w, _h = strip.pointer.gap_hint_box()
+    assert x == pytest.approx(strip.at(TOP, 30.0)[0], abs=2)
+    assert x + w == pytest.approx(strip.at(TOP, 60.0)[0], abs=2)
+    router.show_button_tooltip()
+    assert shown == ["Double-click to add a clip to Lyrics"]
+    # Not on a layer's row, over a clip, or while text is locked.
+    strip.pointer.motion(*strip.at("layer_2", 40.0))
+    assert strip.pointer.gap_hint_box() is None
+    strip.pointer.motion(*strip.at(TOP, 15.0))
+    assert strip.pointer.gap_hint_box() is None
+    strip.session.overlays.locked = True
+    strip.pointer.motion(*strip.at(TOP, 40.0))
+    router.show_button_tooltip()
+    assert len(shown) == 1

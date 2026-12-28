@@ -10,7 +10,7 @@ from cleave.config import (
     CleaveConfig,
     RenderOverlayAnimationType,
     RenderOverlaySlideDirection,
-    RenderTextTrackConfig,
+    RenderTextLayerConfig,
     TimelineFadeGroupConfig,
 )
 from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
@@ -226,8 +226,8 @@ class OverlayCardRuntime:
 class OverlaysRuntime:
     opening_card: OverlayCardRuntime
     closing_card: OverlayCardRuntime
-    # Front to back. An edit swaps the track for a changed copy.
-    text_tracks: list[RenderTextTrackConfig] = field(default_factory=list)
+    # Front to back. An edit swaps the layer for a changed copy.
+    text_layers: list[RenderTextLayerConfig] = field(default_factory=list)
     # Track id and start of the clip last added or edited. Not saved.
     selected_text_clip: tuple[str, float] | None = None
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
@@ -482,6 +482,8 @@ class TimelineRuntime:
     strip_hover_clip: tuple[int, float, ClipGrip | None] | None = None
     # Song marker under the mouse, or being dragged. Not persisted.
     strip_hover_marker: int | None = None
+    # The row and time under the pointer where the row has no clip.
+    strip_hover_gap: tuple[int, float] | None = None
     # Visible time window of the strip (zoom and pan). Not persisted.
     strip_view: StripView = field(default_factory=StripView)
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE
@@ -840,7 +842,7 @@ def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
             default_overlays_runtime(),
             opening_card=_card_runtime_from_cfg(overlays.opening_card),
             closing_card=_card_runtime_from_cfg(overlays.closing_card),
-            text_tracks=list(overlays.text_tracks),
+            text_layers=list(overlays.text_layers),
             locked=overlays.locked,
         )
     return default_overlays_runtime()

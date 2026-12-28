@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from cleave.text_tracks import (
+from cleave.text_layers import (
     TextClip,
     add_text_clip,
     move_text_clips,

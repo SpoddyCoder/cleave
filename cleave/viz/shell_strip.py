@@ -6,18 +6,19 @@ import pygame
 from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
-from cleave.config import RenderTextTrackConfig
-from cleave.text_tracks import TextClips
+from cleave.config import RenderTextLayerConfig
+from cleave.text_layers import TextClips
 from cleave.viz.overlay_items import (
-    find_text_track,
-    text_track_id_of,
-    text_track_label,
+    find_text_layer,
+    text_layer_id_of,
+    text_layer_label,
 )
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
-from cleave.viz.shell_widgets import rect_has_point
+from cleave.viz.shell_widgets import packed_color, rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
+from cleave.viz.theme import palette
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
 
@@ -47,7 +48,7 @@ def strip_text_eye_tooltip(*, enabled: bool, locked: bool) -> str:
     """Hover text for a text row's on/off eye."""
     if locked:
         return "Locked: unlock the Overlay to turn text on or off"
-    return "Turn this text off" if enabled else "Turn this text on"
+    return "Turn this text layer off" if enabled else "Turn this text on"
 
 
 def strip_eye_tooltip(*, overridden: bool, recording: bool, armed: bool) -> str:
@@ -168,6 +169,9 @@ class StripPointerRouter:
                 if clip.start == start:
                     show_tooltip(clip.text)
             return
+        if timeline.strip_hover_gap is not None:
+            self._show_gap_hint(pointer, timeline.strip_hover_gap[0])
+            return
         if hover is None:
             return
         target, row = hover
@@ -183,10 +187,10 @@ class StripPointerRouter:
                 )
             )
             return
-        text = self._text_track(row)
+        text = self._text_layer(row)
         if text is not None:
             if target == "label":
-                show_tooltip(text_track_label(text))
+                show_tooltip(text_layer_label(text))
             elif target == "eye":
                 show_tooltip(
                     strip_text_eye_tooltip(
@@ -220,15 +224,33 @@ class StripPointerRouter:
             return
         show_tooltip(text)
 
-    def _text_track(self, row: int | None) -> RenderTextTrackConfig | None:
+    def _text_layer(self, row: int | None) -> RenderTextLayerConfig | None:
         """The text on strip *row*, or None on a layer row."""
         session = self._ctx.controls.session
-        track_id = text_track_id_of(None if row is None else strip_row_key(session, row))
-        return None if track_id is None else find_text_track(session.overlays, track_id)
+        layer_id = text_layer_id_of(None if row is None else strip_row_key(session, row))
+        return None if layer_id is None else find_text_layer(session.overlays, layer_id)
+
+    def _show_gap_hint(self, pointer: TimelinePointer, row: int) -> None:
+        """A faint + in the middle of a text row's free time, and how to use it."""
+        text = self._text_layer(row)
+        box = pointer.gap_hint_box()
+        if text is None or box is None:
+            return
+        x, y, w, h = box
+        size = imgui.calc_text_size("+")
+        if w > size.x:
+            imgui.get_foreground_draw_list().add_text(
+                imgui.ImVec2(
+                    round(x + (w - size.x) * 0.5), round(y + (h - size.y) * 0.5)
+                ),
+                packed_color(palette().label),
+                "+",
+            )
+        show_tooltip(f"Double-click to add a clip to {text_layer_label(text)}")
 
     def _text_clips(self, row: int) -> TextClips:
-        track = self._text_track(row)
-        return () if track is None else track.clips
+        text_layer = self._text_layer(row)
+        return () if text_layer is None else text_layer.clips
 
     def _show_marker_tooltip(self, index: int) -> None:
         """Say when song marker *index* is, and its type when it has one."""

@@ -161,5 +161,4 @@ def test_overlay_root_has_switches_and_cards_have_settings() -> None:
         RowKind.PAGE_GENERAL_HEADER,
         RowKind.OVERLAYS_PREVIEW,
         RowKind.OVERLAYS_LOCKED,
-        RowKind.OVERLAYS_TEXT_HEADER,
     ]

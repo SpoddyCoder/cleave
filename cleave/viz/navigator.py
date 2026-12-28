@@ -24,9 +24,9 @@ from cleave.viz.layer_problems import (
     layer_issues_tooltip,
 )
 from cleave.viz.overlay_items import (
-    text_track_id_of,
-    text_track_key,
-    text_track_label,
+    text_layer_id_of,
+    text_layer_key,
+    text_layer_label,
 )
 from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.theme import palette
@@ -41,6 +41,8 @@ OVERLAY_ID_PREFIX = "overlay."
 # Inspector page of one timeline strip row. It has no navigator row.
 TIMELINE_ROW_ID_PREFIX = "timeline.row:"
 DEFAULT_SELECTED_ID = "layers"
+# The page and row that hold the text layers, as "layers" holds the layers.
+TEXT_LAYERS_ID = "overlay.text_layers"
 DEFAULT_EXPANDED_IDS = frozenset({"layers"})
 # The ImGui atlas must include these; the default Latin range draws them as "?".
 TWISTY_EXPANDED = "▾"
@@ -161,6 +163,7 @@ NAV_ROOTS: tuple[NavPage, ...] = (
                 tab="Closing",
                 switch="overlays.closing_card.enabled",
             ),
+            NavPage("overlay.text_layers", "Text Layers", tab="Text", special=TOGGLE_ADD),
         ),
     ),
 )
@@ -247,8 +250,7 @@ class NavNode:
 
 # The first page tab: the root or layer page the other tabs sit under.
 _MAIN_TAB_LABEL = "Main"
-_TEXT_TAB_LABEL = "Text"
-# Characters of a text track's name its tab shows.
+# Characters of a text layer's name its tab shows.
 _TEXT_TAB_LENGTH = 24
 
 TOP_LEVEL_IDS: tuple[str, ...] = tuple(root.id for root in NAV_ROOTS)
@@ -305,17 +307,17 @@ def layer_slot_of(node_id: str) -> str | None:
 
 
 def overlay_node_id(item: str) -> str:
-    """Navigator id for a card's or a text track's page, by overlay item key."""
+    """Navigator id for a card's or a text layer's page, by overlay item key."""
     return f"{OVERLAY_ID_PREFIX}{item}"
 
 
 def overlay_item_of(node_id: str) -> str | None:
-    """The overlay item key of the card or text track whose page *node_id* is,
+    """The overlay item key of the card or text layer whose page *node_id* is,
     or None."""
     if not node_id.startswith(OVERLAY_ID_PREFIX):
         return None
     item = node_id[len(OVERLAY_ID_PREFIX) :]
-    if item in OVERLAY_CARD_NAMES or text_track_id_of(item) is not None:
+    if item in OVERLAY_CARD_NAMES or text_layer_id_of(item) is not None:
         return item
     return None
 
@@ -338,6 +340,8 @@ def parent_id_of(node_id: str) -> str | None:
         if parent_page is None:
             return layer_node_id(slot)
         return layer_page_node_id(slot, parent_page)
+    if _is_text_page(node_id):
+        return TEXT_LAYERS_ID
     root, separator, _child = node_id.partition(".")
     return root if separator else None
 
@@ -396,7 +400,7 @@ def build_navigator(
         if page.id == "layers":
             nodes.extend(_layer_children(session, expanded, layer_pages))
         else:
-            nodes.extend(_root_children(session, page))
+            nodes.extend(_root_children(session, page, expanded))
     return tuple(nodes)
 
 
@@ -413,7 +417,7 @@ def _closed_root(session: TuningSession, node: NavNode) -> NavNode:
     if node.id in ("post_fx", "overlay"):
         on = sum(
             toggle.id == TOGGLE_ENABLED and toggle.active
-            for child in _root_children(session, _ROOTS_BY_ID[node.id])
+            for child in _root_children(session, _ROOTS_BY_ID[node.id], _EVERY_ID)
             for toggle in child.toggles
         )
         return replace(node, label_value=f"{on} on") if on else node
@@ -493,13 +497,13 @@ def initial_expanded_ids(session: TuningSession) -> frozenset[str]:
     """
     expanded = set(DEFAULT_EXPANDED_IDS)
     expanded.add("layout")
-    for node in build_navigator(session, TOP_LEVEL_IDS):
+    for node in build_navigator(session, (*TOP_LEVEL_IDS, TEXT_LAYERS_ID)):
         if node.id == "layers" or node.parent_id == "layers":
             continue
         if any(
             toggle.id == TOGGLE_ENABLED and toggle.active for toggle in node.toggles
         ):
-            expanded.add(root_id(node.id))
+            expanded |= ancestor_ids(node.id) or {node.id}
     return frozenset(expanded)
 
 
@@ -727,6 +731,19 @@ def _root_node(session: TuningSession, page: NavPage) -> NavNode:
     )
 
 
+def add_text_layer_toggle(*, locked: bool) -> NavToggle:
+    """The + that adds a text layer, on the Text Layers row and at the end of
+    the text layers' tabs."""
+    return NavToggle(
+        TOGGLE_ADD,
+        True,
+        locked,
+        detail="Locked: unlock Overlay to add a text layer"
+        if locked
+        else "Add text layer",
+    )
+
+
 def _page_row_toggles(
     session: TuningSession, root: NavPage, page: NavPage
 ) -> tuple[NavToggle, ...]:
@@ -740,7 +757,9 @@ def _page_row_toggles(
         toggles.append(
             NavToggle(TOGGLE_ENABLED, attrgetter(page.switch)(session), locked)
         )
-    if page.special == TOGGLE_ADD:
+    if page.id == TEXT_LAYERS_ID:
+        toggles.append(add_text_layer_toggle(locked=locked))
+    elif page.special == TOGGLE_ADD:
         if not is_preset_curation_mode(session.settings.editor_mode):
             full = len(session.layer_z_order) >= MAX_LAYER_COUNT
             toggles.append(NavToggle(TOGGLE_ADD, True, full))
@@ -767,26 +786,45 @@ def _static_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ..
     )
 
 
-def _root_children(session: TuningSession, root: NavPage) -> tuple[NavNode, ...]:
-    """The rows under *root*: its fixed pages, then under Overlay each text track."""
+def _root_children(
+    session: TuningSession, root: NavPage, expanded: Collection[str]
+) -> tuple[NavNode, ...]:
+    """The rows under *root*: its fixed pages, and under Text Layers, which
+    Overlay ends with, each text layer while it is open."""
     children = _static_children(session, root)
-    return children + _text_track_nodes(session) if root.id == "overlay" else children
+    if root.id != "overlay":
+        return children
+    text_layers = _text_layer_nodes(session)
+    *cards, group = children
+    group = replace(group, expandable=bool(text_layers))
+    if TEXT_LAYERS_ID in expanded:
+        return (*cards, group, *text_layers)
+    on = sum(layer.enabled for layer in session.overlays.text_layers)
+    return (*cards, replace(group, label_value=f"{on} on" if on else ""))
 
 
-def _text_track_nodes(session: TuningSession) -> tuple[NavNode, ...]:
-    """A row for each text track, front to back."""
+def clip_count_text(count: int) -> str:
+    """How many clips a text layer holds, in words."""
+    if not count:
+        return "no clips"
+    return "1 clip" if count == 1 else f"{count} clips"
+
+
+def _text_layer_nodes(session: TuningSession) -> tuple[NavNode, ...]:
+    """A row for each text layer, front to back."""
     overlays = session.overlays
     return tuple(
         NavNode(
-            id=overlay_node_id(text_track_key(track.id)),
-            label=text_track_label(track),
-            depth=1,
-            parent_id="overlay",
-            toggles=(NavToggle(TOGGLE_ENABLED, track.enabled, overlays.locked),),
+            id=overlay_node_id(text_layer_key(layer.id)),
+            label=text_layer_label(layer),
+            label_value=clip_count_text(len(layer.clips)),
+            depth=2,
+            parent_id=TEXT_LAYERS_ID,
+            toggles=(NavToggle(TOGGLE_ENABLED, layer.enabled, overlays.locked),),
             draggable=True,
             drag_blocked=overlays.locked,
         )
-        for track in overlays.text_tracks
+        for layer in overlays.text_layers
     )
 
 
@@ -1040,9 +1078,8 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     Placement pages. The open page's tab is active. Timeline strip rows, Settings, Project, and Presets
     pages, and every page in preset curation, have none.
 
-    While Overlay has text, it ends with one Text tab for all of it: the tab
-    opens the first text, and is lit on every text's page, where
-    ``page_subtabs`` lists them.
+    Overlay's Text tab opens Text Layers, and is lit there and on every text
+    layer's page, where ``page_subtabs`` lists them.
     """
     if is_preset_curation_mode(session.settings.editor_mode):
         return ()
@@ -1072,39 +1109,46 @@ def page_tabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
     main = PageTab(main_id, _MAIN_TAB_LABEL, main_id == node_id, compact="")
     return (
         main,
-        *(PageTab(page_id, label, page_id == node_id) for page_id, label in pages),
-        *(_text_tab(session, node_id) if main_id == "overlay" else ()),
+        *(
+            PageTab(
+                page_id,
+                label,
+                page_id == node_id
+                or (page_id == TEXT_LAYERS_ID and _is_text_page(node_id)),
+            )
+            for page_id, label in pages
+        ),
     )
 
 
 def _is_text_page(node_id: str) -> bool:
-    return text_track_id_of(overlay_item_of(node_id)) is not None
+    return text_layer_id_of(overlay_item_of(node_id)) is not None
 
 
-def _text_tab(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
-    tracks = session.overlays.text_tracks
-    if not tracks:
-        return ()
-    if _is_text_page(node_id):
-        return (PageTab(node_id, _TEXT_TAB_LABEL, True),)
-    first = overlay_node_id(text_track_key(tracks[0].id))
-    return (PageTab(first, _TEXT_TAB_LABEL, False),)
+def shows_text_layer_tabs(session: TuningSession, node_id: str) -> bool:
+    """Whether the page has the text layers' tabs, which end with their +."""
+    if is_preset_curation_mode(session.settings.editor_mode):
+        return False
+    return node_id == TEXT_LAYERS_ID or _is_text_page(node_id)
+
+
+def short_text_layer_name(label: str) -> str:
+    """*label*, cut where it is too long for a tab or a row."""
+    if len(label) <= _TEXT_TAB_LENGTH:
+        return label
+    return f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"
 
 
 def page_subtabs(session: TuningSession, node_id: str) -> tuple[PageTab, ...]:
-    """The tabs under the page tabs: one for each text track, in the
-    navigator's order, on every text track's page. They wrap onto as many
-    lines as they need, so none is left out. Any other page has none."""
-    if is_preset_curation_mode(session.settings.editor_mode):
-        return ()
-    if not _is_text_page(node_id):
+    """The tabs under the page tabs: one for each text layer, in the
+    navigator's order, on Text Layers and every text layer's page. They wrap
+    onto as many lines as they need, so none is left out. Any other page has
+    none."""
+    if not shows_text_layer_tabs(session, node_id):
         return ()
     tabs: list[PageTab] = []
-    for node in _text_track_nodes(session):
-        label = node.label
-        if len(label) > _TEXT_TAB_LENGTH:
-            label = f"{label[: _TEXT_TAB_LENGTH - 1].rstrip()}…"
-        tabs.append(PageTab(node.id, label, node.id == node_id))
+    for node in _text_layer_nodes(session):
+        tabs.append(PageTab(node.id, short_text_layer_name(node.label), node.id == node_id))
     return tuple(tabs)
 
 

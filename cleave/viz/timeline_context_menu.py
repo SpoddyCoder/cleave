@@ -29,8 +29,8 @@ from cleave.viz.clip_context_menu import (
     text_clip_menu_entries,
 )
 from cleave.viz.strip_rows import is_text_key
-from cleave.viz.text_track_controls import TextTracksControls
-from cleave.viz.text_track_menu import text_track_items
+from cleave.viz.text_layer_controls import TextLayersControls
+from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import ClipEditor
@@ -43,7 +43,7 @@ class TimelineRowMenuActions(Protocol):
     def clip_clipboard(self) -> ClipClipboard: ...
 
     @property
-    def text_tracks(self) -> TextTracksControls: ...
+    def text_layers(self) -> TextLayersControls: ...
 
     def editor_for(self, key: str) -> ClipEditor | TextClipEditor: ...
 
@@ -164,13 +164,13 @@ def timeline_row_menu_entries(
                     actions.seek_to,
                     actions.playhead_sec,
                     actions.split_at_playhead,
-                    actions.text_tracks.prompt_clip_text,
+                    actions.text_layers.prompt_clip_text,
                     split_t,
                 )
                 if clip
                 else ()
             ),
-            *text_track_items(actions.text_tracks, slot, "timeline.text", on_off=True),
+            *text_layer_items(actions.text_layers, slot, "timeline.text", on_off=True),
         )
     tl = session.timeline
     recording = bool(tl.recording)

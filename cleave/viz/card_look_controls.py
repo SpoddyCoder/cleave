@@ -1,4 +1,4 @@
-"""Edits to the settings an overlay card and a text track share."""
+"""Edits to the settings an overlay card and a text layer share."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def recording_overlay(
 
 
 class CardLook(Protocol):
-    """The settings a card and a text track share, as their rows read them."""
+    """The settings a card and a text layer share, as their rows read them."""
 
     @property
     def enabled(self) -> bool: ...
@@ -78,7 +78,7 @@ class CardLook(Protocol):
 
 
 class CardLookControls(ABC):
-    """Edits to the settings a card and a text track share."""
+    """Edits to the settings a card and a text layer share."""
 
     # What an undo label calls the item.
     noun: str

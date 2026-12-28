@@ -66,8 +66,8 @@ from cleave.viz.clip_presets import (
     start_new_clips,
 )
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
-from cleave.text_tracks import TextClip
-from cleave.viz.overlay_items import find_text_track, text_track_id_of
+from cleave.text_layers import TextClip
+from cleave.viz.overlay_items import find_text_layer, text_layer_id_of
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
@@ -146,11 +146,11 @@ def strip_clips(
     session: TuningSession, key: str, duration_sec: float
 ) -> Sequence[TimelineClip] | Sequence[TextClip]:
     """The clips on the strip row *key*, a layer's or a text's, in time order."""
-    track_id = text_track_id_of(key)
-    if track_id is None:
+    layer_id = text_layer_id_of(key)
+    if layer_id is None:
         return row_clips(session, key, duration_sec)
-    track = find_text_track(session.overlays, track_id)
-    return () if track is None else track.clips
+    text_layer = find_text_layer(session.overlays, layer_id)
+    return () if text_layer is None else text_layer.clips
 
 
 ClipEdgeRef = tuple[str, TimelineClip, ClipEdge]
@@ -261,9 +261,9 @@ def set_clip_selection(session: TuningSession, selection: ClipSelection) -> None
     """
     tl = session.timeline
     before = tl.clip_selection
-    track_id = text_track_id_of(None if selection.anchor is None else selection.anchor[0])
-    if track_id is not None and selection.anchor is not None:
-        session.overlays.selected_text_clip = (track_id, selection.anchor[1])
+    layer_id = text_layer_id_of(None if selection.anchor is None else selection.anchor[0])
+    if layer_id is not None and selection.anchor is not None:
+        session.overlays.selected_text_clip = (layer_id, selection.anchor[1])
     elif before.anchor is not None and is_text_key(before.anchor[0]):
         session.overlays.selected_text_clip = None
     if before == selection:

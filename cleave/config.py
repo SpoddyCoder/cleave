@@ -184,7 +184,7 @@ from cleave.config_schema.render.overlays import (
     RenderOverlayAnimationEasing,
     TextAlign,
 )
-from cleave.text_tracks import TextClips
+from cleave.text_layers import TextClips
 from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_audio_line
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
@@ -350,7 +350,7 @@ class RenderOverlayCardConfig:
 
 
 @dataclass(frozen=True)
-class RenderTextTrackAnimationConfig:
+class RenderTextLayerAnimationConfig:
     """How each clip comes and goes. The clip has the times."""
 
     type: RenderOverlayAnimationType
@@ -360,8 +360,8 @@ class RenderTextTrackAnimationConfig:
 
 
 @dataclass(frozen=True)
-class RenderTextTrackStyleConfig:
-    """The look of a text track's words."""
+class RenderTextLayerStyleConfig:
+    """The look of a text layer's words."""
 
     font: str
     font_size: int
@@ -371,14 +371,14 @@ class RenderTextTrackStyleConfig:
 
 
 @dataclass(frozen=True)
-class RenderTextTrackConfig:
+class RenderTextLayerConfig:
     """Text clips that share one look and place. Swapped whole when edited."""
 
     id: str
     name: str
     enabled: bool
-    text: RenderTextTrackStyleConfig
-    animation: RenderTextTrackAnimationConfig
+    text: RenderTextLayerStyleConfig
+    animation: RenderTextLayerAnimationConfig
     placement: CardPlacement
     background: RenderOverlayBackgroundConfig
     clips: TextClips
@@ -389,7 +389,7 @@ class RenderOverlaysConfig:
     opening_card: RenderOverlayCardConfig
     closing_card: RenderOverlayCardConfig
     # Front to back.
-    text_tracks: tuple[RenderTextTrackConfig, ...] = ()
+    text_layers: tuple[RenderTextLayerConfig, ...] = ()
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
 
 

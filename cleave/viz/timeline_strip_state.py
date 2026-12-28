@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from cleave.stems import StemSource
-from cleave.text_tracks import TextClip
+from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.preset_schedule import RowPresets
 from cleave.song_markers import SongIntensity, SongMarkerType
@@ -28,8 +28,8 @@ from cleave.timeline import (
 
 @dataclass(frozen=True)
 class TextRow:
-    """A text track's row: ``key`` is its row key (``strip_rows``), and its
-    eye is ``enabled``, the track's own on/off switch."""
+    """A text layer's row: ``key`` is its row key (``strip_rows``), and its
+    eye is ``enabled``, the layer's own on/off switch."""
 
     key: str
     name: str
@@ -305,7 +305,7 @@ def row_clips_for_view(state: TimelineViewState, slot: str) -> list[TimelineClip
 def clips_for_key(
     state: TimelineViewState, key: str
 ) -> Sequence[TimelineClip] | Sequence[TextClip]:
-    """The clips on the row named *key*, a layer's or a text track's."""
+    """The clips on the row named *key*, a layer's or a text layer's."""
     for row in state.text_rows:
         if row.key == key:
             return row.clips

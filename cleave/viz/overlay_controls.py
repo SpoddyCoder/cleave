@@ -12,13 +12,13 @@ from cleave.viz.overlay_cards import (
     build_live_overlay_config,
     closing_card_end_time,
 )
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.session import (
     OverlayCardRuntime,
     OverlayClosingAnimationRuntime,
     TuningSession,
 )
-from cleave.viz.text_track_controls import TextTracksControls
+from cleave.viz.text_layer_controls import TextLayersControls
 
 
 class OverlayCardControls(CardLookControls):
@@ -103,10 +103,10 @@ class OverlaysControls:
         duration_sec: float,
         history: EditHistory | None = None,
         *,
-        text_tracks: TextTracksControls | None = None,
+        text_layers: TextLayersControls | None = None,
     ) -> None:
         self.session = session
-        self.text_tracks = text_tracks or TextTracksControls(
+        self.text_layers = text_layers or TextLayersControls(
             session, duration_sec, history
         )
         self.opening_card = OverlayCardControls(
@@ -117,9 +117,9 @@ class OverlaysControls:
         )
 
     def item(self, key: str) -> CardLookControls:
-        """The controls for a card, or for a text track by its overlay item key."""
-        track_id = text_track_id_of(key)
-        return self.card(key) if track_id is None else self.text_tracks.track(track_id)
+        """The controls for a card, or for a text layer by its overlay item key."""
+        layer_id = text_layer_id_of(key)
+        return self.card(key) if layer_id is None else self.text_layers.layer(layer_id)
 
     def card(self, name: str) -> OverlayCardControls:
         if name == "opening_card":

@@ -6,7 +6,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from cleave.text_tracks import TextClip
+from cleave.text_layers import TextClip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -14,7 +14,7 @@ from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
-from tests.support.overlay_cards import text_track
+from tests.support.overlay_cards import text_layer
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
@@ -75,19 +75,19 @@ def test_structure_signature_invalidates_on_preset_navigation() -> None:
     assert sig_before != sig_after
 
 
-def test_structure_signature_invalidates_on_text_tracks() -> None:
+def test_structure_signature_invalidates_on_text_layers() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     seen = [view_state_structure_signature(session, controls._config_save)]
-    off = text_track(enabled=False)
-    for tracks in (
-        [text_track()],
+    off = text_layer(enabled=False)
+    for layers in (
+        [text_layer()],
         [off],
         [replace(off, clips=(TextClip(0.0, 1.0, "hi"),))],
-        [text_track(animation_type="slide")],
-        [text_track(track_id="text_2")],
+        [text_layer(animation_type="slide")],
+        [text_layer(layer_id="text_2")],
     ):
-        session.overlays.text_tracks = tracks
+        session.overlays.text_layers = layers
         signature = view_state_structure_signature(session, controls._config_save)
         assert signature not in seen
         seen.append(signature)

@@ -1,4 +1,4 @@
-"""Row specs for a text track's page, and its help for the rows it shares with
+"""Row specs for a text layer's page, and its help for the rows it shares with
 the cards (``row_specs/overlays.py``)."""
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from cleave.config_schema.render.overlays import TEXT_ALIGNS
 from cleave.song_markers import format_marker_time
 from cleave.timeline import ClipEdge
 from cleave.viz.numeric_entry import Limits, NumericEntry
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of, text_layer_label
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import (
@@ -17,35 +17,35 @@ from cleave.viz.row_specs.common import (
     clip_step_time,
     options_choice,
 )
-from cleave.viz.text_track_controls import TextTrackControls
-from cleave.viz.tuning_view_state import TextTrackBlock, TuningViewState
+from cleave.viz.text_layer_controls import TextLayerControls
+from cleave.viz.tuning_view_state import TextLayerBlock, TuningViewState
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
 
-def _block(state: TuningViewState, desc: RowDescriptor) -> TextTrackBlock:
+def _block(state: TuningViewState, desc: RowDescriptor) -> TextLayerBlock:
     assert desc.card is not None
-    return state.overlays.text_track(desc.card)
+    return state.overlays.text_layer(desc.card)
 
 
-def _controls(controls: TuningControls, desc: RowDescriptor) -> TextTrackControls:
-    track_id = text_track_id_of(desc.card)
-    assert track_id is not None
-    return controls.overlays.text_tracks.track(track_id)
+def _controls(controls: TuningControls, desc: RowDescriptor) -> TextLayerControls:
+    layer_id = text_layer_id_of(desc.card)
+    assert layer_id is not None
+    return controls.overlays.text_layers.layer(layer_id)
 
 
 def _toggle_enabled(controls: TuningControls, desc: RowDescriptor) -> None:
     if controls.session.overlays.locked:
         return
-    track = _controls(controls, desc)
-    track.set_enabled(not track.look().enabled)
+    layer = _controls(controls, desc)
+    layer.set_enabled(not layer.look().enabled)
 
 
 def _step_align(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
-    track = _controls(controls, desc)
-    index = TEXT_ALIGNS.index(track.look().align) + delta
-    track.set_align(TEXT_ALIGNS[index % len(TEXT_ALIGNS)])
+    layer = _controls(controls, desc)
+    index = TEXT_ALIGNS.index(layer.look().align) + delta
+    layer.set_align(TEXT_ALIGNS[index % len(TEXT_ALIGNS)])
 
 
 def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -53,10 +53,56 @@ def _format_clip_text(state: TuningViewState, desc: RowDescriptor) -> str:
     return "" if clip is None else " ".join(clip.text.split())
 
 
+def _format_clip_index(state: TuningViewState, desc: RowDescriptor) -> str:
+    block = _block(state, desc)
+    clips = block.layer.clips
+    if block.clip not in clips:
+        return "-"
+    return f"{clips.index(block.clip) + 1} of {len(clips)}"
+
+
+def _step_clip(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    controls.step_text_clip(desc.card or "", 1 if forward else -1)
+
+
+def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
+    layer = _controls(controls, desc)
+    clip = layer.clip()
+    return 0.0 if clip is None else layer.clips().index(clip) + 1
+
+
+def _format_shared_by(state: TuningViewState, desc: RowDescriptor) -> str:
+    """Ends the heading "Shared by"."""
+    count = len(_block(state, desc).layer.clips)
+    return "every clip" if count < 2 else f"all {count} clips"
+
+
+def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
+    from cleave.viz.navigator import overlay_node_id
+
+    controls.navigator.follow_link(overlay_node_id(desc.card or ""))
+
+
+def _format_layer_item(state: TuningViewState, desc: RowDescriptor) -> str:
+    from cleave.viz.navigator import clip_count_text
+
+    block = _block(state, desc)
+    count = clip_count_text(len(block.layer.clips))
+    return count if block.layer.enabled else f"{count}, off"
+
+
+def _layer_item_label(state: TuningViewState, desc: RowDescriptor) -> str:
+    from cleave.viz.navigator import short_text_layer_name
+
+    return short_text_layer_name(text_layer_label(_block(state, desc).layer))
+
+
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
-    track_id = text_track_id_of(desc.card)
-    assert track_id is not None
-    controls.overlays.text_tracks.prompt_clip_text(track_id)
+    layer_id = text_layer_id_of(desc.card)
+    assert layer_id is not None
+    controls.overlays.text_layers.prompt_clip_text(layer_id)
 
 
 def _format_edge(edge: ClipEdge, state: TuningViewState, desc: RowDescriptor) -> str:
@@ -92,53 +138,69 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 
 
 SPECS: dict[RowKind, RowSpec] = {
-    RowKind.OVERLAYS_ADD_TEXT: RowSpec(
+    RowKind.TEXT_LAYER_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add text",
+        panel_label="Add text layer",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, _d: c.overlays.text_tracks.add(),
+        apply_action=lambda c, _d: c.overlays.text_layers.add(),
         fit_strategy=FitStrategy.NONE,
-        help_title="Add Text",
-        help_entries=(("Enter", "add text at the playhead"),),
+        help_title="Add Text Layer",
+        help_entries=(("Enter", "add a text layer at the playhead"),),
         help_description=(
             "Puts words on the video, such as a label or a caption. They start at the playhead, in the middle of the frame, with their text open for typing. Drag them on the preview to place them.",
+            "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
         ),
         blocked_by_section_lock=True,
     ),
-    RowKind.TEXT_TRACK_DELETE: RowSpec(
+    RowKind.TEXT_LAYER_DELETE: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Delete text…",
+        panel_label="Delete text layer…",
         present_style=RowPresentStyle.FULL_LINE,
-        apply_action=lambda c, d: c.overlays.text_tracks.prompt_delete(
-            text_track_id_of(d.card) or ""
+        apply_action=lambda c, d: c.overlays.text_layers.prompt_delete(
+            text_layer_id_of(d.card) or ""
         ),
         fit_strategy=FitStrategy.NONE,
-        help_title="Delete Text",
-        help_entries=(("Enter", "delete this text"),),
-        help_description=("Removes this text from the video, once you confirm. Undo brings it back.",),
+        help_title="Delete Text Layer",
+        help_entries=(("Enter", "delete this text layer"),),
+        help_description=("Removes this text layer and all its clips, once you confirm. Undo brings it back.",),
         parent_group="overlay",
         blocked_by_section_lock=True,
     ),
-    RowKind.OVERLAYS_TEXT_HEADER: RowSpec(
+    RowKind.TEXT_LAYERS_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
-        panel_label="Text",
+        panel_label="Text layers",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Text",
+        help_title="Text Layers",
         help_description=(
-            "Your own words on the video. The + button beside the page's icons, on every Overlay page, adds text too. Open a text from the Text tab or its row in the navigator.",
+            "Your own words on the video. A text layer has one look and one place, and holds as many clips as you like, each with its own words and times.",
+            "Add a clip for more words in the same look and place. Add a text layer for another look or place, or for words on screen at the same time as others.",
+            "The + after the layers' tabs, and on this row in the navigator, adds a text layer too.",
         ),
         parent_group="overlay",
     ),
-    RowKind.TEXT_TRACK_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_ITEM: RowSpec(
+        affordance=RowAffordance.VALUE_TEXT,
+        panel_label="text layer",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_label=_layer_item_label,
+        format_value=_format_layer_item,
+        apply_action=_open_layer,
+        click_action=_open_layer,
+        help_title="Text Layer",
+        help_entries=(("Enter", "open this text layer"),),
+        help_description=("A text layer and how many clips it holds.",),
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Text",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        help_title="Text",
+        help_title="Text Layer",
         help_entries=(("E", "enable/disable"),),
         help_description=(
-            "Words on the video, with their own place, look, and times. Text higher in this list draws in front of text below it, and the opening and closing cards draw in front of both.",
+            "Words on the video, in one or more clips that share a look and a place. A text layer higher in this list draws in front of those below it, and the opening and closing cards draw in front of all of them.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
@@ -150,7 +212,70 @@ SPECS: dict[RowKind, RowSpec] = {
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Text Clip",
-        help_description=("The words on show and when they are on screen.",),
+        help_description=(
+            "One clip of this text layer: its words and when they are on screen. Nothing here changes the other clips.",
+            "This is the clip selected on the timeline strip, or else the one at the playhead or nearest it.",
+        ),
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_CLIP_INDEX: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="clip",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_clip_index,
+        apply_horizontal=_step_clip,
+        numeric=NumericEntry(
+            read=_clip_number,
+            write=lambda c, d, value: c.text_clip_editor.select_index(
+                d.card or "", int(value) - 1
+            ),
+            limits=lambda c, d: (1, max(1, len(_controls(c, d).clips()))),
+        ),
+        # Looking at another clip changes nothing.
+        blocked_by_section_lock=False,
+        help_title="Clip",
+        help_entries=(("Left/Right", "previous/next clip"),),
+        help_description=(
+            "Which of the layer's clips you are editing, and how many it holds. Step to another to show it on the preview and select it on the timeline strip.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_CLIP_ADD: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Add clip",
+        present_style=RowPresentStyle.FULL_LINE,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Add Clip",
+        help_entries=(("Enter", "add a clip to this text layer"),),
+        help_description=(
+            "Adds more words to this text layer, in the same look and place. The clip starts at the playhead, or in the next gap when another clip is there, with its text open for typing.",
+            "You can also double-click a gap in the layer's row on the timeline strip.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_CLIP_DELETE: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Delete clip",
+        present_style=RowPresentStyle.FULL_LINE,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Delete Clip",
+        help_entries=(("Enter", "delete this clip"),),
+        help_description=("Removes the clip shown above. The other clips stay where they are.",),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_SHARED_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Shared by",
+        present_style=RowPresentStyle.HEADING,
+        format_value=_format_shared_by,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Shared Settings",
+        help_description=(
+            "Everything from here down applies to every clip in this text layer. For words with another look or place, add another text layer.",
+        ),
         parent_group="overlay",
     ),
     RowKind.TEXT_CLIP_TEXT: RowSpec(
@@ -197,7 +322,7 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay",
     ),
-    RowKind.TEXT_TRACK_TEXT_HEADER: RowSpec(
+    RowKind.TEXT_LAYER_TEXT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Text",
         present_style=RowPresentStyle.HEADING,
@@ -206,7 +331,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_description=("The typeface, size, colour, and alignment of the words.",),
         parent_group="overlay",
     ),
-    RowKind.TEXT_TRACK_ALIGN: RowSpec(
+    RowKind.TEXT_LAYER_ALIGN: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
         panel_label="align",
         present_style=RowPresentStyle.LABELED_VALUE,
@@ -227,11 +352,11 @@ SPECS: dict[RowKind, RowSpec] = {
 }
 
 
-# Title and description, in place of the card's, on a text track's page.
-TEXT_TRACK_HELP: dict[RowKind, tuple[str, tuple[str, ...]]] = {
+# Title and description, in place of the card's, on a text layer's page.
+TEXT_LAYER_HELP: dict[RowKind, tuple[str, tuple[str, ...]]] = {
     RowKind.OVERLAY_CARD_ENABLED: (
-        "Text Enabled",
-        ("Shows or hides this text in playback and renders.",),
+        "Text Layer Enabled",
+        ("Shows or hides every clip of this text layer in playback and renders.",),
     ),
     RowKind.OVERLAY_CARD_PLACEMENT_HEADER: (
         "Text Placement",

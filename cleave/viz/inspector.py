@@ -14,12 +14,13 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
+    TEXT_LAYERS_ID,
     layer_page_of,
     layer_slot_of,
     overlay_item_of,
     timeline_row_slot_of,
 )
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     BEAT_BAR_GRID_SECTION,
@@ -45,6 +46,7 @@ from cleave.viz.row_sections import (
     PRESETS_SCREENING_SECTION,
     PRESETS_LIBRARY_SECTION,
     SONG_MARKERS_SECTION,
+    TEXT_LAYERS_SECTION,
     TIMELINE_CUTS_SECTION,
     TIMELINE_PAGE_SECTION,
     TIMELINE_ROW_SECTION,
@@ -55,7 +57,7 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
-    text_track_section,
+    text_layer_section,
 )
 from cleave.viz.row_spec import row_spec
 
@@ -112,6 +114,7 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
     "overlay": OVERLAY_PAGE_SECTION,
     "overlay.opening_card": OVERLAY_OPENING_CARD_SECTION,
     "overlay.closing_card": OVERLAY_CLOSING_CARD_SECTION,
+    TEXT_LAYERS_ID: TEXT_LAYERS_SECTION,
     "post_fx": POST_FX_PAGE_SECTION,
     "post_fx.fade": POST_FX_FADE_SECTION,
     "post_fx.bloom": POST_FX_BLOOM_SECTION,
@@ -141,11 +144,11 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     if timeline_row_slot_of(node_id) is not None:
         return TIMELINE_ROW_SECTION
     item = overlay_item_of(node_id)
-    if text_track_id_of(item) is not None:
-        track = state.overlays.text_tracks.get(item)
+    if text_layer_id_of(item) is not None:
+        track = state.overlays.text_layers.get(item)
         if track is None:
             return None
-        return text_track_section(item, has_clips=track.clip is not None)
+        return text_layer_section(item, has_clips=track.clip is not None)
     if layer_slot_of(node_id) is None:
         return _PAGE_SECTIONS.get(node_id)
     page = layer_page_of(node_id)

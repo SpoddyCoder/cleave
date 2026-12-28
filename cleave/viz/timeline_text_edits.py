@@ -5,8 +5,8 @@ same names for the same gestures, so the strip's pointer, keys, menu, and
 clipboard use whichever fits the row. A text clip has words where a layer clip
 has a level, blend, cuts, and a preset. The Overlay lock governs these edits,
 and they work while the timeline is off. Rows are named by row key
-(``strip_rows``), and what each edit does to a track's clips is in
-``cleave.text_tracks``.
+(``strip_rows``), and what each edit does to a text_layer's clips is in
+``cleave.text_layers``.
 """
 
 from __future__ import annotations
@@ -15,10 +15,11 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from cleave.config_schema.render.overlays import NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT
-from cleave.text_tracks import (
+from cleave.text_layers import (
     TextClip,
     TextClips,
     add_text_clip,
+    free_clip_start,
     move_text_clips,
     remove_text_clip,
     roll_text_clips,
@@ -30,7 +31,7 @@ from cleave.text_tracks import (
 from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import OVERLAY_SCOPE, EditSnapshot
-from cleave.viz.overlay_items import find_text_track, swap_text_track, text_track_id_of
+from cleave.viz.overlay_items import find_text_layer, swap_text_layer, text_layer_id_of
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.timeline_clip_edits import (
@@ -78,15 +79,15 @@ class TextClipEditor:
         return self._grid.snap(t_sec)
 
     def clips(self, key: str) -> TextClips:
-        track = find_text_track(self.session.overlays, text_track_id_of(key) or "")
-        return () if track is None else track.clips
+        text_layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        return () if text_layer is None else text_layer.clips
 
     def write(self, key: str, clips: Iterable[TextClip]) -> None:
         """Put *clips* on the row, inside an edit the caller records."""
         overlays = self.session.overlays
-        track = find_text_track(overlays, text_track_id_of(key) or "")
-        if track is not None:
-            swap_text_track(overlays, replace(track, clips=tuple(clips)))
+        text_layer = find_text_layer(overlays, text_layer_id_of(key) or "")
+        if text_layer is not None:
+            swap_text_layer(overlays, replace(text_layer, clips=tuple(clips)))
 
     def selected(self, key: str) -> TextClip | None:
         """The selected clip when it is the only one and sits on *key*."""
@@ -128,6 +129,18 @@ class TextClipEditor:
             # The snap went into a neighbour: start against the one before, or
             # where the pointer is.
             start = covering.end if covering.end <= t_sec else t_sec
+        return self._add(key, start)
+
+    def add_clip_after(self, key: str, t_sec: float) -> bool:
+        """Add a clip of sample words at *t_sec*, or in the first gap after it,
+        and select it. False when there is no room or edits are blocked."""
+        if not self.allowed:
+            return False
+        start = free_clip_start(self.clips(key), t_sec, self.duration_sec)
+        return start is not None and self._add(key, round(start, 3))
+
+    def _add(self, key: str, start: float) -> bool:
+        clips = self.clips(key)
         clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT)
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:
@@ -136,6 +149,20 @@ class TextClipEditor:
             self.write(key, added)
             select_clip(self.session, key, start)
         return True
+
+    def select_next(self, key: str, clip: TextClip | None, delta: int) -> None:
+        """Select the clip *delta* places after *clip*, stopping at the ends."""
+        clips = self.clips(key)
+        if clip not in clips:
+            return
+        self.select_index(key, clips.index(clip) + delta)
+
+    def select_index(self, key: str, index: int) -> None:
+        """Select the row's clip at *index* from the first, or the nearest end."""
+        clips = self.clips(key)
+        if clips and clip_selection_allowed(self.session):
+            index = max(0, min(len(clips) - 1, index))
+            select_clip(self.session, key, clips[index].start)
 
     def delete_selected(self, key: str, *, label: str | None = None) -> None:
         """Remove the selected clips. After one, the next on its row is
@@ -327,6 +354,6 @@ def _keep_selection(session: TuningSession, selection: ClipSelection) -> None:
     """Follow clips that moved. The same clips stay selected, so nothing flashes."""
     session.timeline.clip_selection = selection
     anchor = selection.anchor
-    track_id = None if anchor is None else text_track_id_of(anchor[0])
-    if anchor is not None and track_id is not None:
-        session.overlays.selected_text_clip = (track_id, anchor[1])
+    layer_id = None if anchor is None else text_layer_id_of(anchor[0])
+    if anchor is not None and layer_id is not None:
+        session.overlays.selected_text_clip = (layer_id, anchor[1])

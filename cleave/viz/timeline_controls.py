@@ -55,14 +55,14 @@ from cleave.viz.timeline_clip_edits import (
 from cleave.viz.clip_clipboard import ClipClipboard
 from cleave.viz.clip_presets import clip_preset_lock_reason, start_new_clips
 from cleave.viz.edit_history import EditHistory
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.strip_rows import (
     is_text_key,
     strip_row_count,
     strip_row_key,
     strip_row_layer,
 )
-from cleave.viz.text_track_controls import TextTrackControls, TextTracksControls
+from cleave.viz.text_layer_controls import TextLayerControls, TextLayersControls
 from cleave.viz.timeline_text_edits import TextClipEditor
 
 def _next_option(options: tuple, current: object) -> object:
@@ -122,7 +122,7 @@ class TimelineControls:
         bar_times: Sequence[float] = (),
         clip_editor: ClipEditor | None = None,
         text_clip_editor: TextClipEditor | None = None,
-        text_tracks: TextTracksControls | None = None,
+        text_layers: TextLayersControls | None = None,
         clip_clipboard: ClipClipboard | None = None,
         layer_mutations: LayerMutations | None = None,
     ) -> None:
@@ -157,10 +157,10 @@ class TimelineControls:
             if text_clip_editor is not None
             else TextClipEditor(self.clip_editor)
         )
-        self.text_tracks = (
-            text_tracks
-            if text_tracks is not None
-            else TextTracksControls(session, duration_sec, self.clip_editor.history)
+        self.text_layers = (
+            text_layers
+            if text_layers is not None
+            else TextLayersControls(session, duration_sec, self.clip_editor.history)
         )
         self.clip_clipboard = (
             clip_clipboard
@@ -507,21 +507,21 @@ class TimelineControls:
         """What edits the clips on the row *key*."""
         return self.text_clip_editor if is_text_key(key) else self.clip_editor
 
-    def text_track(self, key: str) -> TextTrackControls | None:
+    def text_layer(self, key: str) -> TextLayerControls | None:
         """The text on the row *key*, or None on a layer's."""
-        track_id = text_track_id_of(key)
-        return None if track_id is None else self.text_tracks.track(track_id)
+        layer_id = text_layer_id_of(key)
+        return None if layer_id is None else self.text_layers.layer(layer_id)
 
     def open_text_at(self, key: str, t_sec: float) -> bool:
         """Edit the words of the text clip at *t_sec*, or add one in a gap and
         edit its words. False on a layer row, and where text cannot be edited."""
-        track_id = text_track_id_of(key)
-        if track_id is None or not self.text_clip_editor.allowed:
+        layer_id = text_layer_id_of(key)
+        if layer_id is None or not self.text_clip_editor.allowed:
             return False
         if self.select_clip_at(key, t_sec):
-            self.text_tracks.prompt_clip_text(track_id)
+            self.text_layers.prompt_clip_text(layer_id)
         elif self.text_clip_editor.add_clip_at(key, t_sec):
-            self.text_tracks.prompt_clip_text(track_id, select_all=True)
+            self.text_layers.prompt_clip_text(layer_id, select_all=True)
         else:
             self._notify("No room for a clip there")
         return True
@@ -596,9 +596,9 @@ class TimelineControls:
         """Focus *row* and toggle its visibility, as its number key does, or
         turn its text on or off."""
         self.focus_row(row)
-        text = self.text_track(self.row_key(row) or "")
+        text = self.text_layer(self.row_key(row) or "")
         if text is not None:
-            if not self.text_tracks.locked:
+            if not self.text_layers.locked:
                 text.set_enabled(not text.look().enabled)
             return
         slot = strip_row_layer(self.session, row)
@@ -642,7 +642,7 @@ class TimelineControls:
         if row is None:
             return False
         if is_text_key(self.row_key(row)):
-            return target == "eye" and not self.text_tracks.locked
+            return target == "eye" and not self.text_layers.locked
         if strip_row_layer(self.session, row) is None:
             return False
         if target == "arm":

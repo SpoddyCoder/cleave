@@ -41,7 +41,7 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
 )
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
     ClipEditor,
     cut_out_unavailable_hint,
@@ -438,8 +438,8 @@ def text_clip_menu_entries(
 ) -> tuple[ContextMenuEntry, ...]:
     """Items for the text row *key*'s selected clips, or () when it has none."""
     targets = editor.targets(key)
-    track_id = text_track_id_of(key)
-    if not targets or track_id is None:
+    layer_id = text_layer_id_of(key)
+    if not targets or layer_id is None:
         return ()
     edit_hint = clip_edit_hint(editor)
     playhead = playhead_sec()
@@ -483,7 +483,7 @@ def text_clip_menu_entries(
         ContextMenuItem(
             id="timeline.clip.edit_text",
             label="Edit text\u2026",
-            run=lambda: edit_words(track_id),
+            run=lambda: edit_words(layer_id),
             enabled=edit_hint is None,
             hint=edit_hint,
         ),

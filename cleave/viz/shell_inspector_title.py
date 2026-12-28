@@ -37,13 +37,12 @@ from cleave.viz.navigator import (
     preset_preview_tooltip,
     layer_node_id,
     owned_toggle_tooltip,
+    add_text_layer_toggle,
     parent_id_of,
     NavNode,
-    NavToggle,
     PageStatus,
     PageTab,
     PageToggle,
-    TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -86,7 +85,7 @@ if TYPE_CHECKING:
 _SUBTABS = "##inspector-subtabs"
 # Most of the panel's height the tabs under the icon line take before they scroll.
 _SUBTABS_MAX_FRACTION = 0.4
-ADD_TEXT_COMMAND = "overlay.add_text"
+ADD_TEXT_LAYER_COMMAND = "overlay.add_text_layer"
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
 BREADCRUMB_SEPARATOR = " > "
@@ -291,16 +290,14 @@ def page_toggle_buttons(
     return tuple(buttons)
 
 
-def add_text_button(*, locked: bool) -> TitleButton:
-    """Adds text from any Overlay page, drawn like the navigator's Add layer."""
-    toggle = NavToggle(TOGGLE_ADD, True, blocked=locked)
+def add_text_layer_button(*, locked: bool) -> TitleButton:
+    """The + after the text layers' tabs, as on their navigator row."""
+    toggle = add_text_layer_toggle(locked=locked)
     return TitleButton(
-        ADD_TEXT_COMMAND,
+        ADD_TEXT_LAYER_COMMAND,
         navigator_toggle_glyph(toggle),
         not locked,
-        lambda: "Locked: unlock Overlay to add text"
-        if locked
-        else "Add text at the playhead",
+        lambda: toggle.detail,
         color=navigator_toggle_color(toggle),
         fill=navigator_toggle_fill(toggle),
         edge=navigator_toggle_edge(toggle),
@@ -668,19 +665,23 @@ def subtab_lines_shown(line_count: int, panel_h: float, stride: float) -> int:
 
 
 def draw_inspector_subtabs(
-    tabs: Sequence[PageTab], line_gap: float, *, reveal: bool
+    tabs: Sequence[PageTab],
+    line_gap: float,
+    *,
+    reveal: bool,
+    button: TitleButton | None = None,
 ) -> str | None:
     """A second set of tabs under the icon line, wrapped onto as many lines as
-    they take and lined up with the page tabs above them. No *tabs* take no
-    height.
+    they take and lined up with the page tabs above them. *button* follows the
+    last one. Neither takes no height.
 
     Call right after ``draw_inspector_title``, with its *line_gap*: the
     lines go between the icon line and the space above the divider, which
     moves down by their height. Past ``subtab_lines_shown`` they scroll.
     *reveal* scrolls to the open page's tab. Returns the page id of a pressed
-    tab.
+    tab, or the id of a pressed *button*.
     """
-    if not tabs:
+    if not tabs and button is None:
         return None
     cursor = imgui.get_cursor_screen_pos()
     win_pos = imgui.get_window_pos()
@@ -699,6 +700,8 @@ def draw_inspector_subtabs(
         label_w = max(1, int(line_w - 2.0 * space_w))
         labels = [fit_text_to_width(sizer, tab.label, label_w) for tab in tabs]
         widths = [imgui.calc_text_size(label).x + 2.0 * space_w for label in labels]
+        if button is not None:
+            widths.append(side)
         return labels, wrap_tabs(widths, line_w, gap)
 
     labels, lines = layout(room)
@@ -724,6 +727,15 @@ def draw_inspector_subtabs(
                 pressed_id = tab.page_id
             if tab.active and reveal and shown < len(lines):
                 imgui.set_scroll_from_pos_y(y + side * 0.5 - imgui.get_window_pos().y)
+        if button is not None:
+            x, line = places[-1]
+            y = origin.y + line * stride
+            pressed_id = (
+                _draw_title_buttons(
+                    (button,), imgui.ImVec2(origin.x + x, y), (0.0,), (y, y + side)
+                )
+                or pressed_id
+            )
         imgui.set_cursor_screen_pos(origin)
         imgui.dummy(imgui.ImVec2(1.0, len(lines) * stride - gap))
     finally:

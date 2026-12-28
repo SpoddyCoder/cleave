@@ -32,7 +32,7 @@ from cleave.viz.editor_mode_controls import (
     render_sections_active,
 )
 from cleave.viz.focus_nav import FocusCursor, TimelineFocus
-from cleave.viz.overlay_items import text_track_key, text_track_label
+from cleave.viz.overlay_items import text_layer_key, text_layer_label
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.timeline_strip_flash import (
@@ -436,9 +436,9 @@ def build_timeline_view_state(
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
     shown = text_row_keys(session)
     text_rows = tuple(
-        TextRow(key, text_track_label(track), track.enabled, track.clips)
-        for track in session.overlays.text_tracks
-        if (key := text_track_key(track.id)) in shown
+        TextRow(key, text_layer_label(text_layer), text_layer.enabled, text_layer.clips)
+        for text_layer in session.overlays.text_layers
+        if (key := text_layer_key(text_layer.id)) in shown
     )
     return TimelineViewState(
         layer_z_order=list(session.layer_z_order),

@@ -52,6 +52,7 @@ from cleave.viz.navigator import (
     NavToggle,
     timeline_row_slot_of,
     SPECIAL_TOGGLES,
+    TEXT_LAYERS_ID,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
@@ -66,7 +67,7 @@ from cleave.viz.navigator import (
     TWISTY_EXPANDED,
     overlay_item_of,
 )
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_paint import RowState, row_band
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
 from cleave.viz.scroll_follow import ScrollFollow
@@ -191,6 +192,8 @@ def navigator_toggle_color(toggle: NavToggle) -> tuple[int, int, int]:
 def navigator_toggle_tooltip(toggle: NavToggle) -> str:
     """Hover text naming the state and what a click does."""
     if toggle.id == TOGGLE_ADD:
+        if toggle.detail:
+            return toggle.detail
         return "Layer limit reached" if toggle.blocked else "Add layer"
     if toggle.id in (TOGGLE_WARN, TOGGLE_NOTICE, TOGGLE_PLACED):
         return toggle.detail
@@ -705,7 +708,7 @@ class NavigatorPanel:
                         # The handle draws its part of the label itself.
                         lead = drag_glyph_lead() + space_lead(handle_text)
                         label = label[len(handle_text):]
-                    if text_track_id_of(overlay_item_of(node.id)) is not None:
+                    if text_layer_id_of(overlay_item_of(node.id)) is not None:
                         # Its name is the user's, and may be of any length.
                         label = self._fit_label(node, lead, label)
                     overlap = (
@@ -838,7 +841,12 @@ class NavigatorPanel:
                 if toggle.blocked:
                     continue
                 if toggle.id == TOGGLE_ADD:
-                    command_by_id("layers.add").run(self._ctx.controls)
+                    command_id = (
+                        "overlay.add_text_layer"
+                        if node.id == TEXT_LAYERS_ID
+                        else "layers.add"
+                    )
+                    command_by_id(command_id).run(self._ctx.controls)
                 else:
                     activate_header_toggle(self._ctx.controls, toggle.id, descriptor)
 
@@ -888,9 +896,9 @@ class NavigatorPanel:
 
     def _is_moving(self, node: NavNode) -> bool:
         controls = self._ctx.controls
-        track_id = text_track_id_of(overlay_item_of(node.id))
-        if track_id is not None:
-            return track_id == controls.overlays.text_tracks.move_mode_track
+        layer_id = text_layer_id_of(overlay_item_of(node.id))
+        if layer_id is not None:
+            return layer_id == controls.overlays.text_layers.move_mode_layer
         return (
             node.slot is not None
             and node.slot == controls.layer_lifecycle.move_mode_slot
@@ -903,6 +911,8 @@ class NavigatorPanel:
         xs = _nav_toggle_xs(node.toggles, right_x)
         room = min(xs[toggle.id] for toggle in node.toggles) - icon_gap() - x
         room -= imgui.calc_text_size(lead).x
+        if node.label_value:
+            room -= imgui.calc_text_size(f": {node.label_value}").x + icon_gap()
         return fit_text_to_width(ImguiTextSizer(), label, max(0, int(room)))
 
     def _draw_drag_handle(
@@ -913,10 +923,10 @@ class NavigatorPanel:
         text_color: tuple[int, int, int],
     ) -> None:
         controls = self._ctx.controls
-        track_id = text_track_id_of(overlay_item_of(node.id))
-        if track_id is not None:
-            kind, slot = DRAG_TEXT, track_id
-            order = [track.id for track in controls.session.overlays.text_tracks]
+        layer_id = text_layer_id_of(overlay_item_of(node.id))
+        if layer_id is not None:
+            kind, slot = DRAG_TEXT, layer_id
+            order = [layer.id for layer in controls.session.overlays.text_layers]
         else:
             kind, slot = DRAG_LAYER, node.slot
             order = controls.session.layer_z_order

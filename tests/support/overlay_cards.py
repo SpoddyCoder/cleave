@@ -15,11 +15,11 @@ from cleave.config import (
     RenderOverlayClosingAnimationConfig,
     RenderOverlaysConfig,
     RenderOverlayTextBlockConfig,
-    RenderTextTrackAnimationConfig,
-    RenderTextTrackConfig,
-    RenderTextTrackStyleConfig,
+    RenderTextLayerAnimationConfig,
+    RenderTextLayerConfig,
+    RenderTextLayerStyleConfig,
 )
-from cleave.text_tracks import TextClip
+from cleave.text_layers import TextClip
 
 
 def text_block(
@@ -130,9 +130,9 @@ def overlays_cfg(
     )
 
 
-def text_track(
+def text_layer(
     *clips: TextClip,
-    track_id: str = "text_1",
+    layer_id: str = "text_1",
     enabled: bool = True,
     align: str = "centre",
     font_size: int = 30,
@@ -140,19 +140,19 @@ def text_track(
     duration: float = 0.5,
     placement: CardPlacement = CardPlacement("bottom", 0.5, 0.9),
     background_colour: tuple[int, int, int] | None = None,
-) -> RenderTextTrackConfig:
-    return RenderTextTrackConfig(
-        id=track_id,
+) -> RenderTextLayerConfig:
+    return RenderTextLayerConfig(
+        id=layer_id,
         name="Lyrics",
         enabled=enabled,
-        text=RenderTextTrackStyleConfig(
+        text=RenderTextLayerStyleConfig(
             font="monospace",
             font_size=font_size,
             colour=(255, 170, 0),
             background_colour=background_colour,
             align=align,  # type: ignore[arg-type]
         ),
-        animation=RenderTextTrackAnimationConfig(
+        animation=RenderTextLayerAnimationConfig(
             type=animation_type,  # type: ignore[arg-type]
             slide_direction="left",
             duration=duration,

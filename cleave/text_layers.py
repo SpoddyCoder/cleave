@@ -1,8 +1,8 @@
-"""Clips of a text track: words with a start and an end.
+"""Clips of a text layer: words with a start and an end.
 
-A track's clips are a tuple in time order. They may touch but never overlap,
+A layer's clips are a tuple in time order. They may touch but never overlap,
 and every edit keeps them inside the song. An edit that has no room leaves the
-clips as they were. The track's look is in ``RenderTextTrackConfig``.
+clips as they were. The layer's look is in ``RenderTextLayerConfig``.
 """
 
 from __future__ import annotations
@@ -94,6 +94,25 @@ def add_text_clip(
         return tuple(clips)
     added = replace(clip, start=start, end=end)
     return (*clips[:index], added, *clips[index:])
+
+
+# Add clip passes over a gap shorter than this: its words would only flash by.
+_LEAST_FREE_SEC = 1.0
+
+
+def free_clip_start(
+    clips: Sequence[TextClip], t_sec: float, duration_sec: float
+) -> float | None:
+    """Where a new clip can start: *t_sec*, or the first gap after it with room
+    for words. None when there is none before the end of the song."""
+    start = max(0.0, t_sec)
+    for clip in clips:
+        if clip.end <= start:
+            continue
+        if clip.start - start >= _LEAST_FREE_SEC:
+            return start
+        start = clip.end
+    return start if duration_sec - start >= _LEAST_FREE_SEC else None
 
 
 def remove_text_clip(clips: Sequence[TextClip], clip: TextClip) -> TextClips:

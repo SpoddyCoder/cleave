@@ -31,7 +31,7 @@ from cleave.placement import (
     clamp_card_scale,
     clamp_card_wrap_width,
 )
-from cleave.text_tracks import TextClip, TextClips, ordered_clips
+from cleave.text_layers import TextClip, TextClips, ordered_clips
 
 OverlayCardName = Literal["opening_card", "closing_card"]
 OVERLAY_CARD_NAMES: tuple[OverlayCardName, ...] = ("opening_card", "closing_card")
@@ -137,16 +137,16 @@ DEFAULT_RENDER_OVERLAY_CARD_ENABLED = True
 
 TextAlign = Literal["left", "centre", "right"]
 TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
-# A card's text is always on the left. Only text tracks have the setting.
+# A card's text is always on the left. Only text layers have the setting.
 DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN: TextAlign = "left"
-DEFAULT_RENDER_TEXT_TRACK_ALIGN: TextAlign = "centre"
-DEFAULT_RENDER_TEXT_TRACK_NAME = "Text"
-DEFAULT_RENDER_TEXT_TRACK_ENABLED = True
+DEFAULT_RENDER_TEXT_LAYER_ALIGN: TextAlign = "centre"
+DEFAULT_RENDER_TEXT_LAYER_NAME = "Text"
+DEFAULT_RENDER_TEXT_LAYER_ENABLED = True
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
 # What Add text makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
 NEW_TEXT_CLIP_SEC = 5.0
-NEW_TEXT_TRACK_SPOT: CardAnchor = "centre"
+NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
 
 
 def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
@@ -330,7 +330,7 @@ def _build_render_overlays_config(parsed: dict[str, Any]) -> Any:
     return RenderOverlaysConfig(
         opening_card=parsed["opening_card"],
         closing_card=parsed["closing_card"],
-        text_tracks=parsed["text_tracks"],
+        text_layers=parsed["text_layers"],
         locked=parsed["locked"],
     )
 
@@ -685,16 +685,16 @@ RENDER_OVERLAY_CLOSING_CARD_SECTION = SectionDescriptor(
 
 
 
-def _build_render_text_track_style(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderTextTrackStyleConfig
+def _build_render_text_layer_style(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderTextLayerStyleConfig
 
-    return RenderTextTrackStyleConfig(**parsed)
+    return RenderTextLayerStyleConfig(**parsed)
 
 
-def _build_render_text_track_animation(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderTextTrackAnimationConfig
+def _build_render_text_layer_animation(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderTextLayerAnimationConfig
 
-    return RenderTextTrackAnimationConfig(**parsed)
+    return RenderTextLayerAnimationConfig(**parsed)
 
 
 def _parse_text_align(raw: Any, ctx: ParseCtx, label: str) -> TextAlign:
@@ -704,7 +704,7 @@ def _parse_text_align(raw: Any, ctx: ParseCtx, label: str) -> TextAlign:
     return raw
 
 
-def _parse_text_track_string(raw: Any, ctx: ParseCtx, label: str) -> str:
+def _parse_text_layer_string(raw: Any, ctx: ParseCtx, label: str) -> str:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError(f"{label} must be a non-empty string")
     return raw
@@ -744,18 +744,18 @@ def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
     ]
 
 
-RENDER_TEXT_TRACK_FIELDS: tuple[SchemaField, ...] = (
-    # No default: a track without an id is refused.
-    FieldDescriptor("id", None, _parse_text_track_string, dump_scalar),
+RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
+    # No default: a layer without an id is refused.
+    FieldDescriptor("id", None, _parse_text_layer_string, dump_scalar),
     FieldDescriptor(
         "name",
-        DEFAULT_RENDER_TEXT_TRACK_NAME,
-        _parse_text_track_string,
+        DEFAULT_RENDER_TEXT_LAYER_NAME,
+        _parse_text_layer_string,
         dump_scalar,
     ),
     FieldDescriptor(
         "enabled",
-        DEFAULT_RENDER_TEXT_TRACK_ENABLED,
+        DEFAULT_RENDER_TEXT_LAYER_ENABLED,
         lambda raw, _ctx, _label: bool(raw),
         dump_scalar,
     ),
@@ -769,17 +769,17 @@ RENDER_TEXT_TRACK_FIELDS: tuple[SchemaField, ...] = (
             ),
             FieldDescriptor(
                 "align",
-                DEFAULT_RENDER_TEXT_TRACK_ALIGN,
+                DEFAULT_RENDER_TEXT_LAYER_ALIGN,
                 _parse_text_align,
                 dump_scalar,
             ),
         ),
-        build=_build_render_text_track_style,
+        build=_build_render_text_layer_style,
     ),
     SectionDescriptor(
         yaml_key="animation",
         fields=_render_overlay_animation_shared_fields(),
-        build=_build_render_text_track_animation,
+        build=_build_render_text_layer_animation,
     ),
     RENDER_OVERLAY_PLACEMENT_SECTION,
     RENDER_OVERLAY_BACKGROUND_SECTION,
@@ -787,41 +787,41 @@ RENDER_TEXT_TRACK_FIELDS: tuple[SchemaField, ...] = (
 )
 
 
-def _parse_text_tracks(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
-    from cleave.config import RenderTextTrackConfig
+def _parse_text_layers(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
+    from cleave.config import RenderTextLayerConfig
 
     if not isinstance(raw, list):
         raise ValueError(f"{label} must be a list")
-    tracks: list[RenderTextTrackConfig] = []
+    layers: list[RenderTextLayerConfig] = []
     for index, item in enumerate(raw):
-        track_label = f"{label}[{index}]"
+        layer_label = f"{label}[{index}]"
         parsed = parse_section_fields(
-            as_mapping(item, track_label), RENDER_TEXT_TRACK_FIELDS, ctx, track_label
+            as_mapping(item, layer_label), RENDER_TEXT_LAYER_FIELDS, ctx, layer_label
         )
         if parsed["id"] is None:
-            raise ValueError(f"{track_label}.id is required")
-        if any(track.id == parsed["id"] for track in tracks):
-            raise ValueError(f"{track_label}.id '{parsed['id']}' is already in use")
-        tracks.append(RenderTextTrackConfig(**parsed))
-    return tuple(tracks)
+            raise ValueError(f"{layer_label}.id is required")
+        if any(layer.id == parsed["id"] for layer in layers):
+            raise ValueError(f"{layer_label}.id '{parsed['id']}' is already in use")
+        layers.append(RenderTextLayerConfig(**parsed))
+    return tuple(layers)
 
 
-def new_text_track(track_id: str, name: str, clips: TextClips) -> Any:
-    """A text track with the default look, placed in the middle of the frame."""
-    (track,) = _parse_text_tracks(
-        [{"id": track_id, "name": name}], ParseCtx(), "render.overlays.text-tracks"
+def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
+    """A text layer with the default look, placed in the middle of the frame."""
+    (layer,) = _parse_text_layers(
+        [{"id": layer_id, "name": name}], ParseCtx(), "render.overlays.text-layers"
     )
     return replace(
-        track,
-        placement=card_at_spot(track.placement, NEW_TEXT_TRACK_SPOT),
+        layer,
+        placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
         clips=clips,
     )
 
 
-def _dump_text_tracks(tracks: Any, ctx: PersistCtx) -> list[dict[str, Any]]:
+def _dump_text_layers(layers: Any, ctx: PersistCtx) -> list[dict[str, Any]]:
     return [
-        dump_section_fields(RENDER_TEXT_TRACK_FIELDS, asdict(track), ctx)
-        for track in tracks
+        dump_section_fields(RENDER_TEXT_LAYER_FIELDS, asdict(layer), ctx)
+        for layer in layers
     ]
 
 
@@ -834,7 +834,7 @@ RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
     ),
     RENDER_OVERLAY_OPENING_CARD_SECTION,
     RENDER_OVERLAY_CLOSING_CARD_SECTION,
-    FieldDescriptor("text-tracks", (), _parse_text_tracks, _dump_text_tracks),
+    FieldDescriptor("text-layers", (), _parse_text_layers, _dump_text_layers),
 )
 
 
@@ -903,7 +903,7 @@ def overlays_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "locked": runtime.locked,
         "opening_card": _overlay_card_persist_values(runtime.opening_card),
         "closing_card": _overlay_card_persist_values(runtime.closing_card),
-        "text_tracks": runtime.text_tracks,
+        "text_layers": runtime.text_layers,
     }
 
 

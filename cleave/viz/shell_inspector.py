@@ -67,9 +67,9 @@ from cleave.viz.navigator import (
     page_nodes,
     page_status,
     page_toggles,
-    root_id,
     PageStatus,
     PageToggle,
+    shows_text_layer_tabs,
     timeline_row_slot_of,
     timeline_row_title,
 )
@@ -105,8 +105,8 @@ from cleave.viz.shell_inspector_values import (
 from cleave.viz.mixer_context_menu import MixerColumn, mixer_heading_menu
 from cleave.viz.shell_inspector_mixer import MixerCards, mixer_card_three_line
 from cleave.viz.shell_inspector_title import (
-    ADD_TEXT_COMMAND,
-    add_text_button,
+    ADD_TEXT_LAYER_COMMAND,
+    add_text_layer_button,
     draw_inspector_subtabs,
     draw_inspector_title,
     has_icon_line,
@@ -843,9 +843,6 @@ class InspectorPanel:
         tabs = page_tabs(session, focus.selected_id)
         crumb_targets = title_crumb_targets(focus.selected_id, title)
         buttons = page_toggle_buttons(toggles, self._page_status)
-        if tabs and root_id(focus.selected_id) == "overlay":
-            # First, so the icons after it stay where other pages have them.
-            buttons = (add_text_button(locked=session.overlays.locked), *buttons)
         subtitle = None if row_slot is None else selected_clip_span(state, row_slot)
         icon_line = has_icon_line(buttons, tabs, subtitle)
         pressed = draw_inspector_title(
@@ -863,7 +860,12 @@ class InspectorPanel:
         subtabs = page_subtabs(session, focus.selected_id)
         pressed = (
             draw_inspector_subtabs(
-                subtabs, line_gap, reveal=focus.selected_id != self._subtab_page
+                subtabs,
+                line_gap,
+                reveal=focus.selected_id != self._subtab_page,
+                button=add_text_layer_button(locked=session.overlays.locked)
+                if shows_text_layer_tabs(session, focus.selected_id)
+                else None,
             )
             or pressed
         )
@@ -876,8 +878,8 @@ class InspectorPanel:
                 activate_header_toggle(
                     self._ctx.controls, toggle.toggle.id, descriptor
                 )
-        elif pressed == ADD_TEXT_COMMAND:
-            run_inspector_command(self._ctx.controls, ADD_TEXT_COMMAND)
+        elif pressed == ADD_TEXT_LAYER_COMMAND:
+            run_inspector_command(self._ctx.controls, ADD_TEXT_LAYER_COMMAND)
         elif pressed == TITLE_BACK:
             self._ctx.controls.navigator.go_back()
         elif pressed == TITLE_FORWARD:

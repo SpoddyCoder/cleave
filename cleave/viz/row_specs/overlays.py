@@ -460,7 +460,7 @@ def _visibility_overlays(
     any_enabled = (
         block.opening_card.runtime.enabled
         or block.closing_card.runtime.enabled
-        or any(track.runtime.enabled for track in block.text_tracks.values())
+        or any(layer.runtime.enabled for layer in block.text_layers.values())
     )
     return (any_enabled, block.preview)
 

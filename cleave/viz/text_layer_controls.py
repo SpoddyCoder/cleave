@@ -1,7 +1,7 @@
-"""Edits to text tracks: the tracks, their words and times, and their look.
+"""Edits to text layers: the layers, their words and times, and their look.
 
-A track is a frozen config, so every edit swaps it for a changed copy. Its
-clips, its place, and which tracks there are in what order go through undo.
+A layer is a frozen config, so every edit swaps it for a changed copy. Its
+clips, its place, and which layers there are in what order go through undo.
 Its look, name, and on/off do not, as with the cards.
 """
 
@@ -12,15 +12,15 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 
-from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
+from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
 from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_TEXT_TRACK_NAME,
+    DEFAULT_RENDER_TEXT_LAYER_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     TextAlign,
-    new_text_track,
+    new_text_layer,
 )
-from cleave.text_tracks import (
+from cleave.text_layers import (
     TextClip,
     TextClips,
     add_text_clip,
@@ -40,20 +40,20 @@ from cleave.viz.clip_selection import EMPTY_SELECTION
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_items import (
-    TextTrackLook,
+    TextLayerLook,
     current_text_clip,
-    find_text_track,
-    swap_text_track,
-    text_track_card_config,
-    text_track_key,
-    text_track_label,
-    text_track_look,
-    text_track_or_blank,
+    find_text_layer,
+    swap_text_layer,
+    text_layer_card_config,
+    text_layer_key,
+    text_layer_label,
+    text_layer_look,
+    text_layer_or_blank,
     with_look,
 )
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import keeping_focus_row
-from cleave.viz.text_track_names import close_name_gap
+from cleave.viz.text_layer_names import close_name_gap
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
@@ -66,54 +66,57 @@ def _free_step(t_sec: float, *, forward: bool, large: bool) -> float:
     return t_sec + step if forward else t_sec - step
 
 
-class TextTrackControls(CardLookControls):
-    """Edits to one text track. All are ignored once the track is gone."""
+class TextLayerControls(CardLookControls):
+    """Edits to one text layer. All are ignored once the layer is gone."""
 
-    noun = "text"
+    noun = "text layer"
     wrap_label = "Wrap text"
 
     def __init__(
         self,
         session: TuningSession,
-        track_id: str,
+        layer_id: str,
         duration_sec: float,
         history: EditHistory | None = None,
         *,
         now: Callable[[], float] = lambda: 0.0,
         step_time: StepTime = _free_step,
     ) -> None:
-        super().__init__(session, text_track_key(track_id), duration_sec, history)
-        self.track_id = track_id
+        super().__init__(session, text_layer_key(layer_id), duration_sec, history)
+        self.layer_id = layer_id
         self._now = now
         self._step_time = step_time
 
-    def _track(self) -> RenderTextTrackConfig:
-        return text_track_or_blank(self.session.overlays, self.track_id)
+    def _layer(self) -> RenderTextLayerConfig:
+        return text_layer_or_blank(self.session.overlays, self.layer_id)
 
-    def look(self) -> TextTrackLook:
-        return text_track_look(self._track())
+    def look(self) -> TextLayerLook:
+        return text_layer_look(self._layer())
 
     def _set(self, **values: Any) -> None:
-        track = self._track()
-        look = replace(text_track_look(track), **values)
-        swap_text_track(self.session.overlays, with_look(track, look))
+        layer = self._layer()
+        look = replace(text_layer_look(layer), **values)
+        swap_text_layer(self.session.overlays, with_look(layer, look))
 
     def _set_animation(self, **values: Any) -> None:
-        self._set(animation=replace(self._track().animation, **values))
+        self._set(animation=replace(self._layer().animation, **values))
 
     def _config(self) -> RenderOverlayCardConfig:
-        return text_track_card_config(self._track(), self.clip(), self._duration_sec)
+        return text_layer_card_config(self._layer(), self.clip(), self._duration_sec)
 
     def set_align(self, align: TextAlign) -> None:
         self._set(align=align)
 
     def clip(self) -> TextClip | None:
-        """The clip the track's page shows. None on a track with no clips."""
-        return current_text_clip(self.session.overlays, self._track(), self._now())
+        """The clip the layer's page shows. None on a layer with no clips."""
+        return current_text_clip(self.session.overlays, self._layer(), self._now())
+
+    def clips(self) -> TextClips:
+        return self._layer().clips
 
     def set_clip_text(self, clip: TextClip, text: str) -> None:
         """Change the words of *clip*, unless it has gone since they were read."""
-        clips = self._track().clips
+        clips = self._layer().clips
         if clip in clips:
             self._edit_clips(
                 "Edit text", set_text_clip_text(clips, clip, text), clip.start
@@ -129,7 +132,7 @@ class TextTrackControls(CardLookControls):
         clip = self.clip()
         if clip is None:
             return None
-        clips = self._track().clips
+        clips = self._layer().clips
         return text_clip_trim_limits(clips, clip, edge, self._duration_sec)
 
     def trim_to(self, edge: ClipEdge, t_sec: float) -> None:
@@ -137,7 +140,7 @@ class TextTrackControls(CardLookControls):
         clip = self.clip()
         if clip is None:
             return
-        clips = self._track().clips
+        clips = self._layer().clips
         index = clips.index(clip)
         trimmed = trim_text_clip(clips, clip, edge, t_sec, self._duration_sec)
         self._edit_clips(
@@ -166,18 +169,18 @@ class TextTrackControls(CardLookControls):
         starts at *selected_start*, and stays selected on the strip if it was."""
         overlays = self.session.overlays
         timeline = self.session.timeline
-        merge_key = None if part is None else ("text_clip", self.track_id, *part)
+        merge_key = None if part is None else ("text_clip", self.layer_id, *part)
         with recording_overlay(self._history, label, merge_key):
-            swap_text_track(overlays, replace(self._track(), clips=clips))
-            overlays.selected_text_clip = (self.track_id, selected_start)
+            swap_text_layer(overlays, replace(self._layer(), clips=clips))
+            overlays.selected_text_clip = (self.layer_id, selected_start)
             if moved_from is not None:
                 timeline.clip_selection = timeline.clip_selection.remapped(
                     self.key, {moved_from: selected_start}
                 )
 
 
-class TextTracksControls:
-    """Adds, names, orders, and removes text tracks, and asks for their words."""
+class TextLayersControls:
+    """Adds, names, orders, and removes text layers, and asks for their words."""
 
     def __init__(
         self,
@@ -193,10 +196,10 @@ class TextTracksControls:
         on_notification: Callable[[str], None] | None = None,
         clip_held: Callable[[], bool] = lambda: False,
     ) -> None:
-        """``on_open`` shows a track's page, with its words focused.
+        """``on_open`` shows a layer's page, with its words focused.
         ``clip_held`` is true while a clip is dragged on the strip.
-        ``on_removed`` runs after a delete with the track's id and that of the
-        track now nearest, or None when it was the last."""
+        ``on_removed`` runs after a delete with the layer's id and that of the
+        layer now nearest, or None when it was the last."""
         self.session = session
         self._duration_sec = duration_sec
         self._history = history
@@ -209,7 +212,7 @@ class TextTracksControls:
         self._clip_held = clip_held
         self._last_number = 0
         self._seen_at: float | None = None
-        self.move_mode_track: str | None = None
+        self.move_mode_layer: str | None = None
         self._move_mode_order: list[str] = []
 
     @property
@@ -217,13 +220,13 @@ class TextTracksControls:
         return bool(self.session.overlays.locked)
 
     @property
-    def _tracks(self) -> list[RenderTextTrackConfig]:
-        return self.session.overlays.text_tracks
+    def _layers(self) -> list[RenderTextLayerConfig]:
+        return self.session.overlays.text_layers
 
-    def track(self, track_id: str) -> TextTrackControls:
-        return TextTrackControls(
+    def layer(self, layer_id: str) -> TextLayerControls:
+        return TextLayerControls(
             self.session,
-            track_id,
+            layer_id,
             self._duration_sec,
             self._history,
             now=self._now,
@@ -244,21 +247,21 @@ class TextTracksControls:
         overlays = self.session.overlays
         if overlays.selected_text_clip is None or self._clip_held():
             return
-        track_id, start = overlays.selected_text_clip
-        track = find_text_track(overlays, track_id)
-        clip = None if track is None else text_clip_at(track.clips, now)
-        if track is not None:
+        layer_id, start = overlays.selected_text_clip
+        layer = find_text_layer(overlays, layer_id)
+        clip = None if layer is None else text_clip_at(layer.clips, now)
+        if layer is not None:
             if clip is None or clip.start == start:
                 return
-            if before is not None and text_clip_at(track.clips, before) == clip:
+            if before is not None and text_clip_at(layer.clips, before) == clip:
                 return
         overlays.selected_text_clip = None
         timeline = self.session.timeline
-        if timeline.clip_selection.sole_start(text_track_key(track_id)) == start:
+        if timeline.clip_selection.sole_start(text_layer_key(layer_id)) == start:
             timeline.clip_selection = EMPTY_SELECTION
 
     def add(self) -> None:
-        """Add a track with one clip at the playhead, and open its words."""
+        """Add a layer with one clip at the playhead, and open its words."""
         if self.locked:
             return
         # Moved back near the end of the song, so the clip keeps its length.
@@ -266,184 +269,184 @@ class TextTracksControls:
         start = round(max(0.0, min(self._now(), latest)), 3)
         clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT)
         clips = add_text_clip((), clip, self._duration_sec)
-        track = new_text_track(
-            self._new_id(), self._next_name(DEFAULT_RENDER_TEXT_TRACK_NAME), clips
+        layer = new_text_layer(
+            self._new_id(), self._next_name(DEFAULT_RENDER_TEXT_LAYER_NAME), clips
         )
-        self._insert("Add text", len(self._tracks), track)
-        self.prompt_clip_text(track.id, select_all=True)
+        self._insert("Add text layer", len(self._layers), layer)
+        self.prompt_clip_text(layer.id, select_all=True)
 
-    def duplicate(self, track_id: str) -> None:
-        """Add a copy of the track right after it."""
-        track = find_text_track(self.session.overlays, track_id)
-        if track is None or self.locked:
+    def duplicate(self, layer_id: str) -> None:
+        """Add a copy of the layer right after it."""
+        layer = find_text_layer(self.session.overlays, layer_id)
+        if layer is None or self.locked:
             return
-        copy = replace(track, id=self._new_id(), name=self._free_name(track.name))
-        self._insert("Duplicate text", self._tracks.index(track) + 1, copy)
+        copy = replace(layer, id=self._new_id(), name=self._free_name(layer.name))
+        self._insert("Duplicate text layer", self._layers.index(layer) + 1, copy)
 
-    def prompt_delete(self, track_id: str) -> None:
-        """Ask, then delete the track."""
-        track = find_text_track(self.session.overlays, track_id)
-        if track is None or self.locked or self._modal is None:
+    def prompt_delete(self, layer_id: str) -> None:
+        """Ask, then delete the layer."""
+        layer = find_text_layer(self.session.overlays, layer_id)
+        if layer is None or self.locked or self._modal is None:
             return
         self._modal.prompt_confirm(
-            f"Delete {text_track_label(track)}?",
-            "Delete text",
-            lambda: self.delete(track_id),
-            body="The text and its settings are removed.",
+            f"Delete {text_layer_label(layer)}?",
+            "Delete text layer",
+            lambda: self.delete(layer_id),
+            body="Its clips and settings are removed.",
             destructive=True,
         )
 
-    def delete(self, track_id: str) -> None:
-        """Remove the track. Texts numbered after it move down by one."""
-        track = find_text_track(self.session.overlays, track_id)
-        if track is None or self.locked:
+    def delete(self, layer_id: str) -> None:
+        """Remove the layer. Texts numbered after it move down by one."""
+        layer = find_text_layer(self.session.overlays, layer_id)
+        if layer is None or self.locked:
             return
         self._note_ids()
-        index = self._tracks.index(track)
+        index = self._layers.index(layer)
         timeline = self.session.timeline
         with (
             keeping_focus_row(self.session),
-            recording_overlay(self._history, "Delete text"),
+            recording_overlay(self._history, "Delete text layer"),
         ):
-            self._tracks.remove(track)
-            self._tracks[:] = close_name_gap(self._tracks, track)
+            self._layers.remove(layer)
+            self._layers[:] = close_name_gap(self._layers, layer)
             timeline.clip_selection = timeline.clip_selection.without_slot(
-                text_track_key(track_id)
+                text_layer_key(layer_id)
             )
-        if self.move_mode_track == track_id:
+        if self.move_mode_layer == layer_id:
             self.confirm_move_mode()
         end_empty_preview(self.session)
         if self._on_removed is not None:
-            nearest = min(index, len(self._tracks) - 1)
+            nearest = min(index, len(self._layers) - 1)
             self._on_removed(
-                track_id, None if nearest < 0 else self._tracks[nearest].id
+                layer_id, None if nearest < 0 else self._layers[nearest].id
             )
         if self._on_notification is not None:
-            self._on_notification(f"Deleted {text_track_label(track)}")
+            self._on_notification(f"Deleted {text_layer_label(layer)}")
 
-    def rename(self, track_id: str, name: str) -> None:
-        track = find_text_track(self.session.overlays, track_id)
+    def rename(self, layer_id: str, name: str) -> None:
+        layer = find_text_layer(self.session.overlays, layer_id)
         name = " ".join(name.split())
-        if track is not None and name and not self.locked:
-            swap_text_track(self.session.overlays, replace(track, name=name))
+        if layer is not None and name and not self.locked:
+            swap_text_layer(self.session.overlays, replace(layer, name=name))
 
-    def prompt_rename(self, track_id: str) -> None:
-        track = find_text_track(self.session.overlays, track_id)
-        if track is None or self.locked or self._modal is None:
+    def prompt_rename(self, layer_id: str) -> None:
+        layer = find_text_layer(self.session.overlays, layer_id)
+        if layer is None or self.locked or self._modal is None:
             return
         self._modal.prompt_text(
-            cta="Rename text",
-            initial=track.name,
-            on_confirm=lambda name: self.rename(track_id, name),
+            cta="Rename text layer",
+            initial=layer.name,
+            on_confirm=lambda name: self.rename(layer_id, name),
             single_line=True,
             validate=lambda name: None if name.strip() else "Type a name",
             select_all=True,
         )
 
-    def prompt_clip_text(self, track_id: str, *, select_all: bool = False) -> None:
-        """Edit the words of the track's current clip, over several lines."""
-        track = self.track(track_id)
-        clip = track.clip()
+    def prompt_clip_text(self, layer_id: str, *, select_all: bool = False) -> None:
+        """Edit the words of the layer's current clip, over several lines."""
+        layer = self.layer(layer_id)
+        clip = layer.clip()
         if clip is None or self.locked or self._modal is None:
             return
         self._modal.prompt_text(
             cta="Edit text",
             initial=clip.text,
-            on_confirm=lambda text: track.set_clip_text(clip, text),
+            on_confirm=lambda text: layer.set_clip_text(clip, text),
             validate=lambda text: None if text.strip() else "Type some words",
             select_all=select_all,
         )
 
-    def move_to(self, track_id: str, target: int) -> None:
-        """Move the track to *target* from the front, as one undo step unless
+    def move_to(self, layer_id: str, target: int) -> None:
+        """Move the layer to *target* from the front, as one undo step unless
         a drag or move mode holds it. Out of range is ignored."""
-        order = [track.id for track in self._tracks]
-        if self.locked or track_id not in order or not 0 <= target < len(order):
+        order = [layer.id for layer in self._layers]
+        if self.locked or layer_id not in order or not 0 <= target < len(order):
             return
-        order.remove(track_id)
-        order.insert(target, track_id)
-        if self.move_mode_track == track_id:
+        order.remove(layer_id)
+        order.insert(target, layer_id)
+        if self.move_mode_layer == layer_id:
             self._reorder(order)
             return
-        with recording_overlay(self._history, "Reorder text"):
+        with recording_overlay(self._history, "Reorder text layers"):
             self._reorder(order)
 
     @property
     def count(self) -> int:
-        return len(self._tracks)
+        return len(self._layers)
 
-    def index_of(self, track_id: str) -> int | None:
-        order = [track.id for track in self._tracks]
-        return order.index(track_id) if track_id in order else None
+    def index_of(self, layer_id: str) -> int | None:
+        order = [layer.id for layer in self._layers]
+        return order.index(layer_id) if layer_id in order else None
 
-    def step(self, track_id: str, delta: int) -> None:
-        index = self.index_of(track_id)
+    def step(self, layer_id: str, delta: int) -> None:
+        index = self.index_of(layer_id)
         if index is not None:
-            self.move_to(track_id, index + delta)
+            self.move_to(layer_id, index + delta)
 
-    def enter_move_mode(self, track_id: str) -> None:
-        if self.locked or self.index_of(track_id) is None:
+    def enter_move_mode(self, layer_id: str) -> None:
+        if self.locked or self.index_of(layer_id) is None:
             return
-        self._move_mode_order = [track.id for track in self._tracks]
-        self.move_mode_track = track_id
+        self._move_mode_order = [layer.id for layer in self._layers]
+        self.move_mode_layer = layer_id
 
     def confirm_move_mode(self) -> None:
         """Keep the new order, as one undo step."""
-        if self.move_mode_track is None:
+        if self.move_mode_layer is None:
             return
-        self.move_mode_track = None
-        moved = [track.id for track in self._tracks]
+        self.move_mode_layer = None
+        moved = [layer.id for layer in self._layers]
         # The step starts from the order the move began with.
         self._reorder(self._move_mode_order)
-        with recording_overlay(self._history, "Reorder text"):
+        with recording_overlay(self._history, "Reorder text layers"):
             self._reorder(moved)
 
     def cancel_move_mode(self) -> None:
-        if self.move_mode_track is None:
+        if self.move_mode_layer is None:
             return
-        self.move_mode_track = None
+        self.move_mode_layer = None
         self._reorder(self._move_mode_order)
 
     def _reorder(self, order: Sequence[str]) -> None:
-        place = {track_id: index for index, track_id in enumerate(order)}
+        place = {layer_id: index for index, layer_id in enumerate(order)}
         with keeping_focus_row(self.session):
-            self._tracks.sort(key=lambda track: place.get(track.id, len(place)))
+            self._layers.sort(key=lambda layer: place.get(layer.id, len(place)))
 
-    def _insert(self, label: str, index: int, track: RenderTextTrackConfig) -> None:
+    def _insert(self, label: str, index: int, layer: RenderTextLayerConfig) -> None:
         self.confirm_move_mode()
         with keeping_focus_row(self.session), recording_overlay(self._history, label):
-            self._tracks.insert(index, track)
-            clip = nearest_text_clip(track.clips, self._now())
+            self._layers.insert(index, layer)
+            clip = nearest_text_clip(layer.clips, self._now())
             if clip is not None:
-                self.session.overlays.selected_text_clip = (track.id, clip.start)
+                self.session.overlays.selected_text_clip = (layer.id, clip.start)
         if self._on_open is not None:
-            self._on_open(track.id)
+            self._on_open(layer.id)
 
     def _note_ids(self) -> None:
-        for track in self._tracks:
-            match = re.fullmatch(r"text_(\d+)", track.id)
+        for layer in self._layers:
+            match = re.fullmatch(r"text_(\d+)", layer.id)
             if match:
                 self._last_number = max(self._last_number, int(match[1]))
 
     def _new_id(self) -> str:
-        """An id no track has had since the project opened, since undo can
+        """An id no layer has had since the project opened, since undo can
         bring a deleted one back."""
         self._note_ids()
         self._last_number += 1
         return f"text_{self._last_number}"
 
     def _next_name(self, stem: str) -> str:
-        """*stem* and one more than the highest number any track has after it,
+        """*stem* and one more than the highest number any layer has after it,
         so new texts count up in the order they are listed."""
         found = (
-            re.fullmatch(rf"{re.escape(stem)} (\d+)", track.name)
-            for track in self._tracks
+            re.fullmatch(rf"{re.escape(stem)} (\d+)", layer.name)
+            for layer in self._layers
         )
         return f"{stem} {max((int(match[1]) for match in found if match), default=0) + 1}"
 
     def _free_name(self, name: str) -> str:
         """*name*, with the next free number after it when it is taken."""
-        taken = {track.name for track in self._tracks}
+        taken = {layer.name for layer in self._layers}
         if name not in taken:
             return name
         stem = re.sub(r"\s+\d+$", "", name)

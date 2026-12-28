@@ -4,7 +4,7 @@ After layer compositing, both paths run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
-live, 10-bit steps for a 10-bit render), overlay composite (text tracks,
+live, 10-bit steps for a 10-bit render), overlay composite (text layers,
 then the opening and closing cards in front), then present to the display
 framebuffer.
 
@@ -53,7 +53,7 @@ from cleave.viz.overlay_cards import (
     panel_surface_key,
     text_clip_card_config,
 )
-from cleave.viz.overlay_items import held_text_clip, text_track_key
+from cleave.viz.overlay_items import held_text_clip, text_layer_key
 from cleave.viz.session import OverlaysRuntime, TuningSession
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
 
@@ -69,10 +69,10 @@ class OverlayPanelCache:
 class OverlaysPanelCache:
     opening: OverlayPanelCache = field(default_factory=OverlayPanelCache)
     closing: OverlayPanelCache = field(default_factory=OverlayPanelCache)
-    text_tracks: dict[str, OverlayPanelCache] = field(default_factory=dict)
+    text_layers: dict[str, OverlayPanelCache] = field(default_factory=dict)
 
-    def text_track(self, track_id: str) -> OverlayPanelCache:
-        return self.text_tracks.setdefault(track_id, OverlayPanelCache())
+    def text_layer(self, layer_id: str) -> OverlayPanelCache:
+        return self.text_layers.setdefault(layer_id, OverlayPanelCache())
 
 
 def ensure_overlay_layers(
@@ -112,21 +112,21 @@ def _text_cards(
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> list[_TimedCard]:
-    """The clip each text track shows at *t_sec*, back to front. A held track
+    """The clip each text layer shows at *t_sec*, back to front. A held layer
     shows its current clip."""
     cards: list[_TimedCard] = []
-    for track in reversed(overlays.text_tracks):
-        if not track.enabled:
+    for layer in reversed(overlays.text_layers):
+        if not layer.enabled:
             continue
-        held = overlay_preview or held_item == text_track_key(track.id)
-        clip = held_text_clip(overlays, track, t_sec, held=held)
+        held = overlay_preview or held_item == text_layer_key(layer.id)
+        clip = held_text_clip(overlays, layer, t_sec, held=held)
         if clip is None:
             continue
         cards.append(
             _TimedCard(
-                text_clip_card_config(track, clip, song_duration),
+                text_clip_card_config(layer, clip, song_duration),
                 held=held,
-                cache=None if panel_cache is None else panel_cache.text_track(track.id),
+                cache=None if panel_cache is None else panel_cache.text_layer(layer.id),
             )
         )
     return cards
@@ -238,7 +238,7 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *overlay_preview* holds both cards and each text track on screen at rest, and *held_item* one
+    *overlay_preview* holds both cards and each text layer on screen at rest, and *held_item* one
     of them. *output_probe* (the live Mixer's light meters) reads the frame
     after the Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR

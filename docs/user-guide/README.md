@@ -232,7 +232,7 @@ A project with everything open fills a long list, which leaves less room for the
 
 With One at a time or Compact, a click on a row opens it. Selecting a timeline clip or a Settings, Project, or Presets page closes every section. To look inside another section without leaving your page, click the arrow beside it; it stays open until you next go to another page. When you move with Up/Down, the list waits for you to pause before it opens and closes anything. If you have dragged the divider under the navigator, that height becomes the most it takes, and any room it does not need goes to the inspector.
 
-In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects, or cards and texts, are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
+In every mode, a closed section still shows what matters inside it. Layers shows a [problem](#when-a-layer-has-a-problem) icon when one of its layers has one, and a red **S** while a layer is soloed, which you can click to end the solo. Post-FX and Overlay show how many of their effects, or cards and text layers, are on, such as **Post-FX: 2 on**. Layout says when its Washout Guards are off (**Layout: STACK, guards off**), and a closed layer shows how many of its [effects](#cleave-effects) are on, such as **1  Drums: 2 effects**; its Colour settings count as one.
 
 ### Back and Forward
 
@@ -253,7 +253,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
-- **Overlay**: **Opening** (Opening Card), **Closing** (Closing Card), and, once the project has any [text](#text), **Text**, which opens the first one. While a text is open, a second set of tabs sits underneath, one for each text by name, in the same order as the navigator. They run onto as many lines as they need, and scroll once they would crowd out the settings below. **Text** stays lit while one of its texts is open. A long name is cut short.
+- **Overlay**: **Opening** (Opening Card), **Closing** (Closing Card), and **Text** ([Text Layers](#text)). On the Text Layers page and each text layer's own page, a second set of tabs sits underneath, one for each text layer by name, in the same order as the navigator, then a green **+** that adds another. They run onto as many lines as they need, and scroll once they would crowd out the settings below. **Text** stays lit while one of them is open. A long name is cut short.
 
 ### On, solo, and lock icons
 
@@ -1405,43 +1405,50 @@ A card covers the same share of the frame in the preview and at any render size.
 
 ### Text
 
-Put your own words on the video: a label, a caption, or a few lines of lyrics. Each text is a row under **Overlay** with its own look, place, and times.
+Put your own words on the video: a label, a caption, or a few lines of lyrics. Words live in **text layers**, listed under **Overlay > Text Layers** in the navigator, much as your visuals live under **Layers**.
+
+One text layer can hold many **clips**, such as one for each line of a verse. Each clip has its own words and times, and all of them share the layer's look, place, and animation:
+
+- For more words in the same look and place, add a **clip**.
+- For another look or place, or for words on screen at the same time as others, add a **text layer**.
+
+To add your first text:
 
 1. Move the playhead to where the words should appear.
-2. Open **Overlay** and choose **Add text** under **Text**. From any other Overlay page, click the green **+** among the icons under the inspector title. You can also right-click the Overlay row and choose it there.
+2. Open **Overlay > Text Layers** and choose **Add text layer**. The green **+** on that row, and after the text layers' [tabs](#page-tabs), does the same. You can also right-click the Overlay row and choose it there.
 3. Type the words and choose **Confirm**. They can run over several lines.
 
-New texts are named **Text 1**, **Text 2**, and so on, and go at the end of the list, behind the ones before them. New text sits in the middle of the frame for 5 seconds from the playhead, and its page opens so you can change it:
+New text layers are named **Text 1**, **Text 2**, and so on, and go at the end of the list, behind the ones before them. The first clip sits in the middle of the frame for 5 seconds from the playhead, and the layer's page opens so you can change it. The page has one clip's settings at the top, and below them the ones every clip shares:
 
 | Heading | What you set |
 | --- | --- |
-| General | Whether the text is on. |
-| Clip | The words, and when they start and end. With several clips, this is the one selected on the strip, or else the one at the playhead or nearest it. |
+| Clip | One clip: which one you are editing (**2 of 5**), its words, and when they start and end. Step **clip** to go to another, or double-click it to type a number. **Add clip** and **Delete clip** are here too. |
+| Shared by all 5 clips | Whether the text layer is on. Everything from here down applies to every clip. |
 | Placement, Text wrapping | Where the text sits, how big it is, and where long lines break, as on a [card](#placing-a-card). |
-| Animation | How the text comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
+| Animation | How each clip comes on and goes off. When it is on screen for less time than that takes, the animation speeds up to fit. |
 | Text | Font, size, colour, and background, and **align**: which side the lines line up on. |
 | Background, Border | The panel behind the words. |
 
-With the page open, drag the text on the preview, or use the arrow keys or the [placement grid](#placement-grid), just as with a card. It snaps to the cards, placed layers, and other text. The text stays on screen while its page is open, until the song plays through it, when you see its animation instead.
+The page shows the clip selected on the strip, or else the one at the playhead or nearest it. **Add clip** starts the new one at the playhead, or in the next gap when another clip is there.
 
-To go from one text to another, use the [tabs](#page-tabs) under the inspector title or the rows under **Overlay** in the navigator. To arrange them, use the navigator rows:
+With the page open, drag the text on the preview, or use the arrow keys or the [placement grid](#placement-grid), just as with a card. This moves every clip in the layer. It snaps to the cards, placed layers, and other text. The clip stays on screen while the page is open, until the song plays through it, when you see its animation instead.
+
+To go from one text layer to another, use the tabs under the inspector title, the list on the **Text Layers** page, or the rows in the navigator, which say how many clips each one holds. To arrange them, use the navigator rows:
 
 | Do this | To |
 | --- | --- |
-| Drag a text's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the texts under it. Esc puts it back. |
+| Drag a text layer's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the ones under it. Esc puts it back. |
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
-| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times, right after it in the list. |
-| Choose **Delete text** at the bottom of the text's page, or right-click the row, then **Delete**, or press Delete on the row | Remove it, once you confirm. The numbered texts after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
+| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and clips, right after it in the list. |
+| Choose **Delete text layer** at the bottom of its page, or right-click the row, then **Delete**, or press Delete on the row | Remove it and all its clips, once you confirm. The numbered ones after it move down by one, so deleting **Text 2** makes **Text 3** the new **Text 2**. Names you typed stay as they are. Ctrl+Z brings it back. |
 
 #### Text on the strip
 
-Each text has a row on the [timeline strip](#reading-the-strip), above the layers and in the same order as in the navigator, whether the timeline is on or off. The row shows the text's name and an **eye** that turns the text on or off. Its clips show their words; point at one to read the whole line.
-
-One text can hold many clips, such as one for each line of a verse. They all share its look and place, and they can touch but not overlap. Text that should show at the same time as another needs a text of its own.
+Each text layer has a row on the [timeline strip](#reading-the-strip), above the other layers and in the same order as in the navigator, whether the timeline is on or off. The row shows its name and an **eye** that turns it on or off. Its clips show their words; point at one to read the whole line. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |
-| Add a clip | Double-click a gap, then type the words. |
+| Add a clip | Double-click a gap, then type the words. Pointing at a gap shows a faint **+** as a reminder. |
 | Change a clip's words | Double-click it. |
 | Move it, or change when it starts or ends | Drag it, or drag either end. |
 | Split it at the playhead | Ctrl+K. Both halves keep the words. |

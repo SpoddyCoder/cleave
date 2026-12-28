@@ -503,11 +503,11 @@ class RowDrag:
         controls = self._ctx.controls
         controls.layer_lifecycle.confirm_move_mode()
         controls.preset_list.confirm_move_mode()
-        controls.overlays.text_tracks.confirm_move_mode()
+        controls.overlays.text_layers.confirm_move_mode()
         if kind == DRAG_PRESET:
             controls.preset_list.enter_move_mode(slot, index)
         elif kind == DRAG_TEXT:
-            controls.overlays.text_tracks.enter_move_mode(slot)
+            controls.overlays.text_layers.enter_move_mode(slot)
         else:
             controls.layer_lifecycle.enter_move_mode(slot)
         self.gesture = RowDragGesture(kind, slot, index)
@@ -517,7 +517,7 @@ class RowDrag:
         if drag.kind == DRAG_PRESET:
             return controls.preset_list.move_mode_preset == (drag.slot, drag.index)
         if drag.kind == DRAG_TEXT:
-            return controls.overlays.text_tracks.move_mode_track == drag.slot
+            return controls.overlays.text_layers.move_mode_layer == drag.slot
         return controls.layer_lifecycle.move_mode_slot == drag.slot
 
     def finish(self, kind: str) -> None:
@@ -537,7 +537,7 @@ class RowDrag:
             if kind == DRAG_PRESET:
                 controls.preset_list.confirm_move_mode()
             elif kind == DRAG_TEXT:
-                controls.overlays.text_tracks.confirm_move_mode()
+                controls.overlays.text_layers.confirm_move_mode()
             else:
                 controls.layer_lifecycle.confirm_move_mode()
             self.gesture = None
@@ -551,9 +551,9 @@ class RowDrag:
             moved = controls.preset_list.move_mode_preset
             drag.index = drag.index if moved is None else moved[1]
         elif kind == DRAG_TEXT:
-            text_tracks = controls.overlays.text_tracks
-            text_tracks.move_to(drag.slot, target)
-            index = text_tracks.index_of(drag.slot)
+            text_layers = controls.overlays.text_layers
+            text_layers.move_to(drag.slot, target)
+            index = text_layers.index_of(drag.slot)
             drag.index = drag.index if index is None else index
         else:
             controls.layer_lifecycle.move_slot_to(drag.slot, target)

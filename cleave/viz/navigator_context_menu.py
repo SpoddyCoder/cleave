@@ -6,7 +6,7 @@ all problems, then adds a page jump, move up and down, and add and delete
 layer. A sub-row (a card, an effect, a layer page) lists the switches that
 act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
-adds dropping a marker at the playhead, and a text track its rename,
+adds dropping a marker at the playhead, and a text layer its rename,
 duplicate, move, and delete. The Overlay row adds Add text. The right-click has already selected
 the row, so its page shows in the inspector. While the timeline or the
 layer's stem decides when a layer shows, its row adds a jump to that switch. Each item calls the same path
@@ -50,7 +50,7 @@ from cleave.viz.navigator import (
 )
 from cleave.viz.preset_context_menu import preset_list_page_menu
 from cleave.viz.row_hotkeys import activate_header_toggle, node_control_descriptor
-from cleave.viz.text_track_menu import text_track_items
+from cleave.viz.text_layer_menu import text_layer_items
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -91,10 +91,11 @@ def navigator_node_menu_entries(
     if _is_sub_row(node):
         return join_groups(
             [
+                _tree_items(controls, node, toggle_expanded),
                 _owner_switch_items(controls, node, nodes),
                 _page_action_items(controls, node),
-                text_track_items(
-                    controls.overlays.text_tracks,
+                text_layer_items(
+                    controls.overlays.text_layers,
                     overlay_item_of(node.id),
                     "navigator.text",
                 ),
@@ -116,7 +117,7 @@ def navigator_node_menu_entries(
 
 
 def _is_sub_row(node: NavNode) -> bool:
-    """A card, a text track, a Post-FX effect, a root's child page, or a layer page."""
+    """A card, a text layer, a Post-FX effect, a root's child page, or a layer page."""
     return node.parent_id is not None and node.parent_id != "layers"
 
 
@@ -175,8 +176,9 @@ def _page_action_items(
             command_by_id(command_id), controls, item_id=f"navigator.page.{command_id}"
         )
         for command_id in page_command_ids(view, node.id)
-        # A text's own items end with Delete.
-        if command_id != "overlay.delete_text"
+        # A text layer's own items end with Delete, and its clip has a menu
+        # on the strip.
+        if command_id not in ("overlay.delete_text_layer", "overlay.delete_text_clip")
     )
     return tuple(items)
 
@@ -362,7 +364,7 @@ def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:
 
 def _add_text_item(controls: TuningControls) -> ContextMenuItem:
     return command_menu_item(
-        command_by_id("overlay.add_text"),
+        command_by_id("overlay.add_text_layer"),
         controls,
         item_id="navigator.text.add",
         disabled_hint=_LOCKED_HINT,

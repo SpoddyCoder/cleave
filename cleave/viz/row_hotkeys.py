@@ -18,6 +18,7 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
     SWITCHED_CHILD_IDS,
+    TEXT_LAYERS_ID,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -33,7 +34,7 @@ from cleave.viz.navigator import (
     overlay_item_of,
     root_id,
 )
-from cleave.viz.overlay_items import text_track_id_of
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.row_spec import (
@@ -59,6 +60,7 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.settings": RowKind.PROJECT_SETTINGS_HEADER,
     "overlay": RowKind.OVERLAYS_HEADER,
+    TEXT_LAYERS_ID: RowKind.TEXT_LAYERS_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
@@ -111,8 +113,8 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
         return RowDescriptor(kind, slot=slot)
     item = overlay_item_of(node_id)
     if item is not None:
-        text = text_track_id_of(item) is not None
-        kind = RowKind.TEXT_TRACK_HEADER if text else RowKind.OVERLAY_CARD_HEADER
+        text = text_layer_id_of(item) is not None
+        kind = RowKind.TEXT_LAYER_HEADER if text else RowKind.OVERLAY_CARD_HEADER
         return RowDescriptor(kind, card=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
     return None if kind is None else RowDescriptor(kind)
@@ -122,8 +124,8 @@ def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     """Header that owns the navigator icons and E/S/L keys for a page.
 
     A layer, a root, and a child page with its own switch (a card, a text
-    track, a Post-FX effect) own their controls. Any other page uses the controls of its
-    parent.
+    layer, a Post-FX effect) own their controls. Any other page uses the
+    controls of its root.
     """
     slot = layer_slot_of(node_id)
     if slot is not None:
@@ -144,7 +146,7 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
     if kind in (
         RowKind.OVERLAYS_HEADER,
         RowKind.OVERLAY_CARD_HEADER,
-        RowKind.TEXT_TRACK_HEADER,
+        RowKind.TEXT_LAYER_HEADER,
     ):
         controls.toggle_overlay_locked()
         return True
@@ -241,12 +243,12 @@ def _hotkey_for_descriptor(
                     return True
                 controls.preset_list.remove(slot, desc.preset_index)
             return True
-        if kind == RowKind.TEXT_TRACK_HEADER:
+        if kind == RowKind.TEXT_LAYER_HEADER:
             # Only on its navigator row: from a settings row it would not be
             # clear what goes.
             if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
                 return False
-            controls.overlays.text_tracks.prompt_delete(text_track_id_of(desc.card) or "")
+            controls.overlays.text_layers.prompt_delete(text_layer_id_of(desc.card) or "")
             return True
         if row_triggers_layer_delete(kind):
             if is_preset_curation_mode(controls.session.settings.editor_mode):
@@ -270,9 +272,9 @@ def _hotkey_for_descriptor(
             return True
 
     if event.key == pygame.K_m:
-        if kind == RowKind.TEXT_TRACK_HEADER:
-            controls.overlays.text_tracks.enter_move_mode(
-                text_track_id_of(desc.card) or ""
+        if kind == RowKind.TEXT_LAYER_HEADER:
+            controls.overlays.text_layers.enter_move_mode(
+                text_layer_id_of(desc.card) or ""
             )
             return True
         if kind == RowKind.TRACK_HEADER:

@@ -118,8 +118,7 @@ def test_root_pages_list_their_own_rows(
     node_id: str, kinds: tuple[RowKind, ...]
 ) -> None:
     rows = build_inspector_rows(_view_state(), node_id)
-    text = [RowKind.OVERLAYS_TEXT_HEADER] if node_id == "overlay" else []
-    assert _headings(rows) == [RowKind.PAGE_GENERAL_HEADER, *text]
+    assert _headings(rows) == [RowKind.PAGE_GENERAL_HEADER]
     fields = tuple(
         row
         for row in rows

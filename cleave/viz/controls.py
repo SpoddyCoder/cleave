@@ -17,6 +17,7 @@ from cleave.preset_library import PresetCollection, PresetLibrary
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_screening.checks import CHECK_IDS
 from cleave.preset_screening.scan import current_cache_keys
+from cleave.text_layers import TextClip
 from cleave.timeline import phased_bar_times
 from cleave.viz.clip_presets import (
     TIMELINE_LOCK_REASON,
@@ -114,7 +115,7 @@ from cleave.viz.edit_history import (
     EditScope,
     layer_scope_slot,
 )
-from cleave.viz.timeline_clip_edits import ClipEditor, row_clips
+from cleave.viz.timeline_clip_edits import ClipEditor, row_clips, select_clip
 from cleave.viz.timeline_preset_controls import TimelinePresetController
 from cleave.viz.timeline_cut_controls import TimelineCutController
 from cleave.viz.timeline_snap_controls import TimelineSnapController
@@ -128,6 +129,7 @@ from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
+    TEXT_LAYERS_ID,
     build_navigator,
     issue_target,
     initial_expanded_ids,
@@ -150,12 +152,12 @@ from cleave.viz.shell_focus import (
     reconcile_nav_id,
 )
 from cleave.viz.layer_visibility import VisibilityOwner
-from cleave.viz.overlay_items import find_text_track, text_track_id_of, text_track_key
+from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import is_text_key, strip_row_count, strip_row_key
-from cleave.viz.text_track_controls import TextTracksControls
+from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.tuning_view_state import TuningViewState, TuningViewStateBuilder
 from cleave.viz.visualiser_resolution import (
@@ -456,15 +458,15 @@ class TuningControls:
             session,
             duration_sec,
             self.edit_history,
-            text_tracks=TextTracksControls(
+            text_layers=TextLayersControls(
                 session,
                 duration_sec,
                 self.edit_history,
                 now=self.playhead_sec,
                 step_time=self.clip_editor.step_time,
                 modal=self._modal_host,
-                on_open=self._show_text_track,
-                on_removed=self._leave_text_track,
+                on_open=self._show_text_layer,
+                on_removed=self._leave_text_layer,
                 on_notification=self.show_notification,
                 clip_held=lambda: self.text_clip_editor.dragging,
             ),
@@ -851,7 +853,7 @@ class TuningControls:
         return (
             self.layer_lifecycle.move_mode_slot is not None
             or self.preset_list.move_mode_preset is not None
-            or self.overlays.text_tracks.move_mode_track is not None
+            or self.overlays.text_layers.move_mode_layer is not None
         )
 
     @property
@@ -1064,7 +1066,7 @@ class TuningControls:
             self.value_nudge.release()
         self._key_repeat.tick(dt_sec)
         # An open menu hangs off a row, so the rows wait for it to close.
-        self.overlays.text_tracks.tick()
+        self.overlays.text_layers.tick()
         self.navigator_follow.tick(dt_sec, held=self.context_menu.is_open)
         self._config_save.tick()
         self.page_history.observe(self.shell_focus.selected_id, dt_sec)
@@ -1268,9 +1270,9 @@ class TuningControls:
         if self.preset_list.move_mode_preset is not None:
             self.preset_list.swap_item(direction)
             return
-        text_tracks = self.overlays.text_tracks
-        if text_tracks.move_mode_track is not None:
-            text_tracks.step(text_tracks.move_mode_track, direction)
+        text_layers = self.overlays.text_layers
+        if text_layers.move_mode_layer is not None:
+            text_layers.step(text_layers.move_mode_layer, direction)
             return
         slot = self.layer_lifecycle.move_mode_slot
         if slot is not None:
@@ -1279,12 +1281,12 @@ class TuningControls:
     def _confirm_move_mode(self) -> None:
         self.layer_lifecycle.confirm_move_mode()
         self.preset_list.confirm_move_mode()
-        self.overlays.text_tracks.confirm_move_mode()
+        self.overlays.text_layers.confirm_move_mode()
 
     def _cancel_move_mode(self) -> None:
         self.layer_lifecycle.cancel_move_mode()
         self.preset_list.cancel_move_mode()
-        self.overlays.text_tracks.cancel_move_mode()
+        self.overlays.text_layers.cancel_move_mode()
 
     def _rebuild_view(self) -> None:
         self._confirm_move_mode()
@@ -1294,29 +1296,60 @@ class TuningControls:
         self.navigator.select(node_id)
         self.navigator.activate()
 
-    def _show_text_track(self, track_id: str) -> None:
-        """Open a text track's page with its words focused."""
-        item = text_track_key(track_id)
+    def _current_text_clip(self, key: str) -> TextClip | None:
+        layer_id = text_layer_id_of(key)
+        return (
+            None
+            if layer_id is None
+            else self.overlays.text_layers.layer(layer_id).clip()
+        )
+
+    def step_text_clip(self, key: str, delta: int) -> None:
+        """Show the text layer's next or previous clip, selected on the strip."""
+        self.text_clip_editor.select_next(key, self._current_text_clip(key), delta)
+
+    def add_text_clip(self, key: str) -> None:
+        """Add a clip to the text layer at the playhead, or in the next gap,
+        and open its words."""
+        layer_id = text_layer_id_of(key)
+        if layer_id is None or not self.text_clip_editor.allowed:
+            return
+        if not self.text_clip_editor.add_clip_after(key, self.playhead_sec()):
+            self.show_notification("No room for a clip after the playhead")
+            return
+        self.overlays.text_layers.prompt_clip_text(layer_id, select_all=True)
+
+    def delete_text_clip(self, key: str) -> None:
+        """Remove the clip the text layer's page shows."""
+        clip = self._current_text_clip(key)
+        if clip is None or not self.text_clip_editor.allowed:
+            return
+        select_clip(self.session, key, clip.start)
+        self.text_clip_editor.delete_selected(key)
+
+    def _show_text_layer(self, layer_id: str) -> None:
+        """Open a text layer's page with its words focused."""
+        item = text_layer_key(layer_id)
         self._show_inspector_row(
             overlay_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, card=item)
         )
 
-    def _leave_text_track(self, track_id: str, nearest: str | None) -> None:
-        """Move off the page of a text track that is gone."""
-        if self.shell_focus.selected_id != overlay_node_id(text_track_key(track_id)):
+    def _leave_text_layer(self, layer_id: str, nearest: str | None) -> None:
+        """Move off the page of a text layer that is gone."""
+        if self.shell_focus.selected_id != overlay_node_id(text_layer_key(layer_id)):
             return
-        page = "overlay"
+        page = TEXT_LAYERS_ID
         if nearest is not None:
-            page = overlay_node_id(text_track_key(nearest))
+            page = overlay_node_id(text_layer_key(nearest))
         self.navigator.show_in_place(page)
 
-    def _leave_undone_text_track(self) -> None:
-        """Move off a text track's page when Undo or Redo took the track away."""
-        track_id = text_track_id_of(overlay_item_of(self.shell_focus.selected_id))
-        if track_id is not None and (
-            find_text_track(self.session.overlays, track_id) is None
+    def _leave_undone_text_layer(self) -> None:
+        """Move off a text layer's page when Undo or Redo took the layer away."""
+        layer_id = text_layer_id_of(overlay_item_of(self.shell_focus.selected_id))
+        if layer_id is not None and (
+            find_text_layer(self.session.overlays, layer_id) is None
         ):
-            self._leave_text_track(track_id, None)
+            self._leave_text_layer(layer_id, None)
 
     def _focus_added_layer(self) -> None:
         order = self.session.layer_z_order
@@ -1700,7 +1733,7 @@ class TuningControls:
         label = self.edit_history.undo()
         if label is not None:
             self._follow_strip_rows()
-            self._leave_undone_text_track()
+            self._leave_undone_text_layer()
             self.show_notification(f"Undid {label}")
 
     def _notify_locks(self, scopes: frozenset[EditScope], verb: str) -> bool:
@@ -1726,7 +1759,7 @@ class TuningControls:
         label = self.edit_history.redo()
         if label is not None:
             self._follow_strip_rows()
-            self._leave_undone_text_track()
+            self._leave_undone_text_layer()
             self.show_notification(f"Redid {label}")
 
     def seek_song_marker(self, desc: RowDescriptor) -> None:

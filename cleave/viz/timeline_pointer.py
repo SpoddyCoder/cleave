@@ -58,7 +58,9 @@ from cleave.viz.context_menu import (
     ContextMenuProvider,
     MenuButtonRect,
 )
+from cleave.viz.icon_button import FRect
 from cleave.viz.session import TuningSession
+from cleave.viz.strip_rows import is_text_key
 from cleave.viz.timeline_clip_edits import ClipEditor
 from cleave.viz.timeline_context_menu import TimelineRowMenuActions, timeline_row_menu
 from cleave.viz.timeline_strip_hit import StripHit
@@ -333,6 +335,30 @@ class TimelinePointer:
     def over_ruler(self) -> bool:
         """True while the pointer rests on the time scale, clear of the buttons."""
         return self._over_ruler
+
+    def gap_hint_box(self) -> FRect | None:
+        """The free time under the pointer on a text row that takes clips, cut
+        to the strip's view, where a double-click adds one. Else None."""
+        gap = self._session.timeline.strip_hover_gap
+        key = None if gap is None else self._actions.row_key(gap[0])
+        if gap is None or key is None or not is_text_key(key) or self._hover_at is None:
+            return None
+        editor = self._actions.editor_for(key)
+        label = self._geometry.row_label_rect(gap[0])
+        if label is None or not editor.allowed:
+            return None
+        row, t_sec = gap
+        low, high = self._view.window(self._actions.duration_sec)
+        for clip in editor.clips(key):
+            if clip.end <= t_sec:
+                low = max(low, clip.end)
+            elif clip.start > t_sec:
+                high = min(high, clip.start)
+        sec_per_px = self._geometry.view_sec_per_px()
+        if sec_per_px <= 0.0:
+            return None
+        x0 = self._hover_at[0] - (t_sec - low) / sec_per_px
+        return x0, float(label[1]), (high - low) / sec_per_px, float(label[3])
 
     @property
     def hover_pressable(self) -> bool:
@@ -800,6 +826,16 @@ class TimelinePointer:
             and timeline.strip_hover_clip is None
             else None
         )
+        timeline.strip_hover_gap = (
+            (hit.row, hit.t_sec)
+            if hit is not None
+            and hit.row is not None
+            and hit.t_sec is not None
+            and hit.target is None
+            and hit.clip_start is None
+            and hit.marker_index is None
+            else None
+        )
         self._over_ruler = (
             hit is not None
             and hit.row is None
@@ -811,6 +847,7 @@ class TimelinePointer:
         self._session.timeline.strip_hover = None
         self._session.timeline.strip_hover_clip = None
         self._session.timeline.strip_hover_marker = None
+        self._session.timeline.strip_hover_gap = None
         self._over_ruler = False
         self._over_scrollbar = False
         self._over_rows_scrollbar = False

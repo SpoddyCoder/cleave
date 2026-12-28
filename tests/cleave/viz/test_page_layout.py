@@ -18,7 +18,7 @@ from cleave.viz.row_sections import (
     TRACK_SECTION,
     SectionDef,
     SectionNode,
-    text_track_section,
+    text_layer_section,
 )
 from cleave.viz.row_spec import row_spec
 
@@ -26,7 +26,7 @@ _PAGES: dict[str, SectionDef] = {
     **inspector._PAGE_SECTIONS,
     **inspector._LAYER_PAGE_SECTIONS,
     "layer": TRACK_SECTION,
-    "text track": text_track_section("text_track:text_1", has_clips=True),
+    "text layer": text_layer_section("text_layer:text_1", has_clips=True),
     "layer (curation)": CURATION_LAYER_SECTION,
     # One clip selected, or several: the strip row page shows one or the other.
     "clip": SectionDef(
@@ -39,7 +39,7 @@ _PAGES: dict[str, SectionDef] = {
 
 # Pages that are one list or a stack of cards, with no groups to head.
 _LIST_PAGES = frozenset(
-    {"layout.mixer", "timeline.song_markers"}
+    {"layout.mixer", "timeline.song_markers", "overlay.text_layers"}
 )
 
 # Headings that repeat their page's name, each with its reason in the rules.
@@ -52,6 +52,13 @@ _PAGE_NAMES: dict[str, str] = {
     **{page.id: page.label for page in CONFIG_PAGES},
     **{page.id: page.label for page in LAYER_PAGES},
 }
+
+
+# Groups that hold the page's switches. A text layer's page opens with one
+# clip, so its switch heads what every clip shares.
+_SWITCH_GROUPS = frozenset(
+    {RowKind.PAGE_GENERAL_HEADER, RowKind.TEXT_LAYER_SHARED_HEADER}
+)
 
 
 def _flat(nodes: tuple[SectionNode, ...]) -> Iterator[SectionNode]:
@@ -101,7 +108,7 @@ def test_general_group_comes_first(page: str) -> None:
 @pytest.mark.parametrize("page", sorted(_PAGES))
 def test_page_switches_sit_in_the_general_group(page: str) -> None:
     for group in _groups(_PAGES[page]):
-        if group.header_kind is not RowKind.PAGE_GENERAL_HEADER:
+        if group.header_kind not in _SWITCH_GROUPS:
             assert not SECTION_SWITCH_KINDS & set(_leaves(group))
 
 
@@ -122,7 +129,7 @@ def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
     # A heading over a button alone, such as Overlay's Text, holds no settings.
     if not _leaves(group) and any(node.commands for node in group.children):
         return
-    if group.header_kind not in {RowKind.PAGE_GENERAL_HEADER, *_ONE_COUNT_GROUPS}:
+    if group.header_kind not in {*_SWITCH_GROUPS, *_ONE_COUNT_GROUPS}:
         assert len(_leaves(group)) >= 2
 
 

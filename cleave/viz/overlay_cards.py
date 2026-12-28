@@ -12,7 +12,7 @@ from cleave.config import (
     RenderOverlayAnimationConfig,
     RenderOverlayCardConfig,
     RenderOverlayTextBlockConfig,
-    RenderTextTrackConfig,
+    RenderTextLayerConfig,
 )
 from cleave.config_schema.render.overlays import TextAlign
 from cleave.easing import (
@@ -24,7 +24,7 @@ from cleave.easing import (
 )
 from cleave.gl_compositor import GlCompositor
 from cleave.placement import card_box
-from cleave.text_tracks import TextClip
+from cleave.text_layers import TextClip
 from cleave.viz.overlay_card_layout import LINE_GAP, TextLines, card_font, card_layout
 from cleave.viz.session import OverlayCardRuntime
 
@@ -208,34 +208,34 @@ def build_live_overlay_config(
 
 
 def text_clip_card_config(
-    track: RenderTextTrackConfig, clip: TextClip, song_duration: float | None
+    layer: RenderTextLayerConfig, clip: TextClip, song_duration: float | None
 ) -> RenderOverlayCardConfig:
-    """*clip* in its track's look, as a card with no title.
+    """*clip* in its layer's look, as a card with no title.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
     end = clip.end if song_duration is None else min(clip.end, song_duration)
     return RenderOverlayCardConfig(
-        enabled=track.enabled,
+        enabled=layer.enabled,
         title=None,
         body=RenderOverlayTextBlockConfig(
             content=clip.text,
-            font=track.text.font,
-            font_size=track.text.font_size,
-            colour=track.text.colour,
-            background_colour=track.text.background_colour,
-            align=track.text.align,
+            font=layer.text.font,
+            font_size=layer.text.font_size,
+            colour=layer.text.colour,
+            background_colour=layer.text.background_colour,
+            align=layer.text.align,
         ),
         animation=RenderOverlayAnimationConfig(
-            type=track.animation.type,
-            slide_direction=track.animation.slide_direction,
-            duration=track.animation.duration,
-            easing=track.animation.easing,
+            type=layer.animation.type,
+            slide_direction=layer.animation.slide_direction,
+            duration=layer.animation.duration,
+            easing=layer.animation.easing,
             appear_at=clip.start,
             display_time=end - clip.start,
         ),
-        placement=track.placement,
-        background=track.background,
+        placement=layer.placement,
+        background=layer.background,
     )
 
 

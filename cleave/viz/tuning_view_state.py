@@ -163,17 +163,17 @@ from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
-from cleave.text_tracks import TextClip
+from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
+from cleave.text_layers import TextClip
 from cleave.viz.overlay_cards import build_live_overlay_config
 from cleave.viz.overlay_items import (
-    TextTrackLook,
-    blank_text_track,
+    TextLayerLook,
+    blank_text_layer,
     current_text_clip,
-    text_track_card_config,
-    text_track_id_of,
-    text_track_key,
-    text_track_look,
+    text_layer_card_config,
+    text_layer_id_of,
+    text_layer_key,
+    text_layer_look,
 )
 from cleave.viz.session import (
     BloomRuntime,
@@ -306,17 +306,17 @@ class OverlayCardBlock:
 
 
 @dataclass
-class TextTrackBlock:
-    """A text track, with its look under a card's names, and its current clip."""
+class TextLayerBlock:
+    """A text layer, with its look under a card's names, and its current clip."""
 
-    track: RenderTextTrackConfig
-    runtime: TextTrackLook
+    layer: RenderTextLayerConfig
+    runtime: TextLayerLook
     clip: TextClip | None
     song_duration: float
 
     @property
     def config(self) -> RenderOverlayCardConfig:
-        return text_track_card_config(self.track, self.clip, self.song_duration)
+        return text_layer_card_config(self.layer, self.clip, self.song_duration)
 
 
 @dataclass
@@ -330,24 +330,24 @@ class OverlaysBlock:
         )
     )
     # Front to back, by overlay item key.
-    text_tracks: dict[str, TextTrackBlock] = field(default_factory=dict)
+    text_layers: dict[str, TextLayerBlock] = field(default_factory=dict)
     preview: bool = False
     locked: bool = _RO_OVERLAYS_DEFAULTS["locked"]
     song_duration: float = math.inf
 
-    def item(self, key: str) -> OverlayCardBlock | TextTrackBlock:
-        """A card, or a text track by its overlay item key."""
-        if text_track_id_of(key) is None:
+    def item(self, key: str) -> OverlayCardBlock | TextLayerBlock:
+        """A card, or a text layer by its overlay item key."""
+        if text_layer_id_of(key) is None:
             return getattr(self, key)
-        return self.text_track(key)
+        return self.text_layer(key)
 
-    def text_track(self, key: str) -> TextTrackBlock:
-        """The track, or a blank one for a row that outlives it by a frame."""
-        block = self.text_tracks.get(key)
+    def text_layer(self, key: str) -> TextLayerBlock:
+        """The layer, or a blank one for a row that outlives it by a frame."""
+        block = self.text_layers.get(key)
         if block is not None:
             return block
-        track = blank_text_track(text_track_id_of(key) or "gone")
-        return TextTrackBlock(track, text_track_look(track), None, self.song_duration)
+        layer = blank_text_layer(text_layer_id_of(key) or "gone")
+        return TextLayerBlock(layer, text_layer_look(layer), None, self.song_duration)
 
     @classmethod
     def from_session(
@@ -357,14 +357,14 @@ class OverlaysBlock:
         return cls(
             opening_card=OverlayCardBlock(runtime=ro.opening_card),
             closing_card=OverlayCardBlock(runtime=ro.closing_card),
-            text_tracks={
-                text_track_key(track.id): TextTrackBlock(
-                    track,
-                    text_track_look(track),
-                    current_text_clip(ro, track, position_sec),
+            text_layers={
+                text_layer_key(layer.id): TextLayerBlock(
+                    layer,
+                    text_layer_look(layer),
+                    current_text_clip(ro, layer, position_sec),
                     song_duration,
                 )
-                for track in ro.text_tracks
+                for layer in ro.text_layers
             },
             preview=session.overlay_preview,
             locked=ro.locked,
@@ -1064,14 +1064,14 @@ def view_state_structure_signature(
                 "enabled": ro.closing_card.enabled,
                 "animation_type": ro.closing_card.animation.type,
             },
-            "text_tracks": [
+            "text_layers": [
                 {
-                    "id": track.id,
-                    "enabled": track.enabled,
-                    "animation_type": track.animation.type,
-                    "has_clips": bool(track.clips),
+                    "id": layer.id,
+                    "enabled": layer.enabled,
+                    "animation_type": layer.animation.type,
+                    "has_clips": bool(layer.clips),
                 }
-                for track in ro.text_tracks
+                for layer in ro.text_layers
             ],
         },
         "layout": {
