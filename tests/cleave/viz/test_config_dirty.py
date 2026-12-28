@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from cleave.timeline import whole_song_lane
 from collections.abc import Callable
 from unittest.mock import patch
 
@@ -14,6 +15,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.controls import TuningControls
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_lanes import give_own_clips
 from tests.support.overlay_cards import CARD_1, card_layers
 from tests.support.viz import (
     keydown,
@@ -348,9 +350,13 @@ def _mutate_stack_chroma_boost_amount(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_timeline_enabled(controls: TuningControls) -> None:
-    controls.shell_focus.selected_id = "timeline"
-    controls.navigator.handle_hotkey(keydown(pygame.K_e))
+def _mutate_stem_sensitivity(controls: TuningControls) -> None:
+    controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_STEM_SENSITIVITY)
+    press_main_row(controls, keydown(pygame.K_RIGHT))
+
+
+def _mutate_follow_stem(controls: TuningControls) -> None:
+    give_own_clips(controls.session, "layer_1", whole_song_lane())
 
 
 def _mutate_full_mix_audio_gain(controls: TuningControls) -> None:
@@ -385,7 +391,6 @@ def _mutate_render_quality(controls: TuningControls) -> None:
 
 def _mutate_timeline_cues_via_record() -> None:
     tuning = make_controls(("layer_1",))
-    tuning.session.timeline.enabled = True
     tuning.session.layers["layer_1"].enabled = True
     tuning.clear_config_dirty()
     assert not tuning.config_dirty
@@ -399,6 +404,7 @@ def _mutate_timeline_cues_via_record() -> None:
     tuning.session.timeline.armed_slots = {"layer_1"}
     controls.handle_keydown(keydown(pygame.K_r))
     controls.handle_keydown(keydown(pygame.K_1))
+    playback.player.seek(10.0)
     controls.handle_keydown(keydown(pygame.K_r))
     assert tuning.config_dirty
 
@@ -441,7 +447,8 @@ _PERSISTED_MUTATIONS: list[
     ("layout.chroma_boost.mode", _mutate_stack_chroma_boost_mode, ("layer_1",), {}),
     ("layout.chroma_boost.variant", _mutate_stack_chroma_boost_variant, ("layer_1",), {}),
     ("layout.chroma_boost.amount_pct", _mutate_stack_chroma_boost_amount, ("layer_1",), {}),
-    ("timeline.enabled", _mutate_timeline_enabled, ("layer_1",), {"timeline_enabled": True}),
+    ("timeline.stem_sensitivity", _mutate_stem_sensitivity, ("layer_1",), {"follow_stem": True}),
+    ("stem.follow_stem", _mutate_follow_stem, ("layer_1",), {"follow_stem": True}),
     ("timeline.locked", _mutate_timeline_locked, ("layer_1",), {}),
     ("project.full_mix_audio_gain", _mutate_full_mix_audio_gain, ("layer_1",), {}),
     ("project.stem_audio_gain", _mutate_stem_audio_gain_default, ("layer_1",), {}),
@@ -514,7 +521,6 @@ def _mutate_solo_slot(controls: TuningControls) -> None:
 
 
 def _mutate_timeline_panel_open(controls: TuningControls) -> None:
-    controls.session.timeline.enabled = True
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
     press_main_row(controls, keydown(pygame.K_RIGHT))
@@ -607,7 +613,7 @@ def test_session_only_mutation_does_not_mark_config_dirty(
     stems: tuple[str, ...],
 ) -> None:
     del field_id
-    controls = make_controls(stems, timeline_enabled=True)
+    controls = make_controls(stems, )
     assert not controls.config_dirty
     mutate(controls)
     assert not controls.config_dirty

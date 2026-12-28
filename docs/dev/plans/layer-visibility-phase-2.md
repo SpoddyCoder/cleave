@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: steps 1 to 3 are done, 2026-12-28. Step 4 is next.
+Status: steps 1 to 4 are done, 2026-12-28. Step 5 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -119,7 +119,7 @@ What the next steps can use:
 - The split's transition is on **Layout > Regions** under its own heading (`LAYOUT_TRANSITION_SECTION`). It is still `render.layout.transition` in the file. The Layout page now has only the mode, the lock, and Automatic layer visibility, which step 4 removes.
 - The guide and help say that a layer following its stem uses the hard cut fades. Step 4 only has to change where they mention the timeline being off.
 
-### 4. Follow stem on each layer
+### 4. Follow stem on each layer (done)
 
 The largest step. It removes both switches.
 
@@ -133,6 +133,20 @@ The largest step. It removes both switches.
 - **Undo** holds `follow_stem` for each layer, and a change to it counts as a change.
 
 Tests: a source scan finds none of the removed names in `cleave/`; the strip's level equals the picture's at sampled times for rows of both kinds, side by side, in stack and split; changing one row leaves the others' stem clips where they were; a project saves and opens with both kinds.
+
+What the next steps can use:
+
+- `cleave/viz/row_lanes.py` is the way to read a row. `row_lane(session, slot)` is its clips, `row_lanes(session)` adds whether Cleave placed them (`RowLane.derived`), and `playing_lane(session, slot)` is what the picture follows, the take included. These replace `TimelineRuntime.lane` and `playing_lane`, named under steps 1 and 2.
+- `timeline.lanes` has a lane for exactly the slots whose `follow_stem` is off. Reading it for a row that follows its stem raises `KeyError`.
+- `give_own_clips(session, slot, lane)` is the one place that ends following. Step 6 can call it with `row_lane(session, slot)` to take a row over with its edges unchanged.
+- `follows_stem(session, key)` and `FOLLOWS_STEM_REASON` in `timeline_clip_edits.py` hold back edits. `ClipEditor.row_allowed(slot)` is the check for one row, and `allowed` is still the lock alone. Commands across rows skip the ones that follow. Step 6 removes these checks.
+- An undo snapshot has `follow_stem` and the stems' lanes from before the edit, read with `EditSnapshot.row_lane(slot)`. `sync_each_clip_layers` already compares with that.
+- `timeline_stem_controls.py` has the stem settings' setters, which do nothing while no row follows. The Timeline page rows dim with "No layer follows its stem".
+- Part of step 5 is here already: switching a layer to timeline clip turns nothing on, and on a row that follows its stem it changes no clips and does not ask.
+- Until step 5, such a layer holds the preset it is playing (`strip_presets`), and shows a problem: "Preset switching is set to timeline clip, but this layer follows its stem". Remove both there, the problem from `layer_problems.py`.
+- With no switch on it, the Timeline root starts closed when a project opens.
+- `tests/support/viz.py` gives layers their own whole song clips unless told `follow_stem=True`. `tests/cleave/viz/test_row_lanes.py` scans for the removed names.
+- The guide's screenshots of the Layout page, Timeline page, and navigator are out of date, and `setup_capture.sh` still sets `timeline.enabled`. Both are for step 9.
 
 ### 5. Presets on a stem's clips
 

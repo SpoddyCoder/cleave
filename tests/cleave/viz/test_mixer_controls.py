@@ -36,9 +36,9 @@ from tests.support.viz import keydown, make_controls, press_layer_row
 _CARD = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 
 
-@pytest.mark.parametrize("timeline_on", (False, True))
-def test_mute_is_the_layers_own_switch(timeline_on: bool) -> None:
-    controls = make_controls(("layer_1",), timeline_enabled=timeline_on)
+@pytest.mark.parametrize("follow", (False, True))
+def test_mute_is_the_layers_own_switch(follow: bool) -> None:
+    controls = make_controls(("layer_1",), follow_stem=follow)
     layer = controls.session.layers["layer_1"]
     assert layer.enabled
     controls.mixer.toggle_mute("layer_1")
@@ -49,7 +49,7 @@ def test_mute_is_the_layers_own_switch(timeline_on: bool) -> None:
 
 
 def test_mute_disarms_and_refuses_during_a_take() -> None:
-    controls = make_controls(("layer_1", "layer_2"), timeline_enabled=True)
+    controls = make_controls(("layer_1", "layer_2"))
     timeline = controls.session.timeline
     timeline.armed_slots.update(("layer_1", "layer_2"))
     controls.mixer.toggle_mute("layer_1")
@@ -107,7 +107,7 @@ def test_card_keys_step_opacity_cycle_blend_and_mute() -> None:
 
 
 def test_playhead_level_and_clip_blend_follow_the_timeline() -> None:
-    controls = make_controls(("layer_1",), timeline_enabled=True)
+    controls = make_controls(("layer_1",))
     session = controls.session
     session.layers["layer_1"].opacity_pct = 60
     session.layers["layer_1"].blend_mode = "add"
@@ -125,10 +125,14 @@ def test_playhead_level_and_clip_blend_follow_the_timeline() -> None:
     assert "multiply" in text
 
 
-def test_no_playhead_readout_while_the_timeline_is_off() -> None:
-    controls = make_controls(("layer_1",))
+@pytest.mark.parametrize("follow", (False, True))
+def test_the_playhead_readout_is_the_rows_clips(follow: bool) -> None:
+    controls = make_controls(("layer_1",), follow_stem=follow)
+    controls.session.layers["layer_1"].opacity_pct = 60
     state = mixer_channel_state(controls.session, "layer_1", 5.0)
-    assert state.level_pct is None and state.clip_blend is None
+    assert state.level_pct == 60
+    controls.session.layers["layer_1"].enabled = False
+    assert mixer_channel_state(controls.session, "layer_1", 5.0).level_pct is None
 
 
 def test_opacity_at_maps_the_rail_and_clamps() -> None:

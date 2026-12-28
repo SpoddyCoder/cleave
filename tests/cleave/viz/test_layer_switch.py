@@ -36,11 +36,9 @@ CONTROLS: dict[str, Callable[[ComposedStrip], None]] = {
 }
 
 
-@pytest.fixture(params=(True, False), ids=("timeline on", "timeline off"))
+@pytest.fixture(params=(True, False), ids=("follows", "own clips"))
 def strip(request: pytest.FixtureRequest) -> ComposedStrip:
-    composed = ComposedStrip()
-    composed.session.timeline.enabled = request.param
-    return composed
+    return ComposedStrip(follow_stem=request.param)
 
 
 @pytest.mark.parametrize("name", CONTROLS)

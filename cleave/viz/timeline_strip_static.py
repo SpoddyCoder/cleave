@@ -825,7 +825,7 @@ def build_static_panel(
                 RECORD_GLYPH,
                 color=header_rest_color(
                     hover_target == "arm",
-                    blocked=state.locked or not state.timeline_on,
+                    blocked=state.locked or slot in state.derived_slots,
                 ),
                 line_height=layout.icon_h,
             ),

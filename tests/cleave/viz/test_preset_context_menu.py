@@ -592,7 +592,6 @@ def _controls_with_clip(tmp: str, trigger: str):
         layer.preset_switching = "off"
     else:
         layer.preset_switching_trigger = trigger
-    session.timeline.enabled = True
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=0.0, level=1.0, preset=preset), SlotCue(t=10.0, level=0.0)],

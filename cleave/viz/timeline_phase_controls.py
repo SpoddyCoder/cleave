@@ -39,7 +39,7 @@ class TimelinePhaseController:
         with self._history.recording("Bar phase", merge_key="bar_phase") as edit:
             for slot in list(tl.lanes):
                 tl.lanes[slot] = shift_lane_cues_by_beats(
-                    tl.lane(slot),
+                    tl.lanes[slot],
                     self._beat_times,
                     delta,
                 )

@@ -74,7 +74,7 @@ PRESET_SWITCHING_TRIGGER_HELP_ENTRIES: tuple[
     ),
     (
         "timeline",
-        "every timeline clip holds its own preset. Choosing it turns the timeline on; from timer, the row is cut into clips where the presets change.",
+        "every timeline clip holds its own preset. From timer, the row is cut into clips where the presets change.",
     ),
 )
 DEFAULT_PRESET_SWITCHING: PresetSwitchingMode = "off"
@@ -107,6 +107,8 @@ DEFAULT_NEW_LAYER_STEM: StemSource = "full_mix"
 DEFAULT_LAYER_ENABLED = True
 DEFAULT_LAYER_OPACITY = 1.0
 DEFAULT_LAYER_LOCKED = False
+# Cleave places the layer's clips where its stem plays; off, they are its own.
+DEFAULT_LAYER_FOLLOW_STEM = True
 DEFAULT_LAYER_PLACED = False
 # The box a layer gets the first time it is placed.
 DEFAULT_LAYER_PLACEMENT = Placement(x=0.5, y=0.5, width=0.5, height=0.5)
@@ -542,6 +544,9 @@ def parse_layers_section(data: dict[str, Any], ctx: ParseCtx) -> dict[str, Any]:
             colour=_parse_colour(slot, layer_raw),
             blend_mode=parse_blend_mode(slot, stem, layer_raw),
             locked=bool(layer_raw.get("locked", DEFAULT_LAYER_LOCKED)),
+            follow_stem=bool(
+                layer_raw.get("follow_stem", DEFAULT_LAYER_FOLLOW_STEM)
+            ),
             preset_switching=preset_switching,
             preset_switching_trigger=preset_switching_trigger,
             preset_duration=preset_duration,
@@ -630,6 +635,7 @@ def persist_layers(ctx: PersistCtx) -> dict[str, dict[str, Any]]:
             "opacity": opacity,
             "blend_mode": blend_mode,
             "locked": locked,
+            "follow_stem": runtime.follow_stem,
         }
         if preset_folder is not None:
             layer_out["preset_folder"] = preset_folder

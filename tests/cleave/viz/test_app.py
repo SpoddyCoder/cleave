@@ -154,7 +154,6 @@ def _minimal_runtime(
         timeline_overlay=MagicMock(),
         overlay_surface=pygame.Surface((display_w, display_h), pygame.SRCALPHA),
     )
-    runtime.seed.session.timeline.enabled = False
     runtime.seed.session.timeline.panel_open = False
     return runtime
 
@@ -206,7 +205,6 @@ def _timeline_open_runtime(compositor: MagicMock) -> LiveVisualizerRuntime:
         )
         for slot in DEFAULT_LAYER_SLOTS
     }
-    runtime.seed.session.timeline.enabled = True
     runtime.seed.session.timeline.panel_open = True
     return runtime
 
@@ -1020,7 +1018,6 @@ def test_key_routing_main_when_strip_open_not_in_submenu() -> None:
     timeline = MagicMock()
     runtime.controls = main
     runtime.timeline_controls = timeline
-    runtime.seed.session.timeline.enabled = True
     runtime.seed.session.timeline.panel_open = True
     runtime.controls.focus_cursor = MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER))
 
@@ -1034,7 +1031,6 @@ def test_key_routing_timeline_when_submenu_focused() -> None:
     timeline = MagicMock()
     runtime.controls = main
     runtime.timeline_controls = timeline
-    runtime.seed.session.timeline.enabled = True
     runtime.seed.session.timeline.panel_open = True
     runtime.controls.focus_cursor = TimelineFocus(0)
     runtime.controls.shell_focus.region = ShellRegion.TIMELINE
@@ -1051,7 +1047,6 @@ def test_key_routing_timeline_when_strip_focused() -> None:
     timeline = MagicMock()
     runtime.controls = main
     runtime.timeline_controls = timeline
-    runtime.seed.session.timeline.enabled = True
     runtime.seed.session.timeline.panel_open = True
     runtime.controls.focus_cursor = TimelineFocus(0)
     runtime.controls.shell_focus.region = ShellRegion.TIMELINE
@@ -1067,7 +1062,6 @@ def test_keyup_routing_main_for_vertical_nav_when_submenu_focused() -> None:
     timeline = MagicMock()
     runtime.controls = main
     runtime.timeline_controls = timeline
-    runtime.seed.session.timeline.enabled = True
     runtime.seed.session.timeline.panel_open = True
     runtime.controls.focus_cursor = TimelineFocus(0)
     runtime.controls.shell_focus.region = ShellRegion.TIMELINE

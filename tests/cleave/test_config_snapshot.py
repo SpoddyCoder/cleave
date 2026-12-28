@@ -80,6 +80,7 @@ def _minimal_snapshot_session(
             slot: LayerConfig(
                 preset=preset_root / TEST_LAYER_STEMS[slot] / "anchor.milk",
                 stem=TEST_LAYER_STEMS[slot],
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -700,6 +701,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             slot: LayerConfig(
                 preset=preset_root / TEST_LAYER_STEMS[slot] / "anchor.milk",
                 stem=TEST_LAYER_STEMS[slot],
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -747,6 +749,7 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
                 playlist=playlist_at_dir(preset_root / slot, index=0),
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS[slot],
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -919,11 +922,6 @@ def test_write_session_snapshot_persists_layout(tmp_path: Path) -> None:
         "invert": True,
         "transition_unit": "beats",
         "transition": 1.0,
-        "auto_visibility": True,
-        "stem_sensitivity": 50,
-        "stem_hold_bars": 2,
-        "stem_hold_sec": 2.0,
-        "stem_snap": "bar",
         "seed": 77,
         "washout_guards": False,
     }
@@ -991,11 +989,6 @@ def test_write_session_snapshot_overwrites_stale_layout(tmp_path: Path) -> None:
         "invert": False,
         "transition_unit": "beats",
         "transition": 0.0,
-        "auto_visibility": True,
-        "stem_sensitivity": 50,
-        "stem_hold_bars": 2,
-        "stem_hold_sec": 2.0,
-        "stem_snap": "bar",
         "seed": 0,
         "washout_guards": True,
     }
@@ -1082,7 +1075,6 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
 
 def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = True
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=0.0,
@@ -1102,7 +1094,6 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
     raw = out_path.read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
     assert list(data.keys())[-1] == "timeline"
-    assert data["timeline"]["enabled"] is True
     assert data["timeline"]["lanes"] == {
         "layer_1": {"baseline": 0.0, "cues": [{"t": 2.5, "level": 1.0}]},
         "layer_2": {"baseline": 0.0, "cues": [{"t": 2.5, "level": 1.0}]},
@@ -1125,7 +1116,6 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
         timeline=timeline,
     )
     session2 = session_from_cfg(cfg_with_timeline, playlists)
-    assert session2.timeline.enabled is True
     assert session2.timeline.lanes["layer_1"] == session.timeline.lanes["layer_1"]
     assert session2.timeline.lanes["layer_2"] == session.timeline.lanes["layer_2"]
     assert session2.timeline.lanes["layer_3"] == session.timeline.lanes["layer_3"]
@@ -1133,7 +1123,6 @@ def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> N
 
 def test_write_session_snapshot_round_trips_lane_baseline_and_cues(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = True
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=1.0,
@@ -1171,7 +1160,6 @@ def test_write_session_snapshot_round_trips_lane_baseline_and_cues(tmp_path: Pat
 
 def test_write_session_snapshot_round_trips_cue_blend_and_role(tmp_path: Path) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = True
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=0.0,
@@ -1212,7 +1200,6 @@ def test_persisted_session_signature_moves_when_cue_blend_changes(
     tmp_path: Path,
 ) -> None:
     cfg, session, _out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = True
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=0.0,
@@ -1233,7 +1220,6 @@ def test_write_session_snapshot_level_only_cues_omit_blend_role_keys(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = True
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=0.0,
@@ -1248,17 +1234,15 @@ def test_write_session_snapshot_level_only_cues_omit_blend_role_keys(
     assert "role" not in cues[0]
 
 
-def test_write_session_snapshot_persists_timeline_disabled_without_cues(
+def test_write_session_snapshot_persists_timeline_without_clips(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.timeline.enabled = False
     session.timeline.lanes = {}
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     assert data["timeline"] == {
-        "enabled": False,
         "locked": False,
         "placement_snap": "beat",
         "marker_snap": True,
@@ -1268,6 +1252,10 @@ def test_write_session_snapshot_persists_timeline_disabled_without_cues(
         "show_preset_names": True,
         "glide": 4.0,
         "glide_unit": "beats",
+        "stem_sensitivity": 50,
+        "stem_hold_bars": 2,
+        "stem_hold_sec": 2.0,
+        "stem_snap": "bar",
             "cuts": {
                 "hard": {
                     "enabled": True,
@@ -1327,6 +1315,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                 "layers": {
                     "layer_1": {
                         "stem": "drums",
+                        "follow_stem": False,
                         "preset": "drums/anchor.milk",
                         "enabled": True,
                         "opacity": 0.9,
@@ -1336,6 +1325,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     },
                     "layer_2": {
                         "stem": "bass",
+                        "follow_stem": False,
                         "preset": "bass/anchor.milk",
                         "enabled": True,
                         "opacity": 1.0,
@@ -1344,6 +1334,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     },
                     "layer_3": {
                         "stem": "vocals",
+                        "follow_stem": False,
                         "preset": "vocals/anchor.milk",
                         "enabled": False,
                         "opacity": 0.5,
@@ -1352,6 +1343,7 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     },
                     "layer_4": {
                         "stem": "other",
+                        "follow_stem": False,
                         "preset": "other/anchor.milk",
                         "enabled": True,
                         "opacity": 1.0,
@@ -1394,7 +1386,6 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
                     },
                 },
                 "timeline": {
-                    "enabled": True,
                     "lanes": {
                         "layer_1": {
                             "baseline": 0.0,
@@ -1581,3 +1572,44 @@ def test_deleted_text_layers_do_not_come_back_from_the_file(tmp_path: Path) -> N
     write_session_snapshot(cfg.config_path, cfg=cfg, session=session)
     data = yaml.safe_load(cfg.config_path.read_text(encoding="utf-8"))
     assert data["render"]["overlays"]["text-layers"] == []
+
+
+def test_rows_of_both_kinds_survive_a_save(tmp_path: Path) -> None:
+    cfg, session, out_path = _snapshot_fixture(tmp_path)
+    own = TimelineLane(
+        baseline=0.0, cues=[SlotCue(t=2.5, level=1.0), SlotCue(t=9.0, level=0.0)]
+    )
+    session.timeline.lanes = {
+        "layer_1": own,
+        "layer_4": TimelineLane(baseline=0.0, cues=[]),
+    }
+    session.layers["layer_2"].follow_stem = True
+    session.layers["layer_3"].follow_stem = True
+    session.timeline.stem_sensitivity = 70
+    session.timeline.stem_hold_bars = 4
+    session.timeline.stem_hold_sec = 4.0
+    session.timeline.stem_snap = "marker"
+    write_session_snapshot(out_path, cfg=cfg, session=session)
+
+    data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
+    assert set(data["timeline"]["lanes"]) == {"layer_1", "layer_4"}
+    cfg2 = load_config(config_path=out_path)
+    session2 = session_from_cfg(cfg2, _round_trip_playlists(cfg.paths.preset_root))
+    assert {slot: layer.follow_stem for slot, layer in session2.layers.items()} == {
+        "layer_1": False,
+        "layer_2": True,
+        "layer_3": True,
+        "layer_4": False,
+    }
+    assert session2.timeline.lanes == session.timeline.lanes
+    timeline = session2.timeline
+    assert (
+        timeline.stem_sensitivity,
+        timeline.stem_hold_bars,
+        timeline.stem_hold_sec,
+        timeline.stem_snap,
+    ) == (70, 4, 4.0, "marker")
+    before, after = (
+        persisted_session_payload(c, s) for c, s in ((cfg, session), (cfg2, session2))
+    )
+    assert after["timeline"] == before["timeline"]

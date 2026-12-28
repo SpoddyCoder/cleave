@@ -35,7 +35,9 @@ from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import OVERLAY_SCOPE, TIMELINE_SCOPE
 from cleave.viz.strip_rows import is_text_key, rows_like
 from cleave.viz.timeline_clip_edits import (
+    FOLLOWS_STEM_REASON,
     ClipEditor,
+    follows_stem,
     set_clip_selection,
 )
 from cleave.viz.timeline_text_edits import TextClipEditor
@@ -167,8 +169,13 @@ class ClipClipboard:
         order = rows_like(self._editor.session, slot)
         if slot not in order:
             return None
-        if order.index(slot) + max(clip.row for clip in clips) >= len(order):
+        top = order.index(slot)
+        if top + max(clip.row for clip in clips) >= len(order):
             return NO_TEXT_BELOW_HINT if text else NO_ROOM_BELOW_HINT
+        if any(
+            follows_stem(self._editor.session, order[top + clip.row]) for clip in clips
+        ):
+            return FOLLOWS_STEM_REASON
         return None
 
     def _capture(self, slot: str) -> tuple[CopiedClip | CopiedText, ...]:
@@ -249,7 +256,7 @@ class ClipClipboard:
     ) -> None:
         session = self._editor.session
         duration = self._editor.duration_sec
-        lane = session.timeline.lane(slot)
+        lane = session.timeline.lanes[slot]
         before = lane_clips(lane, duration_sec=duration)
         # A clip the paste cuts in two leaves a tail that continues the paste;
         # on an each-clip layer it takes a spare preset when there is one.

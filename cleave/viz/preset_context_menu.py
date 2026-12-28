@@ -153,7 +153,7 @@ def _clip_preset_entries(
         return ()
     session = controls.session
     layer = session.layers[slot]
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, slot)
     actions: tuple[ContextMenuEntry, ...] = ()
     if is_each_clip(session, slot):
         actions = clip_preset_items(

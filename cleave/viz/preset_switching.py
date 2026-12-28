@@ -29,6 +29,7 @@ from cleave.timeline import (
 )
 from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.layer import StemLayer
+from cleave.viz.row_lanes import row_lane
 
 EMPTY_PRESET_LIST_NOTIFICATION = "No presets in switching list"
 BROWSING_PAUSED_NOTIFICATION = (
@@ -134,7 +135,7 @@ def apply_preset_switching(
 
     if trigger in ("timer", "timeline"):
         # Timer and timeline index the list from song time (timer by
-        # duration; timeline by on-transitions when the timeline is enabled).
+        # duration; timeline by its clips' starts).
         # An existing rotation keeps its index: the per-frame advance tracks
         # song time, including while paused. Their soft switches blend over
         # the layer's soft cut length.
@@ -299,7 +300,7 @@ def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
     """
     hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     runtime = session.layers[slot]
-    lane = session.timeline.lane(slot)
+    lane = row_lane(session, slot)
     switches = lane_on_transition_cues(
         lane,
         hard_cut_fades=hard_cut_fades,
@@ -346,13 +347,14 @@ def _advance_timeline_indexed(
     layers_by_slot: dict[str, StemLayer],
     t_sec: float,
 ) -> None:
-    if not session.timeline.enabled:
-        return
     for slot, layer in layers_by_slot.items():
         runtime = session.layers[slot]
         if runtime.preset_switching != "on":
             continue
         if runtime.preset_switching_trigger != "timeline":
+            continue
+        if runtime.follow_stem:
+            # The clips Cleave placed hold no presets: play on with this one.
             continue
         if layer.preset_rotation is None:
             continue

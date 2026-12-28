@@ -40,9 +40,7 @@ def _session(mode: str, cut: str) -> TuningSession:
     """layer_1 goes out and layer_2 comes in at ``CUT_AT``."""
     session = TuningSession(
         layer_z_order=list(SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={
+        timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=1.0, cues=[SlotCue(t=CUT_AT, level=0.0, cut=cut)]
                 ),
@@ -57,6 +55,7 @@ def _session(mode: str, cut: str) -> TuningSession:
                 playlist=_playlist(slot),
                 browse_floor=Path(f"/tmp/presets/{slot}"),
                 stem="drums",
+                follow_stem=False,
             )
             for slot in SLOTS
         },

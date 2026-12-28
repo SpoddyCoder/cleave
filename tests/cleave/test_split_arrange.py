@@ -627,7 +627,7 @@ def _session(slots: tuple[str, ...], *, mode: str) -> TuningSession:
             )
             for slot in slots
         },
-        timeline=TimelineRuntime(enabled=False),
+        timeline=TimelineRuntime(),
     )
     session.timeline.timeline_preset_mode = mode  # type: ignore[assignment]
     return session

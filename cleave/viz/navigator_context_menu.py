@@ -8,9 +8,8 @@ act for its page, naming the row that owns each when it is a parent, then
 the page's own buttons; Preset List takes its page menu, and Song Markers
 adds dropping a marker at the playhead, and a text layer its rename,
 duplicate, move, and delete. The Overlay row adds Add text layer. The right-click has already selected
-the row, so its page shows in the inspector. While the timeline or the
-layer's stem decides when a layer shows, its row adds a jump to that switch. Each item calls the same path
-as its icon, button, or key, and a disabled item says why in its hint.
+the row, so its page shows in the inspector. Each item
+calls the same path as its icon, button, or key, and a disabled item says why in its hint.
 """
 
 from __future__ import annotations

@@ -82,7 +82,7 @@ class LiveLayerBindingsFactory:
             on_stem_change=self.on_stem_change,
             on_opacity_change=self.on_opacity_change,
             on_layer_enabled_change=self.on_layer_enabled_change,
-            on_timeline_enabled_change=self.on_timeline_enabled_change,
+            on_rows_change=self.on_rows_change,
             on_solo_change=self.on_solo_change,
             on_audition_change=self.on_audition_change,
             on_borrow_preset=self.on_borrow_preset,
@@ -206,7 +206,7 @@ class LiveLayerBindingsFactory:
         if effective_layer_enabled(ctx.session, slot, t_sec):
             self._apply_effect_modifiers()
 
-    def on_timeline_enabled_change(self) -> None:
+    def on_rows_change(self) -> None:
         ctx = self.ctx
         t_sec = self._song_time()
         apply_layer_visibility(ctx.session, ctx.layers_by_slot, t_sec)

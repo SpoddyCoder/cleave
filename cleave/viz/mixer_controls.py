@@ -7,9 +7,8 @@ from dataclasses import dataclass
 from cleave.blend_modes import BlendMode
 from cleave.viz.layer_mutations import LayerMutations
 from cleave.viz.layer_visibility import (
+    layer_enabled_in_mix,
     timeline_blend_at,
-    stem_presence_applies,
-    stem_presence_playing,
     timeline_drives_level,
     timeline_level_multiplier,
 )
@@ -22,7 +21,7 @@ from cleave.viz.session import TuningSession
 class MixerChannelState:
     """What one mixer card shows beyond the layer's own settings."""
 
-    # Opacity times the clip level while the timeline drives the layer; None otherwise.
+    # Opacity times the clip level while clips drive the layer; None otherwise.
     level_pct: int | None
     # The clip's blend mode at the playhead; None keeps the layer's own.
     clip_blend: str | None
@@ -39,13 +38,14 @@ def mixer_channel_state(
     layer = session.layers[slot]
     level_pct: int | None = None
     clip_blend: str | None = None
+    stem_out = False
     if timeline_drives_level(session, slot):
         level = timeline_level_multiplier(session, slot, t_sec)
         level_pct = round(layer.opacity_pct * level)
         clip_blend = timeline_blend_at(session, slot, t_sec)
-    stem_out = stem_presence_applies(session, slot) and not stem_presence_playing(
-        session, slot, t_sec
-    )
+        stem_out = layer.follow_stem and not layer_enabled_in_mix(
+            session, slot, t_sec
+        )
     return MixerChannelState(
         level_pct, clip_blend, not layer.enabled, stem_out=stem_out
     )

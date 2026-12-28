@@ -34,7 +34,8 @@ from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_RECORD_REASON,
+    FOLLOWS_STEM_REASON,
+    follows_stem,
     ClipEditor,
 )
 
@@ -176,8 +177,7 @@ def timeline_row_menu_entries(
             *text_layer_items(actions.text_layers, slot, "timeline.text", on_off=True),
         )
     tl = session.timeline
-    # Arms wait, unseen, while the timeline is off.
-    armed = tl.enabled and slot in tl.armed_slots
+    armed = slot in tl.armed_slots
     can_arm = actions.row_arm_available(row)
     arm = ContextMenuItem(
         id="timeline.row.arm",
@@ -188,8 +188,8 @@ def timeline_row_menu_entries(
         shortcut="A",
         hint=None
         if can_arm
-        else TIMELINE_OFF_RECORD_REASON
-        if not tl.enabled
+        else FOLLOWS_STEM_REASON
+        if follows_stem(session, slot)
         else "Unlock the timeline to arm"
         if tl.locked
         else "Turn the layer on to arm"

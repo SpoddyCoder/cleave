@@ -307,7 +307,9 @@ class TimelinePointer:
             return None
         hover = self._session.timeline.strip_hover_clip
         key = None if hover is None else self._actions.row_key(hover[0])
-        if hover is None or key is None or not self._actions.editor_for(key).allowed:
+        if hover is None or key is None:
+            return None
+        if not self._actions.editor_for(key).row_allowed(key):
             return None
         return _clip_gesture(hover[2])
 
@@ -537,7 +539,7 @@ class TimelinePointer:
         if (
             on_clip
             and slot is not None
-            and self._actions.editor_for(slot).allowed
+            and self._actions.editor_for(slot).row_allowed(slot)
             and (not ctrl or self._actions.clip_selected_at(slot, clip_t))
         ):
             self._clip_pending = (x, slot, hit.clip_grip, clip_t)

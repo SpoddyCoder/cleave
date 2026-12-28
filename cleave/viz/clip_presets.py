@@ -9,8 +9,8 @@ before it. ``sync_each_clip_layers`` keeps list and clips in step at the end
 of every recorded edit: list edits flow along the clips, and timeline edits
 leave the other clips' presets alone.
 
-Also here: seeding the timeline the first time it is turned on so nothing on
-screen changes.
+A row that follows its stem holds no presets: Cleave places its clips, and they
+are never stored. The writers here leave such a row alone.
 """
 
 from __future__ import annotations
@@ -31,9 +31,9 @@ from cleave.timeline import (
     set_clip_preset,
     start_clip_preset,
     switching_clips,
-    whole_song_lane,
 )
 from cleave.viz.edit_history import EditSnapshot
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 
 # Shown for a clip that continues the preset of the clip before it.
@@ -64,10 +64,7 @@ def row_switching_clips(
 ) -> list[TimelineClip]:
     """The layer's clips that start a preset, in time order."""
     return switching_clips(
-        lane_clips(
-            session.timeline.lane(slot),
-            duration_sec=duration_sec,
-        )
+        lane_clips(row_lane(session, slot), duration_sec=duration_sec)
     )
 
 
@@ -92,7 +89,9 @@ def assign_clip_presets(
 
     Clips past the end of ``presets`` are left empty.
     """
-    lane = session.timeline.lane(slot)
+    if session.layers[slot].follow_stem:
+        return
+    lane = session.timeline.lanes[slot]
     clips = row_switching_clips(session, slot, duration_sec)
     for index, clip in enumerate(clips):
         preset = presets[index] if index < len(presets) else None
@@ -159,7 +158,7 @@ def set_clip_preset_and_list(
     entries = session.layers[slot].preset_list
     entries[held_before : held_before + int(replaces)] = [preset]
     session.timeline.lanes[slot] = set_clip_preset(
-        session.timeline.lane(slot),
+        session.timeline.lanes[slot],
         start,
         preset,
         duration_sec=duration_sec,
@@ -176,9 +175,9 @@ def start_new_clips(
     spares fill them as the edit is recorded. Without a spare left they
     continue.
     """
-    if not is_each_clip(session, slot):
+    if not is_each_clip(session, slot) or session.layers[slot].follow_stem:
         return
-    lane = session.timeline.lane(slot)
+    lane = session.timeline.lanes[slot]
     clips = lane_clips(lane, duration_sec=duration_sec)
     starting = switching_clips(clips)
     held = [clip.preset for clip in starting if clip.preset is not None]
@@ -202,6 +201,8 @@ def fill_empty_clips(
 ) -> None:
     """Give empty clips the spares, earliest clip first, and reorder the list to match."""
     layer = session.layers[slot]
+    if layer.follow_stem:
+        return
     clips = row_switching_clips(session, slot, duration_sec)
     held = sum(1 for clip in clips if clip.preset is not None)
     spares = list(layer.preset_list[held:])
@@ -218,21 +219,6 @@ def fill_empty_clips(
         *(preset for preset in presets if preset is not None),
         *spares,
     ]
-
-
-def timeline_is_empty(session: TuningSession) -> bool:
-    """True when no layer's row has been set: the timeline has never been used."""
-    return not session.timeline.lanes
-
-
-def seed_timeline(session: TuningSession) -> None:
-    """Build the first timeline so turning it on changes nothing on screen.
-
-    Every layer gets one whole-song clip and keeps its switching. One that is
-    off stays off.
-    """
-    for slot in session.layer_z_order:
-        session.timeline.lanes[slot] = whole_song_lane()
 
 
 def _without_entries(
@@ -253,14 +239,8 @@ def _all_clips(
     before: EditSnapshot | None = None,
 ) -> list[TimelineClip]:
     """The row's clips now, or as they were in ``before``."""
-    lane = (
-        session.timeline.lane(slot)
-        if before is None
-        else before.lanes.get(slot) or whole_song_lane()
-    )
-    return lane_clips(
-        lane, duration_sec=duration_sec
-    )
+    lane = row_lane(session, slot) if before is None else before.row_lane(slot)
+    return lane_clips(lane, duration_sec=duration_sec)
 
 
 def _clips_before(
@@ -372,7 +352,8 @@ def sync_each_clip_layers(
     deals the list along the clips. A timeline edit leaves the other clips'
     presets alone, and a preset a clip lost joins the end of the spares.
     Spares then fill empty clips. A layer the edit did not touch is left
-    alone. Returns the slots whose list changed, so switching can reload.
+    alone, and so are the clips of one that follows its stem. Returns the slots
+    whose list changed, so switching can reload.
     """
     changed: list[str] = []
     for slot in session.layer_z_order:
@@ -385,6 +366,10 @@ def sync_each_clip_layers(
             and before.triggers.get(slot) == "timeline"
             and before.lanes.get(slot) == session.timeline.lanes.get(slot)
         ):
+            continue
+        if layer.follow_stem:
+            if layer.preset_list != old_list:
+                changed.append(slot)
             continue
         held = clip_preset_list(session, slot, duration_sec)
         entered = before.triggers.get(slot) != "timeline"
@@ -467,10 +452,7 @@ class ClipPresetView:
 def clip_preset_view(
     session: TuningSession, slot: str, clip: TimelineClip, duration_sec: float
 ) -> ClipPresetView:
-    clips = lane_clips(
-        session.timeline.lane(slot),
-        duration_sec=duration_sec,
-    )
+    clips = lane_clips(row_lane(session, slot), duration_sec=duration_sec)
     shown = clip_shown_preset(clips, clip)
     starts = clip_starts_preset(clips, clip)
     list_index: int | None = None

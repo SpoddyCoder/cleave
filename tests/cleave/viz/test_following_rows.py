@@ -1,5 +1,5 @@
-"""The strip with the timeline off: layer rows are read-only and say why, while
-text clips, song markers, and each layer's own switch still work."""
+"""Rows that follow their stems are read-only and say why, while text clips,
+song markers, and each layer's own switch still work."""
 
 from __future__ import annotations
 
@@ -7,16 +7,12 @@ import pygame
 import pytest
 
 from cleave.song_markers import SongMarker
-from cleave.timeline import SlotCue, TimelineLane, copy_lane
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.context_menu import ContextMenuEntry, ContextMenuItem, ContextSubmenu
-from cleave.viz.layer_visibility import build_timeline_view_state
+from cleave.viz.row_lanes import give_own_clips
 from cleave.viz.navigator import timeline_row_node_id
-from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_CLIPS_REASON,
-    TIMELINE_OFF_RECORD_REASON,
-)
+from cleave.viz.timeline_clip_edits import FOLLOWS_STEM_REASON
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.timeline_time_menu import TimelineTimeMenu
 from tests.support.confirm import confirm
@@ -27,23 +23,17 @@ CTRL = pygame.KMOD_CTRL
 SHIFT = pygame.KMOD_SHIFT
 
 
-class _OffStrip(ComposedStrip):
-    """A strip whose timeline is off over stored clips on every layer."""
+class _FollowingStrip(ComposedStrip):
+    """A strip where every layer follows its stem."""
 
     def __init__(self, *, locked: bool = False) -> None:
-        super().__init__()
+        super().__init__(follow_stem=True)
         timeline = self.session.timeline
-        timeline.lanes["layer_1"] = copy_lane(LANE)
-        timeline.lanes["layer_2"] = TimelineLane(
-            baseline=0.0, cues=[SlotCue(20.0, 1.0), SlotCue(60.0, 0.0)]
-        )
-        timeline.lanes["layer_3"] = TimelineLane(baseline=1.0, cues=[])
         self.session.song_markers.markers = [
             SongMarker(t) for t in (0.0, 20.0, 80.0)
         ]
         timeline.placement_snap = "off"
         timeline.marker_snap = False
-        timeline.enabled = False
         timeline.locked = locked
         self.pointer = TimelinePointer(
             self.overlay,
@@ -54,13 +44,17 @@ class _OffStrip(ComposedStrip):
             clock=lambda: self.now,
         )
         self.compose()
-        self.stored = self.lanes()
 
-    def lanes(self) -> dict[str, TimelineLane]:
-        return {
-            slot: copy_lane(lane)
-            for slot, lane in self.session.timeline.lanes.items()
-        }
+    def untouched(self) -> bool:
+        """No row was given clips of its own."""
+        layers = self.session.layers.values()
+        return not self.session.timeline.lanes and all(
+            layer.follow_stem for layer in layers
+        )
+
+    def take_over(self, slot: str) -> None:
+        give_own_clips(self.session, slot, LANE)
+        self.compose()
 
     def focus(self, key: str) -> None:
         self.strip.focus_row(self.row(key))
@@ -91,8 +85,8 @@ def _flat(entries) -> dict[str, ContextMenuEntry]:
 
 
 @pytest.fixture(params=(False, True), ids=("unlocked", "locked"))
-def strip(request: pytest.FixtureRequest) -> _OffStrip:
-    return _OffStrip(locked=request.param)
+def strip(request: pytest.FixtureRequest) -> _FollowingStrip:
+    return _FollowingStrip(locked=request.param)
 
 
 # --- layer rows
@@ -107,31 +101,21 @@ _EDIT_KEYS = (
     (pygame.K_k, CTRL),
     (pygame.K_DELETE, 0),
 )
+_RECORD_KEYS = ((pygame.K_a, 0),)
 
 
-@pytest.mark.parametrize(
-    ("keys", "reason"),
-    (
-        (_EDIT_KEYS, TIMELINE_OFF_CLIPS_REASON),
-        (
-            ((pygame.K_a, 0), (pygame.K_r, 0), (pygame.K_SPACE, CTRL)),
-            TIMELINE_OFF_RECORD_REASON,
-        ),
-    ),
-)
 def test_keys_on_a_layer_row_say_why_and_change_nothing(
-    strip: _OffStrip, keys, reason: str
+    strip: _FollowingStrip,
 ) -> None:
     timeline = strip.session.timeline
-    # Selected while the timeline was on, and out of sight now.
     timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
     strip.focus("layer_1")
     strip.seek(15.0)
-    for key, mod in keys:
+    for key, mod in (*_EDIT_KEYS, *_RECORD_KEYS):
         strip.said()
         strip.key(key, mod)
-        assert strip.said() == reason, pygame.key.name(key)
-    assert strip.lanes() == strip.stored
+        assert strip.said() == FOLLOWS_STEM_REASON, pygame.key.name(key)
+    assert strip.untouched()
     assert not strip.controls.modal_host.active
     assert not timeline.recording
     assert not timeline.armed_slots
@@ -139,23 +123,28 @@ def test_keys_on_a_layer_row_say_why_and_change_nothing(
 
 
 @pytest.mark.parametrize("command", ("edit.cut", "edit.paste", "edit.duplicate"))
-def test_clipboard_keys_on_a_layer_row_say_why(strip: _OffStrip, command: str) -> None:
+def test_clipboard_keys_on_a_layer_row_say_why(strip: _FollowingStrip, command: str) -> None:
     timeline = strip.session.timeline
-    timeline.enabled, locked, timeline.locked = True, timeline.locked, False
-    timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
-    strip.focus("layer_1")
+    locked, timeline.locked = timeline.locked, False
+    strip.take_over("layer_2")
+    timeline.clip_selection = ClipSelection.only("layer_2", 10.0)
+    strip.focus("layer_2")
     command_by_id("edit.copy").run(strip.controls)
-    timeline.enabled, timeline.locked = False, locked
+    del timeline.lanes["layer_2"]
+    strip.session.layers["layer_2"].follow_stem = True
+    timeline.locked = locked
+    timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
+    strip.focus("layer_1")
     strip.said()
 
     entry = command_by_id(command)
     assert not entry.enabled(command_context(strip.controls))
     entry.run(strip.controls)
-    assert strip.said() == TIMELINE_OFF_CLIPS_REASON
-    assert strip.lanes() == strip.stored
+    assert strip.said() == FOLLOWS_STEM_REASON
+    assert strip.untouched()
 
 
-def test_pointer_gestures_leave_the_stored_clips_alone(strip: _OffStrip) -> None:
+def test_pointer_gestures_leave_the_stored_clips_alone(strip: _FollowingStrip) -> None:
     for key in LAYERS:
         for t_sec in (10.0, 15.0, 20.0, 40.0, 60.0):
             strip.pointer.motion(*strip.at(key, t_sec))
@@ -168,11 +157,11 @@ def test_pointer_gestures_leave_the_stored_clips_alone(strip: _OffStrip) -> None
     # Clear of the markers, which do move.
     strip.drag("layer_1", 15.0, 35.0)
     strip.drag("layer_2", 60.0, 50.0)
-    assert strip.lanes() == strip.stored
+    assert strip.untouched()
     assert not strip.controls.edit_history.can_undo
 
 
-def test_select_all_and_arrows_find_no_layer_clips(strip: _OffStrip) -> None:
+def test_select_all_and_arrows_find_no_layer_clips(strip: _FollowingStrip) -> None:
     strip.focus("layer_1")
     command_by_id("edit.select_all").run(strip.controls)
     strip.key(pygame.K_RIGHT)
@@ -182,32 +171,22 @@ def test_select_all_and_arrows_find_no_layer_clips(strip: _OffStrip) -> None:
     assert strip.controls.playhead_sec() == 0.0
 
 
-def test_a_stored_selection_is_out_of_sight_until_the_timeline_is_on(
-    strip: _OffStrip,
-) -> None:
+def test_a_row_that_follows_shows_no_selected_clip(strip: _FollowingStrip) -> None:
     timeline = strip.session.timeline
-    timeline.clip_selection = ClipSelection.only("layer_1", 10.0)
+    timeline.clip_selection = ClipSelection.only("layer_1", 0.0)
     strip.controls.shell_focus.selected_id = timeline_row_node_id("layer_1")
     editor = strip.strip.clip_editor
-
-    def shown() -> bool:
-        view = strip.controls.build_view_state(paused=True)
-        return "layer_1" in view.timeline.selected_clips
-
-    assert not shown()
+    view = strip.controls.build_view_state(paused=True)
+    assert "layer_1" not in view.timeline.selected_clips
     assert editor.selected("layer_1") is None and editor.targets("layer_1") == []
-    timeline.enabled = True
-    assert shown()
 
 
-def test_the_row_menu_disables_what_needs_the_timeline(strip: _OffStrip) -> None:
-    timeline = strip.session.timeline
-    timeline.armed_slots = {"layer_1"}
+def test_the_row_menu_disables_what_needs_own_clips(strip: _FollowingStrip) -> None:
     menu = strip.menu("layer_1", 15.0)
     for item_id, reason in (
-        ("timeline.clip.add", TIMELINE_OFF_CLIPS_REASON),
-        ("timeline.clip.paste_here", TIMELINE_OFF_CLIPS_REASON),
-        ("timeline.row.arm", TIMELINE_OFF_RECORD_REASON),
+        ("timeline.clip.add", FOLLOWS_STEM_REASON),
+        ("timeline.clip.paste_here", FOLLOWS_STEM_REASON),
+        ("timeline.row.arm", FOLLOWS_STEM_REASON),
     ):
         assert (menu[item_id].enabled, menu[item_id].hint) == (False, reason)
     assert not menu["timeline.row.arm"].checked
@@ -216,36 +195,55 @@ def test_the_row_menu_disables_what_needs_the_timeline(strip: _OffStrip) -> None
     for entry in menu.values():
         if isinstance(entry, ContextMenuItem) and entry.id.startswith("timeline.clip"):
             entry.run()
-    assert strip.lanes() == strip.stored
+    assert strip.untouched()
     assert menu["timeline.row.solo"].enabled
 
 
-def test_the_ruler_menu_keeps_what_turns_the_timeline_on() -> None:
-    strip = _OffStrip()
+def test_the_ruler_menu_keeps_generate_and_reset() -> None:
+    strip = _FollowingStrip()
     entries = _flat(
         TimelineTimeMenu(strip.controls, strip.strip).entries(5.0, 0.1, commands=True)
     )
-    for command in ("snap_clips", "snap_to_markers", "set_cut_type"):
-        item = entries[f"timeline.{command}"]
-        assert (item.enabled, item.hint) == (False, TIMELINE_OFF_CLIPS_REASON)
     assert entries["timeline.generate"].enabled and entries["timeline.reset"].enabled
-    strip.session.timeline.enabled = True
-    entries = _flat(
-        TimelineTimeMenu(strip.controls, strip.strip).entries(5.0, 0.1, commands=True)
-    )
-    assert entries["timeline.snap_clips"].enabled
+
+
+@pytest.mark.parametrize("command", ("snap_clips", "set_cut_type"))
+def test_whole_strip_edits_find_no_clips(command: str) -> None:
+    strip = _FollowingStrip()
+    strip.said()
+    command_by_id(f"timeline.{command}").run(strip.controls)
+    assert not strip.controls.modal_host.active
+    message = strip.said()
+    assert message is not None and message.startswith("No timeline clips")
+
+
+def test_a_row_with_its_own_clips_beside_them_is_edited_as_usual() -> None:
+    strip = _FollowingStrip()
+    strip.take_over("layer_2")
+    strip.click("layer_2", 15.0)
+    assert strip.selection == {("layer_2", 10.0)}
+    strip.drag("layer_2", 15.0, 45.0)
+    moved = strip.session.timeline.lanes["layer_2"]
+    assert moved.cues[0].t == pytest.approx(40.0, abs=0.2)
+    assert set(strip.session.timeline.lanes) == {"layer_2"}
+    # A click there and on a row that follows its stem says which can be armed.
+    strip.focus("layer_1")
+    strip.key(pygame.K_a)
+    strip.focus("layer_2")
+    strip.key(pygame.K_a)
+    assert strip.session.timeline.armed_slots == {"layer_2"}
 
 
 # --- the layer's own switch
 
 
-def _press_header(strip: _OffStrip, target: str, key: str) -> None:
+def _press_header(strip: _FollowingStrip, target: str, key: str) -> None:
     x = strip.overlay.layout.header_button_x(target) + 2
     strip.pointer.press(x, strip.row_y(strip.row(key)))
     strip.pointer.release()
 
 
-def test_power_switches_the_layer_and_number_keys_do_not(strip: _OffStrip) -> None:
+def test_power_switches_the_layer_and_number_keys_do_not(strip: _FollowingStrip) -> None:
     layer = strip.session.layers["layer_2"]
     _press_header(strip, "power", "layer_2")
     assert not layer.enabled
@@ -256,10 +254,10 @@ def test_power_switches_the_layer_and_number_keys_do_not(strip: _OffStrip) -> No
         assert not layer.enabled
     _press_header(strip, "power", "layer_2")
     assert layer.enabled
-    assert strip.lanes() == strip.stored
+    assert strip.untouched()
 
 
-def test_a_locked_layer_refuses_its_switch(strip: _OffStrip) -> None:
+def test_a_locked_layer_refuses_its_switch(strip: _FollowingStrip) -> None:
     layer = strip.session.layers["layer_2"]
     row = strip.row("layer_2")
     assert strip.strip.strip_target_pressable("power", row)
@@ -271,9 +269,8 @@ def test_a_locked_layer_refuses_its_switch(strip: _OffStrip) -> None:
     assert strip.said() == "Unlock layer 2 to turn it on or off"
 
 
-def test_what_a_press_would_do_agrees_with_the_press(strip: _OffStrip) -> None:
+def test_what_a_press_would_do_agrees_with_the_press(strip: _FollowingStrip) -> None:
     timeline = strip.session.timeline
-    timeline.armed_slots = {"layer_1"}
     pressable = strip.strip.strip_target_pressable
     assert not pressable("record", None)
     for key in LAYERS:
@@ -281,35 +278,19 @@ def test_what_a_press_would_do_agrees_with_the_press(strip: _OffStrip) -> None:
         assert not pressable("arm", row) and not pressable("number", row)
         assert pressable("power", row) and pressable("solo", row)
 
-    strip.strip.toggle_record()
-    assert strip.said() == TIMELINE_OFF_RECORD_REASON
     _press_header(strip, "arm", "layer_3")
-    assert strip.said() == TIMELINE_OFF_RECORD_REASON
-    assert not timeline.recording
-    # Kept for when the timeline is back on.
-    assert timeline.armed_slots == {"layer_1"}
-
-
-def test_a_take_left_running_can_still_be_stopped() -> None:
-    strip = _OffStrip()
-    timeline = strip.session.timeline
-    timeline.enabled = True
-    timeline.armed_slots = {"layer_1"}
-    strip.key(pygame.K_r)
-    assert timeline.recording
-    timeline.enabled = False
-    strip.key(pygame.K_r)
-    assert not timeline.recording
+    assert strip.said() == FOLLOWS_STEM_REASON
+    assert not timeline.armed_slots
 
 
 # --- text rows
 
 
-def _spans(strip: _OffStrip) -> list[tuple[float, float]]:
+def _spans(strip: _FollowingStrip) -> list[tuple[float, float]]:
     return [(round(c.start), round(c.end)) for c in strip.clips()]
 
 
-def test_every_text_edit_works(strip: _OffStrip) -> None:
+def test_every_text_edit_works(strip: _FollowingStrip) -> None:
     strip.drag(TOP, 65.0, 85.0)
     assert _spans(strip) == [(10, 20), (20, 30), (80, 90)]
     strip.drag(TOP, 89.9, 95.0)
@@ -340,10 +321,10 @@ def test_every_text_edit_works(strip: _OffStrip) -> None:
     strip.double_click(TOP, 100.0)
     assert strip.controls.modal_host.active
     assert len(strip.clips()) == before + 1
-    assert strip.lanes() == strip.stored
+    assert strip.untouched()
 
 
-def test_text_menu_items_are_enabled(strip: _OffStrip) -> None:
+def test_text_menu_items_are_enabled(strip: _FollowingStrip) -> None:
     menu = strip.menu(TOP, 65.0)
     for item_id in ("edit_text", "split_here", "cut", "duplicate", "delete"):
         assert menu[f"timeline.clip.{item_id}"].enabled, item_id
@@ -356,7 +337,7 @@ def test_text_menu_items_are_enabled(strip: _OffStrip) -> None:
 # --- song markers
 
 
-def _ruler_y(strip: _OffStrip) -> float:
+def _ruler_y(strip: _FollowingStrip) -> float:
     x = strip.at("layer_1", 20.0)[0]
     return next(
         float(y)
@@ -368,8 +349,8 @@ def _ruler_y(strip: _OffStrip) -> float:
 
 
 @pytest.mark.parametrize("over_clip", (False, True))
-def test_a_marker_drags_and_carries_the_hidden_clips(over_clip: bool) -> None:
-    strip = _OffStrip()
+def test_a_marker_drags_over_a_placed_clip(over_clip: bool) -> None:
+    strip = _FollowingStrip()
     x, row_y = strip.at("layer_3", 20.0)
     # A clip Cleave placed runs through the marker's line; it takes no press.
     y = row_y if over_clip else _ruler_y(strip)
@@ -382,47 +363,14 @@ def test_a_marker_drags_and_carries_the_hidden_clips(over_clip: bool) -> None:
 
     placed = strip.session.song_markers.times[1]
     assert placed == pytest.approx(30.0, abs=0.2)
-    lanes = strip.session.timeline.lanes
-    assert [cue.t for cue in lanes["layer_1"].cues] == [10.0, placed]
-    assert [cue.t for cue in lanes["layer_2"].cues] == [placed, 60.0]
-    # The clips are out of sight, so the message leaves them out.
     message = strip.said()
     assert message is not None and message.startswith("Song marker moved")
     assert "clip" not in message
-
+    assert strip.untouched()
     strip.controls.undo()
-    assert strip.lanes() == strip.stored
-
-
-def test_typing_a_marker_time_says_nothing_about_hidden_clips() -> None:
-    strip = _OffStrip()
-    strip.said()
-    strip.controls.song_markers.set_time(1, 30.0)
-    assert strip.said() is None
-    assert strip.session.timeline.lanes["layer_1"].cues[1].t == 30.0
+    assert strip.session.song_markers.times[1] == 20.0
 
 
 def test_a_locked_timeline_holds_its_markers() -> None:
-    strip = _OffStrip(locked=True)
+    strip = _FollowingStrip(locked=True)
     assert not strip.controls.song_markers.can_drag(1)
-
-
-# --- and back on
-
-
-def test_stored_clips_come_back_as_they_were(strip: _OffStrip) -> None:
-    strip.focus("layer_1")
-    for key, mod in _EDIT_KEYS:
-        strip.key(key, mod)
-    strip.drag("layer_1", 15.0, 35.0)
-    strip.key(pygame.K_1)
-    strip.key(pygame.K_1)
-    strip.controls.set_timeline_enabled(True)
-    strip.session.timeline.panel_open = True
-    state = build_timeline_view_state(strip.session, 0.0, strip.duration)
-    assert state.lanes == strip.stored
-    assert state.derived_slots == frozenset()
-    strip.session.timeline.locked = False
-    strip.compose()
-    strip.click("layer_1", 15.0)
-    assert strip.selection == {("layer_1", 10.0)}

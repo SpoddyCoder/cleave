@@ -191,27 +191,18 @@ class SongMarkerController:
                     moved = move_clip_edges(
                         self.session, edges, float(t_sec), self._duration_sec
                     )
-            if self._edges_shown(moved):
+            if moved:
                 self._notify_moved(origin, float(t_sec), moved)
 
     def _edges_moving_with(self, t_sec: float) -> list[ClipEdgeRef]:
-        """The clip edges a move of the marker at *t_sec* carries along.
-
-        With the timeline off the stored clips are out of sight, but still
-        move, so they are in step when it comes back on.
-        """
+        """The clip edges a move of the marker at *t_sec* carries along."""
         if not self.session.timeline.markers_move_clips or not marker_moves_allowed(
             self.session
         ):
             return []
         return clip_edges_at(self.session, t_sec, self._duration_sec)
 
-    def _edges_shown(self, edges_moved: int) -> int:
-        """How many of the moved clip edges the user can see."""
-        return edges_moved if self.session.timeline.enabled else 0
-
     def _notify_moved(self, origin: float, placed: float, edges_moved: int) -> None:
-        edges_moved = self._edges_shown(edges_moved)
         noun = "clip edge" if edges_moved == 1 else "clip edges"
         carried = f", with {edges_moved} {noun}" if edges_moved else ""
         self._notify(
@@ -281,11 +272,7 @@ class SongMarkerController:
         """Put the clips the drag moves back as it found them."""
         timeline = self.session.timeline
         for slot, _clip, _edge in drag.edges:
-            before = drag.before.lanes.get(slot)
-            if before is None:
-                timeline.lanes.pop(slot, None)
-            else:
-                timeline.lanes[slot] = copy_lane(before)
+            timeline.lanes[slot] = copy_lane(drag.before.lanes[slot])
         if drag.edges:
             timeline.clip_selection = drag.before.clip_selection
 

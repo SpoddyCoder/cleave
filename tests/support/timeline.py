@@ -12,6 +12,7 @@ from cleave.timeline import (
     TimelineLane,
     canonicalize,
     copy_lane,
+    whole_song_lane,
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_controls import TimelineControls
@@ -44,7 +45,7 @@ def make_timeline_controls(
     focus_row: int = 0,
     armed_slots: set[str] | None = None,
     panel_open: bool = True,
-    enabled: bool = True,
+    following: tuple[str, ...] = (),
     position_sec: float = 0.0,
     recording: bool = False,
     beat_times: tuple[float, ...] = (),
@@ -65,17 +66,17 @@ def make_timeline_controls(
                 playlist=make_playlist(slot),
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS.get(slot, "drums"),
+                follow_stem=slot in following,
             )
             for slot in slots
         },
     )
     tl = session.timeline
-    tl.enabled = enabled
     tl.panel_open = panel_open
     tl.lanes = {
-        slot: copy_lane(lanes[slot])
+        slot: copy_lane((lanes or {}).get(slot) or whole_song_lane())
         for slot in slots
-        if lanes and slot in lanes
+        if slot not in following
     }
     tl.focus_row = focus_row
     tl.armed_slots = set(armed_slots or ())

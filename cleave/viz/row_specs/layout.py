@@ -1,4 +1,4 @@
-"""Layout row specs: the Layout page (mode, automatic layer visibility) and the Regions page for split (shape, transition)."""
+"""Layout row specs: the Layout page (mode) and the Regions page for split (shape, transition)."""
 
 from __future__ import annotations
 
@@ -10,20 +10,11 @@ from cleave.config_schema.render import (
     SPLIT_DENSITY_STEP_LARGE,
     SPLIT_FEATHER_PCT_STEP,
     SPLIT_FEATHER_PCT_STEP_LARGE,
-    STEM_HOLD_BARS_CHOICES,
-    STEM_HOLD_SEC_CHOICES,
-    STEM_SENSITIVITY_STEP,
-    STEM_SENSITIVITY_STEP_LARGE,
 )
 from cleave.song_length import (
     SONG_LENGTH_UNITS,
     song_length_display,
     song_length_unit_display,
-)
-from cleave.stem_presence import (
-    STEM_SENSITIVITY_MAX,
-    STEM_SENSITIVITY_MIN,
-    STEM_SNAPS,
 )
 from cleave.split_mask import split_invert_display
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
@@ -43,7 +34,6 @@ from cleave.viz.tuning_view_state import TuningViewState
 from cleave.config_schema.render import SPLIT_PATTERNS
 from cleave.viz.row_specs.common import (
     bool_choice,
-    on_off_text,
     options_choice,
     song_length_entry,
 )
@@ -81,83 +71,6 @@ def _format_layout_transition_unit(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return song_length_unit_display(state.layout.transition_unit)
-
-_STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker", "any": "any time"}
-
-
-def stem_snap_display(value: str) -> str:
-    return _STEM_SNAP_LABELS[value]
-
-
-def stem_hold_display(bars: int) -> str:
-    return f"{bars} bar" if bars == 1 else f"{bars} bars"
-
-
-def stem_hold_sec_display(seconds: float) -> str:
-    return f"{seconds:g}s"
-
-
-def _auto_visibility_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
-    """The timeline decides which layers show while it is on."""
-    return not state.timeline.enabled
-
-
-def _apply_auto_visibility(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.set_auto_visibility(forward)
-
-
-def _apply_stem_sensitivity(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool
-) -> None:
-    step = STEM_SENSITIVITY_STEP_LARGE if large else STEM_SENSITIVITY_STEP
-    controls.layout.set_stem_sensitivity(
-        controls.session.layout.stem_sensitivity + (step if forward else -step)
-    )
-
-
-def _apply_stem_hold(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.layout.step_stem_hold_bars(forward=forward)
-
-
-def _jump_stem_hold(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    layout = controls.session.layout
-    index = STEM_HOLD_BARS_CHOICES.index(layout.stem_hold_bars) + delta
-    index = max(0, min(len(STEM_HOLD_BARS_CHOICES) - 1, index))
-    controls.layout.set_stem_hold_bars(STEM_HOLD_BARS_CHOICES[index])
-
-
-def _apply_stem_hold_sec(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.layout.step_stem_hold_sec(forward=forward)
-
-
-def _jump_stem_hold_sec(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    layout = controls.session.layout
-    index = STEM_HOLD_SEC_CHOICES.index(layout.stem_hold_sec) + delta
-    index = max(0, min(len(STEM_HOLD_SEC_CHOICES) - 1, index))
-    controls.layout.set_stem_hold_sec(STEM_HOLD_SEC_CHOICES[index])
-
-
-def _apply_stem_snap(
-    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
-) -> None:
-    controls.layout.step_stem_snap(delta=1 if forward else -1)
-
-
-def _jump_stem_snap(
-    controls: TuningControls, _desc: RowDescriptor, delta: int
-) -> None:
-    controls.layout.step_stem_snap(delta=delta)
-
 
 def _format_layout_seed(
     state: TuningViewState, _desc: RowDescriptor
@@ -301,13 +214,6 @@ _TRANSITION_ENTRY = song_length_entry(
     unit=lambda c: c.session.layout.transition_unit,
     max_seconds=LAYOUT_TRANSITION_MAX,
 )
-_STEM_SENSITIVITY_ENTRY = NumericEntry(
-    read=lambda c, _d: c.session.layout.stem_sensitivity,
-    write=lambda c, _d, v: c.layout.set_stem_sensitivity(int(v)),
-    minimum=STEM_SENSITIVITY_MIN,
-    maximum=STEM_SENSITIVITY_MAX,
-    unit="%",
-)
 _SEED_ENTRY = NumericEntry(
     read=lambda c, _d: c.session.layout.seed,
     write=lambda c, _d, v: c.layout.set_seed(int(v)),
@@ -357,17 +263,6 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Shape",
         help_description=(
             "The shape of the regions, which layer gets which, and how soft their edges are.",
-        ),
-        parent_group="layout",
-    ),
-    RowKind.LAYOUT_AUTO_VISIBILITY_HEADER: RowSpec(
-        affordance=RowAffordance.HEADING,
-        panel_label="Automatic layer visibility",
-        present_style=RowPresentStyle.HEADING,
-        fit_strategy=FitStrategy.NONE,
-        help_title="Automatic Layer Visibility",
-        help_description=(
-            "Whether layers come in and go out with their stems while the timeline is off, and how they decide when.",
         ),
         parent_group="layout",
     ),
@@ -513,116 +408,6 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         repeatable=True,
         parent_group="layout",
-    ),
-    RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="enabled",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: on_off_text(state.layout.auto_visibility),
-        apply_horizontal=_apply_auto_visibility,
-        choice=bool_choice(lambda s, _d: s.layout.auto_visibility),
-        help_title="Enabled",
-        help_entries=(("Left/Right", "off / on"),),
-        help_mode_entries=(
-            ("off", "every layer that is on plays the whole song."),
-            ("on", "each layer comes in while its stem is playing and goes out while it is quiet, at the moments change on allows. A full-mix layer always plays."),
-        ),
-        help_description=(
-            "Whether layers follow their stems while the timeline is off. With the timeline on, its clips decide, and this row is dimmed.",
-            "In split the regions wipe, over the transition on the Regions page. In stack a layer fades by the Hard cuts settings on Timeline > Clip Cuts. Mute still hides a layer, and solo still shows only one.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-        available=_auto_visibility_available,
-    ),
-    RowKind.LAYOUT_STEM_SENSITIVITY: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="sensitivity",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: f"{state.layout.stem_sensitivity}%",
-        apply_horizontal=_apply_stem_sensitivity,
-        numeric=_STEM_SENSITIVITY_ENTRY,
-        help_title="Sensitivity",
-        help_entries=(
-            ("Left/Right", "+/- 1%"),
-            ("PgUp/PgDn", "+/- 10%"),
-        ),
-        help_description=(
-            "How little sound counts as a stem playing. Raise it to bring layers in for quiet parts, such as a soft vocal or a bass that drops back; lower it so only the louder parts count.",
-            "Each stem is judged against its own loudest moments, so a quiet stem is not left out because it is quieter than the drums.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-        available=_auto_visibility_available,
-    ),
-    RowKind.LAYOUT_STEM_HOLD_BARS: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="hold",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: stem_hold_display(state.layout.stem_hold_bars),
-        apply_horizontal=_apply_stem_hold,
-        choice=options_choice(
-            STEM_HOLD_BARS_CHOICES,
-            lambda s, _d: s.layout.stem_hold_bars,
-            stem_hold_display,
-            jump=_jump_stem_hold,
-        ),
-        help_title="Hold",
-        help_entries=(("Left/Right", "shorter / longer"),),
-        help_description=(
-            "How many bars a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-        available=_auto_visibility_available,
-    ),
-    RowKind.LAYOUT_STEM_HOLD_SEC: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="hold",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: stem_hold_sec_display(state.layout.stem_hold_sec),
-        apply_horizontal=_apply_stem_hold_sec,
-        choice=options_choice(
-            STEM_HOLD_SEC_CHOICES,
-            lambda s, _d: s.layout.stem_hold_sec,
-            stem_hold_sec_display,
-            jump=_jump_stem_hold_sec,
-        ),
-        help_title="Hold",
-        help_entries=(("Left/Right", "shorter / longer"),),
-        help_description=(
-            "How many seconds a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
-            "The hold counts in seconds while layers change at any time, or when the song has no bars to count.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-        available=_auto_visibility_available,
-    ),
-    RowKind.LAYOUT_STEM_SNAP: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="change on",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=lambda state, _d: stem_snap_display(state.layout.stem_snap),
-        apply_horizontal=_apply_stem_snap,
-        choice=options_choice(
-            STEM_SNAPS,
-            lambda s, _d: s.layout.stem_snap,
-            stem_snap_display,
-            jump=_jump_stem_snap,
-        ),
-        help_title="Change On",
-        help_entries=(("Left/Right", "bar / song marker / any time"),),
-        help_mode_entries=(
-            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length in bars."),
-            ("song marker", "layers change only at song markers: each layer shows for a whole section when its stem plays for most of it. With no song markers, layers change on the bar."),
-            ("any time", "a layer comes in or goes out as soon as its stem has held for the hold length in seconds, without waiting for a bar. Use it when the song has no steady beat, or its bars were not found."),
-        ),
-        help_description=(
-            "Where layers may come in or go out.",
-        ),
-        repeatable=True,
-        parent_group="layout",
-        available=_auto_visibility_available,
     ),
     RowKind.LAYOUT_SEED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,

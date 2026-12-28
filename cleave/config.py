@@ -91,6 +91,7 @@ from cleave.config_schema.layers import (
     DEFAULT_EDGE_SOFTNESS_PCT,
     DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
+    DEFAULT_LAYER_FOLLOW_STEM,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
@@ -149,11 +150,6 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
-    DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
-    DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
-    DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
-    DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
-    DEFAULT_RENDER_LAYOUT_STEM_SNAP,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -185,7 +181,10 @@ from cleave.config_schema.mixer import DEFAULT_MIXER_AUDIO_LINE, parse_mixer_aud
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
-    DEFAULT_TIMELINE_ENABLED,
+    DEFAULT_TIMELINE_STEM_HOLD_BARS,
+    DEFAULT_TIMELINE_STEM_HOLD_SEC,
+    DEFAULT_TIMELINE_STEM_SENSITIVITY,
+    DEFAULT_TIMELINE_STEM_SNAP,
     DEFAULT_TIMELINE_HARD_FADES_ENABLED,
     DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
@@ -244,6 +243,7 @@ class LayerConfig:
     colour: LayerColour = DEFAULT_LAYER_COLOUR
     blend_mode: BlendMode = DEFAULT_BLEND_MODE[DEFAULT_NEW_LAYER_STEM]
     locked: bool = DEFAULT_LAYER_LOCKED
+    follow_stem: bool = DEFAULT_LAYER_FOLLOW_STEM
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
     preset_switching_trigger: PresetSwitchingTrigger = DEFAULT_PRESET_SWITCHING_TRIGGER
     preset_duration: float = DEFAULT_PRESET_DURATION
@@ -491,11 +491,6 @@ class RenderLayoutConfig:
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
-    auto_visibility: bool = DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY
-    stem_sensitivity: int = DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY
-    stem_hold_bars: int = DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS
-    stem_hold_sec: float = DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC
-    stem_snap: StemSnap = DEFAULT_RENDER_LAYOUT_STEM_SNAP
     # Stack only: all three stand down while the layout is split or the
     # Washout Guards are off.
     highlight_rolloff: HighlightRolloffConfig = field(
@@ -558,8 +553,8 @@ class TimelineCutsConfig:
 
 @dataclass(frozen=True)
 class TimelineConfig:
-    enabled: bool
-    lanes: dict[str, TimelineLane]
+    # The clips of each layer that does not follow its stem.
+    lanes: dict[str, TimelineLane] = field(default_factory=dict)
     locked: bool = DEFAULT_TIMELINE_LOCKED
     cuts: TimelineCutsConfig = field(default_factory=TimelineCutsConfig)
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
@@ -570,6 +565,10 @@ class TimelineConfig:
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
     glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
+    stem_sensitivity: int = DEFAULT_TIMELINE_STEM_SENSITIVITY
+    stem_hold_bars: int = DEFAULT_TIMELINE_STEM_HOLD_BARS
+    stem_hold_sec: float = DEFAULT_TIMELINE_STEM_HOLD_SEC
+    stem_snap: StemSnap = DEFAULT_TIMELINE_STEM_SNAP
 
 
 @dataclass

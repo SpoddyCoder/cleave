@@ -729,11 +729,6 @@ def test_persist_layout_round_trip() -> None:
         "invert": True,
         "transition_unit": "seconds",
         "transition": 0.8,
-        "auto_visibility": True,
-        "stem_sensitivity": 50,
-        "stem_hold_bars": 2,
-        "stem_hold_sec": 2.0,
-        "stem_snap": "bar",
         "seed": 99,
         "washout_guards": True,
     }

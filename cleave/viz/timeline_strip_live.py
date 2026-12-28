@@ -69,7 +69,6 @@ def transport_live_signature(state: TimelineViewState, ticks_ms: int) -> tuple:
     return (
         state.paused,
         state.locked,
-        state.timeline_on,
         state.hover_button,
         bool(state.armed_slots),
         state.snap_on,
@@ -249,7 +248,7 @@ def _draw_transport_buttons(
         if state.hover_button == "record" and not state.recording
         else ButtonState.REST
     )
-    record_blocked = state.locked or not state.timeline_on
+    record_blocked = state.locked
     record_tone = (
         ButtonTone.OFF if record_blocked and not state.recording else ButtonTone.PLAIN
     )

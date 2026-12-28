@@ -19,6 +19,7 @@ from cleave.config import (
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.preset_playlist import PresetPlaylist
+from cleave.timeline import TimelineLane, whole_song_lane
 from cleave.viz.commands import command_by_id
 from cleave.viz.controls import TuningControls
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
@@ -194,7 +195,7 @@ def noop_layer_bindings(**overrides: Callable) -> LiveLayerBindings:
         on_stem_change=lambda _slot, _stem: None,
         on_opacity_change=lambda _slot, _pct: None,
         on_layer_enabled_change=lambda _slot, _enabled: None,
-        on_timeline_enabled_change=lambda: None,
+        on_rows_change=lambda: None,
         on_solo_change=lambda: None,
         on_audition_change=lambda: None,
         on_borrow_preset=lambda _slot, _path: None,
@@ -230,10 +231,15 @@ def make_test_cfg(
     )
 
 
+def own_lanes(slots: Sequence[str]) -> dict[str, TimelineLane]:
+    """One whole-song clip on each row, for layers that do not follow their stems."""
+    return {slot: whole_song_lane() for slot in slots}
+
+
 def make_controls(
     slots: tuple[str, ...] = ("layer_1", "layer_2"),
     *,
-    timeline_enabled: bool = False,
+    follow_stem: bool = False,
     launch_config_path: Path | None = DEFAULT_ACTIVE_CONFIG,
     beat_times: tuple[float, ...] = (),
     bar_times: tuple[float, ...] = (),
@@ -253,10 +259,11 @@ def make_controls(
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS.get(slot, "drums"),
                 opacity_pct=50,
+                follow_stem=follow_stem,
             )
             for slot in slots
         },
-        timeline=TimelineRuntime(enabled=timeline_enabled),
+        timeline=TimelineRuntime(lanes={} if follow_stem else own_lanes(slots)),
         overlays=OverlaysRuntime(text_layers=list(text_layers)),
     )
     return TuningControls(
@@ -414,9 +421,11 @@ def make_controls_with_manager(
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS.get(slot, "drums"),
                 opacity_pct=50,
+                follow_stem=False,
             )
             for slot in slots
         },
+        timeline=TimelineRuntime(lanes=own_lanes(slots)),
     )
     layer_manager = MagicMock()
     layer_manager.can_add.return_value = can_add

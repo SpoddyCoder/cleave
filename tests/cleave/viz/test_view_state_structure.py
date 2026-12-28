@@ -827,7 +827,6 @@ def test_structure_signature_invalidates_on_selected_clip() -> None:
     session = controls.session
     config_save = controls._config_save
     tl = session.timeline
-    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0)],
@@ -848,7 +847,6 @@ def test_structure_signature_invalidates_on_clip_multi_select() -> None:
     session = controls.session
     config_save = controls._config_save
     tl = session.timeline
-    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[
@@ -914,24 +912,13 @@ def test_structure_signature_invalidates_on_preset_folder_change() -> None:
     assert sig_before != sig_after
 
 
-def test_structure_signature_invalidates_on_auto_visibility() -> None:
-    controls = make_controls(("layer_1",))
-    session = controls.session
-    config_save = controls._config_save
-    session.layout.auto_visibility = False
-    sig_before = view_state_structure_signature(session, config_save)
-    session.layout.auto_visibility = True
-    sig_after = view_state_structure_signature(session, config_save)
-    assert sig_before != sig_after
-
-
 def test_structure_signature_invalidates_on_stem_hold_unit() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
     config_save = controls._config_save
-    session.layout.stem_snap = "marker"
+    session.timeline.stem_snap = "marker"
     sig_before = view_state_structure_signature(session, config_save)
-    session.layout.stem_snap = "any"
+    session.timeline.stem_snap = "any"
     sig_after = view_state_structure_signature(session, config_save)
     assert sig_before != sig_after
 

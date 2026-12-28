@@ -33,7 +33,7 @@ from cleave.viz.timeline_strip_state import (
     bar_tick_times_for_row,
     cue_times_for_stem,
 )
-from tests.support.viz import press_layer_row, keydown, make_controls
+from tests.support.viz import keydown, make_controls, own_lanes, press_layer_row
 
 
 def _playlist(name: str) -> PresetPlaylist:
@@ -69,7 +69,6 @@ def _lane(
 def _session(
     *,
     layer_enabled: dict[str, bool] | None = None,
-    timeline_enabled: bool = False,
     lanes: dict[str, TimelineLane] | None = None,
     solo_slot: str | None = None,
 ) -> TuningSession:
@@ -78,8 +77,7 @@ def _session(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
         solo_slot=solo_slot,
         timeline=TimelineRuntime(
-            enabled=timeline_enabled,
-            lanes=dict(lanes or {}),
+            lanes=own_lanes(DEFAULT_LAYER_SLOTS) | dict(lanes or {}),
         ),
         layers={
             slot: LayerRuntime(
@@ -87,6 +85,7 @@ def _session(
                 browse_floor=Path(f"/tmp/presets/{slot}"),
                 stem=TEST_LAYER_STEMS[slot],
                 enabled=enabled[slot],
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -102,16 +101,15 @@ def _stem_layer(slot: str) -> StemLayer:
     )
 
 
-def test_effective_layer_enabled_uses_layer_when_timeline_off() -> None:
+def test_effective_layer_enabled_follows_the_layers_switch() -> None:
     session = _session(layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True})
     assert effective_layer_enabled(session, "layer_1", 0.0) is False
     assert effective_layer_enabled(session, "layer_2", 99.0) is True
 
 
-def test_effective_layer_enabled_uses_cues_when_timeline_on() -> None:
+def test_effective_layer_enabled_uses_the_clips() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(True, (5.0, False))},
     )
     assert effective_layer_enabled(session, "layer_1", 4.9) is True
@@ -121,7 +119,6 @@ def test_effective_layer_enabled_uses_cues_when_timeline_on() -> None:
 
 def test_a_row_starts_off_before_its_first_cue_and_whole_without_clips() -> None:
     session = _session(
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (10.0, True))},
     )
     assert effective_layer_enabled(session, "layer_1", 0.0) is False
@@ -129,11 +126,9 @@ def test_a_row_starts_off_before_its_first_cue_and_whole_without_clips() -> None
     assert effective_layer_enabled(session, "layer_2", 9.9) is True
 
 
-@pytest.mark.parametrize("timeline_on", (True, False))
-def test_a_layer_that_is_off_hides_whatever_its_clips_say(timeline_on: bool) -> None:
+def test_a_layer_that_is_off_hides_whatever_its_clips_say() -> None:
     session = _session(
         layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=timeline_on,
         lanes={"layer_1": _lane(True), "layer_2": _lane(True)},
     )
     # ``apply_layer_visibility`` decides what shows in the window and in a render.
@@ -152,7 +147,6 @@ def test_a_layer_that_is_off_hides_whatever_its_clips_say(timeline_on: bool) -> 
 def test_effective_layer_enabled_solo_overrides_timeline() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={
             "layer_1": _lane(False),
             "layer_2": _lane(False),
@@ -166,8 +160,7 @@ def test_effective_layer_enabled_solo_overrides_timeline() -> None:
 def test_effective_layer_enabled_uses_record_buffer_while_recording() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.timeline.recording = True
     session.timeline.armed_slots = {"layer_1"}
     session.timeline.record_baseline={"layer_1": 1.0}
@@ -177,7 +170,7 @@ def test_effective_layer_enabled_uses_record_buffer_while_recording() -> None:
 
 
 def test_timeline_record_buffer_visible_while_recording() -> None:
-    session = _session(timeline_enabled=True, lanes={"layer_1": _lane(False)})
+    session = _session(lanes={"layer_1": _lane(False)})
     session.timeline.recording = True
     session.timeline.armed_slots = {"layer_1"}
     session.timeline.record_baseline={"layer_1": 1.0}
@@ -189,7 +182,6 @@ def test_timeline_record_buffer_visible_while_recording() -> None:
 
 def test_build_timeline_view_state_uses_record_buffer_while_recording() -> None:
     session = _session(
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     session.timeline.recording = True
@@ -202,7 +194,6 @@ def test_build_timeline_view_state_uses_record_buffer_while_recording() -> None:
 def test_apply_layer_visibility_sets_fbo_enabled_from_timeline() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_3": _lane(True, (3.0, False))},
     )
     layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
@@ -218,7 +209,6 @@ def test_apply_layer_visibility_sets_fbo_enabled_from_timeline() -> None:
 def test_apply_layer_visibility_writes_cue_blend_with_layer_fallback() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
@@ -246,7 +236,6 @@ def test_apply_layer_visibility_writes_cue_blend_with_layer_fallback() -> None:
 def test_apply_layer_visibility_cue_blend_then_curation_forces_screen() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
@@ -280,7 +269,6 @@ def test_layout_forces_screen_and_full_base_opacity() -> None:
 
     session = _session(
         layer_enabled={slot: True for slot in DEFAULT_LAYER_SLOTS},
-        timeline_enabled=True,
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
@@ -328,7 +316,6 @@ def test_layout_forces_screen_and_full_base_opacity() -> None:
 def test_apply_layer_visibility_fades_enable_before_on_cue() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
     )
     session.timeline.soft_cut_fades.enabled = True
@@ -350,7 +337,6 @@ def test_apply_layer_visibility_fades_enable_before_on_cue() -> None:
 def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False))},
     )
     session.timeline.soft_cut_fades.enabled = False
@@ -369,8 +355,7 @@ def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
 def test_apply_effect_modifiers_scales_opacity_by_timeline_level() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     layer = _stem_layer("layer_1")
     layer.fbo.enabled = True
     layer.visibility_level = 0.5
@@ -442,7 +427,6 @@ def test_timeline_level_multiplier_matches_lane_math() -> None:
 
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
     )
     session.timeline.soft_cut_fades.enabled = True
@@ -454,10 +438,8 @@ def test_timeline_level_multiplier_matches_lane_math() -> None:
     )
 
 
-@pytest.mark.parametrize("timeline_on", (True, False))
-def test_header_toggle_switches_the_layer(timeline_on: bool) -> None:
+def test_header_toggle_switches_the_layer() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.enabled = timeline_on
     header = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
     controls.focus_descriptor = header
     press_layer_row(controls, header, keydown(pygame.K_e))
@@ -469,7 +451,6 @@ def test_header_toggle_switches_the_layer(timeline_on: bool) -> None:
 def test_build_record_punch_cues_writes_baseline_only_when_it_differs() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     session.timeline.armed_slots = {"layer_1"}
@@ -486,7 +467,6 @@ def test_build_record_punch_cues_writes_baseline_only_when_it_differs() -> None:
     session.timeline.record_buffer = {}
     unchanged = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     unchanged.timeline.record_baseline={"layer_1": 0.0}
@@ -497,7 +477,6 @@ def test_build_record_punch_cues_writes_baseline_only_when_it_differs() -> None:
 def test_effective_layer_enabled_recording_armed_ignores_committed_cues() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (11.0, False))},
     )
     session.timeline.recording = True
@@ -514,7 +493,6 @@ def test_effective_layer_enabled_recording_armed_ignores_committed_cues() -> Non
 def test_build_timeline_view_state_recording_baseline_not_in_cue_ticks() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     session.timeline.recording = True
@@ -530,7 +508,6 @@ def test_build_timeline_view_state_recording_baseline_not_in_cue_ticks() -> None
 def test_build_timeline_view_state_armed_recording_monitor_ignores_committed() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (11.0, False))},
     )
     session.timeline.recording = True
@@ -546,7 +523,6 @@ def test_build_timeline_view_state_armed_recording_monitor_ignores_committed() -
 def test_effective_layer_enabled_recording_armed_vs_unarmed() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(True), "layer_2": _lane(False)},
     )
     session.timeline.recording = True
@@ -560,7 +536,6 @@ def test_effective_layer_enabled_recording_armed_vs_unarmed() -> None:
 def test_timeline_committed_level_ignores_record_buffer() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(True), "layer_2": _lane(False)},
     )
     session.timeline.recording = True
@@ -573,7 +548,6 @@ def test_timeline_committed_level_ignores_record_buffer() -> None:
 def test_build_timeline_view_state_populates_visibility_playing() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(True, (5.0, False))},
     )
     session.layers["layer_2"].enabled = False
@@ -590,7 +564,6 @@ def test_build_timeline_view_state_populates_visibility_playing() -> None:
 def test_armed_recording_bar_blends_committed_and_live() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (11.0, False), (30.0, True))},
     )
     session.timeline.recording = True
@@ -616,7 +589,6 @@ def test_armed_recording_bar_blends_committed_and_live() -> None:
 def test_armed_recording_bar_uses_committed_timeline_after_disarm() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (10.0, True), (12.0, False))},
     )
     session.timeline.recording = False
@@ -640,7 +612,6 @@ def test_armed_recording_bar_uses_committed_timeline_after_disarm() -> None:
 def test_build_record_punch_cues_uses_record_baseline_when_disarmed() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     session.timeline.recording = True
@@ -656,7 +627,6 @@ def test_build_record_punch_cues_uses_record_baseline_when_disarmed() -> None:
 def test_build_record_punch_cues_restores_committed_at_stop() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (30.0, True))},
     )
     session.timeline.armed_slots = {"layer_1"}
@@ -673,7 +643,6 @@ def test_build_record_punch_cues_restores_committed_at_stop() -> None:
 def test_build_record_punch_cues_restores_when_disable_only_inside_punch() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(True, (15.0, False), (25.0, True))},
     )
     session.timeline.armed_slots = {"layer_1"}
@@ -689,7 +658,6 @@ def test_build_record_punch_cues_restores_when_disable_only_inside_punch() -> No
 
 def test_committed_level_ignores_the_layer_switch() -> None:
     session = _session(
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (5.0, True), (10.0, False), (15.0, True))},
     )
     session.layers["layer_1"].enabled = False
@@ -699,7 +667,6 @@ def test_committed_level_ignores_the_layer_switch() -> None:
 
 def test_build_record_punch_cues_adds_t0_anchor_on_first_record() -> None:
     session = _session(
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False)},
     )
     session.timeline.armed_slots = {"layer_1"}
@@ -723,7 +690,6 @@ def test_build_record_punch_cues_adds_t0_anchor_on_first_record() -> None:
 def test_timeline_bar_preserves_pre_first_cue_after_layer_toggle() -> None:
     session = _session(
         layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
         lanes={"layer_1": _lane(False, (5.0, True), (10.0, False), (15.0, True))},
     )
     expected = [
@@ -746,8 +712,7 @@ def test_timeline_bar_preserves_pre_first_cue_after_layer_toggle() -> None:
 def test_build_timeline_view_state_phase_shifts_bar_grid_times() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.timeline.show_bar_grid = True
     session.timeline.bar_phase_offset = 1
     beat_times = (0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0)
@@ -766,8 +731,7 @@ def test_build_timeline_view_state_phase_shifts_bar_grid_times() -> None:
 def test_build_timeline_view_state_empty_signals_empty_bar_grid() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.timeline.show_bar_grid = True
     state = build_timeline_view_state(session, position_sec=0.0, duration_sec=60.0)
     assert state.show_bar_grid is True
@@ -777,8 +741,7 @@ def test_build_timeline_view_state_empty_signals_empty_bar_grid() -> None:
 def test_build_timeline_view_state_includes_song_markers() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.song_markers.times = [12.5, 64.0]
     session.song_markers.selected_index = 1
     # The selection highlights the strip only while the Song Markers page is open.
@@ -798,8 +761,7 @@ def test_build_timeline_view_state_includes_song_markers() -> None:
 def test_build_timeline_view_state_carries_song_marker_flash() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.song_markers.times = [12.5]
     session.song_markers.selected_index = 0
     session.song_markers.selected_flash_start_ms = pygame.time.get_ticks()
@@ -814,8 +776,7 @@ def test_build_timeline_view_state_carries_song_marker_flash() -> None:
 def test_timeline_strip_lane_highlight_follows_region_not_cursor() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.timeline.focus_row = 1
     stale = build_timeline_view_state(
         session,
@@ -841,8 +802,7 @@ def test_timeline_strip_lane_highlight_follows_region_not_cursor() -> None:
 def test_build_timeline_view_state_default_song_markers_empty() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     state = build_timeline_view_state(session, position_sec=0.0, duration_sec=60.0)
     assert state.song_marker_times == ()
     assert state.selected_song_marker_index is None
@@ -851,8 +811,7 @@ def test_build_timeline_view_state_default_song_markers_empty() -> None:
 def test_build_timeline_view_state_includes_clip_selection() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-    )
+        )
     session.timeline.clip_selection = ClipSelection.only("layer_1", 12.5)
     flash_start = pygame.time.get_ticks()
     session.timeline.selected_clip_flash_start_ms = flash_start
@@ -868,7 +827,6 @@ def test_audition_beats_everything_that_decides_the_mix() -> None:
 
     session = _session(
         layer_enabled={slot: slot != "layer_2" for slot in DEFAULT_LAYER_SLOTS},
-        timeline_enabled=True,
         lanes={"layer_2": _lane(False)},
         solo_slot="layer_1",
     )

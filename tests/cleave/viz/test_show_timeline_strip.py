@@ -20,10 +20,9 @@ LAYERS = ("layer_1", "layer_2")
 CTRL_T = keydown(pygame.K_t, mod=pygame.KMOD_CTRL)
 
 
-def _controls(*, shown: bool = True, timeline: bool = False) -> TuningControls:
+def _controls(*, shown: bool = True) -> TuningControls:
     controls = make_controls(
         LAYERS,
-        timeline_enabled=timeline,
         duration_sec=60.0,
         beat_times=tuple(index * 0.5 for index in range(120)),
         bar_times=tuple(index * 2.0 for index in range(30)),
@@ -44,26 +43,6 @@ def _press(controls: TuningControls) -> None:
 
 
 @pytest.mark.parametrize("shown", (True, False))
-def test_the_timeline_switch_and_undo_leave_the_strip_alone(shown: bool) -> None:
-    controls = _controls(shown=shown)
-    timeline = controls.session.timeline
-    for enabled in (True, False):
-        controls.set_timeline_enabled(enabled)
-        assert (timeline.enabled, timeline.panel_open) == (enabled, shown)
-    controls.undo()
-    assert (timeline.enabled, timeline.panel_open) == (True, shown)
-    controls.redo()
-    assert (timeline.enabled, timeline.panel_open) == (False, shown)
-
-
-def test_turning_the_timeline_off_from_the_strip_keeps_its_focus() -> None:
-    controls = _controls(timeline=True)
-    controls.set_shell_region(ShellRegion.TIMELINE)
-    controls.set_timeline_enabled(False)
-    assert controls.shell_focus.region is ShellRegion.TIMELINE
-
-
-@pytest.mark.parametrize("shown", (True, False))
 @pytest.mark.parametrize(
     ("prompt", "button"),
     [
@@ -80,9 +59,9 @@ def test_generate_and_reset_leave_the_strip_alone(
     view = controls.modal_host.view_state()
     assert view is not None
     controls.modal_host.activate_option(view.options.index(button))
-    assert (timeline.enabled, timeline.panel_open) == (True, shown)
+    assert timeline.panel_open is shown
     controls.undo()
-    assert (timeline.enabled, timeline.panel_open) == (False, shown)
+    assert timeline.panel_open is shown
 
 
 # --- hiding and showing
@@ -118,7 +97,6 @@ def test_the_choice_survives_a_restart() -> None:
     cfg.editor = editor_config_from_settings(saved)
     assert editor_settings_from_config(cfg.editor) == saved
     session = session_from_cfg(cfg, {slot: make_playlist(slot) for slot in cfg.layers})
-    assert session.timeline.enabled is True
     assert session.timeline.panel_open is False
 
 
@@ -132,7 +110,7 @@ def test_hiding_the_focused_strip_moves_to_the_navigator() -> None:
 
 
 def test_a_take_keeps_the_strip_on_screen() -> None:
-    controls = _controls(timeline=True)
+    controls = _controls()
     controls.session.timeline.recording = True
     _press(controls)
     assert controls.session.timeline.panel_open is True

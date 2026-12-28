@@ -19,7 +19,7 @@ Contents:
 
 ### Layers and clips
 
-One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. The timeline switch and Automatic layer visibility go, and each visualizer's row either follows its stem or has its own clips. Text joins the Layers list, the timeline strip stays on screen, and a take can be recorded with the number keys without arming rows. Agreed; phase 1 is next. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md).
+One rule for every layer, visualizer or text: it shows when it is on and one of its clips is under the playhead. The timeline switch and Automatic layer visibility go, and each visualizer's row either follows its stem or has its own clips. Text joins the Layers list, the timeline strip stays on screen, and a take can be recorded with the number keys without arming rows. Phase 1 is done and phase 2 is under way. Plan: [plans/layer-visibility-proposal.md](plans/layer-visibility-proposal.md) and [plans/layer-visibility-phase-2.md](plans/layer-visibility-phase-2.md).
 
 ### Text layers
 

@@ -40,8 +40,8 @@ class ComposedStrip:
             layers.append(text_layer(D, layer_id="text_2"))
         timeline = self.session.timeline
         timeline.panel_open = True
-        timeline.enabled = True
-        timeline.lanes["layer_1"] = LANE
+        if not self.session.layers["layer_1"].follow_stem:
+            timeline.lanes["layer_1"] = LANE
         self.duration = self.controls.duration_sec
         self.strip = make_timeline_controls(
             session=self.session,

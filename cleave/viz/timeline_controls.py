@@ -39,8 +39,8 @@ from cleave.viz.playback import (
     toggle_pause,
 )
 from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_CLIPS_REASON,
-    TIMELINE_OFF_RECORD_REASON,
+    FOLLOWS_STEM_REASON,
+    follows_stem,
     ClipEditor,
     clear_clip_selection,
     clip_selection_allowed,
@@ -238,8 +238,8 @@ class TimelineControls:
         if is_text_key(self._focused_row()) and self._handle_text_row_key(event):
             return True
 
-        # Before the lock, which swallows keys: a timeline that is off says so.
-        if self._layer_rows_read_only and self._handle_timeline_off_key(event):
+        # Before the lock, which swallows keys: a row that follows its stem says so.
+        if self._handle_following_row_key(event):
             return True
 
         if self.session.timeline.locked:
@@ -374,28 +374,19 @@ class TimelineControls:
             return True
         return event.key in _LAYER_ROW_KEYS
 
-    @property
-    def _layer_rows_read_only(self) -> bool:
-        """The timeline is off, so layer rows show clips Cleave placed. A take
-        still running when it went off keeps its keys until it stops."""
-        tl = self.session.timeline
-        return not tl.enabled and not tl.recording
-
-    def _handle_timeline_off_key(self, event: pygame.event.Event) -> bool:
-        """Keys that act on layers while the timeline is off, whatever its lock
-        says: they say why they do nothing."""
-        ctrl = mod_ctrl(event.mod)
-        if event.key in (pygame.K_r, pygame.K_a) or (
-            event.key == pygame.K_SPACE and ctrl
+    def _handle_following_row_key(self, event: pygame.event.Event) -> bool:
+        """Clip and arm keys on a row that follows its stem, whatever the lock
+        says: they say why they do nothing. In a take they pass as usual."""
+        if self.session.timeline.recording or not follows_stem(
+            self.session, self._focused_row()
         ):
-            self._notify(TIMELINE_OFF_RECORD_REASON)
-            return True
+            return False
         if (
-            event.key in _LAYER_CLIP_KEYS
-            or (event.key == pygame.K_k and ctrl)
+            event.key in _LAYER_ROW_KEYS
+            or (event.key == pygame.K_k and mod_ctrl(event.mod))
             or delete_key_pressed(event)
         ):
-            self._notify(TIMELINE_OFF_CLIPS_REASON)
+            self._notify(FOLLOWS_STEM_REASON)
             return True
         return False
 
@@ -533,6 +524,9 @@ class TimelineControls:
         if is_text_key(slot):
             self.open_text_at(slot, t_sec)
             return
+        if follows_stem(self.session, slot):
+            self._notify(FOLLOWS_STEM_REASON)
+            return
         editor = self.clip_editor
         if editor.allowed and not editor.add_clip_at(slot, t_sec):
             self._notify("No room for a clip there")
@@ -585,6 +579,9 @@ class TimelineControls:
         crosses instead.
         """
         slot = self._focused_row()
+        if follows_stem(self.session, slot):
+            self._notify(FOLLOWS_STEM_REASON)
+            return
         editor = self.editor_for(slot)
         if not editor.allowed:
             return
@@ -609,11 +606,7 @@ class TimelineControls:
         self._refresh_visibility()
 
     def toggle_record(self) -> None:
-        """Start or stop recording armed rows (R). Blocked while locked, and
-        while the timeline is off."""
-        if self._layer_rows_read_only:
-            self._notify(TIMELINE_OFF_RECORD_REASON)
-            return
+        """Start or stop recording armed rows (R). Blocked while locked."""
         if self.session.timeline.locked:
             return
         if self.session.timeline.recording:
@@ -622,17 +615,14 @@ class TimelineControls:
             self._start_record()
 
     def toggle_arm_row(self, row: int) -> None:
-        """Focus *row* and toggle its arm, as A does. Blocked while locked, and
-        while the timeline is off."""
+        """Focus *row* and toggle its arm, as A does. Blocked while locked."""
         self.focus_row(row)
-        if self._layer_rows_read_only:
-            self._notify(TIMELINE_OFF_RECORD_REASON)
-            return
-        if self.session.timeline.locked:
-            return
         slot = strip_row_layer(self.session, row)
-        if slot is not None:
-            self._toggle_arm(slot)
+        if slot is None:
+            return
+        if self.session.timeline.locked and not follows_stem(self.session, slot):
+            return
+        self._toggle_arm(slot)
 
     def toggle_row_enabled(self, row: int) -> None:
         """Focus *row* and turn its layer or text on or off."""
@@ -670,7 +660,7 @@ class TimelineControls:
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
         """Whether a press on a strip control would act right now.
 
-        Play and the grid button always do. Record needs the timeline on and
+        Play and the grid button always do. Record needs the timeline
         unlocked and an armed row, or a take to stop. A row's arm button follows
         ``row_arm_available``, its solo button always acts, its power button
         needs the layer unlocked and no take running, and its number needs the
@@ -681,11 +671,7 @@ class TimelineControls:
         if target in ("play", "grid"):
             return True
         if target == "record":
-            return (
-                not tl.locked
-                and not self._layer_rows_read_only
-                and (tl.recording or bool(tl.armed_slots))
-            )
+            return not tl.locked and (tl.recording or bool(tl.armed_slots))
         if row is None:
             return False
         if is_text_key(self.row_key(row)):
@@ -715,7 +701,7 @@ class TimelineControls:
 
     def row_arm_available(self, row: int) -> bool:
         """Whether ``toggle_arm_row`` would arm or disarm *row* right now."""
-        if self.session.timeline.locked or self._layer_rows_read_only:
+        if self.session.timeline.locked:
             return False
         slot = strip_row_layer(self.session, row)
         if slot is None:
@@ -794,8 +780,10 @@ class TimelineControls:
             self.clip_editor.set_cut_in(slot, choice)
 
     def _arm_refusal(self, slot: str) -> str | None:
-        """Why *slot* cannot be armed, or None when it can: it is off, or a
-        take would give its clips presets, which a locked layer keeps."""
+        """Why *slot* cannot be armed, or None when it can: Cleave places its
+        clips, it is off, or a take would give its clips presets, which a locked layer keeps."""
+        if follows_stem(self.session, slot):
+            return FOLLOWS_STEM_REASON
         if not self.session.layers[slot].enabled:
             return f"Turn {layers_label(self.session, (slot,))} on to record it"
         return clip_preset_lock_reason(self.session, slot)
@@ -964,7 +952,7 @@ class TimelineControls:
             armed_recording_level(self.session, slot, pending_t) > LEVEL_EPS
         )
         # Turning on takes the lane's authored level, not full.
-        on_level = lane_last_on_level(tl.lane(slot), snapped)
+        on_level = lane_last_on_level(tl.lanes[slot], snapped)
         tl.record_buffer.setdefault(slot, []).append(
             SlotCue(t=snapped, level=0.0 if current_on else on_level)
         )

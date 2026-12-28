@@ -27,9 +27,7 @@ from cleave.viz.clip_presets import (
     edit_refusal,
     is_each_clip,
     layers_label,
-    seed_timeline,
     sync_each_clip_layers,
-    timeline_is_empty,
 )
 from cleave.viz.preset_schedule import clip_preset_row, each_clip_change, enter_each_clip
 from cleave.viz.config_save import ConfigSaveController
@@ -115,7 +113,12 @@ from cleave.viz.edit_history import (
     EditScope,
     layer_scope_slot,
 )
-from cleave.viz.timeline_clip_edits import ClipEditor, row_clips, select_clip
+from cleave.viz.timeline_clip_edits import (
+    ClipEditor,
+    follows_stem,
+    row_clips,
+    select_clip,
+)
 from cleave.viz.timeline_preset_controls import TimelinePresetController
 from cleave.viz.timeline_cut_controls import TimelineCutController
 from cleave.viz.timeline_snap_controls import TimelineSnapController
@@ -173,49 +176,6 @@ if TYPE_CHECKING:
     from cleave.gl_masked_compositor import GlMaskedCompositor
     from cleave.gl_post_process import GlPostProcess
     from cleave.viz.wiring import LayerManager
-
-NOTIFICATION_TIMELINE_ENABLED_TEXT = "Timeline controls layer visibility"
-NOTIFICATION_STEMS_VISIBILITY_TEXT = (
-    "Stems control layer visibility (Layout > Automatic layer visibility)"
-)
-NOTIFICATION_SWITCHES_VISIBILITY_TEXT = (
-    "Each layer's on/off switch controls its visibility"
-)
-
-
-def _layer_numbers(session: TuningSession, slots: Sequence[str]) -> str:
-    numbers = [str(panel_layer_number(session.layer_z_order, slot)) for slot in slots]
-    if len(numbers) == 1:
-        return f"Layer {numbers[0]}"
-    return f"Layers {', '.join(numbers[:-1])} and {numbers[-1]}"
-
-
-def visibility_notification(session: TuningSession) -> str:
-    """What decides when layers show, in a toast."""
-    if session.timeline.enabled:
-        return NOTIFICATION_TIMELINE_ENABLED_TEXT
-    # Same test as stem_presence_applies, for the project rather than one layer.
-    if session.layout.auto_visibility and session.signals is not None:
-        return NOTIFICATION_STEMS_VISIBILITY_TEXT
-    return NOTIFICATION_SWITCHES_VISIBILITY_TEXT
-
-
-def timeline_enabled_notification(session: TuningSession) -> str:
-    """What turning the timeline on or off did, in a toast."""
-    text = visibility_notification(session)
-    if session.timeline.enabled:
-        return text
-    holding = [
-        slot for slot in session.layer_z_order if is_each_clip(session, slot)
-    ]
-    if holding:
-        verb = "holds its" if len(holding) == 1 else "hold their"
-        return (
-            f"{text}. "
-            f"{_layer_numbers(session, holding)} {verb} current preset "
-            "until the timeline is back on"
-        )
-    return text
 
 LATENCY_PAGE_ID = "settings.latency"
 NOTIFICATION_TAP_LATENCY_UNCHANGED_TEXT = (
@@ -411,7 +371,7 @@ class TuningControls:
             usable_favourites=self.preset_list.usable_favourites,
             new_shipped_favourites=lambda: self.shipped_favourites.new_count(),
             history=self.edit_history,
-            on_timeline_on=self._refresh_timeline_layers,
+            on_rows_change=self._refresh_rows,
         )
         self.timeline_phase = TimelinePhaseController(
             session,
@@ -715,8 +675,6 @@ class TuningControls:
             on_mode_changed=self._on_editor_mode_changed,
             on_notification=self.show_notification,
         )
-        if session.timeline.enabled:
-            self.show_notification(NOTIFICATION_TIMELINE_ENABLED_TEXT)
         self.navigator = NavigatorControls(self)
         self.inspector = InspectorControls(self)
 
@@ -1480,54 +1438,23 @@ class TuningControls:
             return
         timeline.locked = not timeline.locked
 
-    def set_timeline_enabled(self, enabled: bool) -> None:
-        if self.session.timeline.enabled == enabled:
-            return
-        label = "Turn timeline on" if enabled else "Turn timeline off"
-        with self.edit_history.recording(label) as edit:
-            self._apply_timeline_enabled(enabled)
-        if edit.refused is not None:
-            return
-        self._after_timeline_enabled_change()
-
-    def _apply_timeline_enabled(self, enabled: bool) -> None:
-        """Switch the timeline; the first time it goes on, seed it."""
-        self.session.timeline.enabled = enabled
-        if enabled and timeline_is_empty(self.session):
-            seed_timeline(self.session)
-
-    def _after_timeline_enabled_change(self) -> None:
-        self._refresh_timeline_layers()
-        self.show_notification(timeline_enabled_notification(self.session))
-
-    def set_auto_visibility(self, enabled: bool) -> None:
-        """Switch automatic layer visibility and say what decides now."""
-        if self.session.layout.auto_visibility == enabled:
-            return
-        self.layout.set_auto_visibility(enabled)
-        self.show_notification(visibility_notification(self.session))
-
-    def _refresh_timeline_layers(self) -> None:
-        """Refresh the layers after the timeline goes on or off."""
+    def _refresh_rows(self) -> None:
+        """Refresh the layers once Generate or Reset has written their rows."""
         if self._layer_bindings is not None:
-            self._layer_bindings.on_timeline_enabled_change()
+            self._layer_bindings.on_rows_change()
 
     def _enter_each_clip(self, slot: str, previous: str) -> None:
         """A layer's presets now change on each clip: give its clips presets.
 
-        Runs inside the trigger change's undo step. The timeline comes on if
-        it is off.
+        Runs inside the trigger change's undo step.
         """
-        session = self.session
-        if not session.timeline.enabled:
-            self._apply_timeline_enabled(True)
-            self._after_timeline_enabled_change()
-        enter_each_clip(session, slot, previous, self.duration_sec)
+        enter_each_clip(self.session, slot, previous, self.duration_sec)
 
     def _confirm_each_clip(self, slot: str, apply: Callable[[], None]) -> None:
         """Run ``apply`` to move the layer to each clip, asking first when it
-        would change clips, presets, or the timeline the user has set up."""
-        if self.session.timeline.locked:
+        would change clips or presets the user has set up. A row that follows its
+        stem has none."""
+        if self.session.timeline.locked and not follows_stem(self.session, slot):
             self.show_notification(TIMELINE_LOCK_REASON)
             return
         change = each_clip_change(self.session, slot, self.duration_sec)

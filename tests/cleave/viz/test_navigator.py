@@ -234,20 +234,12 @@ def _all_switches_off(session: TuningSession) -> TuningSession:
     session.layout.chroma_boost.enabled = False
     session.layout.limiter.enabled = False
     session.layout.mode = "stack"
-    session.timeline.enabled = False
     return session
 
 
 def test_initial_tree_opens_only_layers_when_everything_is_off() -> None:
     session = _all_switches_off(_two_layers())
     assert initial_expanded_ids(session) == {"layers", "layout"}
-
-
-def test_initial_tree_opens_roots_that_are_on() -> None:
-    session = _all_switches_off(_two_layers())
-    session.layout.mode = "split"
-    session.timeline.enabled = True
-    assert initial_expanded_ids(session) == {"layers", "layout", "timeline"}
 
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
@@ -436,7 +428,6 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
     card(session).enabled = False
     card(session, "card_2").enabled = False
     session.layout.mode = "stack"
-    session.timeline.enabled = False
     session.overlay_preview = True
     session.overlays.locked = True
     session.post_fx.locked = True
@@ -456,10 +447,7 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
         TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True),
     }
     assert nodes["layout"].label_value == "STACK"
-    toggles = _toggles(nodes["timeline"])
-    assert tuple(toggles) == (TOGGLE_ENABLED, TOGGLE_LOCK)
-    assert toggles[TOGGLE_ENABLED] == NavToggle(TOGGLE_ENABLED, False, True)
-    assert toggles[TOGGLE_LOCK] == NavToggle(TOGGLE_LOCK, True)
+    assert _toggles(nodes["timeline"]) == {TOGGLE_LOCK: NavToggle(TOGGLE_LOCK, True)}
 
 
 def test_cards_have_their_own_enabled_toggle() -> None:
@@ -652,15 +640,11 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     opened = build_navigator(session, {"layers", layer_node_id("layer_1")})
     assert page_status(session, effects, opened) == status
     assert page_status(session, effects, build_navigator(session)) == status
-    session.timeline.enabled = False
     assert page_status(session, layer_node_id("layer_1")) == PageStatus(
         off_by=layer_name, locked_by=layer_name
     )
     assert page_status(session, effects).off_by == layer_name
-    assert page_status(session, timeline_row_node_id("layer_1")) == PageStatus(
-        off_by="Timeline"
-    )
-    assert page_status(session, "timeline.grid").off_by == "Timeline"
+    assert page_status(session, "timeline.grid") == PageStatus()
 
     assert page_status(session, "post_fx.fade") == PageStatus()
     session.post_fx.fade.enabled = False
@@ -710,10 +694,7 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
     assert owners(layer) == owners(effects)
     lock = page_toggles(session, effects)[2]
     assert lock.toggle.active and lock.owner_label.startswith("1")
-    assert owners(timeline_row_node_id("layer_1")) == [
-        (TOGGLE_ENABLED, "timeline"),
-        (TOGGLE_LOCK, "timeline"),
-    ]
+    assert owners(timeline_row_node_id("layer_1")) == [(TOGGLE_LOCK, "timeline")]
     # Layout's child pages each belong to one mode, so they take Layout's
     # lock but not its stack / split switch, except the Mixer, listed in
     # both; Washout Guards adds its own.

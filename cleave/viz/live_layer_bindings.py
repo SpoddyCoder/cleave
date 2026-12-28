@@ -21,7 +21,7 @@ class LiveLayerBindings:
     on_stem_change: Callable[[str, StemSource], None]
     on_opacity_change: Callable[[str, int], None]
     on_layer_enabled_change: Callable[[str, bool], None]
-    on_timeline_enabled_change: Callable[[], None]
+    on_rows_change: Callable[[], None]
     on_solo_change: Callable[[], None]
     on_audition_change: Callable[[], None]
     on_borrow_preset: Callable[[str, Path], None]

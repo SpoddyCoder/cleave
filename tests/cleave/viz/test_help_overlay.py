@@ -337,7 +337,6 @@ def test_timeline_strip_help_keeps_lane_keys_when_layer_selected() -> None:
             region=ShellRegion.TIMELINE,
             selected_id="layer:drums",
         ),
-        timeline_enabled=True,
         timeline_submenu_focused=True,
         paused=True,
         layer_count=4,
@@ -564,10 +563,10 @@ def test_post_fx_header_help() -> None:
     assert _says(description.lines, "combined picture")
 
 
-def test_timeline_help_mentions_visibility_handoff() -> None:
+def test_timeline_help_says_what_places_the_clips() -> None:
     description = _description_section(sections_for(RowKind.TIMELINE_HEADER))
     assert description is not None
-    assert _says(description.lines, "own on/off switches are ignored")
+    assert _says(description.lines, "a row follows its stem")
 
 
 def test_stem_row_help() -> None:
@@ -611,11 +610,14 @@ def test_effect_row_help_uses_registry_description() -> None:
     assert _says(description.lines, "opacity", "audio driver")
 
 
-def test_timeline_help_has_no_solo() -> None:
-    section = _keyboard_section(sections_for(RowKind.TIMELINE_HEADER))
-    keys = [key for key, _ in section.entries]
-    assert "S" not in keys
-    assert dict(section.entries)["E"] == "enable/disable"
+def test_timeline_help_has_no_switch_or_solo_key() -> None:
+    keys = {
+        key
+        for section in sections_for(RowKind.TIMELINE_HEADER)
+        if isinstance(section, HelpSection)
+        for key, _ in section.entries
+    }
+    assert not keys & {"E", "S"}
 
 
 def test_overlay_title_text_help() -> None:
@@ -769,7 +771,6 @@ def test_timeline_stop_help_is_the_strip_only() -> None:
     sections = help_sections_for_stop(
         CycleStop.TIMELINE,
         RowDescriptor(RowKind.TIMELINE_HEADER),
-        timeline_enabled=True,
         paused=True,
         layer_count=4,
     )
@@ -902,22 +903,6 @@ def test_timeline_strip_help_playing() -> None:
     assert entries["1-4"] == "jump to layer"
     assert "Shift + Enter" not in entries
     assert entries["Space"] == "pause"
-
-
-def test_timeline_strip_help_with_the_timeline_off() -> None:
-    section = timeline_strip_section(
-        paused=True,
-        recording=False,
-        layer_count=4,
-        timeline_on=False,
-    )
-    entries = dict(section.entries)
-    assert entries["1-4"] == "jump to layer"
-    assert "Click power" in dict(section.mouse_entries)
-    layer_only = {"A", "B", ", / .", "C / Shift + C", "Ctrl + Space / R"}
-    assert not layer_only & set(entries)
-    # Text clips still take these.
-    assert {"Ctrl + K", "Delete", "Ctrl + V", "G", "Left/Right"} <= set(entries)
 
 
 def test_timeline_strip_help_recording_while_playing() -> None:

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from cleave.preset_library import PresetLibrary, preset_hash
 from cleave.preset_playlist import PresetPlaylist, playlist_at_collection, playlist_at_dir
-from cleave.timeline import SlotCue, TimelineLane
+from cleave.timeline import SlotCue, TimelineLane, whole_song_lane
 from cleave.preset_list_fill import needed_preset_count
 from cleave.preset_list_entry import PresetListEntry
 from cleave.preset_screening.vet import Pick
@@ -29,7 +29,6 @@ from cleave.viz.session import LayerRuntime, TuningSession
 def _session(
     tmp: Path,
     *,
-    timeline_enabled: bool = False,
     trigger: str = "timer",
     cues: tuple[SlotCue, ...] = (),
 ) -> TuningSession:
@@ -39,13 +38,14 @@ def _session(
         playlist=PresetPlaylist(current_dir=browse, paths=(), index=0),
         browse_floor=browse,
         stem="drums",
+        follow_stem=False,
         preset_switching="on",
         preset_switching_trigger=trigger,  # type: ignore[arg-type]
     )
     session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": runtime})
-    session.timeline.enabled = timeline_enabled
-    if cues:
-        session.timeline.lanes["layer_1"] = TimelineLane(baseline=0.0, cues=cues)
+    session.timeline.lanes["layer_1"] = (
+        TimelineLane(baseline=0.0, cues=cues) if cues else whole_song_lane()
+    )
     return session
 
 
@@ -153,7 +153,6 @@ def test_populate_from_directory_timeline_trigger_one_per_segment(
     session = _session(
         tmp_path,
         trigger="timeline",
-        timeline_enabled=False,
         cues=(
             SlotCue(t=1.0, level=1.0),
             SlotCue(t=2.0, level=0.0),
@@ -182,7 +181,6 @@ def test_populate_from_directory_timeline_sequential_cycles_sorted(
     session = _session(
         tmp_path,
         trigger="timeline",
-        timeline_enabled=True,
         cues=(
             SlotCue(t=1.0, level=1.0),
             SlotCue(t=2.0, level=0.0),
@@ -209,7 +207,7 @@ def test_populate_from_directory_timeline_sequential_cycles_sorted(
 
 
 def test_repopulate_skips_layers_with_switching_off(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timeline", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timeline")
     session.layers["layer_1"].preset_switching = "off"
     browse = session.layers["layer_1"].playlist.current_dir
     (browse / "a.milk").write_text("MILK")
@@ -226,7 +224,7 @@ def test_repopulate_skips_layers_with_switching_off(tmp_path: Path) -> None:
 def test_repopulate_gives_a_timer_layer_the_presets_the_song_needs(
     tmp_path: Path,
 ) -> None:
-    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timer")
     session.layers["layer_1"].preset_duration = 20.0
     browse = session.layers["layer_1"].playlist.current_dir
     for name in "abcdef":
@@ -247,7 +245,7 @@ def test_repopulate_gives_a_timer_layer_the_presets_the_song_needs(
 
 
 def test_repopulate_keep_leaves_a_timer_layers_list(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="projectm", timeline_enabled=True)
+    session = _session(tmp_path, trigger="projectm")
     a, b = PresetListEntry("a.milk"), PresetListEntry("b.milk")
     session.layers["layer_1"].preset_list = [a, b, a]
     repopulate_preset_lists(
@@ -281,7 +279,7 @@ def test_kept_list_loops_its_presets_over_more_clips() -> None:
 
 def test_repopulate_keep_loops_the_layers_own_list(tmp_path: Path) -> None:
     cues = tuple(SlotCue(t=float(t), level=1.0, cut="hard") for t in range(0, 50, 10))
-    session = _session(tmp_path, trigger="timeline", timeline_enabled=True, cues=cues)
+    session = _session(tmp_path, trigger="timeline", cues=cues)
     a, b = PresetListEntry("a.milk"), PresetListEntry("b.milk")
     session.layers["layer_1"].preset_list = [a, b]
     repopulate_preset_lists(
@@ -298,7 +296,7 @@ def test_repopulate_keep_loops_the_layers_own_list(tmp_path: Path) -> None:
 
 
 def test_repopulate_keep_fills_an_empty_list_from_the_folder(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timeline", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timeline")
     browse = session.layers["layer_1"].playlist.current_dir
     (browse / "a.milk").write_text("MILK")
     with patch(
@@ -323,7 +321,7 @@ def _fake_copy():
 
 
 def test_top_up_adds_what_a_timer_layer_still_needs(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timer")
     layer = session.layers["layer_1"]
     layer.preset_duration = 20.0
     browse = layer.playlist.current_dir
@@ -352,7 +350,7 @@ def test_top_up_gives_each_clip_left_over_a_new_preset(tmp_path: Path) -> None:
         for t in range(0, 40, 10)
         for offset, level in ((0, 1.0), (8, 0.0))
     )
-    session = _session(tmp_path, trigger="timeline", timeline_enabled=True, cues=cues)
+    session = _session(tmp_path, trigger="timeline", cues=cues)
     layer = session.layers["layer_1"]
     browse = layer.playlist.current_dir
     (browse / "c.milk").write_text("MILK")
@@ -375,7 +373,7 @@ def test_top_up_gives_each_clip_left_over_a_new_preset(tmp_path: Path) -> None:
 
 
 def test_top_up_needs_no_folder_when_the_list_is_long_enough(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timer")
     layer = session.layers["layer_1"]
     layer.preset_duration = 30.0
     layer.preset_list = [PresetListEntry("a.milk"), PresetListEntry("b.milk")]
@@ -387,7 +385,7 @@ def test_top_up_needs_no_folder_when_the_list_is_long_enough(tmp_path: Path) -> 
 
 
 def test_an_empty_list_takes_presets_from_the_folder(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timer")
     for mode in ("keep", "top up"):
         assert repopulate_folder_slots(session, mode=mode, duration_sec=60.0) == [
             "layer_1"
@@ -395,7 +393,7 @@ def test_an_empty_list_takes_presets_from_the_folder(tmp_path: Path) -> None:
 
 
 def test_repopulate_leaves_a_locked_layers_list(tmp_path: Path) -> None:
-    session = _session(tmp_path, trigger="timer", timeline_enabled=True)
+    session = _session(tmp_path, trigger="timer")
     layer = session.layers["layer_1"]
     (layer.playlist.current_dir / "b.milk").write_text("MILK")
     kept = [PresetListEntry("a.milk")]

@@ -147,18 +147,12 @@ def test_child_page_breadcrumbs() -> None:
     )
 
 
-def test_timeline_header_toggles_the_switch_and_lock_not_the_strip() -> None:
-    controls = make_controls(("layer_1",), timeline_enabled=True)
-    assert controls.session.timeline.panel_open is False
+def test_timeline_header_toggles_the_lock_not_the_strip() -> None:
+    controls = make_controls(("layer_1",))
     desc = RowDescriptor(RowKind.TIMELINE_HEADER)
-    activate_header_toggle(controls, "enabled", desc)
-    assert controls.session.timeline.enabled is False
-    assert controls.session.timeline.panel_open is False
-    activate_header_toggle(controls, "enabled", desc)
-    assert controls.session.timeline.enabled is True
-    assert controls.session.timeline.panel_open is False
     activate_header_toggle(controls, "lock", desc)
     assert controls.session.timeline.locked is True
+    assert controls.session.timeline.panel_open is False
 
 
 def test_navigator_toggle_presentation() -> None:
@@ -204,21 +198,20 @@ def test_navigator_toggle_presentation() -> None:
 
 
 def test_strip_arm_and_solo_tooltips() -> None:
-    assert strip_arm_tooltip(armed=False, locked=False, timeline_on=True) == "Arm for recording"
-    assert strip_arm_tooltip(armed=True, locked=False, timeline_on=True) == "Disarm"
-    assert strip_arm_tooltip(armed=False, locked=True, timeline_on=True) == (
+    assert strip_arm_tooltip(armed=False, locked=False, follows=False) == "Arm for recording"
+    assert strip_arm_tooltip(armed=True, locked=False, follows=False) == "Disarm"
+    assert strip_arm_tooltip(armed=False, locked=True, follows=False) == (
         "Locked: unlock the timeline to arm"
     )
     assert strip_solo_tooltip(solo=False) == "Solo this layer"
     assert strip_solo_tooltip(solo=True) == "End solo"
 
 
-def test_strip_tooltips_with_the_timeline_off() -> None:
-    for armed in (False, True):
-        for locked in (False, True):
-            assert strip_arm_tooltip(
-                armed=armed, locked=locked, timeline_on=False
-            ) == "Turn the timeline on to record"
+def test_arm_tooltip_on_a_row_that_follows_its_stem() -> None:
+    for locked in (False, True):
+        assert strip_arm_tooltip(armed=False, locked=locked, follows=True) == (
+            "This row follows its stem"
+        )
 
 
 def test_strip_power_and_number_tooltips() -> None:

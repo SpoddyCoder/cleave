@@ -28,6 +28,7 @@ from cleave.viz.session import (
     TuningSession,
     session_from_cfg,
 )
+from tests.support.viz import own_lanes
 from tests.support.config import (
     TEST_LAYER_STEMS,
     default_post_fx_runtime,
@@ -119,16 +120,14 @@ def _session_with_enable_cue_at(beat_t: float) -> TuningSession:
     lane = TimelineLane(baseline=0.0, cues=cues)
     return TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={"layer_1": lane},
-        ),
+        timeline=TimelineRuntime(lanes=own_lanes(DEFAULT_LAYER_SLOTS) | {"layer_1": lane}),
         layers={
             slot: LayerRuntime(
                 playlist=_playlist(slot),
                 browse_floor=Path(f"/tmp/presets/{slot}"),
                 stem=TEST_LAYER_STEMS[slot],
                 enabled=True,
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -166,7 +165,7 @@ def _mock_render_runtime(
     seed.cfg.render_fps = fps
     seed.cfg.render = RenderConfig()
     seed.session = TuningSession(
-        layer_z_order=list(DEFAULT_LAYER_SLOTS),
+        layer_z_order=[],
         post_fx=_post_fx_runtime(
             enabled=False, fade_in_end=0.0, fade_out_start=0.0
         ),

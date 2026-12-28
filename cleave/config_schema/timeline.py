@@ -29,9 +29,14 @@ from cleave.song_length import (
     clamp_song_length,
     parse_song_length_unit,
 )
+from cleave.stem_presence import (
+    STEM_SENSITIVITY_MAX,
+    STEM_SENSITIVITY_MIN,
+    STEM_SNAPS,
+    StemSnap,
+)
 from cleave.timeline import SlotCue, TimelineLane, canonicalize, clamp_level
 
-DEFAULT_TIMELINE_ENABLED = True
 DEFAULT_TIMELINE_LOCKED = False
 
 # A stem's clips have hard cuts, so with these on a layer fades as its stem
@@ -69,6 +74,39 @@ TIMELINE_BAR_PHASE_BEATS = 4
 DEFAULT_TIMELINE_BAR_PHASE = 0
 DEFAULT_TIMELINE_SHOW_BAR_GRID = False
 DEFAULT_TIMELINE_SHOW_PRESET_NAMES = True
+
+# Where the clips fall on every row that follows its stem.
+DEFAULT_TIMELINE_STEM_SENSITIVITY = 50
+DEFAULT_TIMELINE_STEM_HOLD_BARS = 2
+DEFAULT_TIMELINE_STEM_HOLD_SEC = 2.0
+DEFAULT_TIMELINE_STEM_SNAP: StemSnap = "bar"
+# How many bars a stem must play, or stay quiet, before its layer changes.
+STEM_HOLD_BARS_CHOICES: tuple[int, ...] = (1, 2, 4, 8)
+# The same, in seconds, while layers change at any time or the song has no bars.
+STEM_HOLD_SEC_CHOICES: tuple[float, ...] = (0.5, 1.0, 2.0, 4.0, 8.0)
+STEM_SENSITIVITY_STEP = 1
+STEM_SENSITIVITY_STEP_LARGE = 10
+
+
+def clamp_stem_sensitivity(value: int) -> int:
+    return max(STEM_SENSITIVITY_MIN, min(STEM_SENSITIVITY_MAX, int(value)))
+
+
+def clamp_stem_hold_bars(value: int) -> int:
+    """The nearest hold length on offer."""
+    return min(STEM_HOLD_BARS_CHOICES, key=lambda bars: abs(bars - int(value)))
+
+
+def clamp_stem_hold_sec(value: float) -> float:
+    """The nearest hold length in seconds on offer."""
+    return min(STEM_HOLD_SEC_CHOICES, key=lambda sec: abs(sec - float(value)))
+
+
+def _parse_stem_snap(raw: Any, label: str) -> StemSnap:
+    if raw not in STEM_SNAPS:
+        allowed = ", ".join(f"'{item}'" for item in STEM_SNAPS)
+        raise ValueError(f"{label} must be one of: {allowed}")
+    return raw
 
 
 def step_timeline_placement_snap(
@@ -174,7 +212,6 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
     if timeline is None:
         return None
     timeline_map = as_mapping(timeline, "timeline")
-    enabled = bool(timeline_map.get("enabled", DEFAULT_TIMELINE_ENABLED))
     locked = bool(timeline_map.get("locked", DEFAULT_TIMELINE_LOCKED))
     placement_snap = parse_timeline_placement_snap(
         timeline_map.get("placement_snap", DEFAULT_TIMELINE_PLACEMENT_SNAP),
@@ -206,6 +243,40 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         ),
         glide_unit,
     )
+    stem_sensitivity = clamp_stem_sensitivity(
+        int(
+            float(
+                require_non_negative_number(
+                    timeline_map.get(
+                        "stem_sensitivity", DEFAULT_TIMELINE_STEM_SENSITIVITY
+                    ),
+                    "timeline.stem_sensitivity",
+                )
+            )
+        )
+    )
+    stem_hold_bars = clamp_stem_hold_bars(
+        int(
+            float(
+                require_non_negative_number(
+                    timeline_map.get("stem_hold_bars", DEFAULT_TIMELINE_STEM_HOLD_BARS),
+                    "timeline.stem_hold_bars",
+                )
+            )
+        )
+    )
+    stem_hold_sec = clamp_stem_hold_sec(
+        float(
+            require_non_negative_number(
+                timeline_map.get("stem_hold_sec", DEFAULT_TIMELINE_STEM_HOLD_SEC),
+                "timeline.stem_hold_sec",
+            )
+        )
+    )
+    stem_snap = _parse_stem_snap(
+        timeline_map.get("stem_snap", DEFAULT_TIMELINE_STEM_SNAP),
+        "timeline.stem_snap",
+    )
     cuts_raw = timeline_map.get("cuts")
     if cuts_raw is None:
         cuts = TimelineCutsConfig()
@@ -230,25 +301,10 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             ),
         )
     lanes_raw = timeline_map.get("lanes")
-    if lanes_raw is None:
-        return TimelineConfig(
-            enabled=enabled,
-            lanes={},
-            locked=locked,
-            cuts=cuts,
-            placement_snap=placement_snap,
-            marker_snap=marker_snap,
-            markers_move_clips=markers_move_clips,
-            bar_phase=bar_phase,
-            show_bar_grid=show_bar_grid,
-            show_preset_names=show_preset_names,
-            glide=glide,
-            glide_unit=glide_unit,
-        )
-    lanes_map = as_mapping(lanes_raw, "timeline.lanes")
-    if ctx.layer_slots is None:
+    lanes_map = {} if lanes_raw is None else as_mapping(lanes_raw, "timeline.lanes")
+    if lanes_map and ctx.layer_slots is None:
         raise ValueError("layer_slots required to parse timeline")
-    allowed_slots = set(ctx.layer_slots)
+    allowed_slots = set(ctx.layer_slots or ())
     unknown_slots = sorted(set(lanes_map) - allowed_slots)
     if unknown_slots:
         raise ValueError(
@@ -322,7 +378,6 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
             cues=canonicalize(baseline, cues),
         )
     return TimelineConfig(
-        enabled=enabled,
         lanes=lanes,
         locked=locked,
         cuts=cuts,
@@ -334,6 +389,10 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
         show_preset_names=show_preset_names,
         glide=glide,
         glide_unit=glide_unit,
+        stem_sensitivity=stem_sensitivity,
+        stem_hold_bars=stem_hold_bars,
+        stem_hold_sec=stem_hold_sec,
+        stem_snap=stem_snap,
     )
 
 
@@ -350,7 +409,6 @@ def _persist_timeline_fade_group(group: Any) -> dict[str, Any]:
 def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
     runtime = ctx.session.timeline
     out: dict[str, Any] = {
-        "enabled": runtime.enabled,
         "locked": runtime.locked,
         "placement_snap": runtime.placement_snap,
         "marker_snap": runtime.marker_snap,
@@ -360,6 +418,10 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
         "show_preset_names": runtime.show_preset_names,
         "glide": runtime.glide,
         "glide_unit": runtime.glide_unit,
+        "stem_sensitivity": runtime.stem_sensitivity,
+        "stem_hold_bars": runtime.stem_hold_bars,
+        "stem_hold_sec": runtime.stem_hold_sec,
+        "stem_snap": runtime.stem_snap,
         "cuts": {
             "hard": _persist_timeline_fade_group(runtime.hard_cut_fades),
             "soft": _persist_timeline_fade_group(runtime.soft_cut_fades),

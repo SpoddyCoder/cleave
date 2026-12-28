@@ -41,7 +41,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_specs.track import preset_row_problem
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.shell_focus import ShellRegion
-from tests.support.viz import make_controls
+from tests.support.viz import make_controls, own_lanes
 from tests.support.preset_list import entries
 
 GOOD = Path(__file__)
@@ -60,12 +60,14 @@ def _layer(current: Path | None = GOOD) -> LayerRuntime:
         playlist=PresetPlaylist(current_dir=GOOD.parent, paths=paths, index=0),
         browse_floor=GOOD.parent,
         stem="drums",
+        follow_stem=False,
     )
 
 
 def _session(layer: LayerRuntime) -> TuningSession:
     """A session whose presets were checked on disk, as at project load."""
     session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": layer})
+    session.timeline.lanes = own_lanes(("layer_1",))
     session.preset_health.check_on_disk(session)
     return session
 
@@ -137,17 +139,17 @@ def test_a_missing_or_failed_preset_is_a_problem_only_while_switching_is_off() -
     assert layer_problems(session, "layer_1") == ()
 
 
-def test_timeline_trigger_needs_the_timeline_on_and_clips_on_the_layer() -> None:
+def test_timeline_trigger_needs_own_clips_on_the_layer() -> None:
     layer = _layer()
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     layer.preset_list = entries(str(GOOD))
     session = _session(layer)
-    session.timeline.enabled = False
+    layer.follow_stem = True
     assert _messages(session) == [
-        "Preset switching is set to timeline clip, but the timeline is off"
+        "Preset switching is set to timeline clip, but this layer follows its stem"
     ]
-    session.timeline.enabled = True
+    layer.follow_stem = False
     session.timeline.lanes["layer_1"] = TimelineLane(baseline=0.0, cues=[])
     assert _messages(session) == [
         "Presets change on each clip, but this layer has no clips"
@@ -167,7 +169,6 @@ def _timeline_layer(clip_starts: tuple[float, ...], presets: int) -> TuningSessi
     layer.preset_switching_trigger = "timeline"
     layer.preset_list = entries(GOOD) * presets
     session = _session(layer)
-    session.timeline.enabled = True
     cues = []
     for start in clip_starts:
         cues += [SlotCue(t=start, level=1.0), SlotCue(t=start + 1.0, level=0.0)]
@@ -196,10 +197,9 @@ def test_each_clip_says_how_many_presets_have_no_clip() -> None:
     (notice,) = layer_notices(session, "layer_1")
     assert notice.message == "3 presets in the list have no clip"
     assert notice.preset_index == 0
-    session.timeline.enabled = False
+    session.layers["layer_1"].follow_stem = True
     assert layer_notices(session, "layer_1") == ()
     assert layer_notices(_timeline_layer((), presets=3), "layer_1") == ()
-    session.timeline.enabled = True
     session.layers["layer_1"].preset_switching_trigger = "timer"
     assert layer_notices(session, "layer_1") == ()
 
@@ -216,6 +216,7 @@ def test_the_disk_is_read_only_when_a_project_loads() -> None:
     layer = _layer()
     layer.preset_list = entries(str(GOOD), str(MISSING))
     session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": layer})
+    session.timeline.lanes = own_lanes(("layer_1",))
     with patch(
         "cleave.viz.layer_problems.os.path.isfile", side_effect=os.path.isfile
     ) as isfile:
@@ -262,6 +263,7 @@ def test_a_missing_preset_folder_is_the_one_problem_and_marks_the_directory_row(
         ),
         browse_floor=GOOD.parent,
         stem="drums",
+        follow_stem=False,
     )
     session = _session(layer)
     (problem,) = layer_problems(session, "layer_1")
@@ -282,6 +284,7 @@ def test_a_missing_folder_is_a_problem_with_switching_on_too() -> None:
         playlist=PresetPlaylist(current_dir=GONE_DIR, paths=(), index=0),
         browse_floor=GOOD.parent,
         stem="drums",
+        follow_stem=False,
     )
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "projectm"

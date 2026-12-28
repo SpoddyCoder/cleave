@@ -1,9 +1,10 @@
-"""What the strip's layer rows draw with the timeline off, and under solo."""
+"""What the strip's layer rows draw on rows of both kinds, and under solo."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pygame
 import pytest
@@ -11,13 +12,14 @@ import pytest
 from cleave.preset_playlist import PresetPlaylist
 from cleave.song_markers import SongMarker
 from cleave.song_tempo import SongTempo
-from cleave.timeline import SlotCue, TimelineLane, lane_level_envelope
+from cleave.timeline import SlotCue, TimelineLane, lane_level_envelope, whole_song_lane
 from cleave.viz.clip_selection import ClipSelection
+from cleave.viz.layer import StemLayer
 from cleave.viz.layer_visibility import (
+    apply_layer_visibility,
     build_timeline_view_state,
-    stem_presence_level,
-    strip_lanes,
 )
+from cleave.viz.row_lanes import give_own_clips, row_lanes
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.timeline_overlay import TimelineOverlay
@@ -41,11 +43,13 @@ SONG_SEC = 8 * BAR_SEC
 VOCALS_IN_AT = 4 * BAR_SEC
 
 
-def _session(*, timeline: bool = False) -> TuningSession:
+def _session(*, follow: bool = True) -> TuningSession:
     folder = Path("/tmp/presets")
     session = TuningSession(
         layer_z_order=list(SLOTS),
-        timeline=TimelineRuntime(enabled=timeline, lanes={}),
+        timeline=TimelineRuntime(
+            lanes={} if follow else {slot: whole_song_lane() for slot in SLOTS}
+        ),
         layers={
             slot: LayerRuntime(
                 playlist=PresetPlaylist(
@@ -54,6 +58,7 @@ def _session(*, timeline: bool = False) -> TuningSession:
                 browse_floor=folder,
                 stem=stem,
                 enabled=True,
+                follow_stem=follow,
             )
             for slot, stem in zip(SLOTS, STEMS)
         },
@@ -67,8 +72,7 @@ def _session(*, timeline: bool = False) -> TuningSession:
     )
     session.song_tempo = SongTempo(beat_sec=BAR_SEC / 4, bar_sec=BAR_SEC)
     session.layout.mode = "stack"
-    session.layout.auto_visibility = True
-    session.layout.stem_hold_bars = 1
+    session.timeline.stem_hold_bars = 1
     session.layout.transition = 1.0
     session.layout.transition_unit = "bars"
     return session
@@ -84,51 +88,58 @@ def _signature(session: TuningSession, t_sec: float = 0.0):
     )
 
 
-def test_timeline_off_rows_are_derived_and_carry_no_timeline_state() -> None:
+def test_only_rows_that_follow_are_derived() -> None:
     session = _session()
+    own = TimelineLane(baseline=1.0, cues=[])
+    give_own_clips(session, "layer_1", own)
     tl = session.timeline
-    tl.lanes["layer_3"] = TimelineLane(baseline=1.0, cues=[])
     tl.armed_slots = {"layer_1"}
-    tl.arm_flash_start_ms = {"layer_1": pygame.time.get_ticks()}
-    tl.clip_selection = ClipSelection.of(
-        (("layer_1", 0.0), ("text_layer:1", 2.0)), ("layer_1", 0.0)
-    )
+    tl.clip_selection = ClipSelection.only("layer_1", 0.0)
 
-    off = _state(session)
-    assert off.derived_slots == set(SLOTS)
-    assert off.lanes["layer_3"] == strip_lanes(session)["layer_3"].lane
-    assert off.glide == 0.0
-    assert not off.armed_slots
-    assert not off.arm_flash_start_ms
-    # A stored clip's selection would outline a stem's clip with its start.
-    assert off.clip_selection.sorted_keys() == (("text_layer:1", 2.0),)
-
-    tl.enabled = True
-    on = _state(session)
-    assert on.derived_slots == frozenset()
-    assert on.lanes["layer_3"] == tl.lanes["layer_3"]
-    assert on.glide > 0.0
-    assert on.armed_slots == {"layer_1"}
-    assert on.clip_selection == tl.clip_selection
+    state = _state(session)
+    assert state.derived_slots == {"layer_2", "layer_3"}
+    assert state.lanes["layer_1"] == own
+    assert state.lanes["layer_3"] == row_lanes(session)["layer_3"].lane
+    assert state.armed_slots == {"layer_1"}
+    assert state.clip_selection == tl.clip_selection
 
 
 @pytest.mark.parametrize("mode", ("stack", "split"))
-def test_timeline_off_rows_fade_as_the_picture_does(mode: str) -> None:
+def test_rows_of_both_kinds_fade_as_the_picture_does(mode: str) -> None:
     session = _session()
     session.layout.mode = mode
     session.timeline.hard_cut_fades.fade_in = 3.0
-    points = bar_level_breakpoints_for_row(_state(session), "layer_3")
+    give_own_clips(
+        session,
+        "layer_2",
+        TimelineLane(
+            baseline=0.0,
+            cues=[SlotCue(3.0, 1.0, cut="hard"), SlotCue(9.0, 0.0, cut="hard")],
+        ),
+    )
+    layers = {
+        slot: StemLayer(
+            slot=slot,
+            pm=MagicMock(),
+            fbo=MagicMock(enabled=True),
+            playlist=session.layers[slot].playlist,
+        )
+        for slot in SLOTS
+    }
+    state = _state(session)
+    points = {slot: bar_level_breakpoints_for_row(state, slot) for slot in SLOTS}
     for step in range(int(SONG_SEC * 10)):
         t_sec = step / 10 + 0.05
-        assert lane_level_envelope(t_sec, points) == pytest.approx(
-            stem_presence_level(session, "layer_3", t_sec)
-        ), t_sec
+        apply_layer_visibility(session, layers, t_sec)
+        for slot, layer in layers.items():
+            assert lane_level_envelope(t_sec, points[slot]) == pytest.approx(
+                layer.visibility_level
+            ), (slot, t_sec)
 
 
-@pytest.mark.parametrize("timeline_on", (True, False))
-def test_power_is_lit_by_the_layers_own_switch(timeline_on: bool) -> None:
-    session = _session()
-    session.timeline.enabled = timeline_on
+@pytest.mark.parametrize("follow", (True, False))
+def test_power_is_lit_by_the_layers_own_switch(follow: bool) -> None:
+    session = _session(follow=follow)
     session.layers["layer_2"].enabled = False
     session.solo_slot = "layer_1"
     # Vocals are quiet here, and another layer is solo.
@@ -137,9 +148,9 @@ def test_power_is_lit_by_the_layers_own_switch(timeline_on: bool) -> None:
     assert "layer_2" in state.dimmed_slots
 
 
-@pytest.mark.parametrize("timeline", (False, True))
-def test_solo_greys_every_other_row(timeline: bool) -> None:
-    session = _session(timeline=timeline)
+@pytest.mark.parametrize("follow", (False, True))
+def test_solo_greys_every_other_row(follow: bool) -> None:
+    session = _session(follow=follow)
     session.solo_slot = "layer_2"
     assert _state(session).dimmed_slots == {"layer_1", "layer_3"}
     # Solo shows a layer that is off.
@@ -147,15 +158,15 @@ def test_solo_greys_every_other_row(timeline: bool) -> None:
     assert _state(session).dimmed_slots == {"layer_1", "layer_3"}
 
 
-@pytest.mark.parametrize("timeline", (False, True))
-def test_a_layer_that_is_off_is_grey(timeline: bool) -> None:
-    session = _session(timeline=timeline)
+@pytest.mark.parametrize("follow", (False, True))
+def test_a_layer_that_is_off_is_grey(follow: bool) -> None:
+    session = _session(follow=follow)
     session.layers["layer_2"].enabled = False
     assert _state(session).dimmed_slots == {"layer_2"}
 
 
 def _set_hold(session: TuningSession) -> None:
-    session.layout.stem_hold_bars = 8
+    session.timeline.stem_hold_bars = 8
 
 
 def _set_bar_phase(session: TuningSession) -> None:
@@ -178,13 +189,13 @@ def _hard_cut_fade(session: TuningSession) -> None:
     session.timeline.hard_cut_fades.fade_in = 2.0
 
 
-def _timeline_on(session: TuningSession) -> None:
-    session.timeline.enabled = True
+def _take_over(session: TuningSession) -> None:
+    give_own_clips(session, "layer_3", whole_song_lane())
 
 
 @pytest.mark.parametrize(
     "change",
-    (_set_hold, _set_bar_phase, _add_marker, _solo, _switch_off, _hard_cut_fade, _timeline_on),
+    (_set_hold, _set_bar_phase, _add_marker, _solo, _switch_off, _hard_cut_fade, _take_over),
 )
 def test_the_strip_redraws_on(change: Callable[[TuningSession], None]) -> None:
     session = _session()
@@ -227,9 +238,10 @@ def test_each_look_is_drawn_in_its_own_colours() -> None:
     assert not {derived_clip_color(2), track_color(2)} & dimmed
 
     session.solo_slot = None
-    session.timeline.enabled = True
-    session.timeline.lanes["layer_3"] = TimelineLane(
-        baseline=0.0, cues=[SlotCue(t=VOCALS_IN_AT, level=1.0)]
+    give_own_clips(
+        session,
+        "layer_3",
+        TimelineLane(baseline=0.0, cues=[SlotCue(t=VOCALS_IN_AT, level=1.0)]),
     )
     own = _row_colors(session, "layer_3", t_sec)
     assert track_color(2) in own and derived_clip_color(2) not in own

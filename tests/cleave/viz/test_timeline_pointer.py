@@ -115,7 +115,12 @@ class _Actions:
         return _LAYERS[row] if row < len(_LAYERS) else None
 
     def editor_for(self, key: str) -> SimpleNamespace:
-        return SimpleNamespace(allowed=True, dragging=False, session=_session())
+        return SimpleNamespace(
+            allowed=True,
+            row_allowed=lambda key: True,
+            dragging=False,
+            session=_session(),
+        )
 
     def open_text_at(self, key: str, t_sec: float) -> bool:
         return False
@@ -127,10 +132,10 @@ class _Actions:
 def _session(panel_open: bool = True, view: StripView | None = None):
     return SimpleNamespace(
         layer_z_order=list(_LAYERS),
+        layers={},
         song_markers=SimpleNamespace(markers=[SimpleNamespace(time=30.0)]),
         timeline=SimpleNamespace(
             panel_open=panel_open,
-            enabled=True,
             locked=False,
             recording=False,
             strip_hover=None,
@@ -663,7 +668,9 @@ def _row_menu_actions(**kwargs) -> _MenuActions:
     actions = _MenuActions(**kwargs)
     # The row menu reads these; the pointer tests only check entry order.
     actions.row_arm_available = lambda row: True  # type: ignore[attr-defined]
-    editor = SimpleNamespace(session=_menu_session(), allowed=True)
+    editor = SimpleNamespace(
+        session=_menu_session(), allowed=True, row_allowed=lambda key: True
+    )
     actions.clip_editor = editor  # type: ignore[attr-defined]
     actions.editor_for = lambda key: editor  # type: ignore[method-assign]
     actions.playhead_sec = lambda: 0.0  # type: ignore[attr-defined]

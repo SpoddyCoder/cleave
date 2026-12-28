@@ -1,8 +1,7 @@
 """Render layout YAML parse, serialize, and defaults.
 
-The mode (stack or split), automatic layer visibility while the timeline is
-off, the split's regions and their transition, and the stack-only
-highlight rolloff, chroma boost, and visual limiter.
+The mode (stack or split), the split's regions and their transition, and the
+stack-only highlight rolloff, chroma boost, and visual limiter.
 """
 
 from __future__ import annotations
@@ -22,12 +21,6 @@ from cleave.song_length import (
     SongLengthUnit,
     clamp_song_length,
     parse_song_length_unit,
-)
-from cleave.stem_presence import (
-    STEM_SENSITIVITY_MAX,
-    STEM_SENSITIVITY_MIN,
-    STEM_SNAPS,
-    StemSnap,
 )
 from cleave.config_schema.render.stack import (
     CHROMA_BOOST_SECTION,
@@ -66,20 +59,6 @@ SPLIT_SEED_MAX = 2_147_483_647
 DEFAULT_RENDER_LAYOUT_TRANSITION = 1.0
 DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT: SongLengthUnit = "beats"
 DEFAULT_RENDER_LAYOUT_LOCKED = False
-# While the timeline is off, on brings each layer in while its stem plays
-# and takes it out while the stem is quiet; off leaves every layer that is on
-# playing the whole song.
-DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY = True
-DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY = 50
-DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS = 2
-DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC = 2.0
-DEFAULT_RENDER_LAYOUT_STEM_SNAP: StemSnap = "bar"
-# How many bars a stem must play, or stay quiet, before its layer changes.
-STEM_HOLD_BARS_CHOICES: tuple[int, ...] = (1, 2, 4, 8)
-# The same, in seconds, while layers change at any time or the song has no bars.
-STEM_HOLD_SEC_CHOICES: tuple[float, ...] = (0.5, 1.0, 2.0, 4.0, 8.0)
-STEM_SENSITIVITY_STEP = 1
-STEM_SENSITIVITY_STEP_LARGE = 10
 # One switch for every Washout Guard: highlight rolloff, chroma boost, and
 # the visual limiter. Each keeps its own setting.
 DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS = True
@@ -120,30 +99,6 @@ def clamp_split_feather_pct(value: int) -> int:
         SPLIT_FEATHER_PCT_MIN,
         min(SPLIT_FEATHER_PCT_MAX, int(value)),
     )
-
-
-def clamp_stem_sensitivity(value: int) -> int:
-    return max(STEM_SENSITIVITY_MIN, min(STEM_SENSITIVITY_MAX, int(value)))
-
-
-def clamp_stem_hold_bars(value: int) -> int:
-    """The nearest hold length on offer."""
-    return min(STEM_HOLD_BARS_CHOICES, key=lambda bars: abs(bars - int(value)))
-
-
-def clamp_stem_hold_sec(value: float) -> float:
-    """The nearest hold length in seconds on offer."""
-    return min(STEM_HOLD_SEC_CHOICES, key=lambda sec: abs(sec - float(value)))
-
-
-def _parse_choice(choices: tuple[str, ...]):
-    def parse(value: Any, _ctx: ParseCtx, label: str) -> Any:
-        if value not in choices:
-            allowed = ", ".join(f"'{item}'" for item in choices)
-            raise ValueError(f"{label} must be one of: {allowed}")
-        return value
-
-    return parse
 
 
 def _parse_layout_mode(
@@ -233,42 +188,6 @@ RENDER_LAYOUT_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     FieldDescriptor(
-        "auto_visibility",
-        DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
-        lambda raw, _ctx, _label: bool(raw),
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "stem_sensitivity",
-        DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
-        lambda raw, _ctx, label: clamp_stem_sensitivity(
-            int(float(require_non_negative_number(raw, label)))
-        ),
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "stem_hold_bars",
-        DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
-        lambda raw, _ctx, label: clamp_stem_hold_bars(
-            int(float(require_non_negative_number(raw, label)))
-        ),
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "stem_hold_sec",
-        DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
-        lambda raw, _ctx, label: clamp_stem_hold_sec(
-            float(require_non_negative_number(raw, label))
-        ),
-        dump_scalar,
-    ),
-    FieldDescriptor(
-        "stem_snap",
-        DEFAULT_RENDER_LAYOUT_STEM_SNAP,
-        _parse_choice(STEM_SNAPS),
-        dump_scalar,
-    ),
-    FieldDescriptor(
         "seed",
         DEFAULT_RENDER_LAYOUT_SEED,
         _parse_split_seed,
@@ -319,11 +238,6 @@ def layout_persist_values(ctx: PersistCtx) -> dict[str, Any]:
         "invert": runtime.invert,
         "transition_unit": runtime.transition_unit,
         "transition": runtime.transition,
-        "auto_visibility": runtime.auto_visibility,
-        "stem_sensitivity": runtime.stem_sensitivity,
-        "stem_hold_bars": runtime.stem_hold_bars,
-        "stem_hold_sec": runtime.stem_hold_sec,
-        "stem_snap": runtime.stem_snap,
         "seed": runtime.seed,
         "washout_guards": runtime.washout_guards,
         "highlight_rolloff": {
@@ -359,11 +273,6 @@ def default_render_layout_runtime_values() -> dict[str, Any]:
         "invert": DEFAULT_RENDER_LAYOUT_INVERT,
         "transition_unit": DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
         "transition": DEFAULT_RENDER_LAYOUT_TRANSITION,
-        "auto_visibility": DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
-        "stem_sensitivity": DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
-        "stem_hold_bars": DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
-        "stem_hold_sec": DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
-        "stem_snap": DEFAULT_RENDER_LAYOUT_STEM_SNAP,
         "seed": DEFAULT_RENDER_LAYOUT_SEED,
         "locked": DEFAULT_RENDER_LAYOUT_LOCKED,
         "washout_guards": DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS,

@@ -86,12 +86,12 @@ def row_value_color_for(
             if desc.slot is None
             else state.timeline.selected_clips.get(desc.slot)
         )
-        if clip is None or not state.timeline.enabled:
+        if clip is None:
             return palette().disabled
         return palette().value
 
     if kind in TIMELINE_SECTION_KINDS:
-        if not state.timeline.enabled or not row_available(state, desc):
+        if not row_available(state, desc):
             return palette().disabled
         if affordance != RowAffordance.COMMAND:
             # Cue rows carry a slot, but the layer's live visibility does not

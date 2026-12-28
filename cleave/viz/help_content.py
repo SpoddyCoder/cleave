@@ -450,10 +450,8 @@ def timeline_strip_section(
     paused: bool,
     recording: bool,
     layer_count: int = 4,
-    timeline_on: bool = True,
 ) -> HelpSection:
-    """The strip's keys and gestures. With the timeline off only text rows have
-    clips to edit."""
+    """The strip's keys and gestures."""
     layer_keys = _layer_key_range_label(layer_count)
     arm = ("A", "arm / disarm row for recording")
     row_menu = ("Right-click row", "row options; on a clip, clip options too")
@@ -485,16 +483,10 @@ def timeline_strip_section(
                 ("Left/Right", "previous / next clip"),
                 ("Enter", "seek to clip start"),
                 ("Space", "play" if paused else "pause"),
-                *(
-                    (
-                        (", / .", "nudge clip opacity -/+ 1%"),
-                        ("Ctrl + , / .", "nudge clip opacity -/+ 10%"),
-                        ("B", "cycle clip blend"),
-                        ("C / Shift + C", "cycle clip cut in / cut out"),
-                    )
-                    if timeline_on
-                    else ()
-                ),
+                (", / .", "nudge clip opacity -/+ 1%"),
+                ("Ctrl + , / .", "nudge clip opacity -/+ 10%"),
+                ("B", "cycle clip blend"),
+                ("C / Shift + C", "cycle clip cut in / cut out"),
                 ("Ctrl + K", "split clip at playhead"),
                 ("Delete", "delete clip"),
                 ("Ctrl + A", "select all clips"),
@@ -502,14 +494,8 @@ def timeline_strip_section(
                 ("Ctrl + V", "paste clips at playhead"),
                 ("Ctrl + D", "duplicate selected clips"),
                 ("G", "snap on / off"),
-                *(
-                    (
-                        arm,
-                        ("Ctrl + Space / R", "start record"),
-                    )
-                    if timeline_on
-                    else ()
-                ),
+                arm,
+                ("Ctrl + Space / R", "start record"),
                 (layer_keys, _LAYER_JUMP_ACTION),
             )
         )
@@ -767,7 +753,6 @@ def help_sections_for_stop(
     focus: RowDescriptor,
     *,
     shell_focus: ShellFocusState | None = None,
-    timeline_enabled: bool = False,
     paused: bool = False,
     timeline_recording: bool = False,
     preset_switching: str | None = None,
@@ -787,7 +772,6 @@ def help_sections_for_stop(
                 paused=paused,
                 recording=timeline_recording,
                 layer_count=layer_count,
-                timeline_on=timeline_enabled,
             ),
         )
     row_sections = _sections_for_row(
@@ -849,7 +833,6 @@ def help_section_kwargs(
     return {
         "focus": focus,
         "shell_focus": shell_focus,
-        "timeline_enabled": view_state.timeline.enabled,
         "paused": view_state.paused,
         "timeline_recording": view_state.timeline_recording,
         "preset_switching": preset_switching,
@@ -864,7 +847,6 @@ def help_sections(
     focus: RowDescriptor,
     *,
     shell_focus: ShellFocusState | None = None,
-    timeline_enabled: bool = False,
     timeline_submenu_focused: bool = False,
     paused: bool = False,
     timeline_recording: bool = False,
@@ -882,7 +864,6 @@ def help_sections(
         stop,
         focus,
         shell_focus=shell_focus,
-        timeline_enabled=timeline_enabled,
         paused=paused,
         timeline_recording=timeline_recording,
         preset_switching=preset_switching,

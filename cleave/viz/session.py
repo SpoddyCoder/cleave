@@ -9,6 +9,7 @@ from typing import Any, Literal
 from cleave.config import (
     CleaveConfig,
     RenderTextLayerConfig,
+    TimelineConfig,
     TimelineFadeGroupConfig,
 )
 from cleave.config_schema.editor import (
@@ -37,6 +38,7 @@ from cleave.config_schema.layers import (
     DEFAULT_EDGE_SOFTNESS_PCT,
     DEFAULT_LAYER_COLOUR,
     DEFAULT_LAYER_LOCKED,
+    DEFAULT_LAYER_FOLLOW_STEM,
     DEFAULT_LAYER_PLACED,
     DEFAULT_LAYER_PLACEMENT,
     DEFAULT_LAYER_OPACITY,
@@ -61,11 +63,6 @@ from cleave.config_schema.render import (
     DEFAULT_RENDER_LAYOUT_TRANSITION,
     default_split_density,
     DEFAULT_RENDER_LAYOUT_TRANSITION_UNIT,
-    DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY,
-    DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY,
-    DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS,
-    DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC,
-    DEFAULT_RENDER_LAYOUT_STEM_SNAP,
     DEFAULT_RENDER_POST_FX_LOCKED,
     DEFAULT_VISUAL_LIMITER_ENABLED,
     DEFAULT_VISUAL_LIMITER_RATIO,
@@ -86,7 +83,10 @@ from cleave.config_schema.render import (
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
-    DEFAULT_TIMELINE_ENABLED,
+    DEFAULT_TIMELINE_STEM_HOLD_BARS,
+    DEFAULT_TIMELINE_STEM_HOLD_SEC,
+    DEFAULT_TIMELINE_STEM_SENSITIVITY,
+    DEFAULT_TIMELINE_STEM_SNAP,
     DEFAULT_TIMELINE_HARD_FADES_ENABLED,
     DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
@@ -119,9 +119,7 @@ from cleave.timeline import (
     SlotCue,
     TimelineLane,
     copy_lane,
-    lane_blend_at,
-    lane_role_at,
-    whole_song_lane,
+    empty_lane,
 )
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.layer_problems import PresetHealth
@@ -302,11 +300,6 @@ class LayoutRuntime:
     )
     locked: bool = DEFAULT_RENDER_LAYOUT_LOCKED
     washout_guards: bool = DEFAULT_RENDER_LAYOUT_WASHOUT_GUARDS
-    auto_visibility: bool = DEFAULT_RENDER_LAYOUT_AUTO_VISIBILITY
-    stem_sensitivity: int = DEFAULT_RENDER_LAYOUT_STEM_SENSITIVITY
-    stem_hold_bars: int = DEFAULT_RENDER_LAYOUT_STEM_HOLD_BARS
-    stem_hold_sec: float = DEFAULT_RENDER_LAYOUT_STEM_HOLD_SEC
-    stem_snap: StemSnap = DEFAULT_RENDER_LAYOUT_STEM_SNAP
     # Stack only: all three stand down while the layout is split or the
     # Washout Guards are off.
     highlight_rolloff: HighlightRolloffRuntime = field(
@@ -370,9 +363,9 @@ def default_soft_timeline_fade_group_runtime() -> TimelineFadeGroupRuntime:
 
 @dataclass
 class TimelineRuntime:
-    enabled: bool = DEFAULT_TIMELINE_ENABLED
     locked: bool = DEFAULT_TIMELINE_LOCKED
-    # A row never given clips has no lane (``lane``).
+    # The clips of each layer that has its own. One that follows its stem has no
+    # lane here: ``row_lanes`` gives every row's, whoever placed its clips.
     lanes: dict[str, TimelineLane] = field(default_factory=dict)
     panel_open: bool = False
     focus_row: int = 0
@@ -406,6 +399,10 @@ class TimelineRuntime:
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
     glide: float = DEFAULT_TIMELINE_GLIDE
     glide_unit: SongLengthUnit = DEFAULT_TIMELINE_GLIDE_UNIT
+    stem_sensitivity: int = DEFAULT_TIMELINE_STEM_SENSITIVITY
+    stem_hold_bars: int = DEFAULT_TIMELINE_STEM_HOLD_BARS
+    stem_hold_sec: float = DEFAULT_TIMELINE_STEM_HOLD_SEC
+    stem_snap: StemSnap = DEFAULT_TIMELINE_STEM_SNAP
     placement_snap: TimelinePlacementSnap = DEFAULT_TIMELINE_PLACEMENT_SNAP
     marker_snap: bool = DEFAULT_TIMELINE_MARKER_SNAP
     markers_move_clips: bool = DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS
@@ -445,38 +442,9 @@ class TimelineRuntime:
         default_factory=default_soft_timeline_fade_group_runtime
     )
 
-    def lane(self, slot: str) -> TimelineLane:
-        """*slot*'s clips; one for the whole song on a row never given any."""
-        return self.lanes.get(slot) or whole_song_lane()
-
     def in_take(self, slot: str) -> bool:
         """Whether a take is recording over *slot*'s clips now."""
         return self.recording and slot in self.record_baseline
-
-    def take_lane(self, slot: str) -> TimelineLane:
-        """*slot*'s take so far, for a slot in ``record_baseline``.
-
-        It opens at the level the layer had when the take reached it, with
-        the blend and role its clips hold there. Presses carry neither, as in
-        the clips the take leaves behind.
-        """
-        start = self.record_slot_start_sec.get(slot, self.record_start_sec) or 0.0
-        clips = self.lane(slot)
-        opening = SlotCue(
-            t=0.0,
-            level=self.record_baseline[slot],
-            blend=lane_blend_at(clips, start),
-            role=lane_role_at(clips, start),
-        )
-        return TimelineLane(
-            baseline=opening.level,
-            cues=[opening, *self.record_buffer.get(slot, [])],
-        )
-
-    def playing_lane(self, slot: str) -> TimelineLane:
-        """The lane the picture follows: the take so far on a row in one, else
-        the row's own clips."""
-        return self.take_lane(slot) if self.in_take(slot) else self.lane(slot)
 
 
 def default_timeline_runtime() -> TimelineRuntime:
@@ -571,6 +539,9 @@ class LayerRuntime:
     mix_blend_pct: int = DEFAULT_MIX_BLEND_PCT
     enabled: bool = DEFAULT_LAYER_ENABLED
     locked: bool = DEFAULT_LAYER_LOCKED
+    # Cleave places the row's clips where the stem plays. While off, the row has
+    # its own, in ``timeline.lanes``. Turn it off through ``give_own_clips``.
+    follow_stem: bool = DEFAULT_LAYER_FOLLOW_STEM
     preset_switching: PresetSwitchingMode = DEFAULT_PRESET_SWITCHING
     preset_switching_trigger: PresetSwitchingTrigger = DEFAULT_PRESET_SWITCHING_TRIGGER
     preset_duration: float = DEFAULT_PRESET_DURATION
@@ -819,11 +790,6 @@ def layout_runtime_from_cfg(
             invert=layout.invert,
             transition=layout.transition,
             transition_unit=layout.transition_unit,
-            auto_visibility=layout.auto_visibility,
-            stem_sensitivity=layout.stem_sensitivity,
-            stem_hold_bars=layout.stem_hold_bars,
-            stem_hold_sec=layout.stem_hold_sec,
-            stem_snap=layout.stem_snap,
             seed=layout.seed,
             highlight_rolloff=replace(
                 default_highlight_rolloff_runtime(),
@@ -866,72 +832,29 @@ def _fade_group_runtime_from_cfg(
 
 
 def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
-    timeline = cfg.timeline
-    enabled = True if timeline is None else timeline.enabled
-    locked = False if timeline is None else timeline.locked
-    source_lanes = {} if timeline is None else timeline.lanes
-    cuts = None if timeline is None else timeline.cuts
-    placement_snap = (
-        DEFAULT_TIMELINE_PLACEMENT_SNAP
-        if timeline is None
-        else timeline.placement_snap
-    )
-    marker_snap = (
-        DEFAULT_TIMELINE_MARKER_SNAP if timeline is None else timeline.marker_snap
-    )
-    markers_move_clips = (
-        DEFAULT_TIMELINE_MARKERS_MOVE_CLIPS
-        if timeline is None
-        else timeline.markers_move_clips
-    )
-    bar_phase = DEFAULT_TIMELINE_BAR_PHASE if timeline is None else timeline.bar_phase
-    show_bar_grid = (
-        DEFAULT_TIMELINE_SHOW_BAR_GRID if timeline is None else timeline.show_bar_grid
-    )
-    show_preset_names = (
-        DEFAULT_TIMELINE_SHOW_PRESET_NAMES
-        if timeline is None
-        else timeline.show_preset_names
-    )
-    glide = DEFAULT_TIMELINE_GLIDE if timeline is None else timeline.glide
-    glide_unit = (
-        DEFAULT_TIMELINE_GLIDE_UNIT if timeline is None else timeline.glide_unit
-    )
-    lanes = {
-        slot: copy_lane(source_lanes[slot])
-        for slot in cfg.layer_z_order
-        if slot in source_lanes
-    }
-    if cuts is None:
-        return TimelineRuntime(
-            enabled=enabled,
-            locked=locked,
-            lanes=lanes,
-            panel_open=cfg.editor.show_timeline_strip,
-            placement_snap=placement_snap,
-            marker_snap=marker_snap,
-            markers_move_clips=markers_move_clips,
-            bar_phase_offset=bar_phase,
-            show_bar_grid=show_bar_grid,
-            show_preset_names=show_preset_names,
-            glide=glide,
-            glide_unit=glide_unit,
-        )
+    timeline = cfg.timeline if cfg.timeline is not None else TimelineConfig()
     return TimelineRuntime(
-        enabled=enabled,
-        locked=locked,
-        lanes=lanes,
+        locked=timeline.locked,
+        lanes={
+            slot: copy_lane(timeline.lanes.get(slot) or empty_lane())
+            for slot in cfg.layer_z_order
+            if not cfg.layers[slot].follow_stem
+        },
         panel_open=cfg.editor.show_timeline_strip,
-        placement_snap=placement_snap,
-        marker_snap=marker_snap,
-        markers_move_clips=markers_move_clips,
-        bar_phase_offset=bar_phase,
-        show_bar_grid=show_bar_grid,
-        show_preset_names=show_preset_names,
-        glide=glide,
-        glide_unit=glide_unit,
-        hard_cut_fades=_fade_group_runtime_from_cfg(cuts.hard),
-        soft_cut_fades=_fade_group_runtime_from_cfg(cuts.soft),
+        placement_snap=timeline.placement_snap,
+        marker_snap=timeline.marker_snap,
+        markers_move_clips=timeline.markers_move_clips,
+        bar_phase_offset=timeline.bar_phase,
+        show_bar_grid=timeline.show_bar_grid,
+        show_preset_names=timeline.show_preset_names,
+        glide=timeline.glide,
+        glide_unit=timeline.glide_unit,
+        stem_sensitivity=timeline.stem_sensitivity,
+        stem_hold_bars=timeline.stem_hold_bars,
+        stem_hold_sec=timeline.stem_hold_sec,
+        stem_snap=timeline.stem_snap,
+        hard_cut_fades=_fade_group_runtime_from_cfg(timeline.cuts.hard),
+        soft_cut_fades=_fade_group_runtime_from_cfg(timeline.cuts.soft),
     )
 
 
@@ -1023,6 +946,7 @@ def session_from_cfg(
                 mix_blend_pct=layer_cfg.mix_blend_pct,
                 enabled=layer_cfg.enabled,
                 locked=layer_cfg.locked,
+                follow_stem=layer_cfg.follow_stem,
                 preset_switching=layer_cfg.preset_switching,
                 preset_switching_trigger=layer_cfg.preset_switching_trigger,
                 preset_duration=layer_cfg.preset_duration,

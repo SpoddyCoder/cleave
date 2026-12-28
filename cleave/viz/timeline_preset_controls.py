@@ -91,6 +91,7 @@ from cleave.viz.modal import (
     FormValues,
     ModalHost,
 )
+from cleave.viz.row_lanes import give_own_clips
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_clip_edits import row_clips
 from cleave.cut_types import CutType
@@ -117,11 +118,11 @@ _LAYER_DENSITY_SECTION = "Layer density"
 _CLIP_TIMING_SECTION = "Clip timing"
 
 _GENERATE_HELP = (
-    "Builds a new timeline from these settings, replacing the current clips. Arrangement decides which layers play when, Layer density how many play, how much of the frame they cover, and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
+    "Builds a new timeline from these settings, replacing the current clips. Each layer it arranges then has its own clips, so it no longer follows its stem. Arrangement decides which layers play when, Layer density how many play, how much of the frame they cover, and how bright, Presets which presets the layers play, Switching what happens at each clip edge, and Timing lines the clip edges up with the grid and song markers. Each layer whose presets change on each clip gets a preset for every new clip, dealt from its preset list.",
     "Each section is arranged to suit its song marker's type and intensity: how many layers play, which one leads, how bright each is, and how often presets change. Back-to-back markers of one type make one longer section, such as a build that rises across all of them. Settings are kept for the rest of the session.",
     "In split mode every change of layers is a wipe. Two or more layers are on, though a calm section can drop to one, every song marker changes them, and between markers they change as often as the section's intensity asks.",
     "opacity, preset switching, preset folder, and preset list change the same settings on each layer's own pages, so the plan shows as planned. keep current leaves them as they are. Locked layers are always left as they are, and Ctrl+Z undoes the changes with the rest of Generate.",
-    "Placed layers are left out: the arrangement treats every layer as a full picture, so a placed layer keeps its clips, presets, and settings. One with no clips stays on for the whole song.",
+    "Placed layers are left out: the arrangement treats every layer as a full picture, so a placed layer keeps its clips, presets, and settings, and one that follows its stem goes on following it.",
 )
 _ALL_PLACED = "Every layer is a placed layer, so Generate has no layer to arrange"
 _DENSITY_HELP = (
@@ -226,7 +227,9 @@ _PRESET_SWITCHING_OPTION_HELP: dict[TimelinePresetSwitching, str] = {
     "timer": "every layer switches on its own timer, a whole number of bars long, so the layers seldom switch together. Denser timelines get shorter timers.",
     "keep": "each layer keeps its switching and its timer; only layers already set to timeline clip get planned preset changes.",
 }
-_RESET_HELP = ("Removes every clip on the timeline.",)
+_RESET_HELP = (
+    "Removes every clip on the timeline. No row follows its stem afterwards: each layer has its own clips.",
+)
 _RESET_LAYERS_HELP = ("What every layer does for the whole song after the reset.",)
 _RESET_LAYERS_OPTION_HELP = (
     "every layer stays off.",
@@ -292,7 +295,7 @@ class TimelinePresetController:
         usable_favourites: Callable[[], int] | None = None,
         new_shipped_favourites: Callable[[], int] | None = None,
         history: EditHistory | None = None,
-        on_timeline_on: Callable[[], None] | None = None,
+        on_rows_change: Callable[[], None] | None = None,
     ) -> None:
         self.session = session
         self._modal = modal_host
@@ -304,7 +307,7 @@ class TimelinePresetController:
         self._on_repopulate = on_repopulate
         self._usable_favourites = usable_favourites or (lambda: 0)
         self._new_shipped_favourites = new_shipped_favourites or (lambda: 0)
-        self._on_timeline_on = on_timeline_on
+        self._on_rows_change = on_rows_change
         # Reset's last "layers after reset" choice, for this session.
         self._last_reset_layers = 0
 
@@ -828,7 +831,6 @@ class TimelinePresetController:
             return None
         tl = self.session.timeline
         slots = generate_slots(self.session)
-        placed_lanes = self._placed_lanes(duration_sec)
         markers = self._markers_on_grid(self._cue_snap_grid(grid), duration_sec)
         marker_times = [m.time for m in markers]
         rng = random.Random()
@@ -885,27 +887,15 @@ class TimelinePresetController:
         cuts_given = timeline_cuts_given(tl.timeline_preset_timeline_cuts)
         turn_on_cut_fades(self.session, cuts_given)
         centre_soft_fades(self.session, cuts_given)
-        self._clear_timeline_state()
-        self._switch_timeline_on()
-        tl.lanes.update(built)
-        tl.lanes.update(placed_lanes)
+        self._clear_take_state()
+        self._write_rows(built)
         self._set_up_layers(grid, rng)
         if self._signals is None:
-            return f"{message} without audio analysis"
+            message = f"{message} without audio analysis"
+        off = sum(1 for slot in slots if not self.session.layers[slot].enabled)
+        if off:
+            message = f"{message}; {off} {'layer' if off == 1 else 'layers'} still off"
         return message
-
-    def _placed_lanes(self, duration_sec: float) -> dict[str, TimelineLane]:
-        """The placed layers' rows as Generate leaves them: with their clips, or
-        one clip for the whole song on a layer that has none."""
-        session = self.session
-        planned = generate_slots(session)
-        return {
-            slot: copy_lane(session.timeline.lanes[slot])
-            if slot in session.timeline.lanes and row_clips(session, slot, duration_sec)
-            else whole_song_lane()
-            for slot in session.layer_z_order
-            if slot not in planned
-        }
 
     def _use_split_layout(self) -> None:
         """Split the Layout, with the dialog's pattern."""
@@ -993,13 +983,13 @@ class TimelinePresetController:
             self._reset(all_on=values["layers"] == 1)
 
     def _reset(self, *, all_on: bool) -> None:
-        self._clear_timeline_state()
-        self._switch_timeline_on()
-        tl = self.session.timeline
-        tl.lanes = {
-            slot: whole_song_lane() if all_on else empty_lane()
-            for slot in self.session.layer_z_order
-        }
+        self._clear_take_state()
+        self._write_rows(
+            {
+                slot: whole_song_lane() if all_on else empty_lane()
+                for slot in self.session.layer_z_order
+            }
+        )
         message = (
             "Reset timeline: all layers on"
             if all_on
@@ -1007,18 +997,16 @@ class TimelinePresetController:
         )
         self._notify(message)
 
-    def _switch_timeline_on(self) -> None:
-        """Turn the timeline on if it is off."""
-        tl = self.session.timeline
-        if tl.enabled:
-            return
-        tl.enabled = True
-        if self._on_timeline_on is not None:
-            self._on_timeline_on()
+    def _write_rows(self, lanes: Mapping[str, TimelineLane]) -> None:
+        """Make *lanes* those rows' own clips, so none of them follows its stem."""
+        for slot, lane in lanes.items():
+            give_own_clips(self.session, slot, lane)
+        if self._on_rows_change is not None:
+            self._on_rows_change()
 
-    def _clear_timeline_state(self) -> None:
+    def _clear_take_state(self) -> None:
+        """Drop any take, and disarm every row."""
         tl = self.session.timeline
-        tl.lanes = {}
         tl.record_buffer = {}
         tl.recording = False
         tl.record_start_sec = None

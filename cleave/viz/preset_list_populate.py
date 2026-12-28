@@ -27,6 +27,7 @@ from cleave.timeline import (
 from cleave.timeline_presets.frame_fill import DEFAULT_TIMELINE_PRESET_FRAME_FILL, FrameFill
 from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.fill_budget_spans import SpanKey, budget_bands
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
@@ -40,7 +41,7 @@ def _switch_cues(session: TuningSession, slot: str) -> list[SlotCue]:
     return [
         cue
         for _t, cue in lane_on_transition_cues(
-            session.timeline.lane(slot), hard_cut_fades=hard, soft_cut_fades=soft
+            row_lane(session, slot), hard_cut_fades=hard, soft_cut_fades=soft
         )
     ]
 

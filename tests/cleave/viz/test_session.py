@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from cleave.config import TimelineConfig
 from cleave.preset_playlist import PresetPlaylist
 from cleave.viz.session import (
     LayerRuntime,
@@ -30,24 +29,20 @@ def _playlists_for(cfg) -> dict[str, PresetPlaylist]:
     return {slot: make_playlist(slot) for slot in cfg.layers}
 
 
-def test_session_from_cfg_shows_the_strip_by_default() -> None:
+def test_every_new_layer_follows_its_stem() -> None:
     cfg = make_test_cfg(("layer_1",))
     session = session_from_cfg(cfg, _playlists_for(cfg))
-    assert session.timeline.enabled is True
-    assert session.timeline.panel_open is True
+    assert all(layer.follow_stem for layer in session.layers.values())
+    assert session.timeline.lanes == {}
 
 
-def test_session_from_cfg_takes_the_strip_from_the_preference_not_the_switch() -> None:
+def test_session_from_cfg_takes_the_strip_from_the_preference() -> None:
     cfg = make_test_cfg(("layer_1",))
-    cfg.timeline = TimelineConfig(enabled=False, lanes={})
     session = session_from_cfg(cfg, _playlists_for(cfg))
-    assert session.timeline.enabled is False
     assert session.timeline.panel_open is True
 
-    cfg.timeline = TimelineConfig(enabled=True, lanes={})
     cfg.editor = replace(cfg.editor, show_timeline_strip=False)
     session = session_from_cfg(cfg, _playlists_for(cfg))
-    assert session.timeline.enabled is True
     assert session.timeline.panel_open is False
 
 

@@ -122,7 +122,6 @@ NAV_ROOTS: tuple[NavPage, ...] = (
     NavPage(
         "timeline",
         "Timeline",
-        switch="timeline.enabled",
         block="timeline",
         children=(
             NavPage("timeline.grid", "Beat / Bar Grid", tab="Grid"),

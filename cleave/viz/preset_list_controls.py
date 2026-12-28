@@ -454,10 +454,6 @@ class PresetListController:
                 # The list now comes from the folder browsed during the preview,
                 # so resuming stays there.
                 layer.resume_browse = layer.browse_snapshot()
-            timeline_trigger_disabled = (
-                layer.preset_switching_trigger == "timeline"
-                and not self.session.timeline.enabled
-            )
             with self._record("Populate preset list", slot):
                 apply_picks(
                     self.session,
@@ -474,23 +470,13 @@ class PresetListController:
             if self._on_notification is not None and note is not None:
                 self._on_notification(layer_notification(self.session.layer_z_order, slot, note))
             elif self._on_notification is not None:
-                if timeline_trigger_disabled:
-                    self._on_notification(
-                        layer_notification(
-                            self.session.layer_z_order,
-                            slot,
-                            f"Populated {count} presets; "
-                            "enable Timeline to switch",
-                        )
+                self._on_notification(
+                    layer_notification(
+                        self.session.layer_z_order,
+                        slot,
+                        f"Populated {count} presets",
                     )
-                else:
-                    self._on_notification(
-                        layer_notification(
-                            self.session.layer_z_order,
-                            slot,
-                            f"Populated {count} presets",
-                        )
-                    )
+                )
         finally:
             self._unlock_preset_after_modal(slot)
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from cleave.viz.clip_selection import ClipSelection
-from cleave.timeline import SlotCue, TimelineLane, lane_clips
+from cleave.timeline import lane_clips, SlotCue, TimelineLane, whole_song_lane
 from cleave.viz.clip_presets import (
     clip_preset_list,
     clip_preset_view,
@@ -30,7 +30,6 @@ def _controls(*presets, spares=()):
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
     layer.preset_list = [*(p for p in presets if p is not None), *spares]
-    session.timeline.enabled = True
     cues = []
     for index, preset in enumerate(presets):
         cues += [
@@ -187,23 +186,6 @@ def test_empty_clips_play_the_preset_before_them_from_any_seek() -> None:
     assert clip_switch_at(session, "layer_1", 45.0) == (0, A.file)
 
 
-def test_seeding_gives_whole_song_clips_and_keeps_the_timer() -> None:
-    controls = make_controls(("layer_1", "layer_2"), duration_sec=100.0)
-    session = controls.session
-    layer = session.layers["layer_1"]
-    layer.preset_switching = "on"
-    layer.preset_switching_trigger = "timer"
-    layer.preset_list = [A, B]
-    session.layers["layer_2"].enabled = False
-    session.timeline.enabled = False
-    session.timeline.lanes = {}
-    controls.set_timeline_enabled(True)
-    assert layer.preset_switching_trigger == "timer"
-    assert layer.preset_list == [A, B]
-    assert session.timeline.lanes["layer_1"].baseline == 1.0
-    assert session.timeline.lanes["layer_2"].baseline == 1.0
-
-
 @pytest.mark.parametrize("previous", ["off", "projectm"])
 def test_entering_each_clip_deals_the_list_onto_the_clips_there_are(previous) -> None:
     controls = _controls(D, None)
@@ -320,7 +302,6 @@ def test_split_continues_and_the_view_says_so() -> None:
     layer = session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"
-    session.timeline.enabled = True
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0, cues=[SlotCue(t=0.0, level=1.0, preset=A)]
     )
@@ -342,24 +323,22 @@ def test_entering_each_clip_asks_nothing_when_nothing_is_lost() -> None:
     assert _held(controls) == [A, B]
 
 
-def test_the_prompt_says_which_presets_and_timeline_state_change() -> None:
+def test_the_prompt_says_which_presets_change() -> None:
     controls = _controls()
     session = controls.session
     layer = session.layers["layer_1"]
     layer.preset_switching_trigger = "timer"
     layer.preset_duration = 60.0
     layer.preset_list = [A, B, C]
-    session.timeline.enabled = False
-    session.timeline.lanes = {}
+    session.timeline.lanes["layer_1"] = whole_song_lane()
     controls.convert_to_each_clip("layer_1")
     view = controls.modal_host.view_state()
     assert view is not None and view.body == (
-        "The timeline turns on and decides when every layer shows.\n"
         "1 clip on this layer is cut into 2, where the timer changes preset.\n"
         "1 preset no clip holds stays in the list as a spare.\n"
         "Undo puts everything back."
     )
-    assert session.timeline.lanes == {} and not session.timeline.enabled
+    assert session.timeline.lanes["layer_1"] == whole_song_lane()
 
 
 def test_entering_from_an_empty_timer_list_clears_old_clip_presets() -> None:
@@ -450,7 +429,6 @@ def test_an_edit_leaves_layers_it_does_not_touch() -> None:
     other.preset_switching_trigger = "timeline"
     other.preset_list = [A]
     other.locked = True
-    session.timeline.enabled = True
     for slot in ("layer_1", "layer_2"):
         session.timeline.lanes[slot] = TimelineLane(
             baseline=0.0, cues=[SlotCue(t=0.0, level=1.0)]

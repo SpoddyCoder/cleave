@@ -10,7 +10,7 @@ from cleave.projectm import ProjectM
 from cleave.viz.layer import StemLayer
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 from cleave.viz.wiring import make_timeline_controls, make_tuning_controls
-from tests.support.viz import make_test_cfg, stub_playback_state
+from tests.support.viz import make_test_cfg, own_lanes, stub_playback_state
 from tests.support.preset_list import entries
 
 _MILK = (
@@ -26,7 +26,6 @@ def _session(
     mode: str = "on",
     trigger: str = "timer",
     preset_list: list[str] | None = None,
-    timeline_enabled: bool = False,
 ) -> TuningSession:
     playlist = PresetPlaylist(
         current_dir=Path("/tmp/presets/layer_1"),
@@ -40,6 +39,7 @@ def _session(
                 playlist=playlist,
                 browse_floor=Path("/tmp/presets/layer_1"),
                 stem="drums",
+                follow_stem=False,
                 preset_switching=mode,  # type: ignore[arg-type]
                 preset_switching_trigger=trigger,  # type: ignore[arg-type]
                 preset_list=list(
@@ -49,7 +49,7 @@ def _session(
                 ),
             )
         },
-        timeline=TimelineRuntime(enabled=timeline_enabled),
+        timeline=TimelineRuntime(lanes=own_lanes(("layer_1",))),
     )
 
 
@@ -114,7 +114,7 @@ def test_on_preset_switching_change_forces_off_in_curation_mode() -> None:
 
 
 def test_on_preset_change_pauses_projectm_switching() -> None:
-    session = _session(mode="on", trigger="projectm", timeline_enabled=False)
+    session = _session(mode="on", trigger="projectm")
     layer = _layer(session)
     playlist = session.layers["layer_1"].playlist
     with patch(f"{_FACTORY}.apply_preset_switching") as mock_apply:
@@ -131,7 +131,7 @@ def test_on_preset_change_pauses_projectm_switching() -> None:
 
 
 def test_on_preset_change_forces_clean_boot_for_timer() -> None:
-    session = _session(mode="on", trigger="timer", timeline_enabled=False)
+    session = _session(mode="on", trigger="timer")
     layer = _layer(session)
     playlist = session.layers["layer_1"].playlist
     with patch(f"{_FACTORY}.apply_preset_switching") as mock_apply:
@@ -158,7 +158,7 @@ def _assert_projectm_switching_untouched(layer: StemLayer) -> None:
 
 def test_on_seek_leaves_projectm_switching_alone() -> None:
     """A reload seeds the preset with its own output, so drag seeks run away to white."""
-    session = _session(mode="on", trigger="projectm", timeline_enabled=False)
+    session = _session(mode="on", trigger="projectm")
     layer = _layer(session)
     layer.projectm_playlist = MagicMock()
     controls = _make_controls(session, layer)
@@ -172,7 +172,7 @@ def test_on_seek_leaves_projectm_switching_alone() -> None:
 def test_timeline_seek_leaves_projectm_switching_alone() -> None:
     playback = stub_playback_state()
     playback.player.seek(60.0)
-    session = _session(mode="on", trigger="projectm", timeline_enabled=False)
+    session = _session(mode="on", trigger="projectm")
     layer = _layer(session)
     layer.projectm_playlist = MagicMock()
     controls = make_timeline_controls(
@@ -191,7 +191,7 @@ def test_timeline_seek_leaves_projectm_switching_alone() -> None:
 
 
 def test_on_preset_change_timeline_trigger_pauses_and_stays_locked() -> None:
-    session = _session(mode="on", trigger="timeline", timeline_enabled=True)
+    session = _session(mode="on", trigger="timeline")
     layer = _layer(session)
     playlist = session.layers["layer_1"].playlist
     with patch(f"{_FACTORY}.apply_preset_switching") as mock_apply:
@@ -206,8 +206,8 @@ def test_on_preset_change_timeline_trigger_pauses_and_stays_locked() -> None:
     layer.pm.set_hard_cut_enabled.assert_called_with(False)
 
 
-def test_on_preset_change_timer_pauses_with_timeline_enabled() -> None:
-    session = _session(mode="on", trigger="timer", timeline_enabled=True)
+def test_on_preset_change_timer_pauses() -> None:
+    session = _session(mode="on", trigger="timer")
     layer = _layer(session)
     playlist = session.layers["layer_1"].playlist
     with patch(f"{_FACTORY}.apply_preset_switching") as mock_apply:
@@ -221,7 +221,7 @@ def test_on_preset_change_timer_pauses_with_timeline_enabled() -> None:
 
 
 def test_unlock_preset_after_modal_keeps_indexed_locked() -> None:
-    session = _session(mode="on", trigger="timeline", timeline_enabled=True)
+    session = _session(mode="on", trigger="timeline")
     layer = _layer(session)
     controls = _make_controls(session, layer)
     bindings = controls._layer_bindings

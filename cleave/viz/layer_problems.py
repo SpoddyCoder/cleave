@@ -195,10 +195,11 @@ def layer_problems(session: TuningSession, slot: str) -> tuple[LayerProblem, ...
             )
 
             missing = clips_missing_preset_count(session, slot)
-            if not session.timeline.enabled:
+            if layer.follow_stem:
                 problems.append(
                     LayerProblem(
-                        "Preset switching is set to timeline clip, but the timeline is off",
+                        "Preset switching is set to timeline clip, "
+                        "but this layer follows its stem",
                         ProblemPage.MILKDROP_PRESET,
                         RowKind.TRACK_PRESET_SWITCHING_TRIGGER,
                     )
@@ -297,7 +298,7 @@ def _spare_presets_notice(session: TuningSession, slot: str) -> LayerNotice | No
     if (
         layer.preset_switching != "on"
         or layer.preset_switching_trigger != "timeline"
-        or not session.timeline.enabled
+        or layer.follow_stem
     ):
         return None
     from cleave.viz.preset_list_populate import (

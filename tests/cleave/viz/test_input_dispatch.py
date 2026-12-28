@@ -42,6 +42,7 @@ from tests.support.viz import (
     keydown,
     make_playlist,
     make_test_cfg,
+    own_lanes,
     press_layer_row,
     stub_playback_state,
 )
@@ -62,13 +63,14 @@ def _make_runtime(
                 playlist=make_playlist(slot),
                 browse_floor=preset_root / slot,
                 stem=TEST_LAYER_STEMS[slot],
+                follow_stem=False,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
     )
+    session.timeline.lanes = own_lanes(DEFAULT_LAYER_SLOTS)
     session.help_visible = help_visible
     tl = session.timeline
-    tl.enabled = True
     tl.panel_open = panel_open
     tl.recording = recording
     if recording:

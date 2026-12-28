@@ -34,9 +34,7 @@ from cleave.viz.clip_presets import (
     fill_empty_clips,
     preset_label,
     row_switching_clips,
-    seed_timeline,
     spare_preset_count,
-    timeline_is_empty,
 )
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import row_clips, selected_clip
@@ -120,23 +118,12 @@ def timer_first_times(
     clips: Sequence[TimelineClip],
     period: float,
     entry_count: int,
-    *,
-    timeline_enabled: bool,
-    duration_sec: float,
 ) -> tuple[float | None, ...]:
-    """When the timer first shows each list entry, or None for one it never does.
-
-    With the timeline off the layer may show for the whole song.
-    """
+    """When the timer first shows each list entry, or None for one it never does."""
     first: list[float | None] = [None] * entry_count
     left = entry_count
     period = max(0.001, float(period))
-    spans = (
-        [(clip.start, clip.end) for clip in clips]
-        if timeline_enabled
-        else [(0.0, duration_sec)]
-    )
-    for start, end in spans:
+    for start, end in ((clip.start, clip.end) for clip in clips):
         k = math.floor(start / period)
         while left and k * period < end:
             index = k % entry_count
@@ -187,13 +174,13 @@ def row_presets(session: TuningSession, slot: str) -> RowPresets:
 def strip_presets(session: TuningSession, slot: str) -> RowPresets:
     """How a layer's presets change on the clips its strip row shows.
 
-    With the timeline off, a layer whose presets change on each clip holds the
-    one it is playing, and the clips shown carry none.
+    On a row that follows its stem, a layer whose presets change on each clip
+    holds the one it is playing: the clips Cleave placed carry none.
     """
     presets = row_presets(session, slot)
-    if session.timeline.enabled or presets.trigger != "timeline":
-        return presets
     layer = session.layers[slot]
+    if not layer.follow_stem or presets.trigger != "timeline":
+        return presets
     held = layer.auto_preset_path or layer.playlist.current
     if held is None:
         return RowPresets()
@@ -417,7 +404,7 @@ def bake_timer_slices(
     then, as spares, those no clip holds.
     """
     layer = session.layers[slot]
-    lane = session.timeline.lane(slot)
+    lane = session.timeline.lanes[slot]
     clips = lane_clips(lane, duration_sec=duration_sec)
     slices = timer_slices(clips, layer.preset_duration, layer.preset_list)
     if not slices:
@@ -474,8 +461,11 @@ def enter_each_clip(
 
     From the timer, the row is cut where the timer changes preset. Otherwise
     the clips stay and take the list's presets in order, unless they already
-    hold the start of the list. Spares then fill empty clips.
+    hold the start of the list. Spares then fill empty clips. A row that
+    follows its stem has no clips of its own to give presets to.
     """
+    if session.layers[slot].follow_stem:
+        return
     if previous == "timer":
         bake_timer_slices(session, slot, duration_sec)
         return
@@ -490,7 +480,6 @@ def enter_each_clip(
 class EachClipChange:
     """What moving a layer to "timeline clip" would do to what the user has made."""
 
-    turns_timeline_on: bool
     clips_before: int
     clips_after: int
     replaced: int
@@ -500,19 +489,11 @@ class EachClipChange:
     @property
     def destructive(self) -> bool:
         """Whether anything already there would change or go."""
-        return (
-            self.turns_timeline_on
-            or self.clips_after != self.clips_before
-            or self.replaced > 0
-        )
+        return self.clips_after != self.clips_before or self.replaced > 0
 
     def summary(self) -> str:
         """One sentence for each thing that would happen."""
         parts: list[str] = []
-        if self.turns_timeline_on:
-            parts.append(
-                "The timeline turns on and decides when every layer shows."
-            )
         if self.clips_after != self.clips_before:
             parts.append(
                 f"{_count(self.clips_before, 'clip')} on this layer "
@@ -554,15 +535,10 @@ def each_clip_change(
     lanes, entries = timeline.lanes, list(layer.preset_list)
 
     def clips() -> list[TimelineClip]:
-        return lane_clips(
-            timeline.lane(slot),
-            duration_sec=duration_sec,
-        )
+        return row_clips(session, slot, duration_sec)
 
     timeline.lanes = dict(lanes)
     try:
-        if not timeline.enabled and timeline_is_empty(session):
-            seed_timeline(session)
         before = clips()
         enter_each_clip(
             session, slot, layer.preset_switching_trigger, duration_sec
@@ -570,7 +546,6 @@ def each_clip_change(
         after = clips()
         starts = {clip.start: clip for clip in after}
         return EachClipChange(
-            turns_timeline_on=not timeline.enabled,
             clips_before=len(before),
             clips_after=len(after),
             replaced=sum(

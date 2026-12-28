@@ -123,7 +123,10 @@ from cleave.config_schema.render import (
 from cleave.config_schema.timeline import (
     DEFAULT_TIMELINE_HARD_CROSSFADE,
     DEFAULT_TIMELINE_SOFT_CROSSFADE,
-    DEFAULT_TIMELINE_ENABLED,
+    DEFAULT_TIMELINE_STEM_HOLD_BARS,
+    DEFAULT_TIMELINE_STEM_HOLD_SEC,
+    DEFAULT_TIMELINE_STEM_SENSITIVITY,
+    DEFAULT_TIMELINE_STEM_SNAP,
     DEFAULT_TIMELINE_HARD_FADES_ENABLED,
     DEFAULT_TIMELINE_SOFT_FADES_ENABLED,
     DEFAULT_TIMELINE_HARD_FADE_IN,
@@ -158,12 +161,13 @@ from cleave.preset_playlist import (
 )
 from cleave.viz.panel_notification import PanelNotificationActive
 from cleave.song_length import SongLengthUnit
-from cleave.stem_presence import StemHoldUnit, stem_hold_unit
+from cleave.stem_presence import StemHoldUnit, StemSnap, stem_hold_unit
 from cleave.timeline import TimelineClip
 from cleave.viz.config_save import ConfigSaveController
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from cleave.viz.row_lanes import any_row_follows
 from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
 from cleave.text_layers import TextClip
 from cleave.viz.overlay_items import (
@@ -274,9 +278,9 @@ class TrackBlock:
     visible: bool = True
     # The layer's own switch is off.
     switched_off: bool = False
-    # Layout > Mixer, while the timeline drives the layer at the playhead:
+    # Layout > Mixer, while the clips set the layer's level at the playhead:
     # opacity times the clip level, and the clip's blend mode (None: the
-    # layer's own). Both None while the timeline does not drive it.
+    # layer's own). Both None while they do not.
     mixer_level_pct: int | None = None
     mixer_clip_blend: str | None = None
     # The mixer's M: the layer is off.
@@ -535,13 +539,6 @@ class LayoutBlock:
     seed: int = _RO_LAYOUT_DEFAULTS["seed"]
     locked: bool = _RO_LAYOUT_DEFAULTS["locked"]
     washout_guards: bool = _RO_LAYOUT_DEFAULTS["washout_guards"]
-    auto_visibility: bool = _RO_LAYOUT_DEFAULTS["auto_visibility"]
-    stem_sensitivity: int = _RO_LAYOUT_DEFAULTS["stem_sensitivity"]
-    stem_hold_bars: int = _RO_LAYOUT_DEFAULTS["stem_hold_bars"]
-    stem_hold_sec: float = _RO_LAYOUT_DEFAULTS["stem_hold_sec"]
-    stem_snap: str = _RO_LAYOUT_DEFAULTS["stem_snap"]
-    # The song has a bar grid; without one the hold counts in seconds.
-    has_bars: bool = True
     highlight_rolloff: HighlightRolloffBlock = field(
         default_factory=HighlightRolloffBlock
     )
@@ -552,17 +549,9 @@ class LayoutBlock:
     def split(self) -> bool:
         return self.mode == "split"
 
-    @property
-    def stem_hold_unit(self) -> StemHoldUnit | None:
-        """What the hold row counts in; None while layers change at song markers."""
-        return stem_hold_unit(self.stem_snap, self.has_bars)  # type: ignore[arg-type]
-
     @classmethod
-    def from_runtime(
-        cls, layout: LayoutRuntime, *, has_bars: bool = True
-    ) -> LayoutBlock:
+    def from_runtime(cls, layout: LayoutRuntime) -> LayoutBlock:
         return cls(
-            has_bars=has_bars,
             mode=layout.mode,
             pattern=layout.pattern,
             density=layout.density,
@@ -573,11 +562,6 @@ class LayoutBlock:
             seed=layout.seed,
             locked=layout.locked,
             washout_guards=layout.washout_guards,
-            auto_visibility=layout.auto_visibility,
-            stem_sensitivity=layout.stem_sensitivity,
-            stem_hold_bars=layout.stem_hold_bars,
-            stem_hold_sec=layout.stem_hold_sec,
-            stem_snap=layout.stem_snap,
             highlight_rolloff=HighlightRolloffBlock.from_runtime(
                 layout.highlight_rolloff
             ),
@@ -625,7 +609,6 @@ def default_soft_timeline_fade_group_block() -> TimelineFadeGroupBlock:
 
 @dataclass
 class TimelineBlock:
-    enabled: bool = DEFAULT_TIMELINE_ENABLED
     bar_phase_offset: int = DEFAULT_TIMELINE_BAR_PHASE
     show_bar_grid: bool = DEFAULT_TIMELINE_SHOW_BAR_GRID
     show_preset_names: bool = DEFAULT_TIMELINE_SHOW_PRESET_NAMES
@@ -652,6 +635,19 @@ class TimelineBlock:
     selected_clip_preset_rows: dict[str, ClipPresetRow] = field(default_factory=dict)
     # Several selected clips, shown on the row page of each layer they touch.
     clip_group: ClipGroupView | None = None
+    stem_sensitivity: int = DEFAULT_TIMELINE_STEM_SENSITIVITY
+    stem_hold_bars: int = DEFAULT_TIMELINE_STEM_HOLD_BARS
+    stem_hold_sec: float = DEFAULT_TIMELINE_STEM_HOLD_SEC
+    stem_snap: StemSnap = DEFAULT_TIMELINE_STEM_SNAP
+    # The song has a bar grid; without one the hold counts in seconds.
+    has_bars: bool = True
+    # Some layer follows its stem, so the stem settings do something.
+    any_row_follows: bool = True
+
+    @property
+    def stem_hold_unit(self) -> StemHoldUnit | None:
+        """What the hold row counts in; None while layers change at song markers."""
+        return stem_hold_unit(self.stem_snap, self.has_bars)
 
     @classmethod
     def from_session(
@@ -661,7 +657,6 @@ class TimelineBlock:
         markers = session.song_markers.markers
         selected = selected_timeline_clips(session, duration_sec)
         return cls(
-            enabled=tl.enabled,
             bar_phase_offset=tl.bar_phase_offset,
             show_bar_grid=tl.show_bar_grid,
             show_preset_names=tl.show_preset_names,
@@ -689,6 +684,12 @@ class TimelineBlock:
                 for slot, clip in selected.items()
             },
             clip_group=clip_group_view(session, duration_sec),
+            stem_sensitivity=tl.stem_sensitivity,
+            stem_hold_bars=tl.stem_hold_bars,
+            stem_hold_sec=tl.stem_hold_sec,
+            stem_snap=tl.stem_snap,
+            has_bars=session.has_bar_grid,
+            any_row_follows=any_row_follows(session),
         )
 
 
@@ -1037,15 +1038,9 @@ def view_state_structure_signature(
         },
         "layout": {
             # mode picks the Regions or Washout Guards page and each layer's blend and
-            # opacity rows; pattern gates the plasma-only seed row; auto_visibility
-            # gates the stem rows.
+            # opacity rows; pattern gates the plasma-only seed row.
             "mode": layout.mode,
             "pattern": layout.pattern,
-            "auto_visibility": layout.auto_visibility,
-            # The hold row's unit: bars, seconds, or none at song markers.
-            "stem_hold_unit": stem_hold_unit(
-                layout.stem_snap, session.has_bar_grid
-            ),
             "highlight_rolloff_enabled": layout.highlight_rolloff.enabled,
             "chroma_boost_enabled": layout.chroma_boost.enabled,
             "limiter_enabled": layout.limiter.enabled,
@@ -1055,7 +1050,8 @@ def view_state_structure_signature(
             "mirror_mode": session.post_fx.mirror.mode,
         },
         "timeline": {
-            "enabled": tl.enabled,
+            # The hold row's unit: bars, seconds, or none at song markers.
+            "stem_hold_unit": stem_hold_unit(tl.stem_snap, session.has_bar_grid),
             "song_marker_count": len(session.song_markers.times),
             "hard_cut_fades_enabled": tl.hard_cut_fades.enabled,
             "soft_cut_fades_enabled": tl.soft_cut_fades.enabled,
@@ -1223,13 +1219,10 @@ class TuningViewStateBuilder:
         layer = self.session.layers[slot]
         if layer.preset_switching_trigger != "timer":
             return ()
-        timeline = self.session.timeline
         return timer_first_times(
             row_clips(self.session, slot, self.duration_sec),
             layer.preset_duration,
             len(layer.preset_list),
-            timeline_enabled=timeline.enabled,
-            duration_sec=self.duration_sec,
         )
 
     def _preset_list_clip_starts(self, slot: str) -> tuple[float, ...]:
@@ -1498,9 +1491,7 @@ class TuningViewStateBuilder:
                 session, self.duration_sec, position_sec
             ),
             post_fx=PostFxBlock.from_session(session),
-            layout=LayoutBlock.from_runtime(
-                session.layout, has_bars=session.has_bar_grid
-            ),
+            layout=LayoutBlock.from_runtime(session.layout),
             timeline=self._timeline_block(),
             settings=SettingsBlock.from_session(
                 session,

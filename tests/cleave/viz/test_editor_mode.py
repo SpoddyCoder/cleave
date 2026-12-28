@@ -44,7 +44,6 @@ def test_curation_shows_only_focus_layer() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     session = controls.session
     session.settings.editor_mode = "preset_curation"
-    session.timeline.enabled = True
     session.solo_slot = "layer_2"
     session.layers["layer_1"].enabled = False
     session.layers["layer_2"].enabled = True

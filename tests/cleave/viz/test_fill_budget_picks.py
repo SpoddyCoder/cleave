@@ -43,13 +43,13 @@ def _session(
                 playlist=PresetPlaylist(current_dir=folder, paths=(), index=0),
                 browse_floor=folder,
                 stem="drums",
+                follow_stem=False,
                 preset_switching="on",
                 preset_switching_trigger=trigger,  # type: ignore[arg-type]
             )
             for slot in lanes
         },
     )
-    session.timeline.enabled = True
     for slot, cues in lanes.items():
         session.timeline.lanes[slot] = TimelineLane(baseline=0.0, cues=cues)
     return session

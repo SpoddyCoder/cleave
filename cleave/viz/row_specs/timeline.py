@@ -7,6 +7,10 @@ from typing import TYPE_CHECKING, TypeVar
 
 from cleave.choice import step_choice
 from cleave.config_schema.timeline import (
+    STEM_HOLD_BARS_CHOICES,
+    STEM_HOLD_SEC_CHOICES,
+    STEM_SENSITIVITY_STEP,
+    STEM_SENSITIVITY_STEP_LARGE,
     step_timeline_placement_snap,
     timeline_crossfade_display,
 )
@@ -29,6 +33,11 @@ from cleave.song_markers import (
     parse_song_intensity,
     parse_song_marker_type,
 )
+from cleave.stem_presence import (
+    STEM_SENSITIVITY_MAX,
+    STEM_SENSITIVITY_MIN,
+    STEM_SNAPS,
+)
 from cleave.timeline_presets import TIMELINE_RESET_HELP_ENTRIES
 from cleave.blend_modes import BLEND_MODE_HELP_ENTRIES, BLEND_MODES, BlendMode
 from cleave.choice import choice_index
@@ -50,6 +59,12 @@ from cleave.viz.timeline_cut_controls import (
     step_cut_fade_unit,
     step_glide,
     step_glide_unit,
+)
+from cleave.viz.timeline_stem_controls import (
+    set_stem_sensitivity,
+    step_stem_hold_bars,
+    step_stem_hold_sec,
+    step_stem_snap,
 )
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.material_icons import DELETE_GLYPH
@@ -336,15 +351,6 @@ def _apply_timeline_soft_cut_crossfade(
     group = controls.session.timeline.soft_cut_fades
     group.crossfade = forward
 
-def _toggle_timeline_enabled(
-    controls: TuningControls, _desc: RowDescriptor
-) -> None:
-    if controls.session.timeline.locked:
-        return
-    enabled = controls.session.timeline.enabled
-    controls.set_timeline_enabled(not enabled)
-
-
 def _format_song_markers_count(state: TuningViewState, _desc: RowDescriptor) -> str:
     return f"({len(state.timeline.song_marker_times)})"
 
@@ -403,12 +409,6 @@ def _jump_song_marker_type(
         desc,
         lambda current: step_choice(SONG_MARKER_TYPES, current, delta),
     )
-
-def _visibility_timeline(
-    state: TuningViewState, _desc: RowDescriptor
-) -> tuple[bool, bool]:
-    return (state.timeline.enabled, False)
-
 
 def _section_lock_blocks(controls: TuningControls, desc: RowDescriptor) -> bool:
     from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -519,25 +519,10 @@ def _edit_song_marker_time(controls: TuningControls, desc: RowDescriptor) -> Non
     begin_numeric_entry(controls, desc, _SONG_MARKER_TIME_ENTRY)
 
 
-def _format_timeline_enabled(
-    state: TuningViewState, _desc: RowDescriptor
-) -> str:
-    return on_off_text(state.timeline.enabled)
-
-
 def _format_timeline_locked(
     state: TuningViewState, _desc: RowDescriptor
 ) -> str:
     return lock_text(state.timeline.locked)
-
-
-def _apply_timeline_enabled(
-    controls: TuningControls,
-    _desc: RowDescriptor,
-    forward: bool,
-    _large: bool,
-) -> None:
-    controls.set_timeline_enabled(forward)
 
 
 def _apply_timeline_locked(
@@ -984,31 +969,97 @@ _CLIP_OPACITY_ENTRY = NumericEntry(
 )
 
 
+_STEM_SNAP_LABELS = {"bar": "bar", "marker": "song marker", "any": "any time"}
+
+
+def stem_snap_display(value: str) -> str:
+    return _STEM_SNAP_LABELS[value]
+
+
+def stem_hold_display(bars: int) -> str:
+    return f"{bars} bar" if bars == 1 else f"{bars} bars"
+
+
+def stem_hold_sec_display(seconds: float) -> str:
+    return f"{seconds:g}s"
+
+
+NO_ROW_FOLLOWS_TOOLTIP = "No layer follows its stem"
+
+
+def _stem_rows_available(state: TuningViewState, _desc: RowDescriptor) -> bool:
+    return state.timeline.any_row_follows
+
+
+def _stem_rows_tooltip(state: TuningViewState, _desc: RowDescriptor) -> str:
+    return "" if state.timeline.any_row_follows else NO_ROW_FOLLOWS_TOOLTIP
+
+
+def _apply_stem_sensitivity(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, large: bool
+) -> None:
+    step = STEM_SENSITIVITY_STEP_LARGE if large else STEM_SENSITIVITY_STEP
+    session = controls.session
+    set_stem_sensitivity(
+        session, session.timeline.stem_sensitivity + (step if forward else -step)
+    )
+
+
+def _apply_stem_hold(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    step_stem_hold_bars(controls.session, 1 if forward else -1)
+
+
+def _jump_stem_hold(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    step_stem_hold_bars(controls.session, delta)
+
+
+def _apply_stem_hold_sec(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    step_stem_hold_sec(controls.session, 1 if forward else -1)
+
+
+def _jump_stem_hold_sec(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    step_stem_hold_sec(controls.session, delta)
+
+
+def _apply_stem_snap(
+    controls: TuningControls, _desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    step_stem_snap(controls.session, 1 if forward else -1)
+
+
+def _jump_stem_snap(
+    controls: TuningControls, _desc: RowDescriptor, delta: int
+) -> None:
+    step_stem_snap(controls.session, delta)
+
+
+_STEM_SENSITIVITY_ENTRY = NumericEntry(
+    read=lambda c, _d: c.session.timeline.stem_sensitivity,
+    write=lambda c, _d, v: set_stem_sensitivity(c.session, int(v)),
+    minimum=STEM_SENSITIVITY_MIN,
+    maximum=STEM_SENSITIVITY_MAX,
+    unit="%",
+)
+
+
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TIMELINE_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Timeline",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
-        visibility_icon=_visibility_timeline,
         help_title="Timeline",
         help_description=(
-            "Sequences the layers across the song with clips, so each one comes in and drops out at set times. While it is on, the layers' own on/off switches are ignored.",
+            "Sequences the layers across the song with clips, so each one comes in and drops out at set times. A row follows its stem, with clips Cleave places where the stem plays, until it has clips of its own.",
         ),
-        toggle_enabled=_toggle_timeline_enabled,
-    ),
-    RowKind.TIMELINE_ENABLED: RowSpec(
-        affordance=RowAffordance.VALUE_STEP,
-        panel_label="enabled",
-        present_style=RowPresentStyle.LABELED_VALUE,
-        format_value=_format_timeline_enabled,
-        apply_horizontal=_apply_timeline_enabled,
-        choice=bool_choice(lambda s, _d: s.timeline.enabled),
-        help_title="Timeline Enabled",
-        help_description=(
-            "Hands layer visibility to the timeline's clips.",
-        ),
-        blocked_by_section_lock=True,
     ),
     RowKind.TIMELINE_LOCKED: RowSpec(
         affordance=RowAffordance.VALUE_STEP,
@@ -1019,7 +1070,7 @@ SPECS: dict[RowKind, RowSpec] = {
         choice=bool_choice(lambda s, _d: s.timeline.locked, lock_text),
         help_title="Timeline Lock",
         help_description=(
-            "Protects the timeline from accidental edits.",
+            "Protects the timeline from accidental edits, the stem settings included.",
         ),
         blocked_by_section_lock=False,
     ),
@@ -1040,6 +1091,111 @@ SPECS: dict[RowKind, RowSpec] = {
             "Shows each clip's preset name, or the hooked arrow on a clip that continues the preset before it. When hidden, select a clip to see its preset in the inspector.",
         ),
         blocked_by_section_lock=True,
+    ),
+    RowKind.TIMELINE_STEM_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Rows that follow their stems",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Rows That Follow Their Stems",
+        help_description=(
+            "Where Cleave places the clips on every row that follows its stem: a clip where the stem plays, and a gap while it is quiet. A layer driven by the full mix gets one clip for the whole song. Between them the layers that are on never leave the frame empty.",
+            "Rows with their own clips are left alone, and these settings are dimmed when no row follows its stem.",
+            "In split the regions wipe, over the transition on Layout > Regions. In stack a layer fades by the Hard cuts settings on Clip Cuts.",
+        ),
+    ),
+    RowKind.TIMELINE_STEM_SENSITIVITY: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="sensitivity",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: f"{state.timeline.stem_sensitivity}%",
+        apply_horizontal=_apply_stem_sensitivity,
+        numeric=_STEM_SENSITIVITY_ENTRY,
+        help_title="Sensitivity",
+        help_entries=(
+            ("Left/Right", "+/- 1%"),
+            ("PgUp/PgDn", "+/- 10%"),
+        ),
+        help_description=(
+            "How little sound counts as a stem playing. Raise it to bring layers in for quiet parts, such as a soft vocal or a bass that drops back; lower it so only the louder parts count.",
+            "Each stem is judged against its own loudest moments, so a quiet stem is not left out because it is quieter than the drums.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_stem_rows_available,
+        tooltip=_stem_rows_tooltip,
+    ),
+    RowKind.TIMELINE_STEM_HOLD_BARS: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_hold_display(state.timeline.stem_hold_bars),
+        apply_horizontal=_apply_stem_hold,
+        choice=options_choice(
+            STEM_HOLD_BARS_CHOICES,
+            lambda s, _d: s.timeline.stem_hold_bars,
+            stem_hold_display,
+            jump=_jump_stem_hold,
+        ),
+        help_title="Hold",
+        help_entries=(("Left/Right", "shorter / longer"),),
+        help_description=(
+            "How many bars a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_stem_rows_available,
+        tooltip=_stem_rows_tooltip,
+    ),
+    RowKind.TIMELINE_STEM_HOLD_SEC: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="hold",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_hold_sec_display(state.timeline.stem_hold_sec),
+        apply_horizontal=_apply_stem_hold_sec,
+        choice=options_choice(
+            STEM_HOLD_SEC_CHOICES,
+            lambda s, _d: s.timeline.stem_hold_sec,
+            stem_hold_sec_display,
+            jump=_jump_stem_hold_sec,
+        ),
+        help_title="Hold",
+        help_entries=(("Left/Right", "shorter / longer"),),
+        help_description=(
+            "How many seconds a stem must play, or stay quiet, before its layer comes in or goes out. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines.",
+            "The hold counts in seconds while layers change at any time, or when the song has no bars to count.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_stem_rows_available,
+        tooltip=_stem_rows_tooltip,
+    ),
+    RowKind.TIMELINE_STEM_SNAP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="change on",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda state, _d: stem_snap_display(state.timeline.stem_snap),
+        apply_horizontal=_apply_stem_snap,
+        choice=options_choice(
+            STEM_SNAPS,
+            lambda s, _d: s.timeline.stem_snap,
+            stem_snap_display,
+            jump=_jump_stem_snap,
+        ),
+        help_title="Change On",
+        help_entries=(("Left/Right", "bar / song marker / any time"),),
+        help_mode_entries=(
+            ("bar", "a layer can come in or go out on any bar, once its stem has held for the hold length in bars."),
+            ("song marker", "layers change only at song markers: each layer shows for a whole section when its stem plays for most of it. With no song markers, layers change on the bar."),
+            ("any time", "a layer comes in or goes out as soon as its stem has held for the hold length in seconds, without waiting for a bar. Use it when the song has no steady beat, or its bars were not found."),
+        ),
+        help_description=(
+            "Where layers may come in or go out.",
+        ),
+        repeatable=True,
+        blocked_by_section_lock=True,
+        available=_stem_rows_available,
+        tooltip=_stem_rows_tooltip,
     ),
     RowKind.TIMELINE_GENERATE: RowSpec(
         affordance=RowAffordance.COMMAND,

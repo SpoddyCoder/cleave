@@ -40,8 +40,9 @@ from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
 from cleave.text_layers import TextClips
-from cleave.timeline import TimelineLane, copy_lane
+from cleave.timeline import TimelineLane, copy_lane, whole_song_lane
 from cleave.viz.clip_selection import ClipSelection
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import (
     BrowseSnapshot,
     LayerRuntime,
@@ -82,7 +83,11 @@ class EditSnapshot:
     """What undo restores: the state on one side of an edit."""
 
     lanes: dict[str, TimelineLane]
-    timeline_enabled: bool
+    # Whether each layer follows its stem. One that does has no entry in ``lanes``.
+    follow_stem: dict[str, bool]
+    # Where Cleave had placed the clips of each layer that follows its stem.
+    # Worked out from the rest, so never restored and never a change.
+    stem_lanes: dict[str, TimelineLane]
     bar_phase_offset: int
     song_markers: list[SongMarker]
     preset_lists: dict[str, list[PresetListEntry]]
@@ -114,10 +119,16 @@ class EditSnapshot:
     # switching the step turns on or off, but never count as a change.
     browse: dict[str, tuple[Path | None, BrowseSnapshot]]
 
+    def row_lane(self, slot: str) -> TimelineLane:
+        """*slot*'s clips on this side of the edit, whoever placed them."""
+        if self.follow_stem.get(slot, True):
+            return self.stem_lanes.get(slot) or whole_song_lane()
+        return self.lanes[slot]
+
     def same_content(self, other: EditSnapshot) -> bool:
         return (
             self.lanes == other.lanes
-            and self.timeline_enabled == other.timeline_enabled
+            and self.follow_stem == other.follow_stem
             and self.bar_phase_offset == other.bar_phase_offset
             and self.song_markers == other.song_markers
             and self.preset_lists == other.preset_lists
@@ -450,7 +461,6 @@ class EditHistory:
         layout = session.layout
         return (
             session.timeline.lanes == snapshot.lanes
-            and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
             and session.song_markers.markers == snapshot.song_markers
             and _text_layer_state(session.overlays.text_layers)
@@ -459,7 +469,8 @@ class EditHistory:
             == snapshot.layout
             and len(session.layers) == len(snapshot.preset_lists)
             and all(
-                layer.preset_list == snapshot.preset_lists.get(slot)
+                layer.follow_stem == snapshot.follow_stem.get(slot)
+                and layer.preset_list == snapshot.preset_lists.get(slot)
                 and layer.preset_switching_trigger == snapshot.triggers.get(slot)
                 and _placement_state(layer) == snapshot.placements.get(slot)
                 for slot, layer in session.layers.items()
@@ -471,7 +482,14 @@ class EditHistory:
         layout = session.layout
         return EditSnapshot(
             lanes={slot: copy_lane(lane) for slot, lane in session.timeline.lanes.items()},
-            timeline_enabled=bool(session.timeline.enabled),
+            follow_stem={
+                slot: layer.follow_stem for slot, layer in session.layers.items()
+            },
+            stem_lanes={
+                slot: row_lane(session, slot)
+                for slot, layer in session.layers.items()
+                if layer.follow_stem
+            },
             bar_phase_offset=session.timeline.bar_phase_offset,
             song_markers=list(session.song_markers.markers),
             preset_lists={
@@ -519,7 +537,9 @@ class EditHistory:
         session.timeline.lanes = {
             slot: copy_lane(lane) for slot, lane in snapshot.lanes.items()
         }
-        session.timeline.enabled = snapshot.timeline_enabled
+        for slot, follows in snapshot.follow_stem.items():
+            if slot in session.layers:
+                session.layers[slot].follow_stem = follows
         session.timeline.bar_phase_offset = snapshot.bar_phase_offset
         session.timeline.clip_selection = snapshot.clip_selection
         self._restore_song_markers(snapshot)
@@ -653,7 +673,7 @@ def _changed_scopes(
     scopes: set[EditScope] = set()
     if (
         before.lanes != after.lanes
-        or before.timeline_enabled != after.timeline_enabled
+        or before.follow_stem != after.follow_stem
         or before.bar_phase_offset != after.bar_phase_offset
         or before.song_markers != after.song_markers
         or before.cut_fades != after.cut_fades

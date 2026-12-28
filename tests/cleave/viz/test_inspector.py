@@ -24,7 +24,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import inspector_field_colors
 from cleave.viz import row_sections
 from cleave.viz.row_sections import SECTION_SWITCH_KINDS, SectionDef, SectionNode
-from cleave.viz.row_spec import format_row_value, row_available, row_label
+from cleave.viz.row_spec import format_row_value, row_available, row_label, row_spec
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.theme import palette
 from cleave.viz.session import TuningSession
@@ -106,9 +106,11 @@ def test_parents_and_unknown_ids_have_no_rows(node_id: str) -> None:
         (
             "timeline",
             (
-                RowKind.TIMELINE_ENABLED,
                 RowKind.TIMELINE_LOCKED,
                 RowKind.TIMELINE_PRESET_NAMES,
+                RowKind.TIMELINE_STEM_SENSITIVITY,
+                RowKind.TIMELINE_STEM_SNAP,
+                RowKind.TIMELINE_STEM_HOLD_BARS,
             ),
         ),
     ),
@@ -117,7 +119,8 @@ def test_root_pages_list_their_own_rows(
     node_id: str, kinds: tuple[RowKind, ...]
 ) -> None:
     rows = build_inspector_rows(_view_state(), node_id)
-    assert _headings(rows) == [RowKind.PAGE_GENERAL_HEADER]
+    stems = [RowKind.TIMELINE_STEM_HEADER] if node_id == "timeline" else []
+    assert _headings(rows) == [RowKind.PAGE_GENERAL_HEADER, *stems]
     fields = tuple(
         row
         for row in rows
@@ -160,36 +163,43 @@ def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
     assert switches == [rows[1]]
 
 
-def test_layout_page_opens_with_its_switches() -> None:
-    state = _view_state()
-    state.layout.auto_visibility = False
-    rows = build_inspector_rows(state, "layout")
-    assert _kinds(rows) == [
+def test_layout_page_is_its_mode_and_lock() -> None:
+    assert _kinds(build_inspector_rows(_view_state(), "layout")) == [
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
-        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED,
     ]
 
 
-def test_layout_page_lists_stem_rows_while_layers_follow_stems() -> None:
+@pytest.mark.parametrize("follows", (True, False))
+def test_stem_rows_dim_with_a_reason_while_no_row_follows(follows: bool) -> None:
     state = _view_state()
-    state.layout.auto_visibility = True
-    assert _kinds(build_inspector_rows(state, "layout")) == [
-        RowKind.LAYOUT_MODE,
-        RowKind.LAYOUT_LOCKED,
-        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED,
-        RowKind.LAYOUT_STEM_SENSITIVITY,
-        RowKind.LAYOUT_STEM_SNAP,
-        RowKind.LAYOUT_STEM_HOLD_BARS,
+    state.timeline.any_row_follows = follows
+    rows = build_inspector_rows(state, "timeline")
+    stem_rows = [
+        row.descriptor
+        for row in rows
+        if row.descriptor is not None
+        and row.descriptor.kind
+        in (
+            RowKind.TIMELINE_STEM_SENSITIVITY,
+            RowKind.TIMELINE_STEM_SNAP,
+            RowKind.TIMELINE_STEM_HOLD_BARS,
+        )
     ]
+    assert len(stem_rows) == 3
+    for desc in stem_rows:
+        assert row_available(state, desc) is follows
+        assert row_spec(desc.kind).tooltip(state, desc) == (
+            "" if follows else "No layer follows its stem"
+        )
 
 
 @pytest.mark.parametrize(
     ("snap", "has_bars", "hold"),
     (
-        ("bar", True, RowKind.LAYOUT_STEM_HOLD_BARS),
-        ("any", True, RowKind.LAYOUT_STEM_HOLD_SEC),
-        ("bar", False, RowKind.LAYOUT_STEM_HOLD_SEC),
+        ("bar", True, RowKind.TIMELINE_STEM_HOLD_BARS),
+        ("any", True, RowKind.TIMELINE_STEM_HOLD_SEC),
+        ("bar", False, RowKind.TIMELINE_STEM_HOLD_SEC),
         ("marker", True, None),
     ),
 )
@@ -197,18 +207,17 @@ def test_change_on_picks_the_hold_row(
     snap: str, has_bars: bool, hold: RowKind | None
 ) -> None:
     state = _view_state()
-    state.layout.auto_visibility = True
-    state.layout.stem_snap = snap
-    state.layout.has_bars = has_bars
-    kinds = _kinds(build_inspector_rows(state, "layout"))
+    state.timeline.stem_snap = snap
+    state.timeline.has_bars = has_bars
+    kinds = _kinds(build_inspector_rows(state, "timeline"))
     holds = [
         kind
         for kind in kinds
-        if kind in (RowKind.LAYOUT_STEM_HOLD_BARS, RowKind.LAYOUT_STEM_HOLD_SEC)
+        if kind in (RowKind.TIMELINE_STEM_HOLD_BARS, RowKind.TIMELINE_STEM_HOLD_SEC)
     ]
     assert holds == ([] if hold is None else [hold])
     if hold is not None:
-        assert kinds.index(hold) == kinds.index(RowKind.LAYOUT_STEM_SNAP) + 1
+        assert kinds.index(hold) == kinds.index(RowKind.TIMELINE_STEM_SNAP) + 1
 
 
 def test_layout_regions_page_holds_every_split_setting() -> None:
@@ -985,7 +994,6 @@ def test_timeline_clip_preset_steps_only_where_the_clip_owns_its_preset() -> Non
 
 def test_timeline_clip_preset_is_lit_wherever_the_playhead_is() -> None:
     state = _clip_view()
-    state.timeline = replace(state.timeline, enabled=True)
     desc = RowDescriptor(RowKind.TIMELINE_CLIP_PRESET, slot="layer_1")
     # The clip runs 65-80.5 s: before it, in it, and after it.
     for position in (10.0, 70.0, 90.0):
@@ -993,8 +1001,6 @@ def test_timeline_clip_preset_is_lit_wherever_the_playhead_is() -> None:
             state = replace(state, position_sec=position)
             state.tracks["layer_1"] = replace(state.tracks["layer_1"], visible=visible)
             assert inspector_field_colors(state, desc)[1] == palette().value
-    state.timeline = replace(state.timeline, enabled=False)
-    assert inspector_field_colors(state, desc)[1] == palette().disabled
 
 
 def test_timeline_clip_rows_are_unavailable_while_recording() -> None:
@@ -1063,12 +1069,7 @@ def test_layout_page_headings() -> None:
     headings = [row for row in rows if row.is_heading]
     assert [row.descriptor.kind for row in headings] == [
         RowKind.PAGE_GENERAL_HEADER,
-        RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
     ]
-    kinds = [row.descriptor.kind for row in rows if row.descriptor is not None]
-    assert kinds.index(RowKind.LAYOUT_AUTO_VISIBILITY_HEADER) + 1 == kinds.index(
-        RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED
-    )
 
 
 def test_regions_page_ends_with_the_transition() -> None:

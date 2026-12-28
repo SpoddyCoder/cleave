@@ -302,7 +302,7 @@ class EditorModeController:
             bindings.on_layer_enabled_change(slot, layer.enabled)
             bindings.on_audio_gain_change(slot, layer.audio_gain)
         bindings.on_solo_change()
-        bindings.on_timeline_enabled_change()
+        bindings.on_rows_change()
         if self._layer_manager is not None:
             self._layer_manager.apply_preview_resolutions()
 

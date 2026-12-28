@@ -134,7 +134,7 @@ Each song becomes a **project**: a folder holding the stems, your settings, and 
 
 Six stems gives guitar and piano parts their own layers, where four stems folds them into other. Piano separates less cleanly than the rest, so expect some bleed between piano and other.
 
-Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter and to automatic layer visibility while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
+Cleave cleans each stem as it writes it. It takes out everything below 20 Hz, where nothing is audible, and on the bass stem everything above 16 kHz, where separation leaves hiss that is not in the song. Without that, a stem could read as playing on the Mixer's audio meter, and bring in a layer that follows it, while you hear nothing. A project separated with an older Cleave keeps its old stems until you choose **Project > Re-separate stems**.
 
 A new 6-stem project starts with six layers, one per stem. To change an existing project, choose **Project > Re-separate stems** and pick a split; the project's current one is marked. Cleave asks to save unsaved changes, splits the song again, re-extracts its signals, and reopens the project. Your layers stay as they are, except that going from 6 stems to 4 moves guitar and piano layers to other and clears their Cleave Effects. Picking the current split simply splits the song again.
 
@@ -165,7 +165,7 @@ The numbers below refer to the screenshot at the top of this guide.
 
 1. **Menu bar:** the Cleave logo (click it for **Help > About Cleave**), then File, Edit, View, Project, Presets, Settings, and Help. When a newer release of Cleave is out, **Update available** shows in yellow after Help, or just a yellow up arrow when the window is too narrow for the words (see [Updating Cleave](#updating-cleave)). Click a menu to open it; while it is open, move the pointer across the other menus to open each in turn. Click the menu again, or anywhere outside it, to close it.
 2. **Transport bar:** at the right of the same row, the rewind, play / pause, and forward buttons, current time, and current bar. The play / pause button is lit blue while the song plays; click it to toggle playback. Click the rewind or forward button either side of it to move 10 seconds back or forward; Shift+click moves 2 seconds and Ctrl+click 30 seconds, like Shift+Left/Right and Ctrl+Left/Right. Hold one down to seek quickly; it speeds up the longer you hold. Double-click one to go to the start or end of the song. Hover over play / pause, rewind, or forward to see its keyboard shortcuts. Drag the time or bar sideways to scrub, or double-click either to type a position. Warnings and errors show at the top of the preview; a long one scrolls to show the rest. Click one to dismiss it.
-3. **Navigator:** the structure of your show, under a title bar with the project's name (**Preset curation** in [preset curation mode](#curating-your-presets)). The rows are in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus any section that is on or has something under it switched on, and the inspector shows Layout > [Mixer](#mixer). To keep the list short and give the inspector more room, see [Navigator sections](#navigator-sections).
+3. **Navigator:** the structure of your show, under a title bar with the project's name (**Preset curation** in [preset curation mode](#curating-your-presets)). The rows are in the order each frame is built: Layout, Layers, Timeline, Post-FX, and Overlay. Click a row to open its page. When a project opens, Layout and Layers are expanded, plus Post-FX and Overlay when something under them is switched on, and the inspector shows Layout > [Mixer](#mixer). To keep the list short and give the inspector more room, see [Navigator sections](#navigator-sections).
 4. **Inspector:** the settings for the page selected in the navigator. The navigator and inspector share a column on the right of the window, beside the help column; to move them to the left, set **Settings > UI > navigator side** to **left**.
 5. **Preview:** the live output, at your video's aspect ratio.
 6. **Help column:** see [Help is always one key away](#help-is-always-one-key-away).
@@ -270,11 +270,11 @@ Icons with no box, left of the controls, tell you something about a layer. They 
 - **Held** (a yellow pause icon) shows while you [preview a preset](#previewing-presets-while-switching-is-on). Click it to resume preset switching.
 - **Problem** (a red exclamation mark) shows when the layer cannot do what it is set to do, and an amber one is a notice. Click it to go to the cause. See [When a layer has a problem](#when-a-layer-has-a-problem).
 
-The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the text from any Overlay page. When the inspector is too narrow for the tabs and the icons, the placed icon is left out there. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while the timeline, its stem, or another layer's solo hides it, because they still apply when it next shows; its on/off icon tells you what is hiding it.
+The same icons, in the same order, also sit at the right of the icon line under the inspector title, so you can solo a layer from any of its pages or preview the text from any Overlay page. When the inspector is too narrow for the tabs and the icons, the placed icon is left out there. When a page, or the part it belongs to, is off or locked, its settings dim, and hovering over the icon tells you which switch is responsible. A layer's settings stay lit while its clips or another layer's solo hide it, because they still apply when it next shows.
 
 ### Undo
 
-**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, turning the timeline on or off, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to [text layers](#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
+**Edit > Undo** (Ctrl+Z) and **Edit > Redo** (Ctrl+Y) cover timeline edits (adding, moving, trimming, splitting, deleting, and pasting clips, including several selected clips at once, a clip's preset, recorded takes, bar phase, and timeline commands such as Generate timeline), song marker edits (dropping, moving, deleting, setting a type or intensity, and Snap song markers), and preset list edits (adding, removing, moving, pasting, replacing, Populate list, and Clear list), and any change to a layer's preset switching setting or its [placement](#placement), and to [text layers](#text-layers): adding, duplicating, deleting, reordering, its words, its times, and where it sits (a quick run of arrow presses is one step). The menu item names the step it would undo, and you can go back up to 100 steps. A step that changes a locked layer's presets or placement, the clips or song markers of a locked timeline, or text under the Overlay lock, waits until you unlock it; one that changes several waits for them all. Ctrl+Z then tells you which to unlock. Other settings apply as you change them, so save when you are happy, or close without saving to discard your changes.
 
 ---
 
@@ -450,7 +450,7 @@ A layer can move through presets on its own. Two settings work together here: th
 | never | The layer keeps its own preset. |
 | timer | The next preset in the list starts after a fixed number of seconds (**preset duration**), blending in over **soft cut length**; at 0s it cuts straight to it. |
 | projectM | projectM plays the list on its own schedule, including hard cuts on strong beats. It is live: each play and each render can switch at different moments, so the editor will not match a render exactly. Moving the playhead leaves the playing preset as it is. Use timer or timeline clip when the order and timing must be the same every time. |
-| timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). Choosing it turns the timeline on. |
+| timeline clip | Every timeline clip on the layer holds its own preset. A clip that touches the one before it and has a soft cut in blends into its preset over **soft cut length**; any other clip cuts straight to it. See [Presets on clips](#presets-on-clips). |
 
 The timeline strip shows each layer's presets on its clips, whichever setting you choose. See [Presets on clips](#presets-on-clips).
 
@@ -544,7 +544,7 @@ A red exclamation mark on a layer's navigator row, and in the icon line under th
 | --- | --- |
 | Preset switching is on, but the preset list is empty. | Add presets to the list, or use Populate list. |
 | Some or all of the presets in the list can't load. | Replace or remove the entries marked in the list. |
-| Preset switching is set to timeline clip, but the timeline is off, or the layer has no clips. | Turn the timeline on, add clips to the layer, or choose another preset switching setting. |
+| Preset switching is set to timeline clip, but the layer follows its stem, or has no clips. | Give the layer its own clips with Generate timeline, add clips to it, or choose another preset switching setting. |
 | Presets change on each clip, but some clips have no preset. | Add presets to the list, use Populate list on the Preset List page, or choose a preset for each clip. |
 | The layer's preset folder is not found (moved, renamed, or left out of a restored project), whether or not switching is on. | Put the folder back, or choose another preset. |
 | Switching is off, and the layer's preset file is not found, or failed to load. | Put the file back, or choose another preset. |
@@ -864,15 +864,32 @@ From a source checkout, run these as `./cleave.py backup --presets` and so on.
 
 ## The timeline
 
-The timeline sequences your layers across the song. Without it, every enabled layer plays throughout, unless you set the Layout to bring each layer in [only while its stem plays](#layers-that-follow-their-stems). With it, layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse.
+The timeline sequences your layers across the song. Layers come in and drop out on clips: the drums might carry the chorus, then hand back to the vocals for the verse. A layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips.
 
-The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. Turning the timeline on or off does not open or close it.
+In a new project each layer [follows its stem](#layers-that-follow-their-stems), so Cleave places the clips where the stem plays. Generate a timeline to give the layers clips of their own.
 
-Turn the timeline on with the on/off icon on the **Timeline** row in the navigator. While it is on, a layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips.
-
-The first time you turn it on, nothing on screen changes. Each layer gets one clip for the whole song, and keeps its preset switching setting. Layers that are off stay off. Ctrl+Z turns it back off.
+The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice.
 
 In the screenshot at the top of this guide, the strip (number 7) has a clip on layer 3, Vocals, selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
+
+### Layers that follow their stems
+
+Every layer in a new project follows its stem: it comes in while its stem is playing and goes out while it is quiet, with no timeline to build. A vocal layer waits for the singer, and a bass layer drops out with the bass. Cleave works out where each stem plays from the song's analysis when the project opens, and places the clips for you. They have a muted fill and an outline on the strip, and you cannot select, edit, or record over them.
+
+A layer stops following its stem when it gets clips of its own, which you can shape by hand. [Generate timeline](#generate-a-whole-timeline) gives them to every layer it arranges, and **Reset timeline** gives every layer one clip for the whole song, or none. Ctrl+Z puts the layers back to following their stems. One layer can follow its stem beside others with their own clips.
+
+In split the regions wipe to make room, over the **transition** on the [Regions](#regions) page, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades, so the stack thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Clip Cuts** (see [Cuts and fades](#cuts-and-fades)); turn **enabled** off there and layers switch at once.
+
+These settings, under **Rows that follow their stems** on the Timeline page, tune where the clips fall. They are dimmed when no layer follows its stem, and the timeline's lock holds them:
+
+- **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a layer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
+- **change on:** where a layer may come in or go out.
+  - **bar** (the default): on any bar, so changes keep time with the music.
+  - **song marker:** only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
+  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page in split, or **fade lengths in** for hard cuts on Clip Cuts in stack.
+- **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
+
+A layer driven by the full mix has one clip for the whole song, and a layer whose stem is silent in the song has none. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Turning a layer off (its on/off icon, or M on the [Mixer](#mixer)) still takes it out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
 
 ### Generate a whole timeline
 
@@ -927,7 +944,7 @@ In stack mode one layer leads at full opacity and the others sit back, so the pi
 
 The music moves that number too. Away from typed sections, one or two layers usually play, and three or four overlap only where the song is fuller than usual. After about 12 bars of three or more, the layers thin out again. A song that stays much the same all the way through stays at about two. Choruses, drops, and builds keep their layers stacked.
 
-If the timeline is off, Generate (and Reset timeline) turns it on. Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
+The layers Generate arranges get their own clips and stop [following their stems](#layers-that-follow-their-stems). It arranges layers that are off too, and leaves them off; the message says how many, such as "1 layer still off". Generate replaces the current timeline and, on layers whose presets change on each clip, the whole preset list, including presets you picked by hand and spares. With a new preset list, it replaces the lists of layers set to timer or projectM too. The dialog says which layers' lists it replaces, and Ctrl+Z undoes it all. If one of those layers is locked, unlock it first; the same goes for Reset timeline. If Generate fails, a message says why and the timeline stays as it was.
 
 #### Split mode
 
@@ -975,7 +992,7 @@ Each layer row's header holds:
 
 A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
 
-With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a muted fill and an outline, and you cannot edit them or record until you turn the timeline on. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
+The clips of a layer that [follows its stem](#layers-that-follow-their-stems) have a muted fill and an outline. Cleave places them, so you cannot edit them, or arm the row to record. If you try, a message says **This row follows its stem**.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -1051,7 +1068,7 @@ Every row shows what its layer's presets do, depending on the layer's **preset s
 
 A timer or projectM layer with an empty preset list plays its own preset, so its row looks as it does for never.
 
-Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. With the timeline on, click a clip to see its preset in the inspector. With it off, a timeline clip layer plays one preset throughout, so its row names that one.
+Names are shortened to fit. On a clip below 50% opacity the name gets smaller, down to a minimum size. Drag the timeline taller and the names grow a little with the rows. Click a clip to see its preset in the inspector. A timeline clip layer that [follows its stem](#layers-that-follow-their-stems) plays one preset throughout, so its row names that one.
 
 To take the names and hooked arrows (red ones too) off the strip, set **preset names on clips** to hide, under **General** on the **Timeline** page. The lines between presets stay, and clicking a clip still shows its preset in the inspector.
 
@@ -1092,9 +1109,9 @@ Populate list and Generate timeline give every clip a preset.
 
 Locks protect both sides. While the timeline is locked, list edits that would change its clips, and switching a layer to timeline clip, are refused. While a layer is locked, timeline edits that would free or take one of its presets (such as deleting a clip) are refused and the layer cannot be armed for recording, but you can still move and trim its clips. A message says which lock to open.
 
-When you choose **timeline clip** on a layer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick timeline clip from the row's list. Choosing it while the timeline is off turns the timeline on.
+When you choose **timeline clip** on a layer set to **timer** (or choose **Convert to timeline clip** from a clip's right-click menu), the row is cut into clips where the timer changes preset, so the same presets play at the same times. Presets the timer never shows stay in the list as spares. From **never** or **projectM**, your clips stay as they are and take the list's presets in order; clips that already hold the start of the list, as when you come back to timeline clip without editing the list, keep what they hold. Changing to or from timeline clip with the arrow keys goes through the settings in between, so to convert a timer layer, use the menu or pick timeline clip from the row's list. On a layer that [follows its stem](#layers-that-follow-their-stems), choosing it changes no clips, and the layer holds the preset it is playing.
 
-When choosing timeline clip would cut clips, replace presets your clips already hold, or turn the timeline on, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
+When choosing timeline clip would cut clips, or replace presets your clips already hold, Cleave first tells you exactly what will change. Cancel leaves everything as it was, and Ctrl+Z puts it back afterwards.
 
 A right-click on the time ruler offers Drop song marker, Drop section here, Undo, Redo, and a **Timeline** submenu holding Generate timeline, Snap clips, Snap clips to markers, Set cut type on clips, and Reset timeline.
 
@@ -1137,7 +1154,7 @@ When two touching clips on one layer have different opacity, the layer glides fr
 
 You can also perform the timeline live, bringing layers in and out by hand as the song plays:
 
-1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off has to be turned on first.
+1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off has to be turned on first, and one that [follows its stem](#layers-that-follow-their-stems) needs its own clips first, from Generate timeline or Reset timeline.
 2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
 3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop.
@@ -1213,7 +1230,7 @@ Cleave detects the beat and bar grid when it first prepares a song. On **Timelin
 - **snap to song markers** catches dragged clips on song markers. It is on in a new project.
 - **move clips with markers** takes clip edges along when you move the song marker they sit on (see [Moving clips with markers](#moving-clips-with-markers)). It is on in a new project.
 - **bar grid** draws the bars over the strip's rows, and adds a lane of bar numbers under the time ruler, which you can click to seek as you do the ruler. Zoom in to see the beats between bars; zoomed out, only every second, fourth, or eighth bar (and so on) is drawn.
-- **bar phase** shifts the grid, and any clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Ctrl+Z undoes it, clips included.
+- **bar phase** shifts the grid, and the clips with it, by one beat, for when the downbeat has been detected in the wrong place. Set it before you record, if you can, so new clips land on the right bars. Ctrl+Z undoes it, clips included.
 
 The first four are also in the menu of the strip's grid button (see [Snapping](#snapping)).
 
@@ -1234,26 +1251,7 @@ Layout sits at the top of the navigator, with its current mode after its name, s
 
 Layout lists **Mixer** in both modes, then the pages for its current mode: **Washout Guards** while it is stack, **Regions** while it is split.
 
-The Layout page itself holds the mode, then **Automatic layer visibility** (see [Layers that follow their stems](#layers-that-follow-their-stems)).
-
-### Layers that follow their stems
-
-With the timeline off and **enabled** on under **Automatic layer visibility** on the Layout page (it is on in a new project), each layer comes in while its stem is playing and goes out while it is quiet, with no timeline to build: a vocal layer waits for the singer, and a bass layer drops out with the bass. Turn **enabled** off and every layer that is on plays the whole song. Cleave works out where each stem plays from the song's analysis when the project opens, so it costs nothing while you play.
-
-In split the regions wipe to make room, over the **transition** on the [Regions](#regions) page, so the frame opens up as parts come in and closes down as they drop out. In stack a layer fades, so the stack thins and fills with the music: it arrives fully at the change, and fades out from it. The fades are those of a hard cut, 1 beat to start with, set under **Hard cuts** on **Timeline > Clip Cuts** (see [Cuts and fades](#cuts-and-fades)); turn **enabled** off there and layers switch at once.
-
-These settings, shown once it is on, tune it:
-
-- **sensitivity:** how little sound counts as playing. Raise it to catch quiet parts, such as a soft vocal; lower it so only the louder parts bring a layer in. Each stem is judged against its own loudest moments, so a quiet stem is not left out for being quieter than the drums.
-- **change on:** where a layer may come in or go out.
-  - **bar** (the default): on any bar, so changes keep time with the music.
-  - **song marker:** only at your [song markers](#song-markers), showing a layer for a whole section when its stem plays for most of it. With no markers, layers change on the bar.
-  - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with a length set in time: **transition in** on the Regions page in split, or **fade lengths in** for hard cuts on Clip Cuts in stack.
-- **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
-
-A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
-
-Automatic layer visibility only applies with the timeline off; once you turn the timeline on, its clips decide, and the **enabled** row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one, which also keeps layers off while their stems are silent.
+The Layout page itself holds the mode and the lock.
 
 ### Mixer
 
@@ -1294,7 +1292,7 @@ Click the **audio** button at the right end of the headings row, or press A on a
 
 Under split the headings row holds only **audio** unless there is a placed layer, and the cards of layers in the split stay two lines: the gain and mix faders sit on the second line, under the meters.
 
-While the timeline is on, the clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
+The clip under the playhead can change a layer. A yellow tick on the fader shows the opacity the layer actually has at the playhead (its opacity times the clip's level). A `*` after the blend mode, as in `add*`, means the clip uses another blend mode. Hover over the card to see both.
 
 The Layout lock and the layer's own lock both stop the card being changed. Solo still works while a card is locked.
 
@@ -1324,7 +1322,7 @@ While the Layout is split the Washout Guards stand down, so the card leaves out 
 
 While the Layout is stack, its **Washout Guards** page holds what keeps bright layers from piling up to flat white, which only happens when layers lie on top of one another, and a boost to win back the colour that takes:
 
-- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. With the timeline on, background layers give way first and the leading layer least. The Mixer's [Output](#output) card shows how hard it is working.
+- **visual limiter:** works like an audio compressor for washout, dimming the layers when too much of the frame turns bright and grey and letting them recover afterwards. It reads the same washout as the Mixer's washout lamp, after the other guards have done their work, so a busy but colourful frame is left alone. Its **threshold** is how much of the frame may wash out before it acts (45% in a new project), and the Mixer's washout lamp lights when the frame passes it. Lower it to guard harder, or raise it to let more of the stack's glow through. In a timeline made by **Generate timeline**, background layers give way first and the leading layer least. The Mixer's [Output](#output) card shows how hard it is working.
 - **highlight rolloff:** compresses highlights so stacked layers do not clip to flat white. A highlight comes down in lightness and keeps its hue and colour, so it turns a deeper colour instead of a darker grey; it gives up colour only where the screen cannot show it. A gentle rolloff of its own always fits the finished picture to the screen, in every layout; this one adds to it, and is the one you tune.
 - **chroma boost:** increases colour intensity, to win back saturation that stacking layers drains out. It is off in a new project.
 
@@ -1366,7 +1364,7 @@ Words live in **text layers**, listed under **Overlay** in the navigator, much a
 
 A text layer that shows a title above its words is a [card](#cards).
 
-Text follows its own times whether the [timeline](#the-timeline) is on or off, so you do not need to turn the timeline on to add or time it.
+Text follows its own times, whatever clips the other layers have on the [timeline](#the-timeline).
 
 To add your first text:
 
@@ -1452,7 +1450,7 @@ Text covers the same share of the frame in the preview and at any render size. I
 
 ### Text on the strip
 
-Each text layer has a row on the [timeline strip](#reading-the-strip), above the other layers and in the same order as in the navigator, whether the timeline is on or off. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title on a card; point at one to read the whole line. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](#reading-the-strip), above the other layers and in the same order as in the navigator. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title on a card; point at one to read the whole line. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |
@@ -1707,8 +1705,8 @@ These work anywhere in the editor. Press H to see the keys for whatever you are 
 1. Open a song and let Cleave prepare it.
 2. Press H, then browse presets on each layer's **Milkdrop Preset** page until the mix works.
 3. Drop song markers (Ctrl+Enter) where each section starts as the song plays, then set their types (verse, chorus, drop) on **Timeline > Song Markers**.
-4. Turn the timeline on and choose **Generate timeline**.
-5. Refine clips on the strip, add credits cards (these work with the timeline off too), and set a fade in and out.
+4. Choose **Generate timeline** on the **Timeline** page.
+5. Refine clips on the strip, add credits cards, and set a fade in and out.
 6. Save, then **Project > Render**.
 
 ### No visuals appear

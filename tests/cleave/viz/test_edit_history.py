@@ -33,11 +33,11 @@ def _lane(*times: float) -> TimelineLane:
 def _session() -> SimpleNamespace:
     return SimpleNamespace(
         settings=SimpleNamespace(editor_mode="visualizer"),
+        signals=None,
         layer_z_order=["layer_1"],
         timeline=SimpleNamespace(
             focus_row=0,
             lanes={"layer_1": _lane(1.0)},
-            enabled=True,
             bar_phase_offset=0,
             clip_selection=ClipSelection(),
             hard_cut_fades=SimpleNamespace(enabled=False),
@@ -46,6 +46,9 @@ def _session() -> SimpleNamespace:
         song_markers=SongMarkerRuntime(),
         layers={
             "layer_1": SimpleNamespace(
+                enabled=True,
+                stem="drums",
+                follow_stem=False,
                 preset_list=entries("a.milk"),
                 preset_switching_trigger="off",
                 opacity_pct=50,
@@ -115,8 +118,8 @@ def test_undo_restores_everything_generate_touches() -> None:
     changed: list[str] = []
     history = EditHistory(session, on_preset_list_change=changed.append)
     with history.recording("Generate timeline"):
-        session.timeline.lanes["layer_1"] = _lane(2.0)
-        session.timeline.enabled = False
+        del session.timeline.lanes["layer_1"]
+        session.layers["layer_1"].follow_stem = True
         session.layers["layer_1"].preset_list[:] = entries("b.milk")
         session.layout.mode = "split"
         session.layout.pattern = "strips"
@@ -125,7 +128,8 @@ def test_undo_restores_everything_generate_touches() -> None:
         session.layout.transition = 1.0
         session.layers["layer_1"].opacity_pct = 100
     history.undo()
-    assert session.timeline.enabled is True
+    assert session.layers["layer_1"].follow_stem is False
+    assert session.timeline.lanes["layer_1"] == _lane(1.0)
     assert session.layers["layer_1"].opacity_pct == 50
     assert session.layers["layer_1"].preset_list == entries("a.milk")
     assert changed == ["layer_1"]
@@ -437,3 +441,17 @@ def test_a_card_placement_edit_carries_the_overlay_scope_and_undoes() -> None:
     assert card(session, "card_2").placement == moved
     card(session).placement = moved
     assert not history.can_undo
+
+
+def test_a_change_to_follow_stem_alone_is_a_change() -> None:
+    session = _session()
+    history = EditHistory(session)
+    layer = session.layers["layer_1"]
+    with history.recording("Follow stem"):
+        layer.follow_stem = True
+    history.undo()
+    assert layer.follow_stem is False
+    history.redo()
+    assert layer.follow_stem is True
+    layer.follow_stem = False
+    assert history.can_undo is False

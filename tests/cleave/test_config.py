@@ -1145,7 +1145,7 @@ def test_parse_timeline_defaults_enabled_true() -> None:
         {"timeline": {}},
         _timeline_parse_ctx(),
     )
-    assert timeline == TimelineConfig(enabled=True, lanes={})
+    assert timeline == TimelineConfig(lanes={})
     assert timeline.locked is False
     assert timeline.cuts == TimelineCutsConfig()
     assert timeline.placement_snap == "beat"
@@ -1225,9 +1225,7 @@ def test_persist_timeline_levels_round_trip() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            hard_cut_fades=TimelineFadeGroupRuntime(
+        timeline=TimelineRuntime(hard_cut_fades=TimelineFadeGroupRuntime(
                 enabled=True,
                 fade_in=1.5,
                 fade_out=3.0,
@@ -1296,9 +1294,7 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            placement_snap="bar",
+        timeline=TimelineRuntime(placement_snap="bar",
             marker_snap=True,
             markers_move_clips=False,
             bar_phase_offset=3,
@@ -1308,7 +1304,10 @@ def test_persist_timeline_placement_snap_round_trip() -> None:
     )
     cfg = CleaveConfig(
         paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
-        layers={},
+        layers={
+            slot: LayerConfig(preset=Path("/tmp/a.milk"), stem="drums")
+            for slot in DEFAULT_LAYER_SLOTS
+        },
         editor=EditorConfig(),
         config_path=Path("/tmp/cleave-viz.yaml"),
         user_config_path=Path("/tmp/user.yaml"),
@@ -1389,7 +1388,7 @@ def test_persist_timeline_leaves_generate_choices_out() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(enabled=True, timeline_preset_density="dense"),
+        timeline=TimelineRuntime(timeline_preset_density="dense"),
     )
     cfg = CleaveConfig(
         paths=PathsConfig(preset_root=Path("/tmp"), texture_paths=()),
@@ -1408,7 +1407,7 @@ def test_parse_timeline_ignores_a_saved_preset_block() -> None:
         {"timeline": {"preset": {"character": "pulse", "density": "sparse"}}},
         _timeline_parse_ctx(),
     )
-    assert timeline == TimelineConfig(enabled=True, lanes={})
+    assert timeline == TimelineConfig(lanes={})
 
 
 @pytest.mark.parametrize("raw", [4, -1, "1", True])
@@ -1449,7 +1448,6 @@ def test_parse_timeline_reads_lanes() -> None:
     timeline = parse_timeline_section(
         {
             "timeline": {
-                "enabled": True,
                 "lanes": {
                     "layer_1": {
                         "baseline": 1.0,
@@ -1465,7 +1463,6 @@ def test_parse_timeline_reads_lanes() -> None:
         _timeline_parse_ctx(),
     )
     assert timeline is not None
-    assert timeline.enabled is True
     assert timeline.lanes["layer_1"] == TimelineLane(
         baseline=1.0,
         cues=[SlotCue(t=10.0, level=0.0)],
@@ -1481,9 +1478,7 @@ def test_persist_timeline_cue_levels_round_trip() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={
+        timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=1.0,
                     cues=[SlotCue(t=4.0, level=0.5), SlotCue(t=8.0, level=0.0)],
@@ -1517,9 +1512,7 @@ def test_persist_timeline_cue_blend_role_and_cut_round_trip() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={
+        timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=0.0,
                     cues=[
@@ -1586,9 +1579,7 @@ def test_persist_timeline_cue_anchor_and_recast_round_trip() -> None:
 
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={
+        timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=1.0,
                     cues=[
@@ -1630,9 +1621,7 @@ def test_persist_timeline_clip_preset_round_trips_relative_to_the_project(
     preset = PresetListEntry(path=copy.as_posix(), source="/packs/a.milk")
     session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(
-            enabled=True,
-            lanes={
+        timeline=TimelineRuntime(lanes={
                 "layer_1": TimelineLane(
                     baseline=0.0,
                     cues=[SlotCue(t=0.0, level=1.0, preset=preset)],
@@ -1756,7 +1745,6 @@ def test_parse_timeline_ignores_legacy_cues() -> None:
     timeline = parse_timeline_section(
         {
             "timeline": {
-                "enabled": True,
                 "cues": [{"t": 1.0, "layers": {"layer_1": False}}],
             }
         },
@@ -1800,7 +1788,6 @@ def test_load_config_reads_timeline(minimal_project: Path) -> None:
     cfg_path = minimal_project / VIZ_CONFIG_FILENAME
     data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
     data["timeline"] = {
-        "enabled": True,
         "lanes": {
             "layer_3": {
                 "baseline": 1.0,
@@ -1813,7 +1800,6 @@ def test_load_config_reads_timeline(minimal_project: Path) -> None:
 
     cfg = load_config(project_root=minimal_project)
     assert cfg.timeline is not None
-    assert cfg.timeline.enabled is True
     assert cfg.timeline.lanes["layer_3"] == TimelineLane(
         baseline=1.0,
         cues=[SlotCue(t=3.0, level=0.0)],
@@ -1916,7 +1902,8 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TrackBlock", "switched_off"),
         ("TrackBlock", "muted"),
         ("TrackBlock", "stem_out"),
-        ("LayoutBlock", "has_bars"),
+        ("TimelineBlock", "has_bars"),
+        ("TimelineBlock", "any_row_follows"),
         ("OverlaysBlock", "preview"),
         ("PostFxBlock", "solo"),
         ("SettingsBlock", "editor_mode"),

@@ -19,30 +19,27 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
 from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_RECORD_REASON,
+    FOLLOWS_STEM_REASON,
+    follows_stem,
     text_edits_allowed,
 )
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
 
 
-def strip_record_tooltip(
-    *, recording: bool, armed: bool, locked: bool, timeline_on: bool
-) -> str:
+def strip_record_tooltip(*, recording: bool, armed: bool, locked: bool) -> str:
     """Hover text for the corner record button."""
     if recording:
         return "Stop recording"
-    if not timeline_on:
-        return TIMELINE_OFF_RECORD_REASON
     if locked:
         return "Locked: unlock the timeline to record"
     return "Record the armed layers" if armed else "Arm a layer to record it"
 
 
-def strip_arm_tooltip(*, armed: bool, locked: bool, timeline_on: bool) -> str:
+def strip_arm_tooltip(*, armed: bool, locked: bool, follows: bool) -> str:
     """Hover text for a strip row's arm button."""
-    if not timeline_on:
-        return TIMELINE_OFF_RECORD_REASON
+    if follows:
+        return FOLLOWS_STEM_REASON
     if locked:
         return "Locked: unlock the timeline to arm"
     return "Disarm" if armed else "Arm for recording"
@@ -191,7 +188,6 @@ class StripPointerRouter:
                     recording=bool(timeline.recording),
                     armed=bool(timeline.armed_slots),
                     locked=timeline.locked,
-                    timeline_on=timeline.enabled,
                 )
             )
             return
@@ -215,7 +211,7 @@ class StripPointerRouter:
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
                 locked=timeline.locked,
-                timeline_on=timeline.enabled,
+                follows=follows_stem(session, slot),
             )
         elif target == "solo":
             text = strip_solo_tooltip(solo=session.solo_slot == slot)

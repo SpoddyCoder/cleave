@@ -81,10 +81,6 @@ from cleave.viz.playback import format_mmss
 from cleave.user_config import load_user_config
 from cleave.viz.clip_fades import clip_fade_groups
 from cleave.viz.controls import (
-    NOTIFICATION_STEMS_VISIBILITY_TEXT,
-    NOTIFICATION_SWITCHES_VISIBILITY_TEXT,
-    NOTIFICATION_TIMELINE_ENABLED_TEXT,
-    timeline_enabled_notification,
     SEEK_SHORT,
     TuningControls,
 )
@@ -227,7 +223,6 @@ def test_delete_layer_from_header_with_delete_key() -> None:
 def test_delete_layer_clamps_timeline_focus_row() -> None:
     slots = ("layer_1", "layer_2", "layer_3", "layer_4")
     controls, manager = make_controls_with_manager(slots)
-    controls.session.timeline.enabled = True
     controls.session.timeline.panel_open = True
     controls.focus_cursor = TimelineFocus(3)
 
@@ -661,7 +656,6 @@ def test_timeline_row_selection_opens_its_inspector_page() -> None:
 def test_timeline_row_page_shows_the_selected_clip() -> None:
     controls = make_controls(("layer_1",))
     tl = controls.session.timeline
-    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=1.0, cut="soft"), SlotCue(t=20.0, level=0.0)],
@@ -678,7 +672,6 @@ def test_timeline_row_page_shows_the_selected_clip() -> None:
 def test_timeline_row_page_edits_the_selected_clip() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     tl = controls.session.timeline
-    tl.enabled = True
     tl.lanes["layer_2"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=0.5), SlotCue(t=20.0, level=0.0)],
@@ -1709,7 +1702,9 @@ def test_generate_can_set_up_every_layer_for_its_plan() -> None:
     _set_form_field(controls, "opacity", "set to 100%")
     _set_form_field(controls, "preset switching", "timeline clip")
     _set_form_field(controls, "cut type", "none")
-    assert controls.modal_host.view_state().form_info == SHIPPED_FAVOURITES_HINT
+    assert controls.modal_host.view_state().form_info.endswith(
+        SHIPPED_FAVOURITES_HINT
+    )
     choose_modal_option(controls, "Generate")
     for slot in ("layer_1", "layer_2"):
         layer = session.layers[slot]
@@ -1815,7 +1810,7 @@ def test_generate_leaves_placed_layers_alone(mode: str) -> None:
     session = controls.session
     clips = TimelineLane(baseline=0.0, cues=[SlotCue(10.0, 0.7), SlotCue(20.0, 0.0)])
     session.timeline.lanes["layer_1"] = copy_lane(clips)
-    # Reset to all off: no clips, so it comes back for the whole song.
+    # No clips of its own, which is left as it is too.
     session.timeline.lanes["layer_3"] = TimelineLane(baseline=0.0, cues=[])
     for slot in ("layer_1", "layer_3"):
         session.layers[slot].opacity_pct = 40
@@ -1828,7 +1823,7 @@ def test_generate_leaves_placed_layers_alone(mode: str) -> None:
     lanes = session.timeline.lanes
     assert session.layout.mode == mode
     assert lanes["layer_1"] == clips
-    assert (lanes["layer_3"].baseline, lanes["layer_3"].cues) == (1.0, [])
+    assert (lanes["layer_3"].baseline, lanes["layer_3"].cues) == (0.0, [])
     assert lanes["layer_2"].cues and lanes["layer_4"].cues
     for slot in ("layer_1", "layer_3"):
         assert session.layers[slot].opacity_pct == 40
@@ -2185,14 +2180,12 @@ def test_timeline_presets_clear_and_apply() -> None:
         "layer_1": _lane(True, (1.0, False)),
         "layer_2": _lane(True, (2.0, True)),
     }
-    controls.session.timeline.lanes = dict(prior)
-    controls.session.timeline.enabled = False
+    controls.session.timeline.lanes |= prior
     controls.session.timeline.recording = True
     controls.session.timeline.armed_slots.add("layer_1")
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active
-    assert controls.session.timeline.enabled is True
     assert controls.session.timeline.recording is False
     assert not controls.session.timeline.armed_slots
     lanes = controls.session.timeline.lanes
@@ -2205,7 +2198,66 @@ def test_timeline_presets_clear_and_apply() -> None:
     )
 
 
-def test_timeline_presets_apply_with_the_timeline_off() -> None:
+def _generate_controls(slots: tuple[str, ...], **kwargs) -> TuningControls:
+    beats = tuple(float(i) for i in range(241))
+    return make_controls(
+        slots, beat_times=beats, bar_times=beats[::4], duration_sec=240.0, **kwargs
+    )
+
+
+def _toast(controls: TuningControls) -> str | None:
+    return controls.build_view_state(paused=False).notification_message
+
+
+@pytest.mark.parametrize(
+    ("off", "says"),
+    (
+        ((), None),
+        (("layer_2",), "; 1 layer still off"),
+        (("layer_1", "layer_2"), "; 2 layers still off"),
+    ),
+)
+def test_generate_gives_rows_that_follow_their_own_clips(off, says) -> None:
+    controls = _generate_controls(("layer_1", "layer_2", "layer_3"), follow_stem=True)
+    session = controls.session
+    for slot in off:
+        session.layers[slot].enabled = False
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    assert not any(layer.follow_stem for layer in session.layers.values())
+    assert set(session.timeline.lanes) == set(session.layer_z_order)
+    assert {s for s, layer in session.layers.items() if not layer.enabled} == set(off)
+    message = _toast(controls)
+    assert message is not None
+    assert message.endswith(says) if says else "still off" not in message
+    controls.undo()
+    assert all(layer.follow_stem for layer in session.layers.values())
+    assert session.timeline.lanes == {}
+
+
+def test_generate_leaves_a_placed_layer_following_its_stem() -> None:
+    controls = _generate_controls(("layer_1", "layer_2", "layer_3"), follow_stem=True)
+    session = controls.session
+    session.layers["layer_2"].placed = True
+    _focus_timeline_presets(controls)
+    _confirm_timeline_preset(controls)
+    assert session.layers["layer_2"].follow_stem is True
+    assert set(session.timeline.lanes) == {"layer_1", "layer_3"}
+
+
+def test_reset_gives_rows_that_follow_their_own_clips() -> None:
+    controls = make_controls(("layer_1", "layer_2"), follow_stem=True)
+    session = controls.session
+    _focus_timeline_reset(controls)
+    _press_focused(controls, keydown(pygame.K_RETURN))
+    choose_modal_option(controls, "Reset timeline")
+    assert not any(layer.follow_stem for layer in session.layers.values())
+    assert set(session.timeline.lanes) == {"layer_1", "layer_2"}
+    controls.undo()
+    assert all(layer.follow_stem for layer in session.layers.values())
+
+
+def test_timeline_presets_take_every_row_over() -> None:
     beats = tuple(float(i) for i in range(241))
     bars = tuple(float(i) for i in range(0, 241, 4))
     controls = make_controls(
@@ -2213,12 +2265,10 @@ def test_timeline_presets_apply_with_the_timeline_off() -> None:
         beat_times=beats,
         bar_times=bars,
     )
-    controls.session.timeline.lanes = {"layer_1": _lane(True, (5.0, False))}
-    controls.session.timeline.enabled = False
+    controls.session.timeline.lanes |= {"layer_1": _lane(True, (5.0, False))}
     _focus_timeline_presets(controls)
     _confirm_timeline_preset(controls)
     assert not controls.modal_host.active
-    assert controls.session.timeline.enabled is True
     lanes = controls.session.timeline.lanes
     assert lanes
     assert set(lanes) == {"layer_1", "layer_2"}
@@ -2243,7 +2293,6 @@ def test_failed_generate_keeps_the_session_and_the_timeline(
     }
     prior = copy.deepcopy(tl.lanes)
     tl.armed_slots.add("layer_1")
-    enabled = tl.enabled
 
     def fail(*_args, **_kwargs):
         raise ValueError("no bars here")
@@ -2259,7 +2308,6 @@ def test_failed_generate_keeps_the_session_and_the_timeline(
 
     assert not controls.modal_host.active
     assert tl.lanes == prior
-    assert tl.enabled == enabled
     assert not controls.edit_history.can_undo
     assert not controls.edit_history.pending
     if stage == "build":
@@ -2335,16 +2383,15 @@ def test_timeline_reset_enter_opens_choice_modal() -> None:
     assert modal_view.focus_index == 1
     assert "reset" in modal_view.message.lower()
     assert modal_view.body is None
-    assert modal_view.form_info == "Removes 0 clips"
+    assert modal_view.form_info == "Removes 2 clips"
 
 
 def test_timeline_reset_all_off() -> None:
     controls = make_controls(("layer_1", "layer_2", "layer_3"))
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(True, (1.0, False)),
         "layer_2": _lane(False, (2.0, True)),
     }
-    controls.session.timeline.enabled = False
     controls.session.timeline.recording = True
     controls.session.timeline.armed_slots.add("layer_1")
     _focus_timeline_reset(controls)
@@ -2352,7 +2399,6 @@ def test_timeline_reset_all_off() -> None:
     _set_form_field(controls, "layers after reset", "off")
     choose_modal_option(controls, "Reset timeline")
     assert not controls.modal_host.active
-    assert controls.session.timeline.enabled is True
     assert controls.session.timeline.recording is False
     assert not controls.session.timeline.armed_slots
     lanes = controls.session.timeline.lanes
@@ -2378,16 +2424,14 @@ def test_timeline_reset_opens_on_the_last_layers_choice() -> None:
 
 def test_timeline_reset_all_on() -> None:
     controls = make_controls(("layer_1", "layer_2"))
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(False, (3.0, True)),
     }
-    controls.session.timeline.enabled = False
     _focus_timeline_reset(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_form_field(controls, "layers after reset", "on")
     choose_modal_option(controls, "Reset timeline")
     assert not controls.modal_host.active
-    assert controls.session.timeline.enabled is True
     lanes = controls.session.timeline.lanes
     assert set(lanes) == {"layer_1", "layer_2"}
     assert all(lane.baseline == 1.0 and lane.cues == [] for lane in lanes.values())
@@ -2485,7 +2529,6 @@ def test_timeline_presets_says_when_there_are_no_signals() -> None:
         _focus_timeline_presets(controls)
         _confirm_timeline_preset(controls)
     assert captured["kwargs"]["signals"] is None
-    assert controls.session.timeline.enabled is True
     assert set(controls.session.timeline.lanes) == {"layer_1", "layer_2"}
     view = controls.build_view_state(paused=False)
     assert view.notification_message == "Generated timeline without audio analysis"
@@ -2498,21 +2541,18 @@ def test_timeline_presets_cancel_and_escape_leave_unchanged() -> None:
         "layer_2": _lane(True, (3.0, False)),
     }
     controls.session.timeline.lanes = dict(prior)
-    controls.session.timeline.enabled = False
 
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     choose_modal_option(controls, "Cancel")
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes == prior
-    assert controls.session.timeline.enabled is False
 
     _focus_timeline_presets(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.handle_modal_keydown(keydown(pygame.K_ESCAPE))
     assert not controls.modal_host.active
     assert controls.session.timeline.lanes == prior
-    assert controls.session.timeline.enabled is False
 
 
 def test_timeline_snap_clips_opens_a_form() -> None:
@@ -2521,7 +2561,7 @@ def test_timeline_snap_clips_opens_a_form() -> None:
         beat_times=(0.0, 1.0, 2.0),
         bar_times=(0.0, 4.0),
     )
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
@@ -2619,7 +2659,7 @@ def test_timeline_snap_bars_with_bar_phase_past_last_beat() -> None:
     )
     # Both bars clamp to the last beat.
     controls.session.timeline.bar_phase_offset = 3
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
@@ -2636,7 +2676,7 @@ def test_timeline_snap_beats_recording_blocks() -> None:
         beat_times=(0.0, 1.0),
     )
     prior = {"layer_1": _lane(0.0, (0.4, True))}
-    controls.session.timeline.lanes = dict(prior)
+    controls.session.timeline.lanes |= prior
     controls.session.timeline.recording = True
     _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
@@ -2651,7 +2691,7 @@ def test_timeline_snap_beats_no_cues_notifies() -> None:
         ("layer_1",),
         beat_times=(0.0, 1.0),
     )
-    controls.session.timeline.lanes = {}
+    controls.session.timeline.lanes = {"layer_1": _lane(0.0)}
     _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
     assert not controls.modal_host.active
@@ -2726,7 +2766,7 @@ def test_timeline_bar_phase_left_wraps_offset() -> None:
         beat_times=(0.0, 1.0, 2.0, 3.0),
         bar_times=(0.0,),
     )
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (1.0, True)),
     }
     _focus_timeline_bar_phase(controls)
@@ -2745,7 +2785,7 @@ def test_timeline_bar_phase_nudges_without_clips() -> None:
         beat_times=(0.0, 1.0, 2.0, 3.0),
         bar_times=(0.0,),
     )
-    controls.session.timeline.lanes = {"layer_1": _lane(None)}
+    controls.session.timeline.lanes = {"layer_1": _lane(0.0)}
     _focus_timeline_bar_phase(controls)
     assert _press_focused(controls, keydown(pygame.K_RIGHT)) is True
     assert controls.session.timeline.bar_phase_offset == 1
@@ -2779,7 +2819,7 @@ def test_marker_and_clip_edits_undo_in_order() -> None:
     session.timeline.lanes = {"layer_1": _lane(0.0, (1.0, True))}
     controls.song_markers.drop_at(30.0)
     with controls.edit_history.recording("Delete clip"):
-        session.timeline.lanes["layer_1"] = _lane(None)
+        session.timeline.lanes["layer_1"] = _lane(0.0)
     controls.song_markers.set_type(1, "drop")
     controls.undo()
     assert session.song_markers.markers[1].marker_type == "standard"
@@ -2822,7 +2862,7 @@ def test_timeline_bar_phase_undo_steps_back_before_deleted_clips() -> None:
     tl = controls.session.timeline
     tl.lanes = {"layer_1": _lane(0.0, (1.0, True))}
     with controls.edit_history.recording("Delete clip"):
-        tl.lanes["layer_1"] = _lane(None)
+        tl.lanes["layer_1"] = _lane(0.0)
     _focus_timeline_bar_phase(controls)
     _press_focused(controls, keydown(pygame.K_RIGHT))
     assert tl.bar_phase_offset == 1
@@ -2857,7 +2897,7 @@ def test_timeline_bar_phase_recording_blocks() -> None:
         beat_times=(0.0, 1.0),
     )
     prior = {"layer_1": _lane(0.0, (0.0, True))}
-    controls.session.timeline.lanes = dict(prior)
+    controls.session.timeline.lanes |= prior
     controls.session.timeline.recording = True
     _focus_timeline_bar_phase(controls)
     assert _press_focused(controls, keydown(pygame.K_RIGHT)) is True
@@ -2871,7 +2911,7 @@ def test_timeline_snap_bars_no_bars_notifies() -> None:
         beat_times=(0.0, 1.0),
         bar_times=(),
     )
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
@@ -2888,7 +2928,7 @@ def test_timeline_snap_beats_no_beats_notifies() -> None:
         beat_times=(),
         bar_times=(0.0, 4.0),
     )
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
@@ -2902,7 +2942,7 @@ def test_timeline_snap_beats_no_beats_notifies() -> None:
 def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.song_markers.times = [10.0, 40.0]
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (9.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
@@ -2991,7 +3031,7 @@ def test_timeline_snap_song_markers_recording_blocks() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [5.0]
     prior = {"layer_1": _lane(0.0, (4.0, True))}
-    controls.session.timeline.lanes = dict(prior)
+    controls.session.timeline.lanes |= prior
     controls.session.timeline.recording = True
     _open_timeline_snap_song_markers(controls)
     assert not controls.modal_host.active
@@ -3003,7 +3043,7 @@ def test_timeline_snap_song_markers_recording_blocks() -> None:
 def test_timeline_snap_song_markers_no_markers_notifies() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = []
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (4.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
@@ -3015,7 +3055,7 @@ def test_timeline_snap_song_markers_no_markers_notifies() -> None:
 def test_timeline_snap_song_markers_no_cues_notifies() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [5.0]
-    controls.session.timeline.lanes = {}
+    controls.session.timeline.lanes = {"layer_1": _lane(0.0)}
     _open_timeline_snap_song_markers(controls)
     assert not controls.modal_host.active
     view = controls.build_view_state(paused=False)
@@ -3025,7 +3065,7 @@ def test_timeline_snap_song_markers_no_cues_notifies() -> None:
 def test_timeline_snap_song_markers_uses_proximity() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [5.0]
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (3.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
@@ -3040,7 +3080,7 @@ def test_timeline_snap_song_markers_uses_proximity() -> None:
 def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
-    controls.session.timeline.lanes = {
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(0.0, (4.0, True), (10.0, False)),
     }
     before = dict(controls.session.timeline.lanes)
@@ -3186,77 +3226,12 @@ def test_set_cut_type_none_on_all_clears_every_cut() -> None:
     assert view.notification_message == "Removed cuts from 2 clip edges"
 
 
-def test_timeline_e_toggles_enabled() -> None:
-    controls = make_controls(timeline_enabled=True)
-    assert controls.session.timeline.enabled is True
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert controls.session.timeline.enabled is False
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert controls.session.timeline.enabled is True
-    assert controls.shell_focus.region is ShellRegion.NAVIGATOR
-    assert not isinstance(controls.focus_cursor, TimelineFocus)
-
-
-def test_timeline_enabled_startup_shows_notification() -> None:
-    with patch.object(time, "monotonic", return_value=1000.0):
-        controls = make_controls(timeline_enabled=True)
-        view = controls.build_view_state(paused=False)
-    assert view.notification_message == NOTIFICATION_TIMELINE_ENABLED_TEXT
-    assert view.notification_remaining_sec == pytest.approx(
-        DEFAULT_NOTIFICATION_DISPLAY_SEC, abs=0.01
-    )
-
-
-def test_timeline_toggle_shows_notification() -> None:
-    with patch.object(time, "monotonic", return_value=1000.0):
-        controls = make_controls(timeline_enabled=True)
-        assert _press_timeline_hotkey(controls, pygame.K_e) is True
-        view = controls.build_view_state(paused=False)
-        assert view.notification_message == NOTIFICATION_SWITCHES_VISIBILITY_TEXT
-        assert _press_timeline_hotkey(controls, pygame.K_e) is True
-        view = controls.build_view_state(paused=False)
-        assert view.notification_message == NOTIFICATION_TIMELINE_ENABLED_TEXT
-
-
-def test_timeline_off_notification_names_what_controls_visibility() -> None:
-    session = make_controls(timeline_enabled=False).session
-    session.signals = object()
-    session.layout.auto_visibility = True
-    assert (
-        timeline_enabled_notification(session)
-        == NOTIFICATION_STEMS_VISIBILITY_TEXT
-    )
-    session.layout.auto_visibility = False
-    assert (
-        timeline_enabled_notification(session)
-        == NOTIFICATION_SWITCHES_VISIBILITY_TEXT
-    )
-
-
-def test_auto_visibility_toggle_shows_notification() -> None:
-    controls = make_controls(timeline_enabled=False)
-    controls.session.signals = object()
-    controls.session.layout.auto_visibility = True
-    spec = row_spec(RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED)
-    desc = RowDescriptor(RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED)
-    for enabled, text in (
-        (False, NOTIFICATION_SWITCHES_VISIBILITY_TEXT),
-        (True, NOTIFICATION_STEMS_VISIBILITY_TEXT),
-    ):
-        with patch.object(controls, "show_notification") as notify:
-            spec.apply_horizontal(controls, desc, enabled, False)
-            notify.assert_called_once_with(text)
-            # Setting it to what it already is says nothing.
-            spec.apply_horizontal(controls, desc, enabled, False)
-            notify.assert_called_once()
-        assert controls.session.layout.auto_visibility is enabled
-
-
 def test_panel_notification_expires_after_duration() -> None:
     with patch.object(time, "monotonic", return_value=5000.0):
-        controls = make_controls(timeline_enabled=True)
+        controls = make_controls()
+        controls.show_notification("Saved")
         view = controls.build_view_state(paused=False)
-        assert view.notification_message == NOTIFICATION_TIMELINE_ENABLED_TEXT
+        assert view.notification_message == "Saved"
 
     with patch.object(
         time,
@@ -3431,7 +3406,7 @@ def test_panel_notification_enter_dismisses_without_focusing_toast() -> None:
 
 
 def test_timeline_right_does_not_open_the_strip() -> None:
-    controls = make_controls(timeline_enabled=True)
+    controls = make_controls()
     controls.shell_focus.selected_id = "timeline"
     controls.session.timeline.focus_row = 2
     controls.navigator.handle_keydown(keydown(pygame.K_RIGHT))
@@ -3439,68 +3414,9 @@ def test_timeline_right_does_not_open_the_strip() -> None:
     assert controls.session.timeline.focus_row == 2
 
 
-def test_timeline_header_eye_color_when_disabled() -> None:
-    controls = make_controls(timeline_enabled=True)
-    view = controls.build_view_state(paused=False)
-    header = RowDescriptor(RowKind.TIMELINE_HEADER)
-    assert _row_value_color(view, header) == palette().value
-    controls.session.timeline.enabled = False
-    view = controls.build_view_state(paused=False)
-    assert _row_value_color(view, header) == palette().disabled
-
-
-def test_timeline_sub_rows_dim_when_disabled() -> None:
-    controls = make_controls(timeline_enabled=True)
-    controls.session.timeline.panel_open = True
-    controls.session.timeline.hard_cut_fades.enabled = True
-    controls.session.timeline.soft_cut_fades.enabled = True
-    controls.session.timeline.enabled = False
-    view = controls.build_view_state(paused=False)
-    for kind in (
-        RowKind.TIMELINE_HEADER,
-        RowKind.SONG_MARKERS_HEADER,
-        RowKind.TIMELINE_BEAT_BAR_GRID_HEADER,
-        RowKind.TIMELINE_BAR_PHASE,
-        RowKind.TIMELINE_BAR_GRID,
-        RowKind.TIMELINE_PLACEMENT_SNAP,
-        RowKind.TIMELINE_SNAP_CLIPS,
-        RowKind.TIMELINE_SNAP_SONG_MARKERS,
-        RowKind.TIMELINE_CUTS_HEADER,
-        RowKind.TIMELINE_HARD_CUTS,
-        RowKind.TIMELINE_HARD_CUT_FADE_UNIT,
-        RowKind.TIMELINE_HARD_CUT_FADE_IN,
-        RowKind.TIMELINE_HARD_CUT_FADE_OUT,
-        RowKind.TIMELINE_HARD_CUT_CROSSFADE,
-        RowKind.TIMELINE_SOFT_CUTS,
-        RowKind.TIMELINE_SOFT_CUT_FADE_UNIT,
-        RowKind.TIMELINE_SOFT_CUT_FADE_IN,
-        RowKind.TIMELINE_SOFT_CUT_FADE_OUT,
-        RowKind.TIMELINE_SOFT_CUT_CROSSFADE,
-        RowKind.TIMELINE_GLIDE_UNIT,
-        RowKind.TIMELINE_GLIDE,
-        RowKind.TIMELINE_GENERATE,
-        RowKind.TIMELINE_RESET,
-    ):
-        assert _row_value_color(view, RowDescriptor(kind)) == palette().disabled, kind
-
-
-def test_timeline_enabled_change_callback() -> None:
-    controls = make_controls(timeline_enabled=True)
-    events: list[bool] = []
-    controls._layer_bindings = noop_layer_bindings(
-        on_timeline_enabled_change=lambda: events.append(
-            controls.session.timeline.enabled
-        )
-    )
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert events == [False]
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert events == [False, True]
-
-
 def test_track_header_visible_follows_timeline_at_position() -> None:
-    controls = make_controls(("layer_1", "layer_2"), timeline_enabled=True)
-    controls.session.timeline.lanes = {
+    controls = make_controls(("layer_1", "layer_2"))
+    controls.session.timeline.lanes |= {
         "layer_1": _lane(True, (5.0, False)),
     }
     before = controls.build_view_state(paused=False, position_sec=4.9)
@@ -3520,25 +3436,11 @@ def test_track_header_visible_uses_layer_enabled_when_timeline_off() -> None:
 
 
 def test_solo_marks_non_solo_tracks_not_visible_when_timeline_off() -> None:
-    controls = make_controls(("layer_1", "layer_2"), timeline_enabled=False)
+    controls = make_controls(("layer_1", "layer_2"))
     controls.session.solo_slot = "layer_1"
     view = controls.build_view_state(paused=False)
     assert view.tracks["layer_1"].visible is True
     assert view.tracks["layer_2"].visible is False
-
-
-def test_timeline_enabled_change_callback() -> None:
-    controls = make_controls(timeline_enabled=True)
-    events: list[bool] = []
-    controls._layer_bindings = noop_layer_bindings(
-        on_timeline_enabled_change=lambda: events.append(
-            controls.session.timeline.enabled
-        )
-    )
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert events == [False]
-    assert _press_timeline_hotkey(controls, pygame.K_e) is True
-    assert events == [False, True]
 
 
 def test_space_toggles_pause_from_any_focus() -> None:
@@ -3554,7 +3456,7 @@ def test_space_toggles_pause_from_any_focus() -> None:
 
 
 def test_timeline_focus_change_clears_selected_clip_flash() -> None:
-    controls = make_controls(("layer_1", "layer_2"), timeline_enabled=True)
+    controls = make_controls(("layer_1", "layer_2"))
     controls.session.timeline.panel_open = True
     controls.focus_cursor = TimelineFocus(0)
     selection = ClipSelection.of((("layer_1", 10.0), ("layer_2", 20.0)))
@@ -4233,7 +4135,6 @@ def test_overlay_locked_skips_children_in_nav() -> None:
 
 def test_timeline_locked_dims_inspector_children() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.enabled = True
     controls.session.timeline.locked = True
     view = controls.build_view_state(paused=False)
     assert _row_value_color(
@@ -4302,9 +4203,7 @@ def test_e_toggles_each_enable_header() -> None:
     assert controls.session.layout.mode == "stack"
 
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
-    assert controls.session.timeline.enabled is False
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.timeline.enabled is True
 
 
 def test_v_toggles_overlay_preview() -> None:
@@ -4326,7 +4225,6 @@ def test_locked_headers_block_e() -> None:
     assert controls.session.post_fx.fade.enabled is True
     controls.focus_descriptor = RowDescriptor(RowKind.TIMELINE_HEADER)
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.timeline.enabled is False
 
 
 def test_locked_blocks_move_mode() -> None:
@@ -4362,7 +4260,6 @@ def test_locked_disabled_layer_sub_rows_prefer_locked_color() -> None:
 def test_only_the_layers_own_switch_dims_its_rows() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     session = controls.session
-    session.layout.auto_visibility = False
 
     def dir_color() -> tuple[int, int, int]:
         view = controls.build_view_state(paused=False)
@@ -4374,7 +4271,6 @@ def test_only_the_layers_own_switch_dims_its_rows() -> None:
     session.solo_slot = None
     session.layers["layer_1"].enabled = False
     assert dir_color() == palette().disabled
-    session.timeline.enabled = True
     assert dir_color() == palette().disabled
 
 
@@ -5665,7 +5561,7 @@ def test_drop_song_marker_snaps_to_bar() -> None:
 
 
 def test_placement_snap_row_steps() -> None:
-    controls = make_controls(timeline_enabled=True)
+    controls = make_controls()
     controls.session.timeline.panel_open = True
     _focus_inspector_kind(controls, RowKind.TIMELINE_PLACEMENT_SNAP)
     view = controls.build_view_state(paused=False)
@@ -5693,7 +5589,6 @@ def test_preset_switching_trigger_steps() -> None:
     layer = controls.session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timer"
-    controls.session.timeline.enabled = True
     controls.focus_cursor = MainFocus(
         RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1")
     )
@@ -5720,7 +5615,7 @@ def test_timeline_trigger_hides_duration_row() -> None:
     assert RowKind.TRACK_PRESET_DURATION not in _inspector_kinds(controls, "layer_1")
 
 
-def test_each_clip_while_timeline_off_turns_it_on_and_keeps_the_clip() -> None:
+def test_each_clip_keeps_the_clips_there_are() -> None:
     from tests.support.viz import keydown, noop_layer_bindings
     import pygame
     from cleave.viz.row_kinds import RowDescriptor, RowKind
@@ -5733,21 +5628,18 @@ def test_each_clip_while_timeline_off_turns_it_on_and_keeps_the_clip() -> None:
     layer.preset_switching_trigger = "projectm"
     layer.preset_duration = 30.0
     layer.preset_list = entries("a.milk", "b.milk")
-    controls.session.timeline.enabled = False
     desc = RowDescriptor(RowKind.TRACK_PRESET_SWITCHING_TRIGGER, slot="layer_1")
     controls.focus_cursor = MainFocus(desc)
     press_layer_row(controls, desc, keydown(pygame.K_RIGHT))
-    assert layer.preset_switching_trigger == "projectm"
-    controls.modal_host.activate_option(0)
+    # Nothing on the row is cut or lost, so there is nothing to ask.
+    assert not controls.modal_host.active
     assert layer.preset_switching_trigger == "timeline"
-    assert controls.session.timeline.enabled
     cues = controls.session.timeline.lanes["layer_1"].cues
     assert [cue.t for cue in cues] == [0.0]
     assert cues[0].preset.display_name == "a.milk"
     assert [entry.display_name for entry in layer.preset_list] == ["a.milk", "b.milk"]
     assert controls.edit_history.undo() is not None
     assert layer.preset_switching_trigger == "projectm"
-    assert not controls.session.timeline.enabled
     assert [entry.display_name for entry in layer.preset_list] == ["a.milk", "b.milk"]
 
 
@@ -5755,7 +5647,6 @@ def test_populate_modal_options_keyed_by_timeline_trigger() -> None:
     controls = make_controls(("layer_1",))
     controls.session.layers["layer_1"].preset_switching = "on"
     controls.session.layers["layer_1"].preset_switching_trigger = "timeline"
-    controls.session.timeline.enabled = False
     controls.preset_list.project_dir = Path("/tmp/project")
     controls.preset_list.prompt_populate("layer_1")
     view = controls.modal_host.view_state()
@@ -5774,7 +5665,6 @@ def test_populate_modal_options_keyed_by_timeline_trigger() -> None:
     current.parent.mkdir(parents=True, exist_ok=True)
     current.write_text("milk", encoding="utf-8")
     controls.session.layers["layer_1"].preset_switching_trigger = "timer"
-    controls.session.timeline.enabled = True
     controls.preset_list.prompt_populate("layer_1")
     # 120s song / 30s duration = 4 needed; the browse dir has 1 milk
     view = controls.modal_host.view_state()

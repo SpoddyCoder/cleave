@@ -41,6 +41,7 @@ from cleave.viz.visual_limiter import (
     visual_limiter_active,
 )
 from tests.support.config import TEST_LAYER_STEMS
+from tests.support.viz import own_lanes
 
 _OVER = DEFAULT_THRESHOLD + 0.10
 _UNDER = DEFAULT_THRESHOLD - 0.10
@@ -66,15 +67,18 @@ def _playlist(slot: str) -> PresetPlaylist:
     )
 
 
-def _session(*, timeline_enabled: bool = True) -> TuningSession:
+def _session(*, follow: bool = False) -> TuningSession:
     return TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        timeline=TimelineRuntime(enabled=timeline_enabled, lanes={}),
+        timeline=TimelineRuntime(
+            lanes={} if follow else own_lanes(DEFAULT_LAYER_SLOTS)
+        ),
         layers={
             slot: LayerRuntime(
                 playlist=_playlist(slot),
                 browse_floor=Path(f"/tmp/presets/{slot}"),
                 stem=TEST_LAYER_STEMS[slot],
+                follow_stem=follow,
             )
             for slot in DEFAULT_LAYER_SLOTS
         },
@@ -265,7 +269,7 @@ def test_seek_clears_state() -> None:
 
 
 def test_collect_hot_layers_uses_role_and_level() -> None:
-    session = _session(timeline_enabled=True)
+    session = _session()
     session.timeline.lanes = {
         "layer_1": TimelineLane(
             baseline=0.0,
@@ -288,12 +292,9 @@ def test_collect_hot_layers_uses_role_and_level() -> None:
     assert [h.slot for h in hot] == ["layer_1", "layer_2"]
 
 
-@pytest.mark.parametrize("timeline_enabled", [False, True])
-def test_the_limiter_never_dims_a_placed_layer(timeline_enabled: bool) -> None:
-    session = _session(timeline_enabled=timeline_enabled)
-    session.timeline.lanes = {
-        slot: TimelineLane(baseline=1.0, cues=[]) for slot in session.layer_z_order
-    }
+@pytest.mark.parametrize("follow", [False, True])
+def test_the_limiter_never_dims_a_placed_layer(follow: bool) -> None:
+    session = _session(follow=follow)
     session.layers["layer_1"].placed = True
     layers = {slot: _stem(slot) for slot in session.layer_z_order}
     hot = collect_hot_layers(LimiterFrameState.from_session(session), layers, 1.0)
@@ -301,7 +302,7 @@ def test_the_limiter_never_dims_a_placed_layer(timeline_enabled: bool) -> None:
 
 
 def test_apply_effect_modifiers_includes_limiter_gain() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     layer = _stem("layer_1", visibility_level=0.5)
     layer.limiter_gain = _SAMPLE_GAIN
     effect_runtime = MagicMock()
@@ -329,28 +330,28 @@ def test_apply_effect_modifiers_includes_limiter_gain() -> None:
 
 
 def test_visual_limiter_inactive_when_disabled() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is True
     session.layout.limiter.enabled = False
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
 def test_visual_limiter_inactive_under_split() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     session.layout.mode = "split"
     assert session.layout.limiter.enabled is True
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
 def test_visual_limiter_inactive_while_washout_guards_are_off() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     session.layout.washout_guards = False
     assert session.layout.limiter.enabled is True
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
 def test_visual_limiter_active_when_timeline_disabled() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     frame = LimiterFrameState.from_session(session)
     assert visual_limiter_active(frame) is True
     layers = {
@@ -373,8 +374,8 @@ def test_visual_limiter_active_when_timeline_disabled() -> None:
 
 
 def test_collect_hot_layers_unset_role_is_pulse() -> None:
-    session = _session(timeline_enabled=True)
-    session.timeline.lanes = {
+    session = _session()
+    session.timeline.lanes |= {
         "layer_1": TimelineLane(
             baseline=0.0,
             cues=[SlotCue(t=0.0, level=1.0)],
@@ -404,24 +405,21 @@ def test_collect_hot_layers_unset_role_is_pulse() -> None:
     ],
 )
 def test_visual_limiter_idle_for_exclusions(mutate) -> None:
-    session = _session(timeline_enabled=True)
+    session = _session()
     mutate(session)
-    assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
-    session.timeline.enabled = False
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is False
 
 
 def test_visual_limiter_ignores_post_fx_master_and_solo() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     session.post_fx.enabled = False
     session.post_fx_solo = True
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is True
-    session.timeline.enabled = True
     assert visual_limiter_active(LimiterFrameState.from_session(session)) is True
 
 
 def test_apply_visual_limiter_gains_resets_when_disabled() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     session.layout.limiter.enabled = False
     state = VisualLimiterState()
     state.gains["layer_1"] = _SAMPLE_GAIN
@@ -483,7 +481,7 @@ def _washout_core(session: TuningSession, grids: list[np.ndarray | None]) -> Mag
 
 
 def test_observe_frame_washout_skips_until_a_grid_arrives() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     frame = LimiterFrameState.from_session(session)
     core = _washout_core(session, [None, _tone_grid(1.0)])
 
@@ -495,7 +493,7 @@ def test_observe_frame_washout_skips_until_a_grid_arrives() -> None:
 
 
 def test_observe_frame_washout_ducks_a_washed_out_frame() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     frame = LimiterFrameState.from_session(session)
     washed = _tone_grid(DEFAULT_THRESHOLD + 0.3)
     core = _washout_core(session, [washed] * 30)
@@ -505,7 +503,7 @@ def test_observe_frame_washout_ducks_a_washed_out_frame() -> None:
 
 
 def test_observe_frame_washout_leaves_a_bright_colourful_frame_alone() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     frame = LimiterFrameState.from_session(session)
     vivid = _tone_grid(1.0)
     vivid[..., 1] = 1.0
@@ -516,7 +514,7 @@ def test_observe_frame_washout_leaves_a_bright_colourful_frame_alone() -> None:
 
 
 def test_observe_frame_washout_drops_queued_grid_on_seek() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     frame = LimiterFrameState.from_session(session)
     grid = _tone_grid(0.5)
     core = _washout_core(session, [grid, grid])
@@ -529,7 +527,7 @@ def test_observe_frame_washout_drops_queued_grid_on_seek() -> None:
 
 
 def test_observe_frame_washout_drops_queued_grid_while_inactive() -> None:
-    session = _session(timeline_enabled=False)
+    session = _session()
     session.layout.limiter.enabled = False
     core = _washout_core(session, [])
 

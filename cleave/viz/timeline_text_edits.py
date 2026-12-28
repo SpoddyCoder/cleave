@@ -3,9 +3,8 @@
 ``TextClipEditor`` is to a text row what ``ClipEditor`` is to a layer row: the
 same names for the same gestures, so the strip's pointer, keys, menu, and
 clipboard use whichever fits the row. A text clip has words where a layer clip
-has a level, blend, cuts, and a preset. The Overlay lock governs these edits,
-and they work while the timeline is off. Rows are named by row key
-(``strip_rows``), and what each edit does to a text_layer's clips is in
+has a level, blend, cuts, and a preset. The Overlay lock governs these edits.
+Rows are named by row key (``strip_rows``), and what each edit does to a text_layer's clips is in
 ``cleave.text_layers``.
 """
 
@@ -89,6 +88,10 @@ class TextClipEditor:
     @property
     def allowed(self) -> bool:
         return text_edits_allowed(self.session)
+
+    def row_allowed(self, _key: str) -> bool:
+        """As ``ClipEditor.row_allowed``: every text row has its own clips."""
+        return self.allowed
 
     def snap(self, t_sec: float) -> float:
         return self._grid.snap(t_sec)

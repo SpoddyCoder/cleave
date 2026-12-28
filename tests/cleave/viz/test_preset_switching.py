@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, call, patch
 
 from cleave.preset_playlist import PresetPlaylist
 from cleave.projectm import ProjectM
-from cleave.timeline import SlotCue, TimelineLane
+from cleave.timeline import SlotCue, TimelineLane, whole_song_lane
 from cleave.viz.layer import StemLayer
 from cleave.viz.preset_switching import (
     EMPTY_PRESET_LIST_NOTIFICATION,
@@ -51,7 +51,6 @@ def _session(
     switching: str = "on",
     trigger: str = "timer",
     preset_list: list[str] | None = None,
-    timeline_enabled: bool = False,
     duration: float = 30.0,
 ) -> TuningSession:
     runtime = LayerRuntime(
@@ -62,13 +61,14 @@ def _session(
         ),
         browse_floor=Path("/tmp/presets/drums"),
         stem="drums",
+        follow_stem=False,
         preset_switching=switching,  # type: ignore[arg-type]
         preset_switching_trigger=trigger,  # type: ignore[arg-type]
         preset_list=list(preset_list if preset_list is not None else _LIST),
         preset_duration=duration,
     )
     session = TuningSession(layer_z_order=["layer_1"], layers={"layer_1": runtime})
-    session.timeline.enabled = timeline_enabled
+    session.timeline.lanes["layer_1"] = whole_song_lane()
     return session
 
 
@@ -171,7 +171,7 @@ def test_apply_timer_trigger_builds_rotation() -> None:
 
 def test_apply_timeline_trigger_indexes_list() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=True)
+    session = _session(trigger="timeline")
     apply_preset_switching(
         layer,
         mode="on",
@@ -185,13 +185,13 @@ def test_apply_timeline_trigger_indexes_list() -> None:
 
 
 @patch("cleave.viz.preset_switching.ProjectMPlaylist")
-def test_apply_projectm_trigger_works_with_timeline_enabled(
+def test_apply_projectm_trigger_works_with_own_clips(
     mock_playlist_cls: MagicMock,
 ) -> None:
     layer = _stem_layer()
     playlist = _mock_projectm_playlist()
     mock_playlist_cls.create.return_value = playlist
-    session = _session(trigger="projectm", timeline_enabled=True)
+    session = _session(trigger="projectm")
     apply_preset_switching(
         layer,
         mode="on",
@@ -203,9 +203,9 @@ def test_apply_projectm_trigger_works_with_timeline_enabled(
     layer.pm.lock_preset.assert_called_with(False)
 
 
-def test_apply_timer_trigger_works_with_timeline_enabled() -> None:
+def test_apply_timer_trigger_works_with_own_clips() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timer", timeline_enabled=True)
+    session = _session(trigger="timer")
     apply_preset_switching(
         layer,
         mode="on",
@@ -238,7 +238,7 @@ def test_advance_timer_uses_floor_playhead() -> None:
 
 def test_advance_timeline_plays_each_clips_preset() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=True)
+    session = _session(trigger="timeline")
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=(
@@ -282,7 +282,7 @@ def test_advance_timeline_plays_each_clips_preset() -> None:
 
 def test_advance_timeline_counts_an_opening_clip_as_the_first() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=True)
+    session = _session(trigger="timeline")
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=(
@@ -311,7 +311,7 @@ def test_advance_timeline_counts_an_opening_clip_as_the_first() -> None:
 
 def test_advance_timeline_skips_when_timeline_disabled() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=False)
+    session = _session(trigger="timeline")
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=(
@@ -333,9 +333,9 @@ def test_advance_timeline_skips_when_timeline_disabled() -> None:
     assert layer.list_switch_index == 0
 
 
-def test_advance_timer_works_with_timeline_enabled() -> None:
+def test_advance_timer_works_with_own_clips() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timer", timeline_enabled=True, duration=10.0)
+    session = _session(trigger="timer", duration=10.0)
     apply_preset_switching(
         layer,
         mode="on",
@@ -430,7 +430,7 @@ def test_advance_while_paused_moves_index_without_loading() -> None:
 
 def test_advance_timeline_while_paused_moves_index_without_loading() -> None:
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=True)
+    session = _session(trigger="timeline")
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=(
@@ -598,7 +598,7 @@ def test_each_clip_blends_use_the_layers_soft_cut_length() -> None:
 def _butted_layer(cut: str | None) -> tuple[StemLayer, TuningSession]:
     """Two touching clips, the second cutting in with ``cut``, then a gap."""
     layer = _stem_layer()
-    session = _session(trigger="timeline", timeline_enabled=True)
+    session = _session(trigger="timeline")
     session.layers["layer_1"].soft_cut_duration = 3.0
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,

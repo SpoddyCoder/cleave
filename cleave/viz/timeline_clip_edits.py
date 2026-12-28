@@ -2,8 +2,8 @@
 
 A clip is one visible span of a layer's lane: an on cue up to the next cue
 or the song end (``cleave.timeline.lane_clips``). Clips are read from the
-lane each time, with the layer's enabled switch standing in for a lane that
-has no baseline; nothing is cached on the session. The selection
+lane each time; nothing is cached on the session. The clips of a row that
+follows its stem are Cleave's, so they are never selected or edited. The selection
 (``ClipSelection``) names clips by slot and start time, on any rows.
 
 Selection helpers are plain functions on the session. Every clip edit goes
@@ -69,6 +69,7 @@ from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.text_layers import TextClip
 from cleave.viz.overlay_items import find_text_layer, text_layer_id_of
 from cleave.viz.placement_snap import marker_snap_start
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.session import TuningSession
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.modal import ModalHost
@@ -79,10 +80,14 @@ DEFAULT_BAR_SEC = 2.0
 # Trim step of the inspector's Start and End rows with placement snap off.
 FREE_TRIM_STEP_SEC = 0.1
 
-# Why layer rows refuse while the timeline is off. Their clips are then the
-# ones Cleave placed, and the stored clips are out of sight.
-TIMELINE_OFF_CLIPS_REASON = "Turn the timeline on to edit layer clips"
-TIMELINE_OFF_RECORD_REASON = "Turn the timeline on to record"
+# Why a row refuses clip edits, recording, and arming: Cleave places its clips.
+FOLLOWS_STEM_REASON = "This row follows its stem"
+
+
+def follows_stem(session: TuningSession, key: str) -> bool:
+    """Whether the strip row *key* is a layer whose clips Cleave places."""
+    layer = session.layers.get(key)
+    return layer is not None and layer.follow_stem
 
 
 def clip_selection_allowed(session: TuningSession) -> bool:
@@ -91,14 +96,14 @@ def clip_selection_allowed(session: TuningSession) -> bool:
 
 
 def clip_edits_allowed(session: TuningSession) -> bool:
-    """Layer clip edits need the timeline on, unlocked, and not recording."""
+    """Layer clip edits need the timeline unlocked, and no take running."""
     tl = session.timeline
-    return tl.enabled and not tl.locked and not tl.recording
+    return not tl.locked and not tl.recording
 
 
 def text_edits_allowed(session: TuningSession) -> bool:
     """Text clip edits need an unlocked Overlay, whatever the timeline's lock
-    and switch say, and no take running."""
+    says, and no take running."""
     return not session.overlays.locked and not session.timeline.recording
 
 
@@ -131,21 +136,18 @@ def bar_length_sec(bar_times: Sequence[float]) -> float:
 def row_clips(
     session: TuningSession, slot: str, duration_sec: float
 ) -> list[TimelineClip]:
-    """The clips of *slot*'s lane, in time order."""
-    return lane_clips(
-        session.timeline.lane(slot),
-        duration_sec=duration_sec,
-    )
+    """The clips of *slot*'s row, in time order, whoever placed them."""
+    return lane_clips(row_lane(session, slot), duration_sec=duration_sec)
 
 
 def strip_clips(
     session: TuningSession, key: str, duration_sec: float
 ) -> Sequence[TimelineClip] | Sequence[TextClip]:
     """The clips that can be selected on the strip row *key*, a layer's or a
-    text's, in time order. A layer row has none while the timeline is off."""
+    text's, in time order. A row that follows its stem has none."""
     layer_id = text_layer_id_of(key)
     if layer_id is None:
-        if not session.timeline.enabled:
+        if follows_stem(session, key):
             return ()
         return row_clips(session, key, duration_sec)
     text_layer = find_text_layer(session.overlays, layer_id)
@@ -161,10 +163,13 @@ def clip_edges_at(
     """The clip edge on *t_sec* on each row that has one, as slot, clip, and edge.
 
     A boundary two clips share is one edge, the later clip's start. A clip
-    that runs to the song end has no edge there.
+    that runs to the song end has no edge there. Rows that follow their stems
+    are left out: their clips move by themselves.
     """
     edges: list[ClipEdgeRef] = []
     for slot in session.layer_z_order:
+        if follows_stem(session, slot):
+            continue
         clips = row_clips(session, slot, duration_sec)
         for clip in clips:
             if clip.start > 0.0 and matches_song_marker(clip.start, (t_sec,)):
@@ -203,7 +208,7 @@ def move_clip_edges(
         if target == (clip.start if edge == "start" else clip.end):
             continue
         timeline.lanes[slot] = trim_clip(
-            session.timeline.lane(slot),
+            session.timeline.lanes[slot],
             clip,
             edge,
             target,
@@ -221,8 +226,8 @@ def selected_clip(
     session: TuningSession, slot: str, duration_sec: float
 ) -> TimelineClip | None:
     """The selected clip when it is the only one and sits on *slot*, else None.
-    None while the timeline is off, when the stored clips are out of sight."""
-    if not session.timeline.enabled:
+    None on a row that follows its stem."""
+    if follows_stem(session, slot):
         return None
     start = session.timeline.clip_selection.sole_start(slot)
     if start is None:
@@ -234,13 +239,11 @@ def selected_clips(
     session: TuningSession, duration_sec: float
 ) -> list[tuple[str, TimelineClip]]:
     """Every selected layer clip that still exists, in time order, with its
-    slot. Empty while text clips are selected, or the timeline is off."""
+    slot. Empty while text clips are selected."""
     found: list[tuple[str, TimelineClip]] = []
-    if not session.timeline.enabled:
-        return found
     selection = session.timeline.clip_selection
     for slot in selection.slots():
-        if slot not in session.layers:
+        if slot not in session.layers or follows_stem(session, slot):
             continue
         clips = row_clips(session, slot, duration_sec)
         for start in selection.on_slot(slot):
@@ -402,8 +405,8 @@ class _ClipDrag:
     # "roll" moves the boundary it shares with the next clip.
     grip: ClipGrip | None
     clip: TimelineClip
-    # Each touched row's lane as it was, or None when it had no stored lane.
-    lanes: dict[str, TimelineLane | None]
+    # Each touched row's lane as it was.
+    lanes: dict[str, TimelineLane]
     selection: ClipSelection
     # Pointer time minus the grabbed clip's start, held while clips move.
     grab_offset: float
@@ -468,6 +471,10 @@ class ClipEditor:
     def allowed(self) -> bool:
         return clip_edits_allowed(self.session)
 
+    def row_allowed(self, slot: str) -> bool:
+        """Whether *slot*'s own clips can be edited now."""
+        return self.allowed and not follows_stem(self.session, slot)
+
     def clips(self, slot: str) -> list[TimelineClip]:
         return row_clips(self.session, slot, self.duration_sec)
 
@@ -490,7 +497,7 @@ class ClipEditor:
         or there is no room at *t_sec*.
         """
         session = self.session
-        if not clip_edits_allowed(session):
+        if not self.row_allowed(slot):
             return False
         clips = self.clips(slot)
         start = self.snap(t_sec)
@@ -510,7 +517,7 @@ class ClipEditor:
         )
         if end - start < MIN_CLIP_SEC or clip_at(clips, start) is not None:
             return False
-        lane = session.timeline.lane(slot)
+        lane = session.timeline.lanes[slot]
         with self.history.recording("Add clip") as edit:
             session.timeline.lanes[slot] = add_clip(
                 lane,
@@ -601,7 +608,7 @@ class ClipEditor:
                 targets, key=lambda item: item[1].start, reverse=True
             ):
                 session.timeline.lanes[target_slot] = remove_clip(
-                    session.timeline.lane(target_slot),
+                    session.timeline.lanes[target_slot],
                     clip,
                     duration_sec=self.duration_sec,
                 )
@@ -628,7 +635,7 @@ class ClipEditor:
         be too short.
         """
         session = self.session
-        if not clip_edits_allowed(session):
+        if not self.row_allowed(slot):
             return False
         clip = clip_at(self.clips(slot), t_sec)
         if (
@@ -639,7 +646,7 @@ class ClipEditor:
             return False
         with self.history.recording("Split clip") as edit:
             session.timeline.lanes[slot] = split_clip(
-                session.timeline.lane(slot),
+                session.timeline.lanes[slot],
                 clip,
                 t_sec,
                 duration_sec=self.duration_sec,
@@ -666,7 +673,7 @@ class ClipEditor:
         with self.history.recording("Split clips") as edit:
             for target_slot, clip in crossed:
                 session.timeline.lanes[target_slot] = split_clip(
-                    session.timeline.lane(target_slot),
+                    session.timeline.lanes[target_slot],
                     clip,
                     t_sec,
                     duration_sec=self.duration_sec,
@@ -821,7 +828,7 @@ class ClipEditor:
         self, slot: str, clip: TimelineClip, preset: PresetListEntry | None
     ) -> None:
         self.session.timeline.lanes[slot] = set_clip_preset(
-            self.session.timeline.lane(slot),
+            self.session.timeline.lanes[slot],
             clip.start,
             preset,
             duration_sec=self.duration_sec,
@@ -889,7 +896,7 @@ class ClipEditor:
         """
         self.cancel_drag()
         session = self.session
-        if not clip_edits_allowed(session):
+        if not self.row_allowed(slot):
             return False
         clip = clip_at(self.clips(slot), clip_t)
         if clip is None:
@@ -910,10 +917,7 @@ class ClipEditor:
             slot=slot,
             grip=grip,
             clip=clip,
-            lanes={
-                key: None if lanes.get(key) is None else copy_lane(lanes[key])
-                for key in moving
-            },
+            lanes={key: copy_lane(lanes[key]) for key in moving},
             selection=selection,
             grab_offset=grab_t - clip.start,
             moving=moving,
@@ -987,10 +991,7 @@ class ClipEditor:
     def _restore_drag_lanes(self, drag: _ClipDrag) -> None:
         lanes = self.session.timeline.lanes
         for slot, lane in drag.lanes.items():
-            if lane is None:
-                lanes.pop(slot, None)
-            else:
-                lanes[slot] = copy_lane(lane)
+            lanes[slot] = copy_lane(lane)
         self.session.timeline.clip_selection = drag.selection
 
     def _move_group(self, drag: _ClipDrag, delta: float) -> None:
@@ -1007,7 +1008,7 @@ class ClipEditor:
         grabbed_selected = selection.contains(drag.slot, drag.clip.start)
         for slot, group in drag.moving.items():
             session.timeline.lanes[slot] = move_clips(
-                session.timeline.lane(slot),
+                session.timeline.lanes[slot],
                 group,
                 shift,
                 duration_sec=self.duration_sec,
@@ -1074,7 +1075,7 @@ class ClipEditor:
     ) -> None:
         """Trim *edge*; a shared edge rolls unless *roll* is False."""
         session = self.session
-        lane = session.timeline.lane(slot)
+        lane = session.timeline.lanes[slot]
         low, high = clip_trim_bounds(
             self.clips(slot), clip, edge, MIN_CLIP_SEC, self.duration_sec, roll=roll
         )
@@ -1104,7 +1105,7 @@ class ClipEditor:
         with self.history.recording(label, merge_key=merge_key):
             for target_slot, clip in changes:
                 session.timeline.lanes[target_slot] = update_clip(
-                    session.timeline.lane(target_slot),
+                    session.timeline.lanes[target_slot],
                     clip,
                 )
             # A level change can merge a clip into a matching neighbour.

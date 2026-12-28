@@ -148,7 +148,6 @@ layers:
     hard_cut_enabled: false
 
 timeline:
-  enabled: false
   placement_snap: "off"
   marker_snap: true
   markers_move_clips: true

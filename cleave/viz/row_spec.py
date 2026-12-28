@@ -211,7 +211,7 @@ class RowSpec:
     # draws disabled, without arrows. Its mutators must no-op then too.
     available: Callable[[TuningViewState, RowDescriptor], bool] | None = None
     # True while a change is refused for a reason other than the section
-    # lock (the timeline owns layer visibility). The row draws as usual and
+    # lock (a take is running). The row draws as usual and
     # its mutator explains itself; the pointer stays an arrow over it.
     inert: Callable[[TuningViewState, RowDescriptor], bool] | None = None
     # Set on a number stepper: the pointer shows it drags sideways, and a

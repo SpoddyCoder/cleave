@@ -16,7 +16,6 @@ def _controls():
     """layer_1 changes presets on each clip (A at 0-10, B at 20-30); layer_2 never."""
     controls = make_controls(("layer_1", "layer_2", "layer_3"), duration_sec=_DUR)
     session = controls.session
-    session.timeline.enabled = True
     layer = session.layers["layer_1"]
     layer.preset_switching = "on"
     layer.preset_switching_trigger = "timeline"

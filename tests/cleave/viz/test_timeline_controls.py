@@ -26,6 +26,7 @@ from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.layer_visibility import armed_recording_level, effective_layer_enabled
 from cleave.viz.key_repeat import INITIAL_DELAY_SEC, SLOW_INTERVAL_SEC
+from cleave.viz.row_lanes import row_lane
 from cleave.viz.timeline_controls import TimelineControls
 from tests.support.viz import keydown, make_playlist, stub_playback_state
 from tests.support.timeline import (
@@ -218,17 +219,16 @@ def test_row_arm_available_follows_lock() -> None:
 
 
 @pytest.mark.parametrize("armed", (set(), {"layer_1"}))
-@pytest.mark.parametrize("timeline_on", (True, False))
-def test_num_keys_change_nothing_outside_a_take(armed, timeline_on) -> None:
+def test_num_keys_change_nothing_outside_a_take(armed) -> None:
     controls, session, visibility_calls, _, _, said = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)}, armed_slots=armed, enabled=timeline_on
+        lanes={"layer_1": make_lane(True)}, armed_slots=armed
     )
     for paused in (True, False):
         controls.playback.paused = paused
         controls.handle_keydown(keydown(pygame.K_1))
         controls.handle_keydown(keydown(pygame.K_1, mod=pygame.KMOD_CTRL))
     assert session.layers["layer_1"].enabled is True
-    assert session.timeline.lanes == {"layer_1": make_lane(True)}
+    assert session.timeline.lanes["layer_1"] == make_lane(True)
     assert session.timeline.record_buffer == {}
     assert visibility_calls == [] and said == []
 
@@ -769,7 +769,7 @@ def test_record_placement_snap_off_keeps_audible_times() -> None:
 def _lane_visible(session, slot: str, t: float) -> bool:
     from cleave.timeline import LEVEL_EPS
 
-    return lane_level_at(session.timeline.lane(slot), t) > LEVEL_EPS
+    return lane_level_at(row_lane(session, slot), t) > LEVEL_EPS
 
 
 def test_stop_record_restores_committed_after_punch_range() -> None:
@@ -1078,10 +1078,6 @@ def test_recorded_timeline_bar_unchanged_after_disable_layer_toggle_reenable() -
 
     expected = segments()
 
-    session.timeline.enabled = False
-    session.layers["layer_1"].enabled = True
-    session.timeline.enabled = True
-    assert segments() == expected
     assert expected[0][0] == 0.0
 
 

@@ -390,12 +390,6 @@ def test_the_timeline_lock_holds_layer_rows_and_not_text_rows(strip: ComposedStr
     assert strip.clips() != (A, B, C)
 
 
-def test_text_rows_can_be_edited_while_the_timeline_is_off(strip: ComposedStrip) -> None:
-    strip.session.timeline.enabled = False
-    strip.drag(TOP, 65.0, 75.0)
-    assert _spans(strip.clips())[2] == (70, 80)
-
-
 def test_a_take_holds_text_rows(strip: ComposedStrip) -> None:
     strip.session.timeline.recording = True
     assert not strip.strip.text_clip_editor.allowed

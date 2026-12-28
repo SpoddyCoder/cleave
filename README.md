@@ -8,7 +8,7 @@
 # Cleave - stem-driven music visualizer and video editor
 
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)](#download--install) [![License](https://img.shields.io/badge/license-Apache%202.0%20%2B%20Commons%20Clause-blue)](LICENSE) [![Powered by projectM](https://img.shields.io/badge/powered%20by-projectM-purple)](https://github.com/projectM-visualizer/projectm)<br>
-[![Version](https://img.shields.io/badge/version-v0.6.0--dev.157-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.5.0...0.6.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml)
+[![Version](https://img.shields.io/badge/version-v0.6.0--dev.158-orange)](https://github.com/SpoddyCoder/cleave/compare/v0.5.0...0.6.0) [![Tests](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml/badge.svg)](https://github.com/SpoddyCoder/cleave/actions/workflows/tests.yml) [![Release build](https://img.shields.io/github/actions/workflow/status/SpoddyCoder/cleave/release.yml?event=push&label=release%20build)](https://github.com/SpoddyCoder/cleave/actions/workflows/release.yml)
 
 Layer together drums, bass, vocals, guitars - each driving a Milkdrop preset to create your own unique visual masterpieces.
 
@@ -38,7 +38,7 @@ Cleave is in active development. It is very usable, but may not maintain backwar
 
 A layer can fill the frame or be a placed layer, in a box anywhere on it, such as an equalizer in a corner over a broader visual. Drag the box on the preview to move or resize it.
 
-With the timeline off, the Layout can bring each layer in only while its stem is playing, so a vocal layer waits for the singer, with a wipe in split or a fade in stack, on the bar or whenever the stem starts and stops.
+Each layer follows its stem until you give it clips of its own on the timeline. It comes in only while the stem is playing, so a vocal layer waits for the singer, with a wipe in split or a fade in stack, on the bar or whenever the stem starts and stops.
 
 The [User Guide](docs/user-guide/README.md) covers the rest: layers, the layout and mixer, presets, preset curation, the timeline, credits cards and text, post-processing, and rendering.
 

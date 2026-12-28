@@ -43,14 +43,14 @@ def test_open_page_survives_reconcile_and_quick_step_leaves_it() -> None:
     assert focus.selected_id == "overlay"
 
 
-def test_enter_on_root_page_focuses_its_enabled_row() -> None:
+def test_enter_on_root_page_focuses_its_first_row() -> None:
     controls = make_controls(("layer_1",))
     focus = controls.shell_focus
     for node_id, kind in (
         ("overlay", RowKind.OVERLAYS_PREVIEW),
         ("post_fx", RowKind.POST_FX_LOCKED),
         ("layout", RowKind.LAYOUT_MODE),
-        ("timeline", RowKind.TIMELINE_ENABLED),
+        ("timeline", RowKind.TIMELINE_LOCKED),
     ):
         controls.navigator.select(node_id)
         controls.navigator.activate()

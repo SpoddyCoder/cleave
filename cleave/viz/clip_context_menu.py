@@ -43,7 +43,8 @@ from cleave.viz.context_menu import (
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_CLIPS_REASON,
+    FOLLOWS_STEM_REASON,
+    follows_stem,
     ClipEditor,
     cut_out_unavailable_hint,
 )
@@ -75,7 +76,7 @@ def clip_menu_entries(
     clip = editor.selected(slot)
     if clip is None:
         return clip_group_menu_entries(editor, slot, playhead_sec, split_at_playhead)
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, slot)
     editable = edit_hint is None
     cut_out_hint = edit_hint
     if editable and not clip.has_end_cue:
@@ -206,7 +207,7 @@ def clip_group_menu_entries(
     if len(targets) < 2 or lead is None:
         return ()
     session = editor.session
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, slot)
     editable = edit_hint is None
     playhead = playhead_sec()
     can_split = any(_inside(clip.start, clip.end, playhead) for _, clip in targets)
@@ -426,7 +427,7 @@ def text_clip_menu_entries(
     layer_id = text_layer_id_of(key)
     if not targets or layer_id is None:
         return ()
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, key)
     playhead = playhead_sec()
     split_hint = edit_hint
     if split_hint is None and not any(
@@ -534,7 +535,7 @@ def clipboard_entries(
     Paste here pastes at *paste_t*, the right-clicked time; a menu opened
     from the keyboard has none, so it offers Paste at the playhead instead.
     """
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, slot)
     has_targets = clip and bool(editor.targets(slot))
     items: list[ContextMenuEntry] = []
     if has_targets:
@@ -595,7 +596,7 @@ def add_clip_entry(
 ) -> ContextMenuItem:
     """Item that adds a clip on *slot* from *t_sec*. On a text row it then asks
     for the clip's words."""
-    edit_hint = clip_edit_hint(editor)
+    edit_hint = clip_edit_hint(editor, slot)
     return ContextMenuItem(
         id="timeline.clip.add",
         label="Add clip here" if text_layer_id_of(slot) is None else "Add clip here…",
@@ -610,16 +611,16 @@ def _inside(start: float, end: float, t_sec: float) -> bool:
     return start + MIN_CLIP_SEC <= t_sec <= end - MIN_CLIP_SEC
 
 
-def clip_edit_hint(editor: ClipEditor | TextClipEditor) -> str | None:
-    """Why *editor*'s clips cannot be edited now, or None when they can."""
-    if editor.allowed:
+def clip_edit_hint(editor: ClipEditor | TextClipEditor, key: str) -> str | None:
+    """Why the clips on the row *key* cannot be edited now, or None when they can."""
+    if editor.row_allowed(key):
         return None
     if editor.session.timeline.recording:
         return "Stop recording to edit clips"
     if isinstance(editor, TextClipEditor):
         return "Unlock the Overlay to edit text"
-    if not editor.session.timeline.enabled:
-        return TIMELINE_OFF_CLIPS_REASON
+    if follows_stem(editor.session, key):
+        return FOLLOWS_STEM_REASON
     return "Unlock the timeline to edit clips"
 
 

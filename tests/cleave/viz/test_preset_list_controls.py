@@ -251,7 +251,6 @@ def test_prompt_populate_timeline_trigger_offers_folder_choices() -> None:
             preset_root=root, catalog=library
         )
         session.layers["layer_1"].preset_switching_trigger = "timeline"
-        session.timeline.enabled = False
         controller.prompt_populate("layer_1")
         view = modal.view_state()
         assert view is not None
@@ -555,7 +554,6 @@ def test_prompt_populate_opens_on_the_last_source() -> None:
         modal.set_form_value(0, 1)
         modal.activate_option(0)
         session.layers["layer_1"].preset_switching_trigger = "timeline"
-        session.timeline.enabled = False
         controller.prompt_populate("layer_1")
         row = modal.view_state().form_rows[0]
         assert row.options[row.value] == "in order (current directory)"

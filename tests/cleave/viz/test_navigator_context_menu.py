@@ -29,21 +29,11 @@ def test_root_row_offers_expand_and_its_icons() -> None:
     items = _entries(controls, "timeline", toggled)
     assert list(items) == [
         "navigator.expand",
-        "navigator.toggle.enabled",
         "navigator.toggle.lock",
     ]
     assert items["navigator.expand"].label == "Expand"
     items["navigator.expand"].run()
     assert toggled == ["timeline"]
-    enabled = items["navigator.toggle.enabled"]
-    assert enabled.shortcut == "E"
-    was = controls.session.timeline.enabled
-    enabled.run()
-    assert controls.session.timeline.enabled is not was
-    assert (
-        _entries(controls, "timeline")["navigator.toggle.enabled"].checked
-        is not was
-    )
     assert list(_entries(controls, "post_fx")) == [
         "navigator.expand",
         "navigator.toggle.lock",

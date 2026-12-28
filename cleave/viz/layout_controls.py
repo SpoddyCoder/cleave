@@ -10,12 +10,7 @@ from cleave.config_schema.render import (
     HIGHLIGHT_ROLLOFF_APPLY_MODES,
     HIGHLIGHT_ROLLOFF_CURVES,
     LAYOUT_MODES,
-    STEM_HOLD_BARS_CHOICES,
-    STEM_HOLD_SEC_CHOICES,
     LayoutMode,
-    clamp_stem_hold_bars,
-    clamp_stem_hold_sec,
-    clamp_stem_sensitivity,
     SPLIT_PATTERNS,
     SplitPattern,
     clamp_chroma_boost_amount_pct,
@@ -39,7 +34,6 @@ from cleave.song_length import (
     convert_song_length,
     step_song_length,
 )
-from cleave.stem_presence import STEM_SNAPS
 from cleave.viz.stack_bindings import StackBindings
 from cleave.viz.session import LayoutRuntime, TuningSession
 
@@ -150,34 +144,6 @@ class LayoutControls:
         self.set_transition_unit(
             step_choice(SONG_LENGTH_UNITS, layout.transition_unit, delta)
         )
-
-    def set_auto_visibility(self, enabled: bool) -> None:
-        self.session.layout.auto_visibility = bool(enabled)
-
-    def set_stem_sensitivity(self, sensitivity: int) -> None:
-        self.session.layout.stem_sensitivity = clamp_stem_sensitivity(sensitivity)
-
-    def step_stem_hold_bars(self, *, forward: bool) -> None:
-        layout = self.session.layout
-        layout.stem_hold_bars = step_choice(
-            STEM_HOLD_BARS_CHOICES, layout.stem_hold_bars, 1 if forward else -1
-        )
-
-    def set_stem_hold_bars(self, bars: int) -> None:
-        self.session.layout.stem_hold_bars = clamp_stem_hold_bars(bars)
-
-    def step_stem_hold_sec(self, *, forward: bool) -> None:
-        layout = self.session.layout
-        layout.stem_hold_sec = step_choice(
-            STEM_HOLD_SEC_CHOICES, layout.stem_hold_sec, 1 if forward else -1
-        )
-
-    def set_stem_hold_sec(self, seconds: float) -> None:
-        self.session.layout.stem_hold_sec = clamp_stem_hold_sec(seconds)
-
-    def step_stem_snap(self, *, delta: int) -> None:
-        layout = self.session.layout
-        layout.stem_snap = step_choice(STEM_SNAPS, layout.stem_snap, delta)
 
     def step_invert(self, *, forward: bool) -> None:
         self.session.layout.invert = forward

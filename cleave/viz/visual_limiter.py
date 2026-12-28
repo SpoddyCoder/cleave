@@ -5,17 +5,16 @@ and grey, ``cleave.washout``) after the Washout Guards' other passes, the same
 frame the Mixer's washout lamp reads, runs a gain-compensated envelope follower
 with ratio-based gain reduction, and multiplies ``StemLayer.limiter_gain`` into
 opacity. The threshold is a washout share, 0 to 1. Cue roles weight which hot
-layers absorb the cut when the timeline is on; with the timeline off every
-enabled composited layer ducks at the pulse weight. Persisted knobs live under
-``render.layout.limiter``, and only while the layout is stack. Post-FX solo does
-not gate this path.
+layers absorb the cut; a clip with no role ducks at the pulse weight. Persisted
+knobs live under ``render.layout.limiter``, and only while the layout is stack.
+Post-FX solo does not gate this path.
 Attack stays a fixed module constant.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -28,9 +27,9 @@ from cleave.config_schema.render import (
 )
 from cleave.cue_roles import CueRole
 from cleave.playhead import SEEK_JUMP_SEC
-from cleave.timeline import LEVEL_EPS, lane_role_at
+from cleave.timeline import LEVEL_EPS, TimelineLane, lane_role_at
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
-from cleave.viz.layer_visibility import timeline_levels_apply
+from cleave.viz.row_lanes import playing_lane
 from cleave.washout import washout_fraction
 
 if TYPE_CHECKING:
@@ -39,7 +38,6 @@ if TYPE_CHECKING:
     from cleave.viz.app import VisualizerCore
     from cleave.viz.layer import StemLayer
     from cleave.viz.session import (
-        TimelineRuntime,
         TuningSession,
         VisualLimiterRuntime,
     )
@@ -65,13 +63,14 @@ _PRIORITY_WEIGHT_BY_RANK: tuple[float, ...] = (1.0, 0.7, 0.4, 0.15)
 
 @dataclass(frozen=True)
 class LimiterFrameState:
-    timeline: TimelineRuntime
     limiter: VisualLimiterRuntime
     guards_live: bool
     solo_slot: str | None
     auditioning: bool
     editor_mode: str
     layer_z_order: Sequence[str]
+    # What each layer plays: its clips, or the take over them.
+    lanes: Mapping[str, TimelineLane] = field(default_factory=dict)
     # Layers whose switch is off, so none of their clips show.
     off_slots: frozenset[str] = frozenset()
     # Layers in a box of their own, which the limiter never dims.
@@ -80,13 +79,15 @@ class LimiterFrameState:
     @classmethod
     def from_session(cls, session: TuningSession) -> LimiterFrameState:
         return cls(
-            timeline=session.timeline,
             limiter=session.layout.limiter,
             guards_live=session.layout.guards_live,
             solo_slot=session.solo_slot,
             auditioning=session.audition is not None,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
+            lanes={
+                slot: playing_lane(session, slot) for slot in session.layer_z_order
+            },
             off_slots=frozenset(
                 slot for slot, layer in session.layers.items() if not layer.enabled
             ),
@@ -150,10 +151,9 @@ class VisualLimiterState:
 def visual_limiter_active(frame: LimiterFrameState) -> bool:
     """True when the limiter may duck layers.
 
-    Composite busyness is the signal whether or not the timeline is enabled,
-    and a take does not change that. Preset curation, solo, and a preset
-    browser audition stay idle. The Post FX master and post-FX solo do not
-    gate this.
+    Composite busyness is the signal, and a take does not change that. Preset
+    curation, solo, and a preset browser audition stay idle. The Post FX master
+    and post-FX solo do not gate this.
     """
     if is_preset_curation_mode(frame.editor_mode):
         return False
@@ -245,35 +245,23 @@ def collect_hot_layers(
 ) -> list[HotLayerRef]:
     """Layers that absorb gain reduction.
 
-    Timeline on: slots whose timeline level drives opacity and level is above
-    ``LEVEL_EPS``, weighted by the lane role at the playhead (unset is pulse).
-    Timeline off: enabled composited layers, all at the pulse weight. Disabled
-    or zero-contribution layers stay out so they do not dilute gain compensation.
+    Those on show, weighted by the role of the clip at the playhead (unset is
+    pulse). A layer that is off, between clips, or at zero opacity stays out,
+    so it does not dilute gain compensation.
     Placed layers stay out too, so a bright picture behind one does not dim it;
     their light still counts in the washout reading.
     """
     hot: list[HotLayerRef] = []
-    timeline_on = frame.timeline.enabled
     for z_index, slot in enumerate(frame.layer_z_order):
         layer = layers_by_slot.get(slot)
         if layer is None or slot in frame.placed_slots:
             continue
-        if timeline_on:
-            if not timeline_levels_apply(frame, slot):
-                continue
-            if layer.visibility_level <= LEVEL_EPS:
-                continue
-            lane = frame.timeline.playing_lane(slot)
-            role = lane_role_at(lane, t_sec)
-            level = float(layer.visibility_level)
-        else:
-            if not layer.fbo.enabled:
-                continue
-            if _pre_limiter_opacity(layer) <= LEVEL_EPS:
-                continue
-            role = None
-            # 1.0 unless the layer is fading in or out with its stem.
-            level = float(layer.visibility_level)
+        if slot in frame.off_slots or not layer.fbo.enabled:
+            continue
+        level = float(layer.visibility_level)
+        if level <= LEVEL_EPS or _pre_limiter_opacity(layer) <= LEVEL_EPS:
+            continue
+        role = lane_role_at(frame.lanes[slot], t_sec)
         hot.append(
             HotLayerRef(
                 slot=slot,

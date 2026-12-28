@@ -204,11 +204,11 @@ def test_browse_while_timer_on_blocks_later_advance_load() -> None:
     assert layer.auto_preset_path == _MILK[0].resolve()
 
 
-def test_browse_while_timeline_on_blocks_later_advance_load() -> None:
+def test_browse_on_each_clip_blocks_later_advance_load() -> None:
     ctx, factory, layer = _make_factory()
     runtime = ctx.session.layers["layer_1"]
     runtime.preset_switching_trigger = "timeline"
-    ctx.session.timeline.enabled = True
+    runtime.follow_stem = False
     ctx.session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=(

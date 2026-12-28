@@ -119,8 +119,8 @@ def test_a_switching_layer_with_an_empty_list_names_its_own_preset(trigger) -> N
     assert row_presets(session, "layer_1").trigger == "timeline"
 
 
-def test_a_timeline_clip_layer_names_the_preset_it_holds_with_the_timeline_off() -> None:
-    session = make_controls(("layer_1",)).session
+def test_a_timeline_clip_layer_names_the_preset_it_holds_on_a_row_that_follows() -> None:
+    session = make_controls(("layer_1",), follow_stem=True).session
     layer = session.layers["layer_1"]
     layer.preset_switching, layer.preset_switching_trigger = "on", "timeline"
     copy = PresetListEntry("/proj/presets/a-2.milk", source="/packs/a.milk")
@@ -136,7 +136,7 @@ def test_a_timeline_clip_layer_names_the_preset_it_holds_with_the_timeline_off()
     assert strip_presets(session, "layer_1") == RowPresets(layer_preset="a.milk")
     assert row_labels(_clips(), strip_presets(session, "layer_1"))[0].text == "a"
 
-    session.timeline.enabled = True
+    layer.follow_stem = False
     assert strip_presets(session, "layer_1") == row_presets(session, "layer_1")
 
 
@@ -164,7 +164,6 @@ def test_baking_keeps_the_look_and_plays_what_the_timer_played(period) -> None:
     layer.preset_switching_trigger = "timer"
     layer.preset_duration = period
     layer.preset_list = [A, B, C]
-    session.timeline.enabled = True
     session.timeline.lanes["layer_1"] = replace(LANE, cues=list(LANE.cues))
     bake_timer_slices(session, "layer_1", 100.0)
     layer.preset_switching_trigger = "timeline"
@@ -242,7 +241,6 @@ def test_baking_keeps_presets_in_gaps_as_spares() -> None:
     layer.preset_duration = 10.0
     (D,) = entries("/p/d.milk")
     layer.preset_list = [A, B, C, D]
-    session.timeline.enabled = True
     cues = []
     for start in (0.0, 20.0, 40.0):
         cues += [SlotCue(t=start, level=1.0), SlotCue(t=start + 10.0, level=0.0)]
@@ -255,7 +253,7 @@ def test_baking_keeps_presets_in_gaps_as_spares() -> None:
 @pytest.mark.parametrize("period", [5.0, 7.3, 20.0, 300.0])
 def test_first_times_match_the_timer(listing, period) -> None:
     times = timer_first_times(
-        _clips(), period, len(listing), timeline_enabled=True, duration_sec=100.0
+        _clips(), period, len(listing)
     )
     seen: dict[int, float] = {}
     for step in range(10000):
@@ -268,14 +266,10 @@ def test_first_times_match_the_timer(listing, period) -> None:
             assert first == pytest.approx(seen[index], abs=0.02)
 
 
-def test_first_times_ignore_clips_while_the_timeline_is_off() -> None:
-    assert timer_first_times(
-        _clips(), 40.0, 4, timeline_enabled=False, duration_sec=100.0
-    ) == (0.0, 40.0, 80.0, None)
-    assert (
-        timer_first_times(_clips(), 5.0, 0, timeline_enabled=True, duration_sec=9.0)
-        == ()
-    )
+def test_first_times_of_a_whole_song_clip() -> None:
+    whole = _clips(TimelineLane(baseline=1.0, cues=[]))
+    assert timer_first_times(whole, 40.0, 4) == (0.0, 40.0, 80.0, None)
+    assert timer_first_times(whole, 5.0, 0) == ()
 
 
 def _clip_layer(trigger: str, listing=(A, B)):
@@ -290,7 +284,6 @@ def _clip_layer(trigger: str, listing=(A, B)):
         layer.preset_switching_trigger = trigger
     layer.preset_duration = 30.0
     layer.preset_list = list(listing)
-    session.timeline.enabled = True
     session.timeline.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[

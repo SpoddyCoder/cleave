@@ -1013,48 +1013,7 @@ LAYOUT_MIXER_SECTION = SectionDef(
     divide_dynamic_children=True,
 )
 
-# The stem rows, shown while layers follow their stems. Change on picks
-# the hold row: in bars on the bar grid, in seconds off it, none at markers.
-LAYOUT_STEM_ROWS = ConditionalRowsDef(
-    name="layout_stem_rows",
-    predicate=lambda state, _desc: state.layout.auto_visibility,
-    children=(
-        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SENSITIVITY),
-        SectionNode(leaf_kind=RowKind.LAYOUT_STEM_SNAP),
-    ),
-)
-
-LAYOUT_STEM_HOLD_BARS_ROW = ConditionalRowsDef(
-    name="layout_stem_hold_bars",
-    predicate=lambda state, _desc: (
-        state.layout.auto_visibility
-        and state.layout.stem_hold_unit == "bars"
-    ),
-    children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_BARS),),
-)
-
-LAYOUT_STEM_HOLD_SEC_ROW = ConditionalRowsDef(
-    name="layout_stem_hold_sec",
-    predicate=lambda state, _desc: (
-        state.layout.auto_visibility
-        and state.layout.stem_hold_unit == "seconds"
-    ),
-    children=(SectionNode(leaf_kind=RowKind.LAYOUT_STEM_HOLD_SEC),),
-)
-
-# Whether layers follow their stems while the timeline is off.
-LAYOUT_AUTO_VISIBILITY_SECTION = SectionDef(
-    header_kind=RowKind.LAYOUT_AUTO_VISIBILITY_HEADER,
-    context="global",
-    children=(
-        SectionNode(leaf_kind=RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED),
-        SectionNode(conditional=LAYOUT_STEM_ROWS),
-        SectionNode(conditional=LAYOUT_STEM_HOLD_BARS_ROW),
-        SectionNode(conditional=LAYOUT_STEM_HOLD_SEC_ROW),
-    ),
-)
-
-# The Layout page: the mode, then automatic layer visibility.
+# The Layout page: the mode and the lock.
 LAYOUT_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
@@ -1063,7 +1022,6 @@ LAYOUT_PAGE_SECTION = SectionDef(
             RowKind.LAYOUT_MODE,
             RowKind.LAYOUT_LOCKED,
         ),
-        SectionNode(subsection=LAYOUT_AUTO_VISIBILITY_SECTION),
     ),
 )
 
@@ -1587,15 +1545,41 @@ def kinds_in_section(section: SectionDef) -> frozenset[RowKind]:
     return frozenset(kinds)
 
 
+# Change on picks the hold row: in bars on the bar grid, in seconds off it,
+# none at markers.
+TIMELINE_STEM_HOLD_BARS_ROW = ConditionalRowsDef(
+    name="timeline_stem_hold_bars",
+    predicate=lambda state, _desc: state.timeline.stem_hold_unit == "bars",
+    children=(SectionNode(leaf_kind=RowKind.TIMELINE_STEM_HOLD_BARS),),
+)
+
+TIMELINE_STEM_HOLD_SEC_ROW = ConditionalRowsDef(
+    name="timeline_stem_hold_sec",
+    predicate=lambda state, _desc: state.timeline.stem_hold_unit == "seconds",
+    children=(SectionNode(leaf_kind=RowKind.TIMELINE_STEM_HOLD_SEC),),
+)
+
+# Where the clips fall on every row that follows its stem.
+TIMELINE_STEM_SECTION = SectionDef(
+    header_kind=RowKind.TIMELINE_STEM_HEADER,
+    context="global",
+    children=(
+        SectionNode(leaf_kind=RowKind.TIMELINE_STEM_SENSITIVITY),
+        SectionNode(leaf_kind=RowKind.TIMELINE_STEM_SNAP),
+        SectionNode(conditional=TIMELINE_STEM_HOLD_BARS_ROW),
+        SectionNode(conditional=TIMELINE_STEM_HOLD_SEC_ROW),
+    ),
+)
+
 TIMELINE_PAGE_SECTION = SectionDef(
     header_kind=None,
     context="global",
     children=(
         _general_section(
-            RowKind.TIMELINE_ENABLED,
             RowKind.TIMELINE_LOCKED,
             RowKind.TIMELINE_PRESET_NAMES,
         ),
+        SectionNode(subsection=TIMELINE_STEM_SECTION),
         SectionNode(
             commands=("timeline.generate", "timeline.reset"),
             last_right=True,
@@ -1629,9 +1613,13 @@ LAYOUT_SECTION_KINDS = kinds_in_section(
 TIMELINE_SECTION_KINDS = frozenset(
     {
         RowKind.TIMELINE_HEADER,
-        RowKind.TIMELINE_ENABLED,
         RowKind.TIMELINE_LOCKED,
         RowKind.TIMELINE_PRESET_NAMES,
+        RowKind.TIMELINE_STEM_HEADER,
+        RowKind.TIMELINE_STEM_SENSITIVITY,
+        RowKind.TIMELINE_STEM_SNAP,
+        RowKind.TIMELINE_STEM_HOLD_BARS,
+        RowKind.TIMELINE_STEM_HOLD_SEC,
         RowKind.SONG_MARKERS_HEADER,
         RowKind.SONG_MARKER_ITEM,
         RowKind.TIMELINE_GENERATE,
@@ -1682,7 +1670,6 @@ SECTION_SWITCH_KINDS = frozenset(
         RowKind.POST_FX_LOCKED,
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,
-        RowKind.TIMELINE_ENABLED,
         RowKind.TIMELINE_LOCKED,
     }
 )
