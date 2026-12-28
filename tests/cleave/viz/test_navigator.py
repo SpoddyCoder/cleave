@@ -97,6 +97,16 @@ def test_tree_rails_mark_tees_and_closing_elbows() -> None:
     assert rails["layers"] == ()
 
 
+def test_only_the_last_overlay_page_hangs_its_twisty() -> None:
+    """A hung twisty stands in for the row's connector, so nothing may follow it."""
+    nodes = build_navigator(_session(), TOP_LEVEL_IDS)
+    rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
+
+    hung = [node for node in nodes if node.hang_twisty]
+    assert [node.id for node in hung] == ["overlay.text_layers"]
+    assert rails["overlay.text_layers"] == (False,)
+
+
 def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
     session = _two_layers()
     first, second = session.layer_z_order

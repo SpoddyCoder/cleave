@@ -231,6 +231,10 @@ class NavNode:
     depth: int
     parent_id: str | None = None
     expandable: bool = False
+    # Draws the twisty on the tree line, in place of the row's connector, so
+    # the label lines up with siblings that have no twisty. Only for the last
+    # child: the line stops above it.
+    hang_twisty: bool = False
     slot: str | None = None
     # Drawn after the label in the value colour: Layout's mode, as in "Layout:
     # STACK", and what a closed row hides, as in "Post-FX: 2 on". The label
@@ -796,7 +800,7 @@ def _root_children(
         return children
     text_layers = _text_layer_nodes(session)
     *cards, group = children
-    group = replace(group, expandable=bool(text_layers))
+    group = replace(group, expandable=bool(text_layers), hang_twisty=True)
     if TEXT_LAYERS_ID in expanded:
         return (*cards, group, *text_layers)
     on = sum(layer.enabled for layer in session.overlays.text_layers)

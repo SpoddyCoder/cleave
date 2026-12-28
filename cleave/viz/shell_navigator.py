@@ -687,7 +687,9 @@ class NavigatorPanel:
             )
             twisty = navigator_twisty(node, focus.nav_expanded)
             row_x = imgui.get_cursor_screen_pos().x
-            if twisty is not None:
+            hung = twisty is not None and node.hang_twisty
+            twisty_x = row_x - _nav_indent() if hung else row_x
+            if twisty is not None and not hung:
                 # The label starts right after the twisty's column, with no
                 # item gap. The twisty draws over that column once the row is done.
                 imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + _nav_indent())
@@ -745,7 +747,8 @@ class NavigatorPanel:
                 finally:
                     if bright:
                         imgui.pop_style_color()
-            _draw_nav_tree_lines(rails, left_x, left_x + indent)
+            if not hung:
+                _draw_nav_tree_lines(rails, left_x, left_x + indent)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
@@ -753,7 +756,7 @@ class NavigatorPanel:
             if node.draggable:
                 self._draw_drag_handle(node, text_pos.x, span, text_color)
             twisty_clicked = twisty is not None and _draw_nav_twisty(
-                node, twisty, selected, row_x, span
+                node, twisty, selected, twisty_x, span
             )
             if twisty_clicked:
                 self._opened_by_click = None
