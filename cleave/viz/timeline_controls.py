@@ -828,7 +828,11 @@ class TimelineControls:
     ) -> None:
         """Write the take to the lanes; its hold clips take spare presets."""
         build_record_punch_cues(
-            self.session, record_start, punch_end, slots=slots
+            self.session,
+            record_start,
+            punch_end,
+            slots=slots,
+            duration_sec=self.duration_sec,
         )
         for slot in slots:
             start_new_clips(

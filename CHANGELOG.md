@@ -123,6 +123,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- Recording a take no longer deletes the clip it starts on when you stop before pressing anything, or runs on a clip that ends where the take starts. A clip the take stops at or inside carries on afterwards with its own blend mode, role, and preset.
 - When Undo turned the timeline off and left the timeline strip open, layer rows still edited clips that no longer had any effect. They now say to turn the timeline on. Text on the strip works as before.
 - The help column for the timeline strip said a double-click on a layer's row adds a clip. It moves the playhead, and now says so.
 - A credits card with a line holding only invisible characters, which pasted text can bring in, no longer stops the preview or the render with an error.

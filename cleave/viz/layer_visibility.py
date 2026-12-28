@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from cleave.timeline import (
@@ -46,6 +47,10 @@ if TYPE_CHECKING:
     from cleave.viz.visual_limiter import LimiterFrameState
 
 
+# Generated cue times are rounded to 6 decimals; the beats a take snaps to are not.
+_TAKE_EDGE_EPS = 1e-5
+
+
 def timeline_committed_level(
     session: TuningSession,
     slot: str,
@@ -84,22 +89,96 @@ def committed_level_outside_punch(
     )
 
 
+def _cue_on_edge(lane: TimelineLane, t_sec: float) -> SlotCue | None:
+    """The cue at *t_sec*, give or take the rounding of stored cue times."""
+    return next(
+        (cue for cue in lane.cues if abs(cue.t - t_sec) <= _TAKE_EDGE_EPS), None
+    )
+
+
+def _take_opening_cue(
+    lane: TimelineLane, baseline: float, start: float
+) -> SlotCue | None:
+    """The cue a take writes at its start, or None when the row carries on.
+
+    A clip that starts or ends there as the take opened stays as it was.
+    """
+    on_edge = _cue_on_edge(lane, start)
+    if on_edge is not None and levels_equal(on_edge.level, baseline):
+        return on_edge
+    before = lane.baseline
+    for cue in lane.cues:
+        if cue.t >= start:
+            break
+        before = cue.level
+    if levels_equal(baseline, before):
+        return None
+    return SlotCue(t=start, level=baseline)
+
+
+def _take_closing_cue(
+    lane: TimelineLane,
+    take: TimelineLane,
+    opening: SlotCue | None,
+    start: float,
+    stop: float,
+) -> SlotCue | None:
+    """The cue that gives the row back to its own clips where a take stops,
+    or None when the take ends as they play on.
+
+    A clip the take stops inside resumes with its look, and with its preset
+    when the take recorded over its start, as in ``overwrite_span``.
+    """
+    level = lane_level_at(take, stop)
+    blend = lane_blend_at(take, stop)
+    held = _cue_on_edge(lane, stop)
+    on_edge = held is not None
+    if held is None:
+        held = next((cue for cue in reversed(lane.cues) if cue.t <= stop), None)
+    if held is None:
+        if levels_equal(level, lane.baseline):
+            return None
+        return SlotCue(t=stop, level=lane.baseline)
+    merges = levels_equal(held.level, level) and held.blend == blend
+    butted = level > LEVEL_EPS and held.level > LEVEL_EPS
+    if on_edge or (
+        held.t >= start and (opening is None or held.t != opening.t)
+    ):
+        # The clip's start: on the edge, or recorded over.
+        recast = held.recast or (butted and held.preset is not None)
+        return replace(
+            held,
+            t=held.t if on_edge else stop,
+            recast=recast,
+            anchor=held.anchor or (on_edge and butted and merges and not recast),
+        )
+    if merges:
+        return None
+    return SlotCue(t=stop, level=held.level, blend=held.blend, role=held.role)
+
+
 def _punch_cues_for_slot(
     session: TuningSession,
     slot: str,
     record_start: float,
     record_stop: float,
+    duration_sec: float,
 ) -> list[SlotCue]:
     tl = session.timeline
-    punch: list[SlotCue] = []
+    lane = tl.lane(slot)
+    buffer = tl.record_buffer.get(slot, [])
     baseline = tl.record_baseline[slot]
-    if not levels_equal(baseline, timeline_committed_level(session, slot, record_start)):
-        punch.append(SlotCue(t=record_start, level=baseline))
-    punch.extend(tl.record_buffer.get(slot, []))
-    end_level = armed_recording_level(session, slot, record_stop)
-    committed_at_stop = timeline_committed_level(session, slot, record_stop)
-    if not levels_equal(end_level, committed_at_stop):
-        punch.append(SlotCue(t=record_stop, level=committed_at_stop))
+    opening = _take_opening_cue(lane, baseline, record_start)
+    if opening is not None and any(cue.t == opening.t for cue in buffer):
+        # A press at the very start takes its place.
+        opening = None
+    punch = [*([] if opening is None else [opening]), *buffer]
+    if record_stop < duration_sec:
+        closing = _take_closing_cue(
+            lane, tl.take_lane(slot), opening, record_start, record_stop
+        )
+        if closing is not None:
+            punch.append(closing)
     return punch
 
 
@@ -109,6 +188,7 @@ def build_record_punch_cues(
     record_stop: float,
     *,
     slots: set[str] | None = None,
+    duration_sec: float = math.inf,
 ) -> None:
     """Punch the take into each armed lane."""
     tl = session.timeline
@@ -118,7 +198,9 @@ def build_record_punch_cues(
             continue
         slot_start = tl.record_slot_start_sec.get(slot, record_start)
         lane = tl.lane(slot)
-        new_cues = _punch_cues_for_slot(session, slot, slot_start, record_stop)
+        new_cues = _punch_cues_for_slot(
+            session, slot, slot_start, record_stop, duration_sec
+        )
         tl.lanes[slot] = punch_lane(lane, slot_start, record_stop, new_cues)
 
 
