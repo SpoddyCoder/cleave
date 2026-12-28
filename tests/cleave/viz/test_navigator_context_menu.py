@@ -7,6 +7,7 @@ from cleave.viz.navigator_context_menu import (
     navigator_node_menu,
     navigator_node_menu_entries,
 )
+from tests.support.overlay_cards import OPENING, add_cards
 from tests.support.viz import (
     make_controls,
     make_controls_with_manager,
@@ -171,8 +172,9 @@ def test_preset_list_row_takes_the_page_menu() -> None:
 
 def test_card_row_preview_and_lock_act_on_overlay() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     _open(controls, "overlay")
-    page = "overlay.opening_card"
+    page = f"overlay.{OPENING}"
     items = _entries(controls, page)
     assert items["navigator.toggle.preview"].label == "Preview (Overlay)"
     was = controls.session.overlay_preview

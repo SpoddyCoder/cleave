@@ -22,6 +22,7 @@ from cleave.viz.placement_grid import FILL
 from cleave.viz.shell_host import ShellHost
 from cleave.viz.shell_placement_grid import cell_rects, grid_origin, grid_size
 from cleave.viz.timeline_strip_layout import grid_button_width
+from tests.support.overlay_cards import OPENING, add_cards, card
 from tests.support.shell import (
     draw_shell,
     headless_shell_host,
@@ -39,6 +40,7 @@ def controls() -> TuningControls:
     made = make_controls(("layer_1", "layer_2"))
     layer = made.session.layers["layer_1"]
     layer.placed, layer.placement = True, START
+    add_cards(made.session)
     made.shell_focus.selected_id = layer_node_id("layer_1")
     return made
 
@@ -111,15 +113,14 @@ def test_a_full_width_box_moves_only_up_and_down(controls: TuningControls) -> No
 
 
 def test_a_card_takes_the_square_as_its_anchor(controls: TuningControls) -> None:
-    controls.session.overlays.opening_card.placement = CardPlacement("top", 0.4, 0.4)
-    controls.shell_focus.selected_id = "overlay.opening_card"
+    card(controls.session).placement = CardPlacement("top", 0.4, 0.4)
+    controls.shell_focus.selected_id = f"overlay.{OPENING}"
     grid = controls.placement_grid
     grid.open()
     assert FILL not in grid.live_choices()
     grid.pick("bottom-right")
     grid.release()
-    card = controls.session.overlays.opening_card.placement
-    assert card == CardPlacement("bottom-right", 0.95, 0.95)
+    assert card(controls.session).placement == CardPlacement("bottom-right", 0.95, 0.95)
     assert grid.current() == "bottom-right"
 
 
@@ -171,7 +172,7 @@ def test_the_navigator_menu_opens_it(controls: TuningControls) -> None:
     page = layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT)
     item(page).run()
     assert controls.placement_grid.is_open
-    assert item("overlay.opening_card") is not None
+    assert item(f"overlay.{OPENING}") is not None
     controls.session.layers["layer_1"].placed = False
     assert item(page) is None
 
@@ -268,14 +269,14 @@ def test_losing_the_window_closes_it(host: ShellHost, controls: TuningControls) 
 
 
 @pytest.mark.parametrize(
-    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), "overlay.opening_card"]
+    "page", [layer_page_node_id("layer_1", LAYER_PAGE_PLACEMENT), f"overlay.{OPENING}"]
 )
 def test_the_heading_button_opens_it(
     host: ShellHost, controls: TuningControls, page: str
 ) -> None:
     del host.inspector.draw
     del host.navigator.draw, host.navigator.visible_nodes
-    controls.session.overlays.opening_card.enabled = True
+    card(controls.session).enabled = True
     controls.navigator.select(page)
     draw_shell(host)
     rect = controls.placement_grid.button_rect
@@ -297,7 +298,7 @@ def test_the_heading_button_opens_it(
     draw_shell(host)
     assert not controls.placement_grid.is_open
     controls.session.layers["layer_1"].placed = False
-    controls.session.overlays.opening_card.enabled = False
+    card(controls.session).enabled = False
     draw_shell(host)
     assert controls.placement_grid.button_rect is None
 
@@ -319,8 +320,8 @@ def test_opening_from_the_menu_scrolls_the_heading_into_view(
     host: ShellHost, controls: TuningControls
 ) -> None:
     del host.inspector.draw
-    controls.session.overlays.opening_card.enabled = True
-    controls.navigator.select("overlay.opening_card")
+    card(controls.session).enabled = True
+    controls.navigator.select(f"overlay.{OPENING}")
     draw_shell(host)
     child_end = imgui.end_child
 

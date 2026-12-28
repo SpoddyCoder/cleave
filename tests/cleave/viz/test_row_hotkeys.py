@@ -18,6 +18,7 @@ from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import apply_field_horizontal, apply_field_nav_button
 from cleave.viz.shell_focus import ShellRegion
 from tests.support.confirm import confirm
+from tests.support.overlay_cards import CLOSING, OPENING, add_cards
 from tests.support.viz import (
     keydown,
     layer_page_id_for_row,
@@ -65,11 +66,11 @@ def test_node_header_descriptor_maps_render_and_layer_ids() -> None:
         RowKind.LAYOUT_HEADER
     )
     assert header("timeline") == RowDescriptor(RowKind.TIMELINE_HEADER)
-    assert header("overlay.opening_card") == (
-        RowDescriptor(RowKind.OVERLAY_CARD_HEADER, card="opening_card")
+    assert header(f"overlay.{OPENING}") == (
+        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=OPENING)
     )
-    assert header("overlay.closing_card") == (
-        RowDescriptor(RowKind.OVERLAY_CARD_HEADER, card="closing_card")
+    assert header(f"overlay.{CLOSING}") == (
+        RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=CLOSING)
     )
     assert header("overlay.other") is None
     assert header("render") is None
@@ -90,8 +91,8 @@ def test_node_control_descriptor_resolves_to_the_owner() -> None:
     assert row_hotkeys.node_control_descriptor("timeline.grid") == RowDescriptor(
         RowKind.TIMELINE_HEADER
     )
-    assert row_hotkeys.node_control_descriptor("overlay.closing_card") == RowDescriptor(
-        RowKind.OVERLAY_CARD_HEADER, card="closing_card"
+    assert row_hotkeys.node_control_descriptor(f"overlay.{CLOSING}") == RowDescriptor(
+        RowKind.TEXT_LAYER_HEADER, text_layer=CLOSING
     )
     assert row_hotkeys.node_control_descriptor(
         layer_page_node_id("layer_1", "effects")
@@ -391,16 +392,17 @@ def test_overlay_preview_row_ignores_the_section_lock() -> None:
 
 def test_card_enabled_row_steps_one_card_and_respects_the_lock() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     overlays = controls.session.overlays
-    row = RowDescriptor(RowKind.OVERLAY_CARD_ENABLED, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=OPENING)
 
     assert apply_field_horizontal(controls, row, False, False) is True
-    assert overlays.opening_card.enabled is False
-    assert overlays.closing_card.enabled is True
+    assert overlays.text_layers[0].enabled is False
+    assert overlays.text_layers[1].enabled is True
 
     overlays.locked = True
     assert apply_field_horizontal(controls, row, True, False) is False
-    assert overlays.opening_card.enabled is False
+    assert overlays.text_layers[0].enabled is False
 
 
 def test_layer_switch_rows_step_their_flags_and_respect_the_lock() -> None:

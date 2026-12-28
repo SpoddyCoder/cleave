@@ -28,6 +28,7 @@ from cleave.viz.clip_context_menu import (
     clipboard_entries,
     text_clip_menu_entries,
 )
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.strip_rows import is_text_key
 from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
@@ -156,6 +157,7 @@ def timeline_row_menu_entries(
         return (*entries, *((CONTEXT_SEPARATOR,) if entries else ()))
 
     if is_text_key(slot):
+        layer = actions.text_layers.layer(text_layer_id_of(slot) or "")
         return (
             *lead(
                 text_clip_menu_entries(
@@ -165,6 +167,9 @@ def timeline_row_menu_entries(
                     actions.playhead_sec,
                     actions.split_at_playhead,
                     actions.text_layers.prompt_clip_text,
+                    actions.text_layers.prompt_clip_title
+                    if layer.look().title_enabled
+                    else None,
                     split_t,
                 )
                 if clip

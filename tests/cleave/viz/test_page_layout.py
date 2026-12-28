@@ -39,7 +39,7 @@ _PAGES: dict[str, SectionDef] = {
 
 # Pages that are one list or a stack of cards, with no groups to head.
 _LIST_PAGES = frozenset(
-    {"layout.mixer", "timeline.song_markers", "overlay.text_layers"}
+    {"layout.mixer", "timeline.song_markers"}
 )
 
 # Headings that repeat their page's name, each with its reason in the rules.

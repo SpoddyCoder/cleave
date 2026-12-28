@@ -7,7 +7,6 @@ from imgui_bundle import imgui
 
 from cleave.song_markers import DEFAULT_SONG_MARKER_TYPE, format_marker_time
 from cleave.config import RenderTextLayerConfig
-from cleave.text_layers import TextClips
 from cleave.viz.overlay_items import (
     find_text_layer,
     text_layer_id_of,
@@ -165,9 +164,11 @@ class StripPointerRouter:
             return
         if timeline.strip_hover_clip is not None:
             row, start, _grip = timeline.strip_hover_clip
-            for clip in self._text_clips(row):
+            text = self._text_layer(row)
+            for clip in () if text is None else text.clips:
                 if clip.start == start:
-                    show_tooltip(clip.text)
+                    title = clip.title if text.title.enabled else ""
+                    show_tooltip("\n".join(part for part in (title, clip.text) if part))
             return
         if timeline.strip_hover_gap is not None:
             self._show_gap_tooltip(timeline.strip_hover_gap)
@@ -235,10 +236,6 @@ class StripPointerRouter:
         text = self._text_layer(row)
         if text is not None and text_edits_allowed(self._ctx.controls.session):
             show_tooltip(f"Double-click to add a clip to {text_layer_label(text)}")
-
-    def _text_clips(self, row: int) -> TextClips:
-        text_layer = self._text_layer(row)
-        return () if text_layer is None else text_layer.clips
 
     def _show_marker_tooltip(self, index: int) -> None:
         """Say when song marker *index* is, and its type when it has one."""

@@ -19,6 +19,7 @@ from cleave.viz.navigator_follow import FOLLOW_KEY_PAUSE_SEC
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import row_available
 from cleave.viz.shell_focus import ShellRegion
+from tests.support.overlay_cards import OPENING, add_cards
 from tests.support.viz import keydown, make_controls
 
 _LAYERS = ("layer_1", "layer_2")
@@ -27,6 +28,7 @@ _ROOTS = ["layout", "layers", "timeline", "post_fx", "overlay"]
 
 def _controls(mode: str):
     controls = make_controls(_LAYERS)
+    add_cards(controls.session)
     controls.cfg.editor = replace(controls.cfg.editor, navigator_sections=mode)
     controls.navigator_follow.tick(0.0)
     return controls
@@ -128,9 +130,9 @@ def test_a_section_opened_by_hand_stays_until_another_page_is_selected() -> None
     controls = _controls("one-at-a-time")
     controls.shell_focus.nav_expanded.add("overlay")
     controls.navigator_follow.tick(1.0)
-    assert "overlay.opening_card" in _rows(controls)
+    assert f"overlay.{OPENING}" in _rows(controls)
     _go(controls, "timeline")
-    assert "overlay.opening_card" not in _rows(controls)
+    assert f"overlay.{OPENING}" not in _rows(controls)
 
 
 def test_drags_menus_and_skips_hold_the_tree() -> None:
@@ -245,7 +247,7 @@ def test_a_click_that_moves_the_rows_swallows_the_second_press() -> None:
         rows = {node.id: node for node in controls.navigator.rows()}
         panel = host.navigator
         panel._label_click(rows["overlay"], True, False)
-        assert "overlay.opening_card" in _rows(controls)
+        assert f"overlay.{OPENING}" in _rows(controls)
         _, x, y = panel._moving_click
         assert panel.swallows_press(x, y)
         assert not panel.swallows_press(x, y)
@@ -254,7 +256,7 @@ def test_a_click_that_moves_the_rows_swallows_the_second_press() -> None:
         assert not panel.swallows_press(x, y)
         panel.toggle_expanded("overlay")
         controls.navigator_follow.tick(1.0)
-        assert "overlay.opening_card" not in _rows(controls)
+        assert f"overlay.{OPENING}" not in _rows(controls)
 
 
 def _navigator_px(controls, *, saved: int, content: int) -> int:

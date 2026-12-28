@@ -624,10 +624,10 @@ def draw_live_overlay(
             t_sec,
             post_fx_solo=runtime.seed.session.post_fx_solo,
             overlay_preview=runtime.seed.session.overlay_preview,
-            held_item=(
+            held_layer=(
                 None
                 if runtime.controls.window.play_fullscreen
-                else runtime.controls.placement.held_item(
+                else runtime.controls.placement.held_text_layer(
                     paused=runtime.playback.paused
                 )
             ),

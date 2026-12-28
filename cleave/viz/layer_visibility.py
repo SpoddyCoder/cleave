@@ -436,7 +436,13 @@ def build_timeline_view_state(
     view_start_sec, view_end_sec = tl.strip_view.window(duration_sec)
     shown = text_row_keys(session)
     text_rows = tuple(
-        TextRow(key, text_layer_label(text_layer), text_layer.enabled, text_layer.clips)
+        TextRow(
+            key,
+            text_layer_label(text_layer),
+            text_layer.enabled,
+            text_layer.clips,
+            text_layer.title.enabled,
+        )
         for text_layer in session.overlays.text_layers
         if (key := text_layer_key(text_layer.id)) in shown
     )

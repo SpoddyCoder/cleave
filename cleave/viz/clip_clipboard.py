@@ -56,6 +56,7 @@ class CopiedText:
     offset: float
     length: float
     text: str
+    title: str
 
 
 @dataclass(frozen=True)
@@ -239,7 +240,7 @@ class ClipClipboard:
             key,
             paste_text_clip(
                 editor.clips(key),
-                TextClip(start, end, clip.text),
+                TextClip(start, end, clip.text, clip.title),
                 editor.duration_sec,
             ),
         )
@@ -288,7 +289,7 @@ def _copied(
     clip: TimelineClip | TextClip, row: int, offset: float
 ) -> CopiedClip | CopiedText:
     if isinstance(clip, TextClip):
-        return CopiedText(row, offset, clip.end - clip.start, clip.text)
+        return CopiedText(row, offset, clip.end - clip.start, clip.text, clip.title)
     return CopiedClip(
         row=row,
         offset=offset,

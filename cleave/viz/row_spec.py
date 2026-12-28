@@ -239,10 +239,7 @@ def row_available(state: object, desc: RowDescriptor) -> bool:
 from cleave.viz.row_specs.layout import SPECS as _LAYOUT_SPECS
 from cleave.viz.row_specs.mixer import SPECS as _MIXER_SPECS
 from cleave.viz.row_specs.stack import SPECS as _STACK_SPECS
-from cleave.viz.row_specs.overlays import (
-    SPECS as _OVERLAY_SPECS,
-    overlay_card_panel_label,
-)
+from cleave.viz.row_specs.overlays import SPECS as _OVERLAY_SPECS
 from cleave.viz.row_specs.text_layers import SPECS as _TEXT_LAYER_SPECS
 from cleave.viz.row_specs.post_fx import SPECS as _POST_FX_SPECS
 from cleave.viz.row_specs.project import SPECS as _PROJECT_SPECS
@@ -427,9 +424,6 @@ def row_panel_label(kind: RowKind, desc: RowDescriptor | None = None) -> str:
     if desc is not None:
         if kind == RowKind.TRACK_EFFECT:
             return row_dynamic_panel_label(desc)
-        overlay_label = overlay_card_panel_label(kind, desc.card)
-        if overlay_label is not None:
-            return overlay_label
     return row_spec(kind).panel_label
 
 

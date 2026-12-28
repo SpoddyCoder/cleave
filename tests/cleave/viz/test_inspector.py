@@ -27,19 +27,25 @@ from cleave.viz.row_sections import SECTION_SWITCH_KINDS, SectionDef, SectionNod
 from cleave.viz.row_spec import format_row_value, row_available, row_label
 from cleave.viz.row_specs.timeline import selected_clip_span
 from cleave.viz.theme import palette
+from cleave.viz.session import TuningSession
 from cleave.viz.tuning_view_state import (
+    OverlaysBlock,
     SettingsBlock,
     TimelineBlock,
     TuningViewState,
 )
 from tests.support.config import TEST_LAYER_STEMS
+from tests.support.overlay_cards import CLOSING, OPENING, add_cards, text_layer
 from tests.support.viz import make_track_block
 
 
 def _view_state() -> TuningViewState:
+    session = TuningSession(layer_z_order=[])
+    add_cards(session)
     return TuningViewState(
         layer_z_order=(),
         tracks={},
+        overlays=OverlaysBlock.from_session(session, 100.0, 0.0),
         paused=False,
         position_sec=0.0,
         focus_cursor=MainFocus(RowDescriptor(RowKind.OVERLAYS_HEADER)),
@@ -96,13 +102,6 @@ def test_parents_and_unknown_ids_have_no_rows(node_id: str) -> None:
 @pytest.mark.parametrize(
     ("node_id", "kinds"),
     (
-        (
-            "overlay",
-            (
-                RowKind.OVERLAYS_PREVIEW,
-                RowKind.OVERLAYS_LOCKED,
-            ),
-        ),
         ("post_fx", (RowKind.POST_FX_LOCKED,)),
         (
             "timeline",
@@ -147,11 +146,11 @@ def test_layer_page_opens_with_its_switches() -> None:
         assert not kinds & SECTION_SWITCH_KINDS
 
 
-@pytest.mark.parametrize("card", ("opening_card", "closing_card"))
+@pytest.mark.parametrize("card", (OPENING, CLOSING))
 def test_card_pages_open_with_their_own_enabled_row(card: str) -> None:
     rows = build_inspector_rows(_view_state(), f"overlay.{card}")
-    assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, card=card)
-    assert rows[1].descriptor == RowDescriptor(RowKind.OVERLAY_CARD_ENABLED, card=card)
+    assert rows[0].descriptor == RowDescriptor(RowKind.PAGE_GENERAL_HEADER, text_layer=card)
+    assert rows[1].descriptor == RowDescriptor(RowKind.TEXT_LAYER_ENABLED, text_layer=card)
     switches = [
         row
         for row in rows
@@ -500,7 +499,7 @@ def test_page_header_is_never_a_row() -> None:
         ("settings.ui", RowKind.SETTINGS_UI_HEADER),
         ("post_fx.fade", RowKind.POST_FX_FADE_HEADER),
         ("layout", RowKind.LAYOUT_HEADER),
-        ("overlay.opening_card", RowKind.OVERLAY_CARD_HEADER),
+        (f"overlay.{OPENING}", RowKind.TEXT_LAYER_HEADER),
         (layer_node_id("layer_1"), RowKind.TRACK_HEADER),
     ):
         assert header not in _kinds(build_inspector_rows(state, node_id))
@@ -531,8 +530,8 @@ def test_headings_are_static_and_show_their_rows() -> None:
         "presets.screening",
         "settings.dev_tools",
         "post_fx.fade",
-        "overlay.opening_card",
-        "overlay.closing_card",
+        f"overlay.{OPENING}",
+        f"overlay.{CLOSING}",
     ],
 )
 def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> None:
@@ -547,29 +546,31 @@ def test_every_heading_after_other_rows_sits_under_a_divider(node_id: str) -> No
 
 def test_card_page_has_headings_and_card_identity() -> None:
     state = _view_state()
-    rows = build_inspector_rows(state, "overlay.opening_card")
+    rows = build_inspector_rows(state, f"overlay.{OPENING}")
 
     assert _headings(rows) == [
         RowKind.PAGE_GENERAL_HEADER,
-        RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
-        RowKind.OVERLAY_CARD_WRAP_HEADER,
-        RowKind.OVERLAY_CARD_ANIMATION_HEADER,
-        RowKind.OVERLAY_CARD_TITLE_HEADER,
-        RowKind.OVERLAY_CARD_BODY_HEADER,
-        RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
-        RowKind.OVERLAY_CARD_BORDER_HEADER,
+        RowKind.TEXT_CLIP_HEADER,
+        RowKind.TEXT_LAYER_SHARED_HEADER,
+        RowKind.TEXT_LAYER_PLACEMENT_HEADER,
+        RowKind.TEXT_LAYER_WRAP_HEADER,
+        RowKind.TEXT_LAYER_ANIMATION_HEADER,
+        RowKind.TEXT_LAYER_TITLE_HEADER,
+        RowKind.TEXT_LAYER_TEXT_HEADER,
+        RowKind.TEXT_LAYER_BACKGROUND_HEADER,
+        RowKind.TEXT_LAYER_BORDER_HEADER,
     ]
     for kind in (
-        RowKind.OVERLAY_CARD_SCALE,
-        RowKind.OVERLAY_CARD_OPACITY,
-        RowKind.OVERLAY_CARD_BORDER_COLOUR,
-        RowKind.OVERLAY_CARD_TITLE_FONT,
-        RowKind.OVERLAY_CARD_BODY_TEXT,
+        RowKind.TEXT_LAYER_SCALE,
+        RowKind.TEXT_LAYER_OPACITY,
+        RowKind.TEXT_LAYER_BORDER_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_FONT,
+        RowKind.TEXT_CLIP_TEXT,
     ):
         assert kind in _kinds(rows)
-    assert all(row.descriptor.card == "opening_card" for row in rows if row.descriptor is not None)
-    closing = build_inspector_rows(state, "overlay.closing_card")
-    assert all(row.descriptor.card == "closing_card" for row in closing if row.descriptor is not None)
+    assert all(row.descriptor.text_layer == OPENING for row in rows if row.descriptor is not None)
+    closing = build_inspector_rows(state, f"overlay.{CLOSING}")
+    assert all(row.descriptor.text_layer == CLOSING for row in closing if row.descriptor is not None)
 
 
 def test_conditional_rows_follow_predicates() -> None:
@@ -583,10 +584,16 @@ def test_conditional_rows_follow_predicates() -> None:
         build_inspector_rows(state, "layout.regions")
     )
 
-    card = _kinds(build_inspector_rows(state, "overlay.opening_card"))
-    assert state.overlays.opening_card.runtime.animation.type == "fade"
-    assert RowKind.OVERLAY_CARD_ANIMATION_TYPE in card
-    assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION not in card
+    card = _kinds(build_inspector_rows(state, f"overlay.{OPENING}"))
+    assert state.overlays.text_layer(OPENING).runtime.animation.type == "cascade"
+    assert RowKind.TEXT_LAYER_ANIMATION_TYPE in card
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in card
+    session = TuningSession(layer_z_order=[])
+    session.overlays.text_layers = [text_layer()]
+    state.overlays = OverlaysBlock.from_session(session, 100.0, 0.0)
+    fades = _kinds(build_inspector_rows(state, "overlay.text_layer:text_1"))
+    assert RowKind.TEXT_LAYER_ANIMATION_TYPE in fades
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fades
 
     def chroma_rows() -> list[RowKind]:
         return [
@@ -688,9 +695,9 @@ def test_locked_blocks_still_build() -> None:
 
     anchor = next(
         row.descriptor
-        for row in build_inspector_rows(state, "overlay.opening_card")
+        for row in build_inspector_rows(state, f"overlay.{OPENING}")
         if row.descriptor is not None
-        and row.descriptor.kind is RowKind.OVERLAY_CARD_SCALE
+        and row.descriptor.kind is RowKind.TEXT_LAYER_SCALE
     )
     assert inspector_field_colors(state, anchor) == (palette().locked, palette().locked)
 

@@ -14,21 +14,17 @@ from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
-    TEXT_LAYERS_ID,
     layer_page_of,
     layer_slot_of,
     overlay_item_of,
     timeline_row_slot_of,
 )
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_sections import (
     BEAT_BAR_GRID_SECTION,
     CURATION_LAYER_SECTION,
     LAYERS_SECTION,
     PROJECT_SETTINGS_SECTION,
-    OVERLAY_CLOSING_CARD_SECTION,
-    OVERLAY_OPENING_CARD_SECTION,
     OVERLAY_PAGE_SECTION,
     LAYOUT_MIXER_SECTION,
     LAYOUT_PAGE_SECTION,
@@ -46,7 +42,6 @@ from cleave.viz.row_sections import (
     PRESETS_SCREENING_SECTION,
     PRESETS_LIBRARY_SECTION,
     SONG_MARKERS_SECTION,
-    TEXT_LAYERS_SECTION,
     TIMELINE_CUTS_SECTION,
     TIMELINE_PAGE_SECTION,
     TIMELINE_ROW_SECTION,
@@ -112,9 +107,6 @@ _PAGE_SECTIONS: dict[str, SectionDef] = {
     "settings.dev_tools": SETTINGS_DEV_TOOLS_SECTION,
     "project.settings": PROJECT_SETTINGS_SECTION,
     "overlay": OVERLAY_PAGE_SECTION,
-    "overlay.opening_card": OVERLAY_OPENING_CARD_SECTION,
-    "overlay.closing_card": OVERLAY_CLOSING_CARD_SECTION,
-    TEXT_LAYERS_ID: TEXT_LAYERS_SECTION,
     "post_fx": POST_FX_PAGE_SECTION,
     "post_fx.fade": POST_FX_FADE_SECTION,
     "post_fx.bloom": POST_FX_BLOOM_SECTION,
@@ -144,7 +136,7 @@ def page_section(state: TuningViewState, node_id: str) -> SectionDef | None:
     if timeline_row_slot_of(node_id) is not None:
         return TIMELINE_ROW_SECTION
     item = overlay_item_of(node_id)
-    if text_layer_id_of(item) is not None:
+    if item is not None:
         track = state.overlays.text_layers.get(item)
         if track is None:
             return None
@@ -209,12 +201,12 @@ def _inspector_row(
     kind: RowKind,
     *,
     slot: str | None,
-    card: str | None,
+    text_layer: str | None,
     depth: int,
     with_commands: bool = False,
 ) -> InspectorRow:
     return InspectorRow(
-        descriptor=RowDescriptor(kind, slot=slot, card=card),
+        descriptor=RowDescriptor(kind, slot=slot, text_layer=text_layer),
         is_heading=False,
         depth=depth,
         navigable=row_spec(kind).navigable,
@@ -248,8 +240,8 @@ def _append_section_children(
     slot: str | None,
 ) -> None:
     section_slot = slot if section.context == "per_slot" else None
-    section_card = section.card
-    probe = RowDescriptor(RowKind.TRACK_HEADER, slot=section_slot, card=section_card)
+    section_text_layer = section.text_layer
+    probe = RowDescriptor(RowKind.TRACK_HEADER, slot=section_slot, text_layer=section_text_layer)
     if section.dynamic_children_first:
         _append_dynamic_rows(rows, section, state, depth, slot)
     _append_nodes(
@@ -259,7 +251,7 @@ def _append_section_children(
         depth,
         slot,
         section_slot,
-        section_card,
+        section_text_layer,
         probe,
     )
     if not section.dynamic_children_first:
@@ -313,7 +305,7 @@ def _append_subsection(
             descriptor=RowDescriptor(
                 section.header_kind,
                 slot=slot if section.context == "per_slot" else None,
-                card=section.card,
+                text_layer=section.text_layer,
             ),
             is_heading=True,
             depth=depth,
@@ -330,7 +322,7 @@ def _append_nodes(
     depth: int,
     slot: str | None,
     leaf_slot: str | None,
-    leaf_card: str | None,
+    leaf_text_layer: str | None,
     probe: RowDescriptor,
 ) -> None:
     for child in nodes:
@@ -339,7 +331,7 @@ def _append_nodes(
                 _inspector_row(
                     child.leaf_kind,
                     slot=leaf_slot,
-                    card=leaf_card,
+                    text_layer=leaf_text_layer,
                     depth=depth,
                     with_commands=child.with_commands,
                 )
@@ -365,6 +357,6 @@ def _append_nodes(
                     depth + gated.child_indent_offset,
                     slot,
                     leaf_slot,
-                    leaf_card,
+                    leaf_text_layer,
                     probe,
                 )

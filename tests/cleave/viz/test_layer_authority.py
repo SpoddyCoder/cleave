@@ -16,6 +16,7 @@ from cleave.viz.session import (
     session_from_cfg,
 )
 from cleave.viz.wiring import LayerManager
+from tests.support.overlay_cards import OPENING, add_cards, card
 from tests.support.viz import make_playlist, make_test_cfg
 
 
@@ -174,20 +175,23 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
 
     from cleave.viz.row_kinds import RowDescriptor, RowKind
     from cleave.viz.row_spec import format_row_value
-    from cleave.viz.tuning_view_state import OverlayCardBlock, TrackBlock
+    from cleave.viz.tuning_view_state import TextLayerBlock, TrackBlock
     from tests.support.viz import make_controls
 
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     runtime = controls.session.layers["layer_1"]
-    card = controls.session.overlays.opening_card
     runtime.opacity_pct = 41
     runtime.blend_mode = "add"
-    card.placement = replace(card.placement, scale=1.5)
+    edit = card(controls.session)
+    edit.placement = replace(edit.placement, scale=1.5)
 
     view = controls.build_view_state(paused=False)
     block = view.tracks["layer_1"]
     assert block.runtime is runtime
-    assert view.overlays.opening_card.runtime is card
+    assert view.overlays.text_layer(OPENING).layer is (
+        controls.session.overlays.text_layers[0]
+    )
     assert {field.name for field in fields(TrackBlock)} == {
         "runtime",
         "preset_dir_label",
@@ -220,7 +224,12 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
         "mute_override",
         "stem_out",
     }
-    assert {field.name for field in fields(OverlayCardBlock)} == {"runtime"}
+    assert {field.name for field in fields(TextLayerBlock)} == {
+        "layer",
+        "runtime",
+        "clip",
+        "song_duration",
+    }
     assert format_row_value(
         view, RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
     ) == "41%"
@@ -229,7 +238,7 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
     ) == "add, 41%"
     assert format_row_value(
         view,
-        RowDescriptor(RowKind.OVERLAY_CARD_SCALE, card="opening_card"),
+        RowDescriptor(RowKind.TEXT_LAYER_SCALE, text_layer=OPENING),
     ) == "150%"
 
 

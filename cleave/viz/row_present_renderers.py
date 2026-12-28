@@ -114,7 +114,7 @@ def row_value_color_for(
 
     if kind in OVERLAY_SECTION_KINDS:
         overlays = state.overlays
-        if desc.card is not None and not overlays.item(desc.card).runtime.enabled:
+        if desc.text_layer is not None and not overlays.text_layer(desc.text_layer).runtime.enabled:
             return palette().disabled
         if not locked_blocked and not row_available(state, desc):
             return palette().disabled

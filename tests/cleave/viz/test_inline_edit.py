@@ -9,9 +9,10 @@ from cleave.viz.inline_edit import ColourTarget, InlineEditController
 from cleave.viz import system_clipboard
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.text_edit import TextPointer
+from tests.support.overlay_cards import OPENING
 from tests.support.viz import keydown
 
-_ROW = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
+_ROW = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
 
 
 def _text(

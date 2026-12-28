@@ -1,27 +1,27 @@
-"""What the overlay holds: the opening and closing cards, then text layers.
+"""Text layers as the rest of the editor names and reads them.
 
-An overlay item is named by a key: a card's name, or ``text_layer:<id>``.
-Inspector rows, navigator pages, undo steps, and the box on the preview all
-use it, so a card and a text layer share them.
+A text layer is named by a key, ``text_layer:<id>``. Inspector rows, navigator
+pages, strip rows, undo steps, and the box on the preview all use it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from typing import Any
 
-from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
+from cleave.config import (
+    RenderOverlayCardConfig,
+    RenderTextLayerAnimationConfig,
+    RenderTextLayerConfig,
+)
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_TEXT_LAYER_NAME,
-    OVERLAY_CARD_NAMES,
     TextAlign,
     new_text_layer,
 )
 from cleave.placement import CardPlacement
 from cleave.text_layers import TextClip, nearest_text_clip, text_clip_at
 from cleave.viz.editor_mode_controls import render_sections_active
-from cleave.viz.overlay_cards import build_live_overlay_config, text_clip_card_config
+from cleave.viz.overlay_cards import text_clip_card_config
 from cleave.viz.session import OverlaysRuntime, TuningSession
 
 _TEXT_LAYER_PREFIX = "text_layer:"
@@ -32,7 +32,7 @@ def text_layer_key(layer_id: str) -> str:
 
 
 def text_layer_id_of(key: str | None) -> str | None:
-    """The id of the text layer *key* names, or None for a card."""
+    """The id of the text layer *key* names, or None for any other key."""
     if key is None or not key.startswith(_TEXT_LAYER_PREFIX):
         return None
     return key[len(_TEXT_LAYER_PREFIX) :]
@@ -66,14 +66,20 @@ def current_text_clip(
 
 @dataclass(frozen=True)
 class TextLayerLook:
-    """A text layer's settings under the names a card's have.
+    """A text layer's settings on one level, as its page's rows name them.
 
-    Its words take the place of a card's body.
+    ``body`` is a clip's words, under its title.
     """
 
     enabled: bool
     placement: CardPlacement
-    animation: Any
+    animation: RenderTextLayerAnimationConfig
+    title_enabled: bool
+    title_font: str
+    title_font_size: int
+    title_colour: tuple[int, int, int]
+    title_background_colour: tuple[int, int, int] | None
+    title_margin_bottom: int
     body_font: str
     body_font_size: int
     body_colour: tuple[int, int, int]
@@ -87,11 +93,17 @@ class TextLayerLook:
 
 
 def text_layer_look(layer: RenderTextLayerConfig) -> TextLayerLook:
-    text, background = layer.text, layer.background
+    title, text, background = layer.title, layer.text, layer.background
     return TextLayerLook(
         enabled=layer.enabled,
         placement=layer.placement,
         animation=layer.animation,
+        title_enabled=title.enabled,
+        title_font=title.font,
+        title_font_size=title.font_size,
+        title_colour=title.colour,
+        title_background_colour=title.background_colour,
+        title_margin_bottom=title.margin_bottom,
         body_font=text.font,
         body_font_size=text.font_size,
         body_colour=text.colour,
@@ -112,6 +124,15 @@ def with_look(layer: RenderTextLayerConfig, look: TextLayerLook) -> RenderTextLa
         enabled=look.enabled,
         placement=look.placement,
         animation=look.animation,
+        title=replace(
+            layer.title,
+            enabled=look.title_enabled,
+            font=look.title_font,
+            font_size=look.title_font_size,
+            colour=look.title_colour,
+            background_colour=look.title_background_colour,
+            margin_bottom=look.title_margin_bottom,
+        ),
         text=replace(
             layer.text,
             font=look.body_font,
@@ -164,30 +185,10 @@ def text_layer_card_config(
     return text_clip_card_config(layer, clip or TextClip(0.0, 0.0, ""), song_duration)
 
 
-def item_card_config(
-    session: TuningSession, key: str, now: float, song_duration: float
-) -> RenderOverlayCardConfig | None:
-    """How the item draws: a card, or a text layer's current clip.
-
-    None for one that has nothing to show: a layer with no clips, or one that
-    is gone.
-    """
-    layer_id = text_layer_id_of(key)
-    if layer_id is None:
-        return build_live_overlay_config(getattr(session.overlays, key))
-    layer = find_text_layer(session.overlays, layer_id)
-    if layer is None:
-        return None
-    clip = current_text_clip(session.overlays, layer, now)
-    return None if clip is None else text_clip_card_config(layer, clip, song_duration)
-
-
-def item_enabled(session: TuningSession, key: str) -> bool:
-    layer_id = text_layer_id_of(key)
-    if layer_id is None:
-        return bool(getattr(session.overlays, key).enabled)
-    layer = find_text_layer(session.overlays, layer_id)
-    return layer is not None and layer.enabled
+def clip_words(clip: TextClip, *, titled: bool) -> str:
+    """What names *clip* on one line: its title, when *titled*, and its words."""
+    parts = (clip.title if titled else "", clip.text)
+    return " · ".join(" ".join(part.split()) for part in parts if part.strip())
 
 
 def held_text_clip(
@@ -203,13 +204,6 @@ def held_text_clip(
     return text_clip_at(layer.clips, t_sec)
 
 
-def item_drawn(session: TuningSession, key: str) -> bool:
-    """False for an item that is off, and for every one in preset curation."""
-    return render_sections_active(session) and item_enabled(session, key)
-
-
-def overlay_item_keys(overlays: OverlaysRuntime) -> Sequence[str]:
-    return (
-        *OVERLAY_CARD_NAMES,
-        *(text_layer_key(layer.id) for layer in overlays.text_layers),
-    )
+def text_layer_drawn(session: TuningSession, layer: RenderTextLayerConfig) -> bool:
+    """False for a layer that is off, and for every one in preset curation."""
+    return render_sections_active(session) and layer.enabled

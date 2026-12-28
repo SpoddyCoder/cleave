@@ -41,6 +41,7 @@ from cleave.viz.navigator import (
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.theme import palette
 from cleave.viz.shell_focus import ShellRegion
+from tests.support.overlay_cards import CLOSING, OPENING, add_cards, card
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -48,8 +49,13 @@ from tests.support.viz import (
 from tests.support.preset_list import entries
 
 
+def _with_cards(session: TuningSession) -> TuningSession:
+    add_cards(session)
+    return session
+
+
 def _session() -> TuningSession:
-    return TuningSession(layer_z_order=[])
+    return _with_cards(TuningSession(layer_z_order=[]))
 
 
 def _layer(
@@ -72,12 +78,14 @@ def _layer(
 
 
 def _two_layers() -> TuningSession:
-    return TuningSession(
-        layer_z_order=["layer_2", "layer_1"],
-        layers={
-            "layer_1": _layer("bass"),
-            "layer_2": _layer("drums"),
-        },
+    return _with_cards(
+        TuningSession(
+            layer_z_order=["layer_2", "layer_1"],
+            layers={
+                "layer_1": _layer("bass"),
+                "layer_2": _layer("drums"),
+            },
+        )
     )
 
 
@@ -91,20 +99,17 @@ def test_tree_rails_mark_tees_and_closing_elbows() -> None:
     rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
 
     assert rails["overlay"] == ()
-    assert rails["overlay.opening_card"] == (True,)
-    assert rails["overlay.closing_card"] == (True,)
-    assert rails["overlay.text_layers"] == (False,)
+    assert rails[f"overlay.{OPENING}"] == (True,)
+    assert rails[f"overlay.{CLOSING}"] == (False,)
     assert rails["layers"] == ()
 
 
-def test_only_the_last_overlay_page_hangs_its_twisty() -> None:
-    """A hung twisty stands in for the row's connector, so nothing may follow it."""
-    nodes = build_navigator(_session(), TOP_LEVEL_IDS)
-    rails = dict(zip((node.id for node in nodes), navigator_tree_rails(nodes)))
-
-    hung = [node for node in nodes if node.hang_twisty]
-    assert [node.id for node in hung] == ["overlay.text_layers"]
-    assert rails["overlay.text_layers"] == (False,)
+def test_overlay_opens_only_once_it_has_text() -> None:
+    session = _session()
+    overlay = build_navigator(session, frozenset())[-1]
+    assert (overlay.id, overlay.expandable) == ("overlay", True)
+    session.overlays.text_layers.clear()
+    assert not build_navigator(session, frozenset())[-1].expandable
 
 
 def test_tree_rails_carry_the_outer_branch_past_nested_pages() -> None:
@@ -188,7 +193,6 @@ def test_full_tree_order_and_labels() -> None:
         "Overlay",
         "Opening Card",
         "Closing Card",
-        "Text Layers",
     )
     assert "render" not in {node.id for node in nodes}
 
@@ -223,8 +227,8 @@ def test_default_tree_opens_only_layers() -> None:
 
 
 def _all_switches_off(session: TuningSession) -> TuningSession:
-    session.overlays.opening_card.enabled = False
-    session.overlays.closing_card.enabled = False
+    card(session).enabled = False
+    card(session, "closing_card").enabled = False
     session.post_fx.fade.enabled = False
     session.layout.highlight_rolloff.enabled = False
     session.layout.chroma_boost.enabled = False
@@ -248,7 +252,7 @@ def test_initial_tree_opens_roots_that_are_on() -> None:
 
 def test_initial_tree_opens_roots_with_a_child_that_is_on() -> None:
     session = _all_switches_off(_two_layers())
-    session.overlays.closing_card.enabled = True
+    card(session, "closing_card").enabled = True
     session.post_fx.fade.enabled = True
     assert initial_expanded_ids(session) == {"layers", "layout", "overlay", "post_fx"}
 
@@ -429,8 +433,8 @@ def _toggles(node) -> dict[str, NavToggle]:
 
 def test_root_toggles_follow_session_and_replace_marks() -> None:
     session = _session()
-    session.overlays.opening_card.enabled = False
-    session.overlays.closing_card.enabled = False
+    card(session).enabled = False
+    card(session, "closing_card").enabled = False
     session.layout.mode = "stack"
     session.timeline.enabled = False
     session.overlay_preview = True
@@ -460,13 +464,13 @@ def test_root_toggles_follow_session_and_replace_marks() -> None:
 
 def test_cards_have_their_own_enabled_toggle() -> None:
     session = _session()
-    session.overlays.opening_card.enabled = False
+    card(session).enabled = False
     nodes = {node.id: node for node in build_navigator(session, {"overlay"})}
 
-    assert nodes["overlay.opening_card"].toggles == (
+    assert nodes[f"overlay.{OPENING}"].toggles == (
         NavToggle(TOGGLE_ENABLED, False),
     )
-    assert nodes["overlay.closing_card"].toggles == (
+    assert nodes[f"overlay.{CLOSING}"].toggles == (
         NavToggle(TOGGLE_ENABLED, True),
     )
 
@@ -557,6 +561,8 @@ def test_select_does_not_open_the_selected_node() -> None:
 
 def test_tree_up_down_does_not_wrap() -> None:
     controls = make_controls(("layer_1", "layer_2"))
+    add_cards(controls.session)
+    controls.shell_focus.nav_expanded.add("overlay")
     focus = controls.shell_focus
     nav = controls.navigator
     focus.region = ShellRegion.NAVIGATOR
@@ -574,7 +580,7 @@ def test_tree_up_down_does_not_wrap() -> None:
         assert focus.region is ShellRegion.NAVIGATOR
 
     assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
-    last = "overlay.text_layers"
+    last = f"overlay.{CLOSING}"
     assert seen[-1] == last
     nav.handle_keydown(keydown(pygame.K_DOWN))
     assert focus.selected_id == last
@@ -675,12 +681,13 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
     )
     assert page_status(session, "post_fx").off_by is None
 
-    session.overlays.opening_card.enabled = False
+    add_cards(session)
+    card(session).enabled = False
     assert page_status(session, "overlay").off_by is None
-    assert page_status(session, "overlay.opening_card").off_by == "Opening Card"
-    assert page_status(session, "overlay.closing_card") == PageStatus()
+    assert page_status(session, f"overlay.{OPENING}").off_by == "Opening Card"
+    assert page_status(session, f"overlay.{CLOSING}") == PageStatus()
     session.overlays.locked = True
-    assert page_status(session, "overlay.closing_card").locked_by == "Overlay"
+    assert page_status(session, f"overlay.{CLOSING}").locked_by == "Overlay"
     assert page_status(session, "settings.ui") == PageStatus()
 
 
@@ -689,6 +696,7 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         layer_z_order=["layer_1"],
         layers={"layer_1": _layer("drums", locked=True)},
     )
+    add_cards(session)
 
     def owners(node_id: str) -> list[tuple[str, str]]:
         return [(item.toggle.id, item.owner_id) for item in page_toggles(session, node_id)]
@@ -697,8 +705,8 @@ def test_page_toggles_come_from_the_nearest_owner() -> None:
         (TOGGLE_ENABLED, "post_fx.fade"),
         (TOGGLE_LOCK, "post_fx"),
     ]
-    assert owners("overlay.opening_card") == [
-        (TOGGLE_ENABLED, "overlay.opening_card"),
+    assert owners(f"overlay.{OPENING}") == [
+        (TOGGLE_ENABLED, f"overlay.{OPENING}"),
         (TOGGLE_PREVIEW, "overlay"),
         (TOGGLE_LOCK, "overlay"),
     ]
@@ -839,9 +847,6 @@ def test_page_tabs_name_each_roots_pages() -> None:
     ]
     assert _tabs(session, "overlay") == [
         ("overlay", "Main", True),
-        ("overlay.opening_card", "Opening", False),
-        ("overlay.closing_card", "Closing", False),
-        ("overlay.text_layers", "Text", False),
     ]
 
 

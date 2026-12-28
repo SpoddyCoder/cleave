@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from cleave.effects.registry import effect_roster
+from cleave.text_layers import TextClip
 from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.row_sections import (
-    OVERLAY_OPENING_CARD_SECTION,
-    OVERLAY_SECTION_KINDS,
-)
+from cleave.viz.row_sections import OVERLAY_SECTION_KINDS
 from cleave.viz.tuning_view_state import TrackBlock
+from tests.support.overlay_cards import text_layer
 from tests.support.viz import (
+    make_controls,
     make_track_block,
     minimal_view_state,
 )
@@ -266,103 +266,54 @@ def test_mixer_page_sets_the_output_card_off_with_a_double_rule() -> None:
 
 def test_overlay_section_kinds_from_tree() -> None:
     assert RowKind.OVERLAYS_HEADER in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_TITLE_FONT in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_TITLE_TEXT in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_TITLE_COLOUR in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR in (
+    assert RowKind.TEXT_LAYER_TITLE_FONT in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_CLIP_TITLE in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_TITLE_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR in (
         OVERLAY_SECTION_KINDS
     )
-    assert RowKind.OVERLAY_CARD_BODY_FONT in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BODY_TEXT in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BODY_COLOUR in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR in (
+    assert RowKind.TEXT_LAYER_BODY_FONT in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_CLIP_TEXT in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BODY_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR in (
         OVERLAY_SECTION_KINDS
     )
-    assert RowKind.OVERLAY_CARD_BACKGROUND_COLOUR in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_WRAP_WIDTH in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BACKGROUND_PADDING in OVERLAY_SECTION_KINDS
-    assert RowKind.OVERLAY_CARD_BORDER_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BACKGROUND_COLOUR in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_WRAP_WIDTH in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BACKGROUND_PADDING in OVERLAY_SECTION_KINDS
+    assert RowKind.TEXT_LAYER_BORDER_COLOUR in OVERLAY_SECTION_KINDS
 
 
-def test_overlay_title_colour_follows_title_text() -> None:
-    title_section = next(
-        node.subsection
-        for node in OVERLAY_OPENING_CARD_SECTION.children
-        if node.subsection is not None
-        and node.subsection.header_kind == RowKind.OVERLAY_CARD_TITLE_HEADER
+def _text_page(title: bool) -> list[RowKind]:
+    controls = make_controls(("layer_1",))
+    clip = TextClip(1.0, 2.0, "Words", "Name")
+    controls.session.overlays.text_layers = [text_layer(clip, title=title)]
+    rows = build_inspector_rows(
+        controls.build_view_state(paused=True), "overlay.text_layer:text_1"
     )
-    assert title_section.children[0].leaf_kind == RowKind.OVERLAY_CARD_TITLE_TEXT
-    assert title_section.children[1].leaf_kind == (
-        RowKind.OVERLAY_CARD_TITLE_COLOUR
-    )
-    assert title_section.children[2].leaf_kind == (
-        RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR
-    )
+    return [row.descriptor.kind for row in rows if row.descriptor is not None]
 
 
-def test_overlay_body_colour_follows_body_text() -> None:
-    body_section = next(
-        node.subsection
-        for node in OVERLAY_OPENING_CARD_SECTION.children
-        if node.subsection is not None
-        and node.subsection.header_kind == RowKind.OVERLAY_CARD_BODY_HEADER
-    )
-    assert body_section.children[0].leaf_kind == RowKind.OVERLAY_CARD_BODY_TEXT
-    assert body_section.children[1].leaf_kind == RowKind.OVERLAY_CARD_BODY_COLOUR
-    assert body_section.children[2].leaf_kind == (
-        RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR
-    )
-
-
-def test_overlay_card_page_order() -> None:
-    children = OVERLAY_OPENING_CARD_SECTION.children
-    blocks = {
-        child.subsection.header_kind: [
-            node.leaf_kind for node in child.subsection.children
-        ]
-        for child in children
-        if child.subsection is not None
-    }
-    assert list(blocks) == [
-        RowKind.PAGE_GENERAL_HEADER,
-        RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
-        RowKind.OVERLAY_CARD_WRAP_HEADER,
-        RowKind.OVERLAY_CARD_ANIMATION_HEADER,
-        RowKind.OVERLAY_CARD_TITLE_HEADER,
-        RowKind.OVERLAY_CARD_BODY_HEADER,
-        RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
-        RowKind.OVERLAY_CARD_BORDER_HEADER,
+def test_a_text_layers_page_adds_its_title_rows_while_it_shows_titles() -> None:
+    words = [
+        RowKind.TEXT_CLIP_INDEX,
+        RowKind.TEXT_CLIP_TEXT,
+        RowKind.TEXT_CLIP_START,
     ]
-    assert blocks[RowKind.PAGE_GENERAL_HEADER] == [
-        RowKind.OVERLAY_CARD_ENABLED,
+    off, on = _text_page(False), _text_page(True)
+    start = off.index(RowKind.TEXT_CLIP_INDEX)
+    assert off[start : start + 3] == words
+    assert on[start : start + 4] == [words[0], RowKind.TEXT_CLIP_TITLE, *words[1:]]
+    style = [
+        RowKind.TEXT_LAYER_TITLE_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_FONT,
+        RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
+        RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
     ]
-    assert blocks[RowKind.OVERLAY_CARD_PLACEMENT_HEADER] == [
-        RowKind.OVERLAY_CARD_X,
-        RowKind.OVERLAY_CARD_Y,
-        RowKind.OVERLAY_CARD_SCALE,
-    ]
-    assert blocks[RowKind.OVERLAY_CARD_WRAP_HEADER] == [
-        RowKind.OVERLAY_CARD_WRAP,
-        RowKind.OVERLAY_CARD_WRAP_WIDTH,
-    ]
-    assert blocks[RowKind.OVERLAY_CARD_BACKGROUND_HEADER] == [
-        RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_OPACITY,
-        RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
-    ]
-    assert blocks[RowKind.OVERLAY_CARD_BORDER_HEADER] == [
-        RowKind.OVERLAY_CARD_BORDER_WIDTH,
-        RowKind.OVERLAY_CARD_BORDER_COLOUR,
-    ]
-
-
-def test_overlay_body_text_is_first_body_child() -> None:
-    body_section = next(
-        node.subsection
-        for node in OVERLAY_OPENING_CARD_SECTION.children
-        if node.subsection is not None
-        and node.subsection.header_kind == RowKind.OVERLAY_CARD_BODY_HEADER
-    )
-    assert body_section.children[0].leaf_kind == RowKind.OVERLAY_CARD_BODY_TEXT
+    switch = on.index(RowKind.TEXT_LAYER_TITLE_ENABLED)
+    assert on[switch - 1] is RowKind.TEXT_LAYER_TITLE_HEADER
+    assert on[switch + 1 : switch + 6] == style
+    assert [kind for kind in on if kind not in {*style, RowKind.TEXT_CLIP_TITLE}] == off
 
 

@@ -22,6 +22,7 @@ from cleave.song_markers import (
     SongIntensity,
     SongSection,
 )
+from cleave.viz.overlay_items import clip_words
 from cleave.viz.preset_schedule import RowPresets, row_labels
 from cleave.viz.material_icons import (
     RECORD_GLYPH,
@@ -536,7 +537,7 @@ def _draw_text_row_clips(
         _draw_clip_label(
             panel,
             clip,
-            text=" ".join(clip.text.split()),
+            text=clip_words(clip, titled=row.titled),
             level=1.0,
             color=palette().timeline_clip_text if row.enabled else palette().label,
             font_size=font_size,

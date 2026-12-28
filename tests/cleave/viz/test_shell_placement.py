@@ -24,6 +24,7 @@ from cleave.viz.shell_placement import (
     handle_point,
     reachable_rect,
 )
+from tests.support.overlay_cards import OPENING, add_cards
 from tests.support.shell import headless_shell_host, mouse_down, mouse_motion
 from tests.support.viz import make_controls
 
@@ -229,14 +230,14 @@ def test_handles_draw_for_a_box_an_outline_when_locked_and_nothing_without(
 
 
 @pytest.mark.parametrize(
-    "kind", [RowKind.OVERLAY_CARD_BORDER_WIDTH, RowKind.OVERLAY_CARD_BORDER_COLOUR]
+    "kind", [RowKind.TEXT_LAYER_BORDER_WIDTH, RowKind.TEXT_LAYER_BORDER_COLOUR]
 )
 def test_setting_a_cards_border_hides_its_box_until_pointed_at(
     host: ShellHost, kind: RowKind
 ) -> None:
     controls = host.context.controls
-    controls.session.overlays.opening_card.enabled = True
-    controls.navigator.select("overlay.opening_card")
+    add_cards(controls.session)
+    controls.navigator.select(f"overlay.{OPENING}")
     focus = controls.shell_focus
     target = controls.placement.target()
     assert target is not None
@@ -250,16 +251,16 @@ def test_setting_a_cards_border_hides_its_box_until_pointed_at(
 
     assert shown()
     focus.region = ShellRegion.INSPECTOR
-    focus.inspector_cursor = RowDescriptor(kind, card="opening_card")
+    focus.inspector_cursor = RowDescriptor(kind, text_layer=OPENING)
     assert not shown()
     assert shown(_screen(host, box.x, box.y))
     assert not shown()
     controls.open_placement_grid()
     assert shown()
     controls.placement_grid.close()
-    focus.inspector_cursor = RowDescriptor(RowKind.OVERLAY_CARD_OPACITY, card="opening_card")
+    focus.inspector_cursor = RowDescriptor(RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING)
     assert shown()
-    focus.inspector_cursor = RowDescriptor(kind, card="opening_card")
+    focus.inspector_cursor = RowDescriptor(kind, text_layer=OPENING)
     focus.region = ShellRegion.PREVIEW
     assert shown()
 

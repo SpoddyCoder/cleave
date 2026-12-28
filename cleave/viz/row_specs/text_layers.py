@@ -1,20 +1,44 @@
-"""Row specs for a text layer's page, and its help for the rows it shares with
-the cards (``row_specs/overlays.py``)."""
+"""Row specs for the text layers: their list, their pages, and their clips."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from cleave.config_schema.render.overlays import TEXT_ALIGNS
+from cleave.config_schema.descriptors import rgb_to_hex
+from cleave.config_schema.render.overlays import (
+    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
+    RENDER_OVERLAY_ANIMATION_EASINGS,
+    RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
+    RENDER_OVERLAY_ANIMATION_TYPES,
+    RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
+    RENDER_OVERLAY_SLIDE_DIRECTIONS,
+    TEXT_ALIGNS,
+)
+from cleave.placement import (
+    CARD_SCALE_MAX,
+    CARD_SCALE_MIN,
+    CARD_WRAP_WIDTH_MAX,
+    CARD_WRAP_WIDTH_MIN,
+    Placement,
+    card_wrap_width,
+)
 from cleave.song_markers import format_marker_time
 from cleave.timeline import ClipEdge
-from cleave.viz.numeric_entry import Limits, NumericEntry
+from cleave.viz.fonts import overlay_font_display, overlay_system_fonts
+from cleave.viz.inline_edit import ColourTarget
+from cleave.viz.numeric_entry import Limits, NumericEntry, format_entry_number
+from cleave.viz.overlay_card_layout import card_rest_box
 from cleave.viz.overlay_items import text_layer_id_of, text_layer_label
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import FieldMutator, FitStrategy, RowPresentStyle, RowSpec
 from cleave.viz.row_specs.common import (
     CLIP_EDGE_HELP_ENTRIES,
+    bool_choice,
     clip_step_time,
+    colour_edit_action,
+    on_off_text,
     options_choice,
 )
 from cleave.viz.text_layer_controls import TextLayerControls
@@ -25,12 +49,12 @@ if TYPE_CHECKING:
 
 
 def _block(state: TuningViewState, desc: RowDescriptor) -> TextLayerBlock:
-    assert desc.card is not None
-    return state.overlays.text_layer(desc.card)
+    assert desc.text_layer is not None
+    return state.overlays.text_layer(desc.text_layer)
 
 
 def _controls(controls: TuningControls, desc: RowDescriptor) -> TextLayerControls:
-    layer_id = text_layer_id_of(desc.card)
+    layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
     return controls.overlays.text_layers.layer(layer_id)
 
@@ -40,6 +64,450 @@ def _toggle_enabled(controls: TuningControls, desc: RowDescriptor) -> None:
         return
     layer = _controls(controls, desc)
     layer.set_enabled(not layer.look().enabled)
+
+
+def _format_clip_title(state: TuningViewState, desc: RowDescriptor) -> str:
+    clip = _block(state, desc).clip
+    return "" if clip is None else " ".join(clip.title.split())
+
+
+def _edit_clip_title(controls: TuningControls, desc: RowDescriptor) -> None:
+    layer = _controls(controls, desc)
+    clip = layer.clip()
+    if clip is not None:
+        controls.inline_edit.begin_text(
+            desc, clip.title, lambda title: layer.set_clip_title(clip, title)
+        )
+
+
+def _step_title(
+    controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
+) -> None:
+    _controls(controls, desc).set_title_enabled(forward)
+
+
+def _format_title_font_size(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.title_font_size}px"
+
+def _format_title_font(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return overlay_font_display(_block(state, desc).runtime.title_font)
+
+def _format_title_margin_bottom(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.title_margin_bottom}px"
+
+def _format_colour(
+    state: TuningViewState, desc: RowDescriptor, field: str
+) -> str:
+    colour = getattr(_block(state, desc).runtime, field)
+    if colour is None:
+        return "none"
+    return rgb_to_hex(colour)
+
+def _format_title_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "title_colour")
+
+def _format_title_background_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "title_background_colour")
+
+def _format_body_font_size(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.body_font_size}px"
+
+def _format_body_font(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return overlay_font_display(_block(state, desc).runtime.body_font)
+
+def _format_body_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "body_colour")
+
+def _format_body_background_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "body_background_colour")
+
+def _format_opacity(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.opacity_pct}%"
+
+def _format_border_width(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.border_width}px"
+
+def _format_background_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "background_colour")
+
+def _format_background_padding(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.background_padding}px"
+
+def _format_border_colour(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _format_colour(state, desc, "border_colour")
+
+def _format_animation_type(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _block(state, desc).runtime.animation.type
+
+def _format_slide_direction(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _block(state, desc).runtime.animation.slide_direction
+
+def _format_animation_duration(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return f"{_block(state, desc).runtime.animation.duration:.2f}s"
+
+def _format_easing(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return _block(state, desc).runtime.animation.easing
+
+def _apply_title_font_size(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_title_font_size(
+        look.title_font_size + delta
+    )
+
+def _apply_title_font(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).step_title_font(delta=1 if forward else -1)
+
+def _apply_title_margin_bottom(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_title_margin_bottom(
+        look.title_margin_bottom + delta
+    )
+
+def _colour_target(
+    field: str, *, optional: bool = False
+) -> Callable[[TuningControls, RowDescriptor], ColourTarget]:
+    def target(controls: TuningControls, desc: RowDescriptor) -> ColourTarget:
+        return ColourTarget(
+            current=getattr(_controls(controls, desc).look(), field),
+            apply=getattr(_controls(controls, desc), f"set_{field}"),
+            optional=optional,
+        )
+
+    return target
+
+
+def _colour_action(
+    field: str, *, optional: bool = False
+) -> Callable[[TuningControls, RowDescriptor], None]:
+    return colour_edit_action(_colour_target(field, optional=optional))
+
+
+def _apply_body_font_size(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_body_font_size(
+        look.body_font_size + delta
+    )
+
+def _apply_body_font(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).step_body_font(delta=1 if forward else -1)
+
+def _apply_opacity(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_opacity(look.opacity_pct + delta)
+
+def _apply_border_width(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_border_width(look.border_width + delta)
+
+def _apply_background_padding(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 10 if large else 1
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_background_padding(
+        look.background_padding + delta
+    )
+
+def _apply_animation_type(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).step_animation_type(delta=1 if forward else -1)
+
+def _apply_slide_direction(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).step_slide_direction(delta=1 if forward else -1)
+
+def _apply_animation_duration(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    large: bool,
+) -> None:
+    step = 0.25 if large else 0.05
+    delta = step if forward else -step
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_animation_duration(
+        look.animation.duration + delta
+    )
+
+def _apply_easing(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).step_easing(delta=1 if forward else -1)
+
+def _jump_easing(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _controls(controls, desc).step_easing(delta=delta)
+
+def _format_enabled(
+    state: TuningViewState, desc: RowDescriptor
+) -> str:
+    return on_off_text(_block(state, desc).runtime.enabled)
+
+
+def _apply_enabled(
+    controls: TuningControls,
+    desc: RowDescriptor,
+    forward: bool,
+    _large: bool,
+) -> None:
+    _controls(controls, desc).set_enabled(forward)
+
+
+def _toggle_enabled(
+    controls: TuningControls, desc: RowDescriptor
+) -> None:
+    if controls.session.overlays.locked:
+        return
+    look = _controls(controls, desc).look()
+    _controls(controls, desc).set_enabled(not look.enabled)
+
+
+def _jump_animation_type(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _controls(controls, desc).step_animation_type(delta=delta)
+
+def _jump_slide_direction(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _controls(controls, desc).step_slide_direction(delta=delta)
+
+def _jump_title_font(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _controls(controls, desc).step_title_font(delta=delta)
+
+def _jump_body_font(
+    controls: TuningControls, desc: RowDescriptor, delta: int
+) -> None:
+    _controls(controls, desc).step_body_font(delta=delta)
+
+def _entry(
+    field: str,
+    *,
+    minimum: float,
+    maximum: float | None = None,
+    unit: str = "px",
+) -> NumericEntry:
+    """A whole-number field of the look, written through its ``set_<field>`` control."""
+    setter = "set_opacity" if field == "opacity_pct" else f"set_{field}"
+    return NumericEntry(
+        read=lambda c, d: float(getattr(_controls(c, d).look(), field)),
+        write=lambda c, d, v: getattr(_controls(c, d), setter)(int(v)),
+        minimum=minimum,
+        maximum=maximum,
+        unit=unit,
+    )
+
+
+def _wraps(state: TuningViewState, desc: RowDescriptor) -> bool:
+    return _block(state, desc).runtime.placement.wrap
+
+
+LookRows = tuple[
+    Callable[[TuningViewState, RowDescriptor], str], FieldMutator, NumericEntry
+]
+
+
+def _percent_rows(
+    field: str,
+    shown: Callable[[TuningViewState, RowDescriptor], float],
+    read: Callable[[TuningControls, RowDescriptor], float],
+    minimum: float,
+    maximum: float,
+) -> LookRows:
+    """How the row that sets *field* shows, steps, and types it, in percent.
+    *shown*, *read*, and the limits are shares."""
+
+    def read_pct(controls: TuningControls, desc: RowDescriptor) -> float:
+        return read(controls, desc) * 100.0
+
+    def write(controls: TuningControls, desc: RowDescriptor, pct: float) -> None:
+        getattr(_controls(controls, desc), f"set_{field}")(pct / 100.0)
+
+    def display(state: TuningViewState, desc: RowDescriptor) -> str:
+        return f"{format_entry_number(shown(state, desc) * 100.0, 1)}%"
+
+    def step(
+        controls: TuningControls, desc: RowDescriptor, forward: bool, large: bool
+    ) -> None:
+        delta = 10 if large else 1
+        write(controls, desc, read_pct(controls, desc) + (delta if forward else -delta))
+
+    entry = NumericEntry(
+        read=read_pct,
+        write=write,
+        minimum=minimum * 100.0,
+        maximum=maximum * 100.0,
+        decimals=1,
+        unit="%",
+    )
+    return display, step, entry
+
+
+def _rest_box(state: TuningViewState, desc: RowDescriptor) -> Placement:
+    cfg = _block(state, desc).config
+    return card_rest_box(cfg, state.project.width, state.project.height)
+
+
+def _position_rows(field: str) -> LookRows:
+    """The middle of the text, as a layer's x and y are the middle of its box."""
+
+    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
+        return getattr(_rest_box(state, desc), field)
+
+    return _percent_rows(
+        field,
+        shown,
+        lambda c, d: getattr(_controls(c, d).box(), field),
+        0.0,
+        1.0,
+    )
+
+
+def _scale_rows() -> LookRows:
+    return _percent_rows(
+        "scale",
+        lambda s, d: _block(s, d).runtime.placement.scale,
+        lambda c, d: _controls(c, d).look().placement.scale,
+        CARD_SCALE_MIN,
+        CARD_SCALE_MAX,
+    )
+
+
+def _wrap_width_rows() -> LookRows:
+    """The width wrap uses, or would once on."""
+
+    def shown(state: TuningViewState, desc: RowDescriptor) -> float:
+        placement = _block(state, desc).runtime.placement
+        return card_wrap_width(placement, _rest_box(state, desc).width)
+
+    def read(controls: TuningControls, desc: RowDescriptor) -> float:
+        placement = _controls(controls, desc).look().placement
+        return card_wrap_width(
+            placement, _controls(controls, desc).size()[0]
+        )
+
+    return _percent_rows(
+        "wrap_width", shown, read, CARD_WRAP_WIDTH_MIN, CARD_WRAP_WIDTH_MAX
+    )
+
+
+_FORMAT_X, _APPLY_X, _X_ENTRY = _position_rows("x")
+_FORMAT_Y, _APPLY_Y, _Y_ENTRY = _position_rows("y")
+_FORMAT_SCALE, _APPLY_SCALE, _SCALE_ENTRY = _scale_rows()
+_FORMAT_WRAP_WIDTH, _APPLY_WRAP_WIDTH, _WRAP_WIDTH_ENTRY = _wrap_width_rows()
+
+_TITLE_FONT_SIZE_ENTRY = _entry("title_font_size", minimum=1)
+_TITLE_MARGIN_BOTTOM_ENTRY = _entry("title_margin_bottom", minimum=0)
+_BODY_FONT_SIZE_ENTRY = _entry("body_font_size", minimum=1)
+_OPACITY_ENTRY = _entry("opacity_pct", minimum=0, maximum=100, unit="%")
+_BACKGROUND_PADDING_ENTRY = _entry("background_padding", minimum=0)
+_BORDER_WIDTH_ENTRY = _entry("border_width", minimum=0)
+_ANIMATION_DURATION_ENTRY = NumericEntry(
+    read=lambda c, d: _controls(c, d).look().animation.duration,
+    write=lambda c, d, v: _controls(c, d).set_animation_duration(v),
+    minimum=RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    decimals=2,
+    unit="s",
+)
 
 
 def _step_align(controls: TuningControls, desc: RowDescriptor, delta: int) -> None:
@@ -64,7 +532,7 @@ def _format_clip_index(state: TuningViewState, desc: RowDescriptor) -> str:
 def _step_clip(
     controls: TuningControls, desc: RowDescriptor, forward: bool, _large: bool
 ) -> None:
-    controls.step_text_clip(desc.card or "", 1 if forward else -1)
+    controls.step_text_clip(desc.text_layer or "", 1 if forward else -1)
 
 
 def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
@@ -76,7 +544,7 @@ def _clip_number(controls: TuningControls, desc: RowDescriptor) -> float:
 def _open_layer(controls: TuningControls, desc: RowDescriptor) -> None:
     from cleave.viz.navigator import overlay_node_id
 
-    controls.navigator.follow_link(overlay_node_id(desc.card or ""))
+    controls.navigator.follow_link(overlay_node_id(desc.text_layer or ""))
 
 
 def _format_layer_item(state: TuningViewState, desc: RowDescriptor) -> str:
@@ -94,7 +562,7 @@ def _layer_item_label(state: TuningViewState, desc: RowDescriptor) -> str:
 
 
 def _edit_clip_text(controls: TuningControls, desc: RowDescriptor) -> None:
-    layer_id = text_layer_id_of(desc.card)
+    layer_id = text_layer_id_of(desc.text_layer)
     assert layer_id is not None
     controls.overlays.text_layers.prompt_clip_text(layer_id)
 
@@ -134,15 +602,28 @@ def _edge_entry(edge: ClipEdge) -> NumericEntry:
 SPECS: dict[RowKind, RowSpec] = {
     RowKind.TEXT_LAYER_ADD: RowSpec(
         affordance=RowAffordance.COMMAND,
-        panel_label="Add text layer",
+        panel_label="Add text",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, _d: c.overlays.text_layers.add(),
         fit_strategy=FitStrategy.NONE,
-        help_title="Add Text Layer",
+        help_title="Add Text",
         help_entries=(("Enter", "add a text layer at the playhead"),),
         help_description=(
             "Puts words on the video, such as a label or a caption. They start at the playhead, in the middle of the frame, with their text open for typing. Drag them on the preview to place them.",
             "For more words with the same look and place, such as the next line of a verse, use Add clip on the layer's page instead.",
+        ),
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_ADD_CARD: RowSpec(
+        affordance=RowAffordance.COMMAND,
+        panel_label="Add card",
+        present_style=RowPresentStyle.FULL_LINE,
+        apply_action=lambda c, _d: c.overlays.text_layers.add_card(),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Add Card",
+        help_entries=(("Enter", "add a card at the playhead"),),
+        help_description=(
+            "Adds a text layer with a title above its words, in the look of a new project's opening card. It starts at the playhead, in the bottom left, with its title open for typing and then its words.",
         ),
         blocked_by_section_lock=True,
     ),
@@ -151,7 +632,7 @@ SPECS: dict[RowKind, RowSpec] = {
         panel_label="Delete text layer…",
         present_style=RowPresentStyle.FULL_LINE,
         apply_action=lambda c, d: c.overlays.text_layers.prompt_delete(
-            text_layer_id_of(d.card) or ""
+            text_layer_id_of(d.text_layer) or ""
         ),
         fit_strategy=FitStrategy.NONE,
         help_title="Delete Text Layer",
@@ -194,7 +675,7 @@ SPECS: dict[RowKind, RowSpec] = {
         help_title="Text Layer",
         help_entries=(("E", "enable/disable"),),
         help_description=(
-            "Words on the video, in one or more clips that share a look and a place. A text layer higher in this list draws in front of those below it, and the opening and closing cards draw in front of all of them.",
+            "Words on the video, in one or more clips that share a look and a place. One whose title is on is a card. A text layer higher in this list draws in front of those below it.",
             "Drag the row to reorder it. Right-click it to rename, duplicate, or delete it.",
         ),
         toggle_enabled=_toggle_enabled,
@@ -221,7 +702,7 @@ SPECS: dict[RowKind, RowSpec] = {
         numeric=NumericEntry(
             read=_clip_number,
             write=lambda c, d, value: c.text_clip_editor.select_index(
-                d.card or "", int(value) - 1
+                d.text_layer or "", int(value) - 1
             ),
             limits=lambda c, d: (1, max(1, len(_controls(c, d).clips()))),
         ),
@@ -342,117 +823,455 @@ SPECS: dict[RowKind, RowSpec] = {
         repeatable=True,
         parent_group="overlay_body",
     ),
-}
-
-
-# Title and description, in place of the card's, on a text layer's page.
-TEXT_LAYER_HELP: dict[RowKind, tuple[str, tuple[str, ...]]] = {
-    RowKind.OVERLAY_CARD_ENABLED: (
-        "Text Layer Enabled",
-        ("Shows or hides every clip of this text layer in playback and renders.",),
+    RowKind.TEXT_LAYER_TITLE_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="show title",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, d: on_off_text(_block(s, d).runtime.title_enabled),
+        apply_horizontal=_step_title,
+        choice=bool_choice(lambda s, d: _block(s, d).runtime.title_enabled),
+        help_title="Show Title",
+        help_description=(
+            "On gives every clip of this text layer a title above its words, which makes it a card. Off hides the titles and keeps their text for when you turn it on again.",
+        ),
+        repeatable=True,
+        parent_group="overlay_title",
     ),
-    RowKind.OVERLAY_CARD_PLACEMENT_HEADER: (
-        "Text Placement",
-        (
+    RowKind.TEXT_CLIP_TITLE: RowSpec(
+        affordance=RowAffordance.VALUE_TEXT,
+        panel_label="title",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_clip_title,
+        apply_action=_edit_clip_title,
+        help_title="Clip Title",
+        help_entries=(("Enter", "edit the title"),),
+        help_description=("The clip's title, above its words. Left empty, the clip shows only its words.",),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_ENABLED: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="enabled",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_enabled,
+        apply_horizontal=_apply_enabled,
+        choice=bool_choice(lambda s, d: _block(s, d).runtime.enabled),
+        help_title="Text Layer Enabled",
+        help_description=(
+            "Shows or hides every clip of this text layer in playback and renders.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Animation",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Animation",
+        help_description=(
+            "How the text enters and leaves the screen.",
+        ),
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_TYPE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="type",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_animation_type,
+        apply_horizontal=_apply_animation_type,
+        choice=options_choice(RENDER_OVERLAY_ANIMATION_TYPES, lambda s, d: _block(s, d).runtime.animation.type, jump=_jump_animation_type),
+        help_title="Animation Type",
+        help_entries=(("Left/Right", "choose type"),),
+        help_description=(
+            "The transition used to bring the text on and take it off.",
+        ),
+        help_mode_entries=RENDER_OVERLAY_ANIMATION_TYPE_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="slide direction",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_slide_direction,
+        apply_horizontal=_apply_slide_direction,
+        choice=options_choice(RENDER_OVERLAY_SLIDE_DIRECTIONS, lambda s, d: _block(s, d).runtime.animation.slide_direction, jump=_jump_slide_direction),
+        help_title="Slide Direction",
+        help_entries=(("Left/Right", "choose direction"),),
+        help_description=(
+            "The edge the text slides in from. It exits the same way.",
+        ),
+        help_mode_entries=RENDER_OVERLAY_SLIDE_DIRECTION_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_DURATION: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="duration",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_animation_duration,
+        apply_horizontal=_apply_animation_duration,
+        numeric=_ANIMATION_DURATION_ENTRY,
+        help_title="Animation Duration",
+        help_description=(
+            "How long the text takes to come on, and again to go off, in seconds. In a cascade each part takes this long. Longer than half its time on screen is shortened to fit.",
+        ),
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.TEXT_LAYER_ANIMATION_EASING: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="easing",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_easing,
+        apply_horizontal=_apply_easing,
+        choice=options_choice(RENDER_OVERLAY_ANIMATION_EASINGS, lambda s, d: _block(s, d).runtime.animation.easing, jump=_jump_easing),
+        help_title="Animation Easing",
+        help_entries=(("Left/Right", "choose easing"),),
+        help_description=(
+            "How the animation speeds up and slows down. In a cascade the title's background always overshoots a little.",
+        ),
+        help_mode_entries=RENDER_OVERLAY_ANIMATION_EASING_HELP_ENTRIES,
+        repeatable=True,
+        parent_group="overlay_animation",
+    ),
+    RowKind.TEXT_LAYER_PLACEMENT_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Placement",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Placement",
+        help_description=(
             "Where the text sits on the frame and how big it is. It covers the same share of the frame in the preview and at any render size.",
             "You can also drag the text on the preview: inside it to move it, a corner to scale it, or its left or right side to set its width. Hold Alt to ignore snap.",
             "The grid button on this heading moves the text to a corner, an edge, or the centre.",
             "When its words or scale change, the text grows away from the edges it is near, so text in the bottom right grows up and to the left.",
             "The text stays on screen while this page is open. When the song plays through its own time, you see its animation instead.",
         ),
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_X: (
-        "X",
-        (
+    RowKind.TEXT_LAYER_X: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="x",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_X,
+        apply_horizontal=_APPLY_X,
+        numeric=_X_ENTRY,
+        help_title="X",
+        help_description=(
             "Where the middle of the text sits across the frame: 0% is the left edge, 100% the right. The text can hang off an edge, up to its middle.",
         ),
+        repeatable=True,
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_Y: (
-        "Y",
-        (
+    RowKind.TEXT_LAYER_Y: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="y",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_Y,
+        apply_horizontal=_APPLY_Y,
+        numeric=_Y_ENTRY,
+        help_title="Y",
+        help_description=(
             "Where the middle of the text sits down the frame: 0% is the top edge, 100% the bottom. The text can hang off an edge, up to its middle.",
         ),
+        repeatable=True,
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_SCALE: (
-        "Scale",
-        (
+    RowKind.TEXT_LAYER_SCALE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="scale",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_SCALE,
+        apply_horizontal=_APPLY_SCALE,
+        numeric=_SCALE_ENTRY,
+        help_title="Scale",
+        help_description=(
             "The size of the words, padding, and border together. At 100% the sizes on this page are pixels on a 1080p frame, and they grow with the render size.",
         ),
+        repeatable=True,
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_WRAP_HEADER: (
-        "Text Wrapping",
-        ("Whether the words break into more lines to fit a set width.",),
+    RowKind.TEXT_LAYER_WRAP_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Text wrapping",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Text Wrapping",
+        help_description=(
+            "Whether the words break into more lines to fit a set width.",
+        ),
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_WRAP: (
-        "Wrap Text",
-        (
+    RowKind.TEXT_LAYER_WRAP: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="wrap text",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=lambda s, d: on_off_text(_wraps(s, d)),
+        apply_horizontal=lambda c, d, forward, _large: _controls(
+            c, d
+        ).set_wrap(forward),
+        choice=bool_choice(_wraps),
+        help_title="Wrap Text",
+        help_description=(
             "On holds the text to a set width and breaks longer lines to fit. Off makes it as wide as its longest line, and keeps the width for when you turn it on again. Dragging the text's side on the preview turns it on.",
         ),
+        repeatable=True,
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_WRAP_WIDTH: (
-        "Wrap Width",
-        (
+    RowKind.TEXT_LAYER_WRAP_WIDTH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="wrap width",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_FORMAT_WRAP_WIDTH,
+        apply_horizontal=_APPLY_WRAP_WIDTH,
+        numeric=_WRAP_WIDTH_ENTRY,
+        available=_wraps,
+        help_title="Wrap Width",
+        help_description=(
             "How much of the frame's width the text covers. Dimmed while wrap text is off.",
         ),
+        repeatable=True,
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_ANIMATION_HEADER: (
-        "Text Animation",
-        ("How the text enters and leaves the screen.",),
-    ),
-    RowKind.OVERLAY_CARD_ANIMATION_TYPE: (
-        "Animation Type",
-        ("The transition used to bring the text on and take it off.",),
-    ),
-    RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION: (
-        "Slide Direction",
-        ("The edge the text slides in from. It exits the same way.",),
-    ),
-    RowKind.OVERLAY_CARD_ANIMATION_DURATION: (
-        "Animation Duration",
-        (
-            "How long the text takes to come on, and again to go off, in seconds. In a cascade each part takes this long. Longer than half its time on screen is shortened to fit.",
+    RowKind.TEXT_LAYER_TITLE_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Title",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Title",
+        help_description=(
+            "A line above the words, in a style of its own. A text layer with its title on is a card, such as the opening and closing cards of a new project.",
+            "Each clip has its own title text, set under Clip.",
         ),
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_ANIMATION_EASING: (
-        "Animation Easing",
-        ("How the animation speeds up and slows down.",),
+    RowKind.TEXT_LAYER_TITLE_FONT_SIZE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="font size",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_title_font_size,
+        apply_horizontal=_apply_title_font_size,
+        numeric=_TITLE_FONT_SIZE_ENTRY,
+        help_title="Title Font Size",
+        help_description=(
+            "Title text size.",
+        ),
+        repeatable=True,
+        parent_group="overlay_title",
     ),
-    RowKind.OVERLAY_CARD_BODY_FONT: ("Font", ("The typeface of the words.",)),
-    RowKind.OVERLAY_CARD_BODY_FONT_SIZE: ("Font Size", ("The size of the words.",)),
-    RowKind.OVERLAY_CARD_BODY_COLOUR: (
-        "Text Colour",
-        ("The colour of the words, as a hex value.",),
+    RowKind.TEXT_LAYER_TITLE_FONT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="font",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_title_font,
+        apply_horizontal=_apply_title_font,
+        choice=options_choice(overlay_system_fonts, lambda s, d: _block(s, d).runtime.title_font, jump=_jump_title_font),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Title Font",
+        help_description=(
+            "Title typeface.",
+        ),
+        repeatable=True,
+        parent_group="overlay_title",
     ),
-    RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR: (
-        "Text Background",
-        ("Optional fill close behind the words, as a hex value.",),
+    RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="margin bottom",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_title_margin_bottom,
+        apply_horizontal=_apply_title_margin_bottom,
+        numeric=_TITLE_MARGIN_BOTTOM_ENTRY,
+        help_title="Title Margin Bottom",
+        help_description=(
+            "Gap between the title and the words under it.",
+        ),
+        repeatable=True,
+        parent_group="overlay_title",
     ),
-    RowKind.OVERLAY_CARD_BACKGROUND_HEADER: (
-        "Background",
-        ("The panel behind the words: its colour, opacity, and padding.",),
+    RowKind.TEXT_LAYER_TITLE_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="colour",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_title_colour,
+        apply_action=_colour_action("title_colour"),
+        colour_target=_colour_target("title_colour"),
+        help_title="Title Colour",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "Title text colour, as a hex value.",
+        ),
+        parent_group="overlay_title",
+        blocked_by_section_lock=True,
     ),
-    RowKind.OVERLAY_CARD_OPACITY: (
-        "Background Opacity",
-        ("Opacity of the panel behind the words. At 0% the words stand alone.",),
+    RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="background",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_title_background_colour,
+        apply_action=_colour_action("title_background_colour", optional=True),
+        colour_target=_colour_target("title_background_colour", optional=True),
+        help_title="Title Background",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "Optional fill behind the title, as a hex value.",
+        ),
+        parent_group="overlay_title",
+        blocked_by_section_lock=True,
     ),
-    RowKind.OVERLAY_CARD_BACKGROUND_COLOUR: (
-        "Background Colour",
-        ("The colour of the panel behind the words, as a hex value.",),
+    RowKind.TEXT_LAYER_BODY_FONT_SIZE: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="font size",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_body_font_size,
+        apply_horizontal=_apply_body_font_size,
+        numeric=_BODY_FONT_SIZE_ENTRY,
+        help_title="Font Size",
+        help_description=(
+            "The size of the words.",
+        ),
+        repeatable=True,
+        parent_group="overlay_body",
     ),
-    RowKind.OVERLAY_CARD_BACKGROUND_PADDING: (
-        "Background Padding",
-        ("Space between the border and the words.",),
+    RowKind.TEXT_LAYER_BODY_FONT: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="font",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_body_font,
+        apply_horizontal=_apply_body_font,
+        choice=options_choice(overlay_system_fonts, lambda s, d: _block(s, d).runtime.body_font, jump=_jump_body_font),
+        fit_strategy=FitStrategy.NONE,
+        help_title="Font",
+        help_description=(
+            "The typeface of the words.",
+        ),
+        repeatable=True,
+        parent_group="overlay_body",
     ),
-    RowKind.OVERLAY_CARD_BORDER_HEADER: (
-        "Border",
-        (
+    RowKind.TEXT_LAYER_BODY_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="colour",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_body_colour,
+        apply_action=_colour_action("body_colour"),
+        colour_target=_colour_target("body_colour"),
+        help_title="Text Colour",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "The colour of the words, as a hex value.",
+        ),
+        parent_group="overlay_body",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="background",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_body_background_colour,
+        apply_action=_colour_action("body_background_colour", optional=True),
+        colour_target=_colour_target("body_background_colour", optional=True),
+        help_title="Text Background",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "Optional fill close behind the words, as a hex value.",
+        ),
+        parent_group="overlay_body",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_BACKGROUND_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Background",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Background",
+        help_description=(
+            "The panel behind the words: its colour, opacity, and padding.",
+        ),
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_OPACITY: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="opacity",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_opacity,
+        apply_horizontal=_apply_opacity,
+        numeric=_OPACITY_ENTRY,
+        help_title="Background Opacity",
+        help_description=(
+            "Opacity of the panel behind the words. At 0% the words stand alone.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_BACKGROUND_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="colour",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_background_colour,
+        apply_action=_colour_action("background_colour"),
+        colour_target=_colour_target("background_colour"),
+        help_title="Background Colour",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "The colour of the panel behind the words, as a hex value.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
+    ),
+    RowKind.TEXT_LAYER_BACKGROUND_PADDING: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="padding",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_background_padding,
+        apply_horizontal=_apply_background_padding,
+        numeric=_BACKGROUND_PADDING_ENTRY,
+        help_title="Background Padding",
+        help_description=(
+            "Space between the border and the words.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_BORDER_HEADER: RowSpec(
+        affordance=RowAffordance.HEADING,
+        panel_label="Border",
+        present_style=RowPresentStyle.HEADING,
+        fit_strategy=FitStrategy.NONE,
+        help_title="Border",
+        help_description=(
             "The line around the background panel.",
             "While you set its width or colour, the text's outline and handles on the preview are hidden so you can see it. Point at the text to bring them back.",
         ),
+        parent_group="overlay",
     ),
-    RowKind.OVERLAY_CARD_BORDER_WIDTH: ("Border Width", ("Border thickness.",)),
-    RowKind.OVERLAY_CARD_BORDER_COLOUR: (
-        "Border Colour",
-        ("Border colour, as a hex value.",),
+    RowKind.TEXT_LAYER_BORDER_WIDTH: RowSpec(
+        affordance=RowAffordance.VALUE_STEP,
+        panel_label="width",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_border_width,
+        apply_horizontal=_apply_border_width,
+        numeric=_BORDER_WIDTH_ENTRY,
+        help_title="Border Width",
+        help_description=(
+            "Border thickness.",
+        ),
+        repeatable=True,
+        parent_group="overlay",
+    ),
+    RowKind.TEXT_LAYER_BORDER_COLOUR: RowSpec(
+        affordance=RowAffordance.VALUE_COLOUR,
+        panel_label="colour",
+        present_style=RowPresentStyle.LABELED_VALUE,
+        format_value=_format_border_colour,
+        apply_action=_colour_action("border_colour"),
+        colour_target=_colour_target("border_colour"),
+        help_title="Border Colour",
+        help_entries=(("Enter", "edit hex value"),),
+        help_description=(
+            "Border colour, as a hex value.",
+        ),
+        parent_group="overlay",
+        blocked_by_section_lock=True,
     ),
 }

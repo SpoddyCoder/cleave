@@ -22,10 +22,8 @@ ONE = TextClip(1.0, 3.0, "one")
 TWO = TextClip(3.0, 5.0, "two two")
 
 
-def _session(*layers, cards: bool = False) -> TuningSession:
+def _session(*layers) -> TuningSession:
     session = TuningSession(layer_z_order=[])
-    session.overlays.opening_card.enabled = cards
-    session.overlays.closing_card.enabled = cards
     session.overlays.text_layers = list(layers)
     return session
 
@@ -36,7 +34,7 @@ def _draw(
     *,
     cache: OverlaysPanelCache | None = None,
     preview: bool = False,
-    held_item: str | None = None,
+    held_layer: str | None = None,
     content: tuple[int, int] = (1920, 1080),
 ) -> MagicMock:
     core = MagicMock()
@@ -47,7 +45,7 @@ def _draw(
         t_sec,
         session,
         overlay_preview=preview,
-        held_item=held_item,
+        held_layer=held_layer,
         panel_cache=cache,
         song_duration=SONG,
     )
@@ -82,29 +80,21 @@ def test_a_layer_that_is_off_or_out_of_mode_draws_nothing() -> None:
     assert _drawn_text(session, 2.0) == []
 
 
-def test_tracks_draw_from_the_bottom_of_the_list_with_the_cards_in_front() -> None:
-    front = text_layer(TextClip(0.0, 9.0, "front"))
+def test_layers_draw_from_the_bottom_of_the_list() -> None:
+    front = text_layer(TextClip(0.0, 9.0, "front", "Name"), title=True)
     back = text_layer(TextClip(0.0, 9.0, "back"), layer_id="text_2")
-    session = _session(front, back, cards=True)
-    session.overlays.opening_card.body_content = "opening"
-    session.overlays.closing_card.body_content = "closing"
-    assert _drawn_text(session, 4.0, preview=True) == [
-        "back",
-        "front",
-        "opening",
-        "closing",
-    ]
+    assert _drawn_text(_session(front, back), 4.0) == ["back", "front"]
 
 
 def test_a_held_layer_shows_its_current_clip_at_rest() -> None:
     session = _session(text_layer(ONE, TWO), text_layer(TWO, layer_id="text_2"))
     assert _drawn_text(session, 0.0) == []
-    assert _drawn_text(session, 0.0, held_item="text_layer:text_1") == ["one"]
+    assert _drawn_text(session, 0.0, held_layer="text_1") == ["one"]
     assert _drawn_text(session, 0.0, preview=True) == ["two two", "one"]
     session.overlays.selected_text_clip = ("text_1", TWO.start)
-    held = _draw(session, 0.0, held_item="text_layer:text_1").call_args
+    held = _draw(session, 0.0, held_layer="text_1").call_args
     assert held.kwargs["alpha"] == 1.0
-    assert _drawn_text(session, 0.0, held_item="text_layer:text_1") == ["two two"]
+    assert _drawn_text(session, 0.0, held_layer="text_1") == ["two two"]
     # The render holds nothing, whatever the editor has selected.
     assert _drawn_text(session, 2.0) == ["one"]
 

@@ -10,14 +10,14 @@ import pytest
 from cleave.placement import CardPlacement
 from cleave.viz.overlay_card_layout import card_layout, card_rest_box, card_size
 from cleave.viz.overlay_cards import build_overlay_layers
-from tests.support.overlay_cards import opening_card_cfg, text_block
+from tests.support.overlay_cards import card_cfg, text_block
 
 BASE = CardPlacement("bottom-left", 0.05, 0.95)
 LONG = "Artist Name  -  Album Title  -  2026\n  second line, indented"
 
 
 def _cfg(placement: CardPlacement = BASE, body: str = LONG):
-    cfg = opening_card_cfg(
+    cfg = card_cfg(
         placement=placement, title_font_size=40, padding=24, border_width=2
     )
     return replace(cfg, body=text_block(body, font_size=26))

@@ -15,9 +15,6 @@ from cleave.config import (
     RenderOverlayBackgroundConfig,
     RenderOverlayBorderConfig,
     RenderOverlayCardConfig,
-    RenderOverlayClosingAnimationConfig,
-    RenderOverlaysConfig,
-    RenderOverlayTextBlockConfig,
 )
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
@@ -27,12 +24,7 @@ from cleave.easing import ease_out_cubic, ease_out_expo, linear, smoothstep
 from cleave.viz.overlay_cards import (
     OVERLAY_STAGGER_FRACTION,
     _background_pixel_alpha,
-    build_live_overlay_config,
     build_panel_surface,
-    closing_card_end_time,
-    closing_card_last_second,
-    closing_card_start_time,
-    closing_overlay_visible_alpha,
     composite_overlay,
     composite_overlay_with_alpha,
     live_overlay_alpha,
@@ -40,25 +32,13 @@ from cleave.viz.overlay_cards import (
     overlay_visible_alpha,
     panel_position,
     panel_surface_key,
+    text_clip_card_config,
 )
-from cleave.config_schema.render.overlays import _overlay_card_persist_values
-from cleave.viz.session import (
-    OverlayAnimationRuntime,
-    _card_runtime_from_cfg,
-    default_overlay_card_runtime,
-)
-from cleave.viz.overlay_controls import OverlayCardControls
-from cleave.viz.row_kinds import RowDescriptor, RowKind
-from cleave.viz.row_spec import (
-    apply_field_horizontal,
-    apply_field_travel,
-    row_spec,
-)
-from tests.support.viz import make_controls
+from cleave.text_layers import TextClip
 from tests.support.overlay_cards import (
-    closing_card_cfg,
-    opening_card_cfg,
+    card_cfg,
     text_block,
+    text_layer,
 )
 
 
@@ -68,12 +48,12 @@ BOTTOM_RIGHT = CardPlacement("bottom-right", 0.95, 0.95)
 
 
 def test_overlay_visible_alpha_before_start() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert overlay_visible_alpha(9.9, cfg) == 0.0
 
 
 def test_overlay_visible_alpha_fade_in() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
     assert overlay_visible_alpha(10.0, cfg) == 0.0
     assert overlay_visible_alpha(10.0 + fade * 0.5, cfg) == pytest.approx(
@@ -83,12 +63,12 @@ def test_overlay_visible_alpha_fade_in() -> None:
 
 
 def test_overlay_visible_alpha_mid_hold() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert overlay_visible_alpha(25.0, cfg) == 1.0
 
 
 def test_overlay_visible_alpha_fade_out() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
     end = 10.0 + 30.0
     assert overlay_visible_alpha(end - fade, cfg) == pytest.approx(1.0, abs=1e-2)
@@ -99,234 +79,63 @@ def test_overlay_visible_alpha_fade_out() -> None:
 
 
 def test_overlay_visible_alpha_after_window() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert overlay_visible_alpha(41.0, cfg) == 0.0
 
 
 def test_overlay_visible_alpha_disabled() -> None:
-    cfg = opening_card_cfg(enabled=False)
+    cfg = card_cfg(enabled=False)
     assert overlay_visible_alpha(25.0, cfg) == 0.0
 
 
 def test_live_overlay_alpha_disabled() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert live_overlay_alpha(25.0, cfg, enabled=False, preview=False) == 0.0
     assert live_overlay_alpha(25.0, cfg, enabled=False, preview=True) == 0.0
 
 
 def test_live_overlay_alpha_preview_always_on() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     assert live_overlay_alpha(0.0, cfg, enabled=True, preview=True) == 1.0
     assert live_overlay_alpha(9.9, cfg, enabled=True, preview=True) == 1.0
     assert live_overlay_alpha(41.0, cfg, enabled=True, preview=True) == 1.0
 
 
 def test_live_overlay_alpha_timed_window_unchanged() -> None:
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     for t_sec in (9.9, 10.0, 15.0, 25.0, 40.0, 41.0):
         assert live_overlay_alpha(t_sec, cfg, enabled=True, preview=False) == overlay_visible_alpha(
             t_sec, cfg
         )
 
 
-def test_build_live_overlay_config_overrides_runtime_fields() -> None:
-    base = opening_card_cfg(
-        enabled=False,
-        appear_at=1.0,
-        display_time=2.0,
-        placement=TOP_LEFT,
-        title_font_size=8,
-        body_font_size=8,
-        opacity=0.25,
-        border_width=1,
-    )
-    runtime = replace(
-        default_overlay_card_runtime(),
-        enabled=True,
-        placement=BOTTOM_RIGHT,
-        title_font_size=14,
-        title_font="dejavusans",
-        title_margin_bottom=6,
-        body_font_size=12,
-        body_font="dejavuserif",
-        opacity_pct=75,
-        border_width=4,
-        title_content="Live title override",
-        body_content="Live body override",
-        background_padding=8,
-        animation=OverlayAnimationRuntime(
-            type="slide",
-            slide_direction="right",
-            duration=0.8,
-            easing="expo",
-            appear_at=20.0,
-            display_time=40.0,
-        ),
-    )
-    merged = build_live_overlay_config(runtime)
-    assert merged.enabled is True
-    assert merged.title.content == "Live title override"
-    assert merged.title.content != base.title.content
-    assert merged.body.content == "Live body override"
-    assert merged.body.content != base.body.content
-    assert merged.animation.appear_at == 20.0
-    assert merged.animation.display_time == 40.0
-    assert merged.animation.type == "slide"
-    assert merged.animation.slide_direction == "right"
-    assert merged.placement == BOTTOM_RIGHT
-    assert merged.title.font_size == 14
-    assert merged.title.font == "dejavusans"
-    assert merged.title.margin_bottom == 6
-    assert merged.body.font_size == 12
-    assert merged.body.font == "dejavuserif"
-    assert merged.title.colour == runtime.title_colour
-    assert merged.title.background_colour == runtime.title_background_colour
-    assert merged.body.colour == runtime.body_colour
-    assert merged.body.background_colour == runtime.body_background_colour
-    assert merged.background.padding == 8
-    assert merged.background.padding != base.background.padding
-    assert merged.background.colour == runtime.background_colour
-    assert merged.background.opacity == 0.75
-    assert merged.background.border.colour == runtime.border_colour
-    assert merged.background.border.width == 4
+def test_a_clip_draws_with_its_title_while_the_layer_shows_titles() -> None:
+    clip = TextClip(20.0, 60.0, "Words", "Name")
+    layer = text_layer(clip, title=True, align="right")
+    cfg = text_clip_card_config(layer, clip, None)
+    assert cfg.title is not None and cfg.title.content == "Name"
+    assert cfg.title.colour == layer.title.colour
+    assert cfg.title.background_colour == layer.title.background_colour
+    assert (cfg.title.margin_bottom, cfg.title.align) == (8, "right")
+    assert (cfg.body.content, cfg.body.colour) == ("Words", layer.text.colour)
+    assert (cfg.animation.appear_at, cfg.animation.display_time) == (20.0, 40.0)
+    assert cfg.placement == layer.placement and cfg.background == layer.background
+    assert text_clip_card_config(layer, replace(clip, title=""), None).title is None
+    assert text_clip_card_config(text_layer(clip), clip, None).title is None
 
 
-def test_card_runtime_from_cfg_reads_title_content() -> None:
-    base = opening_card_cfg()
-    card = replace(base, title=replace(base.title, content="From YAML"))
-    runtime = _card_runtime_from_cfg(card)
-    assert runtime.title_content == "From YAML"
-
-
-def test_card_runtime_from_cfg_reads_body_content() -> None:
-    base = opening_card_cfg()
-    card = replace(base, body=replace(base.body, content="Body from YAML"))
-    runtime = _card_runtime_from_cfg(card)
-    assert runtime.body_content == "Body from YAML"
-
-
-def test_overlay_card_persist_values_uses_runtime_title_content() -> None:
-    base = opening_card_cfg()
-    runtime = _card_runtime_from_cfg(base)
-    runtime.title_content = "Persisted title"
-    values = _overlay_card_persist_values(runtime)
-    assert values["title"]["content"] == "Persisted title"
-    assert values["title"]["content"] != base.title.content
-
-
-def test_overlay_card_persist_values_uses_runtime_body_content() -> None:
-    base = opening_card_cfg()
-    runtime = _card_runtime_from_cfg(base)
-    runtime.body_content = "Persisted body"
-    values = _overlay_card_persist_values(runtime)
-    assert values["body"]["content"] == "Persisted body"
-    assert values["body"]["content"] != base.body.content
-
-
-def test_card_runtime_from_cfg_reads_colours() -> None:
-    base = opening_card_cfg()
-    card = replace(
-        base,
-        title=replace(
-            base.title,
-            colour=(10, 20, 30),
-            background_colour=(40, 50, 60),
-        ),
-        body=replace(
-            base.body,
-            colour=(70, 80, 90),
-            background_colour=(100, 110, 120),
-        ),
-        background=replace(
-            base.background,
-            colour=(130, 140, 150),
-            border=replace(base.background.border, colour=(160, 170, 180)),
-        ),
-    )
-    runtime = _card_runtime_from_cfg(card)
-    assert runtime.title_colour == (10, 20, 30)
-    assert runtime.title_background_colour == (40, 50, 60)
-    assert runtime.body_colour == (70, 80, 90)
-    assert runtime.body_background_colour == (100, 110, 120)
-    assert runtime.background_colour == (130, 140, 150)
-    assert runtime.border_colour == (160, 170, 180)
-
-
-def test_card_runtime_from_cfg_reads_background_padding() -> None:
-    base = opening_card_cfg()
-    card = replace(
-        base,
-        background=replace(base.background, padding=7),
-    )
-    runtime = _card_runtime_from_cfg(card)
-    assert runtime.background_padding == 7
-
-
-def test_overlay_card_persist_values_uses_runtime_colours() -> None:
-    base = opening_card_cfg()
-    runtime = _card_runtime_from_cfg(base)
-    runtime.title_colour = (1, 2, 3)
-    runtime.title_background_colour = (4, 5, 6)
-    runtime.body_colour = (7, 8, 9)
-    runtime.body_background_colour = None
-    runtime.background_colour = (11, 12, 13)
-    runtime.border_colour = (14, 15, 16)
-    values = _overlay_card_persist_values(runtime)
-    assert values["title"]["colour"] == (1, 2, 3)
-    assert values["title"]["background_colour"] == (4, 5, 6)
-    assert values["body"]["colour"] == (7, 8, 9)
-    assert values["body"]["background_colour"] is None
-    assert values["background"]["colour"] == (11, 12, 13)
-    assert values["background"]["border"]["colour"] == (14, 15, 16)
-    assert values["title"]["colour"] != base.title.colour
-    assert values["background"]["colour"] != base.background.colour
-    assert values["background"]["padding"] == runtime.background_padding
-
-
-def test_build_live_overlay_config_uses_runtime_colours() -> None:
-    base = opening_card_cfg()
-    runtime = replace(
-        default_overlay_card_runtime(),
-        title_colour=(9, 8, 7),
-        title_background_colour=(6, 5, 4),
-        body_colour=(3, 2, 1),
-        body_background_colour=None,
-        background_colour=(21, 22, 23),
-        border_colour=(24, 25, 26),
-    )
-    merged = build_live_overlay_config(runtime)
-    assert merged.title.colour == (9, 8, 7)
-    assert merged.title.background_colour == (6, 5, 4)
-    assert merged.body.colour == (3, 2, 1)
-    assert merged.body.background_colour is None
-    assert merged.background.colour == (21, 22, 23)
-    assert merged.background.border.colour == (24, 25, 26)
-    assert merged.title.colour != base.title.colour
-    assert merged.background.colour != base.background.colour
-    assert merged.background.padding == runtime.background_padding
-
-
-def test_overlay_card_persist_values_uses_runtime_padding() -> None:
-    base = opening_card_cfg(padding=10)
-    runtime = _card_runtime_from_cfg(base)
-    runtime.background_padding = 9
-    values = _overlay_card_persist_values(runtime)
-    assert values["background"]["padding"] == 9
-    assert values["background"]["padding"] != base.background.padding
-
-
-def test_build_live_overlay_config_uses_runtime_padding() -> None:
-    runtime = replace(
-        default_overlay_card_runtime(),
-        background_padding=5,
-    )
-    merged = build_live_overlay_config(runtime)
-    assert merged.background.padding == 5
+def test_a_card_cascades_its_title_background_in_first() -> None:
+    clip = TextClip(0.0, 10.0, "Words", "Name")
+    layer = text_layer(clip, title=True, animation_type="cascade", duration=2.0)
+    cfg = text_clip_card_config(layer, clip, None)
+    layers = overlay_animation_state(1.0, cfg, panel_w=200, panel_h=100).layers
+    to_go = {name: abs(part.offset_x) for name, part in layers.items()}
+    assert to_go["title_bar"] < to_go["title"] < to_go["body"]
 
 
 @pytest.mark.parametrize("anchor", CARD_ANCHORS)
 def test_panel_position_puts_the_anchor_at_its_point(anchor) -> None:
-    cfg = opening_card_cfg(placement=CardPlacement(anchor, 0.5, 0.5))
+    cfg = card_cfg(placement=CardPlacement(anchor, 0.5, 0.5))
     x, y = panel_position(cfg, 100, 50, 1280, 720)
     left = {"left": 640, "right": 540}.get(anchor.split("-")[-1], 590)
     top = {"top": 360, "bottom": 310}.get(anchor.split("-")[0], 335)
@@ -334,7 +143,7 @@ def test_panel_position_puts_the_anchor_at_its_point(anchor) -> None:
 
 
 def test_panel_position_keeps_the_middle_on_the_frame() -> None:
-    cfg = opening_card_cfg(placement=CardPlacement("top-left", 3.0, -3.0))
+    cfg = card_cfg(placement=CardPlacement("top-left", 3.0, -3.0))
     assert panel_position(cfg, 100, 50, 1280, 720) == (1230, -25)
 
 
@@ -435,7 +244,7 @@ def test_text_line_without_background_skips_tight_rect() -> None:
 
 def test_border_alpha_matches_background() -> None:
     pygame.init()
-    cfg = opening_card_cfg(opacity=0.5, border_width=2)
+    cfg = card_cfg(opacity=0.5, border_width=2)
     panel = build_panel_surface(cfg, 1920, 1080)
     expected_alpha = _background_pixel_alpha(cfg)
 
@@ -463,8 +272,8 @@ def test_border_alpha_matches_background() -> None:
 
 def test_border_grows_outward_not_inward() -> None:
     pygame.init()
-    cfg_no_border = opening_card_cfg(border_width=0)
-    cfg_border = opening_card_cfg(border_width=4)
+    cfg_no_border = card_cfg(border_width=0)
+    cfg_border = card_cfg(border_width=4)
     panel_none = build_panel_surface(cfg_no_border, 1920, 1080)
     panel_border = build_panel_surface(cfg_border, 1920, 1080)
     w0, h0 = panel_none.get_size()
@@ -475,7 +284,7 @@ def test_border_grows_outward_not_inward() -> None:
 
 def test_composite_overlay_noop_before_start() -> None:
     compositor = recording_compositor()
-    cfg = opening_card_cfg(appear_at=10.0)
+    cfg = card_cfg(appear_at=10.0)
     composite_overlay(
         compositor, cfg, 5.0, 1280, 720, panel=MagicMock()
     )
@@ -489,7 +298,7 @@ def test_composite_overlay_draws_when_visible() -> None:
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 99
     compositor.content_width = 1280
-    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0)
+    cfg = card_cfg(appear_at=0.0, display_time=30.0)
     panel = build_panel_surface(cfg, 1920, 1080)
 
     composite_overlay(compositor, cfg, 15.0, 1280, 720, panel=panel)
@@ -510,7 +319,7 @@ def test_composite_overlay_with_alpha_uses_precomputed_alpha() -> None:
     pygame.init()
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 42
-    cfg = opening_card_cfg(appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(appear_at=10.0, display_time=30.0)
     panel = build_panel_surface(cfg, 1920, 1080)
 
     composite_overlay_with_alpha(
@@ -526,7 +335,7 @@ def test_composite_overlay_uses_content_not_display_target() -> None:
     pygame.init()
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 7
-    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
+    cfg = card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
     panel = build_panel_surface(cfg, 1920, 1080)
     content_w, content_h = 1280, 720
     compositor.content_width = content_w
@@ -547,7 +356,7 @@ def test_composite_overlay_scales_to_smaller_content() -> None:
     pygame.init()
     compositor = recording_compositor()
     compositor.upload_overlay_texture.return_value = 7
-    cfg = opening_card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
+    cfg = card_cfg(appear_at=0.0, display_time=30.0, placement=BOTTOM_RIGHT)
     panel = build_panel_surface(cfg, 1920, 1080)
     output_w, output_h = 1920, 1080
     compositor.content_width = 960
@@ -567,15 +376,15 @@ def test_composite_overlay_scales_to_smaller_content() -> None:
 
 
 def test_panel_surface_key_ignores_position() -> None:
-    cfg_a = opening_card_cfg(placement=TOP_LEFT)
-    cfg_b = opening_card_cfg(placement=BOTTOM_RIGHT)
+    cfg_a = card_cfg(placement=TOP_LEFT)
+    cfg_b = card_cfg(placement=BOTTOM_RIGHT)
     assert panel_surface_key(cfg_a, 1920, 1080) == panel_surface_key(
         cfg_b, 1920, 1080
     )
 
 
 def test_slide_animation_offset_mid_entrance() -> None:
-    cfg = opening_card_cfg(animation_type="slide", slide_direction="left", appear_at=0.0)
+    cfg = card_cfg(animation_type="slide", slide_direction="left", appear_at=0.0)
     panel_w, panel_h = 200, 100
     mid = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION * 0.5
     state = overlay_animation_state(mid, cfg, panel_w=panel_w, panel_h=panel_h)
@@ -587,7 +396,7 @@ def test_slide_animation_offset_mid_entrance() -> None:
 
 
 def test_wipe_animation_clip_progress() -> None:
-    cfg = opening_card_cfg(animation_type="wipe", slide_direction="left", appear_at=0.0)
+    cfg = card_cfg(animation_type="wipe", slide_direction="left", appear_at=0.0)
     mid = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION * 0.5
     state = overlay_animation_state(mid, cfg, panel_w=200, panel_h=100)
     expected = ease_out_expo(0.5)
@@ -596,7 +405,7 @@ def test_wipe_animation_clip_progress() -> None:
 
 
 def test_cascade_stagger_phases() -> None:
-    cfg = opening_card_cfg(
+    cfg = card_cfg(
         animation_type="cascade",
         slide_direction="left",
         duration=0.8,
@@ -616,97 +425,18 @@ def test_cascade_stagger_phases() -> None:
 
 
 def test_non_fade_visible_alpha_is_binary_window() -> None:
-    cfg = opening_card_cfg(animation_type="slide", appear_at=10.0, display_time=30.0)
+    cfg = card_cfg(animation_type="slide", appear_at=10.0, display_time=30.0)
     assert overlay_visible_alpha(9.9, cfg) == 0.0
     assert overlay_visible_alpha(25.0, cfg) == 1.0
     assert overlay_visible_alpha(41.0, cfg) == 0.0
 
 
-def test_closing_card_start_time_counts_from_song_start() -> None:
-    assert closing_card_start_time(
-        ends_at=None, display_time=30.0, song_duration=180.0
-    ) == 150.0
-    assert closing_card_start_time(
-        ends_at=95.0, display_time=20.0, song_duration=100.0
-    ) == 75.0
-
-
-def test_closing_card_ends_on_the_last_whole_second_until_set() -> None:
-    assert closing_card_last_second(225.7) == 225.0
-    assert closing_card_end_time(None, 225.7) == 225.0
-    assert closing_card_end_time(226.0, 225.7) == 225.7
-    assert closing_card_end_time(200.0, 225.7) == 200.0
-    cfg = closing_card_cfg(ends_at=None, display_time=30.0)
-    assert closing_overlay_visible_alpha(225.1, cfg, 225.7) == 0.0
-
-
-def test_closing_overlay_visible_alpha_window() -> None:
-    cfg = closing_card_cfg(display_time=30.0)
-    song_duration = 100.0
-    # Visible from 70..100
-    assert closing_overlay_visible_alpha(69.9, cfg, song_duration) == 0.0
-    fade = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION
-    assert closing_overlay_visible_alpha(70.0 + fade, cfg, song_duration) == pytest.approx(
-        1.0, abs=1e-2
-    )
-    assert closing_overlay_visible_alpha(85.0, cfg, song_duration) == 1.0
-    assert closing_overlay_visible_alpha(100.0, cfg, song_duration) == 0.0
-    assert closing_overlay_visible_alpha(100.1, cfg, song_duration) == 0.0
-
-
-def test_live_overlay_alpha_closing_requires_song_duration() -> None:
-    cfg = closing_card_cfg(display_time=30.0)
-    assert live_overlay_alpha(85.0, cfg, enabled=True, preview=False) == 0.0
-    assert (
-        live_overlay_alpha(
-            85.0, cfg, enabled=True, preview=False, song_duration=100.0
-        )
-        == 1.0
-    )
-    assert live_overlay_alpha(85.0, cfg, enabled=True, preview=True) == 1.0
-
-
-
-def test_closing_card_persist_values_ends_at() -> None:
-    runtime = _card_runtime_from_cfg(closing_card_cfg(ends_at=None))
-    assert _overlay_card_persist_values(runtime)["animation"]["ends_at"] is None
-    runtime.animation.ends_at = 120.0
-    assert _overlay_card_persist_values(runtime)["animation"]["ends_at"] == 120.0
-
-
-def _closing_controls(song_duration: float) -> OverlayCardControls:
-    session = MagicMock()
-    session.overlays.closing_card = _card_runtime_from_cfg(closing_card_cfg())
-    return OverlayCardControls(session, "closing_card", song_duration)
-
-
-def test_closing_card_time_is_a_plain_time_inside_the_song() -> None:
-    controls = _closing_controls(225.7)
-    assert controls.time() == 225.0
-    for typed, kept in ((100.93, 100.93), (300.0, 225.7), (-5.0, 0.0)):
-        controls.set_time(typed)
-        assert controls.time() == controls._card().animation.ends_at == kept
-
-
-@pytest.mark.parametrize("card", ("opening_card", "closing_card"))
-def test_card_time_rows_step_and_travel_like_a_text_clip(card: str) -> None:
-    controls = make_controls(("layer_1",))
-    controls.session.timeline.placement_snap = "off"
-    desc = RowDescriptor(RowKind.OVERLAY_CARD_TIME, card=card)
-    spec = row_spec(desc.kind)
-
-    def shown() -> str:
-        return spec.format_value(controls.build_view_state(paused=True), desc)
-
-    spec.numeric.write(controls, desc, 30.0)
-    assert shown() == "00:30.00"
-    apply_field_horizontal(controls, desc, True, False)
-    assert shown() == "00:30.10"
-    apply_field_travel(controls, desc, True, 60.0)
-    assert spec.numeric.read(controls, desc) == pytest.approx(90.1, abs=0.11)
-    apply_field_travel(controls, desc, True, 60.0)
-    assert shown() == "02:00.00"
-    assert spec.numeric.limits(controls, desc) == (0.0, 120.0)
+def test_a_clip_past_the_songs_end_leaves_with_the_song() -> None:
+    clip = TextClip(70.0, 110.0, "Words", "Credits")
+    cfg = text_clip_card_config(text_layer(clip, title=True), clip, 100.0)
+    assert overlay_visible_alpha(69.9, cfg) == 0.0
+    assert overlay_visible_alpha(85.0, cfg) == 1.0
+    assert overlay_visible_alpha(100.0, cfg) == 0.0
 
 
 @pytest.mark.parametrize(
@@ -714,7 +444,7 @@ def test_card_time_rows_step_and_travel_like_a_text_clip(card: str) -> None:
     [("linear", linear), ("smooth", smoothstep), ("cubic", ease_out_cubic)],
 )
 def test_slide_uses_chosen_easing_and_duration(easing, fn) -> None:
-    cfg = opening_card_cfg(
+    cfg = card_cfg(
         animation_type="slide", appear_at=0.0, duration=2.0, easing=easing
     )
     state = overlay_animation_state(0.5, cfg, panel_w=200, panel_h=100)
@@ -724,13 +454,13 @@ def test_slide_uses_chosen_easing_and_duration(easing, fn) -> None:
 
 
 def test_fade_uses_chosen_easing_and_duration() -> None:
-    cfg = opening_card_cfg(appear_at=0.0, duration=4.0, easing="linear")
+    cfg = card_cfg(appear_at=0.0, duration=4.0, easing="linear")
     assert overlay_visible_alpha(1.0, cfg) == pytest.approx(0.25)
     assert overlay_visible_alpha(29.0, cfg) == pytest.approx(0.25)
 
 
 def test_duration_shortens_to_fit_display_time() -> None:
-    cfg = opening_card_cfg(
+    cfg = card_cfg(
         animation_type="slide",
         appear_at=0.0,
         display_time=2.0,
@@ -742,32 +472,12 @@ def test_duration_shortens_to_fit_display_time() -> None:
     assert state.panel_offset_x == pytest.approx(-100.0)
 
 
-def test_controls_set_duration_and_step_easing() -> None:
-    from cleave.config_schema.render.overlays import (
-        RENDER_OVERLAY_ANIMATION_DURATION_MIN,
-    )
-
-    session = MagicMock()
-    session.overlays.opening_card = default_overlay_card_runtime(closing=False)
-    overlays = session.overlays
-    controls = OverlayCardControls(session, "opening_card", 100.0)
-    controls.set_animation_duration(0.0)
-    assert overlays.opening_card.animation.duration == RENDER_OVERLAY_ANIMATION_DURATION_MIN
-    controls.set_animation_duration(1.234)
-    assert overlays.opening_card.animation.duration == 1.23
-    assert overlays.opening_card.animation.easing == "expo"
-    controls.step_easing(delta=1)
-    assert overlays.opening_card.animation.easing == "back"
-    controls.step_easing(delta=1)
-    assert overlays.opening_card.animation.easing == "back"
-
-
 def _slide_draw_x(placement: CardPlacement, direction: str, t_sec: float) -> tuple[int, int, int]:
     """Where a sliding card is drawn: its left edge, width, and full width."""
     pygame.init()
     compositor = recording_compositor()
     compositor.content_width = 1920
-    cfg = opening_card_cfg(
+    cfg = card_cfg(
         appear_at=0.0,
         animation_type="slide",
         slide_direction=direction,

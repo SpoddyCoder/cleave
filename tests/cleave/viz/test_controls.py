@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 
 import pygame
 import pytest
+from tests.support.overlay_cards import CLOSING, OPENING, add_cards, card
 from tests.support.viz import (
     choose_modal_option,
     keydown,
@@ -780,14 +781,15 @@ _OVERLAY_TEST_FONTS = ("alpha", "bravo", "charlie")
 )
 def test_overlay_title_font_row(_mock_fonts) -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.title_font = "alpha"
+    add_cards(controls.session)
+    card(controls.session).title_font = "alpha"
     view = controls.build_view_state(paused=False)
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT, card="opening_card")
+    font_row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT, text_layer=OPENING)
     assert _row_text(view, font_row) == "font: alpha (1/3)"
 
     controls.focus_descriptor = _desc(view, font_row)
     _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.overlays.opening_card.title_font == "bravo"
+    assert card(controls.session).title_font == "bravo"
 
 
 @patch(
@@ -796,61 +798,66 @@ def test_overlay_title_font_row(_mock_fonts) -> None:
 )
 def test_overlay_body_font_row(_mock_fonts) -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.body_font = "bravo"
+    add_cards(controls.session)
+    card(controls.session).body_font = "bravo"
     view = controls.build_view_state(paused=False)
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_FONT, card="opening_card")
+    font_row = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT, text_layer=OPENING)
     assert _row_text(view, font_row) == "font: bravo (2/3)"
 
     controls.focus_descriptor = _desc(view, font_row)
     _press_focused(controls, keydown(pygame.K_LEFT))
-    assert controls.session.overlays.opening_card.body_font == "alpha"
+    assert card(controls.session).body_font == "alpha"
 
 
 def test_overlay_title_font_size_row() -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.title_font_size = 12
+    add_cards(controls.session)
+    card(controls.session).title_font_size = 12
     view = controls.build_view_state(paused=False)
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT_SIZE, card="opening_card")
+    font_row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT_SIZE, text_layer=OPENING)
     assert _row_text(view, font_row) == "font size: 12px"
 
     controls.focus_descriptor = _desc(view, font_row)
     _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.overlays.opening_card.title_font_size == 13
+    assert card(controls.session).title_font_size == 13
 
 
 def test_overlay_title_margin_bottom_row() -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.title_margin_bottom = 10
+    add_cards(controls.session)
+    card(controls.session).title_margin_bottom = 10
     view = controls.build_view_state(paused=False)
-    margin_row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_MARGIN_BOTTOM, card="opening_card")
+    margin_row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM, text_layer=OPENING)
     assert _row_text(view, margin_row) == "margin bottom: 10px"
 
     controls.focus_descriptor = _desc(view, margin_row)
     _press_focused(controls, keydown(pygame.K_RIGHT))
-    assert controls.session.overlays.opening_card.title_margin_bottom == 11
+    assert card(controls.session).title_margin_bottom == 11
 
 
 def test_overlay_body_font_size_row() -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.body_font_size = 18
+    add_cards(controls.session)
+    card(controls.session).body_font_size = 18
     view = controls.build_view_state(paused=False)
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_FONT_SIZE, card="opening_card")
+    font_row = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT_SIZE, text_layer=OPENING)
     assert _row_text(view, font_row) == "font size: 18px"
 
     controls.focus_descriptor = _desc(view, font_row)
     _press_focused(controls, keydown(pygame.K_LEFT))
-    assert controls.session.overlays.opening_card.body_font_size == 17
+    assert card(controls.session).body_font_size == 17
 
 
 def test_overlay_background_padding_placement() -> None:
     controls = make_controls()
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    colour = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_COLOUR, card="opening_card")
-    padding = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_PADDING, card="opening_card")
-    border_width = RowDescriptor(RowKind.OVERLAY_CARD_BORDER_WIDTH, card="opening_card")
+    colour = RowDescriptor(RowKind.TEXT_LAYER_BACKGROUND_COLOUR, text_layer=OPENING)
+    padding = RowDescriptor(RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING)
+    border_width = RowDescriptor(RowKind.TEXT_LAYER_BORDER_WIDTH, text_layer=OPENING)
     _assert_card_order(
         view,
-        "opening_card",
+        OPENING,
         colour.kind,
         padding.kind,
         border_width.kind,
@@ -859,52 +866,48 @@ def test_overlay_background_padding_placement() -> None:
 
 def test_overlay_background_padding_row() -> None:
     controls = make_controls()
-    controls.session.overlays.opening_card.background_padding = 20
+    add_cards(controls.session)
+    card(controls.session).background_padding = 20
     view = controls.build_view_state(paused=False)
-    padding_row = RowDescriptor(RowKind.OVERLAY_CARD_BACKGROUND_PADDING, card="opening_card")
+    padding_row = RowDescriptor(RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING)
     assert _row_text(view, padding_row) == "padding: 20px"
 
     controls.focus_descriptor = _desc(view, padding_row)
     _press_focused(controls, keydown(pygame.K_LEFT))
-    assert controls.session.overlays.opening_card.background_padding == 19
+    assert card(controls.session).background_padding == 19
     _press_focused(controls, keydown(pygame.K_PAGEUP))
-    assert controls.session.overlays.opening_card.background_padding == 29
-
-
-def _expand_overlay_card_title(controls: TuningControls, card: str) -> None:
-    overlays = controls.session.overlays
+    assert card(controls.session).background_padding == 29
 
 
 def test_overlay_title_text_row_present_for_both_cards() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_title(controls, "closing_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    opening = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
-    closing = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="closing_card")
-    opening_font = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT, card="opening_card")
-    closing_font = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT, card="closing_card")
-    assert opening.card == "opening_card"
-    assert closing.card == "closing_card"
-    _assert_card_order(view, "opening_card", opening.kind, opening_font.kind)
-    _assert_card_order(view, "closing_card", closing.kind, closing_font.kind)
+    opening = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
+    closing = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=CLOSING)
+    opening_font = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT, text_layer=OPENING)
+    closing_font = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT, text_layer=CLOSING)
+    assert opening.text_layer == OPENING
+    assert closing.text_layer == CLOSING
+    _assert_card_order(view, OPENING, opening.kind, opening_font.kind)
+    _assert_card_order(view, CLOSING, closing.kind, closing_font.kind)
 
 
 def test_overlay_title_text_formats_newlines_as_spaces() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_content = "Line one\nLine two"
+    add_cards(controls.session)
+    card(controls.session).title = "Line one\nLine two"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
-    assert _row_text(view, row) == "text: Line one Line two"
+    row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
+    assert _row_text(view, row) == "title: Line one Line two"
 
 
 def test_overlay_title_text_enter_edits_in_place() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_content = "Opening title"
+    add_cards(controls.session)
+    card(controls.session).title = "Opening title"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     edit = controls.inline_edit.text_view()
@@ -914,10 +917,10 @@ def test_overlay_title_text_enter_edits_in_place() -> None:
 
 def test_overlay_title_text_confirm_updates_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_content = "Opening title"
+    add_cards(controls.session)
+    card(controls.session).title = "Opening title"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     # The field opens with its text selected; End appends instead of replacing.
@@ -926,32 +929,32 @@ def test_overlay_title_text_confirm_updates_session() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.inline_edit.active
     assert (
-        controls.session.overlays.opening_card.title_content
+        card(controls.session).title
         == "Opening title edited"
     )
 
 
 def test_overlay_title_text_cancel_keeps_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "closing_card")
-    controls.session.overlays.closing_card.title_content = "Closing title"
+    add_cards(controls.session)
+    card(controls.session, "closing_card").title = "Closing title"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="closing_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=CLOSING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.inline_edit.handle_text_input(" edited")
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     assert not controls.inline_edit.active
-    assert controls.session.overlays.closing_card.title_content == (
+    assert card(controls.session, "closing_card").title == (
         "Closing title"
     )
 
 
 def test_overlay_title_text_lock_blocks_enter() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     controls.session.overlays.locked = True
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -973,40 +976,39 @@ def _confirm_inline(controls: TuningControls) -> None:
 
 def test_overlay_title_colour_row_present_for_both_cards() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_title(controls, "closing_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    opening_text = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="opening_card")
-    opening_colour = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
-    opening_font = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT, card="opening_card")
-    closing_text = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_TEXT, card="closing_card")
-    closing_colour = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="closing_card")
-    closing_font = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT, card="closing_card")
-    assert opening_colour.card == "opening_card"
-    assert closing_colour.card == "closing_card"
+    opening_text = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=OPENING)
+    opening_colour = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
+    opening_font = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT, text_layer=OPENING)
+    closing_text = RowDescriptor(RowKind.TEXT_CLIP_TITLE, text_layer=CLOSING)
+    closing_colour = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=CLOSING)
+    closing_font = RowDescriptor(RowKind.TEXT_LAYER_TITLE_FONT, text_layer=CLOSING)
+    assert opening_colour.text_layer == OPENING
+    assert closing_colour.text_layer == CLOSING
     _assert_card_order(
-        view, "opening_card", opening_text.kind, opening_colour.kind, opening_font.kind
+        view, OPENING, opening_text.kind, opening_colour.kind, opening_font.kind
     )
     _assert_card_order(
-        view, "closing_card", closing_text.kind, closing_colour.kind, closing_font.kind
+        view, CLOSING, closing_text.kind, closing_colour.kind, closing_font.kind
     )
 
 
 def test_overlay_title_colour_formats_hex() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_colour = (255, 0, 0)
+    add_cards(controls.session)
+    card(controls.session).title_colour = (255, 0, 0)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     assert _row_text(view, row) == "colour: #ff0000"
 
 
 def test_overlay_title_colour_enter_edits_hex_in_place() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_colour = (255, 255, 255)
+    add_cards(controls.session)
+    card(controls.session).title_colour = (255, 255, 255)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     edit = controls.inline_edit.text_view()
@@ -1016,24 +1018,24 @@ def test_overlay_title_colour_enter_edits_hex_in_place() -> None:
 
 def test_overlay_title_colour_confirm_updates_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_colour = (255, 255, 255)
+    add_cards(controls.session)
+    card(controls.session).title_colour = (255, 255, 255)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _replace_inline_draft(controls, "#ff0000")
     _confirm_inline(controls)
     assert not controls.inline_edit.active
-    assert controls.session.overlays.opening_card.title_colour == (255, 0, 0)
+    assert card(controls.session).title_colour == (255, 0, 0)
 
 
 def test_overlay_title_colour_confirm_invalid_stays_open() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    controls.session.overlays.opening_card.title_colour = (255, 255, 255)
+    add_cards(controls.session)
+    card(controls.session).title_colour = (255, 255, 255)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _replace_inline_draft(controls, "bad")
@@ -1041,7 +1043,7 @@ def test_overlay_title_colour_confirm_invalid_stays_open() -> None:
     edit = controls.inline_edit.text_view()
     assert edit is not None
     assert edit.error == "invalid hex colour (use #rgb or #rrggbb)"
-    assert controls.session.overlays.opening_card.title_colour == (
+    assert card(controls.session).title_colour == (
         255,
         255,
         255,
@@ -1050,16 +1052,16 @@ def test_overlay_title_colour_confirm_invalid_stays_open() -> None:
 
 def test_overlay_title_colour_cancel_keeps_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "closing_card")
-    controls.session.overlays.closing_card.title_colour = (255, 255, 255)
+    add_cards(controls.session)
+    card(controls.session, "closing_card").title_colour = (255, 255, 255)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="closing_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=CLOSING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _replace_inline_draft(controls, "#ff0000")
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     assert not controls.inline_edit.active
-    assert controls.session.overlays.closing_card.title_colour == (
+    assert card(controls.session, "closing_card").title_colour == (
         255,
         255,
         255,
@@ -1068,66 +1070,61 @@ def test_overlay_title_colour_cancel_keeps_session() -> None:
 
 def test_overlay_title_colour_lock_blocks_enter() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     controls.session.overlays.locked = True
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert not controls.inline_edit.active
 
 
-def _expand_overlay_card_body(controls: TuningControls, card: str) -> None:
-    overlays = controls.session.overlays
-
-
 def test_overlay_body_text_row_present_for_both_cards() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "opening_card")
-    _expand_overlay_card_body(controls, "closing_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    opening = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
-    closing = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="closing_card")
-    opening_font = RowDescriptor(RowKind.OVERLAY_CARD_BODY_FONT, card="opening_card")
-    closing_font = RowDescriptor(RowKind.OVERLAY_CARD_BODY_FONT, card="closing_card")
-    assert opening.card == "opening_card"
-    assert closing.card == "closing_card"
-    _assert_card_order(view, "opening_card", opening.kind, opening_font.kind)
-    _assert_card_order(view, "closing_card", closing.kind, closing_font.kind)
+    opening = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING)
+    closing = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CLOSING)
+    opening_font = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT, text_layer=OPENING)
+    closing_font = RowDescriptor(RowKind.TEXT_LAYER_BODY_FONT, text_layer=CLOSING)
+    assert opening.text_layer == OPENING
+    assert closing.text_layer == CLOSING
+    _assert_card_order(view, OPENING, opening.kind, opening_font.kind)
+    _assert_card_order(view, CLOSING, closing.kind, closing_font.kind)
 
 
 def test_overlay_body_text_formats_newlines_as_spaces() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "opening_card")
-    controls.session.overlays.opening_card.body_content = "Line one\nLine two"
+    add_cards(controls.session)
+    card(controls.session).text = "Line one\nLine two"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING)
     assert _row_text(view, row) == "text: Line one Line two"
 
 
 def test_overlay_body_text_enter_opens_multiline_modal() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "opening_card")
-    controls.session.overlays.opening_card.body_content = "Opening body"
+    add_cards(controls.session)
+    card(controls.session).text = "Opening body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     modal = controls.modal_host.view_state()
     assert modal is not None
     assert modal.kind == ModalKind.TEXT
     assert modal.single_line is False
-    assert modal.cta == "Edit body text"
+    assert modal.cta == "Edit text"
     assert modal.draft == "Opening body"
     assert modal.editing is True
 
 
 def test_overlay_body_text_confirm_updates_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "opening_card")
-    controls.session.overlays.opening_card.body_content = "Opening body"
+    add_cards(controls.session)
+    card(controls.session).text = "Opening body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.modal_host.handle_text_input(" edited")
@@ -1135,48 +1132,44 @@ def test_overlay_body_text_confirm_updates_session() -> None:
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert controls.modal_host.view_state() is None
     assert (
-        controls.session.overlays.opening_card.body_content
+        card(controls.session).text
         == "Opening body edited"
     )
 
 
 def test_overlay_body_text_cancel_keeps_session() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "closing_card")
-    controls.session.overlays.closing_card.body_content = "Closing body"
+    add_cards(controls.session)
+    card(controls.session, "closing_card").text = "Closing body"
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="closing_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=CLOSING)
     controls.focus_descriptor = _desc(view, row)
     _press_focused(controls, keydown(pygame.K_RETURN))
     controls.modal_host.handle_text_input(" edited")
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     _press_focused(controls, keydown(pygame.K_ESCAPE))
     assert controls.modal_host.view_state() is None
-    assert controls.session.overlays.closing_card.body_content == (
+    assert card(controls.session, "closing_card").text == (
         "Closing body"
     )
 
 
 def test_overlay_body_text_lock_blocks_enter() -> None:
     controls = make_controls()
-    _expand_overlay_card_body(controls, "opening_card")
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(RowKind.OVERLAY_CARD_BODY_TEXT, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, row)
     controls.session.overlays.locked = True
     _press_focused(controls, keydown(pygame.K_RETURN))
     assert controls.modal_host.view_state() is None
 
 
-def _expand_overlay_card(controls: TuningControls, card: str) -> None:
-    overlays = controls.session.overlays
-
-
 def _focus_overlay_colour_row(
     controls: TuningControls, kind: RowKind, card: str
 ):
     view = controls.build_view_state(paused=False)
-    row = RowDescriptor(kind, card=card)
+    row = RowDescriptor(kind, text_layer=card)
     controls.focus_descriptor = row
     return view, row
 
@@ -1185,34 +1178,25 @@ def _assert_overlay_colour_row_present_confirm_cancel(
     *,
     kind: RowKind,
     field: str,
-    expand: str,
     after_kind: RowKind,
     before_kind: RowKind | None,
     label: str,
     nested: bool,
 ) -> None:
     controls = make_controls()
-    if expand == "title":
-        _expand_overlay_card_title(controls, "opening_card")
-        _expand_overlay_card_title(controls, "closing_card")
-    elif expand == "body":
-        _expand_overlay_card_body(controls, "opening_card")
-        _expand_overlay_card_body(controls, "closing_card")
-    else:
-        _expand_overlay_card(controls, "opening_card")
-        _expand_overlay_card(controls, "closing_card")
-    opening_card = controls.session.overlays.opening_card
-    closing_card = controls.session.overlays.closing_card
+    add_cards(controls.session)
+    opening_card = card(controls.session)
+    closing_card = card(controls.session, "closing_card")
     setattr(opening_card, field, (255, 255, 255))
     setattr(closing_card, field, (255, 255, 255))
     view = controls.build_view_state(paused=False)
-    opening_colour = RowDescriptor(kind, card="opening_card")
-    closing_colour = RowDescriptor(kind, card="closing_card")
-    assert opening_colour.card == "opening_card"
-    assert closing_colour.card == "closing_card"
+    opening_colour = RowDescriptor(kind, text_layer=OPENING)
+    closing_colour = RowDescriptor(kind, text_layer=CLOSING)
+    assert opening_colour.text_layer == OPENING
+    assert closing_colour.text_layer == CLOSING
     order = (after_kind, kind) + ((before_kind,) if before_kind else ())
-    _assert_card_order(view, "opening_card", *order)
-    _assert_card_order(view, "closing_card", *order)
+    _assert_card_order(view, OPENING, *order)
+    _assert_card_order(view, CLOSING, *order)
     assert _row_text(view, opening_colour) == f"{label}: #ffffff"
 
     controls.focus_descriptor = _desc(view, opening_colour)
@@ -1226,7 +1210,7 @@ def _assert_overlay_colour_row_present_confirm_cancel(
     assert getattr(opening_card, field) == (255, 0, 0)
 
     view = controls.build_view_state(paused=False)
-    closing_colour = RowDescriptor(kind, card="closing_card")
+    closing_colour = RowDescriptor(kind, text_layer=CLOSING)
     controls.focus_descriptor = closing_colour
     _press_focused(controls, keydown(pygame.K_RETURN))
     _replace_inline_draft(controls, "#00ff00")
@@ -1237,11 +1221,10 @@ def _assert_overlay_colour_row_present_confirm_cancel(
 
 def test_overlay_title_background_colour_row_present_and_confirm_cancel() -> None:
     _assert_overlay_colour_row_present_confirm_cancel(
-        kind=RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
+        kind=RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
         field="title_background_colour",
-        expand="title",
-        after_kind=RowKind.OVERLAY_CARD_TITLE_COLOUR,
-        before_kind=RowKind.OVERLAY_CARD_TITLE_FONT,
+        after_kind=RowKind.TEXT_LAYER_TITLE_COLOUR,
+        before_kind=RowKind.TEXT_LAYER_TITLE_FONT,
         label="background",
         nested=True,
     )
@@ -1249,11 +1232,10 @@ def test_overlay_title_background_colour_row_present_and_confirm_cancel() -> Non
 
 def test_overlay_body_colour_row_present_and_confirm_cancel() -> None:
     _assert_overlay_colour_row_present_confirm_cancel(
-        kind=RowKind.OVERLAY_CARD_BODY_COLOUR,
+        kind=RowKind.TEXT_LAYER_BODY_COLOUR,
         field="body_colour",
-        expand="body",
-        after_kind=RowKind.OVERLAY_CARD_BODY_TEXT,
-        before_kind=RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+        after_kind=RowKind.TEXT_CLIP_TEXT,
+        before_kind=RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
         label="colour",
         nested=True,
     )
@@ -1261,11 +1243,10 @@ def test_overlay_body_colour_row_present_and_confirm_cancel() -> None:
 
 def test_overlay_body_background_colour_row_present_and_confirm_cancel() -> None:
     _assert_overlay_colour_row_present_confirm_cancel(
-        kind=RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+        kind=RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
         field="body_background_colour",
-        expand="body",
-        after_kind=RowKind.OVERLAY_CARD_BODY_COLOUR,
-        before_kind=RowKind.OVERLAY_CARD_BODY_FONT,
+        after_kind=RowKind.TEXT_LAYER_BODY_COLOUR,
+        before_kind=RowKind.TEXT_LAYER_BODY_FONT,
         label="background",
         nested=True,
     )
@@ -1273,11 +1254,10 @@ def test_overlay_body_background_colour_row_present_and_confirm_cancel() -> None
 
 def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
     _assert_overlay_colour_row_present_confirm_cancel(
-        kind=RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
+        kind=RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
         field="background_colour",
-        expand="card",
-        after_kind=RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
-        before_kind=RowKind.OVERLAY_CARD_OPACITY,
+        after_kind=RowKind.TEXT_LAYER_BACKGROUND_HEADER,
+        before_kind=RowKind.TEXT_LAYER_OPACITY,
         label="colour",
         nested=False,
     )
@@ -1285,10 +1265,9 @@ def test_overlay_background_colour_row_present_and_confirm_cancel() -> None:
 
 def test_overlay_border_colour_row_present_and_confirm_cancel() -> None:
     _assert_overlay_colour_row_present_confirm_cancel(
-        kind=RowKind.OVERLAY_CARD_BORDER_COLOUR,
+        kind=RowKind.TEXT_LAYER_BORDER_COLOUR,
         field="border_colour",
-        expand="card",
-        after_kind=RowKind.OVERLAY_CARD_BORDER_WIDTH,
+        after_kind=RowKind.TEXT_LAYER_BORDER_WIDTH,
         before_kind=None,
         label="colour",
         nested=False,
@@ -1297,13 +1276,12 @@ def test_overlay_border_colour_row_present_and_confirm_cancel() -> None:
 
 def test_overlay_optional_colour_formats_none() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_body(controls, "opening_card")
-    controls.session.overlays.opening_card.title_background_colour = None
-    controls.session.overlays.opening_card.body_background_colour = None
+    add_cards(controls.session)
+    card(controls.session).title_background_colour = None
+    card(controls.session).body_background_colour = None
     view = controls.build_view_state(paused=False)
-    title_bg = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR, card="opening_card")
-    body_bg = RowDescriptor(RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR, card="opening_card")
+    title_bg = RowDescriptor(RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR, text_layer=OPENING)
+    body_bg = RowDescriptor(RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR, text_layer=OPENING)
     assert _row_text(view, title_bg) == "background: none"
     assert _row_text(view, body_bg) == "background: none"
     controls.focus_descriptor = _desc(view, title_bg)
@@ -1315,22 +1293,21 @@ def test_overlay_optional_colour_formats_none() -> None:
 
 def test_overlay_optional_colour_empty_confirm_clears() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_body(controls, "opening_card")
-    opening = controls.session.overlays.opening_card
+    add_cards(controls.session)
+    opening = card(controls.session)
     opening.title_background_colour = (10, 20, 30)
     opening.body_background_colour = (40, 50, 60)
     for kind, field in (
         (
-            RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
             "title_background_colour",
         ),
         (
-            RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
             "body_background_colour",
         ),
     ):
-        view, _row = _focus_overlay_colour_row(controls, kind, "opening_card")
+        view, _row = _focus_overlay_colour_row(controls, kind, OPENING)
         _press_focused(controls, keydown(pygame.K_RETURN))
         edit = controls.inline_edit.text_view()
         assert edit is not None
@@ -1343,9 +1320,8 @@ def test_overlay_optional_colour_empty_confirm_clears() -> None:
 
 def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_body(controls, "opening_card")
-    opening = controls.session.overlays.opening_card
+    add_cards(controls.session)
+    opening = card(controls.session)
     opening.title_background_colour = (255, 255, 255)
     opening.body_colour = (255, 255, 255)
     opening.body_background_colour = (255, 255, 255)
@@ -1353,18 +1329,18 @@ def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
     opening.border_colour = (255, 255, 255)
     for kind, field in (
         (
-            RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
             "title_background_colour",
         ),
-        (RowKind.OVERLAY_CARD_BODY_COLOUR, "body_colour"),
+        (RowKind.TEXT_LAYER_BODY_COLOUR, "body_colour"),
         (
-            RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
             "body_background_colour",
         ),
-        (RowKind.OVERLAY_CARD_BACKGROUND_COLOUR, "background_colour"),
-        (RowKind.OVERLAY_CARD_BORDER_COLOUR, "border_colour"),
+        (RowKind.TEXT_LAYER_BACKGROUND_COLOUR, "background_colour"),
+        (RowKind.TEXT_LAYER_BORDER_COLOUR, "border_colour"),
     ):
-        _focus_overlay_colour_row(controls, kind, "opening_card")
+        _focus_overlay_colour_row(controls, kind, OPENING)
         _press_focused(controls, keydown(pygame.K_RETURN))
         _replace_inline_draft(controls, "bad")
         _confirm_inline(controls)
@@ -1378,49 +1354,18 @@ def test_overlay_remaining_colour_rows_invalid_hex_stays_open() -> None:
 
 def test_overlay_remaining_colour_rows_lock_blocks_enter() -> None:
     controls = make_controls()
-    _expand_overlay_card_title(controls, "opening_card")
-    _expand_overlay_card_body(controls, "opening_card")
     for kind in (
-        RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BODY_COLOUR,
-        RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BORDER_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BODY_COLOUR,
+        RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BORDER_COLOUR,
     ):
-        _focus_overlay_colour_row(controls, kind, "opening_card")
+        _focus_overlay_colour_row(controls, kind, OPENING)
         controls.session.overlays.locked = True
         _press_focused(controls, keydown(pygame.K_RETURN))
         assert not controls.inline_edit.active
         controls.session.overlays.locked = False
-
-
-def test_overlay_title_header_toggles_expansion() -> None:
-    controls = make_controls()
-    view = controls.build_view_state(paused=False)
-    title_header = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_HEADER, card="opening_card")
-    controls.focus_descriptor = _desc(view, title_header)
-    _press_focused(controls, keydown(pygame.K_RIGHT))
-
-    _press_focused(controls, keydown(pygame.K_LEFT))
-
-
-def test_overlay_collapse_refocuses_from_title_font_row() -> None:
-    controls = make_controls()
-    view = controls.build_view_state(paused=False)
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT_SIZE, card="opening_card")
-    font_desc = _desc(view, font_row)
-    controls.focus_descriptor = font_desc
-    assert controls.focus_descriptor == font_desc
-    view = controls.build_view_state(paused=False)
-    assert view.focus_descriptor == font_desc
-
-
-def test_overlay_title_collapse_refocuses_from_font_row() -> None:
-    controls = make_controls()
-    font_row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_FONT_SIZE, card="opening_card")
-    controls.focus_descriptor = font_row
-    view = controls.build_view_state(paused=False)
-    assert view.focus_descriptor == font_row
 
 
 def test_strip_solo_letter_sits_centred_in_its_box() -> None:
@@ -4318,11 +4263,12 @@ def test_l_refused_on_timeline_header_while_recording() -> None:
 
 def test_overlay_lock_blocks_e_enable_disable() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     controls.session.overlays.locked = True
     controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    assert controls.session.overlays.opening_card.enabled is True
+    assert card(controls.session).enabled is True
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.overlays.opening_card.enabled is True
+    assert card(controls.session).enabled is True
 
 
 def test_overlay_lock_allows_preview() -> None:
@@ -4335,14 +4281,15 @@ def test_overlay_lock_allows_preview() -> None:
 
 def test_overlay_locked_skips_children_in_nav() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     controls.session.overlays.locked = True
     view = controls.build_view_state(paused=False)
     scale_row = RowDescriptor(
-        RowKind.OVERLAY_CARD_SCALE, card="opening_card"
+        RowKind.TEXT_LAYER_SCALE, text_layer=OPENING
     )
     assert _row_value_color(view, scale_row) == palette().locked
-    assert RowKind.OVERLAY_CARD_SCALE in _page_kinds(
-        view, "overlay.opening_card"
+    assert RowKind.TEXT_LAYER_SCALE in _page_kinds(
+        view, f"overlay.{OPENING}"
     )
 
 
@@ -4383,6 +4330,7 @@ def test_ctrl_arrow_on_value_row_does_not_change_value() -> None:
 
 def test_e_toggles_each_enable_header() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     view = controls.build_view_state(paused=False)
 
     assert controls.session.layers["layer_1"].enabled is True
@@ -4394,16 +4342,16 @@ def test_e_toggles_each_enable_header() -> None:
     assert controls.session.layers["layer_1"].enabled is False
 
     controls.focus_descriptor = RowDescriptor(RowKind.OVERLAYS_HEADER)
-    assert controls.session.overlays.opening_card.enabled is True
+    assert card(controls.session).enabled is True
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.overlays.opening_card.enabled is True
-    assert controls.session.overlays.closing_card.enabled is True
+    assert card(controls.session).enabled is True
+    assert card(controls.session, "closing_card").enabled is True
 
     view = controls.build_view_state(paused=False)
-    card_row = RowDescriptor(RowKind.OVERLAY_CARD_HEADER, card="opening_card")
+    card_row = RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=OPENING)
     controls.focus_descriptor = _desc(view, card_row)
     _press_focused(controls, keydown(pygame.K_e))
-    assert controls.session.overlays.opening_card.enabled is False
+    assert card(controls.session).enabled is False
 
     controls.focus_descriptor = RowDescriptor(RowKind.POST_FX_FADE_HEADER)
     assert controls.session.post_fx.fade.enabled is True

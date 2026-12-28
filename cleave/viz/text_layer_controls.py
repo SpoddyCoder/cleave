@@ -2,23 +2,44 @@
 
 A layer is a frozen config, so every edit swaps it for a changed copy. Its
 clips, its place, and which layers there are in what order go through undo.
-Its look, name, and on/off do not, as with the cards.
+Its look, name, and on/off do not. A card is a text layer whose title shows.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
 from typing import Any
 
+from cleave.choice import step_choice
 from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
 from cleave.config_schema.render.overlays import (
+    DEFAULT_RENDER_CARD_NAME,
     DEFAULT_RENDER_TEXT_LAYER_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_TITLE,
+    RENDER_OVERLAY_ANIMATION_DURATION_MIN,
+    RENDER_OVERLAY_ANIMATION_EASINGS,
+    RENDER_OVERLAY_ANIMATION_TYPES,
+    RENDER_OVERLAY_SLIDE_DIRECTIONS,
     TextAlign,
+    new_card_layer,
     new_text_layer,
+)
+from cleave.placement import (
+    ANY_SIZE,
+    CardPlacement,
+    Placement,
+    card_box,
+    card_in_box,
+    card_moved_to,
+    card_wrap_width,
+    clamp_card_scale,
+    clamp_card_wrap_width,
+    clamp_placement,
 )
 from cleave.text_layers import (
     TextClip,
@@ -26,18 +47,16 @@ from cleave.text_layers import (
     add_text_clip,
     nearest_text_clip,
     set_text_clip_text,
+    set_text_clip_title,
     text_clip_at,
     text_clip_trim_limits,
     trim_text_clip,
 )
 from cleave.timeline import ClipEdge
-from cleave.viz.card_look_controls import (
-    CardLookControls,
-    end_empty_preview,
-    recording_overlay,
-)
+from cleave.viz.card_placement import config_box_at_rest, config_size
 from cleave.viz.clip_selection import EMPTY_SELECTION
-from cleave.viz.edit_history import EditHistory
+from cleave.viz.edit_history import OVERLAY_SCOPE, EditHistory
+from cleave.viz.fonts import step_overlay_font
 from cleave.viz.modal import ModalHost
 from cleave.viz.overlay_items import (
     TextLayerLook,
@@ -66,11 +85,30 @@ def _free_step(t_sec: float, *, forward: bool, large: bool) -> float:
     return t_sec + step if forward else t_sec - step
 
 
-class TextLayerControls(CardLookControls):
-    """Edits to one text layer. All are ignored once the layer is gone."""
+def text_layer_placement_key(layer_id: str) -> tuple[str, str]:
+    """Names a text layer's placement. Its undo steps merge under this and
+    what changed."""
+    return ("text_placement", layer_id)
 
-    noun = "text layer"
-    wrap_label = "Wrap text"
+
+def end_empty_preview(session: TuningSession) -> None:
+    """End preview once nothing in the overlay is on to hold on screen."""
+    if not any(layer.enabled for layer in session.overlays.text_layers):
+        session.overlay_preview = False
+
+
+def recording_overlay(
+    history: EditHistory | None, label: str, merge_key: Hashable | None = None
+) -> AbstractContextManager[object]:
+    """One undo step for an overlay edit. A run on one *merge_key* folds into
+    one, and an edit made during a take joins the take's."""
+    if history is None or history.pending:
+        return nullcontext()
+    return history.recording(label, merge_key=merge_key, scope=OVERLAY_SCOPE)
+
+
+class TextLayerControls:
+    """Edits to one text layer. All are ignored once the layer is gone."""
 
     def __init__(
         self,
@@ -82,8 +120,11 @@ class TextLayerControls(CardLookControls):
         now: Callable[[], float] = lambda: 0.0,
         step_time: StepTime = _free_step,
     ) -> None:
-        super().__init__(session, text_layer_key(layer_id), duration_sec, history)
+        self.session = session
+        self.key = text_layer_key(layer_id)
         self.layer_id = layer_id
+        self._duration_sec = duration_sec
+        self._history = history
         self._now = now
         self._step_time = step_time
 
@@ -102,7 +143,147 @@ class TextLayerControls(CardLookControls):
         self._set(animation=replace(self._layer().animation, **values))
 
     def _config(self) -> RenderOverlayCardConfig:
+        """How the current clip draws, to measure it."""
         return text_layer_card_config(self._layer(), self.clip(), self._duration_sec)
+
+    def set_enabled(self, enabled: bool) -> None:
+        if self.look().enabled == enabled:
+            return
+        self._set(enabled=enabled)
+        if not enabled:
+            end_empty_preview(self.session)
+
+    def size(self) -> tuple[float, float]:
+        """The text's width and height as shares of the frame."""
+        return config_size(self.session, self._config())
+
+    def _place(
+        self, label: str, part: Hashable | None, placement: CardPlacement
+    ) -> None:
+        """Take *placement*, moved back if the text's centre would leave the frame."""
+        merge_key = None if part is None else (*text_layer_placement_key(self.layer_id), part)
+        with recording_overlay(self._history, label, merge_key):
+            self._set(placement=placement)
+            box = card_box(placement, *self.size())
+            self._set(placement=card_in_box(placement, box))
+
+    def box(self) -> Placement:
+        """The text's box at rest."""
+        return config_box_at_rest(self.session, self._config())
+
+    def _move(self, box: Placement) -> None:
+        placement = card_moved_to(self.look().placement, clamp_placement(box, ANY_SIZE))
+        self._place("Move text layer", "position", placement)
+
+    def set_x(self, x: float) -> None:
+        """Put the middle of the text here across the frame."""
+        self._move(replace(self.box(), x=x))
+
+    def set_y(self, y: float) -> None:
+        """Put the middle of the text here down the frame."""
+        self._move(replace(self.box(), y=y))
+
+    def set_scale(self, scale: float) -> None:
+        placement = replace(self.look().placement, scale=clamp_card_scale(scale))
+        self._place("Resize text layer", "size", placement)
+
+    def set_wrap(self, on: bool) -> None:
+        """Hold the text to its wrap width, or let it fit its longest line and
+        keep the width for next time."""
+        placement = self.look().placement
+        if on == placement.wrap:
+            return
+        width = card_wrap_width(placement, self.size()[0])
+        self._place(
+            "Wrap text", None, replace(placement, wrap=on, wrap_width=width)
+        )
+
+    def set_wrap_width(self, width: float) -> None:
+        """Does nothing while wrap is off, when the row is dimmed."""
+        placement = self.look().placement
+        if not placement.wrap:
+            return
+        placement = replace(placement, wrap_width=clamp_card_wrap_width(width))
+        self._place("Resize text layer", "size", placement)
+
+    def step_animation_type(self, *, delta: int) -> None:
+        current = self.look().animation.type
+        self._set_animation(
+            type=step_choice(RENDER_OVERLAY_ANIMATION_TYPES, current, delta)
+        )
+
+    def step_slide_direction(self, *, delta: int) -> None:
+        current = self.look().animation.slide_direction
+        self._set_animation(
+            slide_direction=step_choice(RENDER_OVERLAY_SLIDE_DIRECTIONS, current, delta)
+        )
+
+    def set_animation_duration(self, duration: float) -> None:
+        self._set_animation(
+            duration=round(max(RENDER_OVERLAY_ANIMATION_DURATION_MIN, duration), 2)
+        )
+
+    def step_easing(self, *, delta: int) -> None:
+        current = self.look().animation.easing
+        self._set_animation(
+            easing=step_choice(RENDER_OVERLAY_ANIMATION_EASINGS, current, delta)
+        )
+
+    def set_body_colour(self, colour: tuple[int, int, int]) -> None:
+        self._set(body_colour=colour)
+
+    def set_body_background_colour(
+        self, colour: tuple[int, int, int] | None
+    ) -> None:
+        self._set(body_background_colour=colour)
+
+    def set_body_font_size(self, size: int) -> None:
+        self._set(body_font_size=max(1, size))
+
+    def step_body_font(self, *, delta: int) -> None:
+        self._set(body_font=step_overlay_font(self.look().body_font, delta=delta))
+
+    def set_background_colour(self, colour: tuple[int, int, int]) -> None:
+        self._set(background_colour=colour)
+
+    def set_background_padding(self, padding: int) -> None:
+        self._set(background_padding=max(0, padding))
+
+    def set_opacity(self, pct: int) -> None:
+        self._set(opacity_pct=max(0, min(100, pct)))
+
+    def set_border_colour(self, colour: tuple[int, int, int]) -> None:
+        self._set(border_colour=colour)
+
+    def set_border_width(self, width: int) -> None:
+        self._set(border_width=max(0, width))
+
+    def set_title_enabled(self, enabled: bool) -> None:
+        """Show or hide the clips' titles. The first time, the clip on the page
+        gets a sample one, so there is something to see."""
+        if self.look().title_enabled == enabled:
+            return
+        self._set(title_enabled=enabled)
+        clip = self.clip()
+        if enabled and clip is not None and not any(c.title for c in self.clips()):
+            self.set_clip_title(clip, NEW_TEXT_CLIP_TITLE)
+
+    def set_title_font_size(self, size: int) -> None:
+        self._set(title_font_size=max(1, size))
+
+    def step_title_font(self, *, delta: int) -> None:
+        self._set(title_font=step_overlay_font(self.look().title_font, delta=delta))
+
+    def set_title_margin_bottom(self, margin: int) -> None:
+        self._set(title_margin_bottom=max(0, margin))
+
+    def set_title_colour(self, colour: tuple[int, int, int]) -> None:
+        self._set(title_colour=colour)
+
+    def set_title_background_colour(
+        self, colour: tuple[int, int, int] | None
+    ) -> None:
+        self._set(title_background_colour=colour)
 
     def set_align(self, align: TextAlign) -> None:
         self._set(align=align)
@@ -120,6 +301,14 @@ class TextLayerControls(CardLookControls):
         if clip in clips:
             self._edit_clips(
                 "Edit text", set_text_clip_text(clips, clip, text), clip.start
+            )
+
+    def set_clip_title(self, clip: TextClip, title: str) -> None:
+        """Change the title of *clip*, unless it has gone since it was read."""
+        clips = self._layer().clips
+        if clip in clips:
+            self._edit_clips(
+                "Edit title", set_text_clip_title(clips, clip, title), clip.start
             )
 
     def edge(self, edge: ClipEdge) -> float:
@@ -264,16 +453,28 @@ class TextLayersControls:
         """Add a layer with one clip at the playhead, and open its words."""
         if self.locked:
             return
+        name = self._next_name(DEFAULT_RENDER_TEXT_LAYER_NAME)
+        layer = new_text_layer(self._new_id(), name, self._first_clips())
+        self._insert("Add text layer", len(self._layers), layer)
+        self.prompt_clip_text(layer.id, select_all=True)
+
+    def add_card(self) -> None:
+        """Add a layer with a title, one clip at the playhead, and open its
+        title, then its words."""
+        if self.locked:
+            return
+        name = self._next_name(DEFAULT_RENDER_CARD_NAME)
+        clips = self._first_clips(NEW_TEXT_CLIP_TITLE)
+        layer = new_card_layer(self._new_id(), name, clips)
+        self._insert("Add card", len(self._layers), layer)
+        self.prompt_new_clip(layer.id)
+
+    def _first_clips(self, title: str = "") -> TextClips:
         # Moved back near the end of the song, so the clip keeps its length.
         latest = max(0.0, self._duration_sec - NEW_TEXT_CLIP_SEC)
         start = round(max(0.0, min(self._now(), latest)), 3)
-        clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT)
-        clips = add_text_clip((), clip, self._duration_sec)
-        layer = new_text_layer(
-            self._new_id(), self._next_name(DEFAULT_RENDER_TEXT_LAYER_NAME), clips
-        )
-        self._insert("Add text layer", len(self._layers), layer)
-        self.prompt_clip_text(layer.id, select_all=True)
+        clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT, title)
+        return add_text_clip((), clip, self._duration_sec)
 
     def duplicate(self, layer_id: str) -> None:
         """Add a copy of the layer right after it."""
@@ -343,17 +544,57 @@ class TextLayersControls:
             select_all=True,
         )
 
-    def prompt_clip_text(self, layer_id: str, *, select_all: bool = False) -> None:
-        """Edit the words of the layer's current clip, over several lines."""
+    def prompt_new_clip(self, layer_id: str) -> None:
+        """Ask for the words of a clip just added: on a card, its title first."""
+        if not self.layer(layer_id).look().title_enabled:
+            self.prompt_clip_text(layer_id, select_all=True)
+            return
+        self.prompt_clip_title(
+            layer_id,
+            select_all=True,
+            then=lambda: self.prompt_clip_text(layer_id, select_all=True),
+        )
+
+    def prompt_clip_title(
+        self,
+        layer_id: str,
+        *,
+        select_all: bool = False,
+        then: Callable[[], None] = lambda: None,
+    ) -> None:
+        """Edit the title of the layer's current clip, then run *then*."""
         layer = self.layer(layer_id)
         clip = layer.clip()
         if clip is None or self.locked or self._modal is None:
             return
+
+        def confirm(title: str) -> None:
+            layer.set_clip_title(clip, title)
+            then()
+
+        self._modal.prompt_text(
+            cta="Edit title",
+            initial=clip.title,
+            on_confirm=confirm,
+            single_line="\n" not in clip.title,
+            select_all=select_all,
+        )
+
+    def prompt_clip_text(self, layer_id: str, *, select_all: bool = False) -> None:
+        """Edit the words of the layer's current clip, over several lines. They
+        may be left empty under a title."""
+        layer = self.layer(layer_id)
+        clip = layer.clip()
+        if clip is None or self.locked or self._modal is None:
+            return
+        titled = layer.look().title_enabled and bool(clip.title.strip())
         self._modal.prompt_text(
             cta="Edit text",
             initial=clip.text,
             on_confirm=lambda text: layer.set_clip_text(clip, text),
-            validate=lambda text: None if text.strip() else "Type some words",
+            validate=lambda text: (
+                None if titled or text.strip() else "Type some words"
+            ),
             select_all=select_all,
         )
 

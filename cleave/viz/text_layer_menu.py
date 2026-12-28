@@ -22,7 +22,7 @@ def text_layer_items(
     on_off: bool = False,
 ) -> tuple[ContextMenuEntry, ...]:
     """Name, copy, order, and remove the text *key* names, led by its switch
-    with *on_off*. Empty for a card or a text that is gone."""
+    with *on_off*. Empty for a text that is gone."""
     layer_id = text_layer_id_of(key)
     index = None if layer_id is None else layers.index_of(layer_id)
     if layer_id is None or index is None:

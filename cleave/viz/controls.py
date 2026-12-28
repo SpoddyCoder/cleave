@@ -129,7 +129,6 @@ from cleave.viz.inspector_controls import InspectorControls
 from cleave.viz.navigator import (
     LAYER_PAGE_MILKDROP_PRESET,
     LAYER_PAGE_PRESET_LIST,
-    TEXT_LAYERS_ID,
     build_navigator,
     issue_target,
     initial_expanded_ids,
@@ -1318,7 +1317,7 @@ class TuningControls:
         if not self.text_clip_editor.add_clip_after(key, self.playhead_sec()):
             self.show_notification("No room for a clip after the playhead")
             return
-        self.overlays.text_layers.prompt_clip_text(layer_id, select_all=True)
+        self.overlays.text_layers.prompt_new_clip(layer_id)
 
     def delete_text_clip(self, key: str) -> None:
         """Ask, then remove the clip the text layer's page shows."""
@@ -1332,14 +1331,14 @@ class TuningControls:
         """Open a text layer's page with its words focused."""
         item = text_layer_key(layer_id)
         self._show_inspector_row(
-            overlay_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, card=item)
+            overlay_node_id(item), RowDescriptor(RowKind.TEXT_CLIP_TEXT, text_layer=item)
         )
 
     def _leave_text_layer(self, layer_id: str, nearest: str | None) -> None:
         """Move off the page of a text layer that is gone."""
         if self.shell_focus.selected_id != overlay_node_id(text_layer_key(layer_id)):
             return
-        page = TEXT_LAYERS_ID
+        page = "overlay"
         if nearest is not None:
             page = overlay_node_id(text_layer_key(nearest))
         self.navigator.show_in_place(page)

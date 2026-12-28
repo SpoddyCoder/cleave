@@ -14,7 +14,11 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
-from cleave.config_schema.render.overlays import NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT
+from cleave.config_schema.render.overlays import (
+    NEW_TEXT_CLIP_SEC,
+    NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_TITLE,
+)
 from cleave.text_layers import (
     TextClip,
     TextClips,
@@ -31,7 +35,12 @@ from cleave.text_layers import (
 from cleave.timeline import MIN_CLIP_SEC, ClipGrip
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import OVERLAY_SCOPE, EditSnapshot
-from cleave.viz.overlay_items import find_text_layer, swap_text_layer, text_layer_id_of
+from cleave.viz.overlay_items import (
+    clip_words,
+    find_text_layer,
+    swap_text_layer,
+    text_layer_id_of,
+)
 from cleave.viz.session import TuningSession
 from cleave.viz.strip_rows import text_row_keys
 from cleave.viz.timeline_clip_edits import (
@@ -48,14 +57,6 @@ from cleave.viz.timeline_clip_edits import (
 
 # As much of a clip's words as names it in a dialog.
 _SHORT_WORDS_CHARS = 60
-
-
-def _short_words(text: str) -> str:
-    """*text* on one line, cut to a length that names the clip."""
-    words = " ".join(text.split())
-    if len(words) <= _SHORT_WORDS_CHARS:
-        return words
-    return words[: _SHORT_WORDS_CHARS - 1].rstrip() + "…"
 
 
 @dataclass
@@ -155,7 +156,14 @@ class TextClipEditor:
 
     def _add(self, key: str, start: float) -> bool:
         clips = self.clips(key)
-        clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT)
+        layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        titled = layer is not None and layer.title.enabled
+        clip = TextClip(
+            start,
+            start + NEW_TEXT_CLIP_SEC,
+            NEW_TEXT_CLIP_TEXT,
+            NEW_TEXT_CLIP_TITLE if titled else "",
+        )
         added = add_text_clip(clips, clip, self.duration_sec)
         if added == clips:
             return False
@@ -187,8 +195,18 @@ class TextClipEditor:
             self.modal,
             [clip.start for _, clip in targets],
             lambda: self.delete_selected(key),
-            body=_short_words(targets[0][1].text) if len(targets) == 1 else None,
+            body=self._short_words(*targets[0]) if len(targets) == 1 else None,
         )
+
+    def _short_words(self, key: str, clip: TextClip) -> str:
+        """The clip's words on one line, cut to a length that names it."""
+        layer = find_text_layer(self.session.overlays, text_layer_id_of(key) or "")
+        words = clip_words(
+            clip, titled=layer is not None and layer.title.enabled
+        )
+        if len(words) <= _SHORT_WORDS_CHARS:
+            return words
+        return words[: _SHORT_WORDS_CHARS - 1].rstrip() + "…"
 
     def delete_selected(self, key: str, *, label: str | None = None) -> None:
         """Remove the selected clips, without asking. After one, the next on its row is

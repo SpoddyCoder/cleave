@@ -10,8 +10,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cleave.config_schema.render.overlays import DEFAULT_RENDER_OVERLAY_PLACEMENT
-from cleave.placement import CARD_SCALE_MAX, CardPlacement
 from cleave.config import (
     VIZ_CONFIG_FILENAME,
     CleaveConfig,
@@ -19,14 +17,7 @@ from cleave.config import (
     FadeSideConfig,
     LayerConfig,
     PathsConfig,
-    RenderOverlayAnimationConfig,
-    RenderOverlayBackgroundConfig,
-    RenderOverlayBorderConfig,
     RenderConfig,
-    RenderOverlayCardConfig,
-    RenderOverlayClosingAnimationConfig,
-    RenderOverlaysConfig,
-    RenderOverlayTextBlockConfig,
     RenderPostFxConfig,
     TimelineConfig,
     TimelineFadeGroupConfig,
@@ -783,64 +774,6 @@ render:
 """
 
 
-def _expected_opening_card() -> RenderOverlayCardConfig:
-    return RenderOverlayCardConfig(
-        enabled=True,
-        title=RenderOverlayTextBlockConfig(
-            content="Cleave Final Render",
-            font="monospace",
-            font_size=24,
-            colour=(255, 255, 255),
-            background_colour=(51, 51, 255),
-            margin_bottom=10,
-        ),
-        body=RenderOverlayTextBlockConfig(
-            content=(
-                "Place anything you like here\n"
-                "Like musician names, year of release etc.\n"
-                "Edit the cleave-viz.yaml to modify this message, colours etc."
-            ),
-            font="monospace",
-            font_size=18,
-            colour=(255, 255, 255),
-            background_colour=(51, 51, 255),
-        ),
-        animation=RenderOverlayAnimationConfig(
-            type="fade",
-            slide_direction="left",
-            duration=0.8,
-            easing="expo",
-            appear_at=10.0,
-            display_time=30.0,
-        ),
-        # The scale is held to its range, and y may hang the card off the frame.
-        placement=CardPlacement("bottom-left", 0.1, 1.02, CARD_SCALE_MAX),
-        background=RenderOverlayBackgroundConfig(
-            padding=20,
-            colour=(0, 0, 0),
-            opacity=0.7,
-            border=RenderOverlayBorderConfig(colour=(255, 255, 255), width=4),
-        ),
-    )
-
-
-def test_parse_overlay_full_template() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    render = parse_render_section(data)
-    assert render is not None
-    overlays = render.overlays
-    assert overlays is not None
-    assert overlays.opening_card == _expected_opening_card()
-    assert overlays.closing_card.animation == RenderOverlayClosingAnimationConfig(
-        type="fade",
-        slide_direction="left",
-        duration=0.8,
-        easing="expo",
-        ends_at=None,
-        display_time=30.0,
-    )
-
-
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
@@ -851,60 +784,6 @@ def test_parse_overlay_full_template() -> None:
 )
 def testparse_hex_colour(value: str, expected: tuple[int, int, int]) -> None:
     assert parse_hex_colour(value, "test.colour") == expected
-
-
-def test_parse_overlay_empty_background_colour() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    data["render"]["overlays"]["opening-card"]["body"]["background-colour"] = ""
-    render = parse_render_section(data)
-    assert render is not None
-    assert render.overlays is not None
-    assert render.overlays.opening_card.body.background_colour is None
-    assert render.overlays.opening_card.title.background_colour == (51, 51, 255)
-
-
-def test_parse_overlay_missing_background_colour() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    del data["render"]["overlays"]["opening-card"]["title"]["background-colour"]
-    render = parse_render_section(data)
-    assert render is not None
-    assert render.overlays is not None
-    assert render.overlays.opening_card.title.background_colour is None
-
-
-def test_parse_overlay_rejects_invalid_anchor() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    data["render"]["overlays"]["opening-card"]["placement"]["anchor"] = "middle"
-    with pytest.raises(ValueError, match="render.overlays.opening-card.placement.anchor must be one of"):
-        parse_render_section(data)
-
-
-def test_a_card_without_placement_sits_at_the_default_spot() -> None:
-    """A project from before placement: its position and margin are skipped."""
-    data = yaml.safe_load(_OVERLAY_YAML)
-    card = data["render"]["overlays"]["opening-card"]
-    del card["placement"]
-    card["position"] = "top-right"
-    card["background"]["margin"] = 40
-    render = parse_render_section(data)
-    assert render is not None and render.overlays is not None
-    assert render.overlays.opening_card.placement == DEFAULT_RENDER_OVERLAY_PLACEMENT
-
-
-def test_parse_overlay_closing_ends_at_keeps_fractions() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    data["render"]["overlays"]["closing-card"]["animation"]["ends-at"] = 200.7
-    render = parse_render_section(data)
-    assert render is not None and render.overlays is not None
-    assert render.overlays.closing_card.animation.ends_at == 200.7
-
-
-def test_parse_overlay_closing_ends_at_defaults_to_end() -> None:
-    data = yaml.safe_load(_OVERLAY_YAML)
-    del data["render"]["overlays"]["closing-card"]["animation"]["ends-at"]
-    render = parse_render_section(data)
-    assert render is not None and render.overlays is not None
-    assert render.overlays.closing_card.animation.ends_at is None
 
 
 def test_parse_overlay_locked_defaults_false() -> None:

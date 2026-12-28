@@ -52,6 +52,7 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import ShellLayout
 from cleave.viz.progress_bar import accent_at
 from cleave.viz.theme import palette, tuning_ui_metrics
+from tests.support.overlay_cards import OPENING
 from tests.support.shell import (
     Rect,
     draw_shell,
@@ -905,7 +906,7 @@ def test_inspector_button_inline_field_and_colour_picker_draw() -> None:
     from cleave.viz.inline_edit import ColourTarget, InlineEditController, InlineTextView
     from cleave.viz.row_kinds import RowDescriptor, RowKind
 
-    row = RowDescriptor(RowKind.OVERLAY_CARD_TITLE_COLOUR, card="opening_card")
+    row = RowDescriptor(RowKind.TEXT_LAYER_TITLE_COLOUR, text_layer=OPENING)
     applied: list[object] = []
     inline = InlineEditController()
     inline.begin_colour(row, ColourTarget((10, 20, 30), applied.append, optional=True))

@@ -42,6 +42,7 @@ from cleave.viz.help_content import (
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.viz.row_spec import ROW_SPECS, RowSpec, row_choice_kind
+from tests.support.overlay_cards import CLOSING, add_cards, card
 from tests.support.shell import closed_placement_grid, no_placement
 from tests.support.viz import make_controls
 
@@ -275,7 +276,7 @@ def test_help_follows_navigator_render_node() -> None:
     keyboard = dict(_keyboard_section(overlays).entries)
     assert "E" not in keyboard
     assert "S" not in keyboard
-    assert keyboard["V"] == "preview cards and text"
+    assert keyboard["V"] == "preview text"
     assert overlays != (navigation_section(),)
 
     post = help_sections(
@@ -646,22 +647,22 @@ def test_timeline_help_has_no_solo() -> None:
 
 
 def test_overlay_title_text_help() -> None:
-    section = _keyboard_section(sections_for(RowKind.OVERLAY_CARD_TITLE_TEXT))
-    assert dict(section.entries)["Enter"] == "edit title"
+    section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_TITLE))
+    assert dict(section.entries)["Enter"] == "edit the title"
 
 
 def test_overlay_title_colour_help() -> None:
-    section = _keyboard_section(sections_for(RowKind.OVERLAY_CARD_TITLE_COLOUR))
+    section = _keyboard_section(sections_for(RowKind.TEXT_LAYER_TITLE_COLOUR))
     assert dict(section.entries)["Enter"] == "edit hex value"
 
 
 def test_overlay_remaining_colour_rows_help() -> None:
     for kind in (
-        RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BODY_COLOUR,
-        RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
-        RowKind.OVERLAY_CARD_BORDER_COLOUR,
+        RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BODY_COLOUR,
+        RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
+        RowKind.TEXT_LAYER_BORDER_COLOUR,
     ):
         section = _keyboard_section(sections_for(kind))
         assert dict(section.entries)["Enter"] == "edit hex value"
@@ -669,8 +670,8 @@ def test_overlay_remaining_colour_rows_help() -> None:
 
 def test_card_placement_and_padding_help() -> None:
     for kind in (
-        RowKind.OVERLAY_CARD_SCALE,
-        RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
+        RowKind.TEXT_LAYER_SCALE,
+        RowKind.TEXT_LAYER_BACKGROUND_PADDING,
     ):
         section = _keyboard_section(sections_for(kind))
         entries = dict(section.entries)
@@ -679,8 +680,8 @@ def test_card_placement_and_padding_help() -> None:
 
 
 def test_overlay_body_text_help() -> None:
-    section = _keyboard_section(sections_for(RowKind.OVERLAY_CARD_BODY_TEXT))
-    assert dict(section.entries)["Enter"] == "edit body"
+    section = _keyboard_section(sections_for(RowKind.TEXT_CLIP_TEXT))
+    assert dict(section.entries)["Enter"] == "edit the words"
 
 
 def test_layer_management_add_help() -> None:
@@ -1106,7 +1107,7 @@ def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
     (section,) = help_sections(focus, shell_focus=shell, preview_box="layer")
     assert "Arrows" in dict(section.entries)
     assert dict(section.mouse_entries)["Drag a side"] == "stretch it"
-    (section,) = help_sections(focus, shell_focus=shell, preview_box="card")
+    (section,) = help_sections(focus, shell_focus=shell, preview_box="text")
     assert dict(section.entries)["Esc"] == "cancel a drag, or back to the navigator"
     mouse = dict(section.mouse_entries)
     assert mouse["Drag a corner"] == "scale it"
@@ -1115,10 +1116,12 @@ def test_preview_stop_lists_the_box_gestures_while_a_box_shows() -> None:
 
 def test_the_preview_box_help_follows_the_open_card() -> None:
     controls = make_controls()
-    controls.shell_focus.selected_id = "overlay.closing_card"
+    add_cards(controls.session)
+    controls.shell_focus.selected_id = f"overlay.{CLOSING}"
     state = controls.build_view_state(paused=False)
-    assert _box_on_preview(state, controls.shell_focus) == "card"
-    controls.session.overlays.closing_card.enabled = False
+    assert _box_on_preview(state, controls.shell_focus) == "text"
+    card(controls.session, "closing_card").enabled = False
+    state = controls.build_view_state(paused=False)
     assert _box_on_preview(state, controls.shell_focus) is None
 
 

@@ -6,12 +6,10 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Literal
 
 from cleave.viz.navigator import layer_slot_of, overlay_item_of
-from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.row_hotkeys import node_header_descriptor
 from cleave.viz.row_kinds import RowAffordance, RowDescriptor, RowKind
 from cleave.choice import ChoiceKind
 from cleave.viz.row_spec import RowSpec, layout_help_spec, row_choice_kind, row_spec
-from cleave.viz.row_specs.text_layers import TEXT_LAYER_HELP
 from cleave.viz.shell_focus import CycleStop, ShellFocusState, ShellRegion
 
 if TYPE_CHECKING:
@@ -187,30 +185,24 @@ PREVIEW_BOX_SECTION = HelpSection(
     ),
 )
 
-def _anchored_preview_section(noun: str) -> HelpSection:
-    return HelpSection(
-        "Preview",
-        (
-            ("Arrows", f"move the {noun}"),
-            ("Shift + Arrows", "move it further"),
-            *PREVIEW_BOX_SECTION.entries[2:],
-        ),
-        (
-            (f"Drag the {noun}", "move it"),
-            ("Drag a corner", "scale it"),
-            ("Drag its left or right side", "set its width and wrap the text"),
-            *PREVIEW_BOX_SECTION.mouse_entries[3:],
-        ),
-    )
-
-
-PREVIEW_CARD_SECTION = _anchored_preview_section("card")
-PREVIEW_TEXT_SECTION = _anchored_preview_section("text")
+PREVIEW_TEXT_SECTION = HelpSection(
+    "Preview",
+    (
+        ("Arrows", "move the text"),
+        ("Shift + Arrows", "move it further"),
+        *PREVIEW_BOX_SECTION.entries[2:],
+    ),
+    (
+        ("Drag the text", "move it"),
+        ("Drag a corner", "scale it"),
+        ("Drag its left or right side", "set its width and wrap the text"),
+        *PREVIEW_BOX_SECTION.mouse_entries[3:],
+    ),
+)
 # The preview's help while it shows a box, by what the box belongs to.
-PreviewBox = Literal["layer", "card", "text"]
+PreviewBox = Literal["layer", "text"]
 _PREVIEW_BOX_SECTIONS: dict[str, HelpSection] = {
     "layer": PREVIEW_BOX_SECTION,
-    "card": PREVIEW_CARD_SECTION,
     "text": PREVIEW_TEXT_SECTION,
 }
 
@@ -310,6 +302,7 @@ _INSPECTOR_COMMAND_KINDS = {
     "presets.import_blacklists": RowKind.PRESETS_IMPORT_BLACKLISTS,
     "project.render": RowKind.PROJECT_RENDER_RUN,
     "overlay.add_text_layer": RowKind.TEXT_LAYER_ADD,
+    "overlay.add_card": RowKind.TEXT_LAYER_ADD_CARD,
     "overlay.delete_text_layer": RowKind.TEXT_LAYER_DELETE,
     "overlay.add_text_clip": RowKind.TEXT_CLIP_ADD,
     "overlay.delete_text_clip": RowKind.TEXT_CLIP_DELETE,
@@ -420,7 +413,7 @@ def _heading_section(behavior: RowSpec) -> HelpSection | None:
     if behavior.toggle_solo is not None:
         entries.append(("S", "solo"))
     if behavior.toggle_preview is not None:
-        entries.append(("V", "preview cards and text"))
+        entries.append(("V", "preview text"))
     if not entries:
         return None
     return HelpSection(behavior.help_title, tuple(entries))
@@ -614,19 +607,12 @@ def sections_for(
     preset_curation: bool = False,
     layer_count: int = 4,
     layout_split: bool = False,
-    text_layer: bool = False,
 ) -> tuple[HelpContent, ...]:
     """Description and controls sections for one row. No global navigation.
 
-    *layout_split* swaps in a row's split help (``RowSpec.split_help``), and
-    *text_layer* a card row's help on a text layer's page.
+    *layout_split* swaps in a row's split help (``RowSpec.split_help``).
     """
     behavior = layout_help_spec(row_spec(row_kind), split=layout_split)
-    if text_layer and row_kind in TEXT_LAYER_HELP:
-        title, description_lines = TEXT_LAYER_HELP[row_kind]
-        behavior = replace(
-            behavior, help_title=title, help_description=description_lines
-        )
 
     if not behavior.navigable:
         return ()
@@ -768,7 +754,6 @@ def _sections_for_row(
         preset_curation=preset_curation,
         layer_count=layer_count,
         layout_split=layout_split,
-        text_layer=text_layer_id_of(described.card) is not None,
     )
 
 
@@ -836,12 +821,9 @@ def _box_on_preview(
     if shell_focus is None or view_state.settings.editor_mode == "preset_curation":
         return None
     item = overlay_item_of(shell_focus.selected_id)
-    if text_layer_id_of(item) is not None:
+    if item is not None:
         text = view_state.overlays.text_layer(item)
         return "text" if text.runtime.enabled and text.clip is not None else None
-    if item is not None:
-        enabled = view_state.overlays.item(item).runtime.enabled
-        return "card" if enabled else None
     track = view_state.tracks.get(layer_slot_of(shell_focus.selected_id) or "")
     return "layer" if track is not None and track.runtime.placed else None
 

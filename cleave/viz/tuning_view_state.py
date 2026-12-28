@@ -116,7 +116,7 @@ from cleave.config_schema.render import (
     DEFAULT_VISUAL_LIMITER_THRESHOLD,
     LayoutMode,
     SplitPattern,
-    default_render_overlays_runtime_values,
+    DEFAULT_RENDER_OVERLAYS_LOCKED,
     default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
@@ -165,7 +165,6 @@ from cleave.viz.playback import PlaybackState, current_sec
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
 from cleave.text_layers import TextClip
-from cleave.viz.overlay_cards import build_live_overlay_config
 from cleave.viz.overlay_items import (
     TextLayerLook,
     blank_text_layer,
@@ -184,12 +183,10 @@ from cleave.viz.session import (
     ColourRuntime,
     HighlightRolloffRuntime,
     LayerRuntime,
-    OverlayCardRuntime,
     LayoutRuntime,
     TimelineFadeGroupRuntime,
     TuningSession,
     VisualLimiterRuntime,
-    default_overlay_card_runtime,
 )
 from cleave.preset_list_entry import PresetListEntry
 from cleave.viz.user_presets import (
@@ -203,7 +200,6 @@ if TYPE_CHECKING:
     from cleave.viz.focus_nav import FocusCursor
     from cleave.viz.layer import StemLayer
 
-_RO_OVERLAYS_DEFAULTS = default_render_overlays_runtime_values()
 _RO_POST_FX_DEFAULTS = default_render_post_fx_runtime_values()
 _RO_LAYOUT_DEFAULTS = default_render_layout_runtime_values()
 
@@ -294,20 +290,8 @@ class TrackBlock:
 
 
 @dataclass
-class OverlayCardBlock:
-    runtime: OverlayCardRuntime = field(
-        default_factory=default_overlay_card_runtime
-    )
-
-    @property
-    def config(self) -> RenderOverlayCardConfig:
-        """How the card draws, to measure it."""
-        return build_live_overlay_config(self.runtime)
-
-
-@dataclass
 class TextLayerBlock:
-    """A text layer, with its look under a card's names, and its current clip."""
+    """A text layer, its look as the page's rows read it, and its current clip."""
 
     layer: RenderTextLayerConfig
     runtime: TextLayerLook
@@ -321,25 +305,11 @@ class TextLayerBlock:
 
 @dataclass
 class OverlaysBlock:
-    opening_card: OverlayCardBlock = field(
-        default_factory=OverlayCardBlock
-    )
-    closing_card: OverlayCardBlock = field(
-        default_factory=lambda: OverlayCardBlock(
-            runtime=default_overlay_card_runtime(closing=True)
-        )
-    )
     # Front to back, by overlay item key.
     text_layers: dict[str, TextLayerBlock] = field(default_factory=dict)
     preview: bool = False
-    locked: bool = _RO_OVERLAYS_DEFAULTS["locked"]
+    locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
     song_duration: float = math.inf
-
-    def item(self, key: str) -> OverlayCardBlock | TextLayerBlock:
-        """A card, or a text layer by its overlay item key."""
-        if text_layer_id_of(key) is None:
-            return getattr(self, key)
-        return self.text_layer(key)
 
     def text_layer(self, key: str) -> TextLayerBlock:
         """The layer, or a blank one for a row that outlives it by a frame."""
@@ -355,8 +325,6 @@ class OverlaysBlock:
     ) -> OverlaysBlock:
         ro = session.overlays
         return cls(
-            opening_card=OverlayCardBlock(runtime=ro.opening_card),
-            closing_card=OverlayCardBlock(runtime=ro.closing_card),
             text_layers={
                 text_layer_key(layer.id): TextLayerBlock(
                     layer,
@@ -1056,19 +1024,12 @@ def view_state_structure_signature(
         },
         "layers": layers,
         "overlays": {
-            "opening_card": {
-                "enabled": ro.opening_card.enabled,
-                "animation_type": ro.opening_card.animation.type,
-            },
-            "closing_card": {
-                "enabled": ro.closing_card.enabled,
-                "animation_type": ro.closing_card.animation.type,
-            },
             "text_layers": [
                 {
                     "id": layer.id,
                     "enabled": layer.enabled,
                     "animation_type": layer.animation.type,
+                    "title": layer.title.enabled,
                     "has_clips": bool(layer.clips),
                 }
                 for layer in ro.text_layers

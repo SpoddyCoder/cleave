@@ -86,7 +86,7 @@ class SectionDef:
     divide_dynamic_children: bool = False
     # True: the dynamic rows go above ``children`` instead of below them.
     dynamic_children_first: bool = False
-    card: str | None = None
+    text_layer: str | None = None
     # True: buttons stay where the page lists them, under the row they act
     # on, instead of moving to the bottom of the page.
     commands_in_place: bool = False
@@ -155,14 +155,14 @@ def _append_library_tag_rows(
 def _general_section(
     *rows: RowKind | ConditionalRowsDef,
     context: Literal["global", "per_slot"] = "global",
-    card: str | None = None,
+    text_layer: str | None = None,
 ) -> SectionNode:
     """The General group that heads a page: its switches, then lone settings."""
     return SectionNode(
         subsection=SectionDef(
             header_kind=RowKind.PAGE_GENERAL_HEADER,
             context=context,
-            card=card,
+            text_layer=text_layer,
             children=tuple(
                 SectionNode(conditional=row)
                 if isinstance(row, ConditionalRowsDef)
@@ -511,114 +511,107 @@ CURATION_LAYER_SECTION = SectionDef(
 )
 
 def _overlay_item_section(item: str, header: RowKind, *rows: RowKind) -> SectionNode:
-    """A headed group on a card's or a text layer's page."""
+    """A headed group on a text layer's page."""
     return SectionNode(
         subsection=SectionDef(
             header_kind=header,
             context="global",
-            card=item,
+            text_layer=item,
             children=tuple(SectionNode(leaf_kind=row) for row in rows),
         )
     )
 
 
 def _overlay_place_sections(item: str) -> tuple[SectionNode, ...]:
-    """Where a card or a text layer sits."""
+    """Where a text layer sits."""
     return (
         _overlay_item_section(
             item,
-            RowKind.OVERLAY_CARD_PLACEMENT_HEADER,
-            RowKind.OVERLAY_CARD_X,
-            RowKind.OVERLAY_CARD_Y,
-            RowKind.OVERLAY_CARD_SCALE,
+            RowKind.TEXT_LAYER_PLACEMENT_HEADER,
+            RowKind.TEXT_LAYER_X,
+            RowKind.TEXT_LAYER_Y,
+            RowKind.TEXT_LAYER_SCALE,
         ),
         _overlay_item_section(
             item,
-            RowKind.OVERLAY_CARD_WRAP_HEADER,
-            RowKind.OVERLAY_CARD_WRAP,
-            RowKind.OVERLAY_CARD_WRAP_WIDTH,
+            RowKind.TEXT_LAYER_WRAP_HEADER,
+            RowKind.TEXT_LAYER_WRAP,
+            RowKind.TEXT_LAYER_WRAP_WIDTH,
         ),
     )
 
 
-def _overlay_animation_section(item: str, *times: RowKind) -> SectionNode:
+def _overlay_animation_section(item: str) -> SectionNode:
     slides = ConditionalRowsDef(
         name=f"overlay_{item}_animation_slide_direction",
         predicate=(
-            lambda state, _desc: state.overlays.item(item).runtime.animation.type
+            lambda state, _desc: state.overlays.text_layer(item).runtime.animation.type
             != "fade"
         ),
         children=(
-            SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION),
+            SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION),
         ),
     )
     return SectionNode(
         subsection=SectionDef(
-            header_kind=RowKind.OVERLAY_CARD_ANIMATION_HEADER,
+            header_kind=RowKind.TEXT_LAYER_ANIMATION_HEADER,
             context="global",
-            card=item,
+            text_layer=item,
             children=(
-                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_TYPE),
+                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_TYPE),
                 SectionNode(conditional=slides),
-                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_DURATION),
-                SectionNode(leaf_kind=RowKind.OVERLAY_CARD_ANIMATION_EASING),
-                *(SectionNode(leaf_kind=row) for row in times),
+                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_DURATION),
+                SectionNode(leaf_kind=RowKind.TEXT_LAYER_ANIMATION_EASING),
             ),
         )
     )
 
 
 def _overlay_panel_sections(item: str) -> tuple[SectionNode, ...]:
-    """The panel behind a card's or a text layer's words."""
+    """The panel behind a text layer's words."""
     return (
         _overlay_item_section(
             item,
-            RowKind.OVERLAY_CARD_BACKGROUND_HEADER,
-            RowKind.OVERLAY_CARD_BACKGROUND_COLOUR,
-            RowKind.OVERLAY_CARD_OPACITY,
-            RowKind.OVERLAY_CARD_BACKGROUND_PADDING,
+            RowKind.TEXT_LAYER_BACKGROUND_HEADER,
+            RowKind.TEXT_LAYER_BACKGROUND_COLOUR,
+            RowKind.TEXT_LAYER_OPACITY,
+            RowKind.TEXT_LAYER_BACKGROUND_PADDING,
         ),
         _overlay_item_section(
             item,
-            RowKind.OVERLAY_CARD_BORDER_HEADER,
-            RowKind.OVERLAY_CARD_BORDER_WIDTH,
-            RowKind.OVERLAY_CARD_BORDER_COLOUR,
+            RowKind.TEXT_LAYER_BORDER_HEADER,
+            RowKind.TEXT_LAYER_BORDER_WIDTH,
+            RowKind.TEXT_LAYER_BORDER_COLOUR,
         ),
     )
 
 
-def _build_overlay_card_section(card: str) -> SectionDef:
-    return SectionDef(
-        header_kind=RowKind.OVERLAY_CARD_HEADER,
-        context="global",
-        card=card,
-        children=(
-            _general_section(RowKind.OVERLAY_CARD_ENABLED, card=card),
-            *_overlay_place_sections(card),
-            _overlay_animation_section(
-                card, RowKind.OVERLAY_CARD_TIME, RowKind.OVERLAY_CARD_DISPLAY_TIME
-            ),
-            _overlay_item_section(
-                card,
-                RowKind.OVERLAY_CARD_TITLE_HEADER,
-                RowKind.OVERLAY_CARD_TITLE_TEXT,
-                RowKind.OVERLAY_CARD_TITLE_COLOUR,
-                RowKind.OVERLAY_CARD_TITLE_BACKGROUND_COLOUR,
-                RowKind.OVERLAY_CARD_TITLE_FONT,
-                RowKind.OVERLAY_CARD_TITLE_FONT_SIZE,
-                RowKind.OVERLAY_CARD_TITLE_MARGIN_BOTTOM,
-            ),
-            _overlay_item_section(
-                card,
-                RowKind.OVERLAY_CARD_BODY_HEADER,
-                RowKind.OVERLAY_CARD_BODY_TEXT,
-                RowKind.OVERLAY_CARD_BODY_COLOUR,
-                RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-                RowKind.OVERLAY_CARD_BODY_FONT,
-                RowKind.OVERLAY_CARD_BODY_FONT_SIZE,
-            ),
-            *_overlay_panel_sections(card),
+def _overlay_title_section(item: str) -> SectionNode:
+    """The title's switch, then its style while it is on."""
+    style = ConditionalRowsDef(
+        name=f"overlay_{item}_title",
+        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
+        children=tuple(
+            SectionNode(leaf_kind=kind)
+            for kind in (
+                RowKind.TEXT_LAYER_TITLE_COLOUR,
+                RowKind.TEXT_LAYER_TITLE_BACKGROUND_COLOUR,
+                RowKind.TEXT_LAYER_TITLE_FONT,
+                RowKind.TEXT_LAYER_TITLE_FONT_SIZE,
+                RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM,
+            )
         ),
+    )
+    return SectionNode(
+        subsection=SectionDef(
+            header_kind=RowKind.TEXT_LAYER_TITLE_HEADER,
+            context="global",
+            text_layer=item,
+            children=(
+                SectionNode(leaf_kind=RowKind.TEXT_LAYER_TITLE_ENABLED),
+                SectionNode(conditional=style),
+            ),
+        )
     )
 
 
@@ -627,14 +620,20 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     """The page of the text layer with the overlay item key *item*.
 
     The layer's switch, then one clip's own settings, then a heading over the
-    groups every clip shares, which are the cards' rows. The clip rows show
-    while there is a clip.
+    groups every clip shares. The clip rows show while there is a clip, and its
+    title while the layer shows titles.
     """
+    title = ConditionalRowsDef(
+        name=f"overlay_{item}_clip_title",
+        predicate=lambda state, _desc: state.overlays.text_layer(item).runtime.title_enabled,
+        children=(SectionNode(leaf_kind=RowKind.TEXT_CLIP_TITLE),),
+    )
     clip_rows = (
+        SectionNode(leaf_kind=RowKind.TEXT_CLIP_INDEX),
+        SectionNode(conditional=title),
         *(
             SectionNode(leaf_kind=kind)
             for kind in (
-                RowKind.TEXT_CLIP_INDEX,
                 RowKind.TEXT_CLIP_TEXT,
                 RowKind.TEXT_CLIP_START,
                 RowKind.TEXT_CLIP_END,
@@ -645,7 +644,7 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     clip = SectionDef(
         header_kind=RowKind.TEXT_CLIP_HEADER,
         context="global",
-        card=item,
+        text_layer=item,
         children=clip_rows
         if has_clips
         else (SectionNode(commands=("overlay.add_text_clip",)),),
@@ -653,20 +652,21 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     return SectionDef(
         header_kind=RowKind.TEXT_LAYER_HEADER,
         context="global",
-        card=item,
+        text_layer=item,
         children=(
-            _general_section(RowKind.OVERLAY_CARD_ENABLED, card=item),
+            _general_section(RowKind.TEXT_LAYER_ENABLED, text_layer=item),
             SectionNode(subsection=clip),
             _overlay_item_section(item, RowKind.TEXT_LAYER_SHARED_HEADER),
             *_overlay_place_sections(item),
             _overlay_animation_section(item),
+            _overlay_title_section(item),
             _overlay_item_section(
                 item,
                 RowKind.TEXT_LAYER_TEXT_HEADER,
-                RowKind.OVERLAY_CARD_BODY_COLOUR,
-                RowKind.OVERLAY_CARD_BODY_BACKGROUND_COLOUR,
-                RowKind.OVERLAY_CARD_BODY_FONT,
-                RowKind.OVERLAY_CARD_BODY_FONT_SIZE,
+                RowKind.TEXT_LAYER_BODY_COLOUR,
+                RowKind.TEXT_LAYER_BODY_BACKGROUND_COLOUR,
+                RowKind.TEXT_LAYER_BODY_FONT,
+                RowKind.TEXT_LAYER_BODY_FONT_SIZE,
                 RowKind.TEXT_LAYER_ALIGN,
             ),
             *_overlay_panel_sections(item),
@@ -677,11 +677,23 @@ def text_layer_section(item: str, *, has_clips: bool) -> SectionDef:
     )
 
 
-OVERLAY_OPENING_CARD_SECTION = _build_overlay_card_section(
-    "opening_card"
-)
-OVERLAY_CLOSING_CARD_SECTION = _build_overlay_card_section(
-    "closing_card"
+def _append_text_layer_rows(
+    rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
+) -> None:
+    rows.extend(
+        RowDescriptor(RowKind.TEXT_LAYER_ITEM, text_layer=key)
+        for key in state.overlays.text_layers
+    )
+
+
+# Each text layer and how many clips it holds, front to back.
+_TEXT_LAYERS_SECTION = SectionDef(
+    header_kind=RowKind.TEXT_LAYERS_HEADER,
+    context="global",
+    children=(
+        SectionNode(commands=("overlay.add_text_layer", "overlay.add_card")),
+    ),
+    append_dynamic_children=_append_text_layer_rows,
 )
 
 OVERLAY_PAGE_SECTION = SectionDef(
@@ -692,33 +704,7 @@ OVERLAY_PAGE_SECTION = SectionDef(
             RowKind.OVERLAYS_PREVIEW,
             RowKind.OVERLAYS_LOCKED,
         ),
-    ),
-)
-
-
-def _append_text_layer_rows(
-    rows: list[RowDescriptor], state: TuningViewState, _slot: str | None
-) -> None:
-    rows.extend(
-        RowDescriptor(RowKind.TEXT_LAYER_ITEM, card=key)
-        for key in state.overlays.text_layers
-    )
-
-
-# Each text layer and how many clips it holds, front to back.
-TEXT_LAYERS_SECTION = SectionDef(
-    header_kind=RowKind.TEXT_LAYERS_HEADER,
-    context="global",
-    children=(SectionNode(commands=("overlay.add_text_layer",)),),
-    append_dynamic_children=_append_text_layer_rows,
-)
-
-OVERLAYS_SECTION = SectionDef(
-    header_kind=RowKind.OVERLAYS_HEADER,
-    context="global",
-    children=(
-        SectionNode(subsection=OVERLAY_OPENING_CARD_SECTION),
-        SectionNode(subsection=OVERLAY_CLOSING_CARD_SECTION),
+        SectionNode(subsection=_TEXT_LAYERS_SECTION),
     ),
 )
 
@@ -1624,12 +1610,12 @@ TIMELINE_PAGE_SECTION = SectionDef(
 )
 
 OVERLAY_SECTION_KINDS = (
-    kinds_in_section(OVERLAYS_SECTION)
-    | kinds_in_section(OVERLAY_PAGE_SECTION)
+    kinds_in_section(OVERLAY_PAGE_SECTION)
     | kinds_in_section(text_layer_section("", has_clips=True))
-    | kinds_in_section(TEXT_LAYERS_SECTION)
     | {
+        RowKind.OVERLAYS_HEADER,
         RowKind.TEXT_LAYER_ADD,
+        RowKind.TEXT_LAYER_ADD_CARD,
         RowKind.TEXT_LAYER_DELETE,
         RowKind.TEXT_LAYER_ITEM,
         RowKind.TEXT_CLIP_ADD,
@@ -1690,8 +1676,8 @@ TIMELINE_SECTION_KINDS = frozenset(
     }
 )
 
-# On/off, solo, and lock rows of a root or layer page, and each card's on/off
-# row. They stay readable while their block is off, since they turn it back on.
+# On/off, solo, and lock rows of a root or layer page, and each text layer's
+# on/off row. They stay readable while their block is off, since they turn it back on.
 SECTION_SWITCH_KINDS = frozenset(
     {
         RowKind.TRACK_ENABLED,
@@ -1699,7 +1685,7 @@ SECTION_SWITCH_KINDS = frozenset(
         RowKind.TRACK_LOCKED,
         RowKind.OVERLAYS_PREVIEW,
         RowKind.OVERLAYS_LOCKED,
-        RowKind.OVERLAY_CARD_ENABLED,
+        RowKind.TEXT_LAYER_ENABLED,
         RowKind.POST_FX_LOCKED,
         RowKind.LAYOUT_MODE,
         RowKind.LAYOUT_LOCKED,

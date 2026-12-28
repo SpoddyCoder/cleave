@@ -4,24 +4,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from cleave.config_schema.descriptors import PersistCtx, as_mapping, dump_section_fields
+from cleave.config_schema.descriptors import (
+    ParseCtx,
+    PersistCtx,
+    as_mapping,
+    dump_section_fields,
+)
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
-    DEFAULT_RENDER_OVERLAY_APPEAR_AT,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
-    DEFAULT_RENDER_OVERLAY_BODY,
     DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
     DEFAULT_RENDER_OVERLAY_BORDER_WIDTH,
-    DEFAULT_RENDER_OVERLAY_CARD_ENABLED,
-    DEFAULT_RENDER_OVERLAY_ENDS_AT,
-    DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     DEFAULT_RENDER_OVERLAY_FONT,
     DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
     DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
-    DEFAULT_RENDER_OVERLAY_TITLE,
     DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
     DEFAULT_RENDER_OVERLAYS_LOCKED,
@@ -32,11 +31,7 @@ from cleave.config_schema.render.overlays import (
     RENDER_OVERLAYS_FIELDS,
     RenderOverlayAnimationType,
     RenderOverlaySlideDirection,
-    default_render_overlay_animation_runtime_values,
-    default_render_overlay_card_runtime_values,
-    default_render_overlay_closing_animation_runtime_values,
     default_render_overlays_config,
-    default_render_overlays_runtime_values,
     overlays_persist_values,
     parse_render_overlays_section,
 )
@@ -209,7 +204,9 @@ from cleave.config_schema.render.stack import (
     default_visual_limiter_runtime_values,
 )
 
-def parse_render_section(data: dict[str, Any]) -> Any | None:
+def parse_render_section(
+    data: dict[str, Any], ctx: ParseCtx | None = None
+) -> Any | None:
     from cleave.config import RenderConfig
 
     render = data.get("render")
@@ -220,7 +217,9 @@ def parse_render_section(data: dict[str, Any]) -> Any | None:
     post_fx_raw = render_map.get("post_fx")
     layout_raw = render_map.get("layout")
     overlays = (
-        parse_render_overlays_section(as_mapping(overlays_raw, "render.overlays"))
+        parse_render_overlays_section(
+            as_mapping(overlays_raw, "render.overlays"), ctx
+        )
         if overlays_raw is not None
         else None
     )

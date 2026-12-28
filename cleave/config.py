@@ -39,6 +39,7 @@ from cleave.project import (
     manifest_path,
 )
 from cleave.config_schema.descriptors import (
+    ParseCtx,
     as_mapping,
     require_non_negative_number,
 )
@@ -121,6 +122,7 @@ from cleave.config_schema.project_resolution import (
     DEFAULT_RESOLUTION_HEIGHT,
     DEFAULT_RESOLUTION_WIDTH,
 )
+from cleave.signals import analysed_song_duration
 from cleave.song_length import SongLengthUnit
 from cleave.stem_presence import StemSnap
 from cleave.config_schema.render import (
@@ -131,20 +133,15 @@ from cleave.config_schema.render import (
     DEFAULT_HIGHLIGHT_ROLLOFF_APPLY_MODE,
     DEFAULT_HIGHLIGHT_ROLLOFF_CURVE,
     DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
-    DEFAULT_RENDER_OVERLAY_APPEAR_AT,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY,
     DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
-    DEFAULT_RENDER_OVERLAY_BODY,
     DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
     DEFAULT_RENDER_OVERLAY_BORDER_WIDTH,
-    DEFAULT_RENDER_OVERLAY_ENDS_AT,
-    DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
     DEFAULT_RENDER_OVERLAY_FONT,
     DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
     DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
-    DEFAULT_RENDER_OVERLAY_TITLE,
     DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
     DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
     DEFAULT_RENDER_OVERLAYS_LOCKED,
@@ -180,7 +177,6 @@ from cleave.config_schema.render import (
     parse_render_section,
 )
 from cleave.config_schema.render.overlays import (
-    DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN,
     RenderOverlayAnimationEasing,
     TextAlign,
 )
@@ -300,7 +296,7 @@ class RenderOverlayTextBlockConfig:
     colour: tuple[int, int, int]
     background_colour: tuple[int, int, int] | None = None
     margin_bottom: int = 0
-    align: TextAlign = DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN
+    align: TextAlign = "left"
 
 
 @dataclass(frozen=True)
@@ -328,23 +324,13 @@ class RenderOverlayAnimationConfig:
 
 
 @dataclass(frozen=True)
-class RenderOverlayClosingAnimationConfig:
-    type: RenderOverlayAnimationType
-    slide_direction: RenderOverlaySlideDirection
-    duration: float
-    easing: RenderOverlayAnimationEasing
-    ends_at: float | None
-    display_time: float
-
-
-@dataclass(frozen=True)
 class RenderOverlayCardConfig:
-    """A card as it is drawn. A text clip is drawn as a card without a title."""
+    """One clip of a text layer, as it is drawn."""
 
     enabled: bool
     title: RenderOverlayTextBlockConfig | None
     body: RenderOverlayTextBlockConfig
-    animation: RenderOverlayAnimationConfig | RenderOverlayClosingAnimationConfig
+    animation: RenderOverlayAnimationConfig
     placement: CardPlacement
     background: RenderOverlayBackgroundConfig
 
@@ -357,6 +343,18 @@ class RenderTextLayerAnimationConfig:
     slide_direction: RenderOverlaySlideDirection
     duration: float
     easing: RenderOverlayAnimationEasing
+
+
+@dataclass(frozen=True)
+class RenderTextLayerTitleConfig:
+    """The look of the clips' titles. Off keeps their words but hides them."""
+
+    enabled: bool
+    font: str
+    font_size: int
+    colour: tuple[int, int, int]
+    background_colour: tuple[int, int, int] | None
+    margin_bottom: int
 
 
 @dataclass(frozen=True)
@@ -377,6 +375,7 @@ class RenderTextLayerConfig:
     id: str
     name: str
     enabled: bool
+    title: RenderTextLayerTitleConfig
     text: RenderTextLayerStyleConfig
     animation: RenderTextLayerAnimationConfig
     placement: CardPlacement
@@ -386,8 +385,6 @@ class RenderTextLayerConfig:
 
 @dataclass(frozen=True)
 class RenderOverlaysConfig:
-    opening_card: RenderOverlayCardConfig
-    closing_card: RenderOverlayCardConfig
     # Front to back.
     text_layers: tuple[RenderTextLayerConfig, ...] = ()
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
@@ -786,9 +783,7 @@ def _validate_presets(layers: dict[str, LayerConfig]) -> None:
 
 def _parse_layers(
     data: dict[str, Any], preset_root: Path, cfg_dir: Path | None = None
-) -> tuple[dict[str, LayerConfig], "ParseCtx"]:
-    from cleave.config_schema.descriptors import ParseCtx
-
+) -> tuple[dict[str, LayerConfig], ParseCtx]:
     ctx = ParseCtx(preset_root=preset_root, cfg_dir=cfg_dir)
     layers = parse_layers_section(data, ctx)
     return layers, ctx
@@ -809,6 +804,18 @@ def _manifest_for_config(
         seen.add(resolved)
         if manifest_path(resolved).is_file():
             return load_manifest(resolved)
+    return None
+
+
+def _song_duration(config_path: Path, project_root: Path | None) -> float | None:
+    """The project's song length, or None before the song is analysed."""
+    directories = [config_path.parent]
+    if project_root is not None:
+        directories.append(project_root)
+    for directory in directories:
+        duration = analysed_song_duration(directory)
+        if duration is not None:
+            return duration
     return None
 
 
@@ -837,7 +844,9 @@ def load_config(
 
     paths = _parse_paths(data, user_cfg)
     editor = editor_config_from_settings(user_cfg.editor)
-    render = parse_render_section(data)
+    render = parse_render_section(
+        data, ParseCtx(song_duration=lambda: _song_duration(path, project_root))
+    )
     layers, parse_ctx = _parse_layers(data, paths.preset_root, path.parent)
     layer_z_order = parse_layer_z_order_section(data, parse_ctx)
     timeline = parse_timeline_section(data, parse_ctx)

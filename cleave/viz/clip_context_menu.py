@@ -420,9 +420,11 @@ def text_clip_menu_entries(
     playhead_sec: Callable[[], float],
     split_at_playhead: Callable[[], None],
     edit_words: Callable[[str], None],
+    edit_title: Callable[[str], None] | None = None,
     split_t: float | None = None,
 ) -> tuple[ContextMenuEntry, ...]:
-    """Items for the text row *key*'s selected clips, or () when it has none."""
+    """Items for the text row *key*'s selected clips, or () when it has none.
+    *edit_title* is None for a layer that shows no titles."""
     targets = editor.targets(key)
     layer_id = text_layer_id_of(key)
     if not targets or layer_id is None:
@@ -466,6 +468,19 @@ def text_clip_menu_entries(
             else "Too close to the clip's edge"
         )
     return (
+        *(
+            ()
+            if edit_title is None
+            else (
+                ContextMenuItem(
+                    id="timeline.clip.edit_title",
+                    label="Edit title…",
+                    run=lambda: edit_title(layer_id),
+                    enabled=edit_hint is None,
+                    hint=edit_hint,
+                ),
+            )
+        ),
         ContextMenuItem(
             id="timeline.clip.edit_text",
             label="Edit text\u2026",

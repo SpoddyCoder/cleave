@@ -52,7 +52,6 @@ from cleave.viz.navigator import (
     NavToggle,
     timeline_row_slot_of,
     SPECIAL_TOGGLES,
-    TEXT_LAYERS_ID,
     TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
@@ -213,9 +212,9 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return "Solo: click to end solo" if toggle.active else "Click to solo"
     if toggle.id == TOGGLE_PREVIEW:
         return (
-            "Previewing cards and text: click to end preview"
+            "Previewing text: click to end preview"
             if toggle.active
-            else "Click to preview cards and text"
+            else "Click to preview text"
         )
     if not toggle.active:
         return "Off: click to turn on"
@@ -412,15 +411,6 @@ def _footer_height_px() -> float:
 def _nav_indent() -> float:
     """Navigator indent per level: one icon column, on whole pixels."""
     return float(round(row_band_side()))
-
-
-def _text_layer_outdent() -> float:
-    """How far left a text layer's row and tree line move, on whole pixels.
-
-    Text Layers' twisty hangs in the gutter, so the column its rows' line would
-    drop down starts at its label. This centres the line under the label's T.
-    """
-    return float(round((_nav_indent() - imgui.calc_text_size("T").x) * 0.5))
 
 
 def _draw_nav_twisty(
@@ -678,8 +668,7 @@ class NavigatorPanel:
         focus = self._ctx.controls.shell_focus
         # One icon column per level, so a child's twisty sits under its
         # parent's label and the stem from the parent's twisty has an arm.
-        outdent = _text_layer_outdent() if node.parent_id == TEXT_LAYERS_ID else 0.0
-        indent = node.depth * _nav_indent() - outdent
+        indent = node.depth * _nav_indent()
         left_x = imgui.get_cursor_screen_pos().x
         if indent:
             imgui.indent(indent)
@@ -697,9 +686,7 @@ class NavigatorPanel:
             )
             twisty = navigator_twisty(node, focus.nav_expanded)
             row_x = imgui.get_cursor_screen_pos().x
-            hung = twisty is not None and node.hang_twisty
-            twisty_x = row_x - _nav_indent() if hung else row_x
-            if twisty is not None and not hung:
+            if twisty is not None:
                 # The label starts right after the twisty's column, with no
                 # item gap. The twisty draws over that column once the row is done.
                 imgui.set_cursor_pos_x(imgui.get_cursor_pos_x() + _nav_indent())
@@ -757,10 +744,7 @@ class NavigatorPanel:
                 finally:
                     if bright:
                         imgui.pop_style_color()
-            if not hung:
-                # The outdent moves every stem, but a text layer's row has only
-                # its own: Text Layers is Overlay's last page.
-                _draw_nav_tree_lines(rails, left_x - outdent, left_x + indent)
+            _draw_nav_tree_lines(rails, left_x, left_x + indent)
             if node.toggles:
                 self._draw_toggles(node, row_right_x, span)
             if node.closed_marks:
@@ -768,7 +752,7 @@ class NavigatorPanel:
             if node.draggable:
                 self._draw_drag_handle(node, text_pos.x, span, text_color)
             twisty_clicked = twisty is not None and _draw_nav_twisty(
-                node, twisty, selected, twisty_x, span
+                node, twisty, selected, row_x, span
             )
             if twisty_clicked:
                 self._opened_by_click = None
@@ -856,12 +840,7 @@ class NavigatorPanel:
                 if toggle.blocked:
                     continue
                 if toggle.id == TOGGLE_ADD:
-                    command_id = (
-                        "overlay.add_text_layer"
-                        if node.id == TEXT_LAYERS_ID
-                        else "layers.add"
-                    )
-                    command_by_id(command_id).run(self._ctx.controls)
+                    command_by_id("layers.add").run(self._ctx.controls)
                 else:
                     activate_header_toggle(self._ctx.controls, toggle.id, descriptor)
 

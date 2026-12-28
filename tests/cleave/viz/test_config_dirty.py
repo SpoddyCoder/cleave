@@ -14,6 +14,7 @@ from cleave.viz.commands import command_by_id
 from cleave.viz.controls import TuningControls
 from cleave.viz.timeline_controls import TimelineControls
 from cleave.viz.row_kinds import RowDescriptor, RowKind
+from tests.support.overlay_cards import OPENING, card_layers
 from tests.support.viz import (
     keydown,
     make_controls,
@@ -35,7 +36,7 @@ def _expand_overlay(controls: TuningControls) -> None:
     press_main_row(controls, keydown(pygame.K_RIGHT))
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_HEADER, card="opening_card"
+        RowKind.TEXT_LAYER_HEADER, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -133,7 +134,7 @@ def _mutate_overlay_scale(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_SCALE, card="opening_card"
+        RowKind.TEXT_LAYER_SCALE, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -142,7 +143,7 @@ def _mutate_overlay_title_font_size(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_TITLE_FONT_SIZE, card="opening_card"
+        RowKind.TEXT_LAYER_TITLE_FONT_SIZE, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -151,7 +152,7 @@ def _mutate_overlay_title_font(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_TITLE_FONT, card="opening_card"
+        RowKind.TEXT_LAYER_TITLE_FONT, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -160,28 +161,32 @@ def _mutate_overlay_title_margin_bottom(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_TITLE_MARGIN_BOTTOM, card="opening_card"
+        RowKind.TEXT_LAYER_TITLE_MARGIN_BOTTOM, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
 def _mutate_overlay_title_content(controls: TuningControls) -> None:
-    controls.overlays.opening_card.set_title_content("Custom overlay title")
+    controls.overlays.text_layers.layer("opening_card").set_clip_title(
+        controls.session.overlays.text_layers[0].clips[0], "Custom overlay title"
+    )
 
 
 def _mutate_overlay_title_colour(controls: TuningControls) -> None:
-    controls.overlays.opening_card.set_title_colour((255, 0, 0))
+    controls.overlays.text_layers.layer("opening_card").set_title_colour((255, 0, 0))
 
 
 def _mutate_overlay_body_content(controls: TuningControls) -> None:
-    controls.overlays.opening_card.set_body_content("Custom overlay body")
+    controls.overlays.text_layers.layer("opening_card").set_clip_text(
+        controls.session.overlays.text_layers[0].clips[0], "Custom overlay body"
+    )
 
 
 def _mutate_overlay_body_font_size(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_BODY_FONT_SIZE, card="opening_card"
+        RowKind.TEXT_LAYER_BODY_FONT_SIZE, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -190,7 +195,7 @@ def _mutate_overlay_body_font(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_BODY_FONT, card="opening_card"
+        RowKind.TEXT_LAYER_BODY_FONT, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -199,7 +204,7 @@ def _mutate_overlay_opacity(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_OPACITY, card="opening_card"
+        RowKind.TEXT_LAYER_OPACITY, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -208,7 +213,7 @@ def _mutate_overlay_border_width(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_BORDER_WIDTH, card="opening_card"
+        RowKind.TEXT_LAYER_BORDER_WIDTH, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -217,25 +222,25 @@ def _mutate_overlay_background_padding(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_BACKGROUND_PADDING, card="opening_card"
+        RowKind.TEXT_LAYER_BACKGROUND_PADDING, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_overlay_start_delay(controls: TuningControls) -> None:
+def _mutate_overlay_clip_start(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_TIME, card="opening_card"
+        RowKind.TEXT_CLIP_START, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
 
-def _mutate_overlay_display_time(controls: TuningControls) -> None:
+def _mutate_overlay_clip_end(controls: TuningControls) -> None:
     _expand_overlay(controls)
     view = controls.build_view_state(paused=False)
     controls.focus_descriptor = RowDescriptor(
-        RowKind.OVERLAY_CARD_DISPLAY_TIME, card="opening_card"
+        RowKind.TEXT_CLIP_END, text_layer=OPENING
     )
     press_main_row(controls, keydown(pygame.K_RIGHT))
 
@@ -414,16 +419,16 @@ _PERSISTED_MUTATIONS: list[
     ("overlay.locked", _mutate_overlay_locked, ("layer_1",), {}),
     ("overlay.placement", _mutate_overlay_scale, ("layer_1",), {}),
     ("overlay.title_font_size", _mutate_overlay_title_font_size, ("layer_1",), {}),
-    ("overlay.title_content", _mutate_overlay_title_content, ("layer_1",), {}),
+    ("overlay.clip_title", _mutate_overlay_title_content, ("layer_1",), {}),
     ("overlay.title_colour", _mutate_overlay_title_colour, ("layer_1",), {}),
-    ("overlay.body_content", _mutate_overlay_body_content, ("layer_1",), {}),
+    ("overlay.clip_text", _mutate_overlay_body_content, ("layer_1",), {}),
     ("overlay.title_margin_bottom", _mutate_overlay_title_margin_bottom, ("layer_1",), {}),
     ("overlay.body_font_size", _mutate_overlay_body_font_size, ("layer_1",), {}),
     ("overlay.opacity_pct", _mutate_overlay_opacity, ("layer_1",), {}),
     ("overlay.border_width", _mutate_overlay_border_width, ("layer_1",), {}),
     ("overlay.background_padding", _mutate_overlay_background_padding, ("layer_1",), {}),
-    ("overlay.animation.appear_at", _mutate_overlay_start_delay, ("layer_1",), {}),
-    ("overlay.animation.display_time", _mutate_overlay_display_time, ("layer_1",), {}),
+    ("overlay.clip_start", _mutate_overlay_clip_start, ("layer_1",), {}),
+    ("overlay.clip_end", _mutate_overlay_clip_end, ("layer_1",), {}),
     ("post_fx.locked", _mutate_post_fx_locked, ("layer_1",), {}),
     ("post_fx.fade.fade_in.end", _mutate_post_fx_fade_in, ("layer_1",), {}),
     ("post_fx.fade.fade_out.start", _mutate_post_fx_fade_out, ("layer_1",), {}),
@@ -459,7 +464,7 @@ def test_persisted_mutation_marks_config_dirty(
     make_kwargs: dict[str, object],
 ) -> None:
     del field_id
-    controls = make_controls(stems, **make_kwargs)
+    controls = make_controls(stems, text_layers=card_layers(), **make_kwargs)
     assert not controls.config_dirty
     mutate(controls)
     assert controls.config_dirty
@@ -475,7 +480,7 @@ def test_persisted_font_mutation_marks_config_dirty(
     _mock_fonts: object,
     mutate: Callable[[TuningControls], None],
 ) -> None:
-    controls = make_controls(("layer_1",))
+    controls = make_controls(("layer_1",), text_layers=card_layers())
     assert not controls.config_dirty
     mutate(controls)
     assert controls.config_dirty
@@ -485,17 +490,17 @@ def test_persisted_timeline_cue_record_marks_config_dirty() -> None:
     _mutate_timeline_cues_via_record()
 
 
-def test_overlay_display_time_keyboard_regression() -> None:
-    controls = make_controls(("layer_1",))
+def test_overlay_clip_end_keyboard_regression() -> None:
+    controls = make_controls(("layer_1",), text_layers=card_layers())
     assert not controls.config_dirty
-    _mutate_overlay_display_time(controls)
+    _mutate_overlay_clip_end(controls)
     assert controls.config_dirty
-    assert controls.session.overlays.opening_card.animation.display_time > 0.0
+    assert controls.session.overlays.text_layers[0].clips[0].end > 35.0
 
 
-def test_display_time_mutation_clears_dirty_after_save() -> None:
-    controls = make_controls(("layer_1",))
-    _mutate_overlay_display_time(controls)
+def test_clip_end_mutation_clears_dirty_after_save() -> None:
+    controls = make_controls(("layer_1",), text_layers=card_layers())
+    _mutate_overlay_clip_end(controls)
     assert controls.config_dirty
 
     save_now(controls)

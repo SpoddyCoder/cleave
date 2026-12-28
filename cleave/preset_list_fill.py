@@ -6,7 +6,6 @@ project, and the editor's Populate list shares :func:`needed_preset_count`.
 
 from __future__ import annotations
 
-import json
 import math
 import random
 from pathlib import Path
@@ -18,6 +17,7 @@ from cleave.config import dump_yaml, load_config, project_viz_config_path
 from cleave.paths import config_relative_path, library_db_path
 from cleave.preset_library import PresetLibrary, PresetLibraryError, preset_hash
 from cleave.preset_playlist import milk_files_in_dir
+from cleave.signals import analysed_song_duration
 from cleave.viz.user_presets import USER_PRESETS_DIRNAME, copy_with_dedup
 
 _FILLED_TRIGGERS = ("timer", "projectm")
@@ -35,15 +35,6 @@ def needed_preset_count(
     if trigger == "projectm":
         return max(1, base + 2)
     return max(1, base)
-
-
-def _song_duration_sec(project_dir: Path) -> float | None:
-    path = project_dir / "signals.json"
-    try:
-        with path.open(encoding="utf-8") as fh:
-            return float(json.load(fh)["duration_sec"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
 
 
 def _open_library(preset_root: Path) -> PresetLibrary | None:
@@ -97,7 +88,7 @@ def fill_new_project_preset_lists(
     as you go settings do not apply. Presets are copied into the project like
     any list preset. Returns the slots filled.
     """
-    duration = _song_duration_sec(project_dir)
+    duration = analysed_song_duration(project_dir)
     if duration is None:
         return []
     cfg = load_config(project_root=project_dir)

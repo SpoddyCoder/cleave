@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 from cleave.placement import FULL_FRAME, CardPlacement, Placement
@@ -16,6 +17,7 @@ from cleave.viz.edit_history import (
     preset_list_scope,
 )
 from cleave.viz.session import SongMarkerRuntime
+from tests.support.overlay_cards import card, card_layers
 from tests.support.preset_list import entries
 
 
@@ -58,9 +60,7 @@ def _session() -> SimpleNamespace:
             )
         },
         overlays=SimpleNamespace(
-            opening_card=SimpleNamespace(placement=CARD),
-            closing_card=SimpleNamespace(placement=CARD),
-            text_layers=[],
+            text_layers=[replace(layer, placement=CARD) for layer in card_layers()],
             selected_text_clip=None,
         ),
         layout=SimpleNamespace(
@@ -427,13 +427,13 @@ def test_a_card_placement_edit_carries_the_overlay_scope_and_undoes() -> None:
     history = EditHistory(session, scope_locked=lambda scope: scope in locked)
     moved = CardPlacement("bottom-left", 0.2, 0.95, 1.5, True, 0.3)
     with history.recording("Move card", scope=OVERLAY_SCOPE):
-        session.overlays.closing_card.placement = moved
+        card(session, "closing_card").placement = moved
     assert history.undo_scopes == {OVERLAY_SCOPE}
     locked.add(OVERLAY_SCOPE)
     assert history.undo_locks == {OVERLAY_SCOPE}
     history.undo()
-    assert session.overlays.closing_card.placement == CARD
+    assert card(session, "closing_card").placement == CARD
     history.redo()
-    assert session.overlays.closing_card.placement == moved
-    session.overlays.opening_card.placement = moved
+    assert card(session, "closing_card").placement == moved
+    card(session).placement = moved
     assert not history.can_undo

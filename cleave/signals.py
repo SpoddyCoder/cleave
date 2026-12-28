@@ -178,3 +178,14 @@ def load_signals(path: Path) -> Signals:
         beat_times=beat_times,
         downbeat_times=downbeat_times,
     )
+
+
+def analysed_song_duration(project_dir: Path) -> float | None:
+    """The song's length in seconds, or None before *project_dir* has signals."""
+    try:
+        with resolve_signals_path(project_dir / "signals.json").open(
+            encoding="utf-8"
+        ) as fh:
+            return float(json.load(fh)["duration_sec"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None

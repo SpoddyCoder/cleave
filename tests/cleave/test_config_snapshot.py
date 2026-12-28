@@ -14,14 +14,7 @@ from cleave.config import (
     CleaveConfig,
     LayerConfig,
     PathsConfig,
-    RenderOverlayAnimationConfig,
-    RenderOverlayBackgroundConfig,
-    RenderOverlayBorderConfig,
     RenderConfig,
-    RenderOverlayCardConfig,
-    RenderOverlayClosingAnimationConfig,
-    RenderOverlaysConfig,
-    RenderOverlayTextBlockConfig,
     RenderPostFxConfig,
     EditorConfig,
     _parse_layers,
@@ -39,6 +32,7 @@ from cleave.config_schema.layers import (
     template_layer_entry,
 )
 from cleave.config_schema.render import parse_render_section
+from cleave.config_schema.render.overlays import default_render_overlays_config
 from cleave.config_schema.timeline import parse_timeline_section
 from cleave.paths import resource_dir
 from cleave.project import AudioGainSettings, write_manifest
@@ -53,7 +47,7 @@ from tests.support.config import (
     slot_for_stem,
     write_minimal_config,
 )
-from tests.support.overlay_cards import text_layer
+from tests.support.overlay_cards import card, card_layer, text_layer
 from cleave.placement import CardPlacement
 from cleave.config_snapshot import (
     persisted_session_payload,
@@ -64,14 +58,12 @@ from cleave.stems import FOUR_STEM_NAMES
 from cleave.preset_playlist import playlist_at_dir
 from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
+from cleave.viz.overlay_items import text_layer_look, with_look
 from cleave.viz.session import (
     LayerRuntime,
-    OverlayAnimationRuntime,
-    OverlayClosingAnimationRuntime,
     OverlaysRuntime,
     ProjectRuntime,
     TuningSession,
-    default_overlay_card_runtime,
     overlays_runtime_from_cfg,
     session_from_cfg,
 )
@@ -663,69 +655,6 @@ def test_write_session_snapshot_omits_all_zero_effects() -> None:
         assert "effects" not in data["layers"]["layer_3"]
 
 
-def _overlay_card_cfg(
-    *,
-    closing: bool = False,
-    content_title: str = "My Title",
-    content_body: str = "Line one\nLine two",
-) -> RenderOverlayCardConfig:
-    if closing:
-        animation: (
-            RenderOverlayAnimationConfig | RenderOverlayClosingAnimationConfig
-        ) = RenderOverlayClosingAnimationConfig(
-            type="fade",
-            slide_direction="left",
-            duration=0.8,
-            easing="expo",
-            ends_at=None,
-            display_time=30.0,
-        )
-    else:
-        animation = RenderOverlayAnimationConfig(
-            type="fade",
-            slide_direction="left",
-            duration=0.8,
-            easing="expo",
-            appear_at=10.0,
-            display_time=30.0,
-        )
-    return RenderOverlayCardConfig(
-        enabled=True,
-        title=RenderOverlayTextBlockConfig(
-            content=content_title,
-            font="monospace",
-            font_size=24,
-            colour=(255, 255, 255),
-            background_colour=(51, 51, 255),
-            margin_bottom=10,
-        ),
-        body=RenderOverlayTextBlockConfig(
-            content=content_body,
-            font="monospace",
-            font_size=18,
-            colour=(255, 255, 255),
-            background_colour=(51, 51, 255),
-        ),
-        animation=animation,
-        placement=CardPlacement("bottom-left", 0.05, 0.95),
-        background=RenderOverlayBackgroundConfig(
-            padding=10,
-            colour=(34, 51, 68),
-            opacity=1.0,
-            border=RenderOverlayBorderConfig(colour=(34, 51, 68), width=2),
-        ),
-    )
-
-
-def _overlays_cfg() -> RenderOverlaysConfig:
-    return RenderOverlaysConfig(
-        opening_card=_overlay_card_cfg(),
-        closing_card=_overlay_card_cfg(
-            closing=True, content_title="Closing", content_body="End"
-        ),
-    )
-
-
 def _opening_card_yaml() -> dict:
     return {
         "enabled": True,
@@ -853,31 +782,25 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
         config_path=config_path,
         user_config_path=root / "user-config.yaml",
         render=RenderConfig(
-            overlays=_overlays_cfg(),
+            overlays=default_render_overlays_config(),
             post_fx=default_post_fx_config(),
         ),
     )
-    opening = replace(
-        default_overlay_card_runtime(),
-        enabled=True,
-        placement=CardPlacement("top-right", 0.9, 0.1, 1.5),
-        title_font_size=14,
-        title_font="dejavusans",
-        title_margin_bottom=6,
-        body_font_size=18,
-        body_font="ubuntumono",
-        opacity_pct=75,
-        border_width=4,
-        background_padding=9,
-        title_content="My Title",
-        body_content="Line one\nLine two",
-        animation=OverlayAnimationRuntime(
-            type="fade",
-            slide_direction="left",
-            duration=0.8,
-            easing="expo",
-            appear_at=20.0,
-            display_time=40.0,
+    opening = with_look(
+        card_layer(
+            "opening_card", TextClip(20.0, 60.0, "Line one\nLine two", "My Title")
+        ),
+        replace(
+            text_layer_look(card_layer()),
+            placement=CardPlacement("top-right", 0.9, 0.1, 1.5),
+            title_font_size=14,
+            title_font="dejavusans",
+            title_margin_bottom=6,
+            body_font_size=18,
+            body_font="ubuntumono",
+            opacity_pct=75,
+            border_width=4,
+            background_padding=9,
         ),
     )
     post_fx_runtime = default_post_fx_runtime()
@@ -892,8 +815,8 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
             ),
         ),
         overlays=OverlaysRuntime(
-            opening_card=opening,
-            closing_card=default_overlay_card_runtime(closing=True)),
+            text_layers=[opening, card_layer("closing_card")]
+        ),
         layers={
             slot: LayerRuntime(
                 playlist=playlist_at_dir(preset_root / slot, index=0),
@@ -907,76 +830,40 @@ def _snapshot_fixture(tmp_path: Path) -> tuple[CleaveConfig, TuningSession, Path
 
 
 def test_write_session_snapshot_persists_overlay(tmp_path: Path) -> None:
+    """The file had the two cards of an older project, which the save drops."""
     cfg, session, out_path = _snapshot_fixture(tmp_path)
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
     overlays = data["render"]["overlays"]
-    opening = overlays["opening-card"]
-    assert "overlay" not in data["render"]
-    assert "width" not in data["render"]
-    assert "height" not in data["render"]
-    assert "fps" not in data["render"]
+    assert set(overlays) == {"locked", "text-layers"}
+    opening, closing = overlays["text-layers"]
+    assert (opening["id"], closing["id"]) == ("opening_card", "closing_card")
     assert opening["enabled"] is True
-    assert opening["title"]["content"] == "My Title"
-    assert opening["body"]["content"] == "Line one\nLine two\n"
-    assert opening["animation"]["appear-at"] == 20.0
-    assert opening["animation"]["display-time"] == 40.0
+    assert opening["clips"] == [
+        {"start": 20.0, "end": 60.0, "title": "My Title", "text": "Line one\nLine two\n"}
+    ]
     assert opening["placement"] == {
         "anchor": "top-right",
         "x": 0.9,
         "y": 0.1,
         "scale": 1.5,
         "wrap": False,
-        # Unset now, so the width the file had must not come back.
         "wrap-width": None,
     }
+    assert opening["title"]["enabled"] is True
     assert opening["title"]["font-size"] == 14
     assert opening["title"]["font"] == "dejavusans"
     assert opening["title"]["margin-bottom"] == 6
-    assert opening["body"]["font-size"] == 18
-    assert opening["body"]["font"] == "ubuntumono"
-    assert opening["title"]["font-colour"] == "#ffffff"
-    assert opening["body"]["colour"] == "#ffffff"
+    assert opening["text"]["font-size"] == 18
+    assert opening["text"]["font"] == "ubuntumono"
     assert opening["background"]["padding"] == 9
-    assert opening["background"]["colour"] == "#000000"
     assert opening["background"]["opacity"] == 0.75
-    assert opening["background"]["border"]["colour"] == "#ffffff"
     assert opening["background"]["border"]["width"] == 4
-    assert "closing-card" in overlays
 
     round_trip = parse_render_section(data)
-    assert round_trip is not None
-    assert round_trip.overlays is not None
-    assert round_trip.overlays.opening_card.enabled is True
-    assert round_trip.overlays.opening_card.animation.appear_at == 20.0
-    assert round_trip.overlays.opening_card.title.font_size == 14
-    assert round_trip.overlays.opening_card.title.font == "dejavusans"
-    assert round_trip.overlays.opening_card.title.margin_bottom == 6
-    assert round_trip.overlays.opening_card.body.font_size == 18
-    assert round_trip.overlays.opening_card.body.font == "ubuntumono"
-    assert round_trip.overlays.opening_card.placement == CardPlacement(
-        "top-right", 0.9, 0.1, 1.5
-    )
-    assert round_trip.overlays.opening_card.background.padding == 9
-    assert round_trip.overlays.opening_card.background.opacity == 0.75
-    assert round_trip.overlays.opening_card.background.border.width == 4
-
-
-def test_write_session_snapshot_strips_legacy_overlay_font(tmp_path: Path) -> None:
-    cfg, session, out_path = _snapshot_fixture(tmp_path)
-    config_path = tmp_path / "cleave.config.yaml"
-    data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    data["render"]["overlays"]["opening-card"]["font"] = {
-        "size": 10,
-        "colour": "#ffaa00",
-    }
-    config_path.write_text(yaml.safe_dump(data), encoding="utf-8")
-    write_session_snapshot(out_path, cfg=cfg, session=session)
-
-    snapshot = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert "font" not in snapshot["render"]["overlays"]["opening-card"]
-    assert "overlay" not in snapshot["render"]
+    assert round_trip is not None and round_trip.overlays is not None
+    assert list(round_trip.overlays.text_layers) == session.overlays.text_layers
 
 
 def test_write_session_snapshot_persists_post_fx(tmp_path: Path) -> None:
@@ -1242,12 +1129,12 @@ def test_write_session_snapshot_overlay_preview_does_not_affect_enabled(
     tmp_path: Path,
 ) -> None:
     cfg, session, out_path = _snapshot_fixture(tmp_path)
-    session.overlays.opening_card.enabled = False
+    card(session).enabled = False
     session.overlay_preview = True
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    assert data["render"]["overlays"]["opening-card"]["enabled"] is False
+    assert data["render"]["overlays"]["text-layers"][0]["enabled"] is False
     assert "overlay_preview" not in yaml.safe_dump(data)
 
 
@@ -1264,18 +1151,9 @@ def test_write_session_snapshot_overlay_without_cfg_render(tmp_path: Path) -> No
     write_session_snapshot(out_path, cfg=cfg, session=session)
 
     data = yaml.safe_load(out_path.read_text(encoding="utf-8"))
-    opening = data["render"]["overlays"]["opening-card"]
-    assert opening["title"]["content"] == "My Title"
-    assert opening["placement"] == {
-        "anchor": "top-right",
-        "x": 0.9,
-        "y": 0.1,
-        "scale": 1.5,
-        "wrap": False,
-        # Unset now, so the width the file had must not come back.
-        "wrap-width": None,
-    }
-    assert opening["title"]["font-size"] == 14
+    opening = data["render"]["overlays"]["text-layers"][0]
+    assert opening["clips"][0]["title"] == "My Title"
+    assert opening["placement"]["anchor"] == "top-right"
 
 
 def test_write_session_snapshot_persists_timeline_at_bottom(tmp_path: Path) -> None:
@@ -1691,10 +1569,8 @@ def test_session_snapshot_full_round_trip(tmp_path: Path) -> None:
     session.layers["layer_2"].audio_gain = 2.5
     session.layers["layer_3"].enabled = True
     session.layers["layer_3"].effects = {"flash": {"rms": 15}}
-    session.overlays.opening_card.animation.display_time = 55.0
-    session.overlays.opening_card.animation.appear_at = 8.0
-    session.overlays.opening_card.position = "top-right"
-    session.overlays.opening_card.opacity_pct = 80
+    card(session).opacity_pct = 80
+    card(session).title = "Renamed"
     session.post_fx.fade.fade_in.end = 18.0
     session.post_fx.fade.fade_out.start = 2.0
     session.timeline.lanes = {

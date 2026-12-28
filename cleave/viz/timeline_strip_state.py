@@ -35,6 +35,8 @@ class TextRow:
     name: str
     enabled: bool
     clips: tuple[TextClip, ...] = ()
+    # Its clips show their titles.
+    titled: bool = False
 
 
 @dataclass

@@ -84,6 +84,7 @@ from cleave.viz.shell_widgets import drag_handle_lead
 from cleave.viz.shell_windows import scroll_clip_span
 from cleave.viz.material_icons import FILE_GLYPH, FOLDER_GLYPH
 from cleave.viz.theme import palette
+from tests.support.overlay_cards import CLOSING, OPENING, add_cards, card
 from tests.support.viz import make_controls
 
 
@@ -264,6 +265,7 @@ def test_information_icons_have_no_box(toggle_id: str) -> None:
 
 def test_header_toggle_changes_the_header_flag() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     fade = RowDescriptor(RowKind.POST_FX_FADE_HEADER)
     assert controls.session.post_fx.fade.enabled is True
     activate_header_toggle(controls, "enabled", fade)
@@ -283,10 +285,10 @@ def test_header_toggle_changes_the_header_flag() -> None:
     overlays = RowDescriptor(RowKind.OVERLAYS_HEADER)
     activate_header_toggle(controls, "preview", overlays)
     assert controls.session.overlay_preview is True
-    card = RowDescriptor(RowKind.OVERLAY_CARD_HEADER, card="opening_card")
-    activate_header_toggle(controls, "enabled", card)
-    assert controls.session.overlays.opening_card.enabled is False
-    assert controls.session.overlays.closing_card.enabled is True
+    header = RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=OPENING)
+    activate_header_toggle(controls, "enabled", header)
+    assert card(controls.session).enabled is False
+    assert card(controls.session, "closing_card").enabled is True
 
 
 def test_curation_layer_shows_only_the_controls_out_of_the_ordinary() -> None:
@@ -400,10 +402,10 @@ def test_inspector_selectable_id_changes_with_effect_and_preset() -> None:
     group = RowDescriptor(RowKind.TRACK_EFFECTS_HEADER, slot="layer_1")
     other_group = replace(group, slot="layer_2")
     card = RowDescriptor(
-        RowKind.OVERLAY_CARD_HEADER,
-        card="opening_card",
+        RowKind.TEXT_LAYER_HEADER,
+        text_layer=OPENING,
     )
-    other_card = replace(card, card="closing_card")
+    other_card = replace(card, text_layer=CLOSING)
 
     effect_id = inspector_selectable_id(effect)
     preset_id = inspector_selectable_id(preset)
@@ -576,16 +578,16 @@ def test_page_toggle_buttons_draw_solo_and_preview_like_navigator_icons() -> Non
     assert (previewing.id, previewing.glyph, previewing.fill) == (
         TOGGLE_PREVIEW, PREVIEW_GLYPH, palette().nav_off_bg
     )
-    assert previewing.tooltip() == "Click to preview cards and text"
+    assert previewing.tooltip() == "Click to preview text"
 
 
 def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
-    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), "overlay.opening_card", "Opening Card")
+    card = PageToggle(NavToggle(TOGGLE_ENABLED, True), f"overlay.{OPENING}", "Opening Card")
     (on,) = page_toggle_buttons((card,), PageStatus(off_by="Overlay"))
     assert on.fill == palette().nav_on_bg and on.fill_alpha == 0.5
     assert "Overlay is turned on" in on.tooltip()
     blocked = PageToggle(
-        NavToggle(TOGGLE_ENABLED, True, blocked=True), "overlay.opening_card", "Opening Card"
+        NavToggle(TOGGLE_ENABLED, True, blocked=True), f"overlay.{OPENING}", "Opening Card"
     )
     (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Overlay"))
     assert not refused.enabled

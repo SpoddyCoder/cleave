@@ -21,6 +21,8 @@ class TextClip:
     start: float
     end: float
     text: str
+    # Shows above the words while the layer's title is on.
+    title: str = ""
 
 
 TextClips = tuple[TextClip, ...]
@@ -221,6 +223,12 @@ def set_text_clip_text(
     clips: Sequence[TextClip], clip: TextClip, text: str
 ) -> TextClips:
     return _swap(clips, clip, replace(clip, text=clean_clip_text(text)))
+
+
+def set_text_clip_title(
+    clips: Sequence[TextClip], clip: TextClip, title: str
+) -> TextClips:
+    return _swap(clips, clip, replace(clip, title=clean_clip_text(title)))
 
 
 def split_text_clip(

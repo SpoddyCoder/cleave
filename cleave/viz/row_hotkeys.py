@@ -18,7 +18,6 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
     SWITCHED_CHILD_IDS,
-    TEXT_LAYERS_ID,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -60,7 +59,6 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.settings": RowKind.PROJECT_SETTINGS_HEADER,
     "overlay": RowKind.OVERLAYS_HEADER,
-    TEXT_LAYERS_ID: RowKind.TEXT_LAYERS_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
@@ -113,9 +111,7 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
         return RowDescriptor(kind, slot=slot)
     item = overlay_item_of(node_id)
     if item is not None:
-        text = text_layer_id_of(item) is not None
-        kind = RowKind.TEXT_LAYER_HEADER if text else RowKind.OVERLAY_CARD_HEADER
-        return RowDescriptor(kind, card=item)
+        return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=item)
     kind = _NODE_HEADER_KINDS.get(node_id)
     return None if kind is None else RowDescriptor(kind)
 
@@ -123,8 +119,8 @@ def node_header_descriptor(node_id: str) -> RowDescriptor | None:
 def node_control_descriptor(node_id: str) -> RowDescriptor | None:
     """Header that owns the navigator icons and E/S/L keys for a page.
 
-    A layer, a root, and a child page with its own switch (a card, a text
-    layer, a Post-FX effect) own their controls. Any other page uses the
+    A layer, a root, and a child page with its own switch (a text layer,
+    a Post-FX effect) own their controls. Any other page uses the
     controls of its root.
     """
     slot = layer_slot_of(node_id)
@@ -145,7 +141,6 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
         return True
     if kind in (
         RowKind.OVERLAYS_HEADER,
-        RowKind.OVERLAY_CARD_HEADER,
         RowKind.TEXT_LAYER_HEADER,
     ):
         controls.toggle_overlay_locked()
@@ -248,7 +243,7 @@ def _hotkey_for_descriptor(
             # clear what goes.
             if controls.shell_focus.region is not ShellRegion.NAVIGATOR:
                 return False
-            controls.overlays.text_layers.prompt_delete(text_layer_id_of(desc.card) or "")
+            controls.overlays.text_layers.prompt_delete(text_layer_id_of(desc.text_layer) or "")
             return True
         if row_triggers_layer_delete(kind):
             if is_preset_curation_mode(controls.session.settings.editor_mode):
@@ -274,7 +269,7 @@ def _hotkey_for_descriptor(
     if event.key == pygame.K_m:
         if kind == RowKind.TEXT_LAYER_HEADER:
             controls.overlays.text_layers.enter_move_mode(
-                text_layer_id_of(desc.card) or ""
+                text_layer_id_of(desc.text_layer) or ""
             )
             return True
         if kind == RowKind.TRACK_HEADER:

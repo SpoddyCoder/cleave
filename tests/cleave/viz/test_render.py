@@ -11,8 +11,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from cleave.config import VIZ_CONFIG_FILENAME, RenderConfig, load_config
+from cleave.config import (
+    VIZ_CONFIG_FILENAME,
+    RenderConfig,
+    RenderOverlaysConfig,
+    load_config,
+)
 from cleave.preset_playlist import PresetPlaylist
+from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane, canonicalize
 from cleave.viz.layer_visibility import effective_layer_enabled
 from cleave.viz.session import (
@@ -20,7 +26,6 @@ from cleave.viz.session import (
     PostFxRuntime,
     TimelineRuntime,
     TuningSession,
-    default_overlays_runtime,
     session_from_cfg,
 )
 from tests.support.config import (
@@ -43,14 +48,12 @@ from cleave.project import (
 )
 from cleave.separate import project_stems_complete
 from tests.support.overlay_cards import (
-    closing_card_cfg,
-    opening_card_cfg,
-    overlays_cfg,
+    card_layer,
 )
 
 
 render_mod = importlib.import_module("cleave.viz.render")
-from cleave.viz.overlay_cards import build_live_overlay_config
+from cleave.viz.overlay_cards import text_clip_card_config
 from cleave.viz.render import (  # noqa: E402
     RenderSegment,
     _default_output_path,
@@ -164,15 +167,6 @@ def _mock_render_runtime(
     seed.cfg.render = RenderConfig()
     seed.session = TuningSession(
         layer_z_order=list(DEFAULT_LAYER_SLOTS),
-        overlays=replace(
-            default_overlays_runtime(),
-            opening_card=replace(
-                default_overlays_runtime().opening_card, enabled=False
-            ),
-            closing_card=replace(
-                default_overlays_runtime().closing_card, enabled=False
-            ),
-        ),
         post_fx=_post_fx_runtime(
             enabled=False, fade_in_end=0.0, fade_out_start=0.0
         ),
@@ -1098,16 +1092,13 @@ def test_render_calls_overlay_compositing_when_enabled(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_cfg = opening_card_cfg(appear_at=0.0)
+    overlay_layer = card_layer("opening_card", TextClip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,
         render_fps=fps,
         render=RenderConfig(
-            overlays=overlays_cfg(
-                opening=overlay_cfg,
-                closing=closing_card_cfg(enabled=False),
-            ),
+            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
             post_fx=None,
         ),
     )
@@ -1138,8 +1129,8 @@ def test_render_calls_overlay_compositing_when_enabled(
 
     render_mod.render(project)
 
-    expected_cfg = build_live_overlay_config(
-        runtime.seed.session.overlays.opening_card
+    expected_cfg = text_clip_card_config(
+        overlay_layer, overlay_layer.clips[0], duration_sec
     )
     resolution = runtime.seed.session.project.resolution
     mock_build_layers.assert_called_once_with(
@@ -1181,16 +1172,13 @@ def test_render_skips_overlay_when_disabled(
 ) -> None:
     project = _setup_render_project(tmp_path)
 
-    overlay_cfg = opening_card_cfg(enabled=False)
+    overlay_layer = card_layer(enabled=False)
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     fps = base_cfg.render_fps
     mock_load_config.return_value = replace(
         base_cfg,
         render=RenderConfig(
-            overlays=overlays_cfg(
-                opening=overlay_cfg,
-                closing=closing_card_cfg(enabled=False),
-            ),
+            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
             post_fx=None,
         ),
     )
@@ -1233,7 +1221,7 @@ def test_render_skips_overlay_when_disabled(
 @patch.object(render_mod, "scan_all_layers", return_value={})
 @patch.object(render_mod, "VisualizerApp")
 @patch.object(render_mod, "load_config")
-def test_render_composites_default_overlay_when_render_absent(
+def test_render_draws_no_overlay_when_render_absent(
     mock_load_config: MagicMock,
     mock_app_cls: MagicMock,
     _mock_scan: MagicMock,
@@ -1276,8 +1264,8 @@ def test_render_composites_default_overlay_when_render_absent(
 
     render_mod.render(project, start_sec=start_sec, end_sec=end_sec)
 
-    # Default overlays enable both opening and closing cards.
-    assert mock_composite.call_count == frame_count * 2
+    # The cards of a new project come from its template, not from defaults.
+    assert mock_composite.call_count == 0
 
 
 @patch.object(render_mod, "pygame")
@@ -1418,7 +1406,7 @@ def test_render_overlay_frame_order_uses_content_dims(
     duration_sec = 2.0
     frame_count = math.ceil(duration_sec * fps)
 
-    overlay_cfg = opening_card_cfg(appear_at=0.0, display_time=30.0)
+    overlay_layer = card_layer("opening_card", TextClip(0.0, 30.0, "Words", "Title"))
     base_cfg = load_config(project / VIZ_CONFIG_FILENAME, repo_root())
     mock_load_config.return_value = replace(
         base_cfg,
@@ -1426,10 +1414,7 @@ def test_render_overlay_frame_order_uses_content_dims(
         resolution_width=render_w,
         resolution_height=render_h,
         render=RenderConfig(
-            overlays=overlays_cfg(
-                opening=overlay_cfg,
-                closing=closing_card_cfg(enabled=False),
-            ),
+            overlays=RenderOverlaysConfig(text_layers=(overlay_layer,)),
             post_fx=None,
         ),
     )

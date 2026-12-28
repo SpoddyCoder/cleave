@@ -3,13 +3,18 @@ key, lock, and menu that acts on their clips, against the composed strip."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pygame
 import pytest
 
-from cleave.config_schema.render.overlays import NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT
+from cleave.config_schema.render.overlays import (
+    NEW_TEXT_CLIP_SEC,
+    NEW_TEXT_CLIP_TEXT,
+    NEW_TEXT_CLIP_TITLE,
+)
 from cleave.text_layers import TextClip
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.commands import command_by_id, command_context
@@ -17,6 +22,7 @@ from cleave.viz.context_menu import ContextMenuItem, ContextSubmenu
 from cleave.viz.edit_history import OVERLAY_SCOPE
 from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import overlay_node_id, timeline_row_node_id
+from cleave.viz.overlay_items import clip_words
 from cleave.viz.placement_snap import marker_snap_start
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_strip import StripPointerRouter
@@ -561,6 +567,51 @@ def test_clips_paste_only_onto_their_own_kind_of_row(
     assert clipboard.paste_hint(other) is not None
     assert not clipboard.paste(other, 5.0)
     assert (strip.clips(LOW), strip.session.timeline.lanes.get("layer_2")) == before
+
+
+def _show_titles(strip: _Strip) -> None:
+    layers = strip.session.overlays.text_layers
+    titled = replace(layers[0].clips[0], title="Name")
+    layers[0] = replace(
+        layers[0],
+        title=replace(layers[0].title, enabled=True),
+        clips=(titled, *layers[0].clips[1:]),
+    )
+
+
+def test_a_cards_menu_edits_its_title_too(strip: _Strip) -> None:
+    assert "Edit title…" not in _menu(strip, TOP, 15.0)
+    _show_titles(strip)
+    items = _menu(strip, TOP, 15.0)
+    items["Edit title…"].run()
+    modal = strip.controls.modal_host
+    assert (modal.view_state().cta, modal.view_state().draft) == ("Edit title", "Name")
+
+
+def test_a_clip_added_to_a_card_asks_for_its_title(strip: _Strip) -> None:
+    _show_titles(strip)
+    end = strip.clips()[-1].end
+    strip.double_click(TOP, end + 10.0)
+    added = strip.clips()[-1]
+    assert (added.title, added.text) == (NEW_TEXT_CLIP_TITLE, NEW_TEXT_CLIP_TEXT)
+    assert strip.controls.modal_host.view_state().cta == "Edit title"
+
+
+def test_a_copied_clip_keeps_its_title(strip: _Strip) -> None:
+    _show_titles(strip)
+    strip.click(TOP, 15.0)
+    command_by_id("edit.copy").run(strip.controls)
+    strip.click(LOW, 5.0)
+    strip.seek(45.0)
+    command_by_id("edit.paste").run(strip.controls)
+    assert strip.clips(LOW)[-1].title == "Name"
+
+
+def test_a_clip_is_named_by_its_title_while_it_shows() -> None:
+    clip = TextClip(0.0, 1.0, "one\ntwo", "Name")
+    assert clip_words(clip, titled=True) == "Name · one two"
+    assert clip_words(clip, titled=False) == "one two"
+    assert clip_words(replace(clip, text=""), titled=True) == "Name"
 
 
 def test_text_does_not_spill_onto_the_layers_below(strip: _Strip) -> None:

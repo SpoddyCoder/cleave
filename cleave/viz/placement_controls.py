@@ -7,13 +7,11 @@ the pointer into shares of the frame.
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
 from cleave.config import RenderOverlayCardConfig, RenderTextLayerConfig
-from cleave.config_schema.render.overlays import OverlayCardName
 from cleave.placement import (
     ANY_SIZE,
     CARD_HANDLES,
@@ -37,7 +35,6 @@ from cleave.placement import (
     snap_lines,
 )
 from cleave.text_layers import TextClip, text_clip_at
-from cleave.viz.card_look_controls import card_placement_key
 from cleave.viz.card_placement import config_box_at_rest, config_size
 from cleave.viz.edit_history import (
     OVERLAY_SCOPE,
@@ -48,19 +45,17 @@ from cleave.viz.edit_history import (
 )
 from cleave.viz.layer_placement import placement_at
 from cleave.viz.navigator import layer_slot_of, overlay_item_of
-from cleave.viz.overlay_cards import build_live_overlay_config, card_in_window
 from cleave.viz.overlay_items import (
     current_text_clip,
-    item_card_config,
-    item_drawn,
-    overlay_item_keys,
+    find_text_layer,
     swap_text_layer,
     text_layer_card_config,
+    text_layer_drawn,
     text_layer_id_of,
-    text_layer_key,
     text_layer_or_blank,
 )
 from cleave.viz.session import TuningSession
+from cleave.viz.text_layer_controls import text_layer_placement_key
 
 # One arrow key press moves the box by this share of the frame.
 NUDGE_STEP = 0.001
@@ -208,37 +203,45 @@ class LayerPlacementTarget:
         return placed.box, placed
 
 
-class _AnchoredTarget(ABC):
-    """An overlay item at rest. Corners scale it and sides set its wrap width.
+@dataclass(frozen=True)
+class TextLayerPlacementTarget:
+    """A text layer at rest, measured by *clip*, the one on show when it was
+    taken hold of. Corners scale it and sides set its wrap width.
 
-    Its height, and its width while it does not wrap, come from its text.
+    Its height, and its width while it does not wrap, come from its words. The
+    layer's anchor is what moves, so its other clips keep their edge or centre
+    in line with this one.
     """
 
     session: TuningSession
+    layer_id: str
+    clip: TextClip
+    duration_sec: float
     scope_locked: Callable[[EditScope], bool]
 
-    @property
-    @abstractmethod
-    def item_key(self) -> str: ...
+    def _text_layer(self) -> RenderTextLayerConfig:
+        return text_layer_or_blank(self.session.overlays, self.layer_id)
 
     @property
-    @abstractmethod
-    def noun(self) -> str: ...
+    def noun(self) -> str:
+        return "text layer"
 
     @property
-    @abstractmethod
-    def state(self) -> CardPlacement: ...
+    def state(self) -> CardPlacement:
+        return self._text_layer().placement
 
-    @abstractmethod
-    def set_state(self, state: CardPlacement) -> None: ...
+    def set_state(self, state: CardPlacement) -> None:
+        swap_text_layer(
+            self.session.overlays, replace(self._text_layer(), placement=state)
+        )
 
-    @abstractmethod
     def _config(self) -> RenderOverlayCardConfig:
-        """How the item draws now, to measure it."""
+        """How the clip draws now, to measure it."""
+        return text_layer_card_config(self._text_layer(), self.clip, self.duration_sec)
 
     @property
     def key(self) -> tuple[str, str]:
-        return card_placement_key(self.item_key)
+        return text_layer_placement_key(self.layer_id)
 
     @property
     def scope(self) -> EditScope:
@@ -299,71 +302,6 @@ class _AnchoredTarget(ABC):
         return card_moved_to(held, card_box(held, *size)), placed
 
 
-@dataclass(frozen=True)
-class CardPlacementTarget(_AnchoredTarget):
-    """The opening or closing card."""
-
-    session: TuningSession
-    card: OverlayCardName
-    scope_locked: Callable[[EditScope], bool]
-
-    @property
-    def item_key(self) -> str:
-        return self.card
-
-    @property
-    def noun(self) -> str:
-        return "card"
-
-    @property
-    def state(self) -> CardPlacement:
-        return getattr(self.session.overlays, self.card).placement
-
-    def set_state(self, state: CardPlacement) -> None:
-        getattr(self.session.overlays, self.card).placement = state
-
-    def _config(self) -> RenderOverlayCardConfig:
-        return build_live_overlay_config(getattr(self.session.overlays, self.card))
-
-
-@dataclass(frozen=True)
-class TextLayerPlacementTarget(_AnchoredTarget):
-    """A text layer, measured by *clip*, the one on show when it was taken hold of.
-
-    The text layer's anchor is what moves, so its other clips keep their edge or
-    centre in line with this one.
-    """
-
-    session: TuningSession
-    layer_id: str
-    clip: TextClip
-    duration_sec: float
-    scope_locked: Callable[[EditScope], bool]
-
-    def _text_layer(self) -> RenderTextLayerConfig:
-        return text_layer_or_blank(self.session.overlays, self.layer_id)
-
-    @property
-    def item_key(self) -> str:
-        return text_layer_key(self.layer_id)
-
-    @property
-    def noun(self) -> str:
-        return "text layer"
-
-    @property
-    def state(self) -> CardPlacement:
-        return self._text_layer().placement
-
-    def set_state(self, state: CardPlacement) -> None:
-        swap_text_layer(
-            self.session.overlays, replace(self._text_layer(), placement=state)
-        )
-
-    def _config(self) -> RenderOverlayCardConfig:
-        return text_layer_card_config(self._text_layer(), self.clip, self.duration_sec)
-
-
 @dataclass
 class _Drag:
     target: PlacementTarget
@@ -402,14 +340,14 @@ class PlacementControls:
 
     def target(self) -> PlacementTarget | None:
         """The selected layer while it is drawn in a box, from any of its pages,
-        or the selected card or text layer while it is on.
+        or the selected text layer while it is on and has words to show.
 
         None in preset curation, and for a layer while the preset browser
         auditions one, when every preset shows full frame.
         """
-        item = overlay_item_of(self._selected_id())
-        if item is not None:
-            return self._overlay_target(item)
+        text_layer = self._selected_text_layer()
+        if text_layer is not None:
+            return self._text_target(text_layer)
         slot = layer_slot_of(self._selected_id())
         if slot is None or slot not in self._session.layers:
             return None
@@ -417,42 +355,38 @@ class PlacementControls:
             return None
         return LayerPlacementTarget(self._session, slot, self._scope_locked)
 
-    def _overlay_target(self, item: str) -> PlacementTarget | None:
-        """A card, or a text layer with words to show, while it is on."""
-        if not item_drawn(self._session, item):
-            return None
-        layer_id = text_layer_id_of(item)
+    def _selected_text_layer(self) -> RenderTextLayerConfig | None:
+        """The text layer whose page is open, while it is drawn."""
+        layer_id = text_layer_id_of(overlay_item_of(self._selected_id()))
         if layer_id is None:
-            return CardPlacementTarget(self._session, item, self._scope_locked)
-        overlays = self._session.overlays
-        text_layer = text_layer_or_blank(overlays, layer_id)
-        clip = current_text_clip(overlays, text_layer, self._now())
+            return None
+        text_layer = find_text_layer(self._session.overlays, layer_id)
+        if text_layer is None or not text_layer_drawn(self._session, text_layer):
+            return None
+        return text_layer
+
+    def _text_target(self, text_layer: RenderTextLayerConfig) -> PlacementTarget | None:
+        clip = current_text_clip(self._session.overlays, text_layer, self._now())
         if clip is None:
             return None
         return TextLayerPlacementTarget(
-            self._session, layer_id, clip, self._duration_sec, self._scope_locked
+            self._session, text_layer.id, clip, self._duration_sec, self._scope_locked
         )
 
-    def held_item(self, *, paused: bool) -> str | None:
-        """The overlay item to keep on screen at rest because its page is open.
+    def held_text_layer(self, *, paused: bool) -> str | None:
+        """The id of the text layer to keep on screen at rest because its page
+        is open.
 
-        While the song plays through the item's own time it is let go, so its
+        While the song plays through one of its clips it is let go, so its
         animation can be watched, unless it is being dragged.
         """
-        item = overlay_item_of(self._selected_id())
-        if item is None or not item_drawn(self._session, item):
+        text_layer = self._selected_text_layer()
+        if text_layer is None:
             return None
         if paused or self.dragging:
-            return item
-        now = self._now()
-        layer_id = text_layer_id_of(item)
-        if layer_id is None:
-            cfg = build_live_overlay_config(getattr(self._session.overlays, item))
-            playing = card_in_window(now, cfg, self._duration_sec)
-        else:
-            text_layer = text_layer_or_blank(self._session.overlays, layer_id)
-            playing = text_clip_at(text_layer.clips, now) is not None
-        return None if playing else item
+            return text_layer.id
+        playing = text_clip_at(text_layer.clips, self._now()) is not None
+        return None if playing else text_layer.id
 
     @property
     def dragging(self) -> bool:
@@ -618,18 +552,19 @@ class PlacementControls:
     def _other_boxes(self, target: PlacementTarget) -> tuple[Placement, ...]:
         """Every other box on the frame, for a drag to line up with.
 
-        Cards and text count while they are off screen too, so two can match.
+        Text counts while it is off screen too, so two layers can match.
         """
         now = self._now()
+        overlays = self._session.overlays
         items = tuple(
-            config_box_at_rest(self._session, cfg)
-            for item in overlay_item_keys(self._session.overlays)
-            if item_drawn(self._session, item)
-            and card_placement_key(item) != target.key
-            and (
-                cfg := item_card_config(self._session, item, now, self._duration_sec)
+            config_box_at_rest(
+                self._session,
+                text_layer_card_config(text_layer, clip, self._duration_sec),
             )
-            is not None
+            for text_layer in overlays.text_layers
+            if text_layer_drawn(self._session, text_layer)
+            and text_layer_placement_key(text_layer.id) != target.key
+            and (clip := current_text_clip(overlays, text_layer, now)) is not None
         )
         boxes = (
             placement_at(self._session, slot, now)

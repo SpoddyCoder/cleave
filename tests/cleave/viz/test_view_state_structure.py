@@ -14,7 +14,12 @@ from cleave.viz.row_present_renderers import row_value_color_for
 from cleave.viz.row_spec import row_available
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import view_state_structure_signature
-from tests.support.overlay_cards import text_layer
+from tests.support.overlay_cards import (
+    OPENING,
+    add_cards,
+    card,
+    text_layer,
+)
 from tests.support.viz import make_controls
 from tests.support.preset_list import entries
 
@@ -193,25 +198,36 @@ def test_structure_signature_invalidates_on_mirror_mode() -> None:
 
 def test_structure_signature_invalidates_on_animation_type() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     session = controls.session
     config_save = controls._config_save
-    session.overlays.opening_card.animation.type = "fade"
+    card(session).animation_type = "fade"
     sig_before = view_state_structure_signature(
         session, config_save)
-    session.overlays.opening_card.animation.type = "slide"
+    card(session).animation_type = "slide"
     sig_after = view_state_structure_signature(
         session, config_save)
     assert sig_before != sig_after
 
 
+def test_structure_signature_invalidates_on_title_enabled() -> None:
+    controls = make_controls(("layer_1",))
+    add_cards(controls.session)
+    session, config_save = controls.session, controls._config_save
+    before = view_state_structure_signature(session, config_save)
+    card(session).title_enabled = False
+    assert view_state_structure_signature(session, config_save) != before
+
+
 def test_wrap_width_row_stays_and_dims_while_wrap_is_off() -> None:
     controls = make_controls(("layer_1",))
-    desc = RowDescriptor(RowKind.OVERLAY_CARD_WRAP_WIDTH, card="opening_card")
-    controls.overlays.opening_card.set_enabled(True)
+    add_cards(controls.session)
+    desc = RowDescriptor(RowKind.TEXT_LAYER_WRAP_WIDTH, text_layer=OPENING)
+    controls.overlays.text_layers.layer("opening_card").set_enabled(True)
     for on, colour in ((False, palette().disabled), (True, palette().value)):
-        controls.overlays.opening_card.set_wrap(on)
+        controls.overlays.text_layers.layer("opening_card").set_wrap(on)
         state = controls.build_view_state(paused=False)
-        assert desc.kind in _inspector_kinds(state, "overlay.opening_card")
+        assert desc.kind in _inspector_kinds(state, f"overlay.{OPENING}")
         assert row_available(state, desc) is on
         assert row_value_color_for(state, desc) == colour
 
@@ -223,32 +239,20 @@ def _inspector_kinds(state, node_id: str) -> list[RowKind]:
 
 def test_builder_rebuilds_layout_when_animation_type_changes() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     session = controls.session
-    session.overlays.opening_card.animation.type = "fade"
+    card(session).animation_type = "fade"
     view_fade = controls.build_view_state(paused=False)
-    node = "overlay.opening_card"
+    node = f"overlay.{OPENING}"
     fade_page = _inspector_kinds(view_fade, node)
-    assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION not in fade_page
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in fade_page
     fade_structure = controls._view_state._structure
 
-    session.overlays.opening_card.animation.type = "slide"
+    card(session).animation_type = "slide"
     view_slide = controls.build_view_state(paused=False)
     slide_page = _inspector_kinds(view_slide, node)
-    assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION in slide_page
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in slide_page
     assert controls._view_state._structure is not fade_structure
-
-
-def test_structure_signature_invalidates_on_closing_card_animation_type() -> None:
-    controls = make_controls(("layer_1",))
-    session = controls.session
-    config_save = controls._config_save
-    session.overlays.closing_card.animation.type = "fade"
-    sig_before = view_state_structure_signature(
-        session, config_save)
-    session.overlays.closing_card.animation.type = "slide"
-    sig_after = view_state_structure_signature(
-        session, config_save)
-    assert sig_before != sig_after
 
 
 def test_structure_signature_invalidates_on_chroma_boost_enabled() -> None:

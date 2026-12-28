@@ -521,7 +521,7 @@ class TimelineControls:
         if self.select_clip_at(key, t_sec):
             self.text_layers.prompt_clip_text(layer_id)
         elif self.text_clip_editor.add_clip_at(key, t_sec):
-            self.text_layers.prompt_clip_text(layer_id, select_all=True)
+            self.text_layers.prompt_new_clip(layer_id)
         else:
             self._notify("No room for a clip there")
         return True

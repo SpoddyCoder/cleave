@@ -185,7 +185,7 @@ def inspector_selectable_id(desc: RowDescriptor) -> str:
     collide.
     """
     return (
-        f"##row-{desc.kind.name}-{desc.slot}-{desc.card}-"
+        f"##row-{desc.kind.name}-{desc.slot}-{desc.text_layer}-"
         f"{desc.effect_id}-{desc.driver_slug}-{desc.preset_index}-"
         f"{desc.marker_index}-{desc.tag}"
     )
@@ -734,7 +734,7 @@ def _begin_inspector_rows() -> None:
 
 # The headings that carry the placement grid's button.
 _PLACEMENT_HEADINGS = frozenset(
-    (RowKind.TRACK_PLACEMENT_BOX_HEADER, RowKind.OVERLAY_CARD_PLACEMENT_HEADER)
+    (RowKind.TRACK_PLACEMENT_BOX_HEADER, RowKind.TEXT_LAYER_PLACEMENT_HEADER)
 )
 
 

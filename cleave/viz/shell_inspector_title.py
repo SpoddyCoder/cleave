@@ -250,8 +250,8 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return "Switch to stack" if toggle.active else "Switch to split"
     if toggle.id == TOGGLE_PREVIEW:
         if toggle.active:
-            return "Previewing cards and text: click to end preview"
-        return "Click to preview cards and text"
+            return "Previewing text: click to end preview"
+        return "Click to preview text"
     if toggle.active:
         return f"{name} is locked: click to unlock"
     return f"{name} is unlocked: click to lock"
@@ -291,7 +291,7 @@ def page_toggle_buttons(
 
 
 def add_text_layer_button(*, locked: bool) -> TitleButton:
-    """The + after the text layers' tabs, as on their navigator row."""
+    """The + after the text layers' tabs."""
     toggle = add_text_layer_toggle(locked=locked)
     return TitleButton(
         ADD_TEXT_LAYER_COMMAND,

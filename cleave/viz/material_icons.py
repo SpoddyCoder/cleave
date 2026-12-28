@@ -45,7 +45,7 @@ CHEVRON_RIGHT_GLYPH = "\ue5cc"
 SOLO_GLYPH = "S"
 SETTINGS_GLYPH = "\ue8b8"
 VISIBILITY_GLYPH = "\ue8f4"
-# Overlay's preview cards button is a plain eye too.
+# Overlay's preview button is a plain eye too.
 PREVIEW_GLYPH = VISIBILITY_GLYPH
 VISIBILITY_OFF_GLYPH = "\ue8f5"
 # A layer's on/off icon while the timeline (timeline) or its stem (graphic_eq)

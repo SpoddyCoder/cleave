@@ -12,7 +12,7 @@ from imgui_bundle import imgui
 
 from cleave.gl_fit import present_dest_rect
 from cleave.placement import Handle, Placement
-from cleave.viz.card_look_controls import card_placement_key
+from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.placement_controls import PlacementTarget
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.row_kinds import RowKind
@@ -20,11 +20,13 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_layout import SPLITTER_HIT_PX, Rect
 from cleave.viz.shell_widgets import packed_color, rect_has_point
+from cleave.viz.text_layer_controls import text_layer_placement_key
 from cleave.viz.theme import palette, ui_chrome_px
 
 FloatRect = tuple[float, float, float, float]
 
 _HANDLE_PX = 8.0
+
 # How far either side of an edge or corner a press takes hold of it.
 _GRAB_PX = 6.0
 _LINE_PX = 1.5
@@ -36,7 +38,7 @@ _DRAG_START_PX = 3.0
 _SNAP_PX = 8.0
 # Rows that style the edge the outline would cover.
 _EDGE_ROWS = frozenset(
-    (RowKind.OVERLAY_CARD_BORDER_WIDTH, RowKind.OVERLAY_CARD_BORDER_COLOUR)
+    (RowKind.TEXT_LAYER_BORDER_WIDTH, RowKind.TEXT_LAYER_BORDER_COLOUR)
 )
 
 
@@ -214,21 +216,23 @@ class ShellPlacement:
         return None if held is None else _pointer_for(held)
 
     def _shows_bare_edge(self, target: PlacementTarget) -> bool:
-        """True while a card's border is being set, so its outline and handles
-        stay off it. Pointing at the card brings them back."""
+        """True while a text layer's border is being set, so its outline and
+        handles stay off it. Pointing at the text brings them back."""
         focus = self._ctx.controls.shell_focus
         cursor = focus.inspector_cursor
         if (
             focus.region is not ShellRegion.INSPECTOR
             or cursor is None
             or cursor.kind not in _EDGE_ROWS
-            or cursor.card is None
-            or target.key != card_placement_key(cursor.card)
+            or cursor.text_layer is None
+            or target.key != text_layer_placement_key(
+                text_layer_id_of(cursor.text_layer) or ""
+            )
             or self.dragging
             or self._ctx.controls.placement_grid.is_open
         ):
             return False
-        # Not a pointer on the colour picker, or dragging in it, over the card.
+        # Not a pointer on the colour picker, or dragging in it, over the text.
         if (
             self._ctx.input_blocked()
             or imgui.is_any_mouse_down()
@@ -242,7 +246,7 @@ class ShellPlacement:
         """Outline, handles, and guides, over the picture and under every window.
 
         A second outline shows where the placement grid's highlighted square
-        would put the box. Nothing draws on a card whose border is being set.
+        would put the box. Nothing draws on text whose border is being set.
         """
         controls = self._ctx.controls.placement
         layout = self._ctx.layout

@@ -8,12 +8,9 @@ from typing import Any, Literal
 
 from cleave.config import (
     CleaveConfig,
-    RenderOverlayAnimationType,
-    RenderOverlaySlideDirection,
     RenderTextLayerConfig,
     TimelineFadeGroupConfig,
 )
-from cleave.config_schema.render.overlays import RenderOverlayAnimationEasing
 from cleave.config_schema.editor import (
     DEFAULT_FULL_MIX_AUDIO_GAIN,
     DEFAULT_MIX_BLEND_PCT,
@@ -83,10 +80,6 @@ from cleave.config_schema.render import (
     SplitPattern,
     default_chroma_boost_runtime_values,
     default_highlight_rolloff_runtime_values,
-    default_render_overlay_animation_runtime_values,
-    default_render_overlay_card_runtime_values,
-    default_render_overlay_closing_animation_runtime_values,
-    default_render_overlays_runtime_values,
     default_render_layout_runtime_values,
     default_render_post_fx_runtime_values,
 )
@@ -114,7 +107,7 @@ from cleave.config_schema.timeline import (
 from cleave.stems import DEFAULT_STEM_COUNT, StemSource, stem_sources
 from cleave.preset_list_entry import PresetListEntry
 from cleave.layer_colour import LayerColour
-from cleave.placement import CardPlacement, Placement
+from cleave.placement import Placement
 from cleave.preset_library import PresetCollection
 from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
@@ -166,100 +159,12 @@ from cleave.timeline_presets.timeline_cuts import (
 
 
 @dataclass
-class OverlayAnimationRuntime:
-    type: RenderOverlayAnimationType
-    slide_direction: RenderOverlaySlideDirection
-    duration: float
-    easing: RenderOverlayAnimationEasing
-    appear_at: float
-    display_time: float
-
-
-@dataclass
-class OverlayClosingAnimationRuntime:
-    type: RenderOverlayAnimationType
-    slide_direction: RenderOverlaySlideDirection
-    duration: float
-    easing: RenderOverlayAnimationEasing
-    ends_at: float | None
-    display_time: float
-
-
-def default_overlay_animation_runtime() -> OverlayAnimationRuntime:
-    return OverlayAnimationRuntime(
-        **default_render_overlay_animation_runtime_values()
-    )
-
-
-def default_overlay_closing_animation_runtime() -> (
-    OverlayClosingAnimationRuntime
-):
-    return OverlayClosingAnimationRuntime(
-        **default_render_overlay_closing_animation_runtime_values()
-    )
-
-
-@dataclass
-class OverlayCardRuntime:
-    enabled: bool
-    placement: CardPlacement
-    title_font_size: int
-    title_font: str
-    title_margin_bottom: int
-    body_font_size: int
-    body_font: str
-    body_content: str
-    opacity_pct: int
-    border_width: int
-    title_content: str
-    title_colour: tuple[int, int, int]
-    title_background_colour: tuple[int, int, int] | None
-    body_colour: tuple[int, int, int]
-    body_background_colour: tuple[int, int, int] | None
-    background_colour: tuple[int, int, int]
-    background_padding: int
-    border_colour: tuple[int, int, int]
-    animation: OverlayAnimationRuntime | OverlayClosingAnimationRuntime
-
-
-@dataclass
 class OverlaysRuntime:
-    opening_card: OverlayCardRuntime
-    closing_card: OverlayCardRuntime
     # Front to back. An edit swaps the layer for a changed copy.
     text_layers: list[RenderTextLayerConfig] = field(default_factory=list)
     # Track id and start of the clip last added or edited. Not saved.
     selected_text_clip: tuple[str, float] | None = None
     locked: bool = DEFAULT_RENDER_OVERLAYS_LOCKED
-
-
-def _card_runtime_from_values(values: dict[str, Any]) -> OverlayCardRuntime:
-    values = dict(values)
-    animation_values = dict(values.pop("animation"))
-    if "appear_at" in animation_values:
-        animation: OverlayAnimationRuntime | OverlayClosingAnimationRuntime = (
-            OverlayAnimationRuntime(**animation_values)
-        )
-    else:
-        animation = OverlayClosingAnimationRuntime(**animation_values)
-    return OverlayCardRuntime(animation=animation, **values)
-
-
-def default_overlay_card_runtime(
-    *, closing: bool = False
-) -> OverlayCardRuntime:
-    return _card_runtime_from_values(
-        default_render_overlay_card_runtime_values(closing=closing)
-    )
-
-
-def default_overlays_runtime() -> OverlaysRuntime:
-    values = default_render_overlays_runtime_values()
-    return OverlaysRuntime(
-        opening_card=_card_runtime_from_values(dict(values["opening_card"])),
-        closing_card=_card_runtime_from_values(dict(values["closing_card"])),
-        locked=values["locked"],
-    )
 
 
 @dataclass
@@ -730,7 +635,7 @@ class TuningSession:
     solo_slot: str | None = None
     audition: LayerAudition | None = None
     overlays: OverlaysRuntime = field(
-        default_factory=default_overlays_runtime
+        default_factory=OverlaysRuntime
     )
     overlay_preview: bool = False
     post_fx: PostFxRuntime = field(
@@ -785,67 +690,13 @@ class TuningSession:
         return self.signals is not None and bool(self.signals.downbeat_times)
 
 
-def _card_runtime_from_cfg(card: Any) -> OverlayCardRuntime:
-    anim = card.animation
-    if hasattr(anim, "appear_at"):
-        animation: OverlayAnimationRuntime | OverlayClosingAnimationRuntime = (
-            replace(
-                default_overlay_animation_runtime(),
-                type=anim.type,
-                slide_direction=anim.slide_direction,
-                duration=anim.duration,
-                easing=anim.easing,
-                appear_at=anim.appear_at,
-                display_time=anim.display_time,
-            )
-        )
-        closing = False
-    else:
-        animation = replace(
-            default_overlay_closing_animation_runtime(),
-            type=anim.type,
-            slide_direction=anim.slide_direction,
-            duration=anim.duration,
-            easing=anim.easing,
-            ends_at=anim.ends_at,
-            display_time=anim.display_time,
-        )
-        closing = True
-    return replace(
-        default_overlay_card_runtime(closing=closing),
-        enabled=card.enabled,
-        placement=card.placement,
-        title_font_size=card.title.font_size,
-        title_font=card.title.font,
-        title_margin_bottom=card.title.margin_bottom,
-        body_font_size=card.body.font_size,
-        body_font=card.body.font,
-        body_content=card.body.content,
-        opacity_pct=int(round(card.background.opacity * 100)),
-        border_width=card.background.border.width,
-        title_content=card.title.content,
-        title_colour=card.title.colour,
-        title_background_colour=card.title.background_colour,
-        body_colour=card.body.colour,
-        body_background_colour=card.body.background_colour,
-        background_colour=card.background.colour,
-        background_padding=card.background.padding,
-        border_colour=card.background.border.colour,
-        animation=animation,
-    )
-
-
 def overlays_runtime_from_cfg(cfg: CleaveConfig) -> OverlaysRuntime:
     overlays = cfg.render.overlays if cfg.render is not None else None
-    if overlays is not None:
-        return replace(
-            default_overlays_runtime(),
-            opening_card=_card_runtime_from_cfg(overlays.opening_card),
-            closing_card=_card_runtime_from_cfg(overlays.closing_card),
-            text_layers=list(overlays.text_layers),
-            locked=overlays.locked,
-        )
-    return default_overlays_runtime()
+    if overlays is None:
+        return OverlaysRuntime()
+    return OverlaysRuntime(
+        text_layers=list(overlays.text_layers), locked=overlays.locked
+    )
 
 
 def post_fx_runtime_from_cfg(

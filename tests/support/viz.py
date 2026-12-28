@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pygame
 
-from cleave.config import CleaveConfig, LayerConfig, PathsConfig, EditorConfig
+from cleave.config import (
+    CleaveConfig,
+    EditorConfig,
+    LayerConfig,
+    PathsConfig,
+    RenderTextLayerConfig,
+)
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from tests.support.config import TEST_LAYER_STEMS
 from cleave.preset_playlist import PresetPlaylist
@@ -31,14 +37,14 @@ from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.viz.session import (
     LayerRuntime,
+    OverlaysRuntime,
     TimelineRuntime,
     TuningSession,
-    default_overlay_card_runtime,
 )
 from cleave.viz.playback import PlaybackState
 from cleave.viz.overlay_primitives import overlay_font as production_overlay_font
 from cleave.viz.theme import TuningUiMetrics, tuning_ui_metrics
-from cleave.viz.tuning_view_state import OverlayCardBlock, TrackBlock, TuningViewState
+from cleave.viz.tuning_view_state import TrackBlock, TuningViewState
 from cleave.user_config import user_config_path
 
 
@@ -173,17 +179,6 @@ def make_track_block(**kwargs) -> TrackBlock:
     )
 
 
-def make_overlay_card_block(*, closing: bool = False, **kwargs) -> OverlayCardBlock:
-    """Build an overlay card view block wrapping a session runtime."""
-    runtime = default_overlay_card_runtime(closing=closing)
-    animation_type = kwargs.pop("animation_type", None)
-    if animation_type is not None:
-        runtime.animation.type = animation_type
-    for key, value in kwargs.items():
-        setattr(runtime, key, value)
-    return OverlayCardBlock(runtime=runtime)
-
-
 def stub_playback_state() -> PlaybackState:
     return PlaybackState(player=StubMixPlayer())
 
@@ -246,6 +241,7 @@ def make_controls(
     duration_sec: float = 120.0,
     signals=None,
     preset_root: Path | None = None,
+    text_layers: Sequence[RenderTextLayerConfig] = (),
 ) -> TuningControls:
     preset_root = preset_root if preset_root is not None else scratch_preset_root()
     cfg = make_test_cfg(slots, preset_root=preset_root, config_path=launch_config_path or DEFAULT_ACTIVE_CONFIG)
@@ -261,6 +257,7 @@ def make_controls(
             for slot in slots
         },
         timeline=TimelineRuntime(enabled=timeline_enabled),
+        overlays=OverlaysRuntime(text_layers=list(text_layers)),
     )
     return TuningControls(
         session,

@@ -1,10 +1,10 @@
 """Undo and redo for timeline, song marker, preset list, and placement edits.
 
 Each entry holds the timeline (with its bar phase), the song markers, every
-layer's preset list, switching trigger, and placement, where the overlay
-cards sit, and the text layers, before and after one edit: a bulk command, a
+layer's preset list, switching trigger, and placement, and the
+text layers, before and after one edit: a bulk command, a
 hand edit to a clip or song marker, a recorded take, a bar phase nudge, a preset
-list edit, a change of when presets change, a layer, card, or text layer placed,
+list edit, a change of when presets change, a layer or text layer placed,
 moved, or resized, or a text layer added, reordered, removed, or its clips edited. Undo runs only while that state still matches
 what the edit left behind, so a change made outside the history is never
 thrown away. Layer changes count, since lanes and preset lists are keyed by
@@ -36,7 +36,6 @@ from pathlib import Path
 
 from cleave.config import RenderTextLayerConfig
 from cleave.config_schema.layers import preset_switching_mode_for_trigger
-from cleave.config_schema.render.overlays import OVERLAY_CARD_NAMES
 from cleave.placement import CardPlacement, Placement
 from cleave.preset_list_entry import PresetListEntry
 from cleave.song_markers import SongMarker
@@ -47,7 +46,6 @@ from cleave.viz.session import (
     BrowseSnapshot,
     LayerRuntime,
     LayoutRuntime,
-    OverlaysRuntime,
     TuningSession,
 )
 from cleave.viz.strip_rows import keeping_focus_row
@@ -58,8 +56,7 @@ _MERGE_WINDOW_SEC = 1.0
 
 EditScope = tuple[str, ...]
 TIMELINE_SCOPE: EditScope = ("timeline",)
-# Where the overlay cards and text layers sit, and each text layer's clips.
-# One lock covers them all.
+# Each text layer's clips and where it sits. One lock covers them all.
 OVERLAY_SCOPE: EditScope = ("overlay",)
 
 
@@ -94,8 +91,6 @@ class EditSnapshot:
     triggers: dict[str, str]
     # Each layer's placed switch, box, and edge softness.
     placements: dict[str, tuple[bool, Placement, int]]
-    # Where each overlay card sits and how big it is, by card.
-    cards: dict[str, CardPlacement]
     # Every text layer, front to back. Its words, times, and place count as a
     # change; its look, name, and switch do not.
     text_layers: tuple[RenderTextLayerConfig, ...]
@@ -128,7 +123,6 @@ class EditSnapshot:
             and self.preset_lists == other.preset_lists
             and self.triggers == other.triggers
             and self.placements == other.placements
-            and self.cards == other.cards
             and _text_layer_state(self.text_layers)
             == _text_layer_state(other.text_layers)
             and self.layout == other.layout
@@ -184,10 +178,6 @@ def _layout_state(layout: LayoutRuntime) -> tuple[str, str, float, int, float]:
 
 def _placement_state(layer: LayerRuntime) -> tuple[bool, Placement, int]:
     return layer.placed, layer.placement, layer.edge_softness_pct
-
-
-def _card_state(overlays: OverlaysRuntime) -> dict[str, CardPlacement]:
-    return {name: getattr(overlays, name).placement for name in OVERLAY_CARD_NAMES}
 
 
 def _text_layer_state(
@@ -463,7 +453,6 @@ class EditHistory:
             and bool(session.timeline.enabled) == snapshot.timeline_enabled
             and session.timeline.bar_phase_offset == snapshot.bar_phase_offset
             and session.song_markers.markers == snapshot.song_markers
-            and _card_state(session.overlays) == snapshot.cards
             and _text_layer_state(session.overlays.text_layers)
             == _text_layer_state(snapshot.text_layers)
             and _layout_state(layout)
@@ -496,7 +485,6 @@ class EditHistory:
             placements={
                 slot: _placement_state(layer) for slot, layer in session.layers.items()
             },
-            cards=_card_state(session.overlays),
             text_layers=tuple(session.overlays.text_layers),
             layout=_layout_state(layout),
             opacities={slot: layer.opacity_pct for slot, layer in session.layers.items()},
@@ -554,8 +542,6 @@ class EditHistory:
                     layer.placement,
                     layer.edge_softness_pct,
                 ) = placement
-        for name, card in snapshot.cards.items():
-            getattr(session.overlays, name).placement = card
         self._restore_text_layers(snapshot)
         retimed: set[str] = set()
         for slot, timing in snapshot.switch_timing.items():
@@ -681,8 +667,6 @@ def _changed_scopes(
     for slot, placement in after.placements.items():
         if placement != before.placements.get(slot):
             scopes.add(placement_scope(slot))
-    if before.cards != after.cards or _text_layer_state(
-        before.text_layers
-    ) != _text_layer_state(after.text_layers):
+    if _text_layer_state(before.text_layers) != _text_layer_state(after.text_layers):
         scopes.add(OVERLAY_SCOPE)
     return frozenset(scopes)

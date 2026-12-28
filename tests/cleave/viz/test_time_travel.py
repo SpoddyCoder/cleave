@@ -14,7 +14,7 @@ from cleave.viz.value_nudge import ValueNudgeHold
 from tests.support.overlay_cards import text_layer
 from tests.support.viz import make_controls
 
-_END = RowDescriptor(RowKind.TEXT_CLIP_END, card="text_layer:text_1")
+_END = RowDescriptor(RowKind.TEXT_CLIP_END, text_layer="text_layer:text_1")
 _FRAME = 1 / 60
 
 

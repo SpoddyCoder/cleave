@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -26,7 +25,6 @@ from cleave.gl_compositor import GlCompositor
 from cleave.placement import card_box
 from cleave.text_layers import TextClip
 from cleave.viz.overlay_card_layout import LINE_GAP, TextLines, card_font, card_layout
-from cleave.viz.session import OverlayCardRuntime
 
 _ALPHA_EPSILON = 0.01
 
@@ -144,80 +142,28 @@ def panel_surface_key(
     )
 
 
-def build_live_overlay_config(
-    runtime: OverlayCardRuntime,
-) -> RenderOverlayCardConfig:
-    """Build overlay card config from live-tuned session runtime."""
-    from cleave.config import (
-        RenderOverlayBackgroundConfig,
-        RenderOverlayBorderConfig,
-        RenderOverlayClosingAnimationConfig,
-    )
-    from cleave.viz.session import OverlayClosingAnimationRuntime
-
-    anim = runtime.animation
-    if isinstance(anim, OverlayClosingAnimationRuntime):
-        animation: (
-            RenderOverlayAnimationConfig | RenderOverlayClosingAnimationConfig
-        ) = RenderOverlayClosingAnimationConfig(
-            type=anim.type,
-            slide_direction=anim.slide_direction,
-            duration=anim.duration,
-            easing=anim.easing,
-            ends_at=anim.ends_at,
-            display_time=anim.display_time,
-        )
-    else:
-        animation = RenderOverlayAnimationConfig(
-            type=anim.type,
-            slide_direction=anim.slide_direction,
-            duration=anim.duration,
-            easing=anim.easing,
-            appear_at=anim.appear_at,
-            display_time=anim.display_time,
-        )
-    return RenderOverlayCardConfig(
-        enabled=runtime.enabled,
-        title=RenderOverlayTextBlockConfig(
-            content=runtime.title_content,
-            font=runtime.title_font,
-            font_size=runtime.title_font_size,
-            colour=runtime.title_colour,
-            background_colour=runtime.title_background_colour,
-            margin_bottom=runtime.title_margin_bottom,
-        ),
-        body=RenderOverlayTextBlockConfig(
-            content=runtime.body_content,
-            font=runtime.body_font,
-            font_size=runtime.body_font_size,
-            colour=runtime.body_colour,
-            background_colour=runtime.body_background_colour,
-        ),
-        animation=animation,
-        placement=runtime.placement,
-        background=RenderOverlayBackgroundConfig(
-            padding=runtime.background_padding,
-            colour=runtime.background_colour,
-            opacity=runtime.opacity_pct / 100.0,
-            border=RenderOverlayBorderConfig(
-                colour=runtime.border_colour,
-                width=runtime.border_width,
-            ),
-        ),
-    )
-
-
 def text_clip_card_config(
     layer: RenderTextLayerConfig, clip: TextClip, song_duration: float | None
 ) -> RenderOverlayCardConfig:
-    """*clip* in its layer's look, as a card with no title.
+    """*clip* in its layer's look, with its title when the layer shows titles.
 
     A clip that runs past the song ends with it, so it still animates out.
     """
+    title = None
+    if layer.title.enabled and clip.title:
+        title = RenderOverlayTextBlockConfig(
+            content=clip.title,
+            font=layer.title.font,
+            font_size=layer.title.font_size,
+            colour=layer.title.colour,
+            background_colour=layer.title.background_colour,
+            margin_bottom=layer.title.margin_bottom,
+            align=layer.text.align,
+        )
     end = clip.end if song_duration is None else min(clip.end, song_duration)
     return RenderOverlayCardConfig(
         enabled=layer.enabled,
-        title=None,
+        title=title,
         body=RenderOverlayTextBlockConfig(
             content=clip.text,
             font=layer.text.font,
@@ -237,52 +183,6 @@ def text_clip_card_config(
         placement=layer.placement,
         background=layer.background,
     )
-
-
-def closing_card_last_second(song_duration: float) -> float:
-    """The song's last whole second: where a closing card finishes until its
-    time is set.
-
-    Rounding down keeps the card's animation inside the audio, so it is gone
-    before the song stops rather than cut off a fraction of a second early.
-    """
-    if not math.isfinite(song_duration):
-        return song_duration
-    return float(math.floor(song_duration))
-
-
-def closing_card_end_time(ends_at: float | None, song_duration: float) -> float:
-    """When a closing card is gone: *ends_at*, never past the song's end."""
-    if ends_at is None:
-        return closing_card_last_second(song_duration)
-    return min(float(ends_at), song_duration)
-
-
-def closing_card_start_time(
-    ends_at: float | None, display_time: float, song_duration: float
-) -> float:
-    """Absolute start time for a closing card window."""
-    return closing_card_end_time(ends_at, song_duration) - display_time
-
-
-def _is_closing_animation(anim: object) -> bool:
-    return hasattr(anim, "ends_at")
-
-
-def overlay_card_start_time(
-    cfg: RenderOverlayCardConfig,
-    *,
-    song_duration: float | None = None,
-) -> float:
-    """Absolute window start for an opening or closing card config."""
-    anim = cfg.animation
-    if _is_closing_animation(anim):
-        if song_duration is None:
-            raise ValueError("song_duration is required for closing overlay cards")
-        return closing_card_start_time(
-            anim.ends_at, anim.display_time, song_duration
-        )
-    return float(getattr(anim, "appear_at", 0.0))
 
 
 def _overlay_window_alpha(
@@ -333,56 +233,22 @@ def live_overlay_alpha(
     *,
     enabled: bool,
     preview: bool,
-    song_duration: float | None = None,
 ) -> float:
     """Visibility multiplier for a live overlay card at *t_sec*."""
     if not enabled:
         return 0.0
     if preview:
         return 1.0
-    if _is_closing_animation(cfg.animation):
-        if song_duration is None:
-            return 0.0
-        return closing_overlay_visible_alpha(t_sec, cfg, song_duration)
     return overlay_visible_alpha(t_sec, cfg)
 
 
-def card_in_window(
-    t_sec: float, cfg: RenderOverlayCardConfig, song_duration: float
-) -> bool:
-    """True while the song is at a time the card is on screen."""
-    local_t = t_sec - overlay_card_start_time(cfg, song_duration=song_duration)
-    return 0.0 <= local_t <= cfg.animation.display_time
-
-
 def overlay_visible_alpha(t_sec: float, cfg: RenderOverlayCardConfig) -> float:
-    """Visibility multiplier for an opening card at *t_sec*."""
+    """Visibility multiplier for a clip at *t_sec*."""
     anim = cfg.animation
     return _overlay_window_alpha(
         t_sec,
         enabled=cfg.enabled,
-        start=float(getattr(anim, "appear_at", 0.0)),
-        display_time=anim.display_time,
-        animation_type=anim.type,
-        duration=anim.duration,
-        easing=anim.easing,
-    )
-
-
-def closing_overlay_visible_alpha(
-    t_sec: float,
-    cfg: RenderOverlayCardConfig,
-    song_duration: float,
-) -> float:
-    """Visibility multiplier for a closing card at *t_sec*."""
-    anim = cfg.animation
-    start = closing_card_start_time(
-        anim.ends_at, anim.display_time, song_duration
-    )
-    return _overlay_window_alpha(
-        t_sec,
-        enabled=cfg.enabled,
-        start=start,
+        start=anim.appear_at,
         display_time=anim.display_time,
         animation_type=anim.type,
         duration=anim.duration,
@@ -830,7 +696,6 @@ def composite_overlay_with_alpha(
     layers: OverlayLayerSet | None = None,
     t_sec: float | None = None,
     preview: bool = False,
-    song_duration: float | None = None,
 ) -> None:
     """Upload and draw the overlay card at *alpha* visibility.
 
@@ -865,7 +730,7 @@ def composite_overlay_with_alpha(
         )
         return
 
-    local_t = t_sec - overlay_card_start_time(cfg, song_duration=song_duration)
+    local_t = t_sec - cfg.animation.appear_at
     anim_state = overlay_animation_state(
         local_t,
         cfg,

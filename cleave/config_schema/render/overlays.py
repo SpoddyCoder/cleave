@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import asdict, replace
 from typing import Any, Literal
 
@@ -20,8 +21,8 @@ from cleave.config_schema.descriptors import (
     parse_non_negative_float,
     parse_non_negative_int,
     parse_section_fields,
-    section_field_defaults,
 )
+from cleave.config_schema.render.overlay_cards import cards_to_text_layers
 from cleave.placement import (
     CARD_ANCHORS,
     PLACEMENT_SAFE_MARGIN,
@@ -32,21 +33,6 @@ from cleave.placement import (
     clamp_card_wrap_width,
 )
 from cleave.text_layers import TextClip, TextClips, ordered_clips
-
-OverlayCardName = Literal["opening_card", "closing_card"]
-OVERLAY_CARD_NAMES: tuple[OverlayCardName, ...] = ("opening_card", "closing_card")
-
-DEFAULT_RENDER_OVERLAY_TITLE = "Cleave Final Render"
-DEFAULT_RENDER_OVERLAY_BODY = (
-    "Place anything you like here\n"
-    "Like musician names, year of release etc."
-)
-DEFAULT_RENDER_OVERLAY_APPEAR_AT = 10.0
-# A closing card's ends-at: seconds from the song start, or "end" (None) for the
-# song's last whole second, which a card keeps until its time is set.
-RENDER_OVERLAY_ENDS_AT_END = "end"
-DEFAULT_RENDER_OVERLAY_ENDS_AT: float | None = None
-DEFAULT_RENDER_OVERLAY_DISPLAY_TIME = 30.0
 
 RenderOverlayAnimationType = Literal[
     "fade", "slide", "slide-fade", "cascade", "wipe", "cascade-wipe"
@@ -133,20 +119,44 @@ DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR = (0, 0, 0)
 DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY = 0.7
 DEFAULT_RENDER_OVERLAY_BORDER_COLOUR = (255, 255, 255)
 DEFAULT_RENDER_OVERLAY_BORDER_WIDTH = 4
-DEFAULT_RENDER_OVERLAY_CARD_ENABLED = True
-
 TextAlign = Literal["left", "centre", "right"]
 TEXT_ALIGNS: tuple[TextAlign, ...] = ("left", "centre", "right")
-# A card's text is always on the left. Only text layers have the setting.
-DEFAULT_RENDER_OVERLAY_CARD_TEXT_ALIGN: TextAlign = "left"
 DEFAULT_RENDER_TEXT_LAYER_ALIGN: TextAlign = "centre"
 DEFAULT_RENDER_TEXT_LAYER_NAME = "Text"
 DEFAULT_RENDER_TEXT_LAYER_ENABLED = True
+# A text layer whose title shows is a card. A new one is numbered under this name.
+DEFAULT_RENDER_CARD_NAME = "Card"
+DEFAULT_RENDER_TEXT_LAYER_TITLE_ENABLED = False
 DEFAULT_RENDER_OVERLAYS_LOCKED = False
 # What Add text makes: words in the middle of the frame, to drag from there.
 NEW_TEXT_CLIP_TEXT = "Text"
+NEW_TEXT_CLIP_TITLE = "Title"
 NEW_TEXT_CLIP_SEC = 5.0
 NEW_TEXT_LAYER_SPOT: CardAnchor = "centre"
+# What Add card makes, as a project file has it: the look of the cards a new
+# project starts with (assets/project-templates).
+NEW_CARD_LAYER: dict[str, Any] = {
+    "title": {
+        "enabled": True,
+        "font-size": 40,
+        "colour": "#f0f4ff",
+        "background-colour": "#5b6fd6",
+        "margin-bottom": 12,
+    },
+    "text": {"font-size": 26, "colour": "#b8c4e0", "align": "left"},
+    "animation": {"type": "cascade", "slide-direction": "left"},
+    "background": {
+        "padding": 24,
+        "colour": "#0c1020",
+        "opacity": 0.85,
+        "border": {"colour": "#5b6fd6", "width": 2},
+    },
+}
+# A clip time counted back from the end of the song: "end", or "end-30". A save
+# writes the time it stands for.
+_SONG_END_TIME = re.compile(r"end(?:-(\d+(?:\.\d+)?))?")
+# Stands in for the length of a song that has not been analysed.
+_UNKNOWN_SONG_SEC = 240.0
 
 
 def _parse_card_anchor(value: Any, ctx: ParseCtx, label: str) -> CardAnchor:
@@ -252,19 +262,6 @@ def _parse_optional_background_colour(
     return parse_hex_colour(raw, label)
 
 
-def _build_render_overlay_text_block(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderOverlayTextBlockConfig
-
-    return RenderOverlayTextBlockConfig(
-        content=parsed["content"],
-        font=parsed["font"],
-        font_size=parsed["font_size"],
-        colour=parsed["colour"],
-        background_colour=parsed["background_colour"],
-        margin_bottom=parsed["margin_bottom"],
-    )
-
-
 def _build_render_overlay_border(parsed: dict[str, Any]) -> Any:
     from cleave.config import RenderOverlayBorderConfig
 
@@ -285,62 +282,16 @@ def _build_render_overlay_background(parsed: dict[str, Any]) -> Any:
     )
 
 
-def _build_render_overlay_animation_config(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderOverlayAnimationConfig
-
-    return RenderOverlayAnimationConfig(
-        type=parsed["type"],
-        slide_direction=parsed["slide_direction"],
-        duration=parsed["duration"],
-        easing=parsed["easing"],
-        appear_at=parsed["appear_at"],
-        display_time=parsed["display_time"],
-    )
-
-
-def _build_render_overlay_closing_animation_config(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderOverlayClosingAnimationConfig
-
-    return RenderOverlayClosingAnimationConfig(
-        type=parsed["type"],
-        slide_direction=parsed["slide_direction"],
-        duration=parsed["duration"],
-        easing=parsed["easing"],
-        ends_at=parsed["ends_at"],
-        display_time=parsed["display_time"],
-    )
-
-
-def _build_render_overlay_card_config(parsed: dict[str, Any]) -> Any:
-    from cleave.config import RenderOverlayCardConfig
-
-    return RenderOverlayCardConfig(
-        enabled=parsed["enabled"],
-        title=parsed["title"],
-        body=parsed["body"],
-        animation=parsed["animation"],
-        placement=parsed["placement"],
-        background=parsed["background"],
-    )
-
-
 def _build_render_overlays_config(parsed: dict[str, Any]) -> Any:
     from cleave.config import RenderOverlaysConfig
 
     return RenderOverlaysConfig(
-        opening_card=parsed["opening_card"],
-        closing_card=parsed["closing_card"],
         text_layers=parsed["text_layers"],
         locked=parsed["locked"],
     )
 
 
-def _overlay_text_style_fields(
-    *,
-    font_size_default: int,
-    colour_yaml_key: str,
-    colour_alt_keys: tuple[str, ...],
-) -> tuple[FieldDescriptor, ...]:
+def _overlay_text_style_fields(font_size_default: int) -> tuple[FieldDescriptor, ...]:
     return (
         FieldDescriptor(
             "font",
@@ -356,12 +307,10 @@ def _overlay_text_style_fields(
             attr_key="font_size",
         ),
         FieldDescriptor(
-            colour_yaml_key,
+            "colour",
             DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
             lambda raw, ctx, label: parse_hex_colour(raw, label),
             dump_hex_colour,
-            yaml_alt_keys=colour_alt_keys,
-            attr_key="colour",
         ),
         FieldDescriptor(
             "background-colour",
@@ -373,74 +322,6 @@ def _overlay_text_style_fields(
         ),
     )
 
-
-def _overlay_text_block_fields(
-    *,
-    content_default: str,
-    font_size_default: int,
-    colour_yaml_key: str,
-    colour_alt_keys: tuple[str, ...],
-    margin_bottom_default: int,
-    include_margin_bottom_in_dump: bool,
-) -> tuple[FieldDescriptor, ...]:
-    return (
-        FieldDescriptor(
-            "content",
-            content_default,
-            _parse_overlay_content,
-            _dump_overlay_content,
-        ),
-        *_overlay_text_style_fields(
-            font_size_default=font_size_default,
-            colour_yaml_key=colour_yaml_key,
-            colour_alt_keys=colour_alt_keys,
-        ),
-        FieldDescriptor(
-            "margin-bottom",
-            margin_bottom_default,
-            parse_non_negative_int,
-            dump_scalar,
-            attr_key="margin_bottom",
-            omit_when=(lambda value: value == 0)
-            if not include_margin_bottom_in_dump
-            else None,
-        ),
-    )
-
-
-RENDER_OVERLAY_TITLE_SECTION = SectionDescriptor(
-    yaml_key="title",
-    fields=_overlay_text_block_fields(
-        content_default=DEFAULT_RENDER_OVERLAY_TITLE,
-        font_size_default=DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
-        colour_yaml_key="font-colour",
-        colour_alt_keys=("colour",),
-        margin_bottom_default=DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
-        include_margin_bottom_in_dump=True,
-    ),
-    build=_build_render_overlay_text_block,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_text_block(
-        section_field_defaults(RENDER_OVERLAY_TITLE_SECTION)
-    ),
-)
-
-RENDER_OVERLAY_BODY_SECTION = SectionDescriptor(
-    yaml_key="body",
-    fields=_overlay_text_block_fields(
-        content_default=DEFAULT_RENDER_OVERLAY_BODY,
-        font_size_default=DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
-        colour_yaml_key="colour",
-        colour_alt_keys=("font-colour",),
-        margin_bottom_default=0,
-        include_margin_bottom_in_dump=False,
-    ),
-    build=_build_render_overlay_text_block,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_text_block(
-        section_field_defaults(RENDER_OVERLAY_BODY_SECTION)
-    ),
-)
 
 RENDER_OVERLAY_BORDER_SECTION = SectionDescriptor(
     yaml_key="border",
@@ -562,127 +443,10 @@ def _render_overlay_animation_shared_fields() -> tuple[FieldDescriptor, ...]:
     )
 
 
-def _parse_render_overlay_ends_at(
-    raw: Any, ctx: ParseCtx, label: str
-) -> float | None:
-    if isinstance(raw, str) and raw.strip() == RENDER_OVERLAY_ENDS_AT_END:
-        return None
-    return parse_non_negative_float(raw, ctx, label)
+def _build_render_text_layer_title(parsed: dict[str, Any]) -> Any:
+    from cleave.config import RenderTextLayerTitleConfig
 
-
-def _dump_render_overlay_ends_at(value: float | None, ctx: PersistCtx) -> Any:
-    return RENDER_OVERLAY_ENDS_AT_END if value is None else value
-
-
-def _render_overlay_display_time_field() -> FieldDescriptor:
-    return FieldDescriptor(
-        "display-time",
-        DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
-        parse_non_negative_float,
-        dump_scalar,
-        attr_key="display_time",
-    )
-
-
-RENDER_OVERLAY_OPENING_ANIMATION_SECTION = SectionDescriptor(
-    yaml_key="animation",
-    fields=(
-        *_render_overlay_animation_shared_fields(),
-        FieldDescriptor(
-            "appear-at",
-            DEFAULT_RENDER_OVERLAY_APPEAR_AT,
-            parse_non_negative_float,
-            dump_scalar,
-            attr_key="appear_at",
-        ),
-        _render_overlay_display_time_field(),
-    ),
-    build=_build_render_overlay_animation_config,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_animation_config(
-        section_field_defaults(RENDER_OVERLAY_OPENING_ANIMATION_SECTION)
-    ),
-)
-
-RENDER_OVERLAY_CLOSING_ANIMATION_SECTION = SectionDescriptor(
-    yaml_key="animation",
-    fields=(
-        *_render_overlay_animation_shared_fields(),
-        FieldDescriptor(
-            "ends-at",
-            DEFAULT_RENDER_OVERLAY_ENDS_AT,
-            _parse_render_overlay_ends_at,
-            _dump_render_overlay_ends_at,
-            attr_key="ends_at",
-        ),
-        _render_overlay_display_time_field(),
-    ),
-    build=_build_render_overlay_closing_animation_config,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_closing_animation_config(
-        section_field_defaults(RENDER_OVERLAY_CLOSING_ANIMATION_SECTION)
-    ),
-)
-
-
-def _render_overlay_card_fields(
-    animation_section: SectionDescriptor,
-) -> tuple[SchemaField, ...]:
-    return (
-        FieldDescriptor(
-            "enabled",
-            DEFAULT_RENDER_OVERLAY_CARD_ENABLED,
-            lambda raw, _ctx, _label: bool(raw),
-            dump_scalar,
-        ),
-        RENDER_OVERLAY_TITLE_SECTION,
-        RENDER_OVERLAY_BODY_SECTION,
-        animation_section,
-        RENDER_OVERLAY_PLACEMENT_SECTION,
-        RENDER_OVERLAY_BACKGROUND_SECTION,
-    )
-
-
-RENDER_OVERLAY_OPENING_CARD_FIELDS: tuple[SchemaField, ...] = (
-    _render_overlay_card_fields(RENDER_OVERLAY_OPENING_ANIMATION_SECTION)
-)
-
-RENDER_OVERLAY_CLOSING_CARD_FIELDS: tuple[SchemaField, ...] = (
-    _render_overlay_card_fields(RENDER_OVERLAY_CLOSING_ANIMATION_SECTION)
-)
-
-RENDER_OVERLAY_OPENING_CARD_SECTION = SectionDescriptor(
-    yaml_key="opening-card",
-    fields=RENDER_OVERLAY_OPENING_CARD_FIELDS,
-    build=_build_render_overlay_card_config,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_card_config(
-        parse_section_fields(
-            {},
-            RENDER_OVERLAY_OPENING_CARD_FIELDS,
-            ParseCtx(),
-            "render.overlays.opening-card",
-        )
-    ),
-    attr_key="opening_card",
-)
-
-RENDER_OVERLAY_CLOSING_CARD_SECTION = SectionDescriptor(
-    yaml_key="closing-card",
-    fields=RENDER_OVERLAY_CLOSING_CARD_FIELDS,
-    build=_build_render_overlay_card_config,
-    optional=True,
-    default_factory=lambda: _build_render_overlay_card_config(
-        parse_section_fields(
-            {},
-            RENDER_OVERLAY_CLOSING_CARD_FIELDS,
-            ParseCtx(),
-            "render.overlays.closing-card",
-        )
-    ),
-    attr_key="closing_card",
-)
-
+    return RenderTextLayerTitleConfig(**parsed)
 
 
 def _build_render_text_layer_style(parsed: dict[str, Any]) -> Any:
@@ -710,8 +474,24 @@ def _parse_text_layer_string(raw: Any, ctx: ParseCtx, label: str) -> str:
     return raw
 
 
-def _parse_text_clip_time(clip_map: dict[str, Any], key: str, label: str) -> float:
+def song_end_sec(song_duration: float | None) -> float:
+    """The song's last whole second, which "end" stands for.
+
+    Rounding down keeps a clip's animation inside the audio, so it is gone
+    before the song stops rather than cut off a fraction of a second early.
+    """
+    if song_duration is None:
+        song_duration = _UNKNOWN_SONG_SEC
+    return float(math.floor(song_duration)) or song_duration
+
+
+def _parse_text_clip_time(
+    clip_map: dict[str, Any], key: str, ctx: ParseCtx, label: str
+) -> float:
     raw = clip_map.get(key)
+    if isinstance(raw, str) and (match := _SONG_END_TIME.fullmatch(raw.strip())):
+        length = None if ctx.song_duration is None else ctx.song_duration()
+        return max(0.0, song_end_sec(length) - float(match[1] or 0.0))
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise ValueError(f"{label}.{key} must be a number")
     if not math.isfinite(raw) or raw < 0:
@@ -726,22 +506,30 @@ def _parse_text_clips(raw: Any, ctx: ParseCtx, label: str) -> TextClips:
     for index, item in enumerate(raw):
         clip_label = f"{label}[{index}]"
         clip_map = as_mapping(item, clip_label)
-        start = _parse_text_clip_time(clip_map, "start", clip_label)
-        end = _parse_text_clip_time(clip_map, "end", clip_label)
+        start = _parse_text_clip_time(clip_map, "start", ctx, clip_label)
+        end = _parse_text_clip_time(clip_map, "end", ctx, clip_label)
         if end <= start:
             raise ValueError(f"{clip_label}.end must be after its start")
         text = _parse_overlay_content(clip_map.get("text"), ctx, f"{clip_label}.text")
-        clips.append(TextClip(start, end, text))
+        title = _parse_overlay_content(
+            clip_map.get("title"), ctx, f"{clip_label}.title"
+        )
+        clips.append(TextClip(start, end, text, title))
     try:
         return ordered_clips(clips)
     except ValueError as exc:
         raise ValueError(f"{label}: {exc}") from exc
 
 
+def _dump_text_clip(clip: dict[str, Any], ctx: PersistCtx) -> dict[str, Any]:
+    dumped = {"start": clip["start"], "end": clip["end"]}
+    if clip["title"]:
+        dumped["title"] = _dump_overlay_content(clip["title"], ctx)
+    return {**dumped, "text": _dump_overlay_content(clip["text"], ctx)}
+
+
 def _dump_text_clips(clips: list[dict[str, Any]], ctx: PersistCtx) -> Any:
-    return [
-        {**clip, "text": _dump_overlay_content(clip["text"], ctx)} for clip in clips
-    ]
+    return [_dump_text_clip(clip, ctx) for clip in clips]
 
 
 RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
@@ -760,13 +548,29 @@ RENDER_TEXT_LAYER_FIELDS: tuple[SchemaField, ...] = (
         dump_scalar,
     ),
     SectionDescriptor(
+        yaml_key="title",
+        fields=(
+            FieldDescriptor(
+                "enabled",
+                DEFAULT_RENDER_TEXT_LAYER_TITLE_ENABLED,
+                lambda raw, _ctx, _label: bool(raw),
+                dump_scalar,
+            ),
+            *_overlay_text_style_fields(DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE),
+            FieldDescriptor(
+                "margin-bottom",
+                DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
+                parse_non_negative_int,
+                dump_scalar,
+                attr_key="margin_bottom",
+            ),
+        ),
+        build=_build_render_text_layer_title,
+    ),
+    SectionDescriptor(
         yaml_key="text",
         fields=(
-            *_overlay_text_style_fields(
-                font_size_default=DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
-                colour_yaml_key="colour",
-                colour_alt_keys=(),
-            ),
+            *_overlay_text_style_fields(DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE),
             FieldDescriptor(
                 "align",
                 DEFAULT_RENDER_TEXT_LAYER_ALIGN,
@@ -806,16 +610,26 @@ def _parse_text_layers(raw: Any, ctx: ParseCtx, label: str) -> tuple[Any, ...]:
     return tuple(layers)
 
 
+def _new_layer(raw: dict[str, Any]) -> Any:
+    (layer,) = _parse_text_layers([raw], ParseCtx(), "render.overlays.text-layers")
+    return layer
+
+
 def new_text_layer(layer_id: str, name: str, clips: TextClips) -> Any:
     """A text layer with the default look, placed in the middle of the frame."""
-    (layer,) = _parse_text_layers(
-        [{"id": layer_id, "name": name}], ParseCtx(), "render.overlays.text-layers"
-    )
+    layer = _new_layer({"id": layer_id, "name": name})
     return replace(
         layer,
         placement=card_at_spot(layer.placement, NEW_TEXT_LAYER_SPOT),
         clips=clips,
     )
+
+
+def new_card_layer(layer_id: str, name: str, clips: TextClips) -> Any:
+    """A text layer with its title on, in the look and corner of a new project's
+    opening card."""
+    layer = _new_layer({"id": layer_id, "name": name, **NEW_CARD_LAYER})
+    return replace(layer, clips=clips)
 
 
 def _dump_text_layers(layers: Any, ctx: PersistCtx) -> list[dict[str, Any]]:
@@ -832,17 +646,17 @@ RENDER_OVERLAYS_FIELDS: tuple[SchemaField, ...] = (
         lambda raw, _ctx, _label: bool(raw),
         dump_scalar,
     ),
-    RENDER_OVERLAY_OPENING_CARD_SECTION,
-    RENDER_OVERLAY_CLOSING_CARD_SECTION,
     FieldDescriptor("text-layers", (), _parse_text_layers, _dump_text_layers),
 )
 
 
-def parse_render_overlays_section(overlays_map: dict[str, Any]) -> Any:
+def parse_render_overlays_section(
+    overlays_map: dict[str, Any], ctx: ParseCtx | None = None
+) -> Any:
     parsed = parse_section_fields(
-        overlays_map,
+        cards_to_text_layers(overlays_map),
         RENDER_OVERLAYS_FIELDS,
-        ParseCtx(),
+        ctx or ParseCtx(),
         "render.overlays",
     )
     return _build_render_overlays_config(parsed)
@@ -852,118 +666,6 @@ def default_render_overlays_config() -> Any:
     return parse_render_overlays_section({})
 
 
-def _overlay_card_persist_values(runtime: Any) -> dict[str, Any]:
-    anim = runtime.animation
-    animation_values: dict[str, Any] = {
-        "type": anim.type,
-        "slide_direction": anim.slide_direction,
-        "duration": anim.duration,
-        "easing": anim.easing,
-        "display_time": anim.display_time,
-    }
-    if hasattr(anim, "appear_at"):
-        animation_values["appear_at"] = anim.appear_at
-    else:
-        animation_values["ends_at"] = anim.ends_at
-    return {
-        "enabled": runtime.enabled,
-        "title": {
-            "content": runtime.title_content,
-            "font": runtime.title_font,
-            "font_size": runtime.title_font_size,
-            "colour": runtime.title_colour,
-            "background_colour": runtime.title_background_colour,
-            "margin_bottom": runtime.title_margin_bottom,
-        },
-        "body": {
-            "content": runtime.body_content,
-            "font": runtime.body_font,
-            "font_size": runtime.body_font_size,
-            "colour": runtime.body_colour,
-            "background_colour": runtime.body_background_colour,
-            "margin_bottom": 0,
-        },
-        "animation": animation_values,
-        "placement": asdict(runtime.placement),
-        "background": {
-            "padding": runtime.background_padding,
-            "colour": runtime.background_colour,
-            "opacity": runtime.opacity_pct / 100.0,
-            "border": {
-                "colour": runtime.border_colour,
-                "width": runtime.border_width,
-            },
-        },
-    }
-
-
 def overlays_persist_values(ctx: PersistCtx) -> dict[str, Any]:
     runtime = ctx.session.overlays
-    return {
-        "locked": runtime.locked,
-        "opening_card": _overlay_card_persist_values(runtime.opening_card),
-        "closing_card": _overlay_card_persist_values(runtime.closing_card),
-        "text_layers": runtime.text_layers,
-    }
-
-
-def default_render_overlay_animation_runtime_values() -> dict[str, Any]:
-    return {
-        "type": DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
-        "slide_direction": DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
-        "duration": DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
-        "easing": DEFAULT_RENDER_OVERLAY_ANIMATION_EASING,
-        "appear_at": DEFAULT_RENDER_OVERLAY_APPEAR_AT,
-        "display_time": DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
-    }
-
-
-def default_render_overlay_closing_animation_runtime_values() -> dict[str, Any]:
-    return {
-        "type": DEFAULT_RENDER_OVERLAY_ANIMATION_TYPE,
-        "slide_direction": DEFAULT_RENDER_OVERLAY_SLIDE_DIRECTION,
-        "duration": DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
-        "easing": DEFAULT_RENDER_OVERLAY_ANIMATION_EASING,
-        "ends_at": DEFAULT_RENDER_OVERLAY_ENDS_AT,
-        "display_time": DEFAULT_RENDER_OVERLAY_DISPLAY_TIME,
-    }
-
-
-def default_render_overlay_card_runtime_values(
-    *,
-    closing: bool = False,
-) -> dict[str, Any]:
-    animation = (
-        default_render_overlay_closing_animation_runtime_values()
-        if closing
-        else default_render_overlay_animation_runtime_values()
-    )
-    return {
-        "enabled": DEFAULT_RENDER_OVERLAY_CARD_ENABLED,
-        "placement": DEFAULT_RENDER_OVERLAY_PLACEMENT,
-        "title_font_size": DEFAULT_RENDER_OVERLAY_TITLE_FONT_SIZE,
-        "title_font": DEFAULT_RENDER_OVERLAY_FONT,
-        "title_margin_bottom": DEFAULT_RENDER_OVERLAY_TITLE_MARGIN_BOTTOM,
-        "body_font_size": DEFAULT_RENDER_OVERLAY_BODY_FONT_SIZE,
-        "body_font": DEFAULT_RENDER_OVERLAY_FONT,
-        "body_content": DEFAULT_RENDER_OVERLAY_BODY,
-        "opacity_pct": int(round(DEFAULT_RENDER_OVERLAY_BACKGROUND_OPACITY * 100)),
-        "border_width": DEFAULT_RENDER_OVERLAY_BORDER_WIDTH,
-        "title_content": DEFAULT_RENDER_OVERLAY_TITLE,
-        "title_colour": DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
-        "title_background_colour": None,
-        "body_colour": DEFAULT_RENDER_OVERLAY_TEXT_COLOUR,
-        "body_background_colour": None,
-        "background_colour": DEFAULT_RENDER_OVERLAY_BACKGROUND_COLOUR,
-        "background_padding": DEFAULT_RENDER_OVERLAY_BACKGROUND_PADDING,
-        "border_colour": DEFAULT_RENDER_OVERLAY_BORDER_COLOUR,
-        "animation": animation,
-    }
-
-
-def default_render_overlays_runtime_values() -> dict[str, Any]:
-    return {
-        "opening_card": default_render_overlay_card_runtime_values(closing=False),
-        "closing_card": default_render_overlay_card_runtime_values(closing=True),
-        "locked": DEFAULT_RENDER_OVERLAYS_LOCKED,
-    }
+    return {"locked": runtime.locked, "text_layers": runtime.text_layers}

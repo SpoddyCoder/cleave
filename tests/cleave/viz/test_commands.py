@@ -177,8 +177,6 @@ def _fake_controls(
                 locked=False,
             ),
             overlays=SimpleNamespace(
-                opening_card=SimpleNamespace(enabled=False),
-                closing_card=SimpleNamespace(enabled=False),
                 locked=False,
             ),
             post_fx=SimpleNamespace(enabled=False, locked=False),

@@ -16,7 +16,6 @@ from cleave.config_schema.render.overlays import parse_render_overlays_section
 from cleave.placement import CardPlacement, Handle
 from cleave.text_layers import TextClip
 from cleave.viz import imgui_theme, shell_inspector
-from cleave.viz.card_placement import card_box_at_rest
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
 from cleave.viz.drag_reorder import DRAG_TEXT
@@ -54,7 +53,10 @@ from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
 from tests.support.confirm import confirm
-from tests.support.overlay_cards import text_layer
+from tests.support.overlay_cards import (
+    card,
+    text_layer,
+)
 from tests.support.viz import keydown, make_controls
 
 ONE = TextClip(1.0, 3.0, "one")
@@ -66,8 +68,6 @@ WIDE = 16 / 9
 @pytest.fixture
 def controls() -> TuningControls:
     made = make_controls(("layer_1",))
-    made.session.overlays.opening_card.enabled = False
-    made.session.overlays.closing_card.enabled = False
     return made
 
 
@@ -81,11 +81,11 @@ def _ids(controls: TuningControls) -> list[str]:
 
 def _open(controls: TuningControls, layer_id: str = "text_1") -> RowDescriptor:
     controls.navigator.select(f"overlay.{text_layer_key(layer_id)}")
-    return RowDescriptor(RowKind.TEXT_LAYER_HEADER, card=text_layer_key(layer_id))
+    return RowDescriptor(RowKind.TEXT_LAYER_HEADER, text_layer=text_layer_key(layer_id))
 
 
 def _row(kind: RowKind, layer_id: str = "text_1") -> RowDescriptor:
-    return RowDescriptor(kind, card=text_layer_key(layer_id))
+    return RowDescriptor(kind, text_layer=text_layer_key(layer_id))
 
 
 def _seek(controls: TuningControls, t_sec: float) -> None:
@@ -144,7 +144,7 @@ def test_add_text_puts_a_clip_at_the_playhead_ready_for_typing(controls) -> None
     controls.undo()
     controls.undo()
     assert _layers(controls) == []
-    assert controls.shell_focus.selected_id == "overlay.text_layers"
+    assert controls.shell_focus.selected_id == "overlay"
 
 
 def test_text_added_near_the_end_keeps_its_length(controls) -> None:
@@ -152,6 +152,68 @@ def test_text_added_near_the_end_keeps_its_length(controls) -> None:
     controls.overlays.text_layers.add()
     (clip,) = _layers(controls)[0].clips
     assert (clip.start, clip.end) == (115.0, 120.0)
+
+
+def test_add_card_asks_for_its_title_and_then_its_words(controls) -> None:
+    _seek(controls, 12.0)
+    command_by_id("overlay.add_card").run(controls)
+    (layer,) = _layers(controls)
+    assert (layer.name, layer.title.enabled) == ("Card 1", True)
+    assert layer.clips == (TextClip(12.0, 17.0, "Text", "Title"),)
+    assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(layer.id)}"
+    assert controls.modal_host.view_state().cta == "Edit title"
+    _type(controls, "The Band")
+    assert controls.modal_host.view_state().cta == "Edit text"
+    # Under a title the words may be left out.
+    _type(controls, "")
+    assert not controls.modal_host.active
+    assert _layers(controls)[0].clips[0] == TextClip(12.0, 17.0, "", "The Band")
+    for _ in range(3):
+        controls.undo()
+    assert _layers(controls) == []
+
+
+def test_esc_on_a_new_cards_title_leaves_the_sample(controls) -> None:
+    controls.overlays.text_layers.add_card()
+    controls.modal_host.dismiss()
+    assert not controls.modal_host.active
+    assert _layers(controls)[0].clips[0].title == "Title"
+
+
+def test_cards_and_texts_count_separately(controls) -> None:
+    layers = controls.overlays.text_layers
+    for add in (layers.add, layers.add_card, layers.add, layers.add_card):
+        add()
+        controls.modal_host.dismiss()
+    names = [layer.name for layer in _layers(controls)]
+    assert names == ["Text 1", "Card 1", "Text 2", "Card 2"]
+    layers.delete(_ids(controls)[1])
+    assert [layer.name for layer in _layers(controls)] == ["Text 1", "Text 2", "Card 1"]
+    controls.undo()
+    assert [layer.name for layer in _layers(controls)] == names
+
+
+def test_a_locked_overlay_adds_no_card(controls) -> None:
+    controls.session.overlays.locked = True
+    command_by_id("overlay.add_card").run(controls)
+    assert _layers(controls) == []
+
+
+def test_turning_titles_on_gives_the_clip_one_to_see(controls) -> None:
+    _layers(controls).append(text_layer(ONE, FAR))
+    _open(controls)
+    assert RowKind.TEXT_CLIP_TITLE not in _kinds(controls)
+    show = _row(RowKind.TEXT_LAYER_TITLE_ENABLED)
+    apply_field_horizontal(controls, show, True, False)
+    assert [clip.title for clip in _layers(controls)[0].clips] == ["Title", ""]
+    assert RowKind.TEXT_CLIP_TITLE in _kinds(controls)
+    layer = controls.overlays.text_layers.layer("text_1")
+    layer.set_clip_title(_layers(controls)[0].clips[0], "Name")
+    # Off hides the titles and keeps them for next time.
+    apply_field_horizontal(controls, show, False, False)
+    assert RowKind.TEXT_CLIP_TITLE not in _kinds(controls)
+    apply_field_horizontal(controls, show, True, False)
+    assert [clip.title for clip in _layers(controls)[0].clips] == ["Name", ""]
 
 
 def test_blank_words_are_refused(controls) -> None:
@@ -269,7 +331,7 @@ def test_start_and_end_step_type_and_stop_at_their_neighbours(controls) -> None:
 # --- the page
 
 
-def test_the_page_groups_run_in_order_and_share_the_cards_rows(controls) -> None:
+def test_the_page_groups_run_in_order(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     _open(controls)
     headings = [kind for kind in _kinds(controls) if kind.name.endswith("_HEADER")]
@@ -280,15 +342,15 @@ def test_the_page_groups_run_in_order_and_share_the_cards_rows(controls) -> None
         "Placement",
         "Text wrapping",
         "Animation",
+        "Title",
         "Text",
         "Background",
         "Border",
     ]
     kinds = _kinds(controls)
-    assert RowKind.OVERLAY_CARD_TIME not in kinds
-    assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION not in kinds
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION not in kinds
     controls.overlays.text_layers.layer("text_1").step_animation_type(delta=1)
-    assert RowKind.OVERLAY_CARD_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
+    assert RowKind.TEXT_LAYER_ANIMATION_SLIDE_DIRECTION in _kinds(controls)
     _layers(controls)[0] = replace(_layers(controls)[0], clips=())
     assert RowKind.TEXT_CLIP_TEXT not in _kinds(controls)
 
@@ -303,7 +365,7 @@ def test_every_value_row_shows_steps_and_styles_the_layer(controls) -> None:
         before = format_row_value(_view(controls), desc)
         if spec.apply_horizontal is None:
             continue
-        if kind is RowKind.OVERLAY_CARD_WRAP_WIDTH:
+        if kind is RowKind.TEXT_LAYER_WRAP_WIDTH:
             controls.overlays.text_layers.layer("text_1").set_wrap(True)
             before = format_row_value(_view(controls), desc)
         for forward in (True, False):
@@ -317,21 +379,25 @@ def test_align_and_colours_reach_the_layer(controls) -> None:
     _layers(controls).append(text_layer(ONE))
     apply_field_choice(controls, _row(RowKind.TEXT_LAYER_ALIGN), 1)
     assert _layers(controls)[0].text.align == "right"
-    target = row_spec(RowKind.OVERLAY_CARD_BORDER_COLOUR).colour_target(
-        controls, _row(RowKind.OVERLAY_CARD_BORDER_COLOUR)
+    target = row_spec(RowKind.TEXT_LAYER_BORDER_COLOUR).colour_target(
+        controls, _row(RowKind.TEXT_LAYER_BORDER_COLOUR)
     )
     target.apply((1, 2, 3))
     assert _layers(controls)[0].background.border.colour == (1, 2, 3)
 
 
-def test_help_for_a_text_never_calls_it_a_card() -> None:
+def test_only_the_title_help_speaks_of_cards() -> None:
     section = text_layer_section("text_layer:text_1", has_clips=True)
     for kind in kinds_in_section(section):
         lines: list[str] = []
-        for part in sections_for(kind, text_layer=True):
+        for part in sections_for(kind):
             lines.append(part.title)
             lines.extend(getattr(part, "lines", ()))
-        if kind is not RowKind.TEXT_LAYER_HEADER:
+        if kind not in (
+            RowKind.TEXT_LAYER_HEADER,
+            RowKind.TEXT_LAYER_TITLE_HEADER,
+            RowKind.TEXT_LAYER_TITLE_ENABLED,
+        ):
             assert "card" not in " ".join(lines).lower(), kind
 
 
@@ -374,7 +440,7 @@ def test_stepping_the_clip_selects_it_on_the_strip_too(controls) -> None:
         apply_field_horizontal(controls, desc, forward, False)
         assert _index(controls) == index
         selection = controls.session.timeline.clip_selection
-        assert selection.sole_start(desc.card) == clip.start
+        assert selection.sole_start(desc.text_layer) == clip.start
     entry = row_spec(RowKind.TEXT_CLIP_INDEX).numeric
     assert entry.read(controls, desc) == 2
     assert entry.range(controls, desc) == (1, 3)
@@ -449,74 +515,68 @@ def test_delete_clip_removes_the_one_shown(controls) -> None:
 # --- navigator
 
 
-def test_each_layer_is_a_row_under_the_cards_with_a_switch(controls) -> None:
+def test_each_layer_is_a_row_under_overlay_with_a_switch(controls) -> None:
     _layers(controls).extend(
-        [replace(text_layer(ONE), name="A > B##c"), text_layer(ONE, layer_id="b")]
+        [
+            replace(text_layer(ONE), name="A > B##c"),
+            text_layer(ONE, TWO, FAR, layer_id="b", title=True),
+        ]
     )
     session = controls.session
     rows = [n for n in build_navigator(session, {"overlay"}) if n.depth]
-    assert [(row.label, row.label_value) for row in rows] == [
-        ("Opening Card", ""),
-        ("Closing Card", ""),
-        ("Text Layers", "2 on"),
-    ]
-    _layers(controls)[1] = replace(_layers(controls)[1], clips=(ONE, TWO, FAR))
-    rows = [
-        n for n in build_navigator(session, {"overlay", "overlay.text_layers"}) if n.depth
-    ][2:]
     assert [(row.label, row.label_value, row.depth) for row in rows] == [
-        ("Text Layers", "", 1),
-        ("A - B# #c", "1 clip", 2),
-        ("Lyrics", "3 clips", 2),
+        ("A - B# #c", "1 clip", 1),
+        ("Lyrics", "3 clips", 1),
     ]
-    assert rows[1].draggable and not rows[1].drag_blocked
-    closed = {n.id: n for n in build_navigator(controls.session, ())}["overlay"]
+    assert rows[0].draggable and not rows[0].drag_blocked
+    closed = {n.id: n for n in build_navigator(session, ())}["overlay"]
     assert closed.label_value == "2 on"
-    controls.session.overlays.opening_card.enabled = False
-    controls.session.overlays.closing_card.enabled = False
-    assert {"overlay", "overlay.text_layers"} <= initial_expanded_ids(controls.session)
-    controls.navigator.select(rows[1].id)
+    assert "overlay" in initial_expanded_ids(session)
+    controls.navigator.select(rows[0].id)
     assert controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert not _layers(controls)[0].enabled
     assert controls.edit_history.undo_label is None
 
 
-def test_texts_have_their_own_tabs_under_a_lit_text_tab(controls) -> None:
+def test_texts_have_tabs_under_overlays_main_tab(controls) -> None:
+    session = controls.session
+    assert page_subtabs(session, "overlay") == ()
     _layers(controls).extend(
         [
             replace(text_layer(ONE), name="A very long name indeed, too long"),
             text_layer(ONE, layer_id="b"),
         ]
     )
-    session = controls.session
-    tabs = page_tabs(session, "overlay.text_layer:b")
-    assert [tab.label for tab in tabs] == ["Main", "Opening", "Closing", "Text"]
-    assert [tab.label for tab in tabs if tab.active] == ["Text"]
-    subtabs = page_subtabs(session, "overlay.text_layer:b")
+    page = "overlay.text_layer:b"
+    assert [(tab.label, tab.active) for tab in page_tabs(session, page)] == [
+        ("Main", False)
+    ]
+    assert [tab.active for tab in page_tabs(session, "overlay")] == [True]
+    subtabs = page_subtabs(session, page)
     assert [tab.label for tab in subtabs] == ["A very long name indeed…", "Lyrics"]
     assert [tab.label for tab in subtabs if tab.active] == ["Lyrics"]
-    # From any other page, Text opens the list of them, which has the tabs too.
-    assert page_tabs(session, "overlay")[-1].page_id == "overlay.text_layers"
-    assert len(page_subtabs(session, "overlay.text_layers")) == 2
-    assert not page_tabs(session, "overlay")[-1].active
-    assert page_subtabs(session, "overlay") == ()
-    assert page_subtabs(session, "overlay.opening_card") == ()
+    assert not any(tab.active for tab in page_subtabs(session, "overlay"))
 
 
-def test_text_layers_page_lists_each_one_over_the_add_button(controls) -> None:
-    (button,) = build_inspector_rows(_view(controls), "overlay.text_layers")
-    assert button.command_ids == ("overlay.add_text_layer",)
+def test_overlay_page_adds_and_lists_its_text_layers(controls) -> None:
     _layers(controls).extend(
         [text_layer(ONE, TWO), text_layer(layer_id="b", enabled=False)]
     )
     view = _view(controls)
-    rows = build_inspector_rows(view, "overlay.text_layers")
-    items = [row.descriptor for row in rows if row.descriptor is not None]
+    rows = build_inspector_rows(view, "overlay")
+    assert [row.command_ids for row in rows if row.command_ids] == [
+        ("overlay.add_text_layer", "overlay.add_card")
+    ]
+    items = [
+        row.descriptor
+        for row in rows
+        if row.descriptor is not None
+        and row.descriptor.kind is RowKind.TEXT_LAYER_ITEM
+    ]
     assert [(row_label(view, d), format_row_value(view, d)) for d in items] == [
         ("Lyrics", "2 clips"),
         ("Lyrics", "no clips, off"),
     ]
-    assert rows[-1].command_ids == ("overlay.add_text_layer",)
     assert apply_field_click(controls, items[1])
     assert controls.shell_focus.selected_id == "overlay.text_layer:b"
 
@@ -549,11 +609,10 @@ def test_the_text_layer_tabs_end_with_an_add_button(
         def frame() -> None:
             draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
 
-        for page_id in ("layout", "overlay", "overlay.opening_card"):
-            controls.navigator.select(page_id)
-            frame()
-            assert seen[-1] is None
-        for page_id in ("overlay.text_layers", "overlay.text_layer:text_1"):
+        controls.navigator.select("layout")
+        frame()
+        assert seen[-1] is None
+        for page_id in ("overlay", "overlay.text_layer:text_1"):
             controls.navigator.select(page_id)
             frame()
             assert seen[-1] == "overlay.add_text_layer"
@@ -568,9 +627,7 @@ def test_a_blank_name_still_has_a_label() -> None:
 
 def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert _menu(controls, "overlay")["navigator.text.add"].enabled
-    assert _menu(controls, "overlay.text_layers")[
-        "navigator.page.overlay.add_text_layer"
-    ].enabled
+    assert _menu(controls, "overlay")["navigator.text.add_card"].enabled
     _layers(controls).append(text_layer(ONE))
     header = _open(controls)
     items = _menu(controls, controls.shell_focus.selected_id)
@@ -592,10 +649,10 @@ def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert copy.id != original.id
     assert replace(copy, id=original.id, name=original.name) == original
     assert controls.shell_focus.selected_id == f"overlay.{text_layer_key(copy.id)}"
-    assert header.card == text_layer_key(original.id)
+    assert header.text_layer == text_layer_key(original.id)
 
 
-def test_delete_moves_to_the_nearest_text_and_then_text_layers(controls) -> None:
+def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
     _layers(controls).extend(text_layer(ONE, layer_id=name) for name in "abc")
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
@@ -605,7 +662,7 @@ def test_delete_moves_to_the_nearest_text_and_then_text_layers(controls) -> None
     controls.overlays.text_layers.delete("a")
     assert controls.shell_focus.selected_id == "overlay.text_layer:b"
     controls.overlays.text_layers.delete("b")
-    assert controls.shell_focus.selected_id == "overlay.text_layers"
+    assert controls.shell_focus.selected_id == "overlay"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
 
@@ -659,11 +716,10 @@ def test_delete_on_a_settings_row_keeps_the_text(controls) -> None:
     assert _ids(controls) == ["text_1"]
 
 
-def test_deleting_the_last_thing_on_ends_the_preview(controls) -> None:
-    _layers(controls).append(text_layer(ONE))
+def test_turning_off_the_last_thing_on_ends_the_preview(controls) -> None:
+    _layers(controls).extend([text_layer(ONE), text_layer(ONE, layer_id="b")])
     controls.overlays.enter_preview()
-    controls.session.overlays.opening_card.enabled = True
-    controls.overlays.opening_card.set_enabled(False)
+    controls.overlays.text_layers.layer("b").set_enabled(False)
     assert controls.session.overlay_preview
     controls.overlays.text_layers.delete("text_1")
     assert not controls.session.overlay_preview
@@ -729,7 +785,7 @@ def test_drag_nudge_and_grid_place_the_layer(controls) -> None:
     controls.placement.cancel_drag()
     assert _layers(controls)[0].placement == start
     controls.placement.nudge(0.01, 0.0)
-    apply_field_horizontal(controls, _row(RowKind.OVERLAY_CARD_X), True, False)
+    apply_field_horizontal(controls, _row(RowKind.TEXT_LAYER_X), True, False)
     controls.undo()
     # The arrow keys and the page's own x are one run.
     assert _layers(controls)[0].placement == start
@@ -738,13 +794,15 @@ def test_drag_nudge_and_grid_place_the_layer(controls) -> None:
     assert _layers(controls)[0].placement.anchor == "top-left"
 
 
-def test_cards_and_text_line_up_with_each_other(controls) -> None:
-    controls.session.overlays.opening_card.enabled = True
-    controls.session.overlays.opening_card.placement = CardPlacement("centre", 0.4, 0.3)
+def test_text_layers_line_up_with_each_other(controls) -> None:
+    placed = CardPlacement("centre", 0.4, 0.3)
     _layers(controls).append(text_layer(ONE))
+    _layers(controls).append(
+        text_layer(FAR, layer_id="opening_card", placement=placed, title=True)
+    )
     _open(controls)
-    card = card_box_at_rest(controls.session, "opening_card")
-    card_left = card.x - card.width / 2
+    box = controls.overlays.text_layers.layer("opening_card").box()
+    card_left = box.x - box.width / 2
     text = controls.placement.target().box()
     to_line_up = card_left - (text.x - text.width / 2)
     controls.placement.begin_drag(None)
@@ -758,16 +816,16 @@ def test_cards_and_text_line_up_with_each_other(controls) -> None:
 def test_the_open_text_is_held_until_playback_runs_through_it(controls) -> None:
     _layers(controls).append(text_layer(ONE, FAR))
     _open(controls)
-    held = "text_layer:text_1"
+    held = "text_1"
     for t_sec, playing in ((0.0, held), (2.0, None), (10.0, held), (22.0, None)):
         _seek(controls, t_sec)
-        assert controls.placement.held_item(paused=False) == playing
-        assert controls.placement.held_item(paused=True) == held
+        assert controls.placement.held_text_layer(paused=False) == playing
+        assert controls.placement.held_text_layer(paused=True) == held
     controls.placement.begin_drag(None)
-    assert controls.placement.held_item(paused=False) == held
+    assert controls.placement.held_text_layer(paused=False) == held
     controls.placement.end_drag()
     controls.navigator.select("overlay")
-    assert controls.placement.held_item(paused=True) is None
+    assert controls.placement.held_text_layer(paused=True) is None
 
 
 # --- undo
@@ -811,7 +869,7 @@ def test_a_style_set_after_add_survives_undo_and_redo(controls) -> None:
 
 
 def test_a_row_that_outlives_its_layer_does_nothing(controls) -> None:
-    gone = _row(RowKind.OVERLAY_CARD_X, "gone")
+    gone = _row(RowKind.TEXT_LAYER_X, "gone")
     apply_field_horizontal(controls, gone, True, False)
     assert format_row_value(_view(controls), gone)
     assert _layers(controls) == []
@@ -858,7 +916,7 @@ def test_the_overlay_lock_blocks_all_of_it(controls) -> None:
             assert blocked == (kind is not RowKind.TEXT_CLIP_INDEX), kind
     items = _menu(controls, controls.shell_focus.selected_id)
     assert not any(item.enabled for name, item in items.items() if ".text." in name)
-    rows = build_navigator(controls.session, {"overlay", "overlay.text_layers"})
+    rows = build_navigator(controls.session, {"overlay"})
     texts = [row for row in rows if "text_layer:" in row.id]
     assert texts and all(row.draggable and row.drag_blocked for row in texts)
 
@@ -914,7 +972,7 @@ def test_dragging_a_texts_row_moves_it_among_the_texts_only(
         frame()
         frame()
         start, end = middle("overlay.text_layer:a"), middle("overlay.text_layer:c")
-        above = middle("overlay.opening_card")
+        above = middle("overlay")
         io.add_mouse_pos_event(*start)
         frame()
         io.add_mouse_button_event(0, True)

@@ -8,6 +8,7 @@ from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.navigator import layer_node_id, layer_page_node_id
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.shell_focus import ShellRegion
+from tests.support.overlay_cards import OPENING, add_cards
 from tests.support.viz import (
     make_controls,
     make_controls_with_manager,
@@ -60,10 +61,11 @@ def test_enter_on_root_page_focuses_its_enabled_row() -> None:
 
 def test_enter_on_pages_focuses_first_navigable_row() -> None:
     controls = make_controls(("layer_1",))
+    add_cards(controls.session)
     focus = controls.shell_focus
     view = controls.build_view_state(paused=controls.playback.paused)
     for node_id in (
-        "overlay.opening_card",
+        f"overlay.{OPENING}",
         "post_fx.fade",
         "layout",
         "timeline.grid",

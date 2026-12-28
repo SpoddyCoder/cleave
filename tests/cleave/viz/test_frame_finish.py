@@ -13,6 +13,7 @@ from cleave.viz.frame_finish import _composite_overlay, finish_content_frame
 from cleave.viz.session import TuningSession, default_layout_runtime
 from tests.support.config import default_post_fx_runtime
 from tests.support.config import post_fx_runtime_all_off
+from tests.support.overlay_cards import add_cards, card_layer
 
 
 def _make_core() -> MagicMock:
@@ -36,7 +37,7 @@ def test_overlay_card_layout_uses_output_size() -> None:
     session = TuningSession(layer_z_order=[])
     session.project.resolution.width = 1080
     session.project.resolution.height = 1920
-    session.overlays.closing_card.enabled = False
+    session.overlays.text_layers = [card_layer("opening_card")]
 
     with patch("cleave.viz.frame_finish.composite_overlay_with_alpha") as composite:
         _composite_overlay(
@@ -44,7 +45,7 @@ def test_overlay_card_layout_uses_output_size() -> None:
             0.0,
             session,
             overlay_preview=True,
-            held_item=None,
+            held_layer=None,
             panel_cache=None,
             song_duration=60.0,
         )
@@ -424,7 +425,7 @@ def test_finish_content_frame_post_fx_solo_still_applies_display_transform() -> 
 def test_finish_content_frame_skips_render_sections_in_curation() -> None:
     core = _make_core()
     core.seed.session.settings.editor_mode = "preset_curation"
-    core.seed.session.overlays.opening_card.enabled = True
+    add_cards(core.seed.session)
     core.seed.session.post_fx = default_post_fx_runtime()
     core.seed.session.layout.highlight_rolloff.mode = "composite"
     core.seed.session.layout.chroma_boost.mode = "composite"
@@ -449,7 +450,7 @@ def test_finish_content_frame_skips_render_sections_in_curation() -> None:
             1.0,
             core.seed.session,
             overlay_preview=True,
-            held_item=None,
+            held_layer=None,
             panel_cache=None,
             song_duration=core.seed.duration_sec,
         )

@@ -4,15 +4,15 @@ After layer compositing, both paths run the same sequence: the output
 display transform (always), optional user highlight rolloff, chroma boost,
 the visual limiter's washout sample, post-FX mirror, post-FX bloom, post-FX
 colour, post-FX fade, the output dither (16-bit buffers only; 8-bit steps
-live, 10-bit steps for a 10-bit render), overlay composite (text layers,
-then the opening and closing cards in front), then present to the display
+live, 10-bit steps for a 10-bit render), overlay composite (the text
+layers), then present to the display
 framebuffer.
 
 An HDR render (``OutputEncoding.hdr``) scales the display transform to its
 peak, and ends fade -> overlay -> HDR encode -> 10-bit dither, so the
 dither works on code values and the cards sit at SDR white.
 
-Overlay cards and text are built from ``session.overlays``. Config is YAML
+Text layers are drawn from ``session.overlays``. Config is YAML
 bootstrap via ``session_from_cfg``. Offline render uses the frozen bootstrap
 session; live play may mutate ``session.overlays`` at runtime.
 """
@@ -46,14 +46,13 @@ from cleave.viz.post_fx import (
 from cleave.viz.editor_mode_controls import render_sections_active
 from cleave.viz.overlay_cards import (
     OverlayLayerSet,
-    build_live_overlay_config,
     build_overlay_layers,
     composite_overlay_with_alpha,
     live_overlay_alpha,
     panel_surface_key,
     text_clip_card_config,
 )
-from cleave.viz.overlay_items import held_text_clip, text_layer_key
+from cleave.viz.overlay_items import held_text_clip
 from cleave.viz.session import OverlaysRuntime, TuningSession
 from cleave.viz.visual_limiter import LimiterFrameState, observe_frame_washout
 
@@ -67,8 +66,6 @@ class OverlayPanelCache:
 
 @dataclass
 class OverlaysPanelCache:
-    opening: OverlayPanelCache = field(default_factory=OverlayPanelCache)
-    closing: OverlayPanelCache = field(default_factory=OverlayPanelCache)
     text_layers: dict[str, OverlayPanelCache] = field(default_factory=dict)
 
     def text_layer(self, layer_id: str) -> OverlayPanelCache:
@@ -103,12 +100,12 @@ class _TimedCard:
     cache: OverlayPanelCache | None
 
 
-def _text_cards(
+def _overlay_cards(
     overlays: OverlaysRuntime,
     t_sec: float,
     *,
     overlay_preview: bool,
-    held_item: str | None,
+    held_layer: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> list[_TimedCard]:
@@ -118,7 +115,7 @@ def _text_cards(
     for layer in reversed(overlays.text_layers):
         if not layer.enabled:
             continue
-        held = overlay_preview or held_item == text_layer_key(layer.id)
+        held = overlay_preview or held_layer == layer.id
         clip = held_text_clip(overlays, layer, t_sec, held=held)
         if clip is None:
             continue
@@ -132,51 +129,13 @@ def _text_cards(
     return cards
 
 
-def _overlay_cards(
-    session: TuningSession,
-    t_sec: float,
-    *,
-    overlay_preview: bool,
-    held_item: str | None,
-    panel_cache: OverlaysPanelCache | None,
-    song_duration: float | None,
-) -> list[_TimedCard]:
-    """What the overlay may draw at *t_sec*, back to front."""
-    overlays = session.overlays
-    cards = _text_cards(
-        overlays,
-        t_sec,
-        overlay_preview=overlay_preview,
-        held_item=held_item,
-        panel_cache=panel_cache,
-        song_duration=song_duration,
-    )
-    if overlays.opening_card.enabled:
-        cards.append(
-            _TimedCard(
-                build_live_overlay_config(overlays.opening_card),
-                held=overlay_preview or held_item == "opening_card",
-                cache=None if panel_cache is None else panel_cache.opening,
-            )
-        )
-    if overlays.closing_card.enabled:
-        cards.append(
-            _TimedCard(
-                build_live_overlay_config(overlays.closing_card),
-                held=overlay_preview or held_item == "closing_card",
-                cache=None if panel_cache is None else panel_cache.closing,
-            )
-        )
-    return cards
-
-
 def _composite_overlay(
     core: VisualizerCore,  # noqa: F821 — TYPE_CHECKING import
     t_sec: float,
     session: TuningSession,
     *,
     overlay_preview: bool,
-    held_item: str | None,
+    held_layer: str | None,
     panel_cache: OverlaysPanelCache | None,
     song_duration: float | None,
 ) -> None:
@@ -185,10 +144,10 @@ def _composite_overlay(
     resolution = session.project.resolution
     output_size = (resolution.width, resolution.height)
     for card in _overlay_cards(
-        session,
+        session.overlays,
         t_sec,
         overlay_preview=overlay_preview,
-        held_item=held_item,
+        held_layer=held_layer,
         panel_cache=panel_cache,
         song_duration=song_duration,
     ):
@@ -197,7 +156,6 @@ def _composite_overlay(
             card.cfg,
             enabled=True,
             preview=card.held,
-            song_duration=song_duration,
         )
         if alpha <= 0.01:
             continue
@@ -212,7 +170,6 @@ def _composite_overlay(
             layers=layers,
             t_sec=t_sec,
             preview=card.held,
-            song_duration=song_duration,
         )
 
 
@@ -230,7 +187,7 @@ def finish_content_frame(
     session: TuningSession | None = None,
     post_fx_solo: bool = False,
     overlay_preview: bool = False,
-    held_item: str | None = None,
+    held_layer: str | None = None,
     panel_cache: OverlaysPanelCache | None = None,
     output_probe: ContentProbe | None = None,
     output: OutputEncoding = SDR_OUTPUT,
@@ -238,7 +195,7 @@ def finish_content_frame(
     """Apply post-FX mirror, bloom, colour and fade, overlay cards, and present
     content.
 
-    *overlay_preview* holds both cards and each text layer on screen at rest, and *held_item* one
+    *overlay_preview* holds each text layer on screen at rest, and *held_layer* one
     of them. *output_probe* (the live Mixer's light meters) reads the frame
     after the Washout Guards and before Post-FX and the overlay cards. *output* is
     the encoding the frame is written in: SDR at 8 bits live and for SDR
@@ -353,7 +310,7 @@ def finish_content_frame(
         t_sec,
         session,
         overlay_preview=overlay_preview,
-        held_item=held_item,
+        held_layer=held_layer,
         panel_cache=panel_cache,
         song_duration=duration_sec,
     )

@@ -93,7 +93,7 @@ class CommandContext:
     can_add_layer: bool = False
     can_remove_layer: bool = False
     selected_layer_locked: bool = False
-    # The overlay card whose page is open.
+    # The text layer whose page is open.
     timeline_scope: bool = False
     timeline_recording: bool = False
     timeline_locked: bool = False
@@ -613,6 +613,10 @@ def _run_add_text_layer(controls: TuningControls) -> None:
     controls.overlays.text_layers.add()
 
 
+def _run_add_card(controls: TuningControls) -> None:
+    controls.overlays.text_layers.add_card()
+
+
 def _run_delete_text_layer(controls: TuningControls) -> None:
     item = overlay_item_of(controls.shell_focus.selected_id)
     controls.overlays.text_layers.prompt_delete(text_layer_id_of(item) or "")
@@ -1037,10 +1041,18 @@ _GENERATE = Command(
 )
 _ADD_TEXT_LAYER = Command(
     id="overlay.add_text_layer",
-    label="Add text layer",
+    label="Add text",
     kind="command",
     enabled=_text_edits_enabled,
     run=_when_enabled(_text_edits_enabled, _run_add_text_layer),
+    locked=_overlay_locked,
+)
+_ADD_CARD = Command(
+    id="overlay.add_card",
+    label="Add card",
+    kind="command",
+    enabled=_text_edits_enabled,
+    run=_when_enabled(_text_edits_enabled, _run_add_card),
     locked=_overlay_locked,
 )
 # On a text layer's page.
@@ -1709,6 +1721,7 @@ _INSPECTOR_COMMANDS: tuple[Command, ...] = (
     _ADD,
     _DELETE,
     _ADD_TEXT_LAYER,
+    _ADD_CARD,
     _DELETE_TEXT_LAYER,
     _ADD_TEXT_CLIP,
     _DELETE_TEXT_CLIP,

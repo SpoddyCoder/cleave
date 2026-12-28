@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from typing import Any
+
 from cleave.config_schema.render.overlays import (
     DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
     DEFAULT_RENDER_OVERLAY_PLACEMENT,
+    new_card_layer,
 )
 from cleave.placement import CardPlacement
 from cleave.config import (
@@ -12,14 +16,20 @@ from cleave.config import (
     RenderOverlayBackgroundConfig,
     RenderOverlayBorderConfig,
     RenderOverlayCardConfig,
-    RenderOverlayClosingAnimationConfig,
-    RenderOverlaysConfig,
     RenderOverlayTextBlockConfig,
     RenderTextLayerAnimationConfig,
     RenderTextLayerConfig,
     RenderTextLayerStyleConfig,
+    RenderTextLayerTitleConfig,
 )
 from cleave.text_layers import TextClip
+from cleave.viz.overlay_items import (
+    find_text_layer,
+    swap_text_layer,
+    text_layer_look,
+    with_look,
+)
+from cleave.viz.session import TuningSession
 
 
 def text_block(
@@ -41,7 +51,7 @@ def text_block(
     )
 
 
-def opening_card_cfg(
+def card_cfg(
     *,
     enabled: bool = True,
     appear_at: float = 10.0,
@@ -84,50 +94,69 @@ def opening_card_cfg(
     )
 
 
-def closing_card_cfg(
-    *,
-    enabled: bool = True,
-    ends_at: float | None = None,
-    display_time: float = 30.0,
-    animation_type: str = "fade",
-    slide_direction: str = "left",
-    duration: float = DEFAULT_RENDER_OVERLAY_ANIMATION_DURATION,
-    easing: str = "expo",
-    placement: CardPlacement = DEFAULT_RENDER_OVERLAY_PLACEMENT,
-) -> RenderOverlayCardConfig:
-    return RenderOverlayCardConfig(
-        enabled=enabled,
-        title=text_block("Title"),
-        body=text_block("Line one\nLine two"),
-        animation=RenderOverlayClosingAnimationConfig(
-            type=animation_type,  # type: ignore[arg-type]
-            slide_direction=slide_direction,  # type: ignore[arg-type]
-            duration=duration,
-            easing=easing,  # type: ignore[arg-type]
-            ends_at=ends_at,
-            display_time=display_time,
-        ),
-        placement=placement,
-        background=RenderOverlayBackgroundConfig(
-            padding=10,
-            colour=(34, 51, 68),
-            opacity=1.0,
-            border=RenderOverlayBorderConfig(colour=(200, 100, 50), width=2),
-        ),
+def card_layer(
+    key: str = "opening_card", *clips: TextClip, enabled: bool = True
+) -> RenderTextLayerConfig:
+    """A card as a new project has it: a text layer whose title shows."""
+    name = {"opening_card": "Opening Card", "closing_card": "Closing Card"}.get(key, key)
+    layer = new_card_layer(
+        key, name, clips or (TextClip(5.0, 35.0, "Line one\nLine two", "Title"),)
+    )
+    return replace(layer, enabled=enabled)
+
+
+def card_layers() -> tuple[RenderTextLayerConfig, ...]:
+    """The opening and closing cards, in that order."""
+    return (
+        card_layer("opening_card"),
+        card_layer("closing_card", TextClip(70.0, 100.0, "Words", "Credits")),
     )
 
 
-def overlays_cfg(
-    *,
-    opening: RenderOverlayCardConfig | None = None,
-    closing: RenderOverlayCardConfig | None = None,
-    locked: bool = False,
-) -> RenderOverlaysConfig:
-    return RenderOverlaysConfig(
-        opening_card=opening if opening is not None else opening_card_cfg(),
-        closing_card=closing if closing is not None else closing_card_cfg(),
-        locked=locked,
-    )
+OPENING = "text_layer:opening_card"
+CLOSING = "text_layer:closing_card"
+
+
+def add_cards(session: TuningSession) -> None:
+    """Give *session* the opening and closing cards of a new project."""
+    session.overlays.text_layers[:0] = card_layers()
+
+
+class CardEdit:
+    """A card in *session* as plain attributes: its look, its
+    ``animation_type``, and the ``title`` and ``text`` of its first clip. Setting one swaps in a changed layer."""
+
+    def __init__(self, session: TuningSession, layer_id: str) -> None:
+        object.__setattr__(self, "_session", session)
+        object.__setattr__(self, "_id", layer_id)
+
+    def _layer(self) -> RenderTextLayerConfig:
+        layer = find_text_layer(self._session.overlays, self._id)
+        assert layer is not None
+        return layer
+
+    def __getattr__(self, name: str) -> Any:
+        layer = self._layer()
+        if name in ("title", "text"):
+            return getattr(layer.clips[0], name)
+        if name == "animation_type":
+            return layer.animation.type
+        return getattr(text_layer_look(layer), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        layer = self._layer()
+        if name in ("title", "text"):
+            clip = replace(layer.clips[0], **{name: value})
+            layer = replace(layer, clips=(clip, *layer.clips[1:]))
+        elif name == "animation_type":
+            layer = replace(layer, animation=replace(layer.animation, type=value))
+        else:
+            layer = with_look(layer, replace(text_layer_look(layer), **{name: value}))
+        swap_text_layer(self._session.overlays, layer)
+
+
+def card(session: TuningSession, layer_id: str = "opening_card") -> CardEdit:
+    return CardEdit(session, layer_id)
 
 
 def text_layer(
@@ -140,11 +169,20 @@ def text_layer(
     duration: float = 0.5,
     placement: CardPlacement = CardPlacement("bottom", 0.5, 0.9),
     background_colour: tuple[int, int, int] | None = None,
+    title: bool = False,
 ) -> RenderTextLayerConfig:
     return RenderTextLayerConfig(
         id=layer_id,
         name="Lyrics",
         enabled=enabled,
+        title=RenderTextLayerTitleConfig(
+            enabled=title,
+            font="monospace",
+            font_size=font_size,
+            colour=(255, 255, 255),
+            background_colour=(80, 40, 20),
+            margin_bottom=8,
+        ),
         text=RenderTextLayerStyleConfig(
             font="monospace",
             font_size=font_size,
