@@ -1,0 +1,311 @@
+# Layers and clips proposal
+
+One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
+
+Status: proposed, 2026-12-28. Nothing here is built. The direction is agreed; [open questions](#open-questions) remain, each with a suggestion.
+
+This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
+
+Related: [text-layers-plan.md](text-layers-plan.md), [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), [architecture-principles](../../../.claude/rules/architecture-principles.md). Where this differs from the text layers plan (the Overlay section and its lock, markers leaving text alone), this wins.
+
+---
+
+## The problem
+
+**When a layer shows is decided in too many places.** The controls override each other, often without saying so.
+
+| Control | Where | What it does today |
+| --- | --- | --- |
+| Timeline on/off | Navigator, Timeline page | On: clips decide, and the strip opens. Off: clips are ignored, and the strip closes. |
+| Automatic layer visibility | Layout page | Layers follow their stems, but only while the timeline is off. |
+| Layer on/off | Navigator, layer page | Refused while the timeline is on. |
+| Mute (M) | Mixer | On/off while the timeline is off, a temporary takeover while it is on. |
+| Eye, number keys | Strip | A temporary takeover on a visualizer row. On a text row the same eye is the real on/off. |
+
+**Text is timed on a strip that can vanish.** Turning the timeline off closes the strip, and the text rows go with it, although the text still shows in the video.
+
+**The words are unclear.** "Clip" can mean a layer's clip or a text layer's, which follow different rules. "Layer" means a visual in one section of the navigator and text in another.
+
+## The rule
+
+> A layer shows when it is on and one of its clips is under the playhead.
+
+This holds for every type of layer. There are no modes. What used to be modes are ways to fill a row with clips:
+
+| Today | Becomes |
+| --- | --- |
+| Timeline off, layers follow their stems | The row **follows its stem**: Cleave places its clips and keeps them up to date |
+| Timeline off, every layer on | One clip for the whole song |
+| Timeline on | Clips the user placed, recorded, or generated |
+
+### Goals
+
+1. The strip always shows what will happen, whoever placed the clips.
+2. On/off always works, and means the same thing everywhere.
+3. Every choice can be undone from the spot where it was made.
+4. Nothing sits hidden behind something else.
+5. A new user can put together a reasonable video in one play through, with the number keys.
+
+## Words
+
+| Word | Means |
+| --- | --- |
+| Layer | One thing on the picture, with a row on the strip. It has a type. |
+| Type | **visualizer** (a Milkdrop preset driven by a stem), **text**, or **card** (text with a title). |
+| Clip | A stretch of time when a layer shows. Every type has them. |
+| Visualizer clip, text clip | Used only where the difference matters. |
+| Follow stem | The row's clips are placed by Cleave from where the stem plays. |
+
+Each part of the navigator answers one question: **Layers** is what, **Layout** is where, **Timeline** is when.
+
+---
+
+## The design
+
+### Rows
+
+A visualizer row either follows its stem or has its own clips. It never has both, so there is no second set of clips waiting out of sight.
+
+- **New projects and new layers follow their stems.** A layer driven by the full mix gets one clip for the whole song, and so does every layer when the song has no analysis. A stem with no sound leaves the row empty, and the row says why.
+- **Clips placed by Cleave look different:** a fainter fill. The row's header has a **Follow stem** button with the waveform icon, lit while it follows. It takes the place of today's back-to-timeline button.
+- **They redraw** when a stem setting, the bar phase, or a song marker changes, so tuning those settings is visual.
+- **Any edit makes the row the user's own.** Dragging, trimming, splitting, adding, pasting, deleting, or changing a clip's opacity, blend, cut, or preset first turns the stem's clips into ordinary ones, then makes the edit, all as one undo step. A message says so: "3 Vocals now has its own clips". Nothing else on screen changes. Deleting still asks first, as every delete does.
+- **Pressing Follow stem** on a row with its own clips asks before replacing them, and is one undo step. Pressing it on a row that follows its stem keeps the clips as the user's own.
+
+Text rows always have their own clips.
+
+### Filling rows
+
+- A visualizer row's right-click menu has **Follow stem**, **Fill whole song**, and **Clear row**.
+- **Reset timeline** does the same for every visualizer at once. It asks what to fill them with: **stems**, **whole song**, or **nothing**.
+- **Generate timeline** writes each row's own clips, as now.
+
+Each says how many clips it replaces before it does so.
+
+### On and off
+
+- Off means off. The layer is not drawn, and its row and clips stay, dimmed.
+- The navigator's icon, the layer page's switch, Mute on the Mixer, and the strip's eye are all the same switch. The icon is the ordinary power icon on every layer.
+- Solo is unchanged: it shows one visualizer over everything else, and leaves text alone.
+- The temporary takeover goes, with its yellow eye, its menu items, and Shift+Enter. Solo covers looking at one layer, and a take covers trying a combination, since Undo drops it.
+
+### Recording with the number keys
+
+Playing layers in and out as the song runs is the quickest way to a decent video, so it has to be easy to start and hard to get wrong.
+
+1. Press **R**, or the record button. The song plays.
+2. Press a layer's number to take it out or bring it in.
+3. Press **R** again to stop. Undo removes the whole take.
+
+| Question | Answer |
+| --- | --- |
+| Must rows be armed first? | No. A row joins the take the first time its number or eye is pressed. Rows that are never touched keep their clips and go on playing. Today R refuses until a row is armed. |
+| What is arming for, then? | An armed row is in the take from its start, which replaces its old clips even where no key is pressed. |
+| What if the row follows its stem? | It becomes the user's own as it joins, inside the take's undo step. Before the join and after the stop, its clips are where the stem had them. |
+| What if the layer is off? | It cannot join. A message says the layer is off, and the take goes on. |
+| Where do the keys work? | During a take the number keys belong to the take, whichever panel has the focus. Text fields and dialogs come first. |
+| And outside a take? | They jump to the layer, on the strip as everywhere else, so a press just after stopping changes nothing. |
+| How do I start from an empty song? | Reset timeline, fill with nothing. |
+
+Snapping, tap latency, Ctrl+number (split the clip at this moment), and the clip's last opacity on return work as they do now. Text rows are not recorded.
+
+### The strip
+
+- On screen by default. **View > Timeline strip** (Ctrl+T) hides or shows it. This is an editor preference, not part of the project, and never changes the video.
+- It cannot be hidden during a take, and starting a take shows it.
+- Text rows come first, then visualizers, as now.
+
+### One list of layers
+
+- **Layers** in the navigator lists text first, then a rule, then visualizers: the same order as the strip, front to back.
+- **+** asks for the type: **visualizer**, **text**, or **card**. A visualizer goes on to ask nothing more; text and cards ask for their words.
+- Rows can be dragged within their own group. Text cannot go between visualizers, because it is drawn after Post-FX. Under it, mirror, bloom, and the Washout Guards would change the words, and the split layout has no region for them.
+- Visualizers keep their numbers, 1 to 8. Text layers keep their names.
+- The **Overlay** section goes. Each text layer gets its own lock, like a visualizer. Holding text on screen while styling it moves to **View > Hold text on screen**, with V on any text layer's page.
+
+### Which tools apply to what
+
+Tools about time work on every clip. Tools about arranging the picture work on visualizers only.
+
+| Every clip | Visualizer clips only |
+| --- | --- |
+| Grid, snapping, and Snap clips | Cut in, cut out, and the cuts page |
+| Song markers, and clips moving with them | Opacity and blend |
+| Move, trim, roll, split, copy, paste, delete | Presets on clips |
+| | Generate, Reset, Follow stem, and recording |
+
+- Text does not take cuts. Its own animation already brings each clip in and out, and a cut would fade it twice. **Clip Cuts** becomes **Visualizer Cuts**.
+- Moving a song marker carries text clip edges that sit on it. Today it leaves them behind.
+- **Snap clips** gets a choice of which layers it applies to. Text starts unticked, since lyrics rarely sit on the grid.
+- A selection still holds one kind of clip.
+
+### Fades
+
+Two settings fade a layer today: **Layer in / out** on Layout when it follows its stem, and the cut fades when it is on clips. Turning a row into the user's own would switch from one to the other and change the picture.
+
+- A stem's clips use **hard cuts**, which is what `stem_presence_lanes` already marks them with.
+- Hard cut fades start **on** in a new project. They last one beat, rise into the change, and fall away from it. That is what following a stem looks like in stack today, so nothing shifts when a row changes hands.
+- Layout's **transition** is then only for the split wipe, and moves to **Layout > Regions**.
+
+### Where the settings go
+
+| Page | Holds |
+| --- | --- |
+| Timeline | Stem settings (sensitivity, change on, hold), Generate, Reset, preset names, lock. No on/off. |
+| Timeline > Grid, Visualizer Cuts, Markers | As now, with the changes above |
+| Layout | Stack or split. Automatic layer visibility goes. |
+| Layers | The list of every layer, and + |
+
+The stem settings are for the whole project, and dim with a reason while no row follows its stem.
+
+### Locks
+
+- A **layer's** lock covers its settings and its clips, for every type.
+- The **Timeline** lock covers every clip and marker on the strip, text included.
+
+---
+
+## How it is built
+
+### Data
+
+- **Each visualizer says how it is timed:** follow its stem, or its own clips. This replaces `timeline.enabled` and `layout.auto_visibility`.
+- **A lane stands alone.** Today a lane with no start level takes it from the layer's on/off switch (`layer_inherit`, `_inherit_for_slot`). That goes: the start level is always set, and on/off is checked once, before the lane.
+- **One function gives a row's lane**, from the stem or from its own clips. The frame path, strip, Mixer, preset schedule, frame fill, and visual limiter all read it, and none of them asks which kind it is.
+- **Lanes keep storing cues.** Clips are still worked out from them. Rewriting them as start and end pairs, as text has, would touch all of `cleave/timeline.py` and Generate, and the user would see no difference.
+- **The two types stay separate in code.** `session.layers` is read in about 275 places, which all expect a stem and a preset. What they share (key, name, type, on/off, lock, order, clips) goes behind one small interface, grown from `strip_rows.py`, that the navigator, strip, and menus use.
+
+### Project file
+
+One `layers` list, front to back, each with an `id` and a `type`. A visualizer holds `follow_stem` or its cues, and a text layer holds its clips. `layer_z_order`, `timeline.lanes`, `timeline.enabled`, `render.overlays`, and `render.layout.auto_visibility` go.
+
+A project from an earlier version is refused in the window with a plain message, not a crash or a half-loaded project.
+
+### Details that are easy to miss
+
+- **The frame never goes dark.** When every stem is quiet, the stem lanes keep the last layers on, so each lane depends on the others. Work the lanes out over every visualizer that is on, whether it follows its stem or not. Otherwise giving one row its own clips would move the clips on the others.
+- **A layer that is off** gets no stem lane today. Its row still needs one to draw dimmed: use its stem alone.
+- **Undo** has to restore whether a row follows its stem along with its clips. `EditSnapshot` holds neither that nor Automatic layer visibility today.
+- **A drag on a stem's clip** changes the row on the first motion past the drag threshold, not on the press, so a click only selects. Esc puts it back to following.
+- **Recording** already lets a row be armed part way through a take (`record_slot_start_sec`), which is what joining needs.
+
+### Where the code is
+
+| Part | Files |
+| --- | --- |
+| What decides when a layer shows | `cleave/viz/layer_visibility.py`, `cleave/stem_presence.py` |
+| The switches that go | `set_timeline_enabled` and `set_auto_visibility` in `cleave/viz/controls.py`, and `timeline.enabled` in 22 files under `cleave/` |
+| First clips, start levels | `seed_timeline`, `timeline_is_empty`, `layer_inherit` in `cleave/viz/clip_presets.py` |
+| On/off, Mute, takeover | `cleave/viz/layer_mutations.py`, `mixer_controls.py`, `timeline_controls.py` (`override_slots`, `override_visible`) |
+| Recording | `cleave/viz/timeline_controls.py`, `input_dispatch.py` |
+| Clip edits | `cleave/viz/timeline_clip_edits.py`, `timeline_text_edits.py`, `clip_clipboard.py`, `edit_history.py` |
+| Strip | `cleave/viz/strip_rows.py`, `timeline_overlay.py`, the `timeline_strip_*.py` modules |
+| Fades | `cleave/viz/clip_fades.py`, `stem_presence_level` in `layer_visibility.py` |
+| Marker moves, snapping | `cleave/viz/song_marker_controls.py`, `timeline_snap_controls.py` |
+| Navigator and pages | `navigator.py`, `inspector.py`, `row_sections.py`, `row_specs/` |
+| Text layers | `text_layer_controls.py`, `overlay_controls.py`, `overlay_items.py` |
+| Saving | `cleave/config_schema/layers.py`, `timeline.py`, `render/layout.py`, `render/overlays.py`, `editor.py`, `persist.py`, `assets/project-templates/`, `cleave/default_card.py` |
+
+---
+
+## Phases
+
+Each leaves the editor working. All of them belong in one release, so that users meet the new model once. The project file changes in phases 2 and 4, so test projects have to be made again after each.
+
+### Phase 0: Try it on paper
+
+Two earlier builds passed their tests and failed in use. Make a clickable mock-up of the strip and navigator, and walk through these:
+
+1. Time a credits card in a new project.
+2. Find out why the vocals layer is not on screen.
+3. Move one of a stem's clips, then go back to following the stem.
+4. Make every layer play throughout.
+5. Record a pass with the number keys, stop, and undo it.
+
+**Done when** each takes no guessing and no visit to a second page to undo.
+
+### Phase 1: The strip stands alone
+
+Separate the strip from the timeline switch. Add View > Timeline strip and Ctrl+T. Draw the stems' clips, or a whole-song clip, on the rows while the timeline is off, read-only for now.
+
+**Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
+
+### Phase 2: One rule
+
+The largest phase. Remove both switches, the takeover, and start levels taken from on/off. Add Follow stem per row, edits that make a row the user's own, on/off that always works, filling rows, and the change to fades. Recording works as now, with armed rows, on rows of either kind.
+
+**Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
+
+### Phase 3: Recording without arming
+
+Rows join on the first press, the keys work whichever panel has the focus, and they jump to the layer outside a take.
+
+**Done when** a new project can go from opening to a finished take with R and the number keys alone, and one Undo restores every row.
+
+### Phase 4: One list of layers
+
+The merged navigator list, + with a type, a lock per text layer, Hold text on screen, the new project file, and the new words throughout.
+
+**Done when** the Overlay section is gone, and a project saves and opens with every type of layer.
+
+### Phase 5: Shared time tools
+
+Markers carry text clips, Snap clips chooses its layers, and the cuts page is renamed.
+
+Pasting lyrics and tap timing, phases 5 and 6 of the [text layers plan](text-layers-plan.md), come after this.
+
+## Open questions
+
+1. **What happens to a layer set to change presets on each timeline clip when it follows its stem?** Stem clips move as settings change, so they cannot hold a preset each. Suggestion: play the preset list in order, one entry for each clip, worked out as the timer's presets are and never stored. "A new preset every time the vocals come in" is then something a user gets for free. Turning the row into the user's own writes those presets onto the clips.
+2. **Is arming still worth its column on the strip?** Joining on the first press covers most takes. Suggestion: keep it through phase 3, then remove it if nobody uses it.
+3. **Should the Timeline lock cover text clips?** The text layers plan kept them apart so that lyrics could be timed with the timeline off or locked. The switch is going, which leaves only the lock. Suggestion: cover them, since one lock for the whole strip is easier to explain.
+4. **Is the strip too tall for a small window?** A new project has five or seven rows, and the strip stops at half the window and scrolls. Suggestion: accept it, with Ctrl+T to hide it.
+
+## What this gives up
+
+- **Switching the whole timeline off to compare.** Reset timeline and Undo do the same in two steps.
+- **Holding a layer on or off without changing anything.** Solo and a take that is then undone cover most of it.
+- **Clips kept while a row follows its stem.** An earlier version of this design kept them. Recording ruled it out: a take cannot stop to ask whether to overwrite clips the user cannot see.
+
+## Alternatives set aside
+
+| Option | Why not |
+| --- | --- |
+| One project-wide setting: always, with stems, or on clips | Still a mode, and it cannot mix. The rows show the difference, so a choice for each row needs no explaining. |
+| The strip always on, with a **Clips** switch on it (built, then reverted) | Automatic layer visibility stayed on another page, still overridden without a word. |
+| A **Layers** row with a **Use clips** button (built, then reverted) | The button disappeared once pressed, leaving no way back. |
+| A second timeline for text | It duplicates the grid, snapping, and markers, and splits one song over two strips. |
+| Text anywhere among the visualizers | Post-FX, the guards, and the split would act on it. A text layer could later have a setting to be drawn before Post-FX. |
+
+## Lessons from the reverted builds
+
+- **Look at it, not only at the tests.** Drawing the strip to an image with `TimelineOverlay.draw` caught clipped text without opening the editor.
+- **Row numbers.** About 100 tests count strip rows. Give `make_timeline_controls` in `tests/support/timeline.py` a layer rather than a row number.
+- **`strip_rows.py` must stay light.** Importing `timeline_strip_state.py` from it makes a circular import.
+- **Undo and redo** can change which rows exist, so fit the focus, selection, armed rows, and open page to the rows afterwards.
+- **Header width** is tight, most of all at 75% UI scale.
+
+## Tests
+
+- Giving a row its own clips, by each kind of edit and by recording, gives the same level for every layer at every other moment, in stack and in split.
+- Off hides a layer whatever its clips say, live and in a render, and every on/off control agrees.
+- Follow stem asks before replacing clips, and Undo restores the row, its presets, and whether it followed.
+- Changing one row leaves the others' stem clips where they were.
+- A take changes only the rows that joined, from the moment they joined.
+- Number keys act on the take from every panel, and change nothing outside one.
+- Text can be timed with every visualizer row following, filled, or empty.
+- Hiding the strip marks nothing as unsaved.
+- Generate, Reset, cuts, and recording leave text alone. Markers and Snap clips move it when asked.
+
+## Documents
+
+- The user guide's Layers, timeline, Layout, Mixer, Overlay, and shortcut sections, and most full-window screenshots.
+- The changelog, including that projects from earlier versions do not open.
+- Help text, [live-tuning-ui](../../../.claude/rules/live-tuning-ui.md), and the file map in [AGENTS.md](../../../AGENTS.md).
+
+## Done when
+
+- A new user can say why any layer is or is not showing by looking at its row.
+- No control is overridden by one somewhere else.
+- Text can be timed without touching a visualizer.
+- A first video takes one pass with the number keys.
