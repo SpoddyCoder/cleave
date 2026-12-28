@@ -253,7 +253,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 - **Layer**: **Preset** (Milkdrop Preset), **List** (Preset List) while preset switching is on, **Effects**, and **Placement**.
 - **Timeline**: **Grid** (Beat / Bar Grid), **Cuts** (Clip Cuts), and **Markers** (Song Markers).
 - **Post-FX**: **Mirror**, **Bloom**, **Colour**, and **Fade**.
-- **Overlay**: **Opening** (Opening Card), **Closing** (Closing Card), and **Text**. On the Text page and every [text's](#text) own page, a second set of tabs sits underneath, one for each text by name, in the same order as the navigator. They run onto as many lines as they need, and scroll once they would crowd out the settings below. **Text** stays lit while one of its texts is open. A long name is cut short.
+- **Overlay**: **Opening** (Opening Card), **Closing** (Closing Card), and, once the project has any [text](#text), **Text**, which opens the first one. While a text is open, a second set of tabs sits underneath, one for each text by name, in the same order as the navigator. They run onto as many lines as they need, and scroll once they would crowd out the settings below. **Text** stays lit while one of its texts is open. A long name is cut short.
 
 ### On, solo, and lock icons
 
@@ -1405,13 +1405,13 @@ A card covers the same share of the frame in the preview and at any render size.
 
 ### Text
 
-Put your own words on the video: a label, a caption, or a few lines of lyrics. They live under **Overlay > Text**, where each text has its own page, with its own look, place, and times.
+Put your own words on the video: a label, a caption, or a few lines of lyrics. Each text is a row under **Overlay** with its own look, place, and times.
 
 1. Move the playhead to where the words should appear.
-2. Open **Overlay > Text** and choose **Add text**, or right-click the Overlay or Text row and choose it there.
+2. Open **Overlay** and choose **Add text** under **Text**. From any other Overlay page, click the green **+** among the icons under the inspector title. You can also right-click the Overlay row and choose it there.
 3. Type the words and choose **Confirm**. They can run over several lines.
 
-New text sits in the middle of the frame for 5 seconds from the playhead, and its page opens so you can change it:
+New texts are named **Text 1**, **Text 2**, and so on, and go at the end of the list, behind the ones before them. New text sits in the middle of the frame for 5 seconds from the playhead, and its page opens so you can change it:
 
 | Heading | What you set |
 | --- | --- |
@@ -1424,13 +1424,13 @@ New text sits in the middle of the frame for 5 seconds from the playhead, and it
 
 With the page open, drag the text on the preview, or use the arrow keys or the [placement grid](#placement-grid), just as with a card. It snaps to the cards, placed layers, and other text. The text stays on screen while its page is open, until the song plays through it, when you see its animation instead.
 
-To go from one text to another, use the [tabs](#page-tabs) under the inspector title or the rows under **Text** in the navigator. To arrange them, use the navigator rows:
+To go from one text to another, use the [tabs](#page-tabs) under the inspector title or the rows under **Overlay** in the navigator. To arrange them, use the navigator rows:
 
 | Do this | To |
 | --- | --- |
 | Drag a text's row up or down, or press M, move it with Up/Down, and press M again | Change which one is in front. The top row is in front of the texts under it. Esc puts it back. |
 | Right-click the row, then **Rename** | Give it a name of its own. The name shows only in the editor. |
-| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times. |
+| Right-click the row, then **Duplicate** | Make a copy with the same look, place, and times, right after it in the list. |
 | Right-click the row, then **Delete**, or press Delete on the row | Remove it. |
 
 The credits cards are always in front of text. Undo brings deleted text back with its look, but does not step back through changes to the look, such as font and colour. The Overlay lock covers all of this.

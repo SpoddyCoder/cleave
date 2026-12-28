@@ -137,7 +137,6 @@ from cleave.viz.navigator import (
     layer_slot_of,
     overlay_item_of,
     overlay_node_id,
-    TEXT_PAGE_ID,
     timeline_row_node_id,
     timeline_row_slot_of,
 )
@@ -1286,7 +1285,7 @@ class TuningControls:
         """Move off the page of a text track that is gone."""
         if self.shell_focus.selected_id != overlay_node_id(text_track_key(track_id)):
             return
-        page = TEXT_PAGE_ID
+        page = "overlay"
         if nearest is not None:
             page = overlay_node_id(text_track_key(nearest))
         self.navigator.show_in_place(page)

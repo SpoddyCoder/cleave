@@ -39,9 +39,11 @@ from cleave.viz.navigator import (
     owned_toggle_tooltip,
     parent_id_of,
     NavNode,
+    NavToggle,
     PageStatus,
     PageTab,
     PageToggle,
+    TOGGLE_ADD,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -84,6 +86,7 @@ if TYPE_CHECKING:
 _SUBTABS = "##inspector-subtabs"
 # Most of the panel's height the tabs under the icon line take before they scroll.
 _SUBTABS_MAX_FRACTION = 0.4
+ADD_TEXT_COMMAND = "overlay.add_text"
 TITLE_BACK = "back"
 TITLE_FORWARD = "forward"
 BREADCRUMB_SEPARATOR = " > "
@@ -286,6 +289,22 @@ def page_toggle_buttons(
             )
         )
     return tuple(buttons)
+
+
+def add_text_button(*, locked: bool) -> TitleButton:
+    """Adds text from any Overlay page, drawn like the navigator's Add layer."""
+    toggle = NavToggle(TOGGLE_ADD, True, blocked=locked)
+    return TitleButton(
+        ADD_TEXT_COMMAND,
+        navigator_toggle_glyph(toggle),
+        not locked,
+        lambda: "Locked: unlock Overlay to add text"
+        if locked
+        else "Add text at the playhead",
+        color=navigator_toggle_color(toggle),
+        fill=navigator_toggle_fill(toggle),
+        edge=navigator_toggle_edge(toggle),
+    )
 
 
 def inspector_title_bar_progress(elapsed_sec: float) -> float:

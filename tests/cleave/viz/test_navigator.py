@@ -92,8 +92,7 @@ def test_tree_rails_mark_tees_and_closing_elbows() -> None:
 
     assert rails["overlay"] == ()
     assert rails["overlay.opening_card"] == (True,)
-    assert rails["overlay.closing_card"] == (True,)
-    assert rails["overlay.text"] == (False,)
+    assert rails["overlay.closing_card"] == (False,)
     assert rails["layers"] == ()
 
 
@@ -178,7 +177,6 @@ def test_full_tree_order_and_labels() -> None:
         "Overlay",
         "Opening Card",
         "Closing Card",
-        "Text",
     )
     assert "render" not in {node.id for node in nodes}
 
@@ -564,7 +562,7 @@ def test_tree_up_down_does_not_wrap() -> None:
         assert focus.region is ShellRegion.NAVIGATOR
 
     assert seen == [node.id for node in build_navigator(controls.session, focus.nav_expanded)]
-    last = "overlay.text"
+    last = "overlay.closing_card"
     assert seen[-1] == last
     nav.handle_keydown(keydown(pygame.K_DOWN))
     assert focus.selected_id == last
@@ -831,7 +829,6 @@ def test_page_tabs_name_each_roots_pages() -> None:
         ("overlay", "Main", True),
         ("overlay.opening_card", "Opening", False),
         ("overlay.closing_card", "Closing", False),
-        ("overlay.text", "Text", False),
     ]
 
 

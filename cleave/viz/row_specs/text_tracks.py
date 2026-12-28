@@ -107,14 +107,14 @@ SPECS: dict[RowKind, RowSpec] = {
         ),
         blocked_by_section_lock=True,
     ),
-    RowKind.TEXT_PAGE_HEADER: RowSpec(
+    RowKind.OVERLAYS_TEXT_HEADER: RowSpec(
         affordance=RowAffordance.HEADING,
         panel_label="Text",
         present_style=RowPresentStyle.HEADING,
         fit_strategy=FitStrategy.NONE,
         help_title="Text",
         help_description=(
-            "All the text on the video. Add text here, and open each one from the tabs under the page's title or its row in the navigator.",
+            "Your own words on the video. The + button beside the page's icons, on every Overlay page, adds text too. Open a text from the Text tab or its row in the navigator.",
         ),
         parent_group="overlay",
     ),

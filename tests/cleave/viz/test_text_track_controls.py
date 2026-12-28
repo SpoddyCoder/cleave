@@ -15,20 +15,20 @@ from cleave.config_schema.persist import persisted_session_payload
 from cleave.config_schema.render.overlays import parse_render_overlays_section
 from cleave.placement import CardPlacement, Handle
 from cleave.text_tracks import TextClip
+from cleave.viz import imgui_theme, shell_inspector
 from cleave.viz.card_placement import card_box_at_rest
 from cleave.viz.commands import command_by_id, command_context
 from cleave.viz.controls import TuningControls
 from cleave.viz.drag_reorder import DRAG_TEXT
 from cleave.viz.edit_history import OVERLAY_SCOPE
 from cleave.viz.help_content import help_sections_for_stop, sections_for
-from cleave.viz.inspector import build_inspector_rows, page_command_ids
+from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.menu_bar import MenuBarState
 from cleave.viz.navigator import (
     build_navigator,
     initial_expanded_ids,
     page_subtabs,
     page_tabs,
-    TEXT_PAGE_ID,
 )
 from cleave.viz.navigator_context_menu import navigator_node_menu_entries
 from cleave.viz.overlay_items import text_track_key, text_track_label
@@ -48,6 +48,7 @@ from cleave.viz.row_spec import (
 )
 from cleave.viz.shell_context import ShellContext, ShellFrame
 from cleave.viz.shell_focus import CycleStop, ShellRegion
+from cleave.viz.shell_host import draw_shell_frame
 from cleave.viz.shell_navigator import NavigatorPanel
 from cleave.viz.shell_widgets import RowDrag
 from tests.support.overlay_cards import text_track
@@ -131,7 +132,7 @@ def test_add_text_puts_a_clip_at_the_playhead_ready_for_typing(controls) -> None
     controls.undo()
     controls.undo()
     assert _tracks(controls) == []
-    assert controls.shell_focus.selected_id == TEXT_PAGE_ID
+    assert controls.shell_focus.selected_id == "overlay"
 
 
 def test_text_added_near_the_end_keeps_its_length(controls) -> None:
@@ -148,19 +149,23 @@ def test_blank_words_are_refused(controls) -> None:
     assert _tracks(controls)[0].clips[0].text == "Text"
 
 
-def test_new_text_goes_in_front_with_a_name_and_id_of_its_own(controls) -> None:
+def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
     tracks = controls.overlays.text_tracks
     for _ in range(3):
         tracks.add()
         controls.modal_host.dismiss()
-    assert [t.name for t in _tracks(controls)] == ["Text 3", "Text 2", "Text"]
+    assert [t.name for t in _tracks(controls)] == ["Text 1", "Text 2", "Text 3"]
     tracks.delete("text_3")
     tracks.add()
     # Undo can bring text_3 back, so its id is not used again.
-    assert _ids(controls) == ["text_4", "text_2", "text_1"]
+    assert _ids(controls) == ["text_1", "text_2", "text_4"]
     controls.undo()
     controls.undo()
-    assert _ids(controls) == ["text_3", "text_2", "text_1"]
+    assert _ids(controls) == ["text_1", "text_2", "text_3"]
+    # A gap is not filled, so the numbers keep running in the order listed.
+    tracks.delete("text_1")
+    tracks.add()
+    assert [t.name for t in _tracks(controls)] == ["Text 2", "Text 3", "Text 4"]
 
 
 def test_a_label_survives_a_save(controls) -> None:
@@ -304,7 +309,7 @@ def test_help_follows_the_selected_text(controls) -> None:
 # --- navigator
 
 
-def test_each_track_is_a_row_under_text_with_a_switch(controls) -> None:
+def test_each_track_is_a_row_under_the_cards_with_a_switch(controls) -> None:
     _tracks(controls).extend(
         [replace(text_track(ONE), name="A > B##c"), text_track(ONE, track_id="b")]
     )
@@ -312,17 +317,16 @@ def test_each_track_is_a_row_under_text_with_a_switch(controls) -> None:
     assert [(row.label, row.depth) for row in rows] == [
         ("Opening Card", 1),
         ("Closing Card", 1),
-        ("Text", 1),
-        ("A - B# #c", 2),
-        ("Lyrics", 2),
+        ("A - B# #c", 1),
+        ("Lyrics", 1),
     ]
-    assert rows[3].draggable and not rows[3].drag_blocked
+    assert rows[2].draggable and not rows[2].drag_blocked
     closed = {n.id: n for n in build_navigator(controls.session, ())}["overlay"]
     assert closed.label_value == "2 on"
     controls.session.overlays.opening_card.enabled = False
     controls.session.overlays.closing_card.enabled = False
     assert "overlay" in initial_expanded_ids(controls.session)
-    controls.navigator.select(rows[3].id)
+    controls.navigator.select(rows[2].id)
     assert controls.navigator.handle_hotkey(keydown(pygame.K_e))
     assert not _tracks(controls)[0].enabled
     assert controls.edit_history.undo_label is None
@@ -336,22 +340,65 @@ def test_texts_have_their_own_tabs_under_a_lit_text_tab(controls) -> None:
         ]
     )
     session = controls.session
-    for page_id, lit in ((TEXT_PAGE_ID, []), ("overlay.text_track:b", ["Lyrics"])):
-        tabs = page_tabs(session, page_id)
-        assert [tab.label for tab in tabs] == ["Main", "Opening", "Closing", "Text"]
-        assert [tab.label for tab in tabs if tab.active] == ["Text"]
-        subtabs = page_subtabs(session, page_id)
-        assert [tab.label for tab in subtabs] == ["A very long name indeed…", "Lyrics"]
-        assert [tab.label for tab in subtabs if tab.active] == lit
+    tabs = page_tabs(session, "overlay.text_track:b")
+    assert [tab.label for tab in tabs] == ["Main", "Opening", "Closing", "Text"]
+    assert [tab.label for tab in tabs if tab.active] == ["Text"]
+    subtabs = page_subtabs(session, "overlay.text_track:b")
+    assert [tab.label for tab in subtabs] == ["A very long name indeed…", "Lyrics"]
+    assert [tab.label for tab in subtabs if tab.active] == ["Lyrics"]
+    # From any other page, Text opens the first one.
+    assert page_tabs(session, "overlay")[-1].page_id == "overlay.text_track:text_1"
+    assert not page_tabs(session, "overlay")[-1].active
     assert page_subtabs(session, "overlay") == ()
     assert page_subtabs(session, "overlay.opening_card") == ()
 
 
-def test_the_text_page_holds_the_add_button(controls) -> None:
-    view = _view(controls)
-    assert page_command_ids(view, TEXT_PAGE_ID) == ("overlay.add_text",)
-    assert page_command_ids(view, "overlay") == ()
-    assert _menu(controls, TEXT_PAGE_ID)["navigator.page.overlay.add_text"].enabled
+def test_overlays_own_page_has_a_text_heading_over_the_add_button(controls) -> None:
+    rows = build_inspector_rows(_view(controls), "overlay")
+    heading, button = rows[-2:]
+    assert heading.is_heading
+    assert heading.descriptor.kind is RowKind.OVERLAYS_TEXT_HEADER
+    assert button.command_ids == ("overlay.add_text",)
+
+
+@pytest.mark.parametrize("locked", [False, True])
+def test_the_title_adds_text_from_every_overlay_page(
+    controls, monkeypatch: pytest.MonkeyPatch, locked: bool
+) -> None:
+    from tests.cleave.viz.test_shell_mouse import _host
+
+    _tracks(controls).append(text_track(ONE))
+    controls.session.overlays.locked = locked
+    real = shell_inspector.draw_inspector_title
+    seen: list[list[str]] = []
+    press = False
+
+    def draw(*args, **kwargs):
+        seen.append([button.id for button in args[3]])
+        drawn = real(*args, **kwargs)
+        return "overlay.add_text" if press else drawn
+
+    monkeypatch.setattr(shell_inspector, "draw_inspector_title", draw)
+    # The bold face the host loads goes with its context.
+    monkeypatch.setattr(imgui_theme, "_heading_font", None)
+    with _host() as host:
+        host.context.controls = controls
+        host.imgui.display_size = (1280, 720)
+
+        def frame() -> None:
+            draw_shell_frame(host, MenuBarState(), command_context(controls), 1 / 60)
+
+        for page_id in ("layout", "post_fx.bloom"):
+            controls.navigator.select(page_id)
+            frame()
+            assert "overlay.add_text" not in seen[-1]
+        for page_id in ("overlay", "overlay.opening_card", "overlay.text_track:text_1"):
+            controls.navigator.select(page_id)
+            frame()
+            assert seen[-1][0] == "overlay.add_text"
+        press = True
+        frame()
+    assert len(_tracks(controls)) == (1 if locked else 2)
 
 
 def test_a_blank_name_still_has_a_label() -> None:
@@ -375,7 +422,7 @@ def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     _type(controls, " Verse\n one ")
     assert _tracks(controls)[0].name == "Verse one"
     items["navigator.text.duplicate"].run()
-    copy, original = _tracks(controls)
+    original, copy = _tracks(controls)
     assert copy.name == "Verse one 2"
     assert copy.id != original.id
     assert replace(copy, id=original.id, name=original.name) == original
@@ -383,7 +430,7 @@ def test_the_overlay_menu_adds_text_and_a_texts_menu_edits_it(controls) -> None:
     assert header.card == text_track_key(original.id)
 
 
-def test_delete_moves_to_the_nearest_text_and_then_the_text_page(controls) -> None:
+def test_delete_moves_to_the_nearest_text_and_then_overlay(controls) -> None:
     _tracks(controls).extend(text_track(ONE, track_id=name) for name in "abc")
     _open(controls, "c")
     controls.navigator.handle_hotkey(keydown(pygame.K_DELETE))
@@ -392,7 +439,7 @@ def test_delete_moves_to_the_nearest_text_and_then_the_text_page(controls) -> No
     controls.overlays.text_tracks.delete("a")
     assert controls.shell_focus.selected_id == "overlay.text_track:b"
     controls.overlays.text_tracks.delete("b")
-    assert controls.shell_focus.selected_id == TEXT_PAGE_ID
+    assert controls.shell_focus.selected_id == "overlay"
     assert controls.shell_focus.region is ShellRegion.NAVIGATOR
 
 
@@ -602,14 +649,18 @@ def test_the_overlay_lock_blocks_all_of_it(controls) -> None:
     items = _menu(controls, controls.shell_focus.selected_id)
     assert not any(item.enabled for name, item in items.items() if ".text." in name)
     rows = build_navigator(controls.session, {"overlay"})
-    texts = [row for row in rows if row.parent_id == TEXT_PAGE_ID]
+    texts = [row for row in rows if "text_track:" in row.id]
     assert texts and all(row.draggable and row.drag_blocked for row in texts)
 
 
 # --- drawn
 
 
-def test_dragging_a_texts_row_moves_it_among_the_texts_only(controls) -> None:
+def test_dragging_a_texts_row_moves_it_among_the_texts_only(
+    controls, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bold face an earlier test loaded belongs to a context that is gone.
+    monkeypatch.setattr(imgui_theme, "_heading_font", None)
     _tracks(controls).extend(text_track(ONE, track_id=name) for name in "abc")
     _open(controls, "a")
     context = ShellContext(controls, MenuBarState(), MagicMock(modal_active=False))

@@ -673,13 +673,15 @@ OVERLAY_PAGE_SECTION = SectionDef(
             RowKind.OVERLAYS_PREVIEW,
             RowKind.OVERLAYS_LOCKED,
         ),
+        SectionNode(
+            subsection=SectionDef(
+                header_kind=RowKind.OVERLAYS_TEXT_HEADER,
+                context="global",
+                children=(SectionNode(commands=("overlay.add_text",)),),
+            )
+        ),
     ),
-)
-
-OVERLAY_TEXT_SECTION = SectionDef(
-    header_kind=RowKind.TEXT_PAGE_HEADER,
-    context="global",
-    children=(SectionNode(commands=("overlay.add_text",)),),
+    commands_in_place=True,
 )
 
 OVERLAYS_SECTION = SectionDef(
@@ -1595,7 +1597,6 @@ TIMELINE_PAGE_SECTION = SectionDef(
 OVERLAY_SECTION_KINDS = (
     kinds_in_section(OVERLAYS_SECTION)
     | kinds_in_section(OVERLAY_PAGE_SECTION)
-    | kinds_in_section(OVERLAY_TEXT_SECTION)
     | kinds_in_section(text_track_section("", has_clips=True))
     | {RowKind.OVERLAYS_ADD_TEXT}
 )

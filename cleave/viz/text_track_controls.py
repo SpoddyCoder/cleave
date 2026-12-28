@@ -14,6 +14,7 @@ from typing import Any
 
 from cleave.config import RenderOverlayCardConfig, RenderTextTrackConfig
 from cleave.config_schema.render.overlays import (
+    DEFAULT_RENDER_TEXT_TRACK_NAME,
     NEW_TEXT_CLIP_SEC,
     NEW_TEXT_CLIP_TEXT,
     TextAlign,
@@ -239,18 +240,18 @@ class TextTracksControls:
         clip = TextClip(start, start + NEW_TEXT_CLIP_SEC, NEW_TEXT_CLIP_TEXT)
         clips = add_text_clip((), clip, self._duration_sec)
         track = new_text_track(
-            self._new_id(), self._free_name(NEW_TEXT_CLIP_TEXT), clips
+            self._new_id(), self._next_name(DEFAULT_RENDER_TEXT_TRACK_NAME), clips
         )
-        self._insert("Add text", 0, track)
+        self._insert("Add text", len(self._tracks), track)
         self.prompt_clip_text(track.id, select_all=True)
 
     def duplicate(self, track_id: str) -> None:
-        """Add a copy of the track in front of it."""
+        """Add a copy of the track right after it."""
         track = find_text_track(self.session.overlays, track_id)
         if track is None or self.locked:
             return
         copy = replace(track, id=self._new_id(), name=self._free_name(track.name))
-        self._insert("Duplicate text", self._tracks.index(track), copy)
+        self._insert("Duplicate text", self._tracks.index(track) + 1, copy)
 
     def delete(self, track_id: str) -> None:
         track = find_text_track(self.session.overlays, track_id)
@@ -376,6 +377,15 @@ class TextTracksControls:
         self._note_ids()
         self._last_number += 1
         return f"text_{self._last_number}"
+
+    def _next_name(self, stem: str) -> str:
+        """*stem* and one more than the highest number any track has after it,
+        so new texts count up in the order they are listed."""
+        found = (
+            re.fullmatch(rf"{re.escape(stem)} (\d+)", track.name)
+            for track in self._tracks
+        )
+        return f"{stem} {max((int(match[1]) for match in found if match), default=0) + 1}"
 
     def _free_name(self, name: str) -> str:
         """*name*, with the next free number after it when it is taken."""

@@ -18,7 +18,6 @@ from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
     SWITCHED_CHILD_IDS,
-    TEXT_PAGE_ID,
     TOGGLE_ENABLED,
     TOGGLE_HOLD,
     TOGGLE_LAYOUT_MODE,
@@ -60,7 +59,6 @@ _NODE_HEADER_KINDS: dict[str, RowKind] = {
     "settings.dev_tools": RowKind.SETTINGS_DEV_TOOLS_HEADER,
     "project.settings": RowKind.PROJECT_SETTINGS_HEADER,
     "overlay": RowKind.OVERLAYS_HEADER,
-    TEXT_PAGE_ID: RowKind.TEXT_PAGE_HEADER,
     "post_fx": RowKind.POST_FX_HEADER,
     "post_fx.fade": RowKind.POST_FX_FADE_HEADER,
     "post_fx.bloom": RowKind.POST_FX_BLOOM_HEADER,
@@ -146,7 +144,6 @@ def toggle_header_locked(controls: TuningControls, desc: RowDescriptor) -> bool:
     if kind in (
         RowKind.OVERLAYS_HEADER,
         RowKind.OVERLAY_CARD_HEADER,
-        RowKind.TEXT_PAGE_HEADER,
         RowKind.TEXT_TRACK_HEADER,
     ):
         controls.toggle_overlay_locked()

@@ -119,6 +119,9 @@ _ONE_COUNT_GROUPS = frozenset({RowKind.PRESETS_LIBRARY_PRESETS_HEADER})
 def test_only_general_may_hold_one_row(page: str, group: SectionDef) -> None:
     if group.append_dynamic_children is not None:
         return
+    # A heading over a button alone, such as Overlay's Text, holds no settings.
+    if not _leaves(group) and any(node.commands for node in group.children):
+        return
     if group.header_kind not in {RowKind.PAGE_GENERAL_HEADER, *_ONE_COUNT_GROUPS}:
         assert len(_leaves(group)) >= 2
 
