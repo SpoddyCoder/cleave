@@ -131,11 +131,18 @@ def test_record_tooltip_says_what_a_press_does() -> None:
 
     def tip(**on: bool) -> str:
         return strip_record_tooltip(
-            **{"recording": False, "armed": False, "locked": False, **on}
+            **{
+                "recording": False,
+                "armed": False,
+                "locked": False,
+                "timeline_on": True,
+                **on,
+            }
         )
 
     assert tip(recording=True, armed=True) == "Stop recording"
     assert tip(locked=True).startswith("Locked")
+    assert tip(timeline_on=False) == "Turn the timeline on to record"
     assert tip() == "Arm a layer to record it"
     assert tip(armed=True) == "Record the armed layers"
 

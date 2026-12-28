@@ -34,7 +34,9 @@ from cleave.viz.key_repeat import mod_alt, mod_ctrl, mod_shift
 from cleave.viz.navigator import layer_node_id, layer_slot_of, overlay_item_of
 from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.shell_focus import ShellRegion
+from cleave.viz.strip_rows import is_text_key
 from cleave.viz.theme import palette
+from cleave.viz.timeline_clip_edits import TIMELINE_OFF_CLIPS_REASON
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
@@ -115,6 +117,8 @@ class CommandContext:
     # Whether that row's lock holds its clips: the timeline's, or the Overlay's
     # on a text row.
     clip_locked: bool = False
+    # That row is a layer's and the timeline is off, so Cleave placed its clips.
+    clip_timeline_off: bool = False
     # Selected clips those act on (the selection, when it touches the row).
     clip_targets: int = 0
     # Why Paste cannot put clips there, or None when it can.
@@ -228,6 +232,9 @@ def command_context(controls: TuningControls) -> CommandContext:
         clip_row=clip_row,
         clip_locked=clip_row is not None
         and not controls.clip_editor_for(clip_row).allowed,
+        clip_timeline_off=clip_row is not None
+        and not is_text_key(clip_row)
+        and not timeline.enabled,
         clip_targets=(
             0
             if clip_row is None
@@ -757,6 +764,24 @@ def _paste_enabled(ctx: CommandContext) -> bool:
     return _list_target(ctx) is not None
 
 
+def _cut_runs(ctx: CommandContext) -> bool:
+    """While the timeline is off a layer row's keys run too: they say why."""
+    return ctx.clip_timeline_off or _cut_enabled(ctx)
+
+
+def _paste_runs(ctx: CommandContext) -> bool:
+    """As ``_cut_runs``, for Paste."""
+    return ctx.clip_timeline_off or _paste_enabled(ctx)
+
+
+def _refuse_timeline_off(controls: TuningControls) -> bool:
+    """Say why and return True when Cleave placed the focused row's clips."""
+    if not command_context(controls).clip_timeline_off:
+        return False
+    controls.show_notification(TIMELINE_OFF_CLIPS_REASON)
+    return True
+
+
 def _paste_after_enabled(ctx: CommandContext) -> bool:
     if ctx.clip_row is not None:
         return False
@@ -764,6 +789,8 @@ def _paste_after_enabled(ctx: CommandContext) -> bool:
 
 
 def _run_cut(controls: TuningControls) -> None:
+    if _refuse_timeline_off(controls):
+        return
     clip_row = controls.strip_clip_row()
     if clip_row is not None:
         controls.clip_clipboard.cut(clip_row)
@@ -792,6 +819,8 @@ def _run_copy(controls: TuningControls) -> None:
 
 
 def _run_paste(controls: TuningControls) -> None:
+    if _refuse_timeline_off(controls):
+        return
     if controls.strip_clip_row() is not None:
         controls.paste_clips_at_playhead()
         return
@@ -811,6 +840,8 @@ def _run_paste_after(controls: TuningControls) -> None:
 
 
 def _run_duplicate(controls: TuningControls) -> None:
+    if _refuse_timeline_off(controls):
+        return
     clip_row = controls.strip_clip_row()
     if clip_row is not None:
         controls.clip_clipboard.duplicate(clip_row)
@@ -1131,7 +1162,7 @@ CUT = Command(
     kind="command",
     shortcut="Ctrl+X",
     enabled=_cut_enabled,
-    run=_when_enabled(_cut_enabled, _run_cut),
+    run=_when_enabled(_cut_runs, _run_cut),
 )
 COPY = Command(
     id="edit.copy",
@@ -1147,7 +1178,7 @@ PASTE = Command(
     kind="command",
     shortcut="Ctrl+V",
     enabled=_paste_enabled,
-    run=_when_enabled(_paste_enabled, _run_paste),
+    run=_when_enabled(_paste_runs, _run_paste),
 )
 PASTE_AFTER = Command(
     id="edit.paste_after",
@@ -1163,7 +1194,7 @@ DUPLICATE = Command(
     kind="command",
     shortcut="Ctrl+D",
     enabled=_cut_enabled,
-    run=_when_enabled(_cut_enabled, _run_duplicate),
+    run=_when_enabled(_cut_runs, _run_duplicate),
 )
 
 def _select_all_enabled(ctx: CommandContext) -> bool:

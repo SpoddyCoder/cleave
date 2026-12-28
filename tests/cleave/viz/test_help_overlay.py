@@ -345,6 +345,7 @@ def test_timeline_strip_help_keeps_lane_keys_when_layer_selected() -> None:
             region=ShellRegion.TIMELINE,
             selected_id="layer:drums",
         ),
+        timeline_enabled=True,
         timeline_submenu_focused=True,
         paused=True,
         timeline_override_active=True,
@@ -797,6 +798,7 @@ def test_timeline_stop_help_is_the_strip_only() -> None:
     sections = help_sections_for_stop(
         CycleStop.TIMELINE,
         RowDescriptor(RowKind.TIMELINE_HEADER),
+        timeline_enabled=True,
         paused=True,
         layer_count=4,
     )
@@ -941,6 +943,23 @@ def test_timeline_strip_help_playing_with_override() -> None:
     mouse = dict(section.mouse_entries)
     assert entries["1-6"] == "show / hide an overridden layer"
     assert mouse["Click eye"] == "show / hide an overridden layer"
+
+
+def test_timeline_strip_help_with_the_timeline_off() -> None:
+    section = timeline_strip_section(
+        paused=True,
+        recording=False,
+        override_active=True,
+        layer_count=4,
+        timeline_on=False,
+    )
+    entries = dict(section.entries)
+    assert entries["1-4"] == "turn a layer on / off"
+    assert dict(section.mouse_entries)["Click eye"] == "turn a layer on / off"
+    layer_only = {"A", "B", ", / .", "C / Shift + C", "Ctrl + Space / R", "Shift + Enter"}
+    assert not layer_only & set(entries)
+    # Text clips still take these.
+    assert {"Ctrl + K", "Delete", "Ctrl + V", "G", "Left/Right"} <= set(entries)
 
 
 def test_timeline_strip_help_recording_while_playing() -> None:

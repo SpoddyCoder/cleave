@@ -80,6 +80,12 @@ DEFAULT_BAR_SEC = 2.0
 # Trim step of the inspector's Start and End rows with placement snap off.
 FREE_TRIM_STEP_SEC = 0.1
 
+# Why layer rows refuse while the timeline is off. Their clips are then the
+# ones Cleave placed, and the stored clips are out of sight.
+TIMELINE_OFF_CLIPS_REASON = "Turn the timeline on to edit layer clips"
+TIMELINE_OFF_RECORD_REASON = "Turn the timeline on to record"
+TIMELINE_OFF_OVERRIDE_REASON = "Turn the timeline on to override visibility"
+
 
 def clip_selection_allowed(session: TuningSession) -> bool:
     """Clip selection pauses while recording."""
@@ -87,9 +93,9 @@ def clip_selection_allowed(session: TuningSession) -> bool:
 
 
 def clip_edits_allowed(session: TuningSession) -> bool:
-    """Clip edits need an unlocked timeline that is not recording."""
+    """Layer clip edits need the timeline on, unlocked, and not recording."""
     tl = session.timeline
-    return not tl.locked and not tl.recording
+    return tl.enabled and not tl.locked and not tl.recording
 
 
 def text_edits_allowed(session: TuningSession) -> bool:
@@ -147,9 +153,12 @@ def row_clips(
 def strip_clips(
     session: TuningSession, key: str, duration_sec: float
 ) -> Sequence[TimelineClip] | Sequence[TextClip]:
-    """The clips on the strip row *key*, a layer's or a text's, in time order."""
+    """The clips that can be selected on the strip row *key*, a layer's or a
+    text's, in time order. A layer row has none while the timeline is off."""
     layer_id = text_layer_id_of(key)
     if layer_id is None:
+        if not session.timeline.enabled:
+            return ()
         return row_clips(session, key, duration_sec)
     text_layer = find_text_layer(session.overlays, layer_id)
     return () if text_layer is None else text_layer.clips
@@ -224,7 +233,10 @@ def move_clip_edges(
 def selected_clip(
     session: TuningSession, slot: str, duration_sec: float
 ) -> TimelineClip | None:
-    """The selected clip when it is the only one and sits on *slot*, else None."""
+    """The selected clip when it is the only one and sits on *slot*, else None.
+    None while the timeline is off, when the stored clips are out of sight."""
+    if not session.timeline.enabled:
+        return None
     start = session.timeline.clip_selection.sole_start(slot)
     if start is None:
         return None
@@ -235,8 +247,10 @@ def selected_clips(
     session: TuningSession, duration_sec: float
 ) -> list[tuple[str, TimelineClip]]:
     """Every selected layer clip that still exists, in time order, with its
-    slot. Empty while text clips are selected."""
+    slot. Empty while text clips are selected, or the timeline is off."""
     found: list[tuple[str, TimelineClip]] = []
+    if not session.timeline.enabled:
+        return found
     selection = session.timeline.clip_selection
     for slot in selection.slots():
         if slot not in session.layers:

@@ -452,7 +452,10 @@ def timeline_strip_section(
     recording: bool,
     override_active: bool,
     layer_count: int = 4,
+    timeline_on: bool = True,
 ) -> HelpSection:
+    """The strip's keys and gestures. With the timeline off only text rows have
+    clips to edit, and a layer's number and eye are its own switch."""
     layer_keys = _layer_key_range_label(layer_count)
     arm = ("A", "arm / disarm row for recording")
     row_menu = ("Right-click row", "row options; on a clip, clip options too")
@@ -484,10 +487,16 @@ def timeline_strip_section(
                 ("Left/Right", "previous / next clip"),
                 ("Enter", "seek to clip start"),
                 ("Space", "play" if paused else "pause"),
-                (", / .", "nudge clip opacity -/+ 1%"),
-                ("Ctrl + , / .", "nudge clip opacity -/+ 10%"),
-                ("B", "cycle clip blend"),
-                ("C / Shift + C", "cycle clip cut in / cut out"),
+                *(
+                    (
+                        (", / .", "nudge clip opacity -/+ 1%"),
+                        ("Ctrl + , / .", "nudge clip opacity -/+ 10%"),
+                        ("B", "cycle clip blend"),
+                        ("C / Shift + C", "cycle clip cut in / cut out"),
+                    )
+                    if timeline_on
+                    else ()
+                ),
                 ("Ctrl + K", "split clip at playhead"),
                 ("Delete", "delete clip"),
                 ("Ctrl + A", "select all clips"),
@@ -495,9 +504,15 @@ def timeline_strip_section(
                 ("Ctrl + V", "paste clips at playhead"),
                 ("Ctrl + D", "duplicate selected clips"),
                 ("G", "snap on / off"),
-                arm,
-                ("Ctrl + Space / R", "start record"),
-                ("Shift + Enter", "override row visibility on / off"),
+                *(
+                    (
+                        arm,
+                        ("Ctrl + Space / R", "start record"),
+                        ("Shift + Enter", "override row visibility on / off"),
+                    )
+                    if timeline_on
+                    else ((layer_keys, "turn a layer on / off"),)
+                ),
             )
         )
         mouse.extend(
@@ -515,7 +530,9 @@ def timeline_strip_section(
                 ("Click/Drag ruler", "seek / scrub"),
             )
         )
-        if override_active:
+        if not timeline_on:
+            mouse.insert(0, ("Click eye", "turn a layer on / off"))
+        elif override_active:
             entries.append((layer_keys, "show / hide an overridden layer"))
             mouse.insert(0, ("Click eye", "show / hide an overridden layer"))
 
@@ -783,6 +800,7 @@ def help_sections_for_stop(
                 recording=timeline_recording,
                 override_active=timeline_override_active,
                 layer_count=layer_count,
+                timeline_on=timeline_enabled,
             ),
         )
     row_sections = _sections_for_row(

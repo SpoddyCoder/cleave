@@ -2,16 +2,16 @@
 
 The plan for phase 1 of the [layers and clips proposal](layer-visibility-proposal.md). The strip stops depending on the timeline switch, and its rows show what plays while the timeline is off.
 
-Status: steps 1 and 2 are done, 2026-12-28, with the full test suite passing. Step 3 is next.
+Status: steps 1 to 3 are done, 2026-12-28, with the full test suite passing. Step 4 is next.
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 
 ## Picking this up
 
-- Check that `derived_slots` is in `cleave/viz/timeline_strip_state.py` before starting.
-- The strip draws from `strip_lanes`, but it still closes with the timeline, so the only change in the editor is that solo greys the other layers' clips.
-- Do one step at a time, in order. Do not open the strip with the timeline off before step 4.
-- The full test suite takes over two minutes in one go. Run it as two parts at the same time: `python -m pytest tests/cleave/viz`, and `python tests/run_unit_tests.py --ignore=tests/cleave/viz`, with the Python that [AGENTS.md](../../../AGENTS.md) names.
+- Check that `TIMELINE_OFF_CLIPS_REASON` is in `cleave/viz/timeline_clip_edits.py` before starting.
+- The strip draws and refuses correctly with the timeline off, but it still closes with the timeline. The one way to see that state today is Undo: it does not open or close the strip, so undoing "Turn timeline on" leaves it open.
+- Do one step at a time, in order. Step 4 is the first that changes much for users, so it needs its `CHANGELOG.md` entry, and any guide statement it makes wrong corrected, in the same change. Step 5 has the rest.
+- The full test suite takes over two minutes in one go. Run it as two parts at the same time: `python -m pytest tests/cleave/viz`, and `python tests/run_unit_tests.py --ignore=tests/cleave/viz`. (`run_unit_tests.py` always adds the whole `tests` folder, so naming files does not narrow it.) Use the Python that [AGENTS.md](../../../AGENTS.md) names.
 
 ## What changes for the user
 
@@ -90,24 +90,21 @@ Choices made on the way:
 
 Tests are in `tests/cleave/viz/test_timeline_strip_rows.py`, with name contrast on the new fills in `test_palette.py`. The strip was also drawn to images for six states, in a dark and a light theme and at 75% UI scale, and looked at.
 
-### 3. Make layer rows read-only while the timeline is off
+### 3. Make layer rows read-only while the timeline is off (done)
 
-- `timeline_clip_edits.py`: `clip_edits_allowed` needs the timeline on. `strip_clips` gives a layer row no clips while it is off, which blocks clicks, Ctrl+A, and Left/Right in one place.
-- `song_marker_controls.py`: its own check, unlocked and not recording. Markers still carry the hidden clips, so they stay in step, but the message leaves them out of its count.
-- `timeline_controls.py`: refuse arming, recording, and takeovers with the message. The eye and number keys switch the layer. `strip_target_pressable` agrees with all of it.
-- `timeline_pointer.py`, `shell_strip.py`, `timeline_context_menu.py`, `clip_context_menu.py`: no trim handles or move cursor, matching tooltips, and a menu that disables what does not apply and says why.
-- `help_content.py`: the strip's help leaves out layer clip and recording keys while the timeline is off.
+What step 4 can use:
 
-From reading the code, for whoever picks this up:
+- The strip is ready to open with the timeline off. Every route onto a layer row's clips refuses, and text rows, song markers, and each layer's own switch work.
+- `clip_edits_allowed` needs the timeline on. `strip_clips`, `selected_clip`, and `selected_clips` give nothing on a layer row while it is off, so the inspector shows no clip there. A selection made earlier comes back with the timeline.
+- `tests/support/timeline_strip.py` has `ComposedStrip`, the editor's controls and pointer over a drawn strip. `tests/cleave/viz/test_timeline_off_rows.py` builds the timeline off state on it.
 
-- `clip_edits_allowed` has two uses in `song_marker_controls.py`: whether markers carry clips with them, and whether a marker can be dragged. Both need the new check.
-- `strip_clips` serves text rows too. Only layer rows go empty.
-- `TimelineControls.handle_keydown` swallows most keys while the timeline is locked, before the number keys are read. With the timeline off, the number keys switch layers whatever that lock says. It is the layer's own lock that refuses.
-- Mute already does what the eye needs: `toggle_mute` in `mixer_controls.py` calls `LayerMutations.set_enabled` while the timeline is off. `set_enabled` does not check the layer's lock itself.
-- `test_clip_selection.py` calls `clip_edits_allowed` directly, and its session may need the timeline turned on. Expect the same in other clip and recording tests.
-- The strip cannot be opened with the timeline off yet, so tests build that state themselves. `tests/cleave/viz/test_timeline_strip_rows.py` has a session that follows its stems.
+Choices made on the way:
 
-Tests: no pointer, key, or menu route changes a stored lane while the timeline is off; every text clip edit works with the timeline off, and with it locked; markers drag with it off; and stored clips come back unchanged when it is turned on.
+- There are three messages, not two, beside each other in `timeline_clip_edits.py`: to edit layer clips, to record, and to override visibility (Shift+Enter and the row menu).
+- A clip placed by Cleave takes no pointer at all, so a song marker's line can be dragged through it, and a drag on it pans while zoomed.
+- Ctrl+X, Ctrl+V, and Ctrl+D on a layer row give the message too, though the menu items are disabled.
+- Arms and takeovers made earlier are kept but not shown, and return with the timeline. A take still running when the timeline goes off can be stopped as usual.
+- In the ruler's Timeline submenu, Snap clips, Snap clips to markers, and Set cut type are disabled with the reason. Generate and Reset stay, since they turn the timeline on. The same buttons on the Timeline pages still work with it off, as before.
 
 ### 4. Separate the strip from the switch
 
@@ -115,6 +112,16 @@ Tests: no pointer, key, or menu route changes a stored lane while the timeline i
 - `session.py`: fill `panel_open` from the preference.
 - `controls.py`: `_show_timeline_enabled` stops opening and closing the strip and only refreshes the layers. One new method shows or hides the strip and saves the preference. Hiding hands the focus to the navigator, as `close_timeline_panel` does now, and is refused during a take with a message.
 - `commands.py`: **View > Timeline strip**, ticked while shown, with Ctrl+T. It is disabled in preset curation.
+
+From reading the code, for whoever picks this up:
+
+- `show_fps` is the pattern to copy for the preference: `config_schema/editor.py`, `config.py`, `user_config.py`, `SettingsControls.set_show_fps`, and `_SHOW_FPS` in `commands.py`. It also has a Settings row, which this preference does not need.
+- `session.py` sets `panel_open=enabled` in two places, one for each `TimelineRuntime` it can return. `session_from_cfg` has `cfg.editor` to read the preference from.
+- `_show_timeline_enabled` in `controls.py` has two callers: `_after_timeline_enabled_change`, and the `on_timeline_on` callback that Generate and Reset use. Undo and Redo already leave the strip alone, since `edit_history.py` sets `timeline.enabled` itself.
+- `_begin_calibration_ui` and `_restore_calibration_ui` save and restore `panel_open`, so they should work unchanged.
+- Preset curation closes the strip through `_prepare_curation_runtime` and `_reload_active_config(panel_open=False)` in `editor_mode_controls.py`. Leaving it rebuilds the session, which then fills `panel_open` from the preference.
+- T alone is already the tags key on preset rows (`row_hotkeys.py`). Nothing uses Ctrl+T.
+- The strip now shows in more tests' sessions. Fixtures that expect it closed with the timeline off will need changing.
 
 Tests: the switch, Generate, and Undo leave the strip alone; hiding it marks nothing as unsaved and survives a restart; curation and both calibrations close it and put it back; and Ctrl+T works from every panel but not in a text field.
 

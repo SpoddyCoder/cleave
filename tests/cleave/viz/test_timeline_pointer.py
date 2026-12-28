@@ -130,6 +130,7 @@ def _session(panel_open: bool = True, view: StripView | None = None):
         song_markers=SimpleNamespace(markers=[SimpleNamespace(time=30.0)]),
         timeline=SimpleNamespace(
             panel_open=panel_open,
+            enabled=True,
             locked=False,
             recording=False,
             strip_hover=None,

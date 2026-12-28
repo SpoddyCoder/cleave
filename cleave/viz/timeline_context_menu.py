@@ -34,7 +34,11 @@ from cleave.viz.text_layer_controls import TextLayersControls
 from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
-from cleave.viz.timeline_clip_edits import ClipEditor
+from cleave.viz.timeline_clip_edits import (
+    TIMELINE_OFF_OVERRIDE_REASON,
+    TIMELINE_OFF_RECORD_REASON,
+    ClipEditor,
+)
 
 class TimelineRowMenuActions(Protocol):
     @property
@@ -179,11 +183,13 @@ def timeline_row_menu_entries(
         )
     tl = session.timeline
     recording = bool(tl.recording)
-    overridden = slot in tl.override_slots
-
-    armed = slot in tl.armed_slots
+    # Arms and overrides wait, unseen, while the timeline is off.
+    overridden = tl.enabled and slot in tl.override_slots
+    armed = tl.enabled and slot in tl.armed_slots
     if recording:
         override_hint: str | None = "Stop recording to change overrides"
+    elif not tl.enabled:
+        override_hint = TIMELINE_OFF_OVERRIDE_REASON
     elif armed:
         override_hint = "Disarm this row to override it"
     else:
@@ -201,6 +207,8 @@ def timeline_row_menu_entries(
     any_override = bool(tl.override_slots)
     if recording:
         release_hint: str | None = "Stop recording to change overrides"
+    elif not tl.enabled:
+        release_hint = TIMELINE_OFF_OVERRIDE_REASON
     elif not any_override:
         release_hint = "No row is overridden"
     else:
@@ -209,7 +217,7 @@ def timeline_row_menu_entries(
         id="timeline.row.release_overrides",
         label="Release all overrides",
         run=actions.release_all_overrides,
-        enabled=any_override and not recording,
+        enabled=release_hint is None,
         hint=release_hint,
     )
 
@@ -219,10 +227,12 @@ def timeline_row_menu_entries(
         label="Arm for recording",
         run=lambda: actions.toggle_arm_row(row),
         enabled=can_arm,
-        checked=slot in tl.armed_slots,
+        checked=armed,
         shortcut="A",
         hint=None
         if can_arm
+        else TIMELINE_OFF_RECORD_REASON
+        if not tl.enabled
         else "Unlock the timeline to arm"
         if tl.locked
         else "Unlock the layer to arm",

@@ -329,7 +329,10 @@ class TimelineOverlay:
             view=(view_start, view_end),
             markers=state.song_marker_times,
             clips=tuple(
-                tuple(clips_for_key(state, key)) for key in state.row_keys
+                ()
+                if key in state.derived_slots
+                else tuple(clips_for_key(state, key))
+                for key in state.row_keys
             ),
         )
         sx, sy, sw, sh = screen_bounds

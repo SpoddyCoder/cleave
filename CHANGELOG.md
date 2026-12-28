@@ -115,6 +115,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Fixed
 
+- When Undo turned the timeline off and left the timeline strip open, layer rows still edited clips that no longer had any effect. They now say to turn the timeline on, and the eye and number keys turn the layer itself on or off. Text on the strip works as before.
 - The help column for the timeline strip said a double-click on a layer's row adds a clip. It moves the playhead, and now says so.
 - A credits card with a line holding only invisible characters, which pasted text can bring in, no longer stops the preview or the render with an error.
 - Ctrl+S saves and Ctrl+Q quits while a right-click menu, the timeline's grid menu, or the placement grid is open. Saving leaves the menu open.

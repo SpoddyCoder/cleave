@@ -87,6 +87,8 @@ class TimelineViewState:
     )
     # Layer rows whose clips Cleave placed, so they cannot be edited here.
     derived_slots: frozenset[str] = frozenset()
+    # Whether the timeline is on, so layers can be armed and recorded.
+    timeline_on: bool = True
     # Layer rows drawn grey: off, or hidden by another layer's solo.
     dimmed_slots: frozenset[str] = frozenset()
     clip_selection: ClipSelection = EMPTY_SELECTION

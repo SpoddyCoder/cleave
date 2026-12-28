@@ -666,6 +666,7 @@ def test_timeline_row_selection_opens_its_inspector_page() -> None:
 def test_timeline_row_page_shows_the_selected_clip() -> None:
     controls = make_controls(("layer_1",))
     tl = controls.session.timeline
+    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=1.0, cut="soft"), SlotCue(t=20.0, level=0.0)],
@@ -682,6 +683,7 @@ def test_timeline_row_page_shows_the_selected_clip() -> None:
 def test_timeline_row_page_edits_the_selected_clip() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     tl = controls.session.timeline
+    tl.enabled = True
     tl.lanes["layer_2"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=0.5), SlotCue(t=20.0, level=0.0)],

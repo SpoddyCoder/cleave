@@ -43,6 +43,7 @@ from cleave.viz.context_menu import (
 from cleave.viz.preset_schedule import label_at, row_labels, row_presets
 from cleave.viz.overlay_items import text_layer_id_of
 from cleave.viz.timeline_clip_edits import (
+    TIMELINE_OFF_CLIPS_REASON,
     ClipEditor,
     cut_out_unavailable_hint,
 )
@@ -617,6 +618,8 @@ def clip_edit_hint(editor: ClipEditor | TextClipEditor) -> str | None:
         return "Stop recording to edit clips"
     if isinstance(editor, TextClipEditor):
         return "Unlock the Overlay to edit text"
+    if not editor.session.timeline.enabled:
+        return TIMELINE_OFF_CLIPS_REASON
     return "Unlock the timeline to edit clips"
 
 

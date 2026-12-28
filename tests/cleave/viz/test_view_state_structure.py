@@ -827,6 +827,7 @@ def test_structure_signature_invalidates_on_selected_clip() -> None:
     session = controls.session
     config_save = controls._config_save
     tl = session.timeline
+    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0)],
@@ -847,6 +848,7 @@ def test_structure_signature_invalidates_on_clip_multi_select() -> None:
     session = controls.session
     config_save = controls._config_save
     tl = session.timeline
+    tl.enabled = True
     tl.lanes["layer_1"] = TimelineLane(
         baseline=0.0,
         cues=[

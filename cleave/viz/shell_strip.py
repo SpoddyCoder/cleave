@@ -17,22 +17,31 @@ from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
 from cleave.viz.shell_widgets import rect_has_point
 from cleave.viz.strip_rows import strip_row_key, strip_row_layer
-from cleave.viz.timeline_clip_edits import text_edits_allowed
+from cleave.viz.timeline_clip_edits import (
+    TIMELINE_OFF_RECORD_REASON,
+    text_edits_allowed,
+)
 from cleave.viz.timeline_pointer import TimelinePointer
 from cleave.viz.tooltips import show_tooltip
 
 
-def strip_record_tooltip(*, recording: bool, armed: bool, locked: bool) -> str:
+def strip_record_tooltip(
+    *, recording: bool, armed: bool, locked: bool, timeline_on: bool
+) -> str:
     """Hover text for the corner record button."""
     if recording:
         return "Stop recording"
+    if not timeline_on:
+        return TIMELINE_OFF_RECORD_REASON
     if locked:
         return "Locked: unlock the timeline to record"
     return "Record the armed layers" if armed else "Arm a layer to record it"
 
 
-def strip_arm_tooltip(*, armed: bool, locked: bool) -> str:
+def strip_arm_tooltip(*, armed: bool, locked: bool, timeline_on: bool) -> str:
     """Hover text for a strip row's arm button."""
+    if not timeline_on:
+        return TIMELINE_OFF_RECORD_REASON
     if locked:
         return "Locked: unlock the timeline to arm"
     return "Disarm" if armed else "Arm for recording"
@@ -61,6 +70,14 @@ def strip_eye_tooltip(*, overridden: bool, recording: bool, armed: bool) -> str:
     if overridden:
         return "Override: click to show / hide"
     return "Show / hide, taking over from the timeline"
+
+
+def strip_layer_switch_tooltip(*, enabled: bool, locked: bool) -> str:
+    """Hover text for a layer row's eye while the timeline is off, when it is
+    the layer's own switch."""
+    if locked:
+        return "Locked: unlock the layer to turn it on or off"
+    return "Turn this layer off" if enabled else "Turn this layer on"
 
 
 def strip_release_tooltip(*, recording: bool) -> str:
@@ -185,6 +202,7 @@ class StripPointerRouter:
                     recording=bool(timeline.recording),
                     armed=bool(timeline.armed_slots),
                     locked=timeline.locked,
+                    timeline_on=timeline.enabled,
                 )
             )
             return
@@ -208,13 +226,19 @@ class StripPointerRouter:
             text = strip_arm_tooltip(
                 armed=slot in timeline.armed_slots,
                 locked=timeline.locked,
+                timeline_on=timeline.enabled,
             )
         elif target == "solo":
             text = strip_solo_tooltip(solo=session.solo_slot == slot)
         elif target == "release":
-            if slot not in timeline.override_slots:
+            if not timeline.enabled or slot not in timeline.override_slots:
                 return
             text = strip_release_tooltip(recording=bool(timeline.recording))
+        elif target == "eye" and not timeline.enabled and not timeline.recording:
+            layer = session.layers[slot]
+            text = strip_layer_switch_tooltip(
+                enabled=layer.enabled, locked=layer.locked
+            )
         elif target == "eye":
             text = strip_eye_tooltip(
                 overridden=slot in timeline.override_slots,

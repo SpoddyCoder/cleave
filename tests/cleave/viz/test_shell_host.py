@@ -77,6 +77,7 @@ from cleave.viz.shell_navigator import (
 from cleave.viz.shell_strip import (
     strip_arm_tooltip,
     strip_eye_tooltip,
+    strip_layer_switch_tooltip,
     strip_release_tooltip,
     strip_solo_tooltip,
 )
@@ -206,9 +207,9 @@ def test_navigator_toggle_presentation() -> None:
 
 
 def test_strip_arm_and_solo_tooltips() -> None:
-    assert strip_arm_tooltip(armed=False, locked=False) == "Arm for recording"
-    assert strip_arm_tooltip(armed=True, locked=False) == "Disarm"
-    assert strip_arm_tooltip(armed=False, locked=True) == (
+    assert strip_arm_tooltip(armed=False, locked=False, timeline_on=True) == "Arm for recording"
+    assert strip_arm_tooltip(armed=True, locked=False, timeline_on=True) == "Disarm"
+    assert strip_arm_tooltip(armed=False, locked=True, timeline_on=True) == (
         "Locked: unlock the timeline to arm"
     )
     assert strip_solo_tooltip(solo=False) == "Solo this layer"
@@ -231,6 +232,21 @@ def test_strip_eye_tooltip_explains_overrides() -> None:
     assert strip_eye_tooltip(overridden=False, recording=True, armed=False) == (
         "Arm this row to record show / hide"
     )
+
+
+def test_strip_tooltips_with_the_timeline_off() -> None:
+    for armed in (False, True):
+        for locked in (False, True):
+            assert strip_arm_tooltip(
+                armed=armed, locked=locked, timeline_on=False
+            ) == "Turn the timeline on to record"
+    assert strip_layer_switch_tooltip(enabled=True, locked=False) == (
+        "Turn this layer off"
+    )
+    assert strip_layer_switch_tooltip(enabled=False, locked=False) == (
+        "Turn this layer on"
+    )
+    assert strip_layer_switch_tooltip(enabled=True, locked=True).startswith("Locked")
 
 
 def test_strip_release_tooltip() -> None:

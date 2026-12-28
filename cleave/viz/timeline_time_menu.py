@@ -35,10 +35,16 @@ from cleave.viz.context_menu import (
     ContextSubmenu,
 )
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
+from cleave.viz.timeline_clip_edits import TIMELINE_OFF_CLIPS_REASON
 
 if TYPE_CHECKING:
     from cleave.viz.controls import TuningControls
 
+# These edit the clips on the rows, so they need the timeline on. Generate and
+# Reset turn it on.
+_CLIP_COMMAND_IDS = frozenset(
+    ("timeline.snap_clips", "timeline.snap_to_markers", "timeline.set_cut_type")
+)
 _TIMELINE_COMMAND_IDS: tuple[str, ...] = (
     "timeline.generate",
     "timeline.snap_clips",
@@ -248,15 +254,20 @@ class TimelineTimeMenu:
         )
 
     def _command_submenu(self) -> ContextSubmenu:
-        """The timeline commands, disabled as one while the timeline is blocked."""
+        """The timeline commands, disabled as one while the timeline is blocked.
+        Those that edit clips are disabled while it is off."""
         controls = self._controls
         hint = _timeline_edit_hint(command_context(controls))
+        off = not controls.session.timeline.enabled
         return ContextSubmenu(
             id="timeline.commands",
             label="Timeline",
             items=tuple(
                 command_menu_item(
-                    command_by_id(command_id), controls, disabled_hint=hint
+                    command_by_id(command_id),
+                    controls,
+                    enabled=not (off and command_id in _CLIP_COMMAND_IDS),
+                    disabled_hint=hint or TIMELINE_OFF_CLIPS_REASON,
                 )
                 for command_id in _TIMELINE_COMMAND_IDS
             ),

@@ -129,7 +129,8 @@ class StripHitMap:
     duration_sec: float
     view: tuple[float, float]
     markers: tuple[float, ...]
-    # Each row's clips, by display row.
+    # Each row's clips that a pointer can take hold of, by display row. A row
+    # whose clips Cleave placed has none, so a point on one lands in the row.
     clips: tuple[tuple[TimeSpan, ...], ...]
 
     def hit_at(self, x: float, y: float) -> StripHit | None:

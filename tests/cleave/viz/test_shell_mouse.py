@@ -1173,6 +1173,7 @@ def _strip_host(
         overlays=SimpleNamespace(text_layers=[]),
         timeline=SimpleNamespace(
             panel_open=True,
+            enabled=True,
             strip_hover=hover,
             strip_hover_clip=None,
             strip_hover_marker=None,

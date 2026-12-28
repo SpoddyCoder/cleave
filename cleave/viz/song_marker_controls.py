@@ -31,7 +31,6 @@ from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import (
     ClipEdgeRef,
     clip_edges_at,
-    clip_edits_allowed,
     move_clip_edges,
     snap_for_session,
 )
@@ -50,6 +49,13 @@ _SNAP_TARGET_OPTION_HELP = {
 # A marker closer than this to its grid point counts as already there.
 _SNAP_EPS_SEC = 1e-6
 FIRST_MARKER_FIXED_TEXT = "The first song marker is fixed at the start of the song"
+
+
+def marker_moves_allowed(session: TuningSession) -> bool:
+    """Moving a marker needs an unlocked timeline that is not recording. The
+    timeline may be off."""
+    tl = session.timeline
+    return not tl.locked and not tl.recording
 
 
 @dataclass
@@ -185,18 +191,27 @@ class SongMarkerController:
                     moved = move_clip_edges(
                         self.session, edges, float(t_sec), self._duration_sec
                     )
-            if moved:
+            if self._edges_shown(moved):
                 self._notify_moved(origin, float(t_sec), moved)
 
     def _edges_moving_with(self, t_sec: float) -> list[ClipEdgeRef]:
-        """The clip edges a move of the marker at *t_sec* carries along."""
-        if not self.session.timeline.markers_move_clips or not clip_edits_allowed(
+        """The clip edges a move of the marker at *t_sec* carries along.
+
+        With the timeline off the stored clips are out of sight, but still
+        move, so they are in step when it comes back on.
+        """
+        if not self.session.timeline.markers_move_clips or not marker_moves_allowed(
             self.session
         ):
             return []
         return clip_edges_at(self.session, t_sec, self._duration_sec)
 
+    def _edges_shown(self, edges_moved: int) -> int:
+        """How many of the moved clip edges the user can see."""
+        return edges_moved if self.session.timeline.enabled else 0
+
     def _notify_moved(self, origin: float, placed: float, edges_moved: int) -> None:
+        edges_moved = self._edges_shown(edges_moved)
         noun = "clip edge" if edges_moved == 1 else "clip edges"
         carried = f", with {edges_moved} {noun}" if edges_moved else ""
         self._notify(
@@ -216,7 +231,7 @@ class SongMarkerController:
         """Whether marker *index* can be dragged now. The one at 0:00 never can."""
         return (
             0 <= index < len(self.session.song_markers.markers)
-            and clip_edits_allowed(self.session)
+            and marker_moves_allowed(self.session)
             and not self.time_fixed(index)
         )
 

@@ -534,6 +534,7 @@ def build_timeline_view_state(
         text_locked=session.overlays.locked,
         lanes={slot: copy_lane(rows[slot].lane) for slot in slots},
         derived_slots=derived_slots,
+        timeline_on=own_clips,
         dimmed_slots=_strip_dimmed_slots(session),
         defaults=timeline_defaults(session),
         position_sec=position_sec,
