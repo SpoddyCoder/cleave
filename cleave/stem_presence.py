@@ -145,6 +145,7 @@ def stem_presence_lanes(
     hold_bars: int,
     hold_sec: float,
     snap: StemSnap,
+    never_dark: bool = True,
 ) -> dict[str, TimelineLane]:
     """One on/off lane per slot: on where its stem plays.
 
@@ -155,7 +156,8 @@ def stem_presence_lanes(
     snap changes it only at song markers, by the majority of each span, and
     falls back to bar snap when there are no markers. When no slot plays, the
     slots on just before stay on, or at the start the slot nearest its
-    threshold, so the frame never goes dark.
+    threshold, so the frame never goes dark. *never_dark* False leaves those
+    gaps, so each lane depends on its own stem alone.
     """
     bars = [] if snap == "any" else _song_bars(bar_times, signals.duration_sec)
     windows = _window_bounds(bars, signals.duration_sec)
@@ -198,7 +200,7 @@ def stem_presence_lanes(
             states[slot] = _hold(raw, hold_windows)
 
     previous: set[str] = set()
-    for i in range(len(windows)):
+    for i in range(len(windows)) if never_dark else ():
         on = {slot for slot in slots if states[slot][i]}
         if not on:
             if previous:
@@ -243,6 +245,7 @@ class StemPresenceCache:
         hold_bars: int,
         hold_sec: float,
         snap: StemSnap,
+        never_dark: bool = True,
     ) -> dict[str, TimelineLane]:
         key = (
             id(signals),
@@ -254,6 +257,7 @@ class StemPresenceCache:
             int(hold_bars),
             float(hold_sec),
             snap,
+            never_dark,
         )
         if key != self._key:
             self._lanes = stem_presence_lanes(
@@ -266,6 +270,7 @@ class StemPresenceCache:
                 hold_bars=hold_bars,
                 hold_sec=hold_sec,
                 snap=snap,
+                never_dark=never_dark,
             )
             self._key = key
         return self._lanes

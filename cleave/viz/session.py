@@ -669,6 +669,9 @@ class TuningSession:
     # not persisted.
     signals: Signals | None = None
     stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
+    # The same for layers that are off, which only the strip shows. A cache
+    # holds one result, so sharing one would rebuild both every frame.
+    off_stem_presence: StemPresenceCache = field(default_factory=StemPresenceCache)
 
     @property
     def borrowed_slot(self) -> str | None:

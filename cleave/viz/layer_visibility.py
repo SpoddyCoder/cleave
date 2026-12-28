@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
@@ -195,18 +196,23 @@ def layer_visibility_owner(
     return None
 
 
-def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
-    """The on/off lane of *slot*'s stem over the song (enabled layers only)."""
+def _stem_lanes(session: TuningSession, *, enabled: bool) -> dict[str, TimelineLane]:
+    """The stem lanes of every layer that is on, or of every one that is off.
+
+    Layers that are on keep the frame from going dark between them. One that
+    is off cannot, so its lane is where its own stem plays.
+    """
     signals = session.signals
     if signals is None:
-        return empty_lane()
+        return {}
     layout = session.layout
-    lanes = session.stem_presence.lanes(
+    cache = session.stem_presence if enabled else session.off_stem_presence
+    return cache.lanes(
         signals,
         {
             name: session.layers[name].stem
             for name in session.layer_z_order
-            if session.layers[name].enabled
+            if session.layers[name].enabled == enabled
         },
         bar_times=phased_bar_times(
             signals.downbeat_times,
@@ -219,8 +225,44 @@ def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
         hold_bars=layout.stem_hold_bars,
         hold_sec=layout.stem_hold_sec,
         snap=layout.stem_snap,
+        never_dark=enabled,
     )
-    return lanes.get(slot) or empty_lane()
+
+
+def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
+    """The on/off lane of *slot*'s stem over the song (enabled layers only)."""
+    return _stem_lanes(session, enabled=True).get(slot) or empty_lane()
+
+
+@dataclass(frozen=True)
+class StripLane:
+    """What a layer's strip row shows. ``derived`` marks clips Cleave worked
+    out, from the stem or for the whole song, rather than the row's own."""
+
+    lane: TimelineLane
+    derived: bool
+
+
+def strip_lanes(session: TuningSession) -> dict[str, StripLane]:
+    """Every layer's strip lane: when it would play, were it on.
+
+    Its own clips while the timeline is on. While it is off, where its stem
+    plays under Layout's automatic layer visibility, else the whole song.
+    Solo, an audition, and curation change what is drawn, not these.
+    """
+    slots = session.layer_z_order
+    if session.timeline.enabled:
+        return {slot: StripLane(_lane_for_slot(session, slot), False) for slot in slots}
+    stems: dict[str, TimelineLane] = {}
+    if session.layout.auto_visibility and session.signals is not None:
+        stems = {
+            **_stem_lanes(session, enabled=True),
+            **_stem_lanes(session, enabled=False),
+        }
+    return {
+        slot: StripLane(stems.get(slot) or TimelineLane(baseline=1.0, cues=[]), True)
+        for slot in slots
+    }
 
 
 def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bool:
@@ -229,21 +271,26 @@ def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bo
     return lane_level_at(lane, t_sec, inherit=1.0) > LEVEL_EPS
 
 
-def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> float:
-    """*slot*'s level in ``[0, 1]`` as its stem comes and goes.
+def stem_presence_fades(session: TuningSession, slot: str) -> TimelineFadeGroup:
+    """How *slot* fades as its stem comes and goes.
 
     A stacked or placed layer fades over the Layout's transition: in lands on
     the bar, out starts on it. A layer in the split steps on the bar, and the
     Regions wipe does the animating.
     """
-    lane = stem_presence_lane(session, slot)
     layout = session.layout
     fade = 0.0
     if not session.layer_in_split(slot):
         fade = song_length_seconds(
             layout.transition, layout.transition_unit, session.song_tempo
         )
-    fades = TimelineFadeGroup(enabled=fade > 0.0, fade_in=fade, fade_out=fade)
+    return TimelineFadeGroup(enabled=fade > 0.0, fade_in=fade, fade_out=fade)
+
+
+def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> float:
+    """*slot*'s level in ``[0, 1]`` as its stem comes and goes."""
+    lane = stem_presence_lane(session, slot)
+    fades = stem_presence_fades(session, slot)
     signals = session.signals
     duration = signals.duration_sec if signals is not None else t_sec
     breakpoints = lane_level_breakpoints(
@@ -251,7 +298,7 @@ def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> floa
         inherit=1.0,
         hard_cut_fades=fades,
         soft_cut_fades=fades,
-        duration_sec=max(duration, t_sec) + fade + 1.0,
+        duration_sec=max(duration, t_sec) + fades.fade_out + 1.0,
     )
     return lane_level_envelope(t_sec, breakpoints)
 

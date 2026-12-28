@@ -2,7 +2,7 @@
 
 One rule for when anything shows, one list of layers, and a timeline strip that is always there. It replaces the timeline switch, Automatic layer visibility, and the Overlay section.
 
-Status: agreed, 2026-12-28. Phase 0 is done. Nothing is built in `cleave/` yet, and phase 1 is next.
+Status: agreed, 2026-12-28. Phase 0 is done. Phase 1 is under way: see [its plan](layer-visibility-phase-1.md).
 
 This is a clean break. Old project files are not converted, and old keys, switches, and code paths are removed rather than kept alongside.
 
@@ -236,6 +236,8 @@ Each should take no guessing and no visit to a second page to undo. In the mock-
 ### Phase 1: The strip stands alone
 
 Separate the strip from the timeline switch. Add View > Timeline strip and Ctrl+T. Draw the stems' clips, or a whole-song clip, on the rows while the timeline is off, read-only for now.
+
+Plan: [layer-visibility-phase-1.md](layer-visibility-phase-1.md).
 
 **Done when** text can be timed whatever the timeline switch says, and the strip matches the picture in every state.
 

@@ -79,6 +79,14 @@ def test_frame_never_goes_dark() -> None:
     assert drums[4] is True
 
 
+def test_a_lane_can_stay_dark_with_its_stem() -> None:
+    signals = bar_signals({"vocals": [OFF, ON, OFF, ON, OFF]})
+    kept_lit = _lanes(signals, {"v": "vocals"})
+    alone = _lanes(signals, {"v": "vocals"}, never_dark=False)
+    assert _states(kept_lit["v"], 5) == [True] * 5
+    assert _states(alone["v"], 5) == [False, True, False, True, False]
+
+
 def test_marker_snap_changes_only_at_markers() -> None:
     signals = bar_signals(
         {"vocals": [OFF, ON, ON, ON, OFF, OFF, ON, OFF], "drums": [ON] * 8}

@@ -10,6 +10,12 @@ import pytest
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.preset_playlist import PresetPlaylist
 from cleave.song_tempo import SongTempo
+from cleave.timeline import (
+    TimelineLane,
+    lane_clips,
+    lane_level_breakpoints,
+    lane_level_envelope,
+)
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_visibility import (
     VisibilityOwner,
@@ -17,6 +23,8 @@ from cleave.viz.layer_visibility import (
     effective_layer_enabled,
     layer_visibility_owner,
     stem_presence_applies,
+    stem_presence_fades,
+    strip_lanes,
 )
 from cleave.viz.material_icons import (
     POWER_GLYPH,
@@ -276,3 +284,96 @@ def test_audition_shows_a_layer_whose_stem_is_out() -> None:
     apply_layer_visibility(session, layers, 0.5)
     assert layers["layer_3"].visibility_level == pytest.approx(1.0)
     assert [slot for slot, layer in layers.items() if layer.fbo.enabled] == ["layer_3"]
+
+
+SONG_SEC = 6 * BAR_SEC
+
+
+def _strip_spans(session: TuningSession, slot: str) -> list[tuple[float, float]]:
+    clips = lane_clips(
+        strip_lanes(session)[slot].lane, inherit=1.0, duration_sec=SONG_SEC
+    )
+    return [(clip.start, clip.end) for clip in clips]
+
+
+def test_strip_shows_the_rows_own_clips_with_the_timeline_on() -> None:
+    session = _session(timeline=True)
+    own = TimelineLane(baseline=0.0, cues=[])
+    session.timeline.lanes["layer_3"] = own
+    row = strip_lanes(session)["layer_3"]
+    assert row.lane == own
+    assert row.derived is False
+
+
+def test_strip_shows_where_each_stem_plays_with_the_timeline_off() -> None:
+    session = _session()
+    # Stored clips wait out of sight.
+    session.timeline.lanes["layer_3"] = TimelineLane(baseline=0.0, cues=[])
+    assert _strip_spans(session, "layer_3") == [(VOCALS_IN_AT, SONG_SEC)]
+    assert _strip_spans(session, "layer_1") == [(0.0, SONG_SEC)]
+    assert all(row.derived for row in strip_lanes(session).values())
+
+
+@pytest.mark.parametrize("missing", ("analysis", "auto_visibility"))
+def test_strip_shows_the_whole_song_when_nothing_follows_stems(missing: str) -> None:
+    session = _session()
+    if missing == "analysis":
+        session.signals = None
+    else:
+        session.layout.auto_visibility = False
+    assert _strip_spans(session, "layer_3") == [(0.0, SONG_SEC)]
+    assert strip_lanes(session)["layer_3"].derived is True
+
+
+def test_strip_gives_an_off_layer_its_stem_alone() -> None:
+    session = _session()
+    before = strip_lanes(session)
+    session.layers["layer_3"].enabled = False
+    assert _strip_spans(session, "layer_3") == [(VOCALS_IN_AT, SONG_SEC)]
+    # The layers left on play throughout, so nothing has to fill the dark.
+    after = strip_lanes(session)
+    assert all(after[slot] == before[slot] for slot in ("layer_1", "layer_2", "layer_4"))
+
+
+def test_strip_with_every_layer_off_still_has_its_stem_clips() -> None:
+    session = _session()
+    for layer in session.layers.values():
+        layer.enabled = False
+    assert _strip_spans(session, "layer_3") == [(VOCALS_IN_AT, SONG_SEC)]
+
+
+def test_solo_changes_no_strip_lane() -> None:
+    session = _session()
+    before = strip_lanes(session)
+    session.solo_slot = "layer_1"
+    assert strip_lanes(session) == before
+
+
+def test_strip_lanes_are_not_rebuilt_each_frame() -> None:
+    session = _session()
+    session.layers["layer_1"].enabled = False
+    first = strip_lanes(session)
+    second = strip_lanes(session)
+    assert all(first[slot].lane is second[slot].lane for slot in first)
+
+
+@pytest.mark.parametrize("mode", ("stack", "split"))
+def test_strip_level_is_the_level_on_the_picture(mode: str) -> None:
+    session = _session(mode=mode)
+    layers = _layers()
+    rows = strip_lanes(session)
+    for step in range(int(SONG_SEC * 10)):
+        t_sec = step / 10 + 0.05
+        apply_layer_visibility(session, layers, t_sec)
+        for slot, layer in layers.items():
+            fades = stem_presence_fades(session, slot)
+            points = lane_level_breakpoints(
+                rows[slot].lane,
+                inherit=1.0,
+                hard_cut_fades=fades,
+                soft_cut_fades=fades,
+                duration_sec=SONG_SEC,
+            )
+            assert lane_level_envelope(t_sec, points) == pytest.approx(
+                layer.visibility_level
+            ), (slot, t_sec)
