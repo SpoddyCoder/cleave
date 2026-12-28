@@ -13,8 +13,8 @@ from cleave.viz.modal import ButtonRole, ModalHost, ModalOption
 NEW_PROJECT_STEMS_TITLE = "Split into how many stems?"
 RESEPARATE_TITLE = "Re-separate stems"
 STEM_COUNT_BODY = (
-    "4 stems: drums, bass, vocals, other. 6 stems adds guitar and piano; "
-    "piano separates less cleanly than the others."
+    "4 stems: drums, bass, vocals, other.\n"
+    "6 stems: adds guitar and piano; piano separates less cleanly than the others."
 )
 RESEPARATE_BODY = (
     "Splits the song again and re-extracts its signals. Going from 6 stems "

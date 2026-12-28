@@ -44,6 +44,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- The dialog that asks how many stems to split a new song into describes 4 stems and 6 stems on a line each, so it is narrower.
 - Deleting a clip, or several, and removing a preset from a preset list now ask first, as deleting a layer or song marker does, whether you use the Delete key, a button, or a menu. Cutting still does not ask.
 - A clip's **start** and **end** in the inspector cross a long song in seconds: the arrows and Left/Right speed up the longer you hold them, and a fast drag covers more of the song. A single press or a slow drag still moves one step.
 - The opening and closing cards are now one kind of card, a text layer. A new project starts with one, **Card 1**, with two clips: the track title near the start of the song, and the credits at the end. Both share the card's look, place, and animation, and a clip that does not fit in a short song is left out. You can see on the timeline strip when they show, drag them to retime them, and rename, reorder, duplicate, or delete the card. **appear at**, **disappear at**, and display time are now a clip's **start** and **end**. The opening and closing cards of existing projects are not carried over; add them again with **Add text layer**.
