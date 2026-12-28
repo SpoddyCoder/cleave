@@ -114,17 +114,12 @@ from cleave.viz.theme import palette, set_ui_scale_percent
 from cleave.viz.material_icons import (
     FILE_GLYPH,
     FOLDER_GLYPH,
-    LOCK_GLYPH,
     VISIBILITY_GLYPH,
-    VISIBILITY_OFF_GLYPH,
     render_glyph,
     render_transport_icons,
-    track_header_lock_suffix_width,
-    visibility_icon_prefix_width,
 )
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import (
-    render_visibility_icon,
     row_value_color_for,
 )
 from cleave.viz.tuning_view_state import TuningViewState
@@ -751,27 +746,11 @@ def test_q_alone_does_not_quit() -> None:
 def test_row_icons_render() -> None:
     line_height = 17
     color = (255, 255, 255)
-    for glyph in (FOLDER_GLYPH, FILE_GLYPH, VISIBILITY_GLYPH, VISIBILITY_OFF_GLYPH):
+    for glyph in (FOLDER_GLYPH, FILE_GLYPH, VISIBILITY_GLYPH):
         surf = render_glyph(glyph, color=color, line_height=line_height)
         assert surf.get_width() > 0
         assert surf.get_height() == line_height
         assert pygame.mask.from_surface(surf).count() > 0
-
-
-def test_track_header_icons_render() -> None:
-    line_height = 17
-    header_color = (170, 210, 255)
-    lock_color = (235, 90, 90)
-    for glyph in (VISIBILITY_GLYPH, VISIBILITY_OFF_GLYPH):
-        surf = render_glyph(glyph, color=header_color, line_height=line_height)
-        assert surf.get_width() > 0
-        assert surf.get_height() == line_height
-        assert pygame.mask.from_surface(surf).count() > 0
-
-    lock = render_glyph(LOCK_GLYPH, color=lock_color, line_height=line_height)
-    assert lock.get_width() > 0
-    assert visibility_icon_prefix_width(line_height) > lock.get_width()
-    assert track_header_lock_suffix_width(line_height) > lock.get_width()
 
 
 _OVERLAY_TEST_FONTS = ("alpha", "bravo", "charlie")
@@ -1375,7 +1354,7 @@ def test_strip_solo_letter_sits_centred_in_its_box() -> None:
     from cleave.viz.row_present_renderers import render_header_toggle
 
     assert is_letter_icon(SOLO_GLYPH)
-    assert not is_letter_icon(VISIBILITY_OFF_GLYPH)
+    assert not is_letter_icon(VISIBILITY_GLYPH)
     surf = render_header_toggle(SOLO_GLYPH, color=(255, 255, 255), line_height=24)
     side = surf.get_width()
     rects = pygame.mask.from_surface(surf).get_bounding_rects()
@@ -1383,28 +1362,6 @@ def test_strip_solo_letter_sits_centred_in_its_box() -> None:
     assert ink.h >= side * 0.4
     assert abs(ink.x - (side - ink.right)) <= 1
     assert abs(ink.y - (side - ink.bottom)) <= 1
-
-
-def test_track_header_visibility_icon_color() -> None:
-    line_height = 17
-    enabled = render_glyph(
-        VISIBILITY_GLYPH, color=palette().value, line_height=line_height
-    )
-    disabled = render_glyph(
-        VISIBILITY_OFF_GLYPH, color=palette().disabled, line_height=line_height
-    )
-    assert enabled.get_width() > 0
-    assert disabled.get_width() > 0
-    assert enabled.get_at((enabled.get_width() // 2, line_height // 2))[:3] != (
-        0,
-        0,
-        0,
-    )
-    assert disabled.get_at((disabled.get_width() // 2, line_height // 2))[:3] != (
-        0,
-        0,
-        0,
-    )
 
 
 def test_transport_icons_render() -> None:
@@ -2244,7 +2201,7 @@ def test_timeline_presets_clear_and_apply() -> None:
     assert set(lanes) == set(controls.session.layer_z_order)
     assert all(lane.baseline is not None for lane in lanes.values())
     assert any(
-        lane_level_at(lane, 0.0, inherit=0.0) > 0.0 for lane in lanes.values()
+        lane_level_at(lane, 0.0) > 0.0 for lane in lanes.values()
     )
 
 
@@ -2565,7 +2522,7 @@ def test_timeline_snap_clips_opens_a_form() -> None:
         bar_times=(0.0, 4.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
+        "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
@@ -2585,8 +2542,8 @@ def test_timeline_snap_beats_mutates_cues() -> None:
         beat_times=(0.0, 1.0, 2.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
-        "layer_2": _lane(None, (1.6, False)),
+        "layer_1": _lane(0.0, (0.4, True)),
+        "layer_2": _lane(1.0, (1.6, False)),
     }
     _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -2609,8 +2566,8 @@ def test_timeline_snap_bars_mutates_cues() -> None:
         bar_times=(0.0, 4.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
-        "layer_2": _lane(None, (3.6, False)),
+        "layer_1": _lane(0.0, (0.4, True)),
+        "layer_2": _lane(1.0, (3.6, False)),
     }
     _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -2635,8 +2592,8 @@ def test_timeline_snap_bars_follows_bar_phase() -> None:
     # Shifted bars are 1, 5, 9, so one cue is already on the grid.
     controls.session.timeline.bar_phase_offset = 1
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (1.0, True), (4.4, False)),
-        "layer_2": _lane(None, (8.4, True)),
+        "layer_1": _lane(0.0, (1.0, True), (4.4, False)),
+        "layer_2": _lane(0.0, (8.4, True)),
     }
     _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -2663,7 +2620,7 @@ def test_timeline_snap_bars_with_bar_phase_past_last_beat() -> None:
     # Both bars clamp to the last beat.
     controls.session.timeline.bar_phase_offset = 3
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
+        "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
@@ -2678,7 +2635,7 @@ def test_timeline_snap_beats_recording_blocks() -> None:
         ("layer_1",),
         beat_times=(0.0, 1.0),
     )
-    prior = {"layer_1": _lane(None, (0.4, True))}
+    prior = {"layer_1": _lane(0.0, (0.4, True))}
     controls.session.timeline.lanes = dict(prior)
     controls.session.timeline.recording = True
     _focus_timeline_snap_clips(controls)
@@ -2709,8 +2666,8 @@ def test_timeline_bar_phase_right_nudges_cues_and_offset() -> None:
         bar_times=(0.0, 4.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.0, True)),
-        "layer_2": _lane(None, (4.0, False)),
+        "layer_1": _lane(0.0, (0.0, True)),
+        "layer_2": _lane(1.0, (4.0, False)),
     }
     assert controls.session.timeline.bar_phase_offset == 0
     _focus_timeline_bar_phase(controls)
@@ -2770,7 +2727,7 @@ def test_timeline_bar_phase_left_wraps_offset() -> None:
         bar_times=(0.0,),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (1.0, True)),
+        "layer_1": _lane(0.0, (1.0, True)),
     }
     _focus_timeline_bar_phase(controls)
     assert _press_focused(controls, keydown(pygame.K_LEFT)) is True
@@ -2804,7 +2761,7 @@ def test_timeline_bar_phase_undo_and_redo_restore_clips_and_offset() -> None:
         bar_times=(0.0,),
     )
     tl = controls.session.timeline
-    tl.lanes = {"layer_1": _lane(None, (1.0, True))}
+    tl.lanes = {"layer_1": _lane(0.0, (1.0, True))}
     _focus_timeline_bar_phase(controls)
     _press_focused(controls, keydown(pygame.K_RIGHT))
     _press_focused(controls, keydown(pygame.K_RIGHT))
@@ -2819,7 +2776,7 @@ def test_timeline_bar_phase_undo_and_redo_restore_clips_and_offset() -> None:
 def test_marker_and_clip_edits_undo_in_order() -> None:
     controls = make_controls(("layer_1",))
     session = controls.session
-    session.timeline.lanes = {"layer_1": _lane(None, (1.0, True))}
+    session.timeline.lanes = {"layer_1": _lane(0.0, (1.0, True))}
     controls.song_markers.drop_at(30.0)
     with controls.edit_history.recording("Delete clip"):
         session.timeline.lanes["layer_1"] = _lane(None)
@@ -2863,7 +2820,7 @@ def test_timeline_bar_phase_undo_steps_back_before_deleted_clips() -> None:
         bar_times=(0.0,),
     )
     tl = controls.session.timeline
-    tl.lanes = {"layer_1": _lane(None, (1.0, True))}
+    tl.lanes = {"layer_1": _lane(0.0, (1.0, True))}
     with controls.edit_history.recording("Delete clip"):
         tl.lanes["layer_1"] = _lane(None)
     _focus_timeline_bar_phase(controls)
@@ -2899,7 +2856,7 @@ def test_timeline_bar_phase_recording_blocks() -> None:
         ("layer_1",),
         beat_times=(0.0, 1.0),
     )
-    prior = {"layer_1": _lane(None, (0.0, True))}
+    prior = {"layer_1": _lane(0.0, (0.0, True))}
     controls.session.timeline.lanes = dict(prior)
     controls.session.timeline.recording = True
     _focus_timeline_bar_phase(controls)
@@ -2915,7 +2872,7 @@ def test_timeline_snap_bars_no_bars_notifies() -> None:
         bar_times=(),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
+        "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
@@ -2932,7 +2889,7 @@ def test_timeline_snap_beats_no_beats_notifies() -> None:
         bar_times=(0.0, 4.0),
     )
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (0.4, True)),
+        "layer_1": _lane(0.0, (0.4, True)),
     }
     _focus_timeline_snap_clips(controls)
     assert _press_focused(controls, keydown(pygame.K_RETURN)) is True
@@ -2946,7 +2903,7 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.song_markers.times = [10.0, 40.0]
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (9.0, True)),
+        "layer_1": _lane(0.0, (9.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
     modal_view = controls.modal_host.view_state()
@@ -2969,7 +2926,7 @@ def test_snap_to_markers_opens_one_form_with_proximity_and_layers() -> None:
 def test_snap_form_hides_marker_fields_for_beats() -> None:
     controls = make_controls(("layer_1",), beat_times=(0.0, 1.0))
     controls.session.song_markers.times = [10.0]
-    controls.session.timeline.lanes = {"layer_1": _lane(None, (9.0, True))}
+    controls.session.timeline.lanes = {"layer_1": _lane(0.0, (9.0, True))}
     _open_timeline_snap_song_markers(controls)
     _set_form_field(controls, "snap to", "beats")
     modal_view = controls.modal_host.view_state()
@@ -2980,8 +2937,8 @@ def test_timeline_snap_song_markers_layer_mutates_only_that_lane() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.song_markers.times = [5.0]
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (4.0, True)),
-        "layer_2": _lane(None, (4.2, False)),
+        "layer_1": _lane(0.0, (4.0, True)),
+        "layer_2": _lane(1.0, (4.2, False)),
     }
     _open_timeline_snap_song_markers(controls)
     _confirm_snap_song_markers(controls, scope_label="Layer 1")
@@ -3000,8 +2957,8 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
     controls = make_controls(("layer_1", "layer_2"))
     controls.session.song_markers.times = [5.0]
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (4.5, True)),
-        "layer_2": _lane(None, (4.8, False)),
+        "layer_1": _lane(0.0, (4.5, True)),
+        "layer_2": _lane(1.0, (4.8, False)),
     }
     _open_timeline_snap_song_markers(controls)
     _confirm_snap_song_markers(controls, scope_label="All Layers")
@@ -3015,8 +2972,8 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
     assert view.notification_message == "Snapped 2 clip edges to song markers"
 
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (4.5, True)),
-        "layer_2": _lane(None, (4.8, False)),
+        "layer_1": _lane(0.0, (4.5, True)),
+        "layer_2": _lane(1.0, (4.8, False)),
     }
     _open_timeline_snap_song_markers(controls)
     _confirm_snap_song_markers(controls, scope_label="Closest Wins")
@@ -3033,7 +2990,7 @@ def test_timeline_snap_song_markers_each_layer_vs_closest_wins() -> None:
 def test_timeline_snap_song_markers_recording_blocks() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [5.0]
-    prior = {"layer_1": _lane(None, (4.0, True))}
+    prior = {"layer_1": _lane(0.0, (4.0, True))}
     controls.session.timeline.lanes = dict(prior)
     controls.session.timeline.recording = True
     _open_timeline_snap_song_markers(controls)
@@ -3047,7 +3004,7 @@ def test_timeline_snap_song_markers_no_markers_notifies() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = []
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (4.0, True)),
+        "layer_1": _lane(0.0, (4.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
     assert not controls.modal_host.active
@@ -3069,7 +3026,7 @@ def test_timeline_snap_song_markers_uses_proximity() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [5.0]
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (3.0, True)),
+        "layer_1": _lane(0.0, (3.0, True)),
     }
     _open_timeline_snap_song_markers(controls)
     _confirm_snap_song_markers(controls, proximity_label="1.0s")
@@ -3084,7 +3041,7 @@ def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
     controls = make_controls(("layer_1",))
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
-        "layer_1": _lane(None, (4.0, True), (10.0, False)),
+        "layer_1": _lane(0.0, (4.0, True), (10.0, False)),
     }
     before = dict(controls.session.timeline.lanes)
     _focus_timeline_set_cut_type(controls)
@@ -3106,7 +3063,7 @@ def test_set_cut_type_opens_one_form_with_a_live_count() -> None:
 
 def test_set_cut_type_remembers_its_values() -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.lanes = {"layer_1": _lane(None, (4.0, True))}
+    controls.session.timeline.lanes = {"layer_1": _lane(0.0, (4.0, True))}
     _focus_timeline_set_cut_type(controls)
     _press_focused(controls, keydown(pygame.K_RETURN))
     _set_cut_type(controls, "hard", "except song markers")
@@ -3121,7 +3078,7 @@ def test_set_cut_type_hard_on_markers_only() -> None:
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=4.0, level=1.0, cut="soft"),
                 SlotCue(t=10.0, level=0.0, cut="soft"),
@@ -3144,7 +3101,7 @@ def test_set_cut_type_hard_on_all_clips() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=4.0, level=1.0, cut="soft"),
                 SlotCue(t=10.0, level=0.0, cut="soft"),
@@ -3167,7 +3124,7 @@ def test_set_cut_type_soft_except_markers() -> None:
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=4.0, level=1.0),
                 SlotCue(t=10.0, level=0.0),
@@ -3188,7 +3145,7 @@ def test_set_cut_type_none_on_markers_only() -> None:
     controls.session.song_markers.times = [10.0]
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=4.0, level=1.0, cut="hard"),
                 SlotCue(t=10.0, level=0.0, cut="soft"),
@@ -3211,7 +3168,7 @@ def test_set_cut_type_none_on_all_clears_every_cut() -> None:
     controls = make_controls(("layer_1",))
     controls.session.timeline.lanes = {
         "layer_1": TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=4.0, level=1.0, cut="hard"),
                 SlotCue(t=10.0, level=0.0, cut="soft"),
@@ -4417,10 +4374,8 @@ def test_only_the_layers_own_switch_dims_its_rows() -> None:
     session.solo_slot = None
     session.layers["layer_1"].enabled = False
     assert dir_color() == palette().disabled
-    # The timeline ignores the switch, and a layer it hides stays lit.
     session.timeline.enabled = True
-    assert not controls.build_view_state(paused=False).tracks["layer_1"].visible
-    assert dir_color() == palette().value
+    assert dir_color() == palette().disabled
 
 
 def test_locked_not_toggleable_during_move_mode() -> None:
@@ -4610,14 +4565,6 @@ def test_save_blocked_while_solo_active() -> None:
     assert stderr.getvalue() == ""
     assert controls.build_view_state(paused=False).solo_active is True
     assert command_by_id("file.save").enabled(command_context(controls)) is False
-
-
-def test_solo_visibility_icon_same_width_as_normal() -> None:
-    line_h = 17
-    soloed = render_visibility_icon(enabled=True, solo=True, line_height=line_h)
-    normal = render_visibility_icon(enabled=True, solo=False, line_height=line_h)
-    assert soloed.get_width() == normal.get_width()
-    assert soloed.get_at((1, 1))[:3] == palette().solo_bg
 
 
 def test_try_quit_clean_session_returns_true_immediately() -> None:
@@ -6319,7 +6266,7 @@ def test_generate_by_song_marker_turns_on_both_clip_cuts() -> None:
 def test_set_cut_type_turns_on_its_clip_cuts() -> None:
     controls = make_controls(("layer_1",))
     tl = controls.session.timeline
-    tl.lanes = {"layer_1": _lane(None, (4.0, True), (10.0, False))}
+    tl.lanes = {"layer_1": _lane(0.0, (4.0, True), (10.0, False))}
     tl.hard_cut_fades.enabled = False
     tl.soft_cut_fades.enabled = False
     _focus_timeline_set_cut_type(controls)

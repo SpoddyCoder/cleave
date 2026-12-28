@@ -21,9 +21,9 @@ Dragging the marker moves it between its neighbours (``StripMarkers``), and
 the seek waits for a release without a drag, so a drag leaves the playhead
 alone. A marker that cannot move scrubs from a ruler press instead. A
 press on a row's label (layer number and stem) focuses it. Its header buttons act on one press: arm toggles arming,
-solo solos the layer, the eye toggles visibility as the number key does
-(taking the row over from the timeline, or recording an armed row during a
-take), and back to timeline releases an override. A right-click on a row focuses it and
+solo solos the layer, and power turns it on or off. During a take the number
+at the left of a layer row is a button too, which shows and hides an armed
+layer as its number key does. A right-click on a row focuses it and
 returns that row's context menu (``timeline_context_menu``), selecting a
 clip under the pointer first so the menu can edit it. In a gap the row
 menu leads with Add clip here. On a row, clip or gap, and on the ruler, the
@@ -84,7 +84,7 @@ RIGHT_BUTTON: int = 1
 MIDDLE_BUTTON: int = 2
 _SCROLLBAR_TARGETS = ("scroll_thumb", "scroll_track")
 _ROWS_SCROLLBAR_TARGETS = ("rows_thumb", "rows_track")
-_ROW_BUTTON_TARGETS = frozenset(ROW_HEADER_BUTTONS)
+_ROW_BUTTON_TARGETS = frozenset(("number", *ROW_HEADER_BUTTONS))
 
 # What a clip drag does: move the body, trim one clip's start or end, or roll
 # the boundary two butted clips share.
@@ -152,11 +152,11 @@ class StripActions(TimelineRowMenuActions, Protocol):
 
     def toggle_arm_row(self, row: int) -> None: ...
 
-    def toggle_row_visibility(self, row: int) -> None: ...
+    def toggle_row_enabled(self, row: int) -> None: ...
+
+    def press_row_number(self, row: int) -> None: ...
 
     def toggle_row_solo(self, row: int) -> None: ...
-
-    def release_row_override(self, row: int) -> None: ...
 
     def strip_target_pressable(self, target: str, row: int | None) -> bool: ...
 
@@ -338,7 +338,7 @@ class TimelinePointer:
     def hover_pressable(self) -> bool:
         """True while the hovered control would act on a press.
 
-        Read each frame: an eye stops acting when playback starts, and
+        Read each frame: a power button stops acting when a take starts, and
         record when the timeline locks, with no mouse motion.
         """
         hover = self._session.timeline.strip_hover
@@ -666,10 +666,10 @@ class TimelinePointer:
             self._actions.toggle_arm_row(row)
         elif target == "solo":
             self._actions.toggle_row_solo(row)
-        elif target == "eye":
-            self._actions.toggle_row_visibility(row)
-        elif target == "release":
-            self._actions.release_row_override(row)
+        elif target == "power":
+            self._actions.toggle_row_enabled(row)
+        elif target == "number":
+            self._actions.press_row_number(row)
 
     def _is_double_click(
         self, now: float, x: float, y: float, row: int, target: StripTarget | None

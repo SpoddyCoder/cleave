@@ -6,7 +6,6 @@ from collections.abc import Callable, Sequence
 
 from cleave.timeline import (
     SongMarkerSnapMode,
-    empty_lane,
     phased_bar_times,
     snap_lane_to_beats,
     snap_lanes_to_song_markers,
@@ -270,7 +269,7 @@ class TimelineSnapController:
         tl = self.session.timeline
         layer_z_order = tuple(self.session.layer_z_order)
         slots, mode = resolve_song_marker_snap(scope, layer_z_order)
-        if not any((tl.lanes.get(slot) or empty_lane()).cues for slot in slots):
+        if not any(tl.lane(slot).cues for slot in slots):
             self._notify("No timeline clips to snap")
             return
         updated, moved = snap_lanes_to_song_markers(
@@ -325,7 +324,7 @@ class TimelineSnapController:
         tl = self.session.timeline
         for slot in list(tl.lanes):
             tl.lanes[slot] = snap_lane_to_beats(
-                tl.lanes.get(slot) or empty_lane(),
+                tl.lane(slot),
                 grid,
             )
         self._notify(done_msg)

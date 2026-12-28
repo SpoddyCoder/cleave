@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from cleave.config_schema.timeline import TIMELINE_BAR_PHASE_BEATS
-from cleave.timeline import empty_lane, shift_lane_cues_by_beats
+from cleave.timeline import shift_lane_cues_by_beats
 from cleave.viz.edit_history import EditHistory
 from cleave.viz.session import TuningSession
 
@@ -39,7 +39,7 @@ class TimelinePhaseController:
         with self._history.recording("Bar phase", merge_key="bar_phase") as edit:
             for slot in list(tl.lanes):
                 tl.lanes[slot] = shift_lane_cues_by_beats(
-                    tl.lanes.get(slot) or empty_lane(),
+                    tl.lane(slot),
                     self._beat_times,
                     delta,
                 )

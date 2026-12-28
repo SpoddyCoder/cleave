@@ -12,6 +12,7 @@ from cleave.viz.overlay_items import (
     text_layer_id_of,
     text_layer_label,
 )
+from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.pointer_cursor import PointerShape
 from cleave.viz.shell_context import ShellContext
 from cleave.viz.shell_focus import ShellRegion
@@ -52,39 +53,27 @@ def strip_solo_tooltip(*, solo: bool) -> str:
     return "End solo" if solo else "Solo this layer"
 
 
-def strip_text_eye_tooltip(*, enabled: bool, locked: bool) -> str:
-    """Hover text for a text row's on/off eye."""
+def strip_text_switch_tooltip(*, enabled: bool, locked: bool) -> str:
+    """Hover text for a text row's power button."""
     if locked:
         return "Locked: unlock the Overlay to turn text on or off"
     return "Turn this text layer off" if enabled else "Turn this text layer on"
 
 
-def strip_eye_tooltip(*, overridden: bool, recording: bool, armed: bool) -> str:
-    """Hover text for a strip row's live visibility eye."""
+def strip_layer_switch_tooltip(*, enabled: bool, locked: bool, recording: bool) -> str:
+    """Hover text for a layer row's power button."""
     if recording:
-        if armed:
-            return "Click to record show / hide"
-        return "Arm this row to record show / hide"
-    if armed:
-        return "Armed: press record to record show / hide"
-    if overridden:
-        return "Override: click to show / hide"
-    return "Show / hide, taking over from the timeline"
-
-
-def strip_layer_switch_tooltip(*, enabled: bool, locked: bool) -> str:
-    """Hover text for a layer row's eye while the timeline is off, when it is
-    the layer's own switch."""
+        return SWITCH_DURING_TAKE_REASON
     if locked:
         return "Locked: unlock the layer to turn it on or off"
     return "Turn this layer off" if enabled else "Turn this layer on"
 
 
-def strip_release_tooltip(*, recording: bool) -> str:
-    """Hover text for a strip row's back-to-timeline button."""
-    if recording:
-        return "Stop recording to hand back to the timeline"
-    return "Back to timeline"
+def strip_number_tooltip(*, in_take: bool) -> str:
+    """Hover text for a layer row's number during a take."""
+    if in_take:
+        return "Show / hide this layer in the take"
+    return "Arm this layer to record it"
 
 
 class StripPointerRouter:
@@ -210,14 +199,14 @@ class StripPointerRouter:
         if text is not None:
             if target == "label":
                 show_tooltip(text_layer_label(text))
-            elif target == "eye":
+            elif target == "power":
                 show_tooltip(
-                    strip_text_eye_tooltip(
+                    strip_text_switch_tooltip(
                         enabled=text.enabled, locked=session.overlays.locked
                     )
                 )
             return
-        if target not in ("arm", "solo", "eye", "release") or row is None:
+        if row is None:
             return
         slot = strip_row_layer(session, row)
         if slot is None:
@@ -230,21 +219,15 @@ class StripPointerRouter:
             )
         elif target == "solo":
             text = strip_solo_tooltip(solo=session.solo_slot == slot)
-        elif target == "release":
-            if not timeline.enabled or slot not in timeline.override_slots:
-                return
-            text = strip_release_tooltip(recording=bool(timeline.recording))
-        elif target == "eye" and not timeline.enabled and not timeline.recording:
+        elif target == "power":
             layer = session.layers[slot]
             text = strip_layer_switch_tooltip(
-                enabled=layer.enabled, locked=layer.locked
+                enabled=layer.enabled,
+                locked=layer.locked,
+                recording=timeline.recording,
             )
-        elif target == "eye":
-            text = strip_eye_tooltip(
-                overridden=slot in timeline.override_slots,
-                recording=bool(timeline.recording),
-                armed=slot in timeline.armed_slots,
-            )
+        elif target == "number":
+            text = strip_number_tooltip(in_take=slot in timeline.record_baseline)
         else:
             return
         show_tooltip(text)

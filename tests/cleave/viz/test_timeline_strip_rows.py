@@ -90,7 +90,6 @@ def test_timeline_off_rows_are_derived_and_carry_no_timeline_state() -> None:
     tl.lanes["layer_3"] = TimelineLane(baseline=1.0, cues=[])
     tl.armed_slots = {"layer_1"}
     tl.arm_flash_start_ms = {"layer_1": pygame.time.get_ticks()}
-    tl.override_slots = {"layer_2"}
     tl.clip_selection = ClipSelection.of(
         (("layer_1", 0.0), ("text_layer:1", 2.0)), ("layer_1", 0.0)
     )
@@ -99,7 +98,7 @@ def test_timeline_off_rows_are_derived_and_carry_no_timeline_state() -> None:
     assert off.derived_slots == set(SLOTS)
     assert off.lanes["layer_3"] == strip_lanes(session)["layer_3"].lane
     assert off.glide == 0.0
-    assert not off.armed_slots and not off.override_slots
+    assert not off.armed_slots
     assert not off.arm_flash_start_ms
     # A stored clip's selection would outline a stem's clip with its start.
     assert off.clip_selection.sorted_keys() == (("text_layer:1", 2.0),)
@@ -109,7 +108,7 @@ def test_timeline_off_rows_are_derived_and_carry_no_timeline_state() -> None:
     assert on.derived_slots == frozenset()
     assert on.lanes["layer_3"] == tl.lanes["layer_3"]
     assert on.glide > 0.0
-    assert on.armed_slots == {"layer_1"} and on.override_slots == {"layer_2"}
+    assert on.armed_slots == {"layer_1"}
     assert on.clip_selection == tl.clip_selection
 
 
@@ -128,16 +127,16 @@ def test_timeline_off_rows_fade_as_the_picture_does(mode: str) -> None:
         ), t_sec
 
 
-def test_the_eye_is_the_layers_own_switch_with_the_timeline_off() -> None:
+@pytest.mark.parametrize("timeline_on", (True, False))
+def test_power_is_lit_by_the_layers_own_switch(timeline_on: bool) -> None:
     session = _session()
+    session.timeline.enabled = timeline_on
     session.layers["layer_2"].enabled = False
     session.solo_slot = "layer_1"
     # Vocals are quiet here, and another layer is solo.
-    assert _state(session).monitor_visible == {
-        "layer_1": True,
-        "layer_2": False,
-        "layer_3": True,
-    }
+    state = _state(session)
+    assert state.enabled_slots == {"layer_1", "layer_3"}
+    assert "layer_2" in state.dimmed_slots
 
 
 @pytest.mark.parametrize("timeline", (False, True))
@@ -150,12 +149,11 @@ def test_solo_greys_every_other_row(timeline: bool) -> None:
     assert _state(session).dimmed_slots == {"layer_1", "layer_3"}
 
 
-def test_an_off_layer_is_grey_only_while_its_switch_decides() -> None:
-    session = _session()
+@pytest.mark.parametrize("timeline", (False, True))
+def test_a_layer_that_is_off_is_grey(timeline: bool) -> None:
+    session = _session(timeline=timeline)
     session.layers["layer_2"].enabled = False
     assert _state(session).dimmed_slots == {"layer_2"}
-    session.timeline.enabled = True
-    assert _state(session).dimmed_slots == frozenset()
 
 
 def _set_hold(session: TuningSession) -> None:

@@ -25,8 +25,6 @@ from cleave.projectm import ProjectM
 from cleave.projectm_playlist import ProjectMPlaylist
 from cleave.timeline import (
     LEVEL_EPS,
-    empty_lane,
-    fold_lane_baseline,
     lane_on_transition_cues,
 )
 from cleave.viz.clip_fades import clip_fade_groups
@@ -301,10 +299,7 @@ def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
     """
     hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     runtime = session.layers[slot]
-    lane = fold_lane_baseline(
-        session.timeline.lanes.get(slot) or empty_lane(),
-        1.0 if runtime.enabled else 0.0,
-    )
+    lane = session.timeline.lane(slot)
     switches = lane_on_transition_cues(
         lane,
         hard_cut_fades=hard_cut_fades,
@@ -321,7 +316,7 @@ def clip_switch(session, slot: str, t_sec: float) -> ClipSwitch:
     trigger, cue = held[index]
     soft = False
     if cue.cut == "soft":
-        previous = float(lane.baseline or 0.0)
+        previous = float(lane.baseline)
         for earlier in lane.cues:
             if earlier is cue:
                 soft = previous > LEVEL_EPS

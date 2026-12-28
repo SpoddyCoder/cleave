@@ -22,7 +22,6 @@ from cleave.timeline import (
 from cleave.viz.icon_button import icon_gap, transport_button_gap
 from cleave.viz.material_icons import visibility_icon_slot_width
 from cleave.viz.overlay_primitives import overlay_font
-from cleave.viz.row_present_renderers import render_visibility_icon
 from cleave.viz.theme import (
     palette,
     set_ui_scale_percent,
@@ -60,7 +59,6 @@ from cleave.viz.timeline_strip_layout import (
     row_prefix_width,
     timeline_band_height_px,
     timeline_band_min_height_px,
-    visible_header_buttons,
     stem_abbrev_label,
     stem_label_text,
     time_to_x,
@@ -102,22 +100,16 @@ def test_row_prefix_width_includes_header_buttons() -> None:
     row_h = 20
     slot_w = visibility_icon_slot_width(row_h)
     assert slot_w == row_h
-    buttons = visible_header_buttons(any_override=True)
-    assert row_prefix_width(layer_num_w, abbrev_w, row_h, buttons, padding=8) == (
-        layer_num_w + abbrev_w + header_buttons_width(slot_w, buttons) + 8
+    assert row_prefix_width(layer_num_w, abbrev_w, row_h, padding=8) == (
+        layer_num_w + abbrev_w + header_buttons_width(slot_w) + 8
     )
-
-
-def test_back_to_timeline_column_only_while_overridden() -> None:
-    assert visible_header_buttons(any_override=True) == ROW_HEADER_BUTTONS
-    assert visible_header_buttons(any_override=False) == ("arm", "solo", "eye")
 
 
 def test_row_header_target_at_maps_each_column() -> None:
     padding, label_w, slot_w = 8, 40, 20
     def at(x: float):
         return row_header_target_at(
-            x, padding=padding, label_width=label_w, slot_w=slot_w, buttons=ROW_HEADER_BUTTONS
+            x, padding=padding, label_width=label_w, slot_w=slot_w
         )
     assert at(padding - 1) is None
     assert at(padding) == "label"
@@ -130,16 +122,8 @@ def test_row_header_target_at_maps_each_column() -> None:
         assert header_button_x(target, padding=padding, label_width=label_w, slot_w=slot_w) == left
         if gap and index < len(ROW_HEADER_BUTTONS) - 1:
             assert at(left + slot_w) is None
-    assert at(padding + label_w + header_buttons_width(slot_w, ROW_HEADER_BUTTONS)) is None
-    hidden = row_header_target_at(
-        header_button_x("release", padding=padding, label_width=label_w, slot_w=slot_w),
-        padding=padding,
-        label_width=label_w,
-        slot_w=slot_w,
-        buttons=visible_header_buttons(any_override=False),
-    )
-    assert hidden is None
-    assert ROW_HEADER_BUTTONS == ("arm", "solo", "eye", "release")
+    assert at(padding + label_w + header_buttons_width(slot_w)) is None
+    assert ROW_HEADER_BUTTONS == ("arm", "solo", "power")
 
 
 def test_layer_num_width_probe_scales_with_eight_layers() -> None:
@@ -147,8 +131,7 @@ def test_layer_num_width_probe_scales_with_eight_layers() -> None:
     overlay = TimelineOverlay()
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     order = [f"layer_{i}" for i in range(1, 9)]
-    defaults = {slot: True for slot in order}
-    _draw(overlay, surface, strip_view_state(layer_z_order=order, defaults=defaults))
+    _draw(overlay, surface, strip_view_state(layer_z_order=order))
 
     font = overlay_font(timeline_ui_metrics().font_size)
     expected = font.render(layer_num_prefix(8), True, (255, 255, 255)).get_width()
@@ -174,7 +157,6 @@ def test_bar_runs_from_header_buttons_to_right_padding() -> None:
         overlay._layer_num_width,
         overlay._stem_abbrev_width,
         row_h,
-        visible_header_buttons(any_override=False),
         padding=padding,
     )
     assert bar_left + bar_width == panel_w - padding
@@ -182,19 +164,6 @@ def test_bar_runs_from_header_buttons_to_right_padding() -> None:
 
 def test_armed_bg_matches_solo_bg() -> None:
     assert palette().armed_bg == palette().solo_bg
-
-
-def test_override_visibility_icon_glyph_colors() -> None:
-    pygame.init()
-    line_h = 20
-    enabled = render_visibility_icon(enabled=True, override=True, line_height=line_h)
-    disabled = render_visibility_icon(enabled=False, override=True, line_height=line_h)
-    assert enabled.get_at((1, 1))[:3] == palette().override_bg
-    assert disabled.get_at((1, 1))[:3] == palette().override_bg
-    glyph_x = enabled.get_width() // 2
-    assert enabled.get_at((glyph_x, line_h // 2))[:3] == palette().override_glyph
-    assert disabled.get_at((glyph_x, line_h // 2))[:3] == palette().override_glyph_off
-    assert palette().override_glyph_off == palette().disabled
 
 
 def test_rec_flash_visible_alternates_every_500ms() -> None:
@@ -294,64 +263,6 @@ def _set_rec_flash(monkeypatch, visible: bool) -> None:
     )
 
 
-def test_armed_recording_monitor_eye_flashes_when_focused(monkeypatch) -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(armed_slots={"layer_2"}, recording=True, focus_row=1, submenu_focused=True)
-
-    _set_rec_flash(monkeypatch, True)
-    surface_on = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface_on, state)
-
-    _set_rec_flash(monkeypatch, False)
-    surface_off = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface_off, state)
-
-    bass_layout = next(row for row in overlay.row_layout if row[5] == "layer_2")
-    _, _, row_y, _, row_h, _ = bass_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    flash_on = _header_bg_pixel(surface_on, overlay, "eye", row_y, row_h)
-    flash_off = _header_bg_pixel(surface_off, overlay, "eye", row_y, row_h)
-
-    assert flash_on == palette().override_bg
-    assert flash_off != palette().override_bg
-    assert flash_on != flash_off
-
-
-def test_armed_recording_monitor_eye_uses_override_bg_when_flash_on(monkeypatch) -> None:
-    _set_rec_flash(monkeypatch, True)
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(armed_slots={"layer_2"}, recording=True, focus_row=1, submenu_focused=True)
-    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface, state)
-
-    bass_layout = next(row for row in overlay.row_layout if row[5] == "layer_2")
-    _, _, row_y, _, row_h, _ = bass_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    assert _header_bg_pixel(surface, overlay, "eye", row_y, row_h) == palette().override_bg
-
-
-def test_armed_recording_monitor_eye_hides_override_bg_when_flash_off(monkeypatch) -> None:
-    _set_rec_flash(monkeypatch, False)
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(armed_slots={"layer_2"}, recording=True, focus_row=1, submenu_focused=True)
-    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface, state)
-
-    bass_layout = next(row for row in overlay.row_layout if row[5] == "layer_2")
-    _, _, row_y, _, row_h, _ = bass_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    assert _header_bg_pixel(surface, overlay, "eye", row_y, row_h) != palette().override_bg
-
-
 def _header_x(overlay: TimelineOverlay, target: str) -> int:
     layout = overlay.layout
     assert layout is not None
@@ -447,63 +358,50 @@ def test_armed_stem_label_uses_highlight() -> None:
     assert found_highlight
 
 
-def test_unarmed_recording_monitor_eye_not_override_bg() -> None:
+def _number_bg(surface: pygame.Surface, overlay: TimelineOverlay, row: int) -> tuple:
+    layout, panel = overlay.layout, overlay.panel_rect
+    x, y, w, _ = layout.number_button_rect(layout.row_y(row))
+    return tuple(surface.get_at((panel[0] + x + w // 2, panel[1] + y + 1)))
+
+
+def test_the_number_is_a_button_only_on_rows_in_a_take() -> None:
     pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(armed_slots={"layer_2"}, recording=True)
-    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface, state)
 
-    drums_layout = next(row for row in overlay.row_layout if row[5] == "layer_1")
-    _, _, row_y, _, row_h, _ = drums_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    assert _header_bg_pixel(surface, overlay, "eye", row_y, row_h) != palette().override_bg
+    def draw(**kwargs) -> tuple[pygame.Surface, TimelineOverlay]:
+        return _header_snapshot(strip_view_state(focus_row=2, **kwargs))
 
+    take = {
+        "armed_slots": {"layer_2"},
+        "recording": True,
+        "record_baseline": {"layer_2": True},
+    }
+    plain, overlay = draw(armed_slots={"layer_2"})
+    hidden, _ = draw(**take)
+    shown, live = draw(showing_slots={"layer_2"}, **take)
+    # Lit while the layer shows, framed while it does not, bare elsewhere.
+    assert _number_bg(shown, live, 1)[:3] == palette().nav_on_bg
+    assert _number_bg(hidden, live, 1) != _number_bg(shown, live, 1)
+    assert _number_bg(shown, live, 0) == _number_bg(plain, overlay, 0)
 
-def test_override_armed_recording_monitor_eye_flashes(monkeypatch) -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(
-        armed_slots={"layer_2"},
-        override_slots={"layer_2"},
-        recording=True,
-        focus_row=1,
-        submenu_focused=True,
-    )
+    def target_at(strip: TimelineOverlay) -> str | None:
+        x, y, w, h = strip.layout.number_button_rect(strip.layout.row_y(1))
+        px, py, _, _ = strip.panel_rect
+        return strip.hit_at(px + x + w // 2, py + y + h // 2).target
 
-    _set_rec_flash(monkeypatch, True)
-    surface_on = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface_on, state)
-
-    _set_rec_flash(monkeypatch, False)
-    surface_off = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface_off, state)
-
-    bass_layout = next(row for row in overlay.row_layout if row[5] == "layer_2")
-    _, _, row_y, _, row_h, _ = bass_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    flash_on = _header_bg_pixel(surface_on, overlay, "eye", row_y, row_h)
-    flash_off = _header_bg_pixel(surface_off, overlay, "eye", row_y, row_h)
-
-    assert flash_on == palette().override_bg
-    assert flash_off != palette().override_bg
-    assert flash_on != flash_off
+    assert target_at(live) == "number"
+    assert target_at(overlay) == "label"
 
 
-def test_override_row_shows_back_to_timeline_button() -> None:
+def test_power_is_lit_while_the_layer_is_on() -> None:
     pygame.init()
     overlay = TimelineOverlay()
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface, strip_view_state(override_slots={"layer_2"}, focus_row=0))
+    _draw(overlay, surface, strip_view_state(enabled_slots={"layer_2"}, focus_row=2))
     rows = {row[5]: row for row in overlay.row_layout}
     _, _, row_y, _, row_h, _ = rows["layer_2"]
-    assert _header_bg_pixel(surface, overlay, "release", row_y, row_h) == palette().override_bg
+    assert _header_bg_pixel(surface, overlay, "power", row_y, row_h) == palette().nav_on_bg
     _, _, row_y, _, row_h, _ = rows["layer_1"]
-    assert _header_bg_pixel(surface, overlay, "release", row_y, row_h) != palette().override_bg
+    assert _header_bg_pixel(surface, overlay, "power", row_y, row_h) != palette().nav_on_bg
 
 
 def _header_snapshot(state: TimelineViewState) -> tuple[pygame.Surface, TimelineOverlay]:
@@ -522,24 +420,30 @@ def _row_header_pixels(surface: pygame.Surface, overlay: TimelineOverlay, row: i
     return [surface.get_at((panel[0] + x, y)) for x in range(overlay._padding, bar_left)]
 
 
-def test_hovered_label_and_empty_release_slot_draw_no_wash() -> None:
+def test_hovered_label_and_number_outside_a_take_draw_no_wash() -> None:
     pygame.init()
     plain, overlay = _header_snapshot(strip_view_state(focus_row=1))
-    for target in ("label", "release"):
+    for target in ("label", "number"):
         hovered, _ = _header_snapshot(
             strip_view_state(focus_row=1, hover_row_target=(target, 0))
         )
         assert _row_header_pixels(hovered, overlay, 0) == _row_header_pixels(plain, overlay, 0)
 
 
-def test_hovered_buttons_draw_a_wash() -> None:
+@pytest.mark.parametrize("on", (True, False))
+def test_hovered_buttons_draw_a_wash(on: bool) -> None:
     pygame.init()
-    plain, overlay = _header_snapshot(strip_view_state(focus_row=1))
-    _, _, row_y, _, row_h, _ = overlay.row_layout[0]
-    for target in ("arm", "solo", "eye"):
-        hovered, _ = _header_snapshot(
-            strip_view_state(focus_row=1, hover_row_target=(target, 0))
+    enabled = {"layer_1"} if on else set()
+
+    def draw(**kwargs):
+        return _header_snapshot(
+            strip_view_state(focus_row=1, enabled_slots=enabled, **kwargs)
         )
+
+    plain, overlay = draw()
+    _, _, row_y, _, row_h, _ = overlay.row_layout[0]
+    for target in ("arm", "solo", "power"):
+        hovered, _ = draw(hover_row_target=(target, 0))
         assert _header_bg_pixel(hovered, overlay, target, row_y, row_h) != (
             _header_bg_pixel(plain, overlay, target, row_y, row_h)
         )
@@ -557,7 +461,7 @@ def test_only_the_corner_buttons_are_framed_at_rest() -> None:
         y += panel[1] - layout.badge_reserve
         assert surface.get_at((panel[0] + x, y))[:3] == border
         assert surface.get_at((panel[0] + x + w - 1, y + h - 1))[:3] == border
-    for target in ("arm", "solo", "eye"):
+    for target in ("arm", "solo", "power"):
         x, y, _, _ = layout.header_button_rect(target, layout.row_y(0))
         assert surface.get_at((panel[0] + x, panel[1] + y))[:3] != border
 
@@ -597,21 +501,6 @@ def test_solo_row_lights_its_solo_button() -> None:
     assert _header_bg_pixel(surface, overlay, "solo", row_y, row_h) != palette().solo_bg
 
 
-def test_override_slots_use_override_bg_on_monitor_eye() -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    state = strip_view_state(override_slots={"layer_2"}, focus_row=1)
-    surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
-    _draw(overlay, surface, state)
-
-    bass_layout = next(row for row in overlay.row_layout if row[5] == "layer_2")
-    _, _, row_y, _, row_h, _ = bass_layout
-    panel = overlay.panel_rect
-    assert panel is not None
-    panel_x, panel_y, _, _ = panel
-    assert _header_bg_pixel(surface, overlay, "eye", row_y, row_h) == palette().override_bg
-
-
 def test_recording_baseline_does_not_draw_cue_tick() -> None:
     pygame.init()
     overlay = TimelineOverlay()
@@ -622,7 +511,6 @@ def test_recording_baseline_does_not_draw_cue_tick() -> None:
         recording=True,
         record_start_sec=10.0,
         record_baseline={"layer_1": True},
-        monitor_visible={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
     )
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     _draw(overlay, surface, state)
@@ -630,7 +518,7 @@ def test_recording_baseline_does_not_draw_cue_tick() -> None:
     assert bar_tick_times_for_row(state, "layer_1") == []
 
 
-def test_draw_override_and_take_state_does_not_crash() -> None:
+def test_draw_take_state_does_not_crash() -> None:
     pygame.init()
     overlay = TimelineOverlay()
     state = strip_view_state(
@@ -639,8 +527,6 @@ def test_draw_override_and_take_state_does_not_crash() -> None:
         focus_row=1,
         armed_slots={"layer_2"},
         recording=True,
-        monitor_visible={"layer_1": True, "layer_2": False, "layer_3": True, "layer_4": True},
-        override_slots={"layer_1"},
     )
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     _draw(overlay, surface, state)
@@ -685,13 +571,13 @@ def test_partial_level_bar_shorter_than_full() -> None:
 
 def test_lane_level_segments_default_only() -> None:
     lane = TimelineLane(baseline=0.0, cues=[])
-    segments = lane_level_segments(lane, 60.0, inherit=1.0)
+    segments = lane_level_segments(lane, 60.0)
     assert segments == [(0.0, 60.0, 0.0)]
 
 
 def test_lane_level_segments_from_cues() -> None:
     lane = make_lane(True, (10.0, False), (30.0, True))
-    segments = lane_level_segments(lane, 60.0, inherit=1.0)
+    segments = lane_level_segments(lane, 60.0)
     assert segments == [
         (0.0, 10.0, 1.0),
         (10.0, 30.0, 0.0),
@@ -701,7 +587,7 @@ def test_lane_level_segments_from_cues() -> None:
 
 def test_lane_level_segments_other_stem_unchanged_across_unrelated_cue() -> None:
     lane = make_lane(True)
-    segments = lane_level_segments(lane, 20.0, inherit=1.0)
+    segments = lane_level_segments(lane, 20.0)
     assert segments == [(0.0, 20.0, 1.0)]
 
 
@@ -1035,20 +921,6 @@ def test_grid_button_stops_padding_short_of_ruler() -> None:
     assert grid[0] + grid[2] == bar_left - overlay.layout.padding
 
 
-def test_bars_make_room_for_back_to_timeline_only_while_overridden() -> None:
-    pygame.init()
-    overlay = TimelineOverlay()
-    surface = pygame.Surface((800, 400), pygame.SRCALPHA)
-    _draw(overlay, surface, strip_view_state())
-    layout = overlay.layout
-    eye_right = layout.header_button_x("eye") + layout.slot_w
-    assert layout.bar_left == eye_right + layout.padding
-    _draw(overlay, surface, strip_view_state(override_slots={"layer_1"}))
-    layout = overlay.layout
-    assert layout.bar_left == layout.header_button_x("release") + layout.slot_w + layout.padding
-    assert layout.bar_left > eye_right + layout.padding
-
-
 def test_upscale_expands_bar_width_not_row_height() -> None:
     pygame.init()
     overlay = TimelineOverlay()
@@ -1101,7 +973,6 @@ def test_bar_shows_fill_for_backward_skipped_range() -> None:
     slot = "layer_1"
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": True},
         position_sec=20.0,
         duration_sec=100.0,
         recording=True,
@@ -1120,7 +991,7 @@ def test_bar_shows_fill_for_backward_seek_with_expanded_punch_start() -> None:
     slot = "layer_1"
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": False},
+        lanes={"layer_1": make_lane(False)},
         position_sec=10.0,
         duration_sec=100.0,
         recording=True,
@@ -1139,7 +1010,6 @@ def test_bar_without_high_water_mark_behaves_as_before() -> None:
     slot = "layer_1"
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": True},
         position_sec=25.0,
         duration_sec=100.0,
         recording=True,
@@ -1180,7 +1050,6 @@ def test_bar_cues_include_synthetic_opening_baseline() -> None:
 
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": 1.0},
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.5,
@@ -1198,7 +1067,6 @@ def _clip_strip(overlay: TimelineOverlay, **kwargs):
     """Compose one row with a clip from 25 s to 75 s; return the static panel and its geometry."""
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": 1.0},
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
@@ -1274,7 +1142,6 @@ def test_every_selected_clip_is_outlined_whichever_row_has_focus() -> None:
     selected = ClipSelection.of((("layer_1", 25.0), ("layer_2", 50.0)))
     base_kwargs = dict(
         layer_z_order=["layer_1", "layer_2"],
-        defaults={"layer_1": 1.0, "layer_2": 1.0},
         lanes=lanes,
         duration_sec=100.0,
         clip_selection=selected,
@@ -1341,7 +1208,6 @@ def test_selected_clip_flash_live_patches_yellow(monkeypatch) -> None:
     start = 5000
     state = strip_view_state(
         layer_z_order=["layer_1"],
-        defaults={"layer_1": 1.0},
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
@@ -1501,7 +1367,7 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     overlay = TimelineOverlay(padding=8, row_gap=4)
     surface = pygame.Surface((1280, 720), pygame.SRCALPHA)
     assert overlay.hit_at(10, 700) is None
-    _draw(overlay, surface, strip_view_state(duration_sec=100.0, override_slots={"layer_1"}))
+    _draw(overlay, surface, strip_view_state(duration_sec=100.0))
 
     px, py, _, _ = overlay.panel_rect
     bar_left, bar_width = overlay.bar_layout
@@ -1520,7 +1386,7 @@ def test_hit_at_maps_ruler_rows_prefix_and_gaps() -> None:
     prefix = overlay.hit_at(px + 10, py + rows[0][2] + 1)
     assert prefix is not None and prefix.row == 0 and prefix.t_sec is None
     assert prefix.target == "label"
-    for target in ("arm", "solo", "eye", "release"):
+    for target in ("arm", "solo", "power"):
         hit = overlay.hit_at(px + _header_x(overlay, target) + 1, py + rows[0][2] + 1)
         assert hit is not None and hit.row == 0 and hit.target == target
         assert hit.t_sec is None
@@ -1730,7 +1596,7 @@ def _hit_clips() -> list:
             SlotCue(t=80.4, level=0.0),
         ],
     )
-    return lane_clips(lane, inherit=0.0, duration_sec=100.0)
+    return lane_clips(lane, duration_sec=100.0)
 
 
 def _clip_hit(x: float):
@@ -1796,12 +1662,12 @@ def test_hit_at_reports_the_clip_and_edge_under_a_row_point() -> None:
     state = strip_view_state(
         duration_sec=100.0,
         layer_z_order=["layer_1", "layer_2"],
-        defaults={"layer_1": 0.0, "layer_2": 0.0},
         lanes={
             "layer_1": TimelineLane(
                 baseline=0.0,
                 cues=[SlotCue(t=20.0, level=1.0), SlotCue(t=60.0, level=0.0)],
-            )
+            ),
+            "layer_2": make_lane(False),
         },
     )
     _draw(overlay, surface, state)
@@ -1847,7 +1713,7 @@ def test_incremental_compose_matches_full_rebuild(monkeypatch) -> None:
     slot = DEFAULT_LAYER_SLOTS[0]
     lanes = {
         slot: TimelineLane(
-            baseline=None,
+            baseline=0.0,
             cues=[
                 SlotCue(t=10.0, level=1.0, role="lead"),
                 SlotCue(t=30.0, level=0.0, role="pulse"),
@@ -2036,7 +1902,7 @@ def _compose_short(
     """Eight rows in a band with room for two, unless *band_h* says otherwise."""
     pygame.init()
     state = strip_view_state(
-        layer_z_order=list(_EIGHT), defaults=dict.fromkeys(_EIGHT, 1.0), **kwargs
+        layer_z_order=list(_EIGHT), **kwargs
     )
     state.row_offset = row_offset
     if band_h is None:

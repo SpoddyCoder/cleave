@@ -25,7 +25,6 @@ from cleave.viz.layer_visibility import (
     committed_level_outside_punch,
     effective_layer_enabled,
     timeline_committed_level,
-    timeline_defaults,
     timeline_level_multiplier,
 )
 from cleave.viz.layer_pipeline import apply_effect_modifiers
@@ -103,17 +102,6 @@ def _stem_layer(slot: str) -> StemLayer:
     )
 
 
-def test_timeline_defaults_from_layer_runtime() -> None:
-    session = _session(layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": False})
-    # float defaults from layer.enabled
-    assert timeline_defaults(session) == {
-        "layer_1": 0.0,
-        "layer_2": 1.0,
-        "layer_3": 1.0,
-        "layer_4": 0.0,
-    }
-
-
 def test_effective_layer_enabled_uses_layer_when_timeline_off() -> None:
     session = _session(layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True})
     assert effective_layer_enabled(session, "layer_1", 0.0) is False
@@ -131,57 +119,34 @@ def test_effective_layer_enabled_uses_cues_when_timeline_on() -> None:
     assert effective_layer_enabled(session, "layer_2", 5.0) is True
 
 
-def test_effective_layer_enabled_defaults_before_first_cue() -> None:
+def test_a_row_starts_off_before_its_first_cue_and_whole_without_clips() -> None:
     session = _session(
-        layer_enabled={"layer_1": False, "layer_2": True, "layer_3": False, "layer_4": True},
         timeline_enabled=True,
-        lanes={"layer_1": _lane(None, (10.0, True))},
+        lanes={"layer_1": _lane(False, (10.0, True))},
     )
     assert effective_layer_enabled(session, "layer_1", 0.0) is False
+    assert effective_layer_enabled(session, "layer_1", 10.0) is True
     assert effective_layer_enabled(session, "layer_2", 9.9) is True
 
 
-def test_effective_layer_enabled_override_manual_override() -> None:
+@pytest.mark.parametrize("timeline_on", (True, False))
+def test_a_layer_that_is_off_hides_whatever_its_clips_say(timeline_on: bool) -> None:
     session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-        lanes={
-            "layer_1": _lane(False),
-            "layer_2": _lane(False),
-        },
+        layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True},
+        timeline_enabled=timeline_on,
+        lanes={"layer_1": _lane(True), "layer_2": _lane(True)},
     )
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": True}
-    assert effective_layer_enabled(session, "layer_1", 0.0) is False
-    assert effective_layer_enabled(session, "layer_2", 0.0) is True
-
-
-def test_effective_layer_enabled_override_when_paused() -> None:
-    session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-        lanes={"layer_2": _lane(False)},
-    )
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": True}
-    assert effective_layer_enabled(session, "layer_2", 0.0) is True
-
-
-def test_effective_layer_enabled_multiple_override_slots() -> None:
-    session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-        lanes={
-            "layer_1": _lane(False),
-            "layer_2": _lane(False),
-            "layer_3": _lane(False),
-        },
-    )
-    session.timeline.override_slots = {"layer_1", "layer_2"}
-    session.timeline.override_visible = {"layer_1": True, "layer_2": False}
-    assert effective_layer_enabled(session, "layer_1", 0.0) is True
-    assert effective_layer_enabled(session, "layer_2", 0.0) is False
-    assert effective_layer_enabled(session, "layer_3", 0.0) is False
+    # ``apply_layer_visibility`` decides what shows in the window and in a render.
+    layers = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
+    for t_sec in (0.0, 5.0):
+        apply_layer_visibility(session, layers, t_sec)
+        assert effective_layer_enabled(session, "layer_1", t_sec) is False
+        assert layers["layer_1"].fbo.enabled is False
+        assert layers["layer_2"].fbo.enabled is True
+    assert session.timeline.lanes["layer_1"] == _lane(True)
+    session.layers["layer_1"].enabled = True
+    apply_layer_visibility(session, layers, 5.0)
+    assert layers["layer_1"].fbo.enabled is True
 
 
 def test_effective_layer_enabled_solo_overrides_timeline() -> None:
@@ -209,20 +174,6 @@ def test_effective_layer_enabled_uses_record_buffer_while_recording() -> None:
     session.timeline.record_buffer = {"layer_1": [SlotCue(t=1.0, level=0.0)]}
     assert effective_layer_enabled(session, "layer_1", 1.0) is False
     assert effective_layer_enabled(session, "layer_2", 1.0) is True
-
-
-def test_effective_layer_enabled_override_persists_for_unarmed_while_recording() -> None:
-    session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-        lanes={"layer_2": _lane(True), "layer_3": _lane(True)},
-    )
-    session.timeline.recording = True
-    session.timeline.armed_slots = {"layer_1"}
-    session.timeline.override_slots = {"layer_2", "layer_3"}
-    session.timeline.override_visible = {"layer_2": False, "layer_3": False}
-    assert effective_layer_enabled(session, "layer_2", 1.0) is False
-    assert effective_layer_enabled(session, "layer_3", 1.0) is False
 
 
 def test_timeline_record_buffer_visible_while_recording() -> None:
@@ -415,24 +366,6 @@ def test_apply_layer_visibility_fades_off_stays_abrupt() -> None:
     assert layers_by_slot["layer_1"].visibility_level == pytest.approx(1.0)
 
 
-def test_apply_layer_visibility_override_stays_abrupt_with_fades() -> None:
-    session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
-        timeline_enabled=True,
-        lanes={"layer_1": _lane(False, (10.0, True), (20.0, False), cut="soft")},
-    )
-    session.timeline.soft_cut_fades.enabled = True
-    session.timeline.soft_cut_fades.fade_unit = "seconds"
-    session.timeline.soft_cut_fades.fade_in = 2.0
-    session.timeline.override_slots = {"layer_1"}
-    session.timeline.override_visible = {"layer_1": False}
-    layers_by_slot = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
-
-    apply_layer_visibility(session, layers_by_slot, 9.0)
-    assert layers_by_slot["layer_1"].fbo.enabled is False
-    assert layers_by_slot["layer_1"].visibility_level == pytest.approx(1.0)
-
-
 def test_apply_effect_modifiers_scales_opacity_by_timeline_level() -> None:
     session = _session(
         layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
@@ -521,18 +454,16 @@ def test_timeline_level_multiplier_matches_lane_math() -> None:
     )
 
 
-def test_header_toggle_blocked_when_timeline_enabled() -> None:
+@pytest.mark.parametrize("timeline_on", (True, False))
+def test_header_toggle_switches_the_layer(timeline_on: bool) -> None:
     controls = make_controls(("layer_1",))
-    controls.session.timeline.enabled = True
-    view = controls.build_view_state(paused=False)
-    controls.focus_descriptor = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
+    controls.session.timeline.enabled = timeline_on
+    header = RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1")
+    controls.focus_descriptor = header
+    press_layer_row(controls, header, keydown(pygame.K_e))
+    assert controls.session.layers["layer_1"].enabled is False
+    press_layer_row(controls, header, keydown(pygame.K_e))
     assert controls.session.layers["layer_1"].enabled is True
-
-    press_layer_row(controls, RowDescriptor(RowKind.TRACK_HEADER, slot="layer_1"), keydown(pygame.K_e))
-
-    assert controls.session.layers["layer_1"].enabled is True
-    view = controls.build_view_state(paused=False)
-    assert view.notification_message == "Timeline controls layer visibility"
 
 
 def test_build_record_punch_cues_writes_baseline_only_when_it_differs() -> None:
@@ -609,7 +540,7 @@ def test_build_timeline_view_state_armed_recording_monitor_ignores_committed() -
     session.timeline.record_buffer = {}
 
     state = build_timeline_view_state(session, position_sec=11.5, duration_sec=60.0)
-    assert state.monitor_visible["layer_1"] is True
+    assert "layer_1" in state.showing_slots
 
 
 def test_effective_layer_enabled_recording_armed_vs_unarmed() -> None:
@@ -645,12 +576,11 @@ def test_build_timeline_view_state_populates_visibility_playing() -> None:
         timeline_enabled=True,
         lanes={"layer_1": _lane(True, (5.0, False))},
     )
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": True}
+    session.layers["layer_2"].enabled = False
     state = build_timeline_view_state(session, position_sec=5.0, duration_sec=60.0)
-    assert state.monitor_visible["layer_1"] is False
-    assert state.monitor_visible["layer_2"] is True
-    assert state.override_slots == {"layer_2"}
+    assert state.enabled_slots == {"layer_1", "layer_3", "layer_4"}
+    assert state.dimmed_slots == {"layer_2"}
+    assert state.showing_slots == frozenset()
     assert state.solo_slot is None
     session.solo_slot = "layer_3"
     state = build_timeline_view_state(session, position_sec=5.0, duration_sec=60.0)
@@ -757,33 +687,20 @@ def test_build_record_punch_cues_restores_when_disable_only_inside_punch() -> No
     assert timeline_committed_level(session, "layer_1", 22.0) == 0.0
 
 
-def test_timeline_defaults_tracks_layer_enabled_before_first_record() -> None:
+def test_committed_level_ignores_the_layer_switch() -> None:
     session = _session(
-        layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True},
-    )
-    assert timeline_defaults(session)["layer_1"] == 0.0
-    session.layers["layer_1"].enabled = True
-    assert timeline_defaults(session)["layer_1"] == 1.0
-
-
-def test_timeline_defaults_stable_after_layer_toggle_when_slot_has_cues() -> None:
-    session = _session(
-        layer_enabled={"layer_1": True, "layer_2": True, "layer_3": True, "layer_4": True},
         timeline_enabled=True,
         lanes={"layer_1": _lane(False, (5.0, True), (10.0, False), (15.0, True))},
     )
-    assert timeline_defaults(session)["layer_1"] == 0.0
     session.layers["layer_1"].enabled = False
-    assert timeline_defaults(session)["layer_1"] == 0.0
     assert timeline_committed_level(session, "layer_1", 2.0) == 0.0
     assert timeline_committed_level(session, "layer_1", 7.0) == 1.0
 
 
 def test_build_record_punch_cues_adds_t0_anchor_on_first_record() -> None:
     session = _session(
-        layer_enabled={"layer_1": False, "layer_2": True, "layer_3": True, "layer_4": True},
         timeline_enabled=True,
-        lanes={},
+        lanes={"layer_1": _lane(False)},
     )
     session.timeline.armed_slots = {"layer_1"}
     session.timeline.record_baseline={"layer_1": 0.0}
@@ -955,8 +872,6 @@ def test_audition_beats_everything_that_decides_the_mix() -> None:
         lanes={"layer_2": _lane(False)},
         solo_slot="layer_1",
     )
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": False}
     layers = {slot: _stem_layer(slot) for slot in DEFAULT_LAYER_SLOTS}
 
     def shown() -> list[str]:
@@ -969,8 +884,6 @@ def test_audition_beats_everything_that_decides_the_mix() -> None:
     session.solo_slot = None
     assert shown() == ["layer_2"]
     assert layers["layer_2"].visibility_level == 1.0
-    session.timeline.override_slots = set()
-    assert shown() == ["layer_2"]
     # The strip and recording still see the mix.
     assert layer_enabled_in_mix(session, "layer_1", 1.0) is True
     assert layer_enabled_in_mix(session, "layer_2", 1.0) is False

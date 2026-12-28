@@ -15,7 +15,6 @@ from cleave.viz.layer_visibility import build_timeline_view_state
 from cleave.viz.navigator import timeline_row_node_id
 from cleave.viz.timeline_clip_edits import (
     TIMELINE_OFF_CLIPS_REASON,
-    TIMELINE_OFF_OVERRIDE_REASON,
     TIMELINE_OFF_RECORD_REASON,
 )
 from cleave.viz.timeline_pointer import TimelinePointer
@@ -118,7 +117,6 @@ _EDIT_KEYS = (
             ((pygame.K_a, 0), (pygame.K_r, 0), (pygame.K_SPACE, CTRL)),
             TIMELINE_OFF_RECORD_REASON,
         ),
-        (((pygame.K_RETURN, SHIFT),), TIMELINE_OFF_OVERRIDE_REASON),
     ),
 )
 def test_keys_on_a_layer_row_say_why_and_change_nothing(
@@ -136,7 +134,7 @@ def test_keys_on_a_layer_row_say_why_and_change_nothing(
     assert strip.lanes() == strip.stored
     assert not strip.controls.modal_host.active
     assert not timeline.recording
-    assert not timeline.armed_slots and not timeline.override_slots
+    assert not timeline.armed_slots
     assert not strip.controls.edit_history.can_undo
 
 
@@ -204,18 +202,15 @@ def test_a_stored_selection_is_out_of_sight_until_the_timeline_is_on(
 
 def test_the_row_menu_disables_what_needs_the_timeline(strip: _OffStrip) -> None:
     timeline = strip.session.timeline
-    timeline.armed_slots, timeline.override_slots = {"layer_1"}, {"layer_1"}
+    timeline.armed_slots = {"layer_1"}
     menu = strip.menu("layer_1", 15.0)
     for item_id, reason in (
         ("timeline.clip.add", TIMELINE_OFF_CLIPS_REASON),
         ("timeline.clip.paste_here", TIMELINE_OFF_CLIPS_REASON),
-        ("timeline.row.override", TIMELINE_OFF_OVERRIDE_REASON),
-        ("timeline.row.release_overrides", TIMELINE_OFF_OVERRIDE_REASON),
         ("timeline.row.arm", TIMELINE_OFF_RECORD_REASON),
     ):
         assert (menu[item_id].enabled, menu[item_id].hint) == (False, reason)
     assert not menu["timeline.row.arm"].checked
-    assert not menu["timeline.row.override"].checked
     assert "timeline.clip.delete" not in menu
     # What a disabled item would run changes nothing either.
     for entry in menu.values():
@@ -250,53 +245,49 @@ def _press_header(strip: _OffStrip, target: str, key: str) -> None:
     strip.pointer.release()
 
 
-def test_the_eye_and_number_keys_switch_the_layer(strip: _OffStrip) -> None:
+def test_power_switches_the_layer_and_number_keys_do_not(strip: _OffStrip) -> None:
     layer = strip.session.layers["layer_2"]
-    _press_header(strip, "eye", "layer_2")
+    _press_header(strip, "power", "layer_2")
     assert not layer.enabled
-    strip.key(pygame.K_2)
+    for key in ("layer_1", TOP):
+        strip.focus(key)
+        strip.key(pygame.K_2)
+        strip.key(pygame.K_2, CTRL)
+        assert not layer.enabled
+    _press_header(strip, "power", "layer_2")
     assert layer.enabled
-    # From a text row too, and Ctrl is for takes.
-    strip.focus(TOP)
-    strip.key(pygame.K_2, CTRL)
-    assert layer.enabled
-    strip.key(pygame.K_2)
-    assert not layer.enabled
-    assert strip.session.timeline.override_slots == set()
     assert strip.lanes() == strip.stored
 
 
 def test_a_locked_layer_refuses_its_switch(strip: _OffStrip) -> None:
     layer = strip.session.layers["layer_2"]
     row = strip.row("layer_2")
-    assert strip.strip.strip_target_pressable("eye", row)
+    assert strip.strip.strip_target_pressable("power", row)
     layer.locked = True
-    assert not strip.strip.strip_target_pressable("eye", row)
+    assert not strip.strip.strip_target_pressable("power", row)
     strip.said()
-    _press_header(strip, "eye", "layer_2")
+    _press_header(strip, "power", "layer_2")
     assert layer.enabled
     assert strip.said() == "Unlock layer 2 to turn it on or off"
 
 
 def test_what_a_press_would_do_agrees_with_the_press(strip: _OffStrip) -> None:
     timeline = strip.session.timeline
-    timeline.armed_slots, timeline.override_slots = {"layer_1"}, {"layer_2"}
+    timeline.armed_slots = {"layer_1"}
     pressable = strip.strip.strip_target_pressable
     assert not pressable("record", None)
     for key in LAYERS:
         row = strip.row(key)
-        assert not pressable("arm", row) and not pressable("release", row)
-        assert pressable("eye", row) and pressable("solo", row)
+        assert not pressable("arm", row) and not pressable("number", row)
+        assert pressable("power", row) and pressable("solo", row)
 
     strip.strip.toggle_record()
     assert strip.said() == TIMELINE_OFF_RECORD_REASON
     _press_header(strip, "arm", "layer_3")
     assert strip.said() == TIMELINE_OFF_RECORD_REASON
-    strip.strip.release_row_override(strip.row("layer_2"))
     assert not timeline.recording
     # Kept for when the timeline is back on.
     assert timeline.armed_slots == {"layer_1"}
-    assert timeline.override_slots == {"layer_2"}
 
 
 def test_a_take_left_running_can_still_be_stopped() -> None:

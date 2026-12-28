@@ -13,9 +13,9 @@ from cleave.timeline import (
     TimelineFadeGroup,
     clip_starts_preset,
     empty_lane,
-    fold_lane_baseline,
     lane_clips,
     lane_on_transition_cues,
+    whole_song_lane,
 )
 from cleave.timeline_presets.fill_budget import Interval, PresetSpan, plan_fill_bands
 from cleave.timeline_presets.frame_fill import FrameFill
@@ -34,10 +34,11 @@ layer that switches by itself."""
 def _layer_clips(
     session: TuningSession, slot: str, duration_sec: float
 ) -> list[TimelineClip]:
-    layer = session.layers[slot]
-    inherit = 1.0 if layer.enabled else 0.0
-    lane = session.timeline.lanes.get(slot) if session.timeline.enabled else None
-    return lane_clips(lane or empty_lane(), inherit=inherit, duration_sec=duration_sec)
+    if session.timeline.enabled:
+        lane = session.timeline.lane(slot)
+    else:
+        lane = whole_song_lane() if session.layers[slot].enabled else empty_lane()
+    return lane_clips(lane, duration_sec=duration_sec)
 
 
 def _budgeted(session: TuningSession, slot: str, clips: Sequence[TimelineClip]) -> bool:
@@ -94,9 +95,7 @@ def _each_clip_spans(
     """One span per clip that starts a preset, up to the layer's next preset."""
     layer = session.layers[slot]
     hard, soft = clip_fade_groups(session, slot)
-    lane = fold_lane_baseline(
-        session.timeline.lanes.get(slot) or empty_lane(), 1.0 if layer.enabled else 0.0
-    )
+    lane = session.timeline.lane(slot)
     triggers = [
         t for t, _cue in lane_on_transition_cues(lane, hard_cut_fades=hard, soft_cut_fades=soft)
     ]

@@ -1007,7 +1007,7 @@ def _apply_recasts(
             continue
         if any(abs(cue.t - t) <= _MIN_STATE_GAP for cue in lane.cues):
             continue
-        if lane_level_at(lane, t - _MIN_STATE_GAP, inherit=0.0) <= LEVEL_EPS:
+        if lane_level_at(lane, t - _MIN_STATE_GAP) <= LEVEL_EPS:
             continue
         prior = next((cue for cue in reversed(lane.cues) if cue.t < t), None)
         cue = SlotCue(

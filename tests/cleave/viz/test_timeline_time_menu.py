@@ -212,7 +212,7 @@ def test_undo_label_names_the_last_command() -> None:
     controls = make_controls()
     with controls.edit_history.recording("Snap clips"):
         controls.session.timeline.lanes["layer_1"] = TimelineLane(
-            baseline=None, cues=[SlotCue(t=3.0, level=1.0)]
+            baseline=0.0, cues=[SlotCue(t=3.0, level=1.0)]
         )
     undo = _items(TimelineTimeMenu(controls, _Transport()))["edit.undo"]
     assert undo.label == "Undo Snap clips"

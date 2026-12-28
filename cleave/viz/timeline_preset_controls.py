@@ -15,6 +15,7 @@ from cleave.timeline import (
     shift_bars_by_beats,
     snap_lane_to_beats,
     snap_time_to_beats,
+    whole_song_lane,
 )
 from cleave.config_schema.layers import (
     SOFT_CUT_DURATION_MAX,
@@ -100,7 +101,7 @@ from cleave.viz.timeline_cut_controls import (
     soft_fades_off_centre,
     turn_on_cut_fades,
 )
-from cleave.viz.clip_presets import layer_inherit, layers_label, locked_each_clip_reason
+from cleave.viz.clip_presets import layers_label, locked_each_clip_reason
 from cleave.viz.edit_history import EditHistory, EditSnapshot
 from cleave.viz.preset_list_populate import generate_slots
 
@@ -901,7 +902,7 @@ class TimelinePresetController:
         return {
             slot: copy_lane(session.timeline.lanes[slot])
             if slot in session.timeline.lanes and row_clips(session, slot, duration_sec)
-            else TimelineLane(baseline=layer_inherit(session, slot), cues=[])
+            else whole_song_lane()
             for slot in session.layer_z_order
             if slot not in planned
         }
@@ -996,7 +997,7 @@ class TimelinePresetController:
         self._switch_timeline_on()
         tl = self.session.timeline
         tl.lanes = {
-            slot: TimelineLane(baseline=1.0 if all_on else 0.0, cues=[])
+            slot: whole_song_lane() if all_on else empty_lane()
             for slot in self.session.layer_z_order
         }
         message = (
@@ -1017,9 +1018,7 @@ class TimelinePresetController:
 
     def _clear_timeline_state(self) -> None:
         tl = self.session.timeline
-        tl.lanes = {
-            slot: empty_lane() for slot in self.session.layer_z_order
-        }
+        tl.lanes = {}
         tl.record_buffer = {}
         tl.recording = False
         tl.record_start_sec = None
@@ -1027,8 +1026,6 @@ class TimelinePresetController:
         tl.record_slot_start_sec = {}
         tl.record_high_water_mark = None
         tl.armed_slots.clear()
-        tl.override_slots.clear()
-        tl.override_visible.clear()
         tl.arm_flash_start_ms.clear()
 
     def _notify(self, message: str) -> None:

@@ -36,7 +36,6 @@ from cleave.viz.navigator import (
     build_navigator,
     preset_preview_tooltip,
     layer_node_id,
-    owned_toggle_tooltip,
     add_text_layer_toggle,
     parent_id_of,
     NavNode,
@@ -213,8 +212,6 @@ class TitleButton:
     fill: tuple[int, int, int] | None = None
     fill_alpha: float = 1.0
     edge: tuple[int, int, int] | None = None
-    # Refuses a press for a reason other than being disabled; draws as usual.
-    inert: bool = False
 
 
 def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
@@ -225,10 +222,6 @@ def page_toggle_tooltip(item: PageToggle, status: PageStatus) -> str:
         return toggle.detail
     if toggle.blocked:
         return f"Locked: unlock {status.locked_by or name} to change"
-    if toggle.owner is not None:
-        return owned_toggle_tooltip(toggle)
-    if toggle.inert:
-        return toggle.detail or "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
         return preset_preview_tooltip(name)
     if toggle.id == TOGGLE_ENABLED:
@@ -284,7 +277,6 @@ def page_toggle_buttons(
                 fill=navigator_toggle_fill(toggle),
                 edge=navigator_toggle_edge(toggle),
                 fill_alpha=0.5 if toggle.blocked or shadowed else 1.0,
-                inert=toggle.inert,
             )
         )
     return tuple(buttons)
@@ -556,10 +548,9 @@ def _draw_title_buttons(
             fill_alpha=button.fill_alpha,
             edge=button.edge,
             enabled=button.enabled,
-            inert=button.inert,
             tooltip=button.tooltip,
         ).pressed
-        if pressed and button.enabled and not button.inert:
+        if pressed and button.enabled:
             pressed_id = button.id
     return pressed_id
 

@@ -266,8 +266,6 @@ def _toggle_track_enabled(
     if slot is None:
         return
     layer = controls.session.layers[slot]
-    if layer.locked:
-        return
     controls.layer_mutations.set_enabled(slot, not layer.enabled)
 
 
@@ -967,10 +965,9 @@ SPECS: dict[RowKind, RowSpec] = {
         format_value=_format_track_enabled,
         apply_horizontal=_apply_track_enabled,
         choice=bool_choice(lambda s, d: _track_block(s, d).runtime.enabled),
-        inert=lambda state, _desc: state.timeline.enabled,
         help_title="Layer Enabled",
         help_description=(
-            "Shows or hides the layer. While the timeline is on, its clips control visibility and this switch is ignored.",
+            "Turns the layer on or off. Off hides it, whatever its clips say, and its clips stay on the timeline strip in grey. It cannot change during a take: the number keys show and hide armed layers then.",
         ),
         parent_group="track",
         blocked_by_section_lock=True,

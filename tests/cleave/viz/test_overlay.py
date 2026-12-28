@@ -11,7 +11,7 @@ from cleave.viz.inspector import build_inspector_rows
 from cleave.viz.overlay_items import text_layer_key, text_layer_look
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_present_renderers import (
-    render_visibility_icon,
+    render_power_icon,
     row_value_color_for,
 )
 from cleave.viz.row_spec import row_panel_label
@@ -30,26 +30,14 @@ from tests.support.viz import (
 )
 
 
-def test_solo_visibility_icon_uses_red_background() -> None:
+def test_power_icon_is_lit_while_on() -> None:
     pygame.init()
     line_h = 17
-    soloed = render_visibility_icon(enabled=True, solo=True, line_height=line_h)
-    normal = render_visibility_icon(enabled=True, solo=False, line_height=line_h)
-    assert soloed.get_height() == line_h
-    assert soloed.get_width() == normal.get_width()
-    assert soloed.get_at((1, 1))[:3] == palette().solo_bg
-    assert normal.get_at((normal.get_width() // 2, line_h // 2))[:3] != palette().solo_bg
-
-
-def test_solo_visibility_icon_disabled_stem_uses_value_not_disabled() -> None:
-    pygame.init()
-    line_h = 17
-    disabled = render_visibility_icon(enabled=False, solo=False, line_height=line_h)
-    soloed_off = render_visibility_icon(enabled=False, solo=True, line_height=line_h)
-    assert soloed_off.get_at((0, 0))[:3] == palette().solo_bg
-    assert pygame.mask.from_surface(soloed_off).count() != pygame.mask.from_surface(
-        disabled
-    ).count()
+    on = render_power_icon(on=True, line_height=line_h)
+    off = render_power_icon(on=False, line_height=line_h)
+    assert on.get_size() == off.get_size()
+    assert on.get_at((1, 1))[:3] == palette().nav_on_bg
+    assert off.get_at((1, 1))[3] == 0
 
 
 def _track(**kwargs: object):

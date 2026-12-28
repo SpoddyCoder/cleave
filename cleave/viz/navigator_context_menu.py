@@ -32,7 +32,6 @@ from cleave.viz.context_menu import (
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.inspector import page_command_ids
 from cleave.viz.layer_problems import is_problem, issue_menu_label, layer_issues
-from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     LAYER_PAGE_PLACEMENT,
     LAYER_PAGE_PRESET_LIST,
@@ -262,25 +261,7 @@ def _tree_items(
                 items=tuple(_go_to_item(controls, page) for page in pages),
             )
         )
-        owner = next(
-            (t.owner for t in node.toggles if t.id == TOGGLE_ENABLED), None
-        )
-        if owner is not None:
-            items.append(
-                ContextMenuItem(
-                    id="navigator.go_to_owner",
-                    label=VISIBILITY_OWNER_MENU_LABEL[owner],
-                    run=lambda: controls.show_visibility_owner(owner),
-                )
-            )
     return tuple(items)
-
-
-# The layer row's item that opens the switch deciding when the layer shows.
-VISIBILITY_OWNER_MENU_LABEL = {
-    VisibilityOwner.TIMELINE: "Go to Timeline",
-    VisibilityOwner.STEMS: "Go to Automatic layer visibility",
-}
 
 
 def _go_to_item(controls: TuningControls, page: NavNode) -> ContextMenuItem:
@@ -344,11 +325,7 @@ _LOCKED_HINT = "Locked: unlock to change"
 
 
 def navigator_toggle_hint(toggle: NavToggle) -> str | None:
-    if toggle.blocked:
-        return _LOCKED_HINT
-    if toggle.inert:
-        return "Timeline controls layer visibility"
-    return None
+    return _LOCKED_HINT if toggle.blocked else None
 
 
 def _add_item(controls: TuningControls, *, blocked: bool) -> ContextMenuItem:

@@ -252,11 +252,7 @@ def parse_timeline_section(data: dict[str, Any], ctx: ParseCtx) -> Any | None:
     lanes: dict[str, TimelineLane] = {}
     for slot, lane_raw in lanes_map.items():
         lane_map = as_mapping(lane_raw, f"timeline.lanes.{slot}")
-        baseline: float | None
-        if "baseline" in lane_map:
-            baseline = clamp_level(float(lane_map["baseline"]))
-        else:
-            baseline = None
+        baseline = clamp_level(float(lane_map.get("baseline", 0.0)))
         cues_raw = lane_map.get("cues", [])
         if cues_raw is None:
             cues_raw = []
@@ -365,11 +361,7 @@ def persist_timeline(ctx: PersistCtx) -> dict[str, Any]:
     lanes_out: dict[str, Any] = {}
     for slot in sorted(runtime.lanes):
         lane = runtime.lanes[slot]
-        if lane.baseline is None and not lane.cues:
-            continue
-        entry: dict[str, Any] = {}
-        if lane.baseline is not None:
-            entry["baseline"] = lane.baseline
+        entry: dict[str, Any] = {"baseline": lane.baseline}
         if lane.cues:
             cues_out: list[dict[str, Any]] = []
             for cue in lane.cues:

@@ -108,7 +108,7 @@ def _run_command_shortcut(
 
     Quit returns False only when ``request_quit`` says leave now. The loop
     also reads ``consume_pending_exit`` for the menu Enter path. Digit jumps
-    stay unresolved while the timeline strip has scope.
+    stay unresolved during a take.
     """
     ctx = command_context(runtime.controls)
     command = command_for_shortcut(
@@ -116,6 +116,7 @@ def _run_command_shortcut(
         event.mod,
         menus_for_session(runtime.seed.session),
         timeline_scope=ctx.timeline_scope,
+        recording=ctx.timeline_recording,
     )
     if command is None:
         return None

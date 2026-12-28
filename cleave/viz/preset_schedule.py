@@ -23,7 +23,6 @@ from cleave.timeline import (
     clip_butts_previous,
     clip_shown_preset,
     clip_starts_preset,
-    empty_lane,
     lane_clips,
     set_clip_preset,
     split_clip,
@@ -33,7 +32,6 @@ from cleave.viz.clip_presets import (
     clip_preset_list,
     deal_list_onto_clips,
     fill_empty_clips,
-    layer_inherit,
     preset_label,
     row_switching_clips,
     seed_timeline,
@@ -419,9 +417,8 @@ def bake_timer_slices(
     then, as spares, those no clip holds.
     """
     layer = session.layers[slot]
-    inherit = layer_inherit(session, slot)
-    lane = session.timeline.lanes.get(slot) or empty_lane()
-    clips = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
+    lane = session.timeline.lane(slot)
+    clips = lane_clips(lane, duration_sec=duration_sec)
     slices = timer_slices(clips, layer.preset_duration, layer.preset_list)
     if not slices:
         deal_list_onto_clips(session, slot, duration_sec)
@@ -441,12 +438,12 @@ def bake_timer_slices(
                 holder = next(
                     other
                     for other in lane_clips(
-                        lane, inherit=inherit, duration_sec=duration_sec
+                        lane, duration_sec=duration_sec
                     )
                     if other.start <= start < other.end
                 )
                 lane = split_clip(
-                    lane, holder, start, inherit=inherit, duration_sec=duration_sec
+                    lane, holder, start, duration_sec=duration_sec
                 )
             carries_on = (
                 position == 0
@@ -458,7 +455,6 @@ def bake_timer_slices(
                 lane,
                 start,
                 None if carries_on else part.entry,
-                inherit=inherit,
                 duration_sec=duration_sec,
             )
             playing = part.entry
@@ -559,8 +555,7 @@ def each_clip_change(
 
     def clips() -> list[TimelineClip]:
         return lane_clips(
-            timeline.lanes.get(slot) or empty_lane(),
-            inherit=layer_inherit(session, slot),
+            timeline.lane(slot),
             duration_sec=duration_sec,
         )
 

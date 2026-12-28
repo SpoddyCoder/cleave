@@ -32,7 +32,6 @@ GRID_GLYPH = "\ue3ec"
 PLACEMENT_GRID_GLYPH = "\ue5c3"
 # picture_in_picture_alt: marks a placed layer beside its name.
 PLACED_LAYER_GLYPH = "\ue911"
-REPLAY_GLYPH = "\ue042"
 SKIP_NEXT_GLYPH = "\ue044"
 LOCK_GLYPH = "\ue897"
 LOCK_OPEN_GLYPH = "\ue898"
@@ -47,11 +46,6 @@ SETTINGS_GLYPH = "\ue8b8"
 VISIBILITY_GLYPH = "\ue8f4"
 # Overlay's preview button is a plain eye too.
 PREVIEW_GLYPH = VISIBILITY_GLYPH
-VISIBILITY_OFF_GLYPH = "\ue8f5"
-# A layer's on/off icon while the timeline (timeline) or its stem (graphic_eq)
-# decides when it shows.
-TIMELINE_OWNED_GLYPH = "\ue922"
-STEM_OWNED_GLYPH = "\ue1b8"
 ARROW_UPWARD_GLYPH = "\ue5d8"
 ARROW_DOWNWARD_GLYPH = "\ue5db"
 ARROW_BACK_GLYPH = "\ue5c4"

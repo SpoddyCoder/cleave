@@ -54,7 +54,7 @@ class _Actions:
         # Whether the pressed clip is one of several selected.
         self.multi_member = False
         self.cleared = 0
-        self.eye_usable = True
+        self.power_usable = True
         self.calls: list[tuple] = []
 
     def focus_row(self, row: int) -> None:
@@ -102,14 +102,14 @@ class _Actions:
     def toggle_arm_row(self, row: int) -> None:
         self.calls.append(("arm", row))
 
-    def toggle_row_visibility(self, row: int) -> None:
-        self.calls.append(("visibility", row))
+    def toggle_row_enabled(self, row: int) -> None:
+        self.calls.append(("power", row))
 
     def toggle_row_solo(self, row: int) -> None:
         self.calls.append(("solo", row))
 
-    def release_row_override(self, row: int) -> None:
-        self.calls.append(("release", row))
+    def press_row_number(self, row: int) -> None:
+        self.calls.append(("number", row))
 
     def row_key(self, row: int) -> str | None:
         return _LAYERS[row] if row < len(_LAYERS) else None
@@ -121,7 +121,7 @@ class _Actions:
         return False
 
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
-        return target != "eye" or self.eye_usable
+        return target != "power" or self.power_usable
 
 
 def _session(panel_open: bool = True, view: StripView | None = None):
@@ -348,7 +348,7 @@ def test_label_click_only_focuses_and_double_click_does_not_arm() -> None:
 
 @pytest.mark.parametrize(
     ("target", "call"),
-    [("arm", "arm"), ("solo", "solo"), ("eye", "visibility"), ("release", "release")],
+    [("arm", "arm"), ("solo", "solo"), ("power", "power"), ("number", "number")],
 )
 def test_header_button_acts_on_one_press(target: str, call: str) -> None:
     actions = _Actions()
@@ -360,16 +360,16 @@ def test_header_button_acts_on_one_press(target: str, call: str) -> None:
     assert not pointer.scrubbing
 
 
-def test_eye_click_toggles_row_visibility() -> None:
+def test_two_quick_power_presses_are_two_presses() -> None:
     clock = _Clock()
     actions = _Actions()
     pointer = TimelinePointer(
-        _Geometry(StripHit(1, None, 0.2, target="eye")), actions, _session(), clock=clock
+        _Geometry(StripHit(1, None, 0.2, target="power")), actions, _session(), clock=clock
     )
     pointer.press(10, 10)
     clock.now += 0.1
     pointer.press(10, 10)
-    assert actions.calls == [("visibility", 1), ("visibility", 1)]
+    assert actions.calls == [("power", 1), ("power", 1)]
     assert not pointer.scrubbing
 
 
@@ -421,14 +421,14 @@ def test_over_ruler_is_the_time_scale_clear_of_the_corner_buttons() -> None:
     assert pointer.over_ruler is False
 
 
-def test_hovered_eye_is_pressable_only_while_its_toggle_would_act() -> None:
-    geometry = _Geometry(StripHit(1, None, 0.2, target="eye"))
+def test_hovered_power_is_pressable_only_while_it_would_act() -> None:
+    geometry = _Geometry(StripHit(1, None, 0.2, target="power"))
     actions = _Actions()
     pointer = TimelinePointer(geometry, actions, _session())
     assert pointer.hover_pressable is False
     pointer.motion(5, 5)
     assert pointer.hover_pressable is True
-    actions.eye_usable = False
+    actions.power_usable = False
     assert pointer.hover_pressable is False
     geometry.hit = StripHit(1, None, 0.2, target="label")
     pointer.motion(5, 5)
@@ -663,8 +663,6 @@ def _row_menu_actions(**kwargs) -> _MenuActions:
     actions = _MenuActions(**kwargs)
     # The row menu reads these; the pointer tests only check entry order.
     actions.row_arm_available = lambda row: True  # type: ignore[attr-defined]
-    actions.toggle_override = lambda slot: None  # type: ignore[attr-defined]
-    actions.release_all_overrides = lambda: None  # type: ignore[attr-defined]
     editor = SimpleNamespace(session=_menu_session(), allowed=True)
     actions.clip_editor = editor  # type: ignore[attr-defined]
     actions.editor_for = lambda key: editor  # type: ignore[method-assign]
@@ -678,7 +676,6 @@ def _row_menu_actions(**kwargs) -> _MenuActions:
 def _menu_session():
     session = _session()
     session.timeline.recording = False
-    session.timeline.override_slots = set()
     session.timeline.armed_slots = set()
     return session
 
@@ -723,7 +720,7 @@ def test_row_gap_leads_with_time_items() -> None:
     assert entries[3] is CONTEXT_SEPARATOR
     assert entries[4].id == "time.drop_marker"
     assert entries[5] is CONTEXT_SEPARATOR
-    assert entries[6].id == "timeline.row.override"
+    assert entries[6].id == "timeline.row.arm"
     assert time_menu.calls == [(5.0, 0.2, False, None)]
 
 

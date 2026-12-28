@@ -29,7 +29,7 @@ def _lane(
 
 
 def test_proximity_no_op_when_outside_window() -> None:
-    lanes = {"layer_1": _lane(None, (10.0, True))}
+    lanes = {"layer_1": _lane(0.0, (10.0, True))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (0.0,),
@@ -42,7 +42,7 @@ def test_proximity_no_op_when_outside_window() -> None:
 
 
 def test_proximity_zero_no_op() -> None:
-    lanes = {"layer_1": _lane(None, (1.0, True))}
+    lanes = {"layer_1": _lane(0.0, (1.0, True))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (1.0,),
@@ -55,7 +55,7 @@ def test_proximity_zero_no_op() -> None:
 
 
 def test_empty_markers_no_op() -> None:
-    lanes = {"layer_1": _lane(None, (1.0, True))}
+    lanes = {"layer_1": _lane(0.0, (1.0, True))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (),
@@ -68,7 +68,7 @@ def test_empty_markers_no_op() -> None:
 
 
 def test_closest_pick_within_proximity() -> None:
-    lanes = {"layer_1": _lane(None, (3.0, True), (8.0, False))}
+    lanes = {"layer_1": _lane(0.0, (3.0, True), (8.0, False))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (5.0,),
@@ -84,7 +84,7 @@ def test_closest_pick_within_proximity() -> None:
 
 
 def test_distance_tie_prefers_earlier_cue_time() -> None:
-    lanes = {"layer_1": _lane(None, (4.0, True), (6.0, False))}
+    lanes = {"layer_1": _lane(0.0, (4.0, True), (6.0, False))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (5.0,),
@@ -100,7 +100,7 @@ def test_distance_tie_prefers_earlier_cue_time() -> None:
 
 
 def test_exclusive_claim_later_marker_skips_claimed_cue() -> None:
-    lanes = {"layer_1": _lane(None, (5.0, True), (12.0, False))}
+    lanes = {"layer_1": _lane(0.0, (5.0, True), (12.0, False))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (5.5, 6.0),
@@ -118,7 +118,7 @@ def test_exclusive_claim_later_marker_skips_claimed_cue() -> None:
 
 
 def test_exclusive_claim_second_marker_takes_next_cue() -> None:
-    lanes = {"layer_1": _lane(None, (5.0, True), (11.0, False))}
+    lanes = {"layer_1": _lane(0.0, (5.0, True), (11.0, False))}
     result, moved = snap_lanes_to_song_markers(
         lanes,
         (5.5, 10.0),
@@ -135,8 +135,8 @@ def test_exclusive_claim_second_marker_takes_next_cue() -> None:
 
 def test_each_layer_vs_closest_wins() -> None:
     lanes = {
-        "layer_1": _lane(None, (4.5, True)),
-        "layer_2": _lane(None, (4.8, False)),
+        "layer_1": _lane(0.0, (4.5, True)),
+        "layer_2": _lane(1.0, (4.8, False)),
     }
     z_order = ("layer_1", "layer_2")
     markers = (5.0,)
@@ -168,8 +168,8 @@ def test_each_layer_vs_closest_wins() -> None:
 
 def test_closest_wins_tie_prefers_earlier_layer_in_z_order() -> None:
     lanes = {
-        "layer_1": _lane(None, (4.0, True)),
-        "layer_2": _lane(None, (6.0, False)),
+        "layer_1": _lane(0.0, (4.0, True)),
+        "layer_2": _lane(1.0, (6.0, False)),
     }
     # Equal distance 1.0 from marker 5.0; earlier time wins before z-order.
     result, moved = snap_lanes_to_song_markers(
@@ -186,8 +186,8 @@ def test_closest_wins_tie_prefers_earlier_layer_in_z_order() -> None:
 
     # Equal distance and equal times: earlier z-order wins.
     lanes_eq = {
-        "layer_2": _lane(None, (4.5, False)),
-        "layer_1": _lane(None, (4.5, True)),
+        "layer_2": _lane(1.0, (4.5, False)),
+        "layer_1": _lane(0.0, (4.5, True)),
     }
     result_eq, moved_eq = snap_lanes_to_song_markers(
         lanes_eq,
@@ -233,8 +233,8 @@ def test_preserves_visibility_and_baseline() -> None:
 
 def test_single_slot_leaves_other_lanes_unchanged() -> None:
     lanes = {
-        "layer_1": _lane(None, (4.0, True)),
-        "layer_2": _lane(None, (4.0, False)),
+        "layer_1": _lane(0.0, (4.0, True)),
+        "layer_2": _lane(1.0, (4.0, False)),
     }
     result, moved = snap_lanes_to_song_markers(
         lanes,

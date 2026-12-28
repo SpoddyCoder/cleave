@@ -418,7 +418,6 @@ class Palette:
     config_dirty: RGB
     armed_bg: RGB
     override_glyph: RGB
-    override_glyph_off: RGB
     rec_bg: RGB
 
     # Buttons
@@ -592,7 +591,6 @@ def _ultraviolet() -> Palette:
         config_dirty=(255, 255, 0),
         armed_bg=solo,
         override_glyph=(0, 0, 0),
-        override_glyph_off=disabled,
         rec_bg=(220, 0, 0),
         button_bg=(48, 54, 66),
         button_border=(85, 95, 115),
@@ -746,7 +744,6 @@ def _chocolate() -> Palette:
         config_dirty=(255, 238, 48),
         armed_bg=(196, 42, 40),
         override_glyph=(0, 0, 0),
-        override_glyph_off=(140, 120, 104),
         rec_bg=(216, 16, 16),
         button_bg=(58, 39, 28),
         button_border=(108, 80, 64),
@@ -902,7 +899,6 @@ def _mint() -> Palette:
         config_dirty=(255, 255, 0),
         armed_bg=(200, 40, 40),
         override_glyph=(0, 0, 0),
-        override_glyph_off=(108, 138, 130),
         rec_bg=(220, 0, 0),
         button_bg=(28, 51, 45),
         button_border=(62, 100, 89),
@@ -1067,7 +1063,6 @@ def _daylight() -> Palette:
         config_dirty=(200, 150, 0),
         armed_bg=solo,
         override_glyph=(0, 0, 0),
-        override_glyph_off=disabled,
         rec_bg=(210, 0, 0),
         button_bg=(230, 232, 240),
         button_border=(182, 188, 204),

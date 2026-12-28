@@ -74,7 +74,7 @@ def _lanes(seed=1, n=4, density=0, conductor=True, markers=_MARKERS, bars=_BARS)
 def _spans(lanes, slots):
     times = sorted({0.0} | {c.t for lane in lanes.values() for c in lane.cues})
     for a, b in zip(times, [*times[1:], _DUR]):
-        levels = {s: lane_level_at(lanes[s], a, inherit=0.0) for s in slots}
+        levels = {s: lane_level_at(lanes[s], a) for s in slots}
         yield a, b, levels
 
 
@@ -113,8 +113,8 @@ def test_layers_never_rise_together_away_from_markers(seed, n) -> None:
         rising = [
             s
             for s in slots
-            if lane_level_at(lanes[s], t, inherit=0.0)
-            > lane_level_at(lanes[s], t - 1e-4, inherit=0.0) + 1e-6
+            if lane_level_at(lanes[s], t)
+            > lane_level_at(lanes[s], t - 1e-4) + 1e-6
         ]
         # Stems that come in within a bar of each other bring their layers in together.
         entering = sum(abs(e - t) <= 2.1 for e in entrances)
@@ -128,10 +128,10 @@ def test_held_layers_change_presets(seed, n) -> None:
         lane = lanes[slot]
         starts = sorted(
             {c.t for c in lane.cues if c.recast}
-            | {c.start for c in switching_clips(lane_clips(lane, inherit=0.0, duration_sec=_DUR))}
+            | {c.start for c in switching_clips(lane_clips(lane, duration_sec=_DUR))}
         )
         for a, b in zip(starts, starts[1:]):
-            held = lane_level_at(lane, a, inherit=0.0) > 0 and all(
+            held = lane_level_at(lane, a) > 0 and all(
                 c.level > 0 for c in lane.cues if a < c.t < b
             )
             if held:
@@ -142,7 +142,7 @@ def test_held_layers_change_presets(seed, n) -> None:
         entries = {
             round(clip.start, 6)
             for lane in lanes.values()
-            for clip in switching_clips(lane_clips(lane, inherit=0.0, duration_sec=_DUR))
+            for clip in switching_clips(lane_clips(lane, duration_sec=_DUR))
         }
         for marker in _MARKERS:
             assert round(marker.time, 6) in recasts | entries, marker
@@ -152,11 +152,11 @@ def test_a_build_rises_across_its_whole_run() -> None:
     slots, lanes = _lanes(3, 4, conductor=False)
 
     def weight(t: float) -> float:
-        return sum(lane_level_at(lanes[s], t, inherit=0.0) for s in slots)
+        return sum(lane_level_at(lanes[s], t) for s in slots)
 
     # Calm, then normal, then intense: lighter in the calm part, fullest at the end.
     assert weight(70.0) < weight(90.0) < weight(110.0)
-    assert sum(lane_level_at(lanes[s], 111.0, inherit=0.0) > 0 for s in slots) == 4
+    assert sum(lane_level_at(lanes[s], 111.0) > 0 for s in slots) == 4
 
 
 def test_runs_join_back_to_back_markers() -> None:
@@ -171,7 +171,7 @@ def test_runs_join_back_to_back_markers() -> None:
 def test_the_opening_is_arranged_like_any_plain_section() -> None:
     slots, lanes = _lanes(2, 4)
     counts = {
-        sum(lane_level_at(lanes[s], t, inherit=0.0) > 0 for s in slots)
+        sum(lane_level_at(lanes[s], t) > 0 for s in slots)
         for t in (1.0, 8.0, 15.0)
     }
     assert max(counts) >= 2
@@ -225,7 +225,7 @@ def test_level_tables_match_their_layer_bounds() -> None:
     assert quantize(0.0) == pytest.approx(0.05)
 
 
-def test_an_unused_layer_is_off_not_inherited() -> None:
+def test_an_unused_layer_is_off() -> None:
     _slots, lanes = _lanes(1, 8, markers=[SongMarker(0.0, "intro", "very calm")])
     assert all(lane.baseline == 0.0 for lane in lanes.values())
 
@@ -294,7 +294,7 @@ def test_layers_follow_their_stems_and_overlap_most_when_the_song_is_full(seed) 
     )
 
     def on(slot: str, t: float) -> bool:
-        return lane_level_at(lanes[slot], t, inherit=0.0) > 0
+        return lane_level_at(lanes[slot], t) > 0
 
     for slot, t in (("layer_2", 22.4), ("layer_3", 106.4)):
         assert not on(slot, t - 0.01) and on(slot, t + 0.01), (slot, t)
@@ -353,7 +353,7 @@ def test_every_marker_shows_whatever_the_music_does(seed, n, conductor, recast_s
     )
 
     def levels(t: float) -> list[float]:
-        return [lane_level_at(lanes[s], t, inherit=0.0) for s in slots]
+        return [lane_level_at(lanes[s], t) for s in slots]
 
     for marker in _MARKERS:
         t = marker.time

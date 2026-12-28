@@ -32,7 +32,7 @@ def _starts(session, slot: str) -> list[float]:
     return [
         clip.start
         for clip in lane_clips(
-            session.timeline.lanes[slot], inherit=0.0, duration_sec=100.0
+            session.timeline.lanes[slot], duration_sec=100.0
         )
     ]
 
@@ -41,7 +41,7 @@ def _levels(session, slot: str) -> list[float]:
     return [
         clip.level
         for clip in lane_clips(
-            session.timeline.lanes[slot], inherit=0.0, duration_sec=100.0
+            session.timeline.lanes[slot], duration_sec=100.0
         )
     ]
 
@@ -150,7 +150,7 @@ def test_blend_cycles_from_the_anchor_onto_every_clip() -> None:
     controls.handle_keydown(keydown(pygame.K_b))
     blends = {
         slot: lane_clips(
-            session.timeline.lanes[slot], inherit=0.0, duration_sec=100.0
+            session.timeline.lanes[slot], duration_sec=100.0
         )[0].blend
         for slot in ("layer_1", "layer_2")
     }

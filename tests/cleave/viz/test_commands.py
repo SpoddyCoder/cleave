@@ -807,7 +807,7 @@ def test_layer_jumps_select_the_layer_inspector() -> None:
     assert controls.shell_focus.region is ShellRegion.INSPECTOR
 
 
-def test_ctrl_l_and_layer_digits_follow_timeline_scope() -> None:
+def test_layer_digits_jump_except_during_a_take() -> None:
     slots = tuple((f"layer_{number}", f"stem-{number}") for number in range(1, 9))
     menus = build_menus(slots)
     assert command_for_shortcut(pygame.K_l, pygame.KMOD_CTRL, menus).id == "layers.add"
@@ -823,7 +823,11 @@ def test_ctrl_l_and_layer_digits_follow_timeline_scope() -> None:
         assert command is not None
         assert command.id == f"layers.focus.layer_{number}"
         assert command.id not in {item.id for item in iter_commands(menus)}
-        assert command_for_shortcut(key, 0, menus, timeline_scope=True) is None
+        assert command_for_shortcut(key, 0, menus, timeline_scope=True).id == command.id
+        assert (
+            command_for_shortcut(key, 0, menus, timeline_scope=True, recording=True)
+            is None
+        )
     controls = make_controls(("layer_1", "layer_2"))
     focused = command_for_shortcut(
         pygame.K_2,
@@ -897,7 +901,7 @@ def test_undo_and_redo_follow_a_snap_and_their_shortcuts_resolve() -> None:
     controls = make_controls(("layer_1",), beat_times=(0.0, 1.0))
     lanes = controls.session.timeline.lanes
     lanes["layer_1"] = TimelineLane(
-        baseline=None, cues=[SlotCue(t=0.4, level=1.0)]
+        baseline=0.0, cues=[SlotCue(t=0.4, level=1.0)]
     )
     undo = command_by_id("edit.undo")
     redo = command_by_id("edit.redo")

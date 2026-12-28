@@ -28,7 +28,7 @@ from cleave.config_schema.render import (
 )
 from cleave.cue_roles import CueRole
 from cleave.playhead import SEEK_JUMP_SEC
-from cleave.timeline import LEVEL_EPS, empty_lane, lane_role_at
+from cleave.timeline import LEVEL_EPS, lane_role_at
 from cleave.viz.editor_mode_controls import is_preset_curation_mode
 from cleave.viz.layer_visibility import timeline_levels_apply
 from cleave.washout import washout_fraction
@@ -72,6 +72,8 @@ class LimiterFrameState:
     auditioning: bool
     editor_mode: str
     layer_z_order: Sequence[str]
+    # Layers whose switch is off, so none of their clips show.
+    off_slots: frozenset[str] = frozenset()
     # Layers in a box of their own, which the limiter never dims.
     placed_slots: frozenset[str] = frozenset()
 
@@ -85,6 +87,9 @@ class LimiterFrameState:
             auditioning=session.audition is not None,
             editor_mode=session.settings.editor_mode,
             layer_z_order=session.layer_z_order,
+            off_slots=frozenset(
+                slot for slot, layer in session.layers.items() if not layer.enabled
+            ),
             placed_slots=frozenset(
                 slot for slot, layer in session.layers.items() if layer.placed
             ),
@@ -260,7 +265,7 @@ def collect_hot_layers(
                 continue
             if layer.visibility_level <= LEVEL_EPS:
                 continue
-            lane = frame.timeline.lanes.get(slot) or empty_lane()
+            lane = frame.timeline.lane(slot)
             role = lane_role_at(lane, t_sec)
             level = float(layer.visibility_level)
         else:

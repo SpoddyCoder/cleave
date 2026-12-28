@@ -6,7 +6,6 @@ from dataclasses import replace
 
 import pytest
 
-from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.easing import smoothstep
 from cleave.timeline import (
     LEVEL_EPS,
@@ -23,7 +22,7 @@ from cleave.timeline import (
     clip_starting_at,
     clip_trim_bounds,
     empty_lane,
-    fold_lane_baseline,
+    whole_song_lane,
     lane_clips,
     move_clips,
     overwrite_span,
@@ -96,14 +95,12 @@ def _env(
     lane: TimelineLane,
     t_sec: float,
     *,
-    inherit: float | bool,
     hard_cut_fades: TimelineFadeGroup,
     soft_cut_fades: TimelineFadeGroup,
     duration_sec: float,
 ) -> float:
     breakpoints = lane_level_breakpoints(
         lane,
-        inherit=float(_as_level(inherit) or 0.0),
         hard_cut_fades=hard_cut_fades,
         soft_cut_fades=soft_cut_fades,
         duration_sec=duration_sec,
@@ -127,45 +124,25 @@ def test_stem_abbreviation_rejects_unknown_stem() -> None:
         stem_abbreviation("synth")  # type: ignore[arg-type]
 
 
-def test_lane_level_at_uses_inherit_when_baseline_none() -> None:
-    lane = empty_lane()
-    assert lane_level_at(lane, 10.0, inherit=0.0) == 0.0
-    assert lane_level_at(lane, 10.0, inherit=1.0) == 1.0
-
-
 def test_lane_level_at_uses_concrete_baseline() -> None:
     lane = _lane(0.0)
-    assert lane_level_at(lane, 10.0, inherit=1.0) == 0.0
+    assert lane_level_at(lane, 10.0) == 0.0
 
 
 def test_lane_level_at_applies_cues_up_to_t_sec() -> None:
     lane = _lane(1.0, (5.0, 0.0), (10.0, 1.0), (15.0, 0.0))
-    assert lane_level_at(lane, 4.9, inherit=1.0) == 1.0
-    assert lane_level_at(lane, 5.0, inherit=1.0) == 0.0
-    assert lane_level_at(lane, 12.0, inherit=1.0) == 1.0
-    assert lane_level_at(lane, 14.9, inherit=1.0) == 1.0
-    assert lane_level_at(lane, 20.0, inherit=1.0) == 0.0
+    assert lane_level_at(lane, 4.9) == 1.0
+    assert lane_level_at(lane, 5.0) == 0.0
+    assert lane_level_at(lane, 12.0) == 1.0
+    assert lane_level_at(lane, 14.9) == 1.0
+    assert lane_level_at(lane, 20.0) == 0.0
 
 
-def test_lane_level_at_across_slots() -> None:
-    lanes = {
-        "layer_1": _lane(0.0),
-        "layer_2": _lane(1.0, (1.0, 0.0)),
-    }
-    inherits = {slot: 1.0 for slot in DEFAULT_LAYER_SLOTS}
-    state = {
-        slot: lane_level_at(
-            lanes.get(slot) or empty_lane(),
-            2.0,
-            inherit=inherits[slot],
-        )
-        for slot in DEFAULT_LAYER_SLOTS
-    }
-    assert set(state) == set(DEFAULT_LAYER_SLOTS)
-    assert state["layer_1"] == 0.0
-    assert state["layer_2"] == 0.0
-    assert state["layer_3"] == 1.0
-    assert state["layer_4"] == 1.0
+def test_a_row_without_clips_is_empty_or_the_whole_song() -> None:
+    assert lane_level_at(empty_lane(), 10.0) == 0.0
+    assert _spans(empty_lane()) == []
+    assert lane_level_at(whole_song_lane(), 10.0) == 1.0
+    assert _spans(whole_song_lane()) == [(0.0, _DUR)]
 
 
 def test_canonicalize_last_write_wins_at_equal_t() -> None:
@@ -500,7 +477,7 @@ def test_punch_lane_does_not_touch_sibling_lane_at_same_t() -> None:
         [SlotCue(t=12.0, level=1.0)],
     )
     assert layer_2.cues == [SlotCue(t=12.0, level=1.0)]
-    assert lane_level_at(layer_2, 6.0, inherit=1.0) == 0.0
+    assert lane_level_at(layer_2, 6.0) == 0.0
     assert layer_1.cues == [SlotCue(t=12.0, level=1.0)]
 
 
@@ -521,7 +498,6 @@ def test_lane_level_envelope_full_inside_segment() -> None:
     assert _env(
         lane,
         10.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -533,7 +509,6 @@ def test_lane_level_envelope_rise_completes_at_cue_time() -> None:
     mid = _env(
         lane,
         9.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -542,7 +517,6 @@ def test_lane_level_envelope_rise_completes_at_cue_time() -> None:
     assert _env(
         lane,
         8.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -550,7 +524,6 @@ def test_lane_level_envelope_rise_completes_at_cue_time() -> None:
     assert _env(
         lane,
         10.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -562,7 +535,6 @@ def test_lane_level_envelope_fall_starts_at_cue_time() -> None:
     mid = _env(
         lane,
         16.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -571,7 +543,6 @@ def test_lane_level_envelope_fall_starts_at_cue_time() -> None:
     assert _env(
         lane,
         17.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -579,7 +550,6 @@ def test_lane_level_envelope_fall_starts_at_cue_time() -> None:
     assert _env(
         lane,
         14.9,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -592,7 +562,6 @@ def test_lane_level_envelope_constant_slope_partial_fall() -> None:
     assert _env(
         lane,
         11.0,
-        inherit=1.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -600,7 +569,6 @@ def test_lane_level_envelope_constant_slope_partial_fall() -> None:
     mid = _env(
         lane,
         10.5,
-        inherit=1.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -613,7 +581,6 @@ def test_lane_level_envelope_no_fade_at_song_edges_without_cue() -> None:
     assert _env(
         lane,
         0.5,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=30.0,
@@ -621,7 +588,6 @@ def test_lane_level_envelope_no_fade_at_song_edges_without_cue() -> None:
     assert _env(
         lane,
         29.5,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=30.0,
@@ -634,7 +600,6 @@ def test_lane_level_envelope_zero_durations_match_stepped() -> None:
     assert _env(
         lane,
         9.9,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=zero,
         duration_sec=60.0,
@@ -642,7 +607,6 @@ def test_lane_level_envelope_zero_durations_match_stepped() -> None:
     assert _env(
         lane,
         10.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=zero,
         duration_sec=60.0,
@@ -650,7 +614,6 @@ def test_lane_level_envelope_zero_durations_match_stepped() -> None:
     assert _env(
         lane,
         20.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=zero,
         duration_sec=60.0,
@@ -662,7 +625,6 @@ def test_lane_level_envelope_fades_disabled_piecewise_constant() -> None:
     assert _env(
         lane,
         9.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_OFF,
         duration_sec=60.0,
@@ -670,7 +632,6 @@ def test_lane_level_envelope_fades_disabled_piecewise_constant() -> None:
     assert _env(
         lane,
         10.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_OFF,
         duration_sec=60.0,
@@ -678,7 +639,6 @@ def test_lane_level_envelope_fades_disabled_piecewise_constant() -> None:
     assert _env(
         lane,
         20.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_OFF,
         duration_sec=60.0,
@@ -690,7 +650,6 @@ def test_lane_level_envelope_hard_cut_group_disabled_makes_edge_abrupt() -> None
     before = _env(
         lane,
         9.0,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -703,7 +662,6 @@ def test_lane_level_envelope_hard_cut_uses_hard_durations() -> None:
     mid = _env(
         lane,
         9.0,
-        inherit=0.0,
         hard_cut_fades=_markers(fade_in=2.0, fade_out=2.0),
         soft_cut_fades=_std(fade_in=4.0, fade_out=4.0),
         duration_sec=60.0,
@@ -716,7 +674,6 @@ def test_lane_level_envelope_soft_cut_uses_soft_durations() -> None:
     mid = _env(
         lane,
         8.0,
-        inherit=0.0,
         hard_cut_fades=_markers(fade_in=2.0, fade_out=2.0),
         soft_cut_fades=_std(fade_in=4.0, fade_out=4.0),
         duration_sec=60.0,
@@ -729,7 +686,6 @@ def test_lane_level_envelope_unset_cut_is_hard_step() -> None:
     mid = _env(
         lane,
         9.0,
-        inherit=0.0,
         hard_cut_fades=_markers(fade_in=2.0, fade_out=2.0),
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -753,7 +709,6 @@ def test_lane_level_envelope_fall_uses_off_cue_cut() -> None:
     mid = _env(
         lane,
         22.0,
-        inherit=0.0,
         hard_cut_fades=_markers(fade_in=2.0, fade_out=2.0),
         soft_cut_fades=_std(fade_in=4.0, fade_out=4.0),
         duration_sec=60.0,
@@ -776,7 +731,6 @@ def test_lane_level_envelope_fall_hard_off_cue_cut() -> None:
     mid = _env(
         lane,
         21.0,
-        inherit=0.0,
         hard_cut_fades=_markers(fade_in=2.0, fade_out=2.0),
         soft_cut_fades=_std(fade_in=4.0, fade_out=4.0),
         duration_sec=60.0,
@@ -788,7 +742,6 @@ def test_lane_level_breakpoints_rise_and_fall() -> None:
     lane = _lane(0.0, (10.0, 1.0), (20.0, 0.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -803,7 +756,6 @@ def test_lane_level_breakpoints_crossfade_rise_centering() -> None:
     lane = _lane(0.0, (10.0, 1.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_crossfade(fade_in=2.0, fade_out=2.0),
         duration_sec=60.0,
@@ -817,7 +769,6 @@ def test_lane_level_breakpoints_crossfade_fall_centering() -> None:
     lane = _lane(0.0, (10.0, 1.0), (20.0, 0.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_crossfade(fade_in=2.0, fade_out=2.0),
         duration_sec=60.0,
@@ -832,7 +783,6 @@ def test_lane_level_breakpoints_crossfade_overlapping_rise_clamped_monotone() ->
     lane = _lane(0.0, (5.0, 1.0), (10.0, 0.0), (11.0, 1.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_crossfade(fade_in=2.0, fade_out=2.0),
         duration_sec=60.0,
@@ -847,7 +797,6 @@ def test_lane_level_breakpoints_no_cues_holds_baseline() -> None:
     lane = _lane(1.0)
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=30.0,
@@ -859,7 +808,6 @@ def test_lane_level_breakpoints_zero_durations_hard_step() -> None:
     lane = _lane(0.0, (10.0, 1.0), (20.0, 0.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_std(fade_in=0.0, fade_out=0.0),
         duration_sec=60.0,
@@ -872,7 +820,6 @@ def test_lane_level_breakpoints_overlapping_rise_clamped_monotone() -> None:
     lane = _lane(0.0, (5.0, 1.0), (10.0, 0.0), (11.0, 1.0), cut="soft")
     bps = lane_level_breakpoints(
         lane,
-        inherit=0.0,
         hard_cut_fades=_OFF,
         soft_cut_fades=_STD,
         duration_sec=60.0,
@@ -988,11 +935,11 @@ def test_switch_cue_at_hard_cut_uses_cue_time() -> None:
 def test_boolean_parity_zero_one_lane_levels() -> None:
     """0/1 lanes produce the same stepped levels as the former boolean path."""
     lane = _lane(1.0, (5.0, 0.0), (10.0, 1.0))
-    assert lane_level_at(lane, 0.0, inherit=1.0) == 1.0
-    assert lane_level_at(lane, 5.0, inherit=1.0) == 0.0
-    assert lane_level_at(lane, 10.0, inherit=1.0) == 1.0
-    assert lane_level_at(lane, 5.0, inherit=1.0) <= LEVEL_EPS
-    assert lane_level_at(lane, 10.0, inherit=1.0) > LEVEL_EPS
+    assert lane_level_at(lane, 0.0) == 1.0
+    assert lane_level_at(lane, 5.0) == 0.0
+    assert lane_level_at(lane, 10.0) == 1.0
+    assert lane_level_at(lane, 5.0) <= LEVEL_EPS
+    assert lane_level_at(lane, 10.0) > LEVEL_EPS
 
 
 def test_lane_last_on_level_reads_the_latest_on_cue_before() -> None:
@@ -1023,12 +970,12 @@ def test_lane_last_on_level_falls_back_to_baseline_then_later_then_full() -> Non
 _DUR = 100.0
 
 
-def _clips(lane: TimelineLane, *, inherit: float = 0.0) -> list[TimelineClip]:
-    return lane_clips(lane, inherit=inherit, duration_sec=_DUR)
+def _clips(lane: TimelineLane) -> list[TimelineClip]:
+    return lane_clips(lane, duration_sec=_DUR)
 
 
-def _spans(lane: TimelineLane, *, inherit: float = 0.0) -> list[tuple[float, float]]:
-    return [(clip.start, clip.end) for clip in _clips(lane, inherit=inherit)]
+def _spans(lane: TimelineLane) -> list[tuple[float, float]]:
+    return [(clip.start, clip.end) for clip in _clips(lane)]
 
 
 def _clip_lane(*cues: SlotCue, baseline: float | None = 0.0) -> TimelineLane:
@@ -1058,13 +1005,6 @@ def test_lane_clips_opening_baseline_is_a_clip_from_zero() -> None:
     lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=0.5)
     clips = _clips(lane)
     assert [(c.start, c.end, c.level) for c in clips] == [(0.0, 8.0, 0.5)]
-
-
-def test_lane_clips_inherit_stands_in_for_a_missing_baseline() -> None:
-    lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=None)
-    assert _spans(lane, inherit=1.0) == [(0.0, 8.0)]
-    assert _spans(_clip_lane(baseline=None), inherit=1.0) == [(0.0, _DUR)]
-    assert _spans(_clip_lane(baseline=None), inherit=0.0) == []
 
 
 def test_lane_clips_last_clip_runs_to_the_song_end() -> None:
@@ -1108,38 +1048,32 @@ def test_clip_at_is_start_inclusive_end_exclusive() -> None:
 
 
 def test_add_clip_writes_on_and_off_cues() -> None:
-    added = add_clip(_clip_lane(), 10.0, 20.0, 0.6, inherit=0.0, duration_sec=_DUR)
+    added = add_clip(_clip_lane(), 10.0, 20.0, 0.6, duration_sec=_DUR)
     assert added.cues == [SlotCue(t=10.0, level=0.6), SlotCue(t=20.0, level=0.0)]
 
 
 def test_add_clip_running_into_the_next_clip_butts_it() -> None:
     lane = _clip_lane(SlotCue(t=20.0, level=0.5), SlotCue(t=30.0, level=0.0))
-    added = add_clip(lane, 10.0, 20.0, 1.0, inherit=0.0, duration_sec=_DUR)
+    added = add_clip(lane, 10.0, 20.0, 1.0, duration_sec=_DUR)
     assert _spans(added) == [(10.0, 20.0), (20.0, 30.0)]
     assert _clips(added)[0].butts_next
 
 
 def test_add_clip_keeps_a_matching_neighbour_apart() -> None:
     lane = _clip_lane(SlotCue(t=20.0, level=1.0), SlotCue(t=30.0, level=0.0))
-    added = add_clip(lane, 10.0, 20.0, 1.0, inherit=0.0, duration_sec=_DUR)
+    added = add_clip(lane, 10.0, 20.0, 1.0, duration_sec=_DUR)
     assert _spans(added) == [(10.0, 20.0), (20.0, 30.0)]
     assert _clips(added)[1].anchor
 
 
 def test_add_clip_to_the_song_end_writes_no_off_cue() -> None:
-    added = add_clip(_clip_lane(), 90.0, _DUR, 1.0, inherit=0.0, duration_sec=_DUR)
+    added = add_clip(_clip_lane(), 90.0, _DUR, 1.0, duration_sec=_DUR)
     assert added.cues == [SlotCue(t=90.0, level=1.0)]
-
-
-def test_add_clip_folds_an_inherited_opening() -> None:
-    lane = _clip_lane(SlotCue(t=5.0, level=0.0), baseline=None)
-    added = add_clip(lane, 10.0, 20.0, 1.0, inherit=1.0, duration_sec=_DUR)
-    assert _spans(added, inherit=0.0) == [(0.0, 5.0), (10.0, 20.0)]
 
 
 def test_remove_clip_drops_both_cues_in_a_gap() -> None:
     lane = _clip_lane(SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0))
-    removed = remove_clip(lane, _clips(lane)[0], inherit=0.0, duration_sec=_DUR)
+    removed = remove_clip(lane, _clips(lane)[0], duration_sec=_DUR)
     assert removed.cues == []
 
 
@@ -1149,7 +1083,7 @@ def test_remove_clip_after_a_butted_clip_leaves_an_off_cue() -> None:
         SlotCue(t=20.0, level=0.5),
         SlotCue(t=30.0, level=0.0),
     )
-    removed = remove_clip(lane, _clips(lane)[1], inherit=0.0, duration_sec=_DUR)
+    removed = remove_clip(lane, _clips(lane)[1], duration_sec=_DUR)
     assert removed.cues == [SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0)]
 
 
@@ -1159,7 +1093,7 @@ def test_remove_clip_keeps_a_butted_next_clip() -> None:
         SlotCue(t=20.0, level=0.5, role="lead"),
         SlotCue(t=30.0, level=0.0),
     )
-    removed = remove_clip(lane, _clips(lane)[0], inherit=0.0, duration_sec=_DUR)
+    removed = remove_clip(lane, _clips(lane)[0], duration_sec=_DUR)
     assert removed.cues == [
         SlotCue(t=20.0, level=0.5, role="lead"),
         SlotCue(t=30.0, level=0.0),
@@ -1168,7 +1102,7 @@ def test_remove_clip_keeps_a_butted_next_clip() -> None:
 
 def test_remove_clip_turns_an_opening_baseline_off() -> None:
     lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=1.0)
-    removed = remove_clip(lane, _clips(lane)[0], inherit=0.0, duration_sec=_DUR)
+    removed = remove_clip(lane, _clips(lane)[0], duration_sec=_DUR)
     assert _spans(removed) == []
     assert removed.baseline == 0.0
 
@@ -1178,7 +1112,7 @@ def test_move_clips_keeps_length_and_properties() -> None:
         SlotCue(t=10.0, level=0.6, blend="add", role="lead", cut="hard"),
         SlotCue(t=20.0, level=0.0, cut="soft"),
     )
-    moved = move_clips(lane, _clips(lane), 30.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, _clips(lane), 30.0, duration_sec=_DUR)
     assert moved.cues == [
         SlotCue(t=40.0, level=0.6, blend="add", role="lead", cut="hard"),
         SlotCue(t=50.0, level=0.0, cut="soft"),
@@ -1196,9 +1130,9 @@ def test_move_clips_stops_at_the_neighbours() -> None:
     )
     middle = _clips(lane)[1]
     assert clips_move_bounds(_clips(lane), [middle], _DUR) == (-10.0, 20.0)
-    left = move_clips(lane, [middle], -30.0, inherit=0.0, duration_sec=_DUR)
+    left = move_clips(lane, [middle], -30.0, duration_sec=_DUR)
     assert _spans(left) == [(10.0, 20.0), (20.0, 30.0), (60.0, 70.0)]
-    right = move_clips(lane, [middle], 69.0, inherit=0.0, duration_sec=_DUR)
+    right = move_clips(lane, [middle], 69.0, duration_sec=_DUR)
     assert _spans(right) == [(10.0, 20.0), (50.0, 60.0), (60.0, 70.0)]
     assert [c.level for c in _clips(right)] == [1.0, 0.5, 1.0]
 
@@ -1209,15 +1143,15 @@ def test_move_clips_away_from_a_butted_neighbour_opens_a_gap() -> None:
         SlotCue(t=20.0, level=0.5),
         SlotCue(t=30.0, level=0.0),
     )
-    moved = move_clips(lane, [_clips(lane)[1]], 30.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, [_clips(lane)[1]], 30.0, duration_sec=_DUR)
     assert _spans(moved) == [(10.0, 20.0), (50.0, 60.0)]
 
 
 def test_move_clips_to_and_from_the_song_end() -> None:
     lane = _clip_lane(SlotCue(t=90.0, level=1.0))
-    moved = move_clips(lane, _clips(lane), -40.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, _clips(lane), -40.0, duration_sec=_DUR)
     assert moved.cues == [SlotCue(t=50.0, level=1.0), SlotCue(t=60.0, level=0.0)]
-    back = move_clips(moved, _clips(moved), 45.0, inherit=0.0, duration_sec=_DUR)
+    back = move_clips(moved, _clips(moved), 45.0, duration_sec=_DUR)
     assert back.cues == [SlotCue(t=90.0, level=1.0)]
 
 
@@ -1230,7 +1164,7 @@ def test_move_clips_carries_a_group_and_keeps_butted_clips_butted() -> None:
         SlotCue(t=70.0, level=0.0),
     )
     first, second, _third = _clips(lane)
-    moved = move_clips(lane, [first, second], 15.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, [first, second], 15.0, duration_sec=_DUR)
     assert _spans(moved) == [(25.0, 35.0), (35.0, 45.0), (60.0, 70.0)]
     assert [c.level for c in _clips(moved)] == [1.0, 0.5, 1.0]
 
@@ -1243,11 +1177,11 @@ def test_overwrite_span_cuts_clips_crossing_its_edges() -> None:
         SlotCue(t=60.0, level=0.0),
     )
     # Inside one clip: it ends at the start and resumes, same look, at the end.
-    inside = overwrite_span(lane, 20.0, 30.0, inherit=0.0, duration_sec=_DUR)
+    inside = overwrite_span(lane, 20.0, 30.0, duration_sec=_DUR)
     assert _spans(inside) == [(10.0, 20.0), (30.0, 40.0), (50.0, 60.0)]
     assert _clips(inside)[1].role == "lead"
     # Across two clips: the first is cut short and the second loses its head.
-    across = overwrite_span(lane, 30.0, 55.0, inherit=0.0, duration_sec=_DUR)
+    across = overwrite_span(lane, 30.0, 55.0, duration_sec=_DUR)
     assert _spans(across) == [(10.0, 30.0), (55.0, 60.0)]
     assert _clips(across)[1].level == 0.5
 
@@ -1259,10 +1193,10 @@ def test_overwrite_span_removes_clips_inside_and_keeps_its_edges_clear() -> None
         SlotCue(t=20.0 + 5.0, level=1.0),
         SlotCue(t=30.0, level=0.0),
     )
-    cleared = overwrite_span(lane, 10.0, 30.0, inherit=0.0, duration_sec=_DUR)
+    cleared = overwrite_span(lane, 10.0, 30.0, duration_sec=_DUR)
     assert _spans(cleared) == []
     # A clip ending at the span start and one starting at its end stay whole.
-    kept = overwrite_span(lane, 20.0, 25.0, inherit=0.0, duration_sec=_DUR)
+    kept = overwrite_span(lane, 20.0, 25.0, duration_sec=_DUR)
     assert _spans(kept) == [(10.0, 20.0), (25.0, 30.0)]
 
 
@@ -1278,7 +1212,7 @@ def test_overwrite_span_keeps_the_preset_of_a_clip_whose_head_it_takes() -> None
             SlotCue(t=30.0, level=0.0),
         ],
     )
-    cleared = overwrite_span(lane, 5.0, 15.0, inherit=0.0, duration_sec=_DUR)
+    cleared = overwrite_span(lane, 5.0, 15.0, duration_sec=_DUR)
     assert [(c.start, c.end, c.preset) for c in _clips(cleared)] == [
         (0.0, 5.0, a),
         (15.0, 30.0, b),
@@ -1298,7 +1232,7 @@ def test_clips_move_bounds_stop_at_the_nearest_unmoved_clip() -> None:
     # The first clip can go back to 0; the last one stops 30 short of the end.
     assert clips_move_bounds(_clips(lane), [first, last], _DUR) == (-10.0, 10.0)
     # The whole group stops when its first clip reaches the song start.
-    moved = move_clips(lane, [first, last], -50.0, inherit=0.0, duration_sec=_DUR)
+    moved = move_clips(lane, [first, last], -50.0, duration_sec=_DUR)
     assert _spans(moved) == [(0.0, 10.0), (30.0, 40.0), (50.0, 60.0)]
     assert clips_move_bounds(_clips(lane), [middle], _DUR) == (-10.0, 20.0)
 
@@ -1306,12 +1240,12 @@ def test_clips_move_bounds_stop_at_the_nearest_unmoved_clip() -> None:
 def test_trim_clip_moves_a_free_edge() -> None:
     lane = _clip_lane(SlotCue(t=10.0, level=1.0, cut="hard"), SlotCue(t=20.0, level=0.0, cut="soft"))
     clip = _clips(lane)[0]
-    start = trim_clip(lane, clip, "start", 12.0, inherit=0.0, duration_sec=_DUR)
+    start = trim_clip(lane, clip, "start", 12.0, duration_sec=_DUR)
     assert start.cues == [
         SlotCue(t=12.0, level=1.0, cut="hard"),
         SlotCue(t=20.0, level=0.0, cut="soft"),
     ]
-    end = trim_clip(lane, clip, "end", 25.0, inherit=0.0, duration_sec=_DUR)
+    end = trim_clip(lane, clip, "end", 25.0, duration_sec=_DUR)
     assert end.cues == [
         SlotCue(t=10.0, level=1.0, cut="hard"),
         SlotCue(t=25.0, level=0.0, cut="soft"),
@@ -1321,9 +1255,9 @@ def test_trim_clip_moves_a_free_edge() -> None:
 def test_trim_clip_keeps_a_minimum_length() -> None:
     lane = _clip_lane(SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0))
     clip = _clips(lane)[0]
-    trimmed = trim_clip(lane, clip, "end", 0.0, inherit=0.0, duration_sec=_DUR)
+    trimmed = trim_clip(lane, clip, "end", 0.0, duration_sec=_DUR)
     assert _spans(trimmed) == [(10.0, 10.0 + MIN_CLIP_SEC)]
-    trimmed = trim_clip(lane, clip, "start", 99.0, inherit=0.0, duration_sec=_DUR)
+    trimmed = trim_clip(lane, clip, "start", 99.0, duration_sec=_DUR)
     assert _spans(trimmed) == [(20.0 - MIN_CLIP_SEC, 20.0)]
 
 
@@ -1334,10 +1268,10 @@ def test_trim_clip_rolls_a_butted_edge() -> None:
         SlotCue(t=30.0, level=0.0),
     )
     first, second = _clips(lane)
-    rolled = trim_clip(lane, first, "end", 24.0, inherit=0.0, duration_sec=_DUR)
+    rolled = trim_clip(lane, first, "end", 24.0, duration_sec=_DUR)
     assert _spans(rolled) == [(10.0, 24.0), (24.0, 30.0)]
     assert _clips(rolled)[1].role == "lead"
-    rolled = trim_clip(lane, second, "start", 15.0, inherit=0.0, duration_sec=_DUR)
+    rolled = trim_clip(lane, second, "start", 15.0, duration_sec=_DUR)
     assert _spans(rolled) == [(10.0, 15.0), (15.0, 30.0)]
     assert clip_trim_bounds(_clips(lane), first, "end", 1.0, _DUR) == (11.0, 29.0)
     assert clip_trim_bounds(_clips(lane), second, "start", 1.0, _DUR) == (11.0, 29.0)
@@ -1351,13 +1285,13 @@ def test_trim_clip_without_roll_opens_a_gap_at_a_butted_edge() -> None:
     )
     first, second = _clips(lane)
     end = trim_clip(
-        lane, first, "end", 16.0, inherit=0.0, duration_sec=_DUR, roll=False
+        lane, first, "end", 16.0, duration_sec=_DUR, roll=False
     )
     assert _spans(end) == [(10.0, 16.0), (20.0, 30.0)]
     assert _clips(end)[1].role == "lead"
     assert _clips(end)[1].cut_in == "soft"
     start = trim_clip(
-        lane, second, "start", 24.0, inherit=0.0, duration_sec=_DUR, roll=False
+        lane, second, "start", 24.0, duration_sec=_DUR, roll=False
     )
     assert _spans(start) == [(10.0, 20.0), (24.0, 30.0)]
     assert _clips(start)[1].role == "lead"
@@ -1370,11 +1304,11 @@ def test_trim_clip_without_roll_opens_a_gap_at_a_butted_edge() -> None:
         _clips(lane), second, "start", 1.0, _DUR, roll=False
     ) == (20.0, 29.0)
     outward = trim_clip(
-        lane, first, "end", 25.0, inherit=0.0, duration_sec=_DUR, roll=False
+        lane, first, "end", 25.0, duration_sec=_DUR, roll=False
     )
     assert outward == lane
     outward = trim_clip(
-        lane, second, "start", 15.0, inherit=0.0, duration_sec=_DUR, roll=False
+        lane, second, "start", 15.0, duration_sec=_DUR, roll=False
     )
     assert outward == lane
 
@@ -1387,7 +1321,7 @@ def test_trim_clip_end_onto_the_next_clip_butts_it() -> None:
         SlotCue(t=40.0, level=0.0),
     )
     trimmed = trim_clip(
-        lane, _clips(lane)[0], "end", 35.0, inherit=0.0, duration_sec=_DUR
+        lane, _clips(lane)[0], "end", 35.0, duration_sec=_DUR
     )
     assert _spans(trimmed) == [(10.0, 30.0), (30.0, 40.0)]
     assert _clips(trimmed)[0].butts_next
@@ -1401,24 +1335,24 @@ def test_trim_clip_start_onto_the_previous_clip_butts_it() -> None:
         SlotCue(t=40.0, level=0.0),
     )
     trimmed = trim_clip(
-        lane, _clips(lane)[1], "start", 5.0, inherit=0.0, duration_sec=_DUR
+        lane, _clips(lane)[1], "start", 5.0, duration_sec=_DUR
     )
     assert _spans(trimmed) == [(10.0, 20.0), (20.0, 40.0)]
 
 
 def test_trim_clip_end_at_the_song_end() -> None:
     lane = _clip_lane(SlotCue(t=80.0, level=1.0))
-    inward = trim_clip(lane, _clips(lane)[0], "end", 90.0, inherit=0.0, duration_sec=_DUR)
+    inward = trim_clip(lane, _clips(lane)[0], "end", 90.0, duration_sec=_DUR)
     assert inward.cues == [SlotCue(t=80.0, level=1.0), SlotCue(t=90.0, level=0.0)]
     outward = trim_clip(
-        inward, _clips(inward)[0], "end", 500.0, inherit=0.0, duration_sec=_DUR
+        inward, _clips(inward)[0], "end", 500.0, duration_sec=_DUR
     )
     assert outward.cues == [SlotCue(t=80.0, level=1.0)]
 
 
 def test_trim_clip_start_of_an_opening_baseline() -> None:
     lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=1.0)
-    trimmed = trim_clip(lane, _clips(lane)[0], "start", 3.0, inherit=0.0, duration_sec=_DUR)
+    trimmed = trim_clip(lane, _clips(lane)[0], "start", 3.0, duration_sec=_DUR)
     assert _spans(trimmed) == [(3.0, 8.0)]
 
 
@@ -1427,7 +1361,7 @@ def test_split_clip_adds_an_anchor_with_the_same_look() -> None:
         SlotCue(t=10.0, level=0.6, blend="add", role="lead", cut="hard"),
         SlotCue(t=20.0, level=0.0, cut="soft"),
     )
-    split = split_clip(lane, _clips(lane)[0], 14.0, inherit=0.0, duration_sec=_DUR)
+    split = split_clip(lane, _clips(lane)[0], 14.0, duration_sec=_DUR)
     first, second = _clips(split)
     assert (first.start, first.end, second.start, second.end) == (10.0, 14.0, 14.0, 20.0)
     assert (second.level, second.blend, second.role) == (0.6, "add", "lead")
@@ -1442,7 +1376,7 @@ def test_split_clip_needs_room_on_both_sides() -> None:
     lane = _clip_lane(SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.0))
     clip = _clips(lane)[0]
     for t in (10.0, 10.05, 19.99, 20.0, 50.0):
-        assert split_clip(lane, clip, t, inherit=0.0, duration_sec=_DUR) == lane
+        assert split_clip(lane, clip, t, duration_sec=_DUR) == lane
 
 
 def test_update_clip_writes_start_cue_and_cut_out() -> None:
@@ -1455,7 +1389,7 @@ def test_update_clip_writes_start_cue_and_cut_out() -> None:
         cut_in="soft",
         cut_out="hard",
     )
-    updated = update_clip(lane, clip, inherit=0.0)
+    updated = update_clip(lane, clip)
     assert updated.cues == [
         SlotCue(t=10.0, level=0.4, blend="add", role="bed", cut="soft"),
         SlotCue(t=20.0, level=0.0, cut="hard"),
@@ -1465,7 +1399,7 @@ def test_update_clip_writes_start_cue_and_cut_out() -> None:
 def test_update_clip_ignores_cut_out_without_an_end_cue() -> None:
     lane = _clip_lane(SlotCue(t=10.0, level=1.0), SlotCue(t=20.0, level=0.5, cut="soft"))
     clip = replace(_clips(lane)[0], cut_out="hard")
-    assert update_clip(lane, clip, inherit=0.0) == lane
+    assert update_clip(lane, clip) == lane
 
 
 def test_update_clip_level_merges_into_a_matching_neighbour() -> None:
@@ -1475,22 +1409,15 @@ def test_update_clip_level_merges_into_a_matching_neighbour() -> None:
         SlotCue(t=30.0, level=0.0),
     )
     clip = replace(_clips(lane)[1], level=1.0)
-    assert _spans(update_clip(lane, clip, inherit=0.0)) == [(10.0, 30.0)]
+    assert _spans(update_clip(lane, clip)) == [(10.0, 30.0)]
 
 
 def test_update_clip_level_on_an_opening_baseline_stays_a_baseline() -> None:
-    lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=None)
-    clip = replace(_clips(lane, inherit=1.0)[0], level=0.5)
-    updated = update_clip(lane, clip, inherit=1.0)
+    lane = _clip_lane(SlotCue(t=8.0, level=0.0), baseline=1.0)
+    clip = replace(_clips(lane)[0], level=0.5)
+    updated = update_clip(lane, clip)
     assert updated.baseline == 0.5
     assert updated.cues == [SlotCue(t=8.0, level=0.0)]
-
-
-def test_fold_lane_baseline_freezes_inherit() -> None:
-    lane = _clip_lane(SlotCue(t=5.0, level=1.0), baseline=None)
-    assert fold_lane_baseline(lane, 1.0) == TimelineLane(baseline=1.0, cues=[])
-    explicit = _clip_lane(SlotCue(t=5.0, level=1.0), baseline=0.0)
-    assert fold_lane_baseline(explicit, 1.0) == explicit
 
 
 def test_clip_operations_keep_a_clip_preset_and_split_continues() -> None:
@@ -1515,7 +1442,7 @@ def test_clip_operations_keep_a_clip_preset_and_split_continues() -> None:
             SlotCue(t=30.0, level=0.0),
         ],
     )
-    kwargs = dict(inherit=0.0, duration_sec=100.0)
+    kwargs = dict( duration_sec=100.0)
     clips = lane_clips(lane, **kwargs)
     moved = move_clips(lane, [clips[1]], 20.0, **kwargs)
     assert [(c.start, c.preset) for c in lane_clips(moved, **kwargs)] == [
@@ -1546,7 +1473,6 @@ def test_clip_operations_keep_a_clip_preset_and_split_continues() -> None:
 def _glide(cues, glide=4.0, fades=TimelineFadeGroup()):
     return lane_level_breakpoints(
         TimelineLane(baseline=0.0, cues=cues),
-        inherit=0.0,
         hard_cut_fades=fades,
         soft_cut_fades=fades,
         duration_sec=100.0,

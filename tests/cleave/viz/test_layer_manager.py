@@ -150,10 +150,8 @@ def test_remove_layer_updates_session_and_collections_not_cfg(
 def test_discard_timeline_slot_strips_slot_from_timeline_state() -> None:
     session = TuningSession(layer_z_order=["layer_1", "layer_2"])
     session.timeline.armed_slots.add("layer_2")
-    session.timeline.override_slots.add("layer_2")
     session.timeline.record_baseline["layer_2"] = True
     session.timeline.record_slot_start_sec["layer_2"] = 1.5
-    session.timeline.override_visible["layer_2"] = True
     session.timeline.arm_flash_start_ms["layer_2"] = 100
     session.timeline.record_buffer = {
         "layer_1": [SlotCue(t=1.0, level=1.0)],
@@ -166,10 +164,8 @@ def test_discard_timeline_slot_strips_slot_from_timeline_state() -> None:
     _discard_timeline_slot(session, "layer_2")
 
     assert "layer_2" not in session.timeline.armed_slots
-    assert "layer_2" not in session.timeline.override_slots
     assert "layer_2" not in session.timeline.record_baseline
     assert "layer_2" not in session.timeline.record_slot_start_sec
-    assert "layer_2" not in session.timeline.override_visible
     assert "layer_2" not in session.timeline.arm_flash_start_ms
     assert "layer_2" not in session.timeline.record_buffer
     assert session.timeline.record_buffer == {

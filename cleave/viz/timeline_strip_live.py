@@ -1,7 +1,7 @@
 """Timeline strip live layer, patched over the cached static panel each frame.
 
 Song markers, the transport buttons, the playhead, per-row flashes (arm, the
-recording eye, the selected clip). Each draw returns the rects it touched so
+selected clip). Each draw returns the rects it touched so
 the next frame can restore them from ``StaticLayers`` and the upload can send
 only what changed.
 """
@@ -26,10 +26,7 @@ from cleave.viz.material_icons import (
     RECORD_GLYPH,
     material_font,
 )
-from cleave.viz.row_present_renderers import (
-    render_header_toggle,
-    render_visibility_icon,
-)
+from cleave.viz.row_present_renderers import render_header_toggle
 from cleave.viz.theme import palette, timeline_ui_metrics
 from cleave.viz.timeline_panel_cache import TimelinePanelCache
 from cleave.viz.timeline_strip_flash import (
@@ -173,23 +170,11 @@ def live_flash_row_indices(state: TimelineViewState) -> tuple[int, ...]:
     cue_flash = selected_clip_flash_active(state.selected_clip_flash_start_ms)
     for row_index, slot in enumerate(state.row_keys):
         armed = slot in state.armed_slots
-        if arm_flash_active(state.arm_flash_start_ms, slot):
-            indices.append(row_index)
-        elif state.recording and armed:
-            indices.append(row_index)
-        elif armed and not state.recording:
+        if armed or arm_flash_active(state.arm_flash_start_ms, slot):
             indices.append(row_index)
         elif cue_flash and _anchor_start(state, slot) is not None:
             indices.append(row_index)
     return tuple(indices)
-
-
-def _monitor_eye_override(state: TimelineViewState, slot: str) -> bool:
-    """The row eye draws yellow: an override, or an armed row's REC blink."""
-    armed = slot in state.armed_slots
-    return (slot in state.override_slots and not (state.recording and armed)) or (
-        state.recording and armed and rec_flash_visible()
-    )
 
 
 def live_flash_signature(state: TimelineViewState) -> tuple:
@@ -212,7 +197,6 @@ def live_flash_signature(state: TimelineViewState) -> tuple:
                     flash_starts=state.arm_flash_start_ms,
                     slot=slot,
                 ),
-                _monitor_eye_override(state, slot),
                 (
                     _anchor_start(state, slot)
                     if cue_flash_bright is not None
@@ -322,7 +306,6 @@ def _draw_row_live_flash(
     row_h = layout.row_h
     upload_y = static.panel_y_offset + layout.row_y(row_index)
     arm_x = layout.header_button_x("arm")
-    monitor_eye_x = layout.header_button_x("eye")
     slot_w = layout.slot_w
     icon_y = layout.icon_y(upload_y)
     # Everything here stays inside the rows area, so a row partly scrolled out
@@ -332,9 +315,9 @@ def _draw_row_live_flash(
     def in_rows(x: int, w: int) -> Rect:
         return tuple(pygame.Rect(x, upload_y, w, row_h).clip(rows_rect))
 
-    # A text row has no arm button, and its eye never flashes.
+    # A text row has no arm button.
     text = row_index < layout.text_rows
-    dirty = [] if text else [in_rows(arm_x, slot_w), in_rows(monitor_eye_x, slot_w)]
+    dirty = [] if text else [in_rows(arm_x, slot_w)]
     for rect in dirty:
         static.restore(upload, rect)
 
@@ -355,13 +338,6 @@ def _draw_row_live_flash(
             ),
             (arm_x, icon_y),
         )
-    if not text:
-        monitor_icon = render_visibility_icon(
-            enabled=state.monitor_visible.get(slot, True),
-            override=_monitor_eye_override(state, slot),
-            line_height=layout.icon_h,
-        )
-        upload.blit(monitor_icon, (monitor_eye_x, icon_y))
 
     span = _flashing_clip_span(state, layout, slot)
     if span is not None:

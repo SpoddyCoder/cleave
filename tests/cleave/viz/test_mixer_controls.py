@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pygame
 
+import pytest
+
 from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.mixer_controls import mixer_channel_state
 from cleave.viz.row_spec import row_inert
@@ -34,8 +36,9 @@ from tests.support.viz import keydown, make_controls, press_layer_row
 _CARD = RowDescriptor(RowKind.MIXER_CHANNEL, slot="layer_1")
 
 
-def test_mute_flips_the_layer_switch_while_the_timeline_is_off() -> None:
-    controls = make_controls(("layer_1",))
+@pytest.mark.parametrize("timeline_on", (False, True))
+def test_mute_is_the_layers_own_switch(timeline_on: bool) -> None:
+    controls = make_controls(("layer_1",), timeline_enabled=timeline_on)
     layer = controls.session.layers["layer_1"]
     assert layer.enabled
     controls.mixer.toggle_mute("layer_1")
@@ -45,24 +48,15 @@ def test_mute_flips_the_layer_switch_while_the_timeline_is_off() -> None:
     assert layer.enabled
 
 
-def test_mute_holds_a_hidden_override_then_hands_back_to_the_timeline() -> None:
-    controls = make_controls(("layer_1",), timeline_enabled=True)
-    tl = controls.session.timeline
+def test_mute_disarms_and_refuses_during_a_take() -> None:
+    controls = make_controls(("layer_1", "layer_2"), timeline_enabled=True)
+    timeline = controls.session.timeline
+    timeline.armed_slots.update(("layer_1", "layer_2"))
     controls.mixer.toggle_mute("layer_1")
-    assert "layer_1" in tl.override_slots
-    assert tl.override_visible["layer_1"] is False
-    state = mixer_channel_state(controls.session, "layer_1", 0.0)
-    assert state.muted and state.mute_override
-    controls.mixer.toggle_mute("layer_1")
-    assert "layer_1" not in tl.override_slots
-    assert not mixer_channel_state(controls.session, "layer_1", 0.0).muted
-
-
-def test_mute_refuses_an_armed_layer() -> None:
-    controls = make_controls(("layer_1",), timeline_enabled=True)
-    controls.session.timeline.armed_slots.add("layer_1")
-    controls.mixer.toggle_mute("layer_1")
-    assert "layer_1" not in controls.session.timeline.override_slots
+    assert timeline.armed_slots == {"layer_2"}
+    timeline.recording = True
+    controls.mixer.toggle_mute("layer_2")
+    assert controls.session.layers["layer_2"].enabled
 
 
 def test_solo_enters_and_exits() -> None:
@@ -119,7 +113,7 @@ def test_playhead_level_and_clip_blend_follow_the_timeline() -> None:
     session.layers["layer_1"].blend_mode = "add"
     session.timeline.glide = 0.0
     session.timeline.lanes["layer_1"] = TimelineLane(
-        baseline=None,
+        baseline=0.0,
         cues=[SlotCue(0.0, 0.5, blend="multiply")],
     )
     state = mixer_channel_state(session, "layer_1", 5.0)

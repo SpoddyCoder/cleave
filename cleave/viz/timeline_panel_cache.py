@@ -46,20 +46,19 @@ class TimelineStaticSignature:
     lanes_fingerprint: tuple[
         tuple[
             str,
-            float | None,
+            float,
             tuple[CueFingerprint, ...],
         ],
         ...,
     ]
     derived_slots: frozenset[str]
     dimmed_slots: frozenset[str]
-    defaults: tuple[tuple[str, float], ...]
     duration_sec: float
     focus_row: int
-    monitor_visible: tuple[tuple[str, bool], ...]
+    enabled_slots: frozenset[str]
+    showing_slots: frozenset[str]
     solo_slot: str | None
     slot_stems: tuple[tuple[str, str], ...]
-    override_slots: frozenset[str]
     armed_slots: frozenset[str]
     recording: bool
     submenu_focused: bool
@@ -130,7 +129,7 @@ def _slot_cues_fingerprint(cues: list[SlotCue]) -> tuple[CueFingerprint, ...]:
 def _lane_fingerprint(
     lane: TimelineLane,
 ) -> tuple[
-    float | None, tuple[CueFingerprint, ...]
+    float, tuple[CueFingerprint, ...]
 ]:
     return (lane.baseline, _slot_cues_fingerprint(lane.cues))
 
@@ -140,7 +139,7 @@ def _lanes_fingerprint(
 ) -> tuple[
     tuple[
         str,
-        float | None,
+        float,
         tuple[CueFingerprint, ...],
     ],
     ...,
@@ -178,13 +177,12 @@ def timeline_static_signature(
         lanes_fingerprint=_lanes_fingerprint(state.lanes),
         derived_slots=state.derived_slots,
         dimmed_slots=state.dimmed_slots,
-        defaults=tuple(sorted(state.defaults.items())),
         duration_sec=state.duration_sec,
         focus_row=state.focus_row,
-        monitor_visible=tuple(sorted(state.monitor_visible.items())),
+        enabled_slots=state.enabled_slots,
+        showing_slots=state.showing_slots,
         solo_slot=state.solo_slot,
         slot_stems=tuple(sorted((k, str(v)) for k, v in state.slot_stems.items())),
-        override_slots=frozenset(state.override_slots),
         armed_slots=frozenset(state.armed_slots),
         recording=state.recording,
         submenu_focused=state.submenu_focused,

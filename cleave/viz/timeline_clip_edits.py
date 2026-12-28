@@ -41,7 +41,6 @@ from cleave.timeline import (
     clip_starting_at,
     clip_trim_bounds,
     copy_lane,
-    empty_lane,
     lane_clips,
     lane_last_on_level,
     matches_song_marker,
@@ -84,7 +83,6 @@ FREE_TRIM_STEP_SEC = 0.1
 # ones Cleave placed, and the stored clips are out of sight.
 TIMELINE_OFF_CLIPS_REASON = "Turn the timeline on to edit layer clips"
 TIMELINE_OFF_RECORD_REASON = "Turn the timeline on to record"
-TIMELINE_OFF_OVERRIDE_REASON = "Turn the timeline on to override visibility"
 
 
 def clip_selection_allowed(session: TuningSession) -> bool:
@@ -130,22 +128,12 @@ def bar_length_sec(bar_times: Sequence[float]) -> float:
     return interval
 
 
-def _inherit(session: TuningSession, slot: str) -> float:
-    # A lane with no baseline inherits the layer's enabled switch.
-    return 1.0 if session.layers[slot].enabled else 0.0
-
-
-def _lane(session: TuningSession, slot: str) -> TimelineLane:
-    return session.timeline.lanes.get(slot) or empty_lane()
-
-
 def row_clips(
     session: TuningSession, slot: str, duration_sec: float
 ) -> list[TimelineClip]:
     """The clips of *slot*'s lane, in time order."""
     return lane_clips(
-        _lane(session, slot),
-        inherit=_inherit(session, slot),
+        session.timeline.lane(slot),
         duration_sec=duration_sec,
     )
 
@@ -215,11 +203,10 @@ def move_clip_edges(
         if target == (clip.start if edge == "start" else clip.end):
             continue
         timeline.lanes[slot] = trim_clip(
-            _lane(session, slot),
+            session.timeline.lane(slot),
             clip,
             edge,
             target,
-            inherit=_inherit(session, slot),
             duration_sec=duration_sec,
         )
         if edge == "start":
@@ -523,14 +510,13 @@ class ClipEditor:
         )
         if end - start < MIN_CLIP_SEC or clip_at(clips, start) is not None:
             return False
-        lane = _lane(session, slot)
+        lane = session.timeline.lane(slot)
         with self.history.recording("Add clip") as edit:
             session.timeline.lanes[slot] = add_clip(
                 lane,
                 start,
                 end,
                 lane_last_on_level(lane, start),
-                inherit=_inherit(session, slot),
                 duration_sec=self.duration_sec,
                 # On an each-clip layer a new clip starts a preset of its
                 # own, even against the clip before; the first spare fills it
@@ -615,9 +601,8 @@ class ClipEditor:
                 targets, key=lambda item: item[1].start, reverse=True
             ):
                 session.timeline.lanes[target_slot] = remove_clip(
-                    _lane(session, target_slot),
+                    session.timeline.lane(target_slot),
                     clip,
-                    inherit=_inherit(session, target_slot),
                     duration_sec=self.duration_sec,
                 )
             if len(targets) > 1:
@@ -654,10 +639,9 @@ class ClipEditor:
             return False
         with self.history.recording("Split clip") as edit:
             session.timeline.lanes[slot] = split_clip(
-                _lane(session, slot),
+                session.timeline.lane(slot),
                 clip,
                 t_sec,
-                inherit=_inherit(session, slot),
                 duration_sec=self.duration_sec,
             )
             start_new_clips(session, slot, self.duration_sec, (t_sec,))
@@ -682,10 +666,9 @@ class ClipEditor:
         with self.history.recording("Split clips") as edit:
             for target_slot, clip in crossed:
                 session.timeline.lanes[target_slot] = split_clip(
-                    _lane(session, target_slot),
+                    session.timeline.lane(target_slot),
                     clip,
                     t_sec,
-                    inherit=_inherit(session, target_slot),
                     duration_sec=self.duration_sec,
                 )
                 start_new_clips(session, target_slot, self.duration_sec, (t_sec,))
@@ -838,10 +821,9 @@ class ClipEditor:
         self, slot: str, clip: TimelineClip, preset: PresetListEntry | None
     ) -> None:
         self.session.timeline.lanes[slot] = set_clip_preset(
-            _lane(self.session, slot),
+            self.session.timeline.lane(slot),
             clip.start,
             preset,
-            inherit=_inherit(self.session, slot),
             duration_sec=self.duration_sec,
         )
 
@@ -1025,10 +1007,9 @@ class ClipEditor:
         grabbed_selected = selection.contains(drag.slot, drag.clip.start)
         for slot, group in drag.moving.items():
             session.timeline.lanes[slot] = move_clips(
-                _lane(session, slot),
+                session.timeline.lane(slot),
                 group,
                 shift,
-                inherit=_inherit(session, slot),
                 duration_sec=self.duration_sec,
             )
             selection = selection.remapped(
@@ -1093,7 +1074,7 @@ class ClipEditor:
     ) -> None:
         """Trim *edge*; a shared edge rolls unless *roll* is False."""
         session = self.session
-        lane = _lane(session, slot)
+        lane = session.timeline.lane(slot)
         low, high = clip_trim_bounds(
             self.clips(slot), clip, edge, MIN_CLIP_SEC, self.duration_sec, roll=roll
         )
@@ -1103,7 +1084,6 @@ class ClipEditor:
             clip,
             edge,
             target,
-            inherit=_inherit(session, slot),
             duration_sec=self.duration_sec,
             roll=roll,
         )
@@ -1124,9 +1104,8 @@ class ClipEditor:
         with self.history.recording(label, merge_key=merge_key):
             for target_slot, clip in changes:
                 session.timeline.lanes[target_slot] = update_clip(
-                    _lane(session, target_slot),
+                    session.timeline.lane(target_slot),
                     clip,
-                    inherit=_inherit(session, target_slot),
                 )
             # A level change can merge a clip into a matching neighbour.
             prune_clip_selection(session, self.duration_sec)

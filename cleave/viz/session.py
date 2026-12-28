@@ -113,7 +113,7 @@ from cleave.preset_playlist import PresetPlaylist, preset_browse_floor
 from cleave.projectm_health import PresetFailureNotifyTracker, ProjectMLogNotifyTracker
 from cleave.song_length import SongLengthUnit
 from cleave.song_markers import SongMarker
-from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, empty_lane
+from cleave.timeline import ClipGrip, SlotCue, TimelineLane, copy_lane, whole_song_lane
 from cleave.viz.clip_selection import EMPTY_SELECTION, ClipSelection
 from cleave.viz.layer_problems import PresetHealth
 from cleave.viz.timeline_view import StripView
@@ -361,6 +361,7 @@ def default_soft_timeline_fade_group_runtime() -> TimelineFadeGroupRuntime:
 class TimelineRuntime:
     enabled: bool = DEFAULT_TIMELINE_ENABLED
     locked: bool = DEFAULT_TIMELINE_LOCKED
+    # A row never given clips has no lane (``lane``).
     lanes: dict[str, TimelineLane] = field(default_factory=dict)
     panel_open: bool = False
     focus_row: int = 0
@@ -371,8 +372,6 @@ class TimelineRuntime:
     record_start_sec: float | None = None
     record_slot_start_sec: dict[str, float] = field(default_factory=dict)
     record_high_water_mark: float | None = None
-    override_slots: set[str] = field(default_factory=set)
-    override_visible: dict[str, bool] = field(default_factory=dict)
     arm_flash_start_ms: dict[str, int] = field(default_factory=dict)
     clip_selection: ClipSelection = EMPTY_SELECTION
     selected_clip_flash_start_ms: int | None = None
@@ -434,6 +433,10 @@ class TimelineRuntime:
     soft_cut_fades: TimelineFadeGroupRuntime = field(
         default_factory=default_soft_timeline_fade_group_runtime
     )
+
+    def lane(self, slot: str) -> TimelineLane:
+        """*slot*'s clips; one for the whole song on a row never given any."""
+        return self.lanes.get(slot) or whole_song_lane()
 
 
 def default_timeline_runtime() -> TimelineRuntime:
@@ -854,12 +857,11 @@ def timeline_runtime_from_cfg(cfg: CleaveConfig) -> TimelineRuntime:
     glide_unit = (
         DEFAULT_TIMELINE_GLIDE_UNIT if timeline is None else timeline.glide_unit
     )
-    lanes: dict[str, TimelineLane] = {}
-    for slot in cfg.layer_z_order:
-        if slot in source_lanes:
-            lanes[slot] = copy_lane(source_lanes[slot])
-        else:
-            lanes[slot] = empty_lane()
+    lanes = {
+        slot: copy_lane(source_lanes[slot])
+        for slot in cfg.layer_z_order
+        if slot in source_lanes
+    }
     if cuts is None:
         return TimelineRuntime(
             enabled=enabled,
@@ -1007,7 +1009,6 @@ def add_layer_to_session(
 ) -> None:
     session.layers[slot] = runtime
     session.layer_z_order.append(slot)
-    session.timeline.lanes[slot] = empty_lane()
 
 
 def new_layer_runtime(

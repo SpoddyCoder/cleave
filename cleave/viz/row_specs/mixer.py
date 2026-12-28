@@ -104,7 +104,7 @@ _LAYER_TOPIC = ("Layer", (
     "Drag the handle by the layer number to move the layer up or down the stack. Its preset and stem are on its own page under Layers.",
 ))
 _BUTTONS_TOPIC = ("S, M, FX", (
-    "S plays this layer on its own and M hides it; with the timeline on, M overrides the timeline, as the strip's eye does. FX opens the layer's Effects page.",
+    "S plays this layer on its own and M turns it off, the same switch as its power button. FX opens the layer's Effects page.",
 ))
 _AUDIO_TOPIC = ("Audio", (
     "The level of what the preset hears at the playhead: the stem, plus any mix blend, times its gain. Past full scale the meter pins and its right end lights yellow; projectM does not clip, but waveforms can run off the frame.",

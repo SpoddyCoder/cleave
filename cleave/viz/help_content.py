@@ -312,7 +312,6 @@ _INSPECTOR_COMMAND_KINDS = {
 
 def layer_section(
     *,
-    timeline_enabled: bool,
     preset_curation: bool = False,
     layer_count: int = 4,
     layer_jumps: bool = True,
@@ -322,8 +321,7 @@ def layer_section(
     entries: list[HelpEntry] = []
     if layer_jumps:
         entries.append((_layer_key_range_label(layer_count), _LAYER_JUMP_ACTION))
-    if not timeline_enabled:
-        entries.append(_LAYER_VISIBILITY_ENTRY)
+    entries.append(_LAYER_VISIBILITY_ENTRY)
     entries.extend(_LAYER_SWITCH_ENTRIES)
     entries.extend(_LAYER_ARRANGE_ENTRIES)
     return HelpSection("Layer", tuple(entries), _LAYER_MOUSE_ENTRIES)
@@ -451,12 +449,11 @@ def timeline_strip_section(
     *,
     paused: bool,
     recording: bool,
-    override_active: bool,
     layer_count: int = 4,
     timeline_on: bool = True,
 ) -> HelpSection:
     """The strip's keys and gestures. With the timeline off only text rows have
-    clips to edit, and a layer's number and eye are its own switch."""
+    clips to edit."""
     layer_keys = _layer_key_range_label(layer_count)
     arm = ("A", "arm / disarm row for recording")
     row_menu = ("Right-click row", "row options; on a clip, clip options too")
@@ -476,7 +473,7 @@ def timeline_strip_section(
         )
         mouse.extend(
             (
-                ("Click eye", "show / hide an armed layer"),
+                ("Click number", "show / hide an armed layer"),
                 ("Dbl-click row", "seek, fills range"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub, fills range"),
@@ -509,11 +506,11 @@ def timeline_strip_section(
                     (
                         arm,
                         ("Ctrl + Space / R", "start record"),
-                        ("Shift + Enter", "override row visibility on / off"),
                     )
                     if timeline_on
-                    else ((layer_keys, "turn a layer on / off"),)
+                    else ()
                 ),
+                (layer_keys, _LAYER_JUMP_ACTION),
             )
         )
         mouse.extend(
@@ -526,16 +523,11 @@ def timeline_strip_section(
                 ("Alt while dragging", "ignore snap"),
                 ("Dbl-click layer row", "seek; hold and drag to scrub"),
                 ("Dbl-click text row", "add clip; on a clip, edit its words"),
-                ("Click text's eye", "turn the text on / off"),
+                ("Click power", "turn the layer or text on / off"),
                 row_menu,
                 ("Click/Drag ruler", "seek / scrub"),
             )
         )
-        if not timeline_on:
-            mouse.insert(0, ("Click eye", "turn a layer on / off"))
-        elif override_active:
-            entries.append((layer_keys, "show / hide an overridden layer"))
-            mouse.insert(0, ("Click eye", "show / hide an overridden layer"))
 
     entries.append(("Shift + F10 / Menu", "row options for the focused row"))
     if not recording:
@@ -618,7 +610,6 @@ def sections_for(
     row_kind: RowKind,
     *,
     effect_id: str | None = None,
-    timeline_enabled: bool = False,
     timeline_recording: bool = False,
     preset_switching: str | None = None,
     preset_curation: bool = False,
@@ -644,7 +635,6 @@ def sections_for(
     if behavior.affordance == RowAffordance.HEADING:
         if behavior.can_enter_move_mode:
             section = layer_section(
-                timeline_enabled=timeline_enabled,
                 preset_curation=preset_curation,
                 layer_count=layer_count,
                 layer_jumps=not timeline_recording,
@@ -753,7 +743,6 @@ def _described_row(
 def _sections_for_row(
     described: RowDescriptor | None,
     *,
-    timeline_enabled: bool,
     timeline_recording: bool,
     preset_switching: str | None,
     preset_curation: bool,
@@ -765,7 +754,6 @@ def _sections_for_row(
     return sections_for(
         described.kind,
         effect_id=described.effect_id,
-        timeline_enabled=timeline_enabled,
         timeline_recording=timeline_recording,
         preset_switching=preset_switching,
         preset_curation=preset_curation,
@@ -782,7 +770,6 @@ def help_sections_for_stop(
     timeline_enabled: bool = False,
     paused: bool = False,
     timeline_recording: bool = False,
-    timeline_override_active: bool = False,
     preset_switching: str | None = None,
     preset_curation: bool = False,
     layer_count: int = 4,
@@ -799,14 +786,12 @@ def help_sections_for_stop(
             timeline_strip_section(
                 paused=paused,
                 recording=timeline_recording,
-                override_active=timeline_override_active,
                 layer_count=layer_count,
                 timeline_on=timeline_enabled,
             ),
         )
     row_sections = _sections_for_row(
         _described_row(stop, focus, shell_focus),
-        timeline_enabled=timeline_enabled,
         timeline_recording=timeline_recording,
         preset_switching=preset_switching,
         preset_curation=preset_curation,
@@ -819,7 +804,6 @@ def help_sections_for_stop(
         # No focused row: describe the open page instead.
         row_sections = _sections_for_row(
             node_header_descriptor(shell_focus.selected_id),
-            timeline_enabled=timeline_enabled,
             timeline_recording=timeline_recording,
             preset_switching=preset_switching,
             preset_curation=preset_curation,
@@ -868,7 +852,6 @@ def help_section_kwargs(
         "timeline_enabled": view_state.timeline.enabled,
         "paused": view_state.paused,
         "timeline_recording": view_state.timeline_recording,
-        "timeline_override_active": view_state.timeline_override_active,
         "preset_switching": preset_switching,
         "preset_curation": view_state.settings.editor_mode == "preset_curation",
         "layer_count": len(view_state.layer_z_order),
@@ -885,7 +868,6 @@ def help_sections(
     timeline_submenu_focused: bool = False,
     paused: bool = False,
     timeline_recording: bool = False,
-    timeline_override_active: bool = False,
     preset_switching: str | None = None,
     preset_curation: bool = False,
     layer_count: int = 4,
@@ -903,7 +885,6 @@ def help_sections(
         timeline_enabled=timeline_enabled,
         paused=paused,
         timeline_recording=timeline_recording,
-        timeline_override_active=timeline_override_active,
         preset_switching=preset_switching,
         preset_curation=preset_curation,
         layer_count=layer_count,

@@ -504,13 +504,6 @@ def test_layer_lock_and_visibility_badges() -> None:
         },
         solo_slot="layer_3",
     )
-    # The timeline owns layer visibility while it is on: a press is refused.
-    assert session.timeline.enabled is True
-    nodes = {node.id: node for node in build_navigator(session, {"layers"})}
-    assert nodes[layer_node_id("layer_2")].toggles[0] == NavToggle(
-        TOGGLE_ENABLED, False, inert=True, detail="Hidden while 3 Vocals is soloed"
-    )
-    session.timeline.enabled = False
     nodes = {node.id: node for node in build_navigator(session, {"layers"})}
 
     assert nodes[layer_node_id("layer_1")].toggles == (
@@ -652,17 +645,13 @@ def test_page_status_names_the_nearest_off_and_locked_owner() -> None:
         if node.id == layer_node_id("layer_1")
     )
     layer_name = " ".join(layer_node.label.split())
-    # The timeline owns layer visibility, so the layer's switch does not count.
-    assert page_status(session, effects) == PageStatus(locked_by=layer_name)
+    status = PageStatus(off_by=layer_name, locked_by=layer_name)
+    assert page_status(session, effects) == status
     # A navigator built with the page showing answers without a rebuild; one
     # that does not hold the page is ignored.
     opened = build_navigator(session, {"layers", layer_node_id("layer_1")})
-    assert page_status(session, effects, opened) == PageStatus(
-        locked_by=layer_name
-    )
-    assert page_status(session, effects, build_navigator(session)) == PageStatus(
-        locked_by=layer_name
-    )
+    assert page_status(session, effects, opened) == status
+    assert page_status(session, effects, build_navigator(session)) == status
     session.timeline.enabled = False
     assert page_status(session, layer_node_id("layer_1")) == PageStatus(
         off_by=layer_name, locked_by=layer_name

@@ -221,7 +221,6 @@ def test_view_state_reflects_session_mutation_without_block_writes() -> None:
         "mixer_level_pct",
         "mixer_clip_blend",
         "muted",
-        "mute_override",
         "stem_out",
     }
     assert {field.name for field in fields(TextLayerBlock)} == {

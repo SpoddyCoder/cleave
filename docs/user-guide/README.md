@@ -259,8 +259,7 @@ Layout, Layers, Timeline, Post-FX, Overlay, and each layer have a row of tabs at
 
 Many navigator rows carry icons on the right. The ones in boxes are controls: a coloured box means on, and a grey box means off, or unlocked for the lock.
 
-- **On/off** (power icon) enables or bypasses that part of the show. Green means on.
-- On a layer, the on/off icon changes when something else decides when the layer shows: a **timeline** icon while the [timeline](#the-timeline) is on, and a **waveform** icon while the layer [follows its stem](#layers-that-follow-their-stems). Green then means the layer is showing at the playhead, and a grey box means it is hidden. Hover it to see what is in control, or right-click the layer's row and choose **Go to Timeline** or **Go to Automatic layer visibility** to open the page with the switch that hands control back. Under the timeline the icon does nothing when clicked; while the layer follows its stem, clicking it turns the layer off, which gives it back its power icon.
+- **On/off** (power icon) enables or bypasses that part of the show. Green means on. Turning a layer off hides it, whatever its clips say, and its clips on the timeline strip turn grey. The icon does not follow the playhead, so a layer that is on stays green in a gap between its clips.
 - **Solo** (**S**) isolates a layer so you can judge it on its own.
 - **Lock** protects settings from accidental edits. Locked settings turn red and stay fixed until you unlock them.
 - **Preview** (an eye, Overlay only) holds every [text layer](#text-layers) on screen so you can style them without seeking. It is yellow while they are held.
@@ -869,9 +868,9 @@ The timeline sequences your layers across the song. Without it, every enabled la
 
 The **timeline strip** along the bottom of the window shows when each layer plays. **View > Timeline strip** (Ctrl+T) hides or shows it, and Cleave remembers your choice. Turning the timeline on or off does not open or close it.
 
-Turn the timeline on with the on/off icon on the **Timeline** row in the navigator. While it is on, it owns layer visibility and the layers' own on/off switches are ignored: each layer's on/off icon shows a timeline icon instead, green while the layer is showing at the playhead.
+Turn the timeline on with the on/off icon on the **Timeline** row in the navigator. While it is on, a layer shows when it is turned on and the playhead is on one of its clips. A layer that is off stays hidden and keeps its clips.
 
-The first time you turn it on, nothing on screen changes. Each layer that is on gets one clip for the whole song, and keeps its preset switching setting. Ctrl+Z turns it back off.
+The first time you turn it on, nothing on screen changes. Each layer gets one clip for the whole song, and keeps its preset switching setting. Layers that are off stay off. Ctrl+Z turns it back off.
 
 In the screenshot at the top of this guide, the strip (number 7) has a clip on layer 3, Vocals, selected, with its details in the inspector and the strip's keys in the help column. The red lines are song markers, with each section's type on the time ruler.
 
@@ -969,12 +968,14 @@ Each row of the strip is a layer. Coloured blocks, called **clips**, show when t
 
 Each layer row's header holds:
 
-- the layer **number** and stem
+- the layer **number** and stem; while you [record a take](#recording-a-take), the number of a row in the take becomes a button that shows and hides the layer
 - **arm**, for recording takes (see below)
 - **S** (solo), to isolate the layer; the other layers' clips turn grey while it lasts
-- the **eye**, which shows whether the layer is visible right now (with the timeline off, it is the layer's own on/off switch)
+- the **power** icon, which turns the layer on or off. It is the same switch as the layer's on/off icon in the navigator and **M** on the [Mixer](#mixer)
 
-With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a muted fill and an outline, and you cannot edit them or record until you turn the timeline on. A layer that is off has grey clips. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
+A layer that is off has grey clips. While the strip has the keys, the number keys open a layer's page, as they do elsewhere in the editor, except during a take.
+
+With the timeline off, each layer's row shows when it plays: where its stem plays if [layers follow their stems](#layers-that-follow-their-stems), or one clip for the whole song. Cleave places these clips, so they have a muted fill and an outline, and you cannot edit them or record until you turn the timeline on. Your own clips are kept, and come back with the timeline. Text clips and song markers can be edited whether the timeline is on or off.
 
 Play / pause, record, and grid buttons sit in the top-left corner. Play / pause is lit blue while the song plays, and record flashes red while you record. The grid button opens a menu for showing the beat grid and choosing what clips snap to, and is lit blue while snap is on; see [Snapping](#snapping).
 
@@ -1136,16 +1137,12 @@ When two touching clips on one layer have different opacity, the layer glides fr
 
 You can also perform the timeline live, bringing layers in and out by hand as the song plays:
 
-1. **Arm** the rows you want to record, with their arm buttons or A on a row.
+1. **Arm** the rows you want to record, with their arm buttons or A on a row. A layer that is off has to be turned on first.
 2. Press **R** (or click the red-dot record button) to start recording; playback starts with it.
-3. Press a layer's **number key**, or click its eye, to bring it in or drop it out in time with the music.
+3. Press a layer's **number key**, or click its number on the strip, to bring it in or drop it out in time with the music. The number is lit green while the layer shows.
 4. Press **R** again to stop.
 
-Only armed rows are recorded, and each take is a single undo step. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
-
-### Taking a row over for a moment
-
-Sometimes you want to see a layer the timeline has switched off. Click the row's eye or press its number key and the row is **taken over**: its eye turns yellow, and a yellow back-to-timeline button appears beside it. Click that button to hand the row back. Taking a row over never changes the timeline itself.
+Only armed rows are recorded, and each take is a single undo step. Starting a take ends solo, so you can see what you record. Layers cannot be turned on or off until the take stops. If your presses land late or early, see [Markers and recorded clips land late](#markers-and-recorded-clips-land-late).
 
 ### Song markers
 
@@ -1257,7 +1254,7 @@ These settings, shown once it is on, tune it:
   - **any time:** as soon as the stem starts or stops, without waiting for a bar. Use it for music without a steady beat, or when Cleave did not find the song's bars. Pair it with **transition in** set to time.
 - **hold:** how long a stem must play, or stay quiet, before its layer changes. Longer holds give fewer, slower changes and ride over short gaps, such as a breath between vocal lines. It counts in bars (1, 2, 4, or 8) when changing on the bar, and in seconds (0.5 to 8) when changing at any time or when the song has no bars. Song markers need no hold, so the row hides.
 
-A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet. Its on/off icon in the navigator shows a waveform while it follows its stem, green while the layer is in and grey while it is out.
+A layer driven by the full mix always plays, and a layer whose stem is silent in the song never does. The frame never goes fully dark: when every stem is quiet, the layers that were showing stay, or at the start of the song the one closest to playing. Mute (M on the [Mixer](#mixer), or the layer's on/off icon) still takes a layer out, and solo still shows only one. While a layer is out, its Mixer card dims, and hovering its dimmed name says the stem is quiet.
 
 Automatic layer visibility only applies with the timeline off; once you turn the timeline on, its clips decide, and the **enabled** row dims. To shape a following arrangement by hand, turn on the timeline and [Generate](#generate-a-whole-timeline) one, which also keeps layers off while their stems are silent.
 
@@ -1290,7 +1287,7 @@ The two meters show what the controls are working with. The **audio** meter (gre
 
 To change the layer order, drag the handle in front of a card's number (or the number itself) up or down, the same as a layer row in the navigator. Press Esc while dragging to put the layer back. A locked layer's handle cannot be dragged.
 
-**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) hides the layer. With the timeline off, M is the layer's own on/off switch, the same one as its eye and its number key on the strip, and a muted layer stays out even when its stem plays. With the timeline on, M hides the layer over the timeline, the same as an override from its eye on the strip, and lights yellow; press it again to hand the layer back to the timeline. **FX** opens the layer's Effects page, where its Cleave Effects are.
+**S** (solo) shows only this layer; press it again to bring the others back. **M** (mute) turns the layer off, and lights yellow while it is off. It is the same switch as the layer's power icon in the navigator and on the timeline strip, so a muted layer stays out even when its stem plays or it has a clip at the playhead. **FX** opens the layer's Effects page, where its Cleave Effects are.
 
 Keys on a selected card: Left/Right and PgUp/PgDn for opacity, B and Shift+B for the next and previous blend mode, S for solo, M (or E) for mute, and A to show or hide the audio controls.
 
@@ -1453,7 +1450,7 @@ Text covers the same share of the frame in the preview and at any render size. I
 
 ### Text on the strip
 
-Each text layer has a row on the [timeline strip](#reading-the-strip), above the other layers and in the same order as in the navigator, whether the timeline is on or off. The row shows its name and an **eye** that turns it on or off. Its clips show their words, after the title on a card; point at one to read the whole line. Clips on one row can touch but not overlap.
+Each text layer has a row on the [timeline strip](#reading-the-strip), above the other layers and in the same order as in the navigator, whether the timeline is on or off. The row shows its name and a **power** icon that turns it on or off. Its clips show their words, after the title on a card; point at one to read the whole line. Clips on one row can touch but not overlap.
 
 | To do this | Do this |
 | --- | --- |

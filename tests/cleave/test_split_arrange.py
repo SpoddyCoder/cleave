@@ -89,7 +89,7 @@ def _level_at(
     lanes: dict[str, TimelineLane], slots: list[str], t: float
 ) -> dict[str, float]:
     return {
-        slot: lane_level_at(lanes.get(slot) or empty_lane(), t, inherit=0.0)
+        slot: lane_level_at(lanes.get(slot) or empty_lane(), t)
         for slot in slots
     }
 
@@ -366,7 +366,7 @@ def test_continuing_slot_recast_is_on_transition() -> None:
                 if not cue.recast:
                     continue
                 assert abs(cue.level - 1.0) <= LEVEL_EPS
-                assert lane_level_at(lane, cue.t - 1e-6, inherit=0.0) > LEVEL_EPS
+                assert lane_level_at(lane, cue.t - 1e-6) > LEVEL_EPS
                 assert slot in _active_at(lanes, slots, cue.t + 1e-6)
                 assert cue.t in on_transition_times
                 found += 1
@@ -413,7 +413,7 @@ def _airtime(
     on = 0.0
     t = t0
     while t < t1:
-        if lane_level_at(lanes[slot], t, inherit=0.0) > LEVEL_EPS:
+        if lane_level_at(lanes[slot], t) > LEVEL_EPS:
             on += step
         t += step
     return on

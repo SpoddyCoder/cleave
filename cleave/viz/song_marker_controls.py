@@ -281,7 +281,11 @@ class SongMarkerController:
         """Put the clips the drag moves back as it found them."""
         timeline = self.session.timeline
         for slot, _clip, _edge in drag.edges:
-            timeline.lanes[slot] = copy_lane(drag.before.lanes[slot])
+            before = drag.before.lanes.get(slot)
+            if before is None:
+                timeline.lanes.pop(slot, None)
+            else:
+                timeline.lanes[slot] = copy_lane(before)
         if drag.edges:
             timeline.clip_selection = drag.before.clip_selection
 

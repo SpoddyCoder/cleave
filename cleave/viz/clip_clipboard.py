@@ -27,11 +27,10 @@ from cleave.timeline import (
     MIN_CLIP_SEC,
     TimelineClip,
     add_clip,
-    empty_lane,
     lane_clips,
     overwrite_span,
 )
-from cleave.viz.clip_presets import is_each_clip, layer_inherit, start_new_clips
+from cleave.viz.clip_presets import is_each_clip, start_new_clips
 from cleave.viz.clip_selection import ClipSelection
 from cleave.viz.edit_history import OVERLAY_SCOPE, TIMELINE_SCOPE
 from cleave.viz.strip_rows import is_text_key, rows_like
@@ -250,9 +249,8 @@ class ClipClipboard:
     ) -> None:
         session = self._editor.session
         duration = self._editor.duration_sec
-        lane = session.timeline.lanes.get(slot) or empty_lane()
-        inherit = layer_inherit(session, slot)
-        before = lane_clips(lane, inherit=inherit, duration_sec=duration)
+        lane = session.timeline.lane(slot)
+        before = lane_clips(lane, duration_sec=duration)
         # A clip the paste cuts in two leaves a tail that continues the paste;
         # on an each-clip layer it takes a spare preset when there is one.
         split_tail = next(
@@ -261,14 +259,13 @@ class ClipClipboard:
         )
         each_clip = is_each_clip(session, slot)
         cleared = overwrite_span(
-            lane, start, end, inherit=inherit, duration_sec=duration
+            lane, start, end, duration_sec=duration
         )
         session.timeline.lanes[slot] = add_clip(
             cleared,
             start,
             end,
             clip.level,
-            inherit=0.0,
             duration_sec=duration,
             blend=clip.blend,
             role=clip.role,

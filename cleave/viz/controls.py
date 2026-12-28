@@ -150,7 +150,6 @@ from cleave.viz.shell_focus import (
     ShellRegion,
     reconcile_nav_id,
 )
-from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.overlay_items import find_text_layer, text_layer_id_of, text_layer_key
 from cleave.viz.row_kinds import RowDescriptor, RowKind
 from cleave.viz.row_spec import section_lock_blocks_mutation
@@ -218,11 +217,6 @@ def timeline_enabled_notification(session: TuningSession) -> str:
         )
     return text
 
-# The page and switch row that hand layer visibility to each owner.
-_VISIBILITY_OWNER_ROWS: dict[VisibilityOwner, tuple[str, RowKind]] = {
-    VisibilityOwner.TIMELINE: ("timeline", RowKind.TIMELINE_ENABLED),
-    VisibilityOwner.STEMS: ("layout", RowKind.LAYOUT_AUTO_VISIBILITY_ENABLED),
-}
 LATENCY_PAGE_ID = "settings.latency"
 NOTIFICATION_TAP_LATENCY_UNCHANGED_TEXT = (
     "Existing marker and clip times unchanged"
@@ -803,13 +797,6 @@ class TuningControls:
             return
         target = issue_target(self.session, slot, items[index])
         self._show_page_row(target.page_id, target.row)
-
-    def show_visibility_owner(self, owner: VisibilityOwner) -> None:
-        """Open the page whose switch hands layer visibility to *owner*, on
-        that switch: Timeline's enabled row, or Layout's automatic layer
-        visibility."""
-        page_id, kind = _VISIBILITY_OWNER_ROWS[owner]
-        self._show_page_row(page_id, RowDescriptor(kind))
 
     def _show_page_row(self, page_id: str, row: RowDescriptor | None) -> None:
         """Select *page_id* and, when given, focus *row* in the inspector."""

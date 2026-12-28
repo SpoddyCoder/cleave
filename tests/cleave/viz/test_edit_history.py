@@ -26,7 +26,7 @@ CARD = CardPlacement("bottom-left", 0.05, 0.95)
 
 def _lane(*times: float) -> TimelineLane:
     return TimelineLane(
-        baseline=None, cues=[SlotCue(t=t, level=1.0) for t in times]
+        baseline=0.0, cues=[SlotCue(t=t, level=1.0) for t in times]
     )
 
 

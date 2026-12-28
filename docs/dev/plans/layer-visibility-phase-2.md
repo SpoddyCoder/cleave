@@ -2,7 +2,7 @@
 
 The plan for phase 2 of the [layers and clips proposal](layer-visibility-proposal.md). A layer shows when it is on and one of its clips is under the playhead. The timeline switch, Automatic layer visibility, and the takeover all go.
 
-Status: agreed, 2026-12-28. Step 1 is next.
+Status: step 1 is done, 2026-12-28. Step 2 is next.
 
 **Done when** nothing in `cleave/` asks whether the timeline is on, and giving a row its own clips leaves every frame the same.
 
@@ -66,7 +66,7 @@ The rest of the project file waits for phase 4.
 
 ## First half: the rule
 
-### 1. One on/off switch
+### 1. One on/off switch (done)
 
 - **Start levels.** Always set a lane's `baseline`. Remove `layer_inherit`, `_inherit_for_slot`, and the `inherit` argument throughout `cleave/timeline.py` and its callers.
 - **Off means off.** Check `layer.enabled` once, before the lane, live and in a render. Rows of layers that are off are dimmed.
@@ -77,6 +77,16 @@ The rest of the project file waits for phase 4.
 - **Solo.** Starting a take ends solo and says so. The other visualizer rows already dim.
 
 Tests: off hides a layer whatever its clips say, live and in a render; every control agrees, and each refuses during a take; number keys change nothing outside a take.
+
+What the next steps can use:
+
+- `TimelineRuntime.lane(slot)` is the way to read a row's clips. A slot missing from `timeline.lanes` was never given clips, and reads as one clip for the whole song (`whole_song_lane()`). `empty_lane()` is a row with no clips. Step 4 changes what a missing slot means.
+- `timeline_levels_apply` and `layer_enabled_in_mix` check the switch before the lane. The visual limiter gets the layers that are off as `LimiterFrameState.off_slots`.
+- A take starts from `timeline_committed_level`, the row's own clip opacity.
+- The strip's view state has `enabled_slots` for the power icons and `showing_slots` for the number buttons, filled only during a take.
+- `VisibilityOwner`, its navigator icons, and its Go to menu items are already gone: with one switch the icon no longer says who decides.
+- `seed_timeline` gives layers that are off a clip too. Generate also plans them as if they were on, but does not yet say how many are off. That message is still for step 4.
+- Text layers can be turned on and off during a take, since a take does not record them.
 
 ### 2. Keep the picture during a take
 
@@ -101,7 +111,7 @@ The largest step. It removes both switches.
 - **Add `follow_stem`** to the layer's config, session, and file. Move the stem settings to `timeline`.
 - **One lane function.** `strip_lanes` becomes the only way to ask for a row's lane, so rename it to `row_lanes`. Each lane still says whether Cleave placed it, for the strip's colours and for editing. Move the frame path, Mixer, preset schedule, frame fill, visual limiter, and inspector onto it.
 - **A layer with no analysis, or driven by the full mix,** gets one clip for the whole song.
-- **Remove** `timeline.enabled`, `auto_visibility`, their setters and notifications, `seed_timeline`, `timeline_is_empty`, `VisibilityOwner`, `stem_presence_applies`, and the `TIMELINE_OFF_*` messages.
+- **Remove** `timeline.enabled`, `auto_visibility`, their setters and notifications, `seed_timeline`, `timeline_is_empty`, `stem_presence_applies`, and the `TIMELINE_OFF_*` messages.
 - **Pages.** The Timeline root has no switch. The stem settings join the Timeline page, and dim with a reason while no row follows its stem. Automatic layer visibility leaves the Layout page.
 - **Generate** sets the rows it writes to their own clips, including those of layers that are off, and says how many are still off. Until step 7, Reset timeline sets every row to its own clips too.
 - **Rows that follow their stems stay read-only** until step 6. The message becomes "This row follows its stem".

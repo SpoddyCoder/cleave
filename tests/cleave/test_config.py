@@ -1915,7 +1915,6 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TrackBlock", "visible"),
         ("TrackBlock", "switched_off"),
         ("TrackBlock", "muted"),
-        ("TrackBlock", "mute_override"),
         ("TrackBlock", "stem_out"),
         ("LayoutBlock", "has_bars"),
         ("OverlaysBlock", "preview"),
@@ -1928,7 +1927,6 @@ _UI_ONLY_LITERAL_DEFAULTS = frozenset(
         ("TuningViewState", "config_dirty"),
         ("TuningViewState", "solo_active"),
         ("TuningViewState", "timeline_recording"),
-        ("TuningViewState", "timeline_override_active"),
         ("LayerAudition", "borrowed"),
         ("TuningViewState", "help_visible"),
     }

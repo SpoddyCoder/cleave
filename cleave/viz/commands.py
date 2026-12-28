@@ -1813,13 +1813,15 @@ def command_by_id(
     raise KeyError(command_id)
 
 
-def _shortcut_resolves(command: Command, *, timeline_scope: bool) -> bool:
+def _shortcut_resolves(
+    command: Command, *, timeline_scope: bool, recording: bool
+) -> bool:
     if command.id in _RESOLVED_SHORTCUT_IDS:
         return True
     if command.id in _CLIPBOARD_IDS:
         return True
     if command.id.startswith("layers.focus."):
-        return not timeline_scope
+        return not recording
     if command.id in _STRIP_SHORTCUT_IDS:
         return timeline_scope
     return False
@@ -1839,6 +1841,7 @@ def command_for_shortcut(
     menus: Sequence[Menu] | None = None,
     *,
     timeline_scope: bool = False,
+    recording: bool = False,
 ) -> Command | None:
     """Resolved shortcut, or None.
 
@@ -1849,8 +1852,8 @@ def command_for_shortcut(
     while *timeline_scope* is set),
     Timeline strip, and Settings > UI (Ctrl+,) resolve from menu
     rows. Add-layer resolves from its inspector button. Layer jumps
-    (``1``–``8``) resolve from commands that are not menu rows, and stay
-    unresolved while *timeline_scope* is set. Other shortcut text stays
+    (``1``–``8``) resolve from commands that are not menu rows, but
+    not while *recording*, when they play the take. Other shortcut text stays
     on its row. Bare R does not resolve.
     """
     source = MENUS if menus is None else menus
@@ -1858,7 +1861,9 @@ def command_for_shortcut(
     alt = mod_alt(mod)
     shift = mod_shift(mod)
     for command in _shortcut_commands(source):
-        if not _shortcut_resolves(command, timeline_scope=timeline_scope):
+        if not _shortcut_resolves(
+            command, timeline_scope=timeline_scope, recording=recording
+        ):
             continue
         if command.shortcut is None:
             continue

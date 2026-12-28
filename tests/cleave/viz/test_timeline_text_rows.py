@@ -59,13 +59,15 @@ def test_preset_curation_has_no_text_rows(strip: ComposedStrip) -> None:
 
 
 def test_number_keys_name_layers_whatever_is_above_them(strip: ComposedStrip) -> None:
+    strip.session.timeline.armed_slots = {"layer_1"}
+    strip.key(pygame.K_r)
     strip.key(pygame.K_1)
-    assert strip.session.timeline.override_slots == {"layer_1"}
+    assert set(strip.session.timeline.record_buffer) == {"layer_1"}
 
 
 def test_row_buttons_act_on_the_layer_drawn_there(strip: ComposedStrip) -> None:
     layout = strip.overlay.layout
-    for target in ("arm", "solo", "eye"):
+    for target in ("solo", "arm"):
         x = layout.header_button_x(target) + 2
         strip.pointer.press(x, strip.row_y(3))
     timeline = strip.session.timeline
@@ -73,25 +75,25 @@ def test_row_buttons_act_on_the_layer_drawn_there(strip: ComposedStrip) -> None:
     assert strip.session.solo_slot == "layer_2"
 
 
-def test_a_text_row_has_a_label_and_an_eye_and_no_other_button(strip: ComposedStrip) -> None:
+def test_a_text_row_has_a_label_and_power_and_no_other_button(strip: ComposedStrip) -> None:
     layout = strip.overlay.layout
     hits = {
         strip.overlay.hit_at(x, strip.row_y(0)).target
         for x in range(layout.padding, layout.bar_left)
     }
-    assert hits == {"label", "eye", None}
+    assert hits == {"label", "power", None}
     assert strip.overlay.hit_at(
         layout.header_button_x("arm") + 2, strip.row_y(0)
     ).target == "label"
 
 
-def test_the_eye_turns_the_text_off_unless_the_overlay_is_locked(strip: ComposedStrip) -> None:
-    x = strip.overlay.layout.header_button_x("eye") + 2
+def test_power_turns_the_text_off_unless_the_overlay_is_locked(strip: ComposedStrip) -> None:
+    x = strip.overlay.layout.header_button_x("power") + 2
     strip.session.timeline.locked = True
     strip.pointer.press(x, strip.row_y(1))
     assert [t.enabled for t in strip.session.overlays.text_layers] == [True, False]
     strip.session.overlays.locked = True
-    assert not strip.strip.strip_target_pressable("eye", 1)
+    assert not strip.strip.strip_target_pressable("power", 1)
     strip.pointer.press(x, strip.row_y(1))
     assert not strip.session.overlays.text_layers[1].enabled
 
@@ -404,9 +406,8 @@ def test_layer_only_keys_do_nothing_on_a_text_row(strip: ComposedStrip) -> None:
     strip.click(TOP, 15.0)
     for key in (pygame.K_a, pygame.K_b, pygame.K_c, pygame.K_COMMA, pygame.K_PERIOD):
         strip.key(key)
-    strip.key(pygame.K_RETURN, pygame.KMOD_SHIFT)
     timeline = strip.session.timeline
-    assert not timeline.armed_slots and not timeline.override_slots
+    assert not timeline.armed_slots
     assert strip.clips() == (A, B, C)
     assert timeline.lanes["layer_1"] == LANE
 
@@ -660,7 +661,7 @@ def test_hover_gives_the_words_and_the_name_in_full(strip: ComposedStrip, monkey
     strip.pointer.motion(strip.overlay.layout.padding + 2, strip.row_y(0))
     router.show_button_tooltip()
     strip.pointer.motion(
-        strip.overlay.layout.header_button_x("eye") + 2, strip.row_y(0)
+        strip.overlay.layout.header_button_x("power") + 2, strip.row_y(0)
     )
     router.show_button_tooltip()
     assert shown == ["Hello\nthere", "Lyrics", "Turn this text layer off"]

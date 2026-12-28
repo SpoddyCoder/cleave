@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import Enum
 from typing import TYPE_CHECKING
 
 from cleave.timeline import (
@@ -13,8 +12,6 @@ from cleave.timeline import (
     TimelineFadeGroup,
     TimelineLane,
     copy_lane,
-    empty_lane,
-    fold_lane_baseline,
     lane_blend_at,
     lane_level_at,
     lane_level_breakpoints,
@@ -23,6 +20,7 @@ from cleave.timeline import (
     punch_lane,
     phased_bar_times,
     strip_lane_range,
+    whole_song_lane,
 )
 from cleave.song_length import song_length_seconds
 from cleave.viz.clip_fades import clip_fade_groups, clip_glide_seconds
@@ -48,43 +46,15 @@ if TYPE_CHECKING:
     from cleave.viz.visual_limiter import LimiterFrameState
 
 
-def _lane_for_slot(session: TuningSession, slot: str) -> TimelineLane:
-    return session.timeline.lanes.get(slot) or empty_lane()
-
-
-def _inherit_for_slot(session: TuningSession, slot: str) -> float:
-    return 1.0 if session.layers[slot].enabled else 0.0
-
-
-def timeline_defaults(session: TuningSession) -> dict[str, float]:
-    """Per-slot inherit values: concrete lane baseline, else layer enabled as 1/0."""
-    return {
-        slot: (
-            float(lane.baseline)
-            if (lane := session.timeline.lanes.get(slot)) is not None
-            and lane.baseline is not None
-            else _inherit_for_slot(session, slot)
-        )
-        for slot in session.layer_z_order
-    }
-
-
 def timeline_committed_level(
     session: TuningSession,
     slot: str,
     t_sec: float,
 ) -> float:
     return lane_level_at(
-        _lane_for_slot(session, slot),
+        session.timeline.lane(slot),
         t_sec,
-        inherit=_inherit_for_slot(session, slot),
     )
-
-
-def armed_recording_defaults(session: TuningSession) -> dict[str, float]:
-    defaults = timeline_defaults(session)
-    defaults.update(session.timeline.record_baseline)
-    return defaults
 
 
 def _recording_lane(session: TuningSession, slot: str) -> TimelineLane:
@@ -99,7 +69,7 @@ def armed_recording_level(
     t_sec: float,
 ) -> float:
     """Level for a record-pass slot during an active take."""
-    return lane_level_at(_recording_lane(session, slot), t_sec, inherit=1.0)
+    return lane_level_at(_recording_lane(session, slot), t_sec)
 
 
 def committed_level_outside_punch(
@@ -110,14 +80,13 @@ def committed_level_outside_punch(
 ) -> float:
     """Committed level at *record_stop* ignoring cues inside the punch."""
     stripped = strip_lane_range(
-        _lane_for_slot(session, slot),
+        session.timeline.lane(slot),
         record_start,
         record_stop,
     )
     return lane_level_at(
         stripped,
         record_stop,
-        inherit=_inherit_for_slot(session, slot),
     )
 
 
@@ -147,16 +116,14 @@ def build_record_punch_cues(
     *,
     slots: set[str] | None = None,
 ) -> None:
-    """Fold baselines and punch the take into each armed lane."""
+    """Punch the take into each armed lane."""
     tl = session.timeline
     target_slots = set(tl.record_baseline) if slots is None else slots
     for slot in target_slots:
         if slot not in tl.record_baseline:
             continue
         slot_start = tl.record_slot_start_sec.get(slot, record_start)
-        lane = fold_lane_baseline(
-            _lane_for_slot(session, slot), _inherit_for_slot(session, slot)
-        )
+        lane = tl.lane(slot)
         new_cues = _punch_cues_for_slot(session, slot, slot_start, record_stop)
         tl.lanes[slot] = punch_lane(lane, slot_start, record_stop, new_cues)
 
@@ -172,28 +139,6 @@ def stem_presence_applies(session: TuningSession, slot: str) -> bool:
     if curation_focus_slot(session) is not None:
         return False
     return session.layers[slot].enabled
-
-
-class VisibilityOwner(Enum):
-    """What, other than the user's own switch, decides when a layer shows."""
-
-    TIMELINE = "timeline"
-    STEMS = "stems"
-
-
-def layer_visibility_owner(
-    session: TuningSession, slot: str
-) -> VisibilityOwner | None:
-    """The timeline, or *slot*'s stem under Layout's automatic layer
-    visibility, while it decides when *slot* shows; None while the layer's
-    switch and solo do."""
-    if session.solo_slot is not None:
-        return None
-    if session.timeline.enabled:
-        return VisibilityOwner.TIMELINE
-    if stem_presence_applies(session, slot):
-        return VisibilityOwner.STEMS
-    return None
 
 
 def _stem_lanes(session: TuningSession, *, enabled: bool) -> dict[str, TimelineLane]:
@@ -231,7 +176,7 @@ def _stem_lanes(session: TuningSession, *, enabled: bool) -> dict[str, TimelineL
 
 def stem_presence_lane(session: TuningSession, slot: str) -> TimelineLane:
     """The on/off lane of *slot*'s stem over the song (enabled layers only)."""
-    return _stem_lanes(session, enabled=True).get(slot) or empty_lane()
+    return _stem_lanes(session, enabled=True).get(slot) or whole_song_lane()
 
 
 @dataclass(frozen=True)
@@ -252,7 +197,7 @@ def strip_lanes(session: TuningSession) -> dict[str, StripLane]:
     """
     slots = session.layer_z_order
     if session.timeline.enabled:
-        return {slot: StripLane(_lane_for_slot(session, slot), False) for slot in slots}
+        return {slot: StripLane(session.timeline.lane(slot), False) for slot in slots}
     stems: dict[str, TimelineLane] = {}
     if session.layout.auto_visibility and session.signals is not None:
         stems = {
@@ -260,7 +205,7 @@ def strip_lanes(session: TuningSession) -> dict[str, StripLane]:
             **_stem_lanes(session, enabled=False),
         }
     return {
-        slot: StripLane(stems.get(slot) or TimelineLane(baseline=1.0, cues=[]), True)
+        slot: StripLane(stems.get(slot) or whole_song_lane(), True)
         for slot in slots
     }
 
@@ -268,7 +213,7 @@ def strip_lanes(session: TuningSession) -> dict[str, StripLane]:
 def stem_presence_playing(session: TuningSession, slot: str, t_sec: float) -> bool:
     """Whether *slot*'s stem counts as playing at *t_sec*, before any fade."""
     lane = stem_presence_lane(session, slot)
-    return lane_level_at(lane, t_sec, inherit=1.0) > LEVEL_EPS
+    return lane_level_at(lane, t_sec) > LEVEL_EPS
 
 
 def stem_presence_fades(session: TuningSession, slot: str) -> TimelineFadeGroup:
@@ -295,7 +240,6 @@ def stem_presence_level(session: TuningSession, slot: str, t_sec: float) -> floa
     duration = signals.duration_sec if signals is not None else t_sec
     breakpoints = lane_level_breakpoints(
         lane,
-        inherit=1.0,
         hard_cut_fades=fades,
         soft_cut_fades=fades,
         duration_sec=max(duration, t_sec) + fades.fade_out + 1.0,
@@ -321,8 +265,7 @@ def layer_enabled_in_mix(
 ) -> bool:
     """Whether *slot* shows in the mix, whatever the preset browser auditions.
 
-    The strip, recording, and overrides read this, so an audition never ends
-    up in a take.
+    The strip reads this, so an audition never shows there.
     """
     from cleave.viz.editor_mode_controls import curation_focus_slot
 
@@ -332,19 +275,16 @@ def layer_enabled_in_mix(
         return slot == focus
     if session.solo_slot is not None:
         return slot == session.solo_slot
-    if not session.timeline.enabled:
+    if not session.layers[slot].enabled:
+        # Off is off, whatever its clips or its stem say.
+        return False
+    tl = session.timeline
+    if not tl.enabled:
         if stem_presence_applies(session, slot):
             return stem_presence_playing(session, slot, t_sec)
-        return session.layers[slot].enabled
-    tl = session.timeline
-    if tl.recording:
-        if slot in tl.record_baseline:
-            return armed_recording_level(session, slot, t_sec) > LEVEL_EPS
-        if slot in tl.override_slots:
-            return tl.override_visible.get(slot, True)
-        return timeline_committed_level(session, slot, t_sec) > LEVEL_EPS
-    if slot in tl.override_slots:
-        return tl.override_visible.get(slot, True)
+        return True
+    if tl.recording and slot in tl.record_baseline:
+        return armed_recording_level(session, slot, t_sec) > LEVEL_EPS
     return timeline_committed_level(session, slot, t_sec) > LEVEL_EPS
 
 
@@ -354,14 +294,9 @@ def timeline_levels_apply(frame: LimiterFrameState, slot: str) -> bool:
         return False
     if is_preset_curation_mode(frame.editor_mode):
         return False
-    tl = frame.timeline
-    if not tl.enabled:
+    if slot in frame.off_slots:
         return False
-    if tl.recording:
-        return False
-    if slot in tl.override_slots:
-        return False
-    return True
+    return frame.timeline.enabled and not frame.timeline.recording
 
 
 def _level_eval_duration(lane: TimelineLane, t_sec: float, fade_out: float) -> float:
@@ -375,9 +310,8 @@ def timeline_level_multiplier(
     slot: str,
     t_sec: float,
 ) -> float:
-    """Committed-lane level in ``[0, 1]`` (ignores solo/override/preview)."""
-    tl = session.timeline
-    lane = _lane_for_slot(session, slot)
+    """Committed-lane level in ``[0, 1]`` (ignores solo, the layer's switch, and preview)."""
+    lane = session.timeline.lane(slot)
     hard_cut_fades, soft_cut_fades = clip_fade_groups(session, slot)
     glide = clip_glide_seconds(session)
     max_fade_out = 0.0
@@ -387,7 +321,6 @@ def timeline_level_multiplier(
         max_fade_out = max(max_fade_out, soft_cut_fades.fade_out)
     breakpoints = lane_level_breakpoints(
         lane,
-        inherit=_inherit_for_slot(session, slot),
         hard_cut_fades=hard_cut_fades,
         soft_cut_fades=soft_cut_fades,
         duration_sec=_level_eval_duration(
@@ -407,7 +340,7 @@ def timeline_drives_level(session: TuningSession, slot: str) -> bool:
 
 def timeline_blend_at(session: TuningSession, slot: str, t_sec: float) -> str | None:
     """The clip blend mode *slot* holds at *t_sec*; None keeps the layer's own."""
-    return lane_blend_at(_lane_for_slot(session, slot), t_sec)
+    return lane_blend_at(session.timeline.lane(slot), t_sec)
 
 
 def apply_layer_visibility(
@@ -426,7 +359,7 @@ def apply_layer_visibility(
             layer.visibility_level = level
             layer.fbo.enabled = level > LEVEL_EPS
             if compositing:
-                cue_blend = lane_blend_at(_lane_for_slot(session, slot), t_sec)
+                cue_blend = lane_blend_at(session.timeline.lane(slot), t_sec)
                 if cue_blend is not None:
                     layer.fbo.blend_mode = cue_blend
                 else:
@@ -451,12 +384,10 @@ def apply_layer_visibility(
 
 def _strip_dimmed_slots(session: TuningSession) -> frozenset[str]:
     """The layers whose clips draw grey: every one but the soloed one, else
-    the ones that are off while their switch decides."""
+    the ones that are off."""
     solo = session.solo_slot
     if solo is not None:
         return frozenset(slot for slot in session.layer_z_order if slot != solo)
-    if session.timeline.enabled:
-        return frozenset()
     return frozenset(
         slot for slot in session.layer_z_order if not session.layers[slot].enabled
     )
@@ -490,18 +421,15 @@ def build_timeline_view_state(
     if strip_focused and isinstance(focus_cursor, TimelineFocus):
         focus_row = focus_cursor.row
     slots = session.layer_z_order
-    # With the timeline off nothing can be armed, taken over, or recorded, and
-    # each eye is the layer's own switch.
+    # With the timeline off nothing can be armed or recorded.
     own_clips = tl.enabled
     recording = tl.recording and own_clips
-    monitor_visible = {
-        slot: (
-            layer_enabled_in_mix(session, slot, position_sec)
-            if own_clips
-            else session.layers[slot].enabled
-        )
+    # Lights the row numbers, which are buttons during a take.
+    showing_slots = frozenset(
+        slot
         for slot in slots
-    }
+        if recording and layer_enabled_in_mix(session, slot, position_sec)
+    )
     rows = strip_lanes(session)
     derived_slots = frozenset(slot for slot in slots if rows[slot].derived)
     cut_fades = {}
@@ -536,14 +464,15 @@ def build_timeline_view_state(
         derived_slots=derived_slots,
         timeline_on=own_clips,
         dimmed_slots=_strip_dimmed_slots(session),
-        defaults=timeline_defaults(session),
         position_sec=position_sec,
         duration_sec=duration_sec,
         focus_row=focus_row,
-        monitor_visible=monitor_visible,
+        enabled_slots=frozenset(
+            slot for slot in slots if session.layers[slot].enabled
+        ),
+        showing_slots=showing_slots,
         solo_slot=session.solo_slot,
         slot_stems={slot: session.layers[slot].stem for slot in session.layer_z_order},
-        override_slots=set(tl.override_slots) if own_clips else set(),
         armed_slots=set(tl.armed_slots) if own_clips else set(),
         recording=recording,
         paused=paused,

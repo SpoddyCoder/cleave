@@ -75,7 +75,6 @@ def _timeline_keys(**kwargs: object) -> list[str]:
     section = timeline_strip_section(
         paused=bool(kwargs.get("paused", False)),
         recording=bool(kwargs.get("timeline_recording", False)),
-        override_active=bool(kwargs.get("timeline_override_active", False)),
         layer_count=int(kwargs.get("layer_count", 4)),
     )
     return [key for key, _ in section.entries]
@@ -118,8 +117,8 @@ def test_help_content_navigation_cycles_regions() -> None:
     assert all(getattr(section, "title", "") != "Transport Controls" for section in sections)
 
 
-def test_layer_section_includes_visibility_when_timeline_disabled() -> None:
-    section = layer_section(timeline_enabled=False)
+def test_layer_section_lists_every_layer_key() -> None:
+    section = layer_section()
     entries = dict(section.entries)
     assert entries.get("L") == "lock/unlock layer"
     assert entries.get("S") == "solo layer"
@@ -127,14 +126,8 @@ def test_layer_section_includes_visibility_when_timeline_disabled() -> None:
     assert entries.get("Delete") == "delete layer"
 
 
-def test_layer_section_omits_visibility_when_timeline_enabled() -> None:
-    section = layer_section(timeline_enabled=True)
-    keys = [entry[0] for entry in section.entries]
-    assert "E" not in keys
-
-
 def test_curation_layer_section_omits_add_delete_and_expand() -> None:
-    section = layer_section(timeline_enabled=False, preset_curation=True)
+    section = layer_section(preset_curation=True)
     assert section.entries == ()
     sections = sections_for(RowKind.TRACK_HEADER, preset_curation=True)
     keys = [key for section in sections for key, _ in section.entries]
@@ -166,7 +159,7 @@ def _help_text(sections: tuple[object, ...]) -> str:
 
 
 def test_layer_section_jump_and_add_layer() -> None:
-    section = layer_section(timeline_enabled=True, layer_count=4)
+    section = layer_section(layer_count=4)
     entries = dict(section.entries)
     assert entries["M"] == "change layer order"
     assert entries["L"] == "lock/unlock layer"
@@ -175,9 +168,9 @@ def test_layer_section_jump_and_add_layer() -> None:
     assert entries["1-4"] == "jump to layer"
     assert entries["Ctrl + L"] == "add layer"
     assert "Left/Right" not in entries
-    single = dict(layer_section(timeline_enabled=True, layer_count=1).entries)
+    single = dict(layer_section(layer_count=1).entries)
     assert single["1"] == "jump to layer"
-    wide = dict(layer_section(timeline_enabled=False, layer_count=8).entries)
+    wide = dict(layer_section(layer_count=8).entries)
     assert wide["1-8"] == "jump to layer"
     assert wide["E"] == "enable/disable layer"
 
@@ -187,7 +180,6 @@ def test_layer_section_omits_jump_while_recording() -> None:
         _keyboard_section(
             sections_for(
                 RowKind.TRACK_HEADER,
-                timeline_enabled=True,
                 timeline_recording=True,
                 layer_count=4,
             )
@@ -348,39 +340,18 @@ def test_timeline_strip_help_keeps_lane_keys_when_layer_selected() -> None:
         timeline_enabled=True,
         timeline_submenu_focused=True,
         paused=True,
-        timeline_override_active=True,
         layer_count=4,
     )
     entries = dict(_keyboard_section(sections).entries)
-    assert entries["1-4"] == "show / hide an overridden layer"
-    assert "jump to layer" not in entries.values()
+    assert entries["1-4"] == "jump to layer"
     assert "Ctrl + L" not in entries
 
 
 def test_track_header_help_includes_delete() -> None:
     section = _keyboard_section(
-        sections_for(RowKind.TRACK_HEADER, timeline_enabled=False)
+        sections_for(RowKind.TRACK_HEADER)
     )
     assert dict(section.entries)["Delete"] == "delete layer"
-
-
-def test_track_header_help_reflects_timeline_enabled() -> None:
-    disabled = sections_for(RowKind.TRACK_HEADER, timeline_enabled=False)
-    enabled = sections_for(RowKind.TRACK_HEADER, timeline_enabled=True)
-    disabled_keys = [
-        key
-        for section in disabled
-        if isinstance(section, HelpSection)
-        for key, _ in section.entries
-    ]
-    enabled_keys = [
-        key
-        for section in enabled
-        if isinstance(section, HelpSection)
-        for key, _ in section.entries
-    ]
-    assert "E" in disabled_keys
-    assert "E" not in enabled_keys
 
 
 def test_preset_dir_help_titles() -> None:
@@ -804,7 +775,7 @@ def test_timeline_stop_help_is_the_strip_only() -> None:
     )
     assert sections == (
         timeline_strip_section(
-            paused=True, recording=False, override_active=False, layer_count=4
+            paused=True, recording=False, layer_count=4
         ),
     )
 
@@ -891,16 +862,16 @@ def test_curation_navigation_omits_disabled_global_hotkeys() -> None:
 
 def test_timeline_strip_help_paused() -> None:
     section = timeline_strip_section(
-        paused=True, recording=False, override_active=False, layer_count=4
+        paused=True, recording=False, layer_count=4
     )
     entries = dict(section.entries)
     assert entries["A"] == "arm / disarm row for recording"
-    assert "1-4" not in entries
+    assert entries["1-4"] == "jump to layer"
     mouse = dict(section.mouse_entries)
-    assert "Click eye" not in mouse
+    assert mouse["Click power"] == "turn the layer or text on / off"
     assert mouse["Right-click row"] == "row options; on a clip, clip options too"
     assert entries["Shift + F10 / Menu"] == "row options for the focused row"
-    assert entries["Shift + Enter"] == "override row visibility on / off"
+    assert "Shift + Enter" not in entries
     assert "Ctrl + Enter" not in entries
     assert entries["Space"] == "play"
     assert entries["Ctrl + Space / R"] == "start record"
@@ -917,46 +888,33 @@ def test_timeline_strip_help_paused() -> None:
 def test_timeline_strip_help_single_layer() -> None:
     entries = dict(
         timeline_strip_section(
-            paused=True, recording=False, override_active=True, layer_count=1
+            paused=True, recording=False, layer_count=1
         ).entries
     )
-    assert entries["1"] == "show / hide an overridden layer"
+    assert entries["1"] == "jump to layer"
     assert "1-4" not in entries
 
 
-def test_timeline_strip_help_playing_without_override() -> None:
-    keys = _timeline_keys(paused=False, timeline_recording=False, timeline_override_active=False)
-    assert "1-4" not in keys
-    assert "Shift + Enter" in keys
-    assert dict(
-        timeline_strip_section(
-            paused=False, recording=False, override_active=False, layer_count=4
-        ).entries
-    )["Space"] == "pause"
-
-
-def test_timeline_strip_help_playing_with_override() -> None:
-    section = timeline_strip_section(
-        paused=False, recording=False, override_active=True, layer_count=6
+def test_timeline_strip_help_playing() -> None:
+    entries = dict(
+        timeline_strip_section(paused=False, recording=False, layer_count=4).entries
     )
-    entries = dict(section.entries)
-    mouse = dict(section.mouse_entries)
-    assert entries["1-6"] == "show / hide an overridden layer"
-    assert mouse["Click eye"] == "show / hide an overridden layer"
+    assert entries["1-4"] == "jump to layer"
+    assert "Shift + Enter" not in entries
+    assert entries["Space"] == "pause"
 
 
 def test_timeline_strip_help_with_the_timeline_off() -> None:
     section = timeline_strip_section(
         paused=True,
         recording=False,
-        override_active=True,
         layer_count=4,
         timeline_on=False,
     )
     entries = dict(section.entries)
-    assert entries["1-4"] == "turn a layer on / off"
-    assert dict(section.mouse_entries)["Click eye"] == "turn a layer on / off"
-    layer_only = {"A", "B", ", / .", "C / Shift + C", "Ctrl + Space / R", "Shift + Enter"}
+    assert entries["1-4"] == "jump to layer"
+    assert "Click power" in dict(section.mouse_entries)
+    layer_only = {"A", "B", ", / .", "C / Shift + C", "Ctrl + Space / R"}
     assert not layer_only & set(entries)
     # Text clips still take these.
     assert {"Ctrl + K", "Delete", "Ctrl + V", "G", "Left/Right"} <= set(entries)
@@ -964,13 +922,13 @@ def test_timeline_strip_help_with_the_timeline_off() -> None:
 
 def test_timeline_strip_help_recording_while_playing() -> None:
     section = timeline_strip_section(
-        paused=False, recording=True, override_active=False, layer_count=4
+        paused=False, recording=True, layer_count=4
     )
     entries = dict(section.entries)
     mouse = dict(section.mouse_entries)
     assert "Ctrl + Enter" not in entries
     assert entries["1-4"] == "show / hide an armed layer"
-    assert mouse["Click eye"] == "show / hide an armed layer"
+    assert mouse["Click number"] == "show / hide an armed layer"
     assert entries["Ctrl + 1-4"] == "drop a clip edge (keep level)"
     assert "Shift + Enter" not in entries
     assert entries["Left/Right"] == "skip 10s, fills range"
@@ -1022,7 +980,6 @@ def test_help_column_draws_the_subject_stop() -> None:
             layout=SimpleNamespace(split=False),
             paused=False,
             timeline_recording=False,
-            timeline_override_active=False,
             settings=SimpleNamespace(editor_mode="visualizer"),
             layer_z_order=("drums",),
             tracks={},
@@ -1145,7 +1102,7 @@ def test_the_preview_box_help_follows_the_open_card() -> None:
 
 
 def test_controls_split_into_keyboard_and_mouse() -> None:
-    section = layer_section(timeline_enabled=False)
+    section = layer_section()
     assert [heading for heading, _ in control_groups(section)] == ["Mouse", "Keyboard"]
     keys_only = HelpSection("Edit", (("Enter", "edit"),))
     assert control_groups(keys_only) == (("Keyboard", keys_only.entries),)
@@ -1182,12 +1139,7 @@ def test_no_control_is_listed_twice() -> None:
     sections = [NAVIGATION_SECTION, navigation_section(preset_curation=True)]
     sections += [PREVIEW_SECTION, *PRESET_BROWSER_SECTIONS]
     for recording in (False, True):
-        for override in (False, True):
-            sections.append(
-                timeline_strip_section(
-                    paused=False, recording=recording, override_active=override
-                )
-            )
+        sections.append(timeline_strip_section(paused=False, recording=recording))
     for kind in ROW_SPECS:
         sections += sections_for(kind, preset_switching="on")
     for section in sections:
@@ -1201,7 +1153,7 @@ def test_no_control_is_listed_twice() -> None:
 def test_recording_strip_help_ends_record_with_esc() -> None:
     entries = dict(
         timeline_strip_section(
-            paused=False, recording=True, override_active=False
+            paused=False, recording=True
         ).entries
     )
     assert entries["R / Esc"] == "stop record"
@@ -1212,12 +1164,7 @@ def test_no_mouse_action_under_keyboard() -> None:
     sections = [NAVIGATION_SECTION, navigation_section(preset_curation=True)]
     sections += [PREVIEW_SECTION, *PRESET_BROWSER_SECTIONS]
     for recording in (False, True):
-        for override in (False, True):
-            sections.append(
-                timeline_strip_section(
-                    paused=False, recording=recording, override_active=override
-                )
-            )
+        sections.append(timeline_strip_section(paused=False, recording=recording))
     for kind in ROW_SPECS:
         sections += sections_for(kind)
     sections += help_sections(

@@ -99,10 +99,10 @@ StripTarget = Literal[
     "record",
     "grid",
     "label",
+    "number",
     "arm",
     "solo",
-    "eye",
-    "release",
+    "power",
     "scroll_thumb",
     "scroll_track",
     "rows_thumb",
@@ -110,22 +110,15 @@ StripTarget = Literal[
 ]
 
 # A row's header buttons after its label, left to right, each a square icon
-# box (``icon_button``) one nominal row tall: arm for recording, solo, the live
-# visibility eye, and back to timeline (shown only while overridden). The
-# back-to-timeline column is laid out only while some row is overridden, so the
-# bars start beside the eye otherwise.
-ROW_HEADER_BUTTONS: tuple[StripTarget, ...] = ("arm", "solo", "eye", "release")
-ROW_HEADER_TARGETS: frozenset[str] = frozenset(("label", *ROW_HEADER_BUTTONS))
+# box (``icon_button``) one nominal row tall: arm for recording, solo, and the
+# layer's on/off switch. During a take a layer row's number is a button too.
+ROW_HEADER_BUTTONS: tuple[StripTarget, ...] = ("arm", "solo", "power")
+ROW_HEADER_TARGETS: frozenset[str] = frozenset(("label", "number", *ROW_HEADER_BUTTONS))
 
 
-def visible_header_buttons(*, any_override: bool) -> tuple[StripTarget, ...]:
-    """The header button columns laid out: all, or all but back to timeline."""
-    return ROW_HEADER_BUTTONS if any_override else ROW_HEADER_BUTTONS[:-1]
-
-
-def header_buttons_width(slot_w: int, buttons: tuple[StripTarget, ...]) -> int:
-    """Width of *buttons* in a row's header, with the icon gap between them."""
-    count = len(buttons)
+def header_buttons_width(slot_w: int) -> int:
+    """Width of a row's header buttons, with the icon gap between them."""
+    count = len(ROW_HEADER_BUTTONS)
     return count * slot_w + (count - 1) * int(icon_gap())
 
 
@@ -147,14 +140,18 @@ def row_header_target_at(
     padding: int,
     label_width: int,
     slot_w: int,
-    buttons: tuple[StripTarget, ...],
+    buttons: tuple[StripTarget, ...] = ROW_HEADER_BUTTONS,
     label_hit_width: int | None = None,
+    number_width: int = 0,
 ) -> StripTarget | None:
     """The label or one of *buttons* under panel *local_x*, or None past them.
 
     The gap between two buttons hits neither. *label_hit_width* is how far a
-    label that runs over the first columns takes the pointer.
+    label that runs over the first columns takes the pointer. *number_width*
+    is how much of the label, from its left, is the row's number button.
     """
+    if padding <= local_x < padding + number_width:
+        return "number"
     if padding <= local_x < padding + (label_hit_width or label_width):
         return "label"
     for target in buttons:
@@ -234,10 +231,10 @@ def transport_button_rects(
 
 
 def grid_button_width() -> int:
-    """Width of the corner's grid button while no row is overridden, for the
-    inspector's placement grid button to match."""
+    """Width of the corner's grid button, for the inspector's placement grid
+    button to match."""
     slot_w = visibility_icon_slot_width(timeline_ui_metrics().row_height)
-    buttons = header_buttons_width(slot_w, visible_header_buttons(any_override=False))
+    buttons = header_buttons_width(slot_w)
     return max(1, buttons - slot_w - int(transport_button_gap()))
 
 
@@ -267,16 +264,15 @@ def row_prefix_width(
     layer_num_width: int,
     stem_abbrev_width: int,
     row_height: int,
-    buttons: tuple[StripTarget, ...],
     *,
     padding: int,
 ) -> int:
-    """Width of a row's header: number, stem, *buttons*, and a *padding*
+    """Width of a row's header: number, stem, buttons, and a *padding*
     margin before the bar, matching the margin left of the number."""
     return (
         layer_num_width
         + stem_abbrev_width
-        + header_buttons_width(visibility_icon_slot_width(row_height), buttons)
+        + header_buttons_width(visibility_icon_slot_width(row_height))
         + padding
     )
 
@@ -306,8 +302,8 @@ class StripLayout:
     bar_width: int
     # Width of each of a row's ROW_HEADER_BUTTONS.
     slot_w: int
-    # Header button columns laid out (see ``visible_header_buttons``).
-    header_buttons: tuple[StripTarget, ...]
+    # A take is running, so each layer row's number is a button.
+    number_buttons: bool
     layer_num_width: int
     stem_abbrev_width: int
     badge_reserve: int
@@ -395,6 +391,10 @@ class StripLayout:
             slot_w=self.slot_w,
         )
 
+    def number_button_rect(self, row_y: int) -> tuple[int, int, int, int]:
+        """Panel rect of a layer row's number, a button during a take."""
+        return (self.padding, self.icon_y(row_y), self.layer_num_width, self.slot_w)
+
     def header_button_rect(
         self, target: StripTarget, row_y: int
     ) -> tuple[int, int, int, int]:
@@ -404,9 +404,9 @@ class StripLayout:
 
     @property
     def text_label_width(self) -> int:
-        """Width of a text row's label, which runs up to its eye: it has no
-        arm or solo button."""
-        return self.header_button_x("eye") - int(icon_gap()) - self.padding
+        """Width of a text row's label, which runs up to its power
+        button: it has no arm or solo button."""
+        return self.header_button_x("power") - int(icon_gap()) - self.padding
 
     def row_label_width(self, row: int) -> int:
         return self.text_label_width if row < self.text_rows else self.label_width
@@ -427,7 +427,10 @@ class StripLayout:
             label_width=self.label_width,
             label_hit_width=self.row_label_width(row),
             slot_w=self.slot_w,
-            buttons=("eye",) if text else self.header_buttons,
+            buttons=("power",) if text else ROW_HEADER_BUTTONS,
+            number_width=(
+                self.layer_num_width if self.number_buttons and not text else 0
+            ),
         )
 
     def transport_rects(self) -> CornerRects:
@@ -509,7 +512,7 @@ def compute_strip_layout(
     viewport_width: int,
     viewport_height: int,
     timeline_rect: tuple[int, int, int, int] | None = None,
-    any_override: bool = False,
+    recording: bool = False,
     bar_lane: bool = False,
     row_offset: int = 0,
     text_rows: int = 0,
@@ -520,7 +523,7 @@ def compute_strip_layout(
     that do not fit the band scroll by *row_offset*, and a scrollbar
     takes the right end of the bars.
 
-    The back-to-timeline column is laid out only when *any_override*.
+    While *recording*, a layer row's number is a button.
 
     The shell's timeline band is the container and the strip fills its width.
     With no band the strip sits at the viewport bottom at its fit height.
@@ -558,9 +561,8 @@ def compute_strip_layout(
     prefix = layer_num_prefix(max(row_count - text_rows, 1))
     layer_num_width = font.render(prefix, True, palette().label).get_width()
     stem_abbrev_width = font.render(stem_abbrev_label("drums"), True, palette().label).get_width()
-    header_buttons = visible_header_buttons(any_override=any_override)
     prefix_width = row_prefix_width(
-        layer_num_width, stem_abbrev_width, icon_h, header_buttons, padding=padding
+        layer_num_width, stem_abbrev_width, icon_h, padding=padding
     )
     bar_left = padding + prefix_width
     rows_bar_w = metrics.scrollbar_height + metrics.scrollbar_gap if rows.max_offset else 0
@@ -580,7 +582,7 @@ def compute_strip_layout(
         bar_left=bar_left,
         bar_width=bar_width,
         slot_w=visibility_icon_slot_width(icon_h),
-        header_buttons=header_buttons,
+        number_buttons=recording,
         layer_num_width=layer_num_width,
         stem_abbrev_width=stem_abbrev_width,
         badge_reserve=badge_reserve,

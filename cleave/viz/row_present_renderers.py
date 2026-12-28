@@ -1,4 +1,4 @@
-"""Inspector value colors and the timeline visibility icon."""
+"""Inspector value colors and the strip rows' header icons."""
 
 from __future__ import annotations
 
@@ -8,8 +8,7 @@ import pygame
 
 from cleave.viz.icon_button import icon_box, ink_origin
 from cleave.viz.material_icons import (
-    VISIBILITY_GLYPH,
-    VISIBILITY_OFF_GLYPH,
+    POWER_GLYPH,
     is_letter_icon,
     material_font,
     visibility_icon_slot_width,
@@ -39,11 +38,12 @@ from cleave.viz.row_sections import (
 )
 from cleave.viz.theme import palette
 from cleave.viz.tuning_view_state import TuningViewState
+from cleave.viz.ui_tint import blit_hover
 
 
 def track_disabled(state: TuningViewState, slot: str) -> bool:
     """Whether the user's own switch keeps *slot* out. A layer the timeline,
-    its stem, an override, or another layer's solo hides is not disabled: its
+    its stem, or another layer's solo hides is not disabled: its
     settings still apply when it next shows."""
     track = state.tracks[slot]
     return track.switched_off and not track.visible
@@ -229,21 +229,18 @@ def render_header_toggle(
     return _icon_button_surface(glyph, color, line_height, bg)
 
 
-def render_visibility_icon(
-    *,
-    enabled: bool,
-    solo: bool = False,
-    override: bool = False,
-    line_height: int,
+def render_power_icon(
+    *, on: bool, hovered: bool = False, line_height: int
 ) -> pygame.Surface:
-    glyph = VISIBILITY_GLYPH if enabled else VISIBILITY_OFF_GLYPH
-    if override:
-        color = palette().override_glyph if enabled else palette().override_glyph_off
-    elif solo:
-        color = palette().on_lit_icon
-    elif enabled:
-        color = palette().value
-    else:
-        color = palette().disabled
-    bg = palette().solo_bg if solo else palette().override_bg if override else None
-    return _icon_button_surface(glyph, color, line_height, bg)
+    """A strip row's on/off switch, lit as in the navigator while *on*."""
+    if not on:
+        color = palette().icon_hover_fg if hovered else palette().muted
+        return _icon_button_surface(POWER_GLYPH, color, line_height, None)
+    surf = _icon_button_surface(
+        POWER_GLYPH, palette().on_lit_icon, line_height, palette().nav_on_bg
+    )
+    if hovered:
+        # The lit square covers the wash the row draws under its buttons.
+        surf = surf.copy()
+        blit_hover(surf, surf.get_rect())
+    return surf

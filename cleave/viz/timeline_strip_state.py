@@ -17,19 +17,19 @@ from cleave.timeline import (
     TimelineClip,
     TimelineFadeGroup,
     TimelineLane,
-    empty_lane,
     lane_clips,
     lane_level_breakpoints,
     lane_tick_times,
     levels_equal,
     opening_cue,
+    whole_song_lane,
 )
 
 
 @dataclass(frozen=True)
 class TextRow:
     """A text layer's row: ``key`` is its row key (``strip_rows``), and its
-    eye is ``enabled``, the layer's own on/off switch."""
+    power button is ``enabled``, the layer's own on/off switch."""
 
     key: str
     name: str
@@ -43,13 +43,14 @@ class TextRow:
 class TimelineViewState:
     layer_z_order: list[str]
     lanes: dict[str, TimelineLane]
-    defaults: dict[str, float]
     position_sec: float
     duration_sec: float
     focus_row: int  # index into row_keys (0 = the top row)
-    monitor_visible: dict[str, bool]
     slot_stems: dict[str, StemSource] = field(default_factory=dict)
-    override_slots: set[str] = field(default_factory=set)
+    # Layers that are on, whose power buttons are lit.
+    enabled_slots: frozenset[str] = frozenset()
+    # Layers showing at the playhead during a take, whose numbers are lit.
+    showing_slots: frozenset[str] = frozenset()
     solo_slot: str | None = None
     armed_slots: set[str] = field(default_factory=set)
     recording: bool = False
@@ -136,11 +137,7 @@ def cue_times_for_stem(
 
 
 def lane_for_view(state: TimelineViewState, slot: str) -> TimelineLane:
-    return state.lanes.get(slot) or empty_lane()
-
-
-def inherit_for_view(state: TimelineViewState, slot: str) -> float:
-    return float(state.defaults.get(slot, 1.0))
+    return state.lanes.get(slot) or whole_song_lane()
 
 
 def recording_view_lane(state: TimelineViewState, slot: str) -> TimelineLane:
@@ -209,7 +206,6 @@ def _span_breakpoints_for_lane(
     slot: str,
     lane: TimelineLane,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> list[tuple[float, float]]:
     """Breakpoints covering ``[0, duration_sec]`` for strip drawing."""
@@ -220,14 +216,13 @@ def _span_breakpoints_for_lane(
     )
     breakpoints = lane_level_breakpoints(
         lane,
-        inherit=inherit,
         hard_cut_fades=hard_cut_fades,
         soft_cut_fades=soft_cut_fades,
         duration_sec=duration_sec,
         glide=state.glide,
     )
     if not breakpoints:
-        level = inherit if lane.baseline is None else float(lane.baseline)
+        level = float(lane.baseline)
         return [(0.0, level), (duration_sec, level)]
     spanned = list(breakpoints)
     if spanned[0][0] > 0.0:
@@ -259,11 +254,10 @@ def bar_level_breakpoints_for_row(
     duration = state.duration_sec
     if duration <= 0:
         return []
-    inherit = inherit_for_view(state, slot)
     lane = lane_for_view(state, slot)
     if not (state.recording and slot in state.record_baseline):
         return _span_breakpoints_for_lane(
-            state, slot, lane, inherit=inherit, duration_sec=duration
+            state, slot, lane, duration_sec=duration
         )
 
     record_start = state.record_slot_start_sec.get(slot, state.record_start_sec)
@@ -273,7 +267,7 @@ def bar_level_breakpoints_for_row(
     playhead = max(0.0, min(state.position_sec, duration))
 
     committed = _span_breakpoints_for_lane(
-        state, slot, lane, inherit=inherit, duration_sec=duration
+        state, slot, lane, duration_sec=duration
     )
     result: list[tuple[float, float]] = []
 
@@ -286,7 +280,6 @@ def bar_level_breakpoints_for_row(
             state,
             slot,
             recording_view_lane(state, slot),
-            inherit=1.0,
             duration_sec=effective_end,
         )
         _extend_breakpoints(
@@ -304,7 +297,6 @@ def row_clips_for_view(state: TimelineViewState, slot: str) -> list[TimelineClip
     """The committed clips of one timeline row."""
     return lane_clips(
         lane_for_view(state, slot),
-        inherit=inherit_for_view(state, slot),
         duration_sec=state.duration_sec,
     )
 

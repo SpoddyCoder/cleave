@@ -26,10 +26,8 @@ class MixerChannelState:
     level_pct: int | None
     # The clip's blend mode at the playhead; None keeps the layer's own.
     clip_blend: str | None
-    # The user has hidden the layer: its switch, or a timeline override that hides it.
+    # The layer is off.
     muted: bool
-    # M holds a timeline override.
-    mute_override: bool
     # The layer follows its stem, which is quiet at the playhead, so it is out.
     stem_out: bool = False
 
@@ -39,22 +37,17 @@ def mixer_channel_state(
 ) -> MixerChannelState:
     """The mixer card state for *slot* at song time *t_sec*."""
     layer = session.layers[slot]
-    tl = session.timeline
     level_pct: int | None = None
     clip_blend: str | None = None
     if timeline_drives_level(session, slot):
         level = timeline_level_multiplier(session, slot, t_sec)
         level_pct = round(layer.opacity_pct * level)
         clip_blend = timeline_blend_at(session, slot, t_sec)
-    if tl.enabled:
-        overridden = slot in tl.override_slots
-        muted = overridden and not tl.override_visible.get(slot, True)
-        return MixerChannelState(level_pct, clip_blend, muted, overridden)
     stem_out = stem_presence_applies(session, slot) and not stem_presence_playing(
         session, slot, t_sec
     )
     return MixerChannelState(
-        level_pct, clip_blend, not layer.enabled, False, stem_out=stem_out
+        level_pct, clip_blend, not layer.enabled, stem_out=stem_out
     )
 
 
@@ -150,17 +143,7 @@ class MixerControls:
             self._layer_mutations.enter_solo(slot)
 
     def toggle_mute(self, slot: str) -> None:
-        """Hide or show *slot*.
-
-        With the timeline off this is the layer's switch. With it on, muting
-        holds a hidden override and unmuting hands the layer back to the timeline.
-        """
-        if self._locked(slot):
-            return
-        tl = self.session.timeline
-        if not tl.enabled:
+        """Turn *slot* off or on: M is the layer's switch."""
+        if not self._locked(slot):
             layer = self.session.layers[slot]
             self._layer_mutations.set_enabled(slot, not layer.enabled)
-            return
-        muted = slot in tl.override_slots and not tl.override_visible.get(slot, True)
-        self._layer_mutations.set_timeline_mute(slot, not muted)

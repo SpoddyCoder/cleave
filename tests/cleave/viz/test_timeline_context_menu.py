@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pygame
 
+from cleave.timeline import SlotCue
 from cleave.viz.clip_selection import ClipSelection
-from cleave.timeline import SlotCue, TimelineLane
 from cleave.viz.context_menu import CONTEXT_SEPARATOR, ContextMenuItem, ContextSubmenu
 from cleave.viz.timeline_context_menu import timeline_row_menu, timeline_row_menu_entries
 from tests.support.confirm import confirm
@@ -21,53 +21,21 @@ def _items(controls, session, row: int) -> dict[str, ContextMenuItem]:
     }
 
 
-def test_plain_row_offers_override_and_arm() -> None:
+def test_plain_row_offers_arm_and_solo() -> None:
     controls, session, _, _, _, _ = make_timeline_controls()
     items = _items(controls, session, 1)
-    assert "timeline.row.visibility" not in items
-    override = items["timeline.row.override"]
-    assert (override.enabled, override.checked, override.shortcut) == (
-        True,
-        False,
-        "Shift+Enter",
-    )
-    release = items["timeline.row.release_overrides"]
-    assert release.enabled is False
-    assert release.hint == "No row is overridden"
+    assert not [i for i in items if "visibility" in i or "override" in i]
     arm = items["timeline.row.arm"]
     assert (arm.enabled, arm.checked, arm.shortcut) == (True, False, "A")
+    session.layers["layer_2"].enabled = False
+    arm = _items(controls, session, 1)["timeline.row.arm"]
+    assert (arm.enabled, arm.hint) == (False, "Turn the layer on to arm")
 
 
-def test_override_item_starts_and_releases() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes={"layer_2": TimelineLane(baseline=0.0, cues=[])},
-    )
-    _items(controls, session, 1)["timeline.row.override"].run()
-    assert session.timeline.override_slots == {"layer_2"}
-
-    items = _items(controls, session, 1)
-    assert items["timeline.row.override"].checked is True
-    assert items["timeline.row.release_overrides"].enabled is True
-
-    _items(controls, session, 0)["timeline.row.release_overrides"].run()
-    assert session.timeline.override_slots == set()
-
-
-def test_recording_blocks_overrides() -> None:
+def test_an_armed_row_stays_checked_in_a_take() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(armed_slots={"layer_1"})
     controls.handle_keydown(keydown(pygame.K_r))
-    armed = _items(controls, session, 0)
-    assert armed["timeline.row.override"].enabled is False
-    assert armed["timeline.row.override"].hint == "Stop recording to change overrides"
-    assert armed["timeline.row.arm"].checked is True
-
-
-def test_armed_row_greys_out_override() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(armed_slots={"layer_2"})
-    override = _items(controls, session, 1)["timeline.row.override"]
-    assert override.enabled is False
-    assert override.hint == "Disarm this row to override it"
-    assert _items(controls, session, 0)["timeline.row.override"].enabled is True
+    assert _items(controls, session, 0)["timeline.row.arm"].checked is True
 
 
 def test_locked_timeline_greys_out_arm() -> None:
@@ -126,7 +94,7 @@ def _entries_by_id(controls, session, row: int, **kwargs):
 def test_no_selected_clip_means_no_clip_items() -> None:
     controls, session, _, _, _, _ = _clip_controls()
     entries = timeline_row_menu_entries(controls, session, 0)
-    assert entries[0].id == "timeline.row.override"
+    assert entries[0].id == "timeline.row.arm"
 
 
 def test_selected_clip_leads_with_go_to_splits_cuts_delete() -> None:
@@ -297,4 +265,4 @@ def test_selected_clip_is_followed_by_the_clicked_time_items() -> None:
     assert ids[0] == "timeline.clip.go_to"
     assert entries[at - 1] is CONTEXT_SEPARATOR
     assert entries[at + 1] is CONTEXT_SEPARATOR
-    assert ids[at + 2] == "timeline.row.override"
+    assert ids[at + 2] == "timeline.row.arm"

@@ -15,7 +15,7 @@ ON, OFF = 1.0, 0.0
 
 def _states(lane, bars: int) -> list[bool]:
     return [
-        lane_level_at(lane, (i + 0.5) * BAR_SEC, inherit=1.0) > 0.5 for i in range(bars)
+        lane_level_at(lane, (i + 0.5) * BAR_SEC) > 0.5 for i in range(bars)
     ]
 
 

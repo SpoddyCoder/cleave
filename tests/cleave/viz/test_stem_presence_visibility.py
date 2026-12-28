@@ -18,19 +18,13 @@ from cleave.timeline import (
 )
 from cleave.viz.layer import StemLayer
 from cleave.viz.layer_visibility import (
-    VisibilityOwner,
     apply_layer_visibility,
     effective_layer_enabled,
-    layer_visibility_owner,
     stem_presence_applies,
     stem_presence_fades,
     strip_lanes,
 )
-from cleave.viz.material_icons import (
-    POWER_GLYPH,
-    STEM_OWNED_GLYPH,
-    TIMELINE_OWNED_GLYPH,
-)
+from cleave.viz.material_icons import POWER_GLYPH
 from cleave.viz.navigator import (
     TOGGLE_ENABLED,
     NavToggle,
@@ -38,17 +32,12 @@ from cleave.viz.navigator import (
     PageToggle,
     build_navigator,
     layer_node_id,
-    live_layer_toggle,
 )
-from cleave.viz.shell_inspector_title import page_toggle_buttons, page_toggle_tooltip
+from cleave.viz.shell_inspector_title import page_toggle_tooltip
 from cleave.viz.shell_navigator import (
-    navigator_toggle_color,
-    navigator_toggle_edge,
-    navigator_toggle_fill,
     navigator_toggle_glyph,
     navigator_toggle_tooltip,
 )
-from cleave.viz.theme import palette
 from cleave.viz.mixer_controls import mixer_channel_state
 from cleave.viz.session import LayerRuntime, TimelineRuntime, TuningSession
 from tests.support.config import TEST_LAYER_STEMS
@@ -195,84 +184,28 @@ def _enabled_toggle(session: TuningSession, slot: str) -> NavToggle:
     return next(t for t in node.toggles if t.id == TOGGLE_ENABLED)
 
 
-def test_owner_is_the_stem_the_timeline_or_nothing() -> None:
-    session = _session()
-    assert layer_visibility_owner(session, "layer_3") is VisibilityOwner.STEMS
-    session.layers["layer_1"].enabled = False
-    assert layer_visibility_owner(session, "layer_1") is None
-    session.timeline.enabled = True
-    assert layer_visibility_owner(session, "layer_1") is VisibilityOwner.TIMELINE
-    session.solo_slot = "layer_2"
-    assert layer_visibility_owner(session, "layer_3") is None
-    session.solo_slot = None
-    session.timeline.enabled = False
-    session.layout.auto_visibility = False
-    assert layer_visibility_owner(session, "layer_3") is None
-
-
-def test_stem_owned_switch_shows_whether_the_layer_shows() -> None:
-    session = _session()
-    owned = _enabled_toggle(session, "layer_3")
-    assert owned.owner is VisibilityOwner.STEMS
-    assert navigator_toggle_glyph(owned) == STEM_OWNED_GLYPH
-    hidden = live_layer_toggle(owned, False)
-    showing = live_layer_toggle(owned, True)
-    assert navigator_toggle_fill(hidden) == palette().nav_off_bg
-    assert navigator_toggle_edge(hidden) == palette().nav_off_edge
-    assert navigator_toggle_color(hidden) == palette().off_control_text
-    assert navigator_toggle_edge(showing) is None
-    (title,) = page_toggle_buttons(
-        (PageToggle(hidden, "layer:layer_3", "3 Vocals"),), PageStatus()
-    )
-    assert (title.fill, title.edge) == (palette().nav_off_bg, palette().nav_off_edge)
-    assert navigator_toggle_fill(showing) == palette().nav_on_bg
-    assert navigator_toggle_tooltip(hidden).startswith("Hidden while its stem is quiet")
-    assert navigator_toggle_tooltip(showing).startswith("Shows while its stem plays")
-
-
-def test_timeline_owned_switch_names_the_timeline() -> None:
-    session = _session(timeline=True)
-    owned = _enabled_toggle(session, "layer_1")
-    assert owned.owner is VisibilityOwner.TIMELINE
-    assert navigator_toggle_glyph(owned) == TIMELINE_OWNED_GLYPH
-    assert navigator_toggle_tooltip(live_layer_toggle(owned, False)) == (
-        "The timeline decides when this layer shows: hidden at the playhead"
-    )
-
-
-def test_overridden_switch_says_the_layer_is_taken_over() -> None:
-    session = _session(timeline=True)
-    session.timeline.override_slots.add("layer_1")
-    owned = _enabled_toggle(session, "layer_1")
-    for active, now in ((True, "showing"), (False, "hidden")):
-        toggle = live_layer_toggle(owned, active)
-        assert navigator_toggle_tooltip(toggle) == f"Taken over from the timeline: {now}"
-    session.timeline.recording = True
-    session.timeline.record_baseline["layer_1"] = 1.0
-    assert _enabled_toggle(session, "layer_1").detail == ""
-
-
 @pytest.mark.parametrize("timeline", (False, True))
 def test_switch_names_the_solo_that_hides_the_layer(timeline: bool) -> None:
     session = _session(timeline=timeline)
     session.solo_slot = "layer_2"
     hidden = _enabled_toggle(session, "layer_1")
-    suffix = "" if timeline else ". Click to turn off"
-    assert navigator_toggle_tooltip(hidden) == f"Hidden while 2 Bass is soloed{suffix}"
+    assert navigator_toggle_tooltip(hidden) == "Hidden while 2 Bass is soloed. Click to turn off"
     title = page_toggle_tooltip(PageToggle(hidden, "layer:layer_1", "1 Drums"), PageStatus())
     assert title.startswith("Hidden while 2 Bass is soloed")
     assert _enabled_toggle(session, "layer_2").detail == ""
     session.layers["layer_1"].enabled = False
-    assert bool(_enabled_toggle(session, "layer_1").detail) is timeline
+    assert _enabled_toggle(session, "layer_1").detail == ""
 
 
-def test_switch_the_user_owns_keeps_its_power_icon() -> None:
-    session = _session()
-    session.layout.auto_visibility = False
+@pytest.mark.parametrize("timeline", (False, True))
+def test_the_switch_is_one_power_icon_lit_by_the_layers_own_switch(timeline: bool) -> None:
+    session = _session(timeline=timeline)
+    # Vocals are quiet at the start, which does not dim their switch.
     toggle = _enabled_toggle(session, "layer_3")
-    assert toggle.owner is None
+    assert toggle == NavToggle(TOGGLE_ENABLED, True)
     assert navigator_toggle_glyph(toggle) == POWER_GLYPH
-    assert live_layer_toggle(toggle, False) is toggle
+    session.layers["layer_3"].enabled = False
+    assert _enabled_toggle(session, "layer_3") == NavToggle(TOGGLE_ENABLED, False)
 
 
 def test_audition_shows_a_layer_whose_stem_is_out() -> None:
@@ -291,7 +224,7 @@ SONG_SEC = 6 * BAR_SEC
 
 def _strip_spans(session: TuningSession, slot: str) -> list[tuple[float, float]]:
     clips = lane_clips(
-        strip_lanes(session)[slot].lane, inherit=1.0, duration_sec=SONG_SEC
+        strip_lanes(session)[slot].lane, duration_sec=SONG_SEC
     )
     return [(clip.start, clip.end) for clip in clips]
 
@@ -369,7 +302,6 @@ def test_strip_level_is_the_level_on_the_picture(mode: str) -> None:
             fades = stem_presence_fades(session, slot)
             points = lane_level_breakpoints(
                 rows[slot].lane,
-                inherit=1.0,
                 hard_cut_fades=fades,
                 soft_cut_fades=fades,
                 duration_sec=SONG_SEC,

@@ -43,7 +43,6 @@ def _controls():
 def _clips(controls, slot: str):
     return lane_clips(
         controls.session.timeline.lanes.get(slot, TimelineLane(0.0, [])),
-        inherit=0.0,
         duration_sec=_DUR,
     )
 

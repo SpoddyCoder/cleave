@@ -271,17 +271,15 @@ class TrackBlock:
     stem_silent: bool = False
     preset_empty: bool = False
     visible: bool = True
-    # The layer's own switch is off and counts (the timeline, while on, ignores it).
+    # The layer's own switch is off.
     switched_off: bool = False
     # Layout > Mixer, while the timeline drives the layer at the playhead:
     # opacity times the clip level, and the clip's blend mode (None: the
     # layer's own). Both None while the timeline does not drive it.
     mixer_level_pct: int | None = None
     mixer_clip_blend: str | None = None
-    # The mixer's M: the user has hidden the layer (its switch, or a timeline
-    # override that hides it). mute_override: M holds a timeline override.
+    # The mixer's M: the layer is off.
     muted: bool = False
-    mute_override: bool = False
     # The layer follows its stem, which is quiet at the playhead.
     stem_out: bool = False
     # Index into runtime.preset_list of the currently playing preset, when present.
@@ -899,7 +897,6 @@ class TuningViewState:
     project: ProjectBlock = field(default_factory=ProjectBlock)
     preset_library: LibraryOverview = field(default_factory=LibraryOverview)
     timeline_recording: bool = False
-    timeline_override_active: bool = False
     help_visible: bool = False
     # Layout > Mixer cards show their audio line (gain and mix blend).
     mixer_audio_line: bool = DEFAULT_MIXER_AUDIO_LINE
@@ -1416,11 +1413,10 @@ class TuningViewStateBuilder:
             tracks[slot] = replace(
                 base,
                 visible=visible,
-                switched_off=not layer.enabled and not self.session.timeline.enabled,
+                switched_off=not layer.enabled,
                 mixer_level_pct=channel.level_pct,
                 mixer_clip_blend=channel.clip_blend,
                 muted=channel.muted,
-                mute_override=channel.mute_override,
                 stem_out=channel.stem_out,
                 preset_label=preset_filename_display(display),
                 preset_position=preset_position_display(display),
@@ -1514,7 +1510,6 @@ class TuningViewStateBuilder:
             project=ProjectBlock.from_session(session),
             preset_library=self._library.overview(),
             timeline_recording=tl.recording,
-            timeline_override_active=bool(tl.override_slots),
             help_visible=self.session.help_visible,
             mixer_audio_line=session.mixer_audio_line,
             fps=fps,

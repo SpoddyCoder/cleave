@@ -31,7 +31,6 @@ from cleave.viz.row_kinds import RowDescriptor
 from cleave.viz.theme import palette
 
 if TYPE_CHECKING:
-    from cleave.viz.layer_visibility import VisibilityOwner
     from cleave.viz.session import TuningSession
 
 
@@ -181,22 +180,14 @@ class NavToggle:
     saying there are several; a hold toggle's
     names the layer. A placed toggle is present, and active, only on a placed
     layer, with its tooltip in ``detail``. A layer's on/off has a ``detail`` while another layer's
-    solo hides it or an override holds it over the timeline. It carries an ``owner`` while the
-    timeline or its stem decides when it shows. ``blocked`` is true
-    while the section lock refuses the toggle, or Add has no room. ``inert``
-    is true while a press is refused for another reason (the timeline owns
-    layer visibility): the icon draws as usual and the pointer stays an arrow.
+    solo hides it. ``blocked`` is true while the section lock refuses the
+    toggle, or Add has no room.
     """
 
     id: str
     active: bool
     blocked: bool = False
-    inert: bool = False
     detail: str = ""
-    # A layer's on/off while the timeline or its stem decides when it shows.
-    # Drawn through ``live_layer_toggle``, which lights it while the layer
-    # shows at the playhead.
-    owner: VisibilityOwner | None = None
     # On the closed Layers row, the layer whose icon this is.
     slot: str | None = None
 
@@ -554,8 +545,7 @@ def page_status(
 ) -> PageStatus:
     """Off and locked owners for the inspector page *node_id*.
 
-    A timeline row page follows Timeline. An inert switch (layer visibility
-    while the timeline owns it) does not count, and config pages have none.
+    A timeline row page follows Timeline. Config pages have none.
     """
     off_by: str | None = None
     locked_by: str | None = None
@@ -563,12 +553,7 @@ def page_status(
         name = " ".join(node.label.split())
         toggles = {toggle.id: toggle for toggle in node.toggles}
         switch = toggles.get(TOGGLE_ENABLED)
-        if (
-            off_by is None
-            and switch is not None
-            and not switch.active
-            and not switch.inert
-        ):
+        if off_by is None and switch is not None and not switch.active:
             off_by = name
         lock = toggles.get(TOGGLE_LOCK)
         if locked_by is None and lock is not None and lock.active:
@@ -632,28 +617,6 @@ def page_toggles(
                     toggle, node.id, " ".join(node.label.split())
                 )
     return tuple(found[key] for key in _PAGE_TOGGLE_ORDER if key in found)
-
-
-def live_layer_toggle(toggle: NavToggle, showing: bool) -> NavToggle:
-    """*toggle* as drawn: an owned layer on/off is lit while the layer shows
-    at the playhead (*showing*), not while its switch is on. Others as they are."""
-    if toggle.owner is None:
-        return toggle
-    return replace(toggle, active=showing)
-
-
-def owned_toggle_tooltip(toggle: NavToggle) -> str:
-    """Hover text for a layer on/off the timeline or its stem owns, drawn
-    through ``live_layer_toggle``: who decides, and whether it shows now."""
-    from cleave.viz.layer_visibility import VisibilityOwner
-
-    if toggle.detail:
-        return f"{toggle.detail}: {'showing' if toggle.active else 'hidden'}"
-    if toggle.owner is VisibilityOwner.TIMELINE:
-        now = "showing" if toggle.active else "hidden at the playhead"
-        return f"The timeline decides when this layer shows: {now}"
-    now = "Shows while its stem plays" if toggle.active else "Hidden while its stem is quiet"
-    return f"{now} (Layout > Automatic layer visibility). Click to turn off"
 
 
 def navigator_row_bright(node: NavNode) -> bool:
@@ -889,24 +852,14 @@ def _layer_name(session: TuningSession, slot: str) -> str:
 
 
 def _layer_switch_detail(session: TuningSession, slot: str) -> str:
-    """Why *slot*'s on/off does not tell the whole story: another layer's solo
-    hides it, or an override holds it over the timeline. Empty otherwise."""
-    timeline = session.timeline
-    if session.solo_slot is not None:
-        # A layer its own switch keeps out is hidden with or without the solo.
-        counts = timeline.enabled or session.layers[slot].enabled
-        if session.solo_slot == slot or not counts:
-            return ""
-        return f"Hidden while {_layer_name(session, session.solo_slot)} is soloed"
-    recorded = timeline.recording and slot in timeline.record_baseline
-    if timeline.enabled and slot in timeline.override_slots and not recorded:
-        return "Taken over from the timeline"
-    return ""
+    """Why *slot*, though on, is out of sight: another layer is soloed."""
+    solo = session.solo_slot
+    if solo is None or solo == slot or not session.layers[slot].enabled:
+        return ""
+    return f"Hidden while {_layer_name(session, solo)} is soloed"
 
 
 def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
-    from cleave.viz.layer_visibility import layer_visibility_owner
-
     layer = session.layers[slot]
     lead: list[NavToggle] = []
     issues = layer_issues(session, slot)
@@ -938,9 +891,7 @@ def _layer_toggles(session: TuningSession, slot: str) -> tuple[NavToggle, ...]:
             TOGGLE_ENABLED,
             layer.enabled,
             layer.locked,
-            inert=session.timeline.enabled,
             detail=_layer_switch_detail(session, slot),
-            owner=layer_visibility_owner(session, slot),
         ),
         NavToggle(TOGGLE_SOLO, session.solo_slot == slot),
         NavToggle(TOGGLE_LOCK, layer.locked),

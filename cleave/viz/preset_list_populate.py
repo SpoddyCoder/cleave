@@ -22,8 +22,6 @@ from cleave.preset_randomize import PresetSource
 from cleave.preset_traits import FILL_BANDS, BandOf, FillBand
 from cleave.timeline import (
     SlotCue,
-    empty_lane,
-    fold_lane_baseline,
     lane_on_transition_cues,
 )
 from cleave.timeline_presets.frame_fill import DEFAULT_TIMELINE_PRESET_FRAME_FILL, FrameFill
@@ -39,14 +37,10 @@ DirectoryOrder = Literal["random", "sequential"]
 def _switch_cues(session: TuningSession, slot: str) -> list[SlotCue]:
     """Start cues of the layer's clips that start a preset, in time order."""
     hard, soft = clip_fade_groups(session, slot)
-    lane = fold_lane_baseline(
-        session.timeline.lanes.get(slot) or empty_lane(),
-        1.0 if session.layers[slot].enabled else 0.0,
-    )
     return [
         cue
         for _t, cue in lane_on_transition_cues(
-            lane, hard_cut_fades=hard, soft_cut_fades=soft
+            session.timeline.lane(slot), hard_cut_fades=hard, soft_cut_fades=soft
         )
     ]
 

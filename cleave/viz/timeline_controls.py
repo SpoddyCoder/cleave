@@ -13,7 +13,6 @@ from cleave.timeline import (
     LEVEL_EPS,
     SlotCue,
     canonicalize,
-    empty_lane,
     lane_last_on_level,
     should_accept_toggle,
 )
@@ -30,7 +29,6 @@ from cleave.viz.key_repeat import (
 from cleave.viz.layer_visibility import (
     armed_recording_level,
     build_record_punch_cues,
-    layer_enabled_in_mix,
     timeline_committed_level,
 )
 from cleave.viz.playback import (
@@ -42,7 +40,6 @@ from cleave.viz.playback import (
 )
 from cleave.viz.timeline_clip_edits import (
     TIMELINE_OFF_CLIPS_REASON,
-    TIMELINE_OFF_OVERRIDE_REASON,
     TIMELINE_OFF_RECORD_REASON,
     ClipEditor,
     clear_clip_selection,
@@ -250,7 +247,7 @@ class TimelineControls:
             # to the selected clip, and Space still toggles transport. Clip and
             # record mutations stay blocked.
             locked_allowed = event.key in (pygame.K_LEFT, pygame.K_RIGHT)
-            if event.key == pygame.K_RETURN and not mod_shift(event.mod):
+            if event.key == pygame.K_RETURN:
                 locked_allowed = True
             if event.key == pygame.K_SPACE and not mod_ctrl(event.mod):
                 locked_allowed = True
@@ -299,14 +296,12 @@ class TimelineControls:
                         )
                 return True
 
+            # Outside a take a number jumps to its layer (``commands``).
             slot = self._slot_for_layer_index(_LAYER_KEY_INDEX[event.key])
             if slot is not None:
-                self._toggle_slot_visibility(slot)
-            return True
-
-        if event.key == pygame.K_RETURN and mod_shift(event.mod):
-            if not self.session.timeline.recording:
-                self.toggle_override(self._focused_row())
+                self._toggle_armed_layer_at(
+                    slot, tap_sec(self.playback, self.duration_sec)
+                )
             return True
 
         if event.key == pygame.K_RETURN:
@@ -377,8 +372,6 @@ class TimelineControls:
         if delete_key_pressed(event):
             self.text_clip_editor.prompt_delete_selected(self._focused_row())
             return True
-        if event.key == pygame.K_RETURN:
-            return mod_shift(event.mod)
         return event.key in _LAYER_ROW_KEYS
 
     @property
@@ -390,20 +383,12 @@ class TimelineControls:
 
     def _handle_timeline_off_key(self, event: pygame.event.Event) -> bool:
         """Keys that act on layers while the timeline is off, whatever its lock
-        says: number keys switch layers, and the rest say why they do nothing."""
+        says: they say why they do nothing."""
         ctrl = mod_ctrl(event.mod)
-        if event.key in _LAYER_KEY_INDEX:
-            slot = self._slot_for_layer_index(_LAYER_KEY_INDEX[event.key])
-            if slot is not None and not ctrl:
-                self._toggle_slot_visibility(slot)
-            return True
         if event.key in (pygame.K_r, pygame.K_a) or (
             event.key == pygame.K_SPACE and ctrl
         ):
             self._notify(TIMELINE_OFF_RECORD_REASON)
-            return True
-        if event.key == pygame.K_RETURN and mod_shift(event.mod):
-            self._notify(TIMELINE_OFF_OVERRIDE_REASON)
             return True
         if (
             event.key in _LAYER_CLIP_KEYS
@@ -649,9 +634,8 @@ class TimelineControls:
         if slot is not None:
             self._toggle_arm(slot)
 
-    def toggle_row_visibility(self, row: int) -> None:
-        """Focus *row* and toggle its visibility, as its number key does, or
-        turn its text on or off."""
+    def toggle_row_enabled(self, row: int) -> None:
+        """Focus *row* and turn its layer or text on or off."""
         self.focus_row(row)
         text = self.text_layer(self.row_key(row) or "")
         if text is not None:
@@ -660,7 +644,17 @@ class TimelineControls:
             return
         slot = strip_row_layer(self.session, row)
         if slot is not None:
-            self._toggle_slot_visibility(slot)
+            layer = self.session.layers[slot]
+            self.layer_mutations.set_enabled(slot, not layer.enabled)
+
+    def press_row_number(self, row: int) -> None:
+        """Focus *row* and, in a take, do what its layer's number key does."""
+        self.focus_row(row)
+        slot = strip_row_layer(self.session, row)
+        if slot is not None:
+            self._toggle_armed_layer_at(
+                slot, tap_sec(self.playback, self.duration_sec)
+            )
 
     def toggle_row_solo(self, row: int) -> None:
         """Focus *row* and solo its layer, or end the solo if it has it."""
@@ -673,23 +667,15 @@ class TimelineControls:
         else:
             self.layer_mutations.enter_solo(slot)
 
-    def release_row_override(self, row: int) -> None:
-        """Focus *row* and hand it back to the timeline if it is overridden."""
-        self.focus_row(row)
-        if self.row_override_releasable(row):
-            slot = strip_row_layer(self.session, row)
-            assert slot is not None
-            self.toggle_override(slot)
-
     def strip_target_pressable(self, target: str, row: int | None) -> bool:
         """Whether a press on a strip control would act right now.
 
         Play and the grid button always do. Record needs the timeline on and
         unlocked and an armed row, or a take to stop. A row's arm button follows
-        ``row_arm_available``, its solo button always acts, its eye follows
-        ``row_visibility_toggleable``, and its back-to-timeline button
-        ``row_override_releasable``. A text row's eye needs the Overlay
-        unlocked. A row label only selects.
+        ``row_arm_available``, its solo button always acts, its power button
+        needs the layer unlocked and no take running, and its number needs the
+        row in a take. A text row's power button needs the Overlay unlocked. A
+        row label only selects.
         """
         tl = self.session.timeline
         if target in ("play", "grid"):
@@ -703,47 +689,24 @@ class TimelineControls:
         if row is None:
             return False
         if is_text_key(self.row_key(row)):
-            return target == "eye" and not self.text_layers.locked
-        if strip_row_layer(self.session, row) is None:
+            return target == "power" and not self.text_layers.locked
+        slot = strip_row_layer(self.session, row)
+        if slot is None:
             return False
         if target == "arm":
             return self.row_arm_available(row)
         if target == "solo":
             return True
-        if target == "eye":
-            return self.row_visibility_toggleable(row)
-        if target == "release":
-            return self.row_override_releasable(row)
-        return False
+        if target == "power":
+            return not tl.recording and not self.session.layers[slot].locked
+        return target == "number" and self.row_in_take(row)
 
-    def row_visibility_toggleable(self, row: int) -> bool:
-        """Whether ``toggle_row_visibility`` would change *row* right now.
-
-        Outside a take, any unarmed row: a row the timeline drives takes an
-        override. An armed row waits for the take. While recording, only an
-        armed row. With the timeline off, any layer that is not locked.
-        """
-        slot = strip_row_layer(self.session, row)
-        if slot is None:
-            return False
-        if self._layer_rows_read_only:
-            return not self.session.layers[slot].locked
+    def row_in_take(self, row: int) -> bool:
+        """Whether *row*'s layer is in the running take, so its number shows
+        and hides it."""
         tl = self.session.timeline
-        if tl.recording:
-            return slot in tl.armed_slots and slot in tl.record_baseline
-        return slot not in tl.armed_slots
-
-    def row_override_releasable(self, row: int) -> bool:
-        """Whether *row* has an override to hand back, outside a take. None
-        applies while the timeline is off."""
         slot = strip_row_layer(self.session, row)
-        tl = self.session.timeline
-        return (
-            slot is not None
-            and tl.enabled
-            and not tl.recording
-            and slot in tl.override_slots
-        )
+        return tl.recording and slot in tl.armed_slots and slot in tl.record_baseline
 
     def row_solo(self, row: int) -> bool:
         """Whether *row*'s layer is the soloed one."""
@@ -759,79 +722,12 @@ class TimelineControls:
             return False
         return (
             slot in self.session.timeline.armed_slots
-            or clip_preset_lock_reason(self.session, slot) is None
+            or self._arm_refusal(slot) is None
         )
 
     def row_key(self, row: int) -> str | None:
         """The key of strip *row* (``strip_rows``), or None past the last one."""
         return strip_row_key(self.session, row)
-
-    def row_visible(self, row: int) -> bool:
-        """Whether *row*'s layer shows at the playhead right now."""
-        slot = strip_row_layer(self.session, row)
-        if slot is None:
-            return False
-        return layer_enabled_in_mix(
-            self.session, slot, current_sec(self.playback, self.duration_sec)
-        )
-
-    def toggle_override(self, slot: str) -> None:
-        """Start or release a visibility override on *slot* (Shift+Enter).
-
-        Starting holds the layer as it shows now; releasing hands it back to
-        the timeline. Blocked while recording or the timeline is off, and an
-        armed row cannot start one.
-        """
-        if self._layer_rows_read_only:
-            self._notify(TIMELINE_OFF_OVERRIDE_REASON)
-            return
-        tl = self.session.timeline
-        if tl.recording:
-            return
-        if slot in tl.override_slots:
-            tl.override_slots.discard(slot)
-            tl.override_visible.pop(slot, None)
-        elif slot in tl.armed_slots:
-            return
-        else:
-            t_sec = current_sec(self.playback, self.duration_sec)
-            tl.override_visible[slot] = layer_enabled_in_mix(
-                self.session, slot, t_sec
-            )
-            tl.override_slots.add(slot)
-        self._refresh_visibility()
-
-    def release_all_overrides(self) -> None:
-        """Hand every overridden row back to the timeline."""
-        tl = self.session.timeline
-        if not tl.override_slots:
-            return
-        tl.override_slots.clear()
-        tl.override_visible.clear()
-        self._refresh_visibility()
-
-    def _toggle_slot_visibility(self, slot: str) -> None:
-        """What the row's eye and number key do: flip an armed layer in a take,
-        else the override, or the layer's own switch while the timeline is off."""
-        tl = self.session.timeline
-        if self._layer_rows_read_only:
-            layer = self.session.layers[slot]
-            if layer.locked:
-                label = layers_label(self.session, (slot,))
-                self._notify(f"Unlock {label} to turn it on or off")
-                return
-            self.layer_mutations.set_enabled(slot, not layer.enabled)
-            return
-        if tl.recording:
-            self._toggle_armed_layer_at(
-                slot, tap_sec(self.playback, self.duration_sec)
-            )
-        elif slot not in tl.armed_slots:
-            # A row the timeline drives takes an override, then flips.
-            if slot not in tl.override_slots:
-                self.toggle_override(slot)
-            tl.override_visible[slot] = not tl.override_visible.get(slot, True)
-            self._refresh_visibility()
 
     def _notify(self, message: str) -> None:
         if self._on_notification is not None:
@@ -897,18 +793,12 @@ class TimelineControls:
         else:
             self.clip_editor.set_cut_in(slot, choice)
 
-    def _record_on_level(self, slot: str, t_sec: float) -> float:
-        """Level a take starts at for a row that is showing at *t_sec*.
-
-        The lane's own level there, or its last on level when the row shows
-        only by an override.
-        """
-        committed = timeline_committed_level(self.session, slot, t_sec)
-        if committed > LEVEL_EPS:
-            return committed
-        return lane_last_on_level(
-            self.session.timeline.lanes.get(slot) or empty_lane(), t_sec
-        )
+    def _arm_refusal(self, slot: str) -> str | None:
+        """Why *slot* cannot be armed, or None when it can: it is off, or a
+        take would give its clips presets, which a locked layer keeps."""
+        if not self.session.layers[slot].enabled:
+            return f"Turn {layers_label(self.session, (slot,))} on to record it"
+        return clip_preset_lock_reason(self.session, slot)
 
     def _toggle_arm(self, slot: str) -> None:
         tl = self.session.timeline
@@ -918,23 +808,15 @@ class TimelineControls:
             if tl.recording and slot in tl.record_baseline:
                 self._commit_recording_slot(slot)
         else:
-            # A take gives clips presets, which a locked layer keeps.
-            reason = clip_preset_lock_reason(self.session, slot)
+            reason = self._arm_refusal(slot)
             if reason is not None:
                 self._notify(reason)
                 return
             armed.add(slot)
-            # Arming hands an overridden row back to the timeline.
-            if slot in tl.override_slots:
-                tl.override_slots.discard(slot)
-                tl.override_visible.pop(slot, None)
-                self._refresh_visibility()
             if tl.recording:
                 t_sec = tap_sec(self.playback, self.duration_sec)
-                tl.record_baseline[slot] = (
-                    self._record_on_level(slot, t_sec)
-                    if layer_enabled_in_mix(self.session, slot, t_sec)
-                    else 0.0
+                tl.record_baseline[slot] = timeline_committed_level(
+                    self.session, slot, t_sec
                 )
                 tl.record_slot_start_sec[slot] = self._snap_placement(t_sec)
                 self._last_toggle_t.pop(slot, None)
@@ -993,22 +875,23 @@ class TimelineControls:
             self._notify("Arm at least one layer to record")
             return
         for slot in self.session.layer_z_order:
-            reason = clip_preset_lock_reason(self.session, slot)
+            reason = self._arm_refusal(slot)
             if slot in tl.armed_slots and reason is not None:
                 self._notify(reason)
                 return
+        soloed = self.session.solo_slot
+        if soloed is not None:
+            # Solo would keep the take out of sight.
+            self.layer_mutations.exit_solo(soloed)
+            self._notify("Solo ended so the take shows")
 
         t_sec = tap_sec(self.playback, self.duration_sec)
         snapped = self._snap_placement(t_sec)
         tl.record_baseline = {
-            stem: (
-                self._record_on_level(stem, t_sec)
-                if layer_enabled_in_mix(self.session, stem, t_sec)
-                else 0.0
-            )
-            for stem in tl.armed_slots
+            slot: timeline_committed_level(self.session, slot, t_sec)
+            for slot in tl.armed_slots
         }
-        tl.record_slot_start_sec = {stem: snapped for stem in tl.armed_slots}
+        tl.record_slot_start_sec = {slot: snapped for slot in tl.armed_slots}
 
         if self.playback.paused:
             toggle_pause(self.playback, self.duration_sec)
@@ -1077,9 +960,7 @@ class TimelineControls:
             armed_recording_level(self.session, slot, pending_t) > LEVEL_EPS
         )
         # Turning on takes the lane's authored level, not full.
-        on_level = lane_last_on_level(
-            tl.lanes.get(slot) or empty_lane(), snapped
-        )
+        on_level = lane_last_on_level(tl.lane(slot), snapped)
         tl.record_buffer.setdefault(slot, []).append(
             SlotCue(t=snapped, level=0.0 if current_on else on_level)
         )

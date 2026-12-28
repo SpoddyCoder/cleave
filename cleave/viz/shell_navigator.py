@@ -6,7 +6,6 @@ import math
 import time
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from imgui_bundle import imgui
 
@@ -36,16 +35,11 @@ from cleave.viz.material_icons import (
     PREVIEW_GLYPH,
     SOLO_GLYPH,
     SPLIT_STRIPS_GLYPH,
-    STEM_OWNED_GLYPH,
-    TIMELINE_OWNED_GLYPH,
 )
-from cleave.viz.layer_visibility import VisibilityOwner
 from cleave.viz.navigator import (
     build_navigator,
     INFO_TOGGLES,
     layer_node_id,
-    live_layer_toggle,
-    owned_toggle_tooltip,
     navigator_row_text_color,
     navigator_tree_rails,
     NavNode,
@@ -94,9 +88,6 @@ _CURATION_TITLE = "Preset curation"
 # The button under the layer list in preset curation mode.
 _BACK_TO_EDITOR = "view.back_to_editor"
 
-if TYPE_CHECKING:
-    from cleave.viz.tuning_view_state import TuningViewState
-
 
 def navigator_twisty(node: NavNode, expanded: Collection[str]) -> str | None:
     """Disclosure glyph for an expandable navigator node."""
@@ -123,10 +114,6 @@ def navigator_toggle_glyph(toggle: NavToggle) -> str:
         return PREVIEW_GLYPH
     if toggle.id == TOGGLE_LAYOUT_MODE:
         return SPLIT_STRIPS_GLYPH if toggle.active else LAYERS_GLYPH
-    if toggle.owner is VisibilityOwner.TIMELINE:
-        return TIMELINE_OWNED_GLYPH
-    if toggle.owner is VisibilityOwner.STEMS:
-        return STEM_OWNED_GLYPH
     return POWER_GLYPH
 
 
@@ -198,10 +185,6 @@ def navigator_toggle_tooltip(toggle: NavToggle) -> str:
         return toggle.detail
     if toggle.blocked:
         return "Locked: unlock to change"
-    if toggle.owner is not None:
-        return owned_toggle_tooltip(toggle)
-    if toggle.inert:
-        return toggle.detail or "Timeline controls layer visibility"
     if toggle.id == TOGGLE_HOLD:
         return toggle.detail
     if toggle.id == TOGGLE_LAYOUT_MODE:
@@ -546,9 +529,6 @@ class NavigatorPanel:
         # The row lit for the open page this frame.
         self._lit_id: str | None = None
         self._swallow_release: str | None = None
-        # This frame's view state, for lighting an owned on/off while its
-        # layer shows.
-        self._view_state: TuningViewState | None = None
 
     @property
     def content_height_px(self) -> int:
@@ -601,7 +581,6 @@ class NavigatorPanel:
     def draw(self, frame: ShellFrame) -> None:
         nodes = frame.nav_nodes
         self._lit_id = self._ctx.controls.navigator.lit_row_id(nodes)
-        self._view_state = frame.view_state
         self.row_rects = {}
         _draw_navigator_title(
             *navigator_title(
@@ -814,12 +793,7 @@ class NavigatorPanel:
         if descriptor is None and not node.toggles:
             return
         xs = _nav_toggle_xs(node.toggles, row_right_x)
-        for owned in node.toggles:
-            toggle = owned
-            if owned.owner is not None and self._view_state is not None:
-                track = self._view_state.tracks.get(node.slot or "")
-                if track is not None:
-                    toggle = live_layer_toggle(owned, track.visible)
+        for toggle in node.toggles:
             pressed = icon_button(
                 f"##nav-toggle-{node.id}-{toggle.id}",
                 navigator_toggle_glyph(toggle),
@@ -831,7 +805,6 @@ class NavigatorPanel:
                 # A blocked toggle keeps its state readable at half strength.
                 fill_alpha=0.5 if toggle.blocked else 1.0,
                 enabled=not toggle.blocked,
-                inert=toggle.inert,
                 tooltip=lambda toggle=toggle: navigator_toggle_tooltip(toggle),
             ).pressed
             if pressed:

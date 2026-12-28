@@ -76,9 +76,8 @@ from cleave.viz.shell_navigator import (
 )
 from cleave.viz.shell_strip import (
     strip_arm_tooltip,
-    strip_eye_tooltip,
     strip_layer_switch_tooltip,
-    strip_release_tooltip,
+    strip_number_tooltip,
     strip_solo_tooltip,
 )
 from cleave.viz.shell_widgets import drag_handle_lead
@@ -201,8 +200,6 @@ def test_navigator_toggle_presentation() -> None:
     assert navigator_toggle_color(preview) == palette().override_glyph
     assert navigator_toggle_fill(locked) == palette().nav_lock_bg
     assert navigator_toggle_tooltip(off) == "Off: click to turn on"
-    inert = NavToggle(TOGGLE_ENABLED, True, inert=True)
-    assert navigator_toggle_tooltip(inert) == "Timeline controls layer visibility"
     assert navigator_toggle_tooltip(blocked) == "Locked: unlock to change"
 
 
@@ -216,44 +213,26 @@ def test_strip_arm_and_solo_tooltips() -> None:
     assert strip_solo_tooltip(solo=True) == "End solo"
 
 
-def test_strip_eye_tooltip_explains_overrides() -> None:
-    assert strip_eye_tooltip(overridden=False, recording=False, armed=False) == (
-        "Show / hide, taking over from the timeline"
-    )
-    assert strip_eye_tooltip(overridden=True, recording=False, armed=False) == (
-        "Override: click to show / hide"
-    )
-    assert strip_eye_tooltip(overridden=False, recording=False, armed=True) == (
-        "Armed: press record to record show / hide"
-    )
-    assert strip_eye_tooltip(overridden=True, recording=True, armed=True) == (
-        "Click to record show / hide"
-    )
-    assert strip_eye_tooltip(overridden=False, recording=True, armed=False) == (
-        "Arm this row to record show / hide"
-    )
-
-
 def test_strip_tooltips_with_the_timeline_off() -> None:
     for armed in (False, True):
         for locked in (False, True):
             assert strip_arm_tooltip(
                 armed=armed, locked=locked, timeline_on=False
             ) == "Turn the timeline on to record"
-    assert strip_layer_switch_tooltip(enabled=True, locked=False) == (
-        "Turn this layer off"
-    )
-    assert strip_layer_switch_tooltip(enabled=False, locked=False) == (
-        "Turn this layer on"
-    )
-    assert strip_layer_switch_tooltip(enabled=True, locked=True).startswith("Locked")
 
 
-def test_strip_release_tooltip() -> None:
-    assert strip_release_tooltip(recording=False) == "Back to timeline"
-    assert strip_release_tooltip(recording=True) == (
-        "Stop recording to hand back to the timeline"
-    )
+def test_strip_power_and_number_tooltips() -> None:
+    def power(enabled=True, locked=False, recording=False) -> str:
+        return strip_layer_switch_tooltip(
+            enabled=enabled, locked=locked, recording=recording
+        )
+
+    assert power() == "Turn this layer off"
+    assert power(enabled=False) == "Turn this layer on"
+    assert power(locked=True).startswith("Locked")
+    assert "number keys" in power(recording=True)
+    assert strip_number_tooltip(in_take=True) == "Show / hide this layer in the take"
+    assert strip_number_tooltip(in_take=False) == "Arm this layer to record it"
 
 
 def test_navigator_toggles_sit_in_fixed_columns() -> None:
@@ -518,19 +497,15 @@ def test_path_icon_color_dims_with_row() -> None:
     assert path_icon_color(palette().preset_icon, palette().locked) == palette().locked
 
 
-def test_layer_enabled_row_is_inert_while_the_timeline_is_on() -> None:
+def test_layer_enabled_row_works_while_the_timeline_is_on() -> None:
     from types import SimpleNamespace
 
     from cleave.viz.row_kinds import RowDescriptor, RowKind
     from cleave.viz.row_spec import row_inert
 
     enabled = RowDescriptor(RowKind.TRACK_ENABLED, slot="layer_1")
-    solo = RowDescriptor(RowKind.TRACK_SOLO, slot="layer_1")
     on = SimpleNamespace(timeline=SimpleNamespace(enabled=True))
-    off = SimpleNamespace(timeline=SimpleNamespace(enabled=False))
-    assert row_inert(on, enabled) is True
-    assert row_inert(off, enabled) is False
-    assert row_inert(on, solo) is False
+    assert row_inert(on, enabled) is False
 
 
 def test_scroll_clip_span_insets_by_window_padding() -> None:
@@ -608,12 +583,6 @@ def test_page_toggle_buttons_show_a_parent_that_is_off_or_locked() -> None:
     (refused,) = page_toggle_buttons((blocked,), PageStatus(locked_by="Overlay"))
     assert not refused.enabled
     assert refused.tooltip() == "Locked: unlock Overlay to change"
-    inert = PageToggle(
-        NavToggle(TOGGLE_ENABLED, True, inert=True), "layer:layer_1", "1 Drums"
-    )
-    (timeline_owned,) = page_toggle_buttons((inert,), PageStatus())
-    assert timeline_owned.inert
-    assert timeline_owned.tooltip() == "Timeline controls layer visibility"
 
 
 def test_choice_tone_follows_row_value_colour() -> None:

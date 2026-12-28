@@ -106,9 +106,8 @@ BLEND_HEADING = "blend mode"
 OPACITY_HEADING = "opacity"
 AUDIO_HEADING = "audio"
 SOLO_TOOLTIP = "Solo: show only this layer"
-MUTE_TOOLTIP = "Mute: hide this layer"
-MUTE_TIMELINE_TOOLTIP = "Mute: hide this layer over the timeline"
-UNMUTE_TIMELINE_TOOLTIP = "Unmute: hand this layer back to the timeline"
+MUTE_TOOLTIP = "Mute: turn this layer off"
+UNMUTE_TOOLTIP = "Unmute: turn this layer on"
 EFFECTS_TOOLTIP = "Effects: open this layer's Cleave Effects"
 AUDIO_METER_TOOLTIP = "How loud this layer's stem is"
 AUDIO_OVER_TOOLTIP = "over full scale"
@@ -1069,13 +1068,7 @@ class MixerCards:
         stepped: bool,
     ) -> None:
         pal = palette()
-        tl = self._ctx.controls.session.timeline
         lit = block.muted
-        inert = tl.enabled and (tl.recording or slot in tl.armed_slots)
-        if not tl.enabled:
-            tooltip = MUTE_TOOLTIP
-        else:
-            tooltip = UNMUTE_TIMELINE_TOOLTIP if lit else MUTE_TIMELINE_TOOLTIP
         press = icon_button(
             f"##mixer-mute-{slot}",
             "M",
@@ -1084,12 +1077,11 @@ class MixerCards:
             color=pal.override_glyph if lit else pal.label,
             fill=pal.override_bg if lit else None,
             enabled=stepped and not self._ctx.input_blocked(),
-            inert=inert,
-            tooltip=tooltip,
+            tooltip=UNMUTE_TOOLTIP if lit else MUTE_TOOLTIP,
         )
         if press.hovered:
             self._values.control_hovered = True
-        if press.pressed and not inert:
+        if press.pressed:
             self._ctx.controls.mixer.toggle_mute(slot)
             self._values.press_swallowed = True
 

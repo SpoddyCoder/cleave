@@ -44,6 +44,7 @@ from cleave.preset_playlist import (
     scan_preset_playlist,
 )
 from cleave.choice import step_choice
+from cleave.viz.clip_presets import layers_label
 from cleave.viz.edit_history import EditHistory, placement_scope, preset_list_scope
 from cleave.viz.live_layer_bindings import LiveLayerBindings
 from cleave.preset_list_fill import needed_preset_count
@@ -54,7 +55,6 @@ from cleave.viz.session import (
     TuningSession,
     set_layer_stem,
 )
-
 
 
 def move_layer_browse(
@@ -80,6 +80,12 @@ def move_layer_browse(
     else:
         return
     playlist.replace_with(target)
+
+
+SWITCH_DURING_TAKE_REASON = (
+    "Stop recording to turn layers on or off. "
+    "The number keys show and hide armed layers"
+)
 
 
 class LayerMutations:
@@ -536,37 +542,28 @@ class LayerMutations:
             bindings.on_borrow_end(slot, reload)
 
     def set_enabled(self, slot: str, enabled: bool) -> None:
-        if self.session.timeline.enabled:
-            self._notify("Timeline controls layer visibility")
-            return
+        """Turn *slot* on or off: the one switch behind every control.
+
+        Refused on a locked layer, and during a take, which the number keys
+        play. Turning an armed layer off disarms it.
+        """
         layer = self.session.layers[slot]
         if layer.enabled == enabled:
             return
+        if layer.locked:
+            label = layers_label(self.session, (slot,))
+            self._notify(f"Unlock {label} to turn it on or off")
+            return
+        timeline = self.session.timeline
+        if timeline.recording:
+            self._notify(SWITCH_DURING_TAKE_REASON)
+            return
         layer.enabled = enabled
+        if not enabled:
+            timeline.armed_slots.discard(slot)
         bindings = self._bindings()
         if bindings is not None:
             bindings.on_layer_enabled_change(slot, layer.enabled)
-
-    def set_timeline_mute(self, slot: str, muted: bool) -> None:
-        """Hide *slot* over the timeline, or hand it back to the timeline.
-
-        Muting holds a hidden visibility override, as the strip row's eye
-        does; unmuting releases the row's override. Refused during a take
-        and on an armed row.
-        """
-        tl = self.session.timeline
-        if tl.recording or slot in tl.armed_slots:
-            self._notify("Armed layers follow the take")
-            return
-        if muted:
-            tl.override_slots.add(slot)
-            tl.override_visible[slot] = False
-        else:
-            tl.override_slots.discard(slot)
-            tl.override_visible.pop(slot, None)
-        bindings = self._bindings()
-        if bindings is not None:
-            bindings.on_layer_enabled_change(slot, not muted)
 
     def set_opacity(self, slot: str, pct: int) -> None:
         layer = self.session.layers[slot]

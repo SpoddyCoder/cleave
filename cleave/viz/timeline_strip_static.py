@@ -26,13 +26,12 @@ from cleave.viz.overlay_items import clip_words
 from cleave.viz.preset_schedule import RowPresets, row_labels
 from cleave.viz.material_icons import (
     RECORD_GLYPH,
-    REPLAY_GLYPH,
     SOLO_GLYPH,
 )
 from cleave.viz.overlay_primitives import overlay_font, overlay_panel_surface
 from cleave.viz.row_present_renderers import (
     render_header_toggle,
-    render_visibility_icon,
+    render_power_icon,
 )
 from cleave.viz.theme import palette, timeline_ui_metrics
 from cleave.viz.text_fit import fit_text_to_width
@@ -552,6 +551,23 @@ def _row_label_color(
     return palette().muted if off else palette().label
 
 
+def _draw_number_button(
+    panel: pygame.Surface,
+    rect: tuple[int, int, int, int],
+    *,
+    lit: bool,
+    hovered: bool,
+) -> tuple[int, int, int]:
+    """A layer row's number as a take's show / hide button, *lit* while the
+    layer shows. Returns the number's colour."""
+    if lit:
+        pygame.draw.rect(panel, palette().nav_on_bg, rect)
+        return palette().on_lit_icon
+    pygame.draw.rect(panel, palette().nav_off_bg, rect)
+    pygame.draw.rect(panel, palette().nav_off_edge, rect, 1)
+    return palette().icon_hover_fg if hovered else palette().off_control_text
+
+
 def _draw_text_row_header(
     panel: pygame.Surface,
     row: TextRow,
@@ -560,8 +576,9 @@ def _draw_text_row_header(
     *,
     row_y: int,
     lit: bool,
+    hovered: bool,
 ) -> None:
-    """The track's name, and its on/off eye."""
+    """The track's name, and its power button."""
     color = _row_label_color(lit=lit, off=not row.enabled)
     # One character in, in line with the layer numbers.
     indent = font.size(" ")[0]
@@ -571,10 +588,10 @@ def _draw_text_row_header(
         name_y = row_y + max(0, (layout.row_h - surf.get_height()) // 2)
         panel.blit(surf, (layout.padding + indent, name_y))
     panel.blit(
-        render_visibility_icon(
-            enabled=row.enabled, override=False, line_height=layout.icon_h
+        render_power_icon(
+            on=row.enabled, hovered=hovered, line_height=layout.icon_h
         ),
-        (layout.header_button_x("eye"), layout.icon_y(row_y)),
+        (layout.header_button_x("power"), layout.icon_y(row_y)),
     )
 
 
@@ -753,16 +770,20 @@ def build_static_panel(
             blit_row_band(
                 panel, row_rect, row_look(RowState.SELECTED), bar_px=int(row_bar_px())
             )
-        # Shell hover washes a header button that is drawn: not the label
-        # (it only selects) or the empty back-to-timeline slot.
-        if hover_target in ("arm", "solo", "eye") or (
-            hover_target == "release" and slot in state.override_slots
-        ):
+        # Shell hover washes a header button, but not the label, which only
+        # selects.
+        if hover_target in ("arm", "solo", "power"):
             blit_hover(panel, layout.header_button_rect(hover_target, row_y))
 
         if text_row is not None:
             _draw_text_row_header(
-                panel, text_row, layout, font, row_y=row_y, lit=focused
+                panel,
+                text_row,
+                layout,
+                font,
+                row_y=row_y,
+                lit=focused,
+                hovered=hover_target == "power",
             )
             _draw_text_row_clips(
                 panel,
@@ -781,14 +802,24 @@ def build_static_panel(
         label_color = _row_label_color(lit=focused or browsed, armed=armed)
         layer_num_x = layout.padding
         stem_abbrev_x = layer_num_x + layout.layer_num_width
-        num_surf = font.render(layer_num_prefix(layer_index + 1), True, label_color)
+        num_color = label_color
+        # In a take the number is the button that shows and hides the layer.
+        if state.recording and slot in state.record_baseline:
+            showing = slot in state.showing_slots
+            num_color = _draw_number_button(
+                panel,
+                layout.number_button_rect(row_y),
+                lit=showing,
+                hovered=hover_target == "number",
+            )
+        num_surf = font.render(layer_num_prefix(layer_index + 1), True, num_color)
         abbrev_surf = font.render(stem_abbrev_label(stem_source), True, label_color)
         num_y = row_y + max(0, (row_h - num_surf.get_height()) // 2)
         abbrev_y = row_y + max(0, (row_h - abbrev_surf.get_height()) // 2)
         panel.blit(num_surf, (layer_num_x, num_y))
         panel.blit(abbrev_surf, (stem_abbrev_x, abbrev_y))
 
-        # The lit arm button and the recording eye are live-patched.
+        # The lit arm button is live-patched.
         panel.blit(
             render_header_toggle(
                 RECORD_GLYPH,
@@ -812,25 +843,14 @@ def build_static_panel(
             ),
             (layout.header_button_x("solo"), icon_y),
         )
-        if not (state.recording and armed):
-            panel.blit(
-                render_visibility_icon(
-                    enabled=state.monitor_visible.get(slot, True),
-                    override=slot in state.override_slots,
-                    line_height=layout.icon_h,
-                ),
-                (layout.header_button_x("eye"), icon_y),
-            )
-        if slot in state.override_slots:
-            panel.blit(
-                render_header_toggle(
-                    REPLAY_GLYPH,
-                    color=palette().override_glyph,
-                    bg=palette().override_bg,
-                    line_height=layout.icon_h,
-                ),
-                (layout.header_button_x("release"), icon_y),
-            )
+        panel.blit(
+            render_power_icon(
+                on=slot in state.enabled_slots,
+                hovered=hover_target == "power",
+                line_height=layout.icon_h,
+            ),
+            (layout.header_button_x("power"), icon_y),
+        )
 
         breakpoints = bar_level_breakpoints_for_row(state, slot)
         derived = slot in state.derived_slots

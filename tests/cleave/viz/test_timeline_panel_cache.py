@@ -59,7 +59,6 @@ def test_static_signature_changes_on_layer_add() -> None:
     four = strip_view_state()
     five = strip_view_state(
         layer_z_order=["layer_1", "layer_2", "layer_3", "layer_4", "layer_5"],
-        defaults={f"layer_{i}": 1.0 for i in range(1, 6)},
     )
     assert _static_sig(four) != _static_sig(five, panel_h=200)
 
@@ -398,7 +397,6 @@ def test_timeline_panel_max_dimensions_uses_max_layer_count() -> None:
     overlay = TimelineOverlay()
     max_rows = strip_view_state(
         layer_z_order=[f"layer_{i}" for i in range(1, MAX_LAYER_COUNT + 1)],
-        defaults={f"layer_{i}": True for i in range(1, MAX_LAYER_COUNT + 1)},
     )
     composed = overlay.compose_panel(max_rows, viewport_width=1280, viewport_height=720)
     assert composed is not None
@@ -441,7 +439,6 @@ def test_taller_band_grows_rows_and_keeps_icons_nominal() -> None:
     overlay = TimelineOverlay()
     state = strip_view_state(
         layer_z_order=["layer_1", "layer_2"],
-        defaults={"layer_1": True, "layer_2": True},
     )
     fit = overlay.compose_panel(state, viewport_width=1280, viewport_height=720)
     assert fit is not None

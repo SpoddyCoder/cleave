@@ -781,7 +781,7 @@ def test_keyup_while_text_editing_disarms_modal_repeat() -> None:
     assert runtime.controls.key_repeat_armed is False
 
 
-def test_ctrl_l_adds_during_timeline_scope_digits_do_not_jump() -> None:
+def test_ctrl_l_adds_on_the_strip_and_digits_jump_except_during_a_take() -> None:
     runtime = _make_runtime(submenu_focused=True, panel_open=True)
     controls = runtime.controls
     controls.shell_focus.selected_id = "settings"
@@ -792,7 +792,7 @@ def test_ctrl_l_adds_during_timeline_scope_digits_do_not_jump() -> None:
     assert controls.shell_focus.selected_id == "settings"
 
     assert dispatch_keydown(keydown(pygame.K_1), runtime) is True
-    assert controls.shell_focus.selected_id == "settings"
+    assert controls.shell_focus.selected_id == layer_node_id("layer_1")
 
     closed = _make_runtime(submenu_focused=False, panel_open=False, recording=True)
     closed.controls.shell_focus.selected_id = "settings"
@@ -804,7 +804,7 @@ def test_inspector_arrows_step_value_while_strip_is_open() -> None:
     runtime = _make_runtime(submenu_focused=True, panel_open=True)
     session = runtime.seed.session
     session.timeline.lanes["layer_1"] = TimelineLane(
-        baseline=None,
+        baseline=0.0,
         cues=[SlotCue(4.0, 1.0), SlotCue(10.0, 0.5)],
     )
     session.timeline.clip_selection = ClipSelection.only("layer_1", 4.0)
@@ -849,12 +849,12 @@ def test_layer_digits_jump_from_inspector_while_strip_is_open() -> None:
     assert controls.shell_focus.region is ShellRegion.INSPECTOR
 
     controls.set_shell_region(ShellRegion.TIMELINE)
-    # Entering the strip shows its focused row in the inspector; digits stay there.
-    row_page = controls.shell_focus.selected_id
-    assert row_page.startswith("timeline.row:")
+    # The strip shows its focused row in the inspector until a digit jumps.
+    assert controls.shell_focus.selected_id.startswith("timeline.row:")
+    enabled = [layer.enabled for layer in controls.session.layers.values()]
     assert dispatch_keydown(keydown(pygame.K_1), runtime) is True
-    assert controls.shell_focus.selected_id == row_page
-    assert controls.shell_focus.region is ShellRegion.TIMELINE
+    assert controls.shell_focus.selected_id == layer_node_id("layer_1")
+    assert [layer.enabled for layer in controls.session.layers.values()] == enabled
 
 
 def test_tab_cycle_skips_help_when_the_column_is_open() -> None:

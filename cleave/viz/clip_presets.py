@@ -23,16 +23,15 @@ from pathlib import Path
 from cleave.preset_list_entry import PresetListEntry
 from cleave.timeline import (
     TimelineClip,
-    TimelineLane,
     clear_clip_preset,
     clip_butts_previous,
     clip_shown_preset,
     clip_starts_preset,
-    empty_lane,
     lane_clips,
     set_clip_preset,
     start_clip_preset,
     switching_clips,
+    whole_song_lane,
 )
 from cleave.viz.edit_history import EditSnapshot
 from cleave.viz.session import TuningSession
@@ -60,23 +59,13 @@ def is_each_clip(session: TuningSession, slot: str) -> bool:
     )
 
 
-def layer_inherit(session: TuningSession, slot: str) -> float:
-    """Level a lane with no baseline takes: the layer's enabled switch."""
-    return 1.0 if session.layers[slot].enabled else 0.0
-
-
-def _lane(session: TuningSession, slot: str) -> TimelineLane:
-    return session.timeline.lanes.get(slot) or empty_lane()
-
-
 def row_switching_clips(
     session: TuningSession, slot: str, duration_sec: float
 ) -> list[TimelineClip]:
     """The layer's clips that start a preset, in time order."""
     return switching_clips(
         lane_clips(
-            _lane(session, slot),
-            inherit=layer_inherit(session, slot),
+            session.timeline.lane(slot),
             duration_sec=duration_sec,
         )
     )
@@ -103,8 +92,7 @@ def assign_clip_presets(
 
     Clips past the end of ``presets`` are left empty.
     """
-    lane = _lane(session, slot)
-    inherit = layer_inherit(session, slot)
+    lane = session.timeline.lane(slot)
     clips = row_switching_clips(session, slot, duration_sec)
     for index, clip in enumerate(clips):
         preset = presets[index] if index < len(presets) else None
@@ -112,11 +100,11 @@ def assign_clip_presets(
             continue
         if preset is None:
             lane = clear_clip_preset(
-                lane, clip.start, inherit=inherit, duration_sec=duration_sec
+                lane, clip.start, duration_sec=duration_sec
             )
         else:
             lane = set_clip_preset(
-                lane, clip.start, preset, inherit=inherit, duration_sec=duration_sec
+                lane, clip.start, preset, duration_sec=duration_sec
             )
     session.timeline.lanes[slot] = lane
 
@@ -171,10 +159,9 @@ def set_clip_preset_and_list(
     entries = session.layers[slot].preset_list
     entries[held_before : held_before + int(replaces)] = [preset]
     session.timeline.lanes[slot] = set_clip_preset(
-        _lane(session, slot),
+        session.timeline.lane(slot),
         start,
         preset,
-        inherit=layer_inherit(session, slot),
         duration_sec=duration_sec,
     )
 
@@ -191,9 +178,8 @@ def start_new_clips(
     """
     if not is_each_clip(session, slot):
         return
-    lane = _lane(session, slot)
-    inherit = layer_inherit(session, slot)
-    clips = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
+    lane = session.timeline.lane(slot)
+    clips = lane_clips(lane, duration_sec=duration_sec)
     starting = switching_clips(clips)
     held = [clip.preset for clip in starting if clip.preset is not None]
     spares = len(_without_entries(session.layers[slot].preset_list, held))
@@ -205,7 +191,7 @@ def start_new_clips(
         if clip.start not in starts or clip_starts_preset(clips, clip):
             continue
         lane = start_clip_preset(
-            lane, clip.start, inherit=inherit, duration_sec=duration_sec
+            lane, clip.start, duration_sec=duration_sec
         )
         spares -= 1
     session.timeline.lanes[slot] = lane
@@ -236,22 +222,17 @@ def fill_empty_clips(
 
 def timeline_is_empty(session: TuningSession) -> bool:
     """True when no layer's row has been set: the timeline has never been used."""
-    return all(
-        lane.baseline is None and not lane.cues
-        for lane in session.timeline.lanes.values()
-    )
+    return not session.timeline.lanes
 
 
 def seed_timeline(session: TuningSession) -> None:
     """Build the first timeline so turning it on changes nothing on screen.
 
-    An enabled layer gets one whole-song clip and keeps its switching; a
-    disabled layer stays off.
+    Every layer gets one whole-song clip and keeps its switching. One that is
+    off stays off.
     """
     for slot in session.layer_z_order:
-        session.timeline.lanes[slot] = TimelineLane(
-            baseline=layer_inherit(session, slot), cues=[]
-        )
+        session.timeline.lanes[slot] = whole_song_lane()
 
 
 def _without_entries(
@@ -273,12 +254,12 @@ def _all_clips(
 ) -> list[TimelineClip]:
     """The row's clips now, or as they were in ``before``."""
     lane = (
-        _lane(session, slot)
+        session.timeline.lane(slot)
         if before is None
-        else before.lanes.get(slot) or empty_lane()
+        else before.lanes.get(slot) or whole_song_lane()
     )
     return lane_clips(
-        lane, inherit=layer_inherit(session, slot), duration_sec=duration_sec
+        lane, duration_sec=duration_sec
     )
 
 
@@ -487,8 +468,7 @@ def clip_preset_view(
     session: TuningSession, slot: str, clip: TimelineClip, duration_sec: float
 ) -> ClipPresetView:
     clips = lane_clips(
-        _lane(session, slot),
-        inherit=layer_inherit(session, slot),
+        session.timeline.lane(slot),
         duration_sec=duration_sec,
     )
     shown = clip_shown_preset(clips, clip)

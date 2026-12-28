@@ -218,7 +218,7 @@ class TimelineOverlay:
             viewport_width=viewport_width,
             viewport_height=viewport_height,
             timeline_rect=timeline_rect,
-            any_override=bool(state.override_slots),
+            recording=state.recording,
             bar_lane=state.bar_lane,
             row_offset=state.row_offset,
             text_rows=len(state.text_rows),

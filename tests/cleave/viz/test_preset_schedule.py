@@ -41,7 +41,7 @@ LANE = TimelineLane(
 
 
 def _clips(lane=LANE):
-    return lane_clips(lane, inherit=1.0, duration_sec=100.0)
+    return lane_clips(lane, duration_sec=100.0)
 
 
 @pytest.mark.parametrize("listing", [[A], [A, B], [A, B, C], [A, A, B]])
@@ -196,11 +196,9 @@ def test_the_strip_draws_names_and_redraws_when_they_change(trigger, monkeypatch
         return TimelineViewState(
             layer_z_order=["layer_1"],
             lanes={"layer_1": LANE},
-            defaults={"layer_1": 1.0},
             position_sec=0.0,
             duration_sec=100.0,
             focus_row=0,
-            monitor_visible={"layer_1": True},
             slot_stems={"layer_1": "drums"},
             presets={"layer_1": presets},
         )
@@ -307,7 +305,7 @@ def _clip_layer(trigger: str, listing=(A, B)):
 
 def _clip_row(controls, start: float):
     clips = lane_clips(
-        controls.session.timeline.lanes["layer_1"], inherit=0.0, duration_sec=100.0
+        controls.session.timeline.lanes["layer_1"], duration_sec=100.0
     )
     clip = next(c for c in clips if c.start == start)
     return clip_preset_row(controls.session, "layer_1", clips, clip)

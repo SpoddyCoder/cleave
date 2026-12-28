@@ -201,7 +201,7 @@ def test_seeding_gives_whole_song_clips_and_keeps_the_timer() -> None:
     assert layer.preset_switching_trigger == "timer"
     assert layer.preset_list == [A, B]
     assert session.timeline.lanes["layer_1"].baseline == 1.0
-    assert session.timeline.lanes["layer_2"].baseline == 0.0
+    assert session.timeline.lanes["layer_2"].baseline == 1.0
 
 
 @pytest.mark.parametrize("previous", ["off", "projectm"])
@@ -248,7 +248,7 @@ def test_entering_each_clip_from_the_timer_cuts_the_row_in_one_undo_step() -> No
     controls.modal_host.activate_option(0)
     assert _held(controls) == _list(controls) == [A, B, A, B]
     clips = lane_clips(
-        session.timeline.lanes["layer_1"], inherit=1.0, duration_sec=100.0
+        session.timeline.lanes["layer_1"], duration_sec=100.0
     )
     assert [clip.start for clip in clips] == [0.0, 30.0, 60.0, 90.0]
     controls.edit_history.undo()
@@ -309,7 +309,7 @@ def test_a_recorded_take_gives_its_clips_spares(spares, held) -> None:
         timeline._punch_take(5.0, 40.0, {"layer_1"})
     assert _held(controls) == held
     clips = lane_clips(
-        session.timeline.lanes["layer_1"], inherit=1.0, duration_sec=100.0
+        session.timeline.lanes["layer_1"], duration_sec=100.0
     )
     assert [clip.start for clip in clips] == [0.0, 20.0, 30.0]
 

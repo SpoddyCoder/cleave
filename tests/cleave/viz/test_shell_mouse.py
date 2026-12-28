@@ -1170,7 +1170,7 @@ def _strip_host(
         panning=panning,
         scrollbar_active=scrollbar_active,
         rows_scrollbar_active=rows_scrollbar_active,
-        hover_pressable=hover is not None and hover != ("eye", 3),
+        hover_pressable=hover is not None and hover != ("power", 3),
     )
     host.context.controls.session = SimpleNamespace(
         layer_z_order=(),
@@ -1200,13 +1200,13 @@ def test_strip_buttons_ask_for_the_hand_and_the_ruler_for_left_right() -> None:
         assert _gesture_pointer(host) is PointerShape.HAND
         _strip_host(host, hover=("label", 1))
         assert _gesture_pointer(host) is PointerShape.HAND
-        _strip_host(host, hover=("eye", 3))
+        _strip_host(host, hover=("power", 3))
         assert _gesture_pointer(host) is PointerShape.ARROW
         _strip_host(host, over_ruler=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
         _strip_host(host, marker_grabbable=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
-        _strip_host(host, hover=("eye", 0), scrubbing=True)
+        _strip_host(host, hover=("power", 0), scrubbing=True)
         assert _gesture_pointer(host) is PointerShape.RESIZE_EW
         host.context.controls.session.timeline.panel_open = False
         assert _gesture_pointer(host) is PointerShape.ARROW

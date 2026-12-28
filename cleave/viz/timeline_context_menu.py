@@ -1,7 +1,6 @@
 """Right-click menu for a timeline strip row.
 
-Override the row's visibility, release every override, arm it for
-recording, and solo its layer. Each item calls the same ``TimelineControls``
+Arm the row for recording, and solo its layer. Each item calls the same ``TimelineControls``
 path as its key, and a disabled item says why in its hint. With a clip
 selected on the row, the menu opens with that clip's items
 (``clip_context_menu``); a right-click in a gap opens with Add clip here
@@ -35,7 +34,6 @@ from cleave.viz.text_layer_menu import text_layer_items
 from cleave.viz.timeline_text_edits import TextClipEditor
 from cleave.viz.session import TuningSession
 from cleave.viz.timeline_clip_edits import (
-    TIMELINE_OFF_OVERRIDE_REASON,
     TIMELINE_OFF_RECORD_REASON,
     ClipEditor,
 )
@@ -60,10 +58,6 @@ class TimelineRowMenuActions(Protocol):
     def row_solo(self, row: int) -> bool: ...
 
     def toggle_row_solo(self, row: int) -> None: ...
-
-    def toggle_override(self, slot: str) -> None: ...
-
-    def release_all_overrides(self) -> None: ...
 
     def toggle_arm_row(self, row: int) -> None: ...
 
@@ -182,45 +176,8 @@ def timeline_row_menu_entries(
             *text_layer_items(actions.text_layers, slot, "timeline.text", on_off=True),
         )
     tl = session.timeline
-    recording = bool(tl.recording)
-    # Arms and overrides wait, unseen, while the timeline is off.
-    overridden = tl.enabled and slot in tl.override_slots
+    # Arms wait, unseen, while the timeline is off.
     armed = tl.enabled and slot in tl.armed_slots
-    if recording:
-        override_hint: str | None = "Stop recording to change overrides"
-    elif not tl.enabled:
-        override_hint = TIMELINE_OFF_OVERRIDE_REASON
-    elif armed:
-        override_hint = "Disarm this row to override it"
-    else:
-        override_hint = None
-    override = ContextMenuItem(
-        id="timeline.row.override",
-        label="Override visibility",
-        run=lambda: actions.toggle_override(slot),
-        enabled=override_hint is None,
-        checked=overridden,
-        shortcut="Shift+Enter",
-        hint=override_hint,
-    )
-
-    any_override = bool(tl.override_slots)
-    if recording:
-        release_hint: str | None = "Stop recording to change overrides"
-    elif not tl.enabled:
-        release_hint = TIMELINE_OFF_OVERRIDE_REASON
-    elif not any_override:
-        release_hint = "No row is overridden"
-    else:
-        release_hint = None
-    release_all = ContextMenuItem(
-        id="timeline.row.release_overrides",
-        label="Release all overrides",
-        run=actions.release_all_overrides,
-        enabled=release_hint is None,
-        hint=release_hint,
-    )
-
     can_arm = actions.row_arm_available(row)
     arm = ContextMenuItem(
         id="timeline.row.arm",
@@ -235,6 +192,8 @@ def timeline_row_menu_entries(
         if not tl.enabled
         else "Unlock the timeline to arm"
         if tl.locked
+        else "Turn the layer on to arm"
+        if not session.layers[slot].enabled
         else "Unlock the layer to arm",
     )
     solo = ContextMenuItem(
@@ -261,9 +220,6 @@ def timeline_row_menu_entries(
     )
     return (
         *lead(clip_entries),
-        override,
-        release_all,
-        CONTEXT_SEPARATOR,
         arm,
         solo,
     )

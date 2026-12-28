@@ -18,11 +18,11 @@ from cleave.timeline import (
     TimelineLane,
     canonicalize,
     copy_lane,
-    empty_lane,
     lane_level_at,
     lane_level_breakpoints,
 )
 from cleave.viz.controls import SEEK_SHORT, TuningControls
+from cleave.viz.layer_mutations import SWITCH_DURING_TAKE_REASON
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.layer_visibility import armed_recording_level, effective_layer_enabled
 from cleave.viz.key_repeat import INITIAL_DELAY_SEC, SLOW_INTERVAL_SEC
@@ -171,118 +171,42 @@ def test_pause_leaves_visibility_to_the_timeline() -> None:
     controls.handle_keydown(keydown(pygame.K_SPACE))
     assert controls.playback.paused is True
     assert effective_layer_enabled(session, "layer_1", 5.0) is False
-    assert session.timeline.override_slots == set()
+    assert session.layers["layer_1"].enabled is True
 
 
-def test_eye_on_a_timeline_row_takes_an_override_and_flips_it() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        lanes={"layer_2": make_lane(True)},
-        position_sec=3.0,
+def test_power_turns_a_row_off_and_on_and_leaves_its_clips() -> None:
+    controls, session, _, _, _, _ = make_timeline_controls(
+        lanes={"layer_2": make_lane(True)}, position_sec=3.0
     )
-    controls.playback.paused = True
-
-    controls.toggle_row_visibility(1)
+    layer = session.layers["layer_2"]
+    controls.toggle_row_enabled(1)
     assert session.timeline.focus_row == 1
-    assert session.timeline.override_slots == {"layer_2"}
-    assert session.timeline.override_visible == {"layer_2": False}
-    assert visibility_calls
-
-    controls.toggle_row_visibility(1)
-    assert session.timeline.override_visible == {"layer_2": True}
+    assert layer.enabled is False
+    assert effective_layer_enabled(session, "layer_2", 3.0) is False
+    controls.toggle_row_enabled(1)
+    assert layer.enabled is True
+    assert effective_layer_enabled(session, "layer_2", 3.0) is True
     assert session.timeline.lanes["layer_2"] == make_lane(True)
 
 
-def test_toggle_row_visibility_flips_override_when_paused() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        position_sec=3.0, focus_row=0
-    )
-    controls.playback.paused = True
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": True}
-
-    controls.toggle_row_visibility(1)
-    assert session.timeline.focus_row == 1
-    assert session.timeline.override_visible["layer_2"] is False
-    controls.toggle_row_visibility(1)
-    assert session.timeline.override_visible["layer_2"] is True
-    assert visibility_calls == [True, True]
-
-
-def test_num_key_5_toggles_fifth_layer_override() -> None:
-    slots = tuple(f"layer_{i}" for i in range(1, 6))
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        slots=slots,
+def test_num_key_5_plays_the_fifth_layer_in_a_take() -> None:
+    controls, session, _, _, _, _ = make_timeline_controls(
+        slots=tuple(f"layer_{i}" for i in range(1, 6)),
+        armed_slots={"layer_5"},
         position_sec=3.0,
     )
-    session.timeline.override_slots = {"layer_4", "layer_5"}
-    session.timeline.override_visible = {"layer_4": True, "layer_5": True}
-
+    controls.handle_keydown(keydown(pygame.K_r))
     controls.handle_keydown(keydown(pygame.K_5))
-    assert session.timeline.override_visible == {"layer_4": True, "layer_5": False}
-    assert visibility_calls == [True]
+    assert [cue.level for cue in session.timeline.record_buffer["layer_5"]] == [0.0]
 
 
 def test_num_keys_beyond_layer_count_are_noop() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls()
-    session.timeline.override_slots = set(DEFAULT_LAYER_SLOTS)
-    session.timeline.override_visible = {slot: True for slot in DEFAULT_LAYER_SLOTS}
-
-    controls.handle_keydown(keydown(pygame.K_5))
-    assert session.timeline.override_visible == {
-        slot: True for slot in DEFAULT_LAYER_SLOTS
-    }
-    assert visibility_calls == []
-
-
-def test_row_visibility_toggleable_outside_a_take() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(armed_slots={"layer_1"})
-    controls.playback.paused = True
-    assert controls.row_visibility_toggleable(0) is False
-    assert controls.row_visibility_toggleable(2) is True
-    session.timeline.override_slots = {"layer_2"}
-    assert controls.row_visibility_toggleable(1) is True
-    assert controls.row_visibility_toggleable(7) is False
-
-    controls.handle_keydown(keydown(pygame.K_r))
-    assert controls.row_visibility_toggleable(0) is True
-    assert controls.row_visibility_toggleable(1) is False
-
-
-def test_toggle_override_holds_current_visibility_and_releases() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        lanes={"layer_2": make_lane(False)},
+    controls, session, _, _, _, _ = make_timeline_controls(
+        armed_slots=set(DEFAULT_LAYER_SLOTS)
     )
-    session.timeline.override_slots = {"layer_1"}
-    session.timeline.override_visible = {"layer_1": False}
-
-    controls.toggle_override("layer_2")
-    assert session.timeline.override_slots == {"layer_1", "layer_2"}
-    assert session.timeline.override_visible == {"layer_1": False, "layer_2": False}
-    controls.toggle_override("layer_2")
-    assert session.timeline.override_slots == {"layer_1"}
-    assert session.timeline.override_visible == {"layer_1": False}
-    assert visibility_calls == [True, True]
-
-
-def test_toggle_override_blocked_while_recording() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(armed_slots={"layer_1"})
     controls.handle_keydown(keydown(pygame.K_r))
-
-    controls.toggle_override("layer_2")
-    assert session.timeline.override_slots == set()
-
-
-def test_release_all_overrides() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls()
-    controls.release_all_overrides()
-    assert visibility_calls == []
-
-    session.timeline.override_slots = {"layer_1", "layer_3"}
-    session.timeline.override_visible = {"layer_1": False, "layer_3": True}
-    controls.release_all_overrides()
-    assert session.timeline.override_slots == set()
-    assert session.timeline.override_visible == {}
-    assert visibility_calls == [True]
+    controls.handle_keydown(keydown(pygame.K_5))
+    assert session.timeline.record_buffer == {}
 
 
 def test_row_arm_available_follows_lock() -> None:
@@ -293,26 +217,20 @@ def test_row_arm_available_follows_lock() -> None:
     assert controls.row_arm_available(0) is False
 
 
-def test_num_keys_take_an_override_without_writing_the_lane() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls()
-    session.layers["layer_1"].enabled = True
-
-    controls.handle_keydown(keydown(pygame.K_1))
-    assert session.timeline.lanes == {slot: empty_lane() for slot in session.layer_z_order}
-    assert session.timeline.override_slots == {"layer_1"}
-    assert visibility_calls
-
-
-def test_num_keys_toggle_override_visible_when_playing() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)},
+@pytest.mark.parametrize("armed", (set(), {"layer_1"}))
+@pytest.mark.parametrize("timeline_on", (True, False))
+def test_num_keys_change_nothing_outside_a_take(armed, timeline_on) -> None:
+    controls, session, visibility_calls, _, _, said = make_timeline_controls(
+        lanes={"layer_1": make_lane(True)}, armed_slots=armed, enabled=timeline_on
     )
-    session.timeline.override_slots = {"layer_1"}
-    session.timeline.override_visible = {"layer_1": True}
-
-    controls.handle_keydown(keydown(pygame.K_1))
-    assert session.timeline.override_visible["layer_1"] is False
-    assert visibility_calls == [True]
+    for paused in (True, False):
+        controls.playback.paused = paused
+        controls.handle_keydown(keydown(pygame.K_1))
+        controls.handle_keydown(keydown(pygame.K_1, mod=pygame.KMOD_CTRL))
+    assert session.layers["layer_1"].enabled is True
+    assert session.timeline.lanes == {"layer_1": make_lane(True)}
+    assert session.timeline.record_buffer == {}
+    assert visibility_calls == [] and said == []
 
 
 def test_number_key_on_an_armed_row_waits_for_the_take() -> None:
@@ -323,7 +241,7 @@ def test_number_key_on_an_armed_row_waits_for_the_take() -> None:
     controls.playback.paused = True
 
     controls.handle_keydown(keydown(pygame.K_1))
-    assert session.timeline.override_slots == set()
+    assert session.timeline.record_buffer == {}
     controls.handle_keydown(keydown(pygame.K_r))
 
     assert session.timeline.recording is True
@@ -331,115 +249,22 @@ def test_number_key_on_an_armed_row_waits_for_the_take() -> None:
     assert session.timeline.record_baseline == {"layer_1": 1.0}
 
 
-def test_record_preserves_override() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        armed_slots={"layer_1"},
-    )
-    session.timeline.override_slots = {"layer_2", "layer_3"}
-    session.timeline.override_visible = {"layer_2": False, "layer_3": False}
+def test_a_take_ends_solo_and_says_so() -> None:
+    controls, session, _, _, _, said = make_timeline_controls(armed_slots={"layer_1"})
     session.solo_slot = "layer_2"
-
     controls.handle_keydown(keydown(pygame.K_r))
-    assert session.timeline.override_slots == {"layer_2", "layer_3"}
-    assert session.timeline.override_visible == {"layer_2": False, "layer_3": False}
+    assert session.timeline.recording is True
+    assert session.solo_slot is None
+    assert said == ["Solo ended so the take shows"]
+    assert effective_layer_enabled(session, "layer_1", 0.0) is True
+
+
+def test_a_refused_take_leaves_solo_alone() -> None:
+    controls, session, _, _, _, _ = make_timeline_controls()
+    session.solo_slot = "layer_2"
+    controls.handle_keydown(keydown(pygame.K_r))
+    assert session.timeline.recording is False
     assert session.solo_slot == "layer_2"
-    assert visibility_calls == [True]
-
-
-def test_shift_enter_override_when_playing() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        focus_row=1,
-        lanes={"layer_2": make_lane(False)},
-    )
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.solo_slot is None
-    assert session.timeline.override_slots == {"layer_2"}
-    assert session.timeline.override_visible == {"layer_2": False}
-    assert visibility_calls == [True]
-
-
-def test_shift_enter_clears_override_on_same_focused_row() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(focus_row=1)
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": True}
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.timeline.override_slots == set()
-    assert session.timeline.override_visible == {}
-    assert visibility_calls == [True]
-
-
-def test_shift_enter_override_when_paused() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        focus_row=1,
-        lanes={"layer_2": make_lane(False)},
-    )
-    controls.playback.paused = True
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.timeline.override_slots == {"layer_2"}
-    assert session.timeline.override_visible == {"layer_2": False}
-    assert visibility_calls == [True]
-
-
-def test_num_keys_toggle_override_when_paused() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)},
-    )
-    controls.playback.paused = True
-    session.timeline.override_slots = {"layer_1"}
-    session.timeline.override_visible = {"layer_1": True}
-
-    controls.handle_keydown(keydown(pygame.K_1))
-    assert session.timeline.override_visible["layer_1"] is False
-    assert visibility_calls == [True]
-
-
-def test_shift_enter_ignored_when_recording() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        focus_row=1,
-        armed_slots={"layer_1"},
-    )
-    session.timeline.override_slots = {"layer_2"}
-    session.timeline.override_visible = {"layer_2": False}
-
-    controls.handle_keydown(keydown(pygame.K_r))
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.timeline.override_slots == {"layer_2"}
-    assert session.timeline.override_visible == {"layer_2": False}
-    assert visibility_calls == [True]
-
-
-def test_shift_enter_does_not_set_session_solo_stem() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(focus_row=1)
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.solo_slot is None
-    assert session.timeline.override_slots == {"layer_2"}
-
-
-def test_multiple_override_stems() -> None:
-    controls, session, visibility_calls, _, _, _ = make_timeline_controls(
-        focus_row=0,
-        lanes={"layer_1": make_lane(False), "layer_2": make_lane(False)},
-    )
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    session.timeline.focus_row = 1
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-
-    assert session.timeline.override_slots == {"layer_1", "layer_2"}
-    assert session.timeline.override_visible == {"layer_1": False, "layer_2": False}
-    assert visibility_calls == [True, True]
-
-
-def test_shift_enter_does_not_arm_focused_row() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(focus_row=1)
-
-    controls.handle_keydown(keydown(pygame.K_RETURN, mod=pygame.KMOD_SHIFT))
-    assert session.timeline.override_slots == {"layer_2"}
-    assert session.timeline.armed_slots == set()
 
 
 def test_arrow_first_press_picks_by_direction_from_playhead() -> None:
@@ -549,9 +374,8 @@ def test_record_start_stores_baseline_not_buffer() -> None:
     controls, session, _, _, _, _ = make_timeline_controls(
         armed_slots={"layer_1", "layer_2"},
         position_sec=7.5,
+        lanes={"layer_1": make_lane(True), "layer_2": make_lane(False)},
     )
-    session.layers["layer_1"].enabled = True
-    session.layers["layer_2"].enabled = False
 
     controls.handle_keydown(keydown(pygame.K_r))
     assert session.timeline.record_buffer == {}
@@ -944,10 +768,8 @@ def test_record_placement_snap_off_keeps_audible_times() -> None:
 
 def _lane_visible(session, slot: str, t: float) -> bool:
     from cleave.timeline import LEVEL_EPS
-    from cleave.viz.layer_visibility import timeline_defaults
 
-    lane = session.timeline.lanes.get(slot) or empty_lane()
-    return lane_level_at(lane, t, inherit=timeline_defaults(session)[slot]) > LEVEL_EPS
+    return lane_level_at(session.timeline.lane(slot), t) > LEVEL_EPS
 
 
 def test_stop_record_restores_committed_after_punch_range() -> None:
@@ -1000,7 +822,6 @@ def test_stop_record_restores_enabled_tail_when_injecting_disabled_section() -> 
         position_sec=10.0,
         lanes={"layer_1": make_lane(True, (5.0, True))},
     )
-    session.layers["layer_1"].enabled = False
 
     controls.handle_keydown(keydown(pygame.K_r))
     controls.handle_keydown(keydown(pygame.K_1))
@@ -1117,12 +938,10 @@ def test_stop_record_does_not_flip_unarmed_leading_section() -> None:
         armed_slots={"layer_1"},
         position_sec=5.0,
         lanes={
-            "layer_2": make_lane(None, (12.0, True)),
+            "layer_2": make_lane(False, (12.0, True)),
             "layer_1": make_lane(False, (30.0, True)),
         },
     )
-    session.layers["layer_2"].enabled = False
-
     sample = (0.0, 6.0, 11.9, 12.0, 20.0)
     before = [timeline_committed_level(session, "layer_2", t) for t in sample]
     assert before == [False, False, False, True, True]
@@ -1133,7 +952,7 @@ def test_stop_record_does_not_flip_unarmed_leading_section() -> None:
     controls.playback.player.seek(12.0)
     controls.handle_keydown(keydown(pygame.K_r))
 
-    assert session.timeline.lanes["layer_2"] == make_lane(None, (12.0, True))
+    assert session.timeline.lanes["layer_2"] == make_lane(False, (12.0, True))
 
     after = [timeline_committed_level(session, "layer_2", t) for t in sample]
     assert after == before
@@ -1291,15 +1110,13 @@ def test_arrows_select_opening_baseline_clip() -> None:
     assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
 
 
-def test_arrows_select_the_clip_of_an_inherited_lane() -> None:
-    # No baseline: the lane inherits the layer's enabled switch.
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": TimelineLane(baseline=None, cues=[])},
-    )
+def test_arrows_select_the_clip_of_a_row_that_never_had_clips() -> None:
+    # No lane yet: the row is one clip across the song, on or off.
+    controls, session, _, _, _, _ = make_timeline_controls()
     controls.handle_keydown(keydown(pygame.K_RIGHT))
     assert session.timeline.clip_selection.sole_start("layer_1") == 0.0
     session.layers["layer_1"].enabled = False
-    assert controls.clip_editor.selected("layer_1") is None
+    assert controls.clip_editor.selected("layer_1") is not None
 
 
 def test_b_on_opening_baseline_materializes_cue_at_zero() -> None:
@@ -1532,7 +1349,6 @@ def test_cycling_cut_out_changes_fall_triangle() -> None:
     def _fall_end(lane: TimelineLane) -> float | None:
         bps = lane_level_breakpoints(
             lane,
-            inherit=0.0,
             hard_cut_fades=hard,
             soft_cut_fades=soft,
             duration_sec=60.0,
@@ -1789,50 +1605,58 @@ def test_focus_row_clamps_to_layer_count() -> None:
     assert session.timeline.focus_row == 0
 
 
-def test_row_visibility_toggleable_only_when_the_eye_would_act() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)},
-    )
-    assert controls.row_visibility_toggleable(0) is True
-    assert controls.row_visibility_toggleable(99) is False
-    session.timeline.recording = True
-    assert controls.row_visibility_toggleable(0) is False
-
-
-def test_release_row_override_hands_the_row_back() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)},
-    )
-    assert controls.row_override_releasable(0) is False
-    controls.toggle_row_visibility(0)
-    assert controls.row_override_releasable(0) is True
-    controls.release_row_override(0)
-    assert session.timeline.override_slots == set()
-    assert session.timeline.override_visible == {}
-    controls.release_row_override(0)
-    assert session.timeline.override_slots == set()
-
-
-def test_arming_releases_an_override_and_an_armed_row_cannot_take_one() -> None:
-    controls, session, _, _, _, _ = make_timeline_controls(
-        lanes={"layer_1": make_lane(True)},
-    )
-    tl = session.timeline
-    controls.toggle_row_visibility(0)
-    assert tl.override_slots == {"layer_1"}
-
+def test_a_layer_that_is_off_cannot_be_armed() -> None:
+    controls, session, _, _, _, said = make_timeline_controls()
+    session.layers["layer_1"].enabled = False
+    assert controls.row_arm_available(0) is False
+    assert controls.strip_target_pressable("arm", 0) is False
     controls.toggle_arm_row(0)
-    assert tl.armed_slots == {"layer_1"}
-    assert tl.override_slots == set()
-    assert tl.override_visible == {}
+    assert session.timeline.armed_slots == set()
+    assert said == ["Turn layer 1 on to record it"]
 
-    assert controls.row_visibility_toggleable(0) is False
-    assert controls.strip_target_pressable("eye", 0) is False
-    controls.toggle_row_visibility(0)
-    controls.handle_keydown(keydown(pygame.K_1))
-    controls.toggle_override("layer_1")
-    assert tl.override_slots == set()
-    assert tl.override_visible == {}
+
+def test_turning_an_armed_layer_off_disarms_it() -> None:
+    controls, session, _, _, _, _ = make_timeline_controls(
+        armed_slots={"layer_1", "layer_2"}
+    )
+    controls.toggle_row_enabled(0)
+    assert session.timeline.armed_slots == {"layer_2"}
+    controls.toggle_row_enabled(0)
+    assert session.timeline.armed_slots == {"layer_2"}
+
+
+def test_power_refuses_during_a_take_and_names_the_number_keys() -> None:
+    controls, session, _, _, _, said = make_timeline_controls(armed_slots={"layer_1"})
+    controls.handle_keydown(keydown(pygame.K_r))
+    for row in (0, 1):
+        assert controls.strip_target_pressable("power", row) is False
+        controls.toggle_row_enabled(row)
+    assert all(layer.enabled for layer in session.layers.values())
+    assert session.timeline.armed_slots == {"layer_1"}
+    assert said == [SWITCH_DURING_TAKE_REASON] * 2
+    assert "number keys" in SWITCH_DURING_TAKE_REASON
+
+
+def test_the_number_button_does_what_its_key_does_in_a_take() -> None:
+    def take(press) -> list[SlotCue]:
+        controls, session, _, _, _, _ = make_timeline_controls(
+            armed_slots={"layer_2"}, position_sec=3.0
+        )
+        assert controls.strip_target_pressable("number", 1) is False
+        press(controls)
+        assert session.timeline.record_buffer == {}
+        controls.handle_keydown(keydown(pygame.K_r))
+        assert controls.strip_target_pressable("number", 1) is True
+        assert controls.strip_target_pressable("number", 0) is False
+        controls.press_row_number(0)
+        press(controls)
+        assert set(session.timeline.record_buffer) == {"layer_2"}
+        return session.timeline.record_buffer["layer_2"]
+
+    by_key = take(lambda c: c.handle_keydown(keydown(pygame.K_2)))
+    by_button = take(lambda c: c.press_row_number(1))
+    assert by_key == by_button
+    assert [cue.level for cue in by_key] == [0.0]
 
 
 def test_toggle_row_solo_enters_and_exits_solo() -> None:
@@ -1860,10 +1684,11 @@ def test_strip_target_pressable_follows_lock_and_armed_rows() -> None:
     assert controls.strip_target_pressable("arm", 0) is True
     assert controls.strip_target_pressable("arm", 99) is False
     assert controls.strip_target_pressable("solo", 0) is True
-    assert controls.strip_target_pressable("eye", 0) is True
-    assert controls.strip_target_pressable("release", 0) is False
-    tl.override_slots = {"layer_1"}
-    assert controls.strip_target_pressable("release", 0) is True
+    assert controls.strip_target_pressable("power", 0) is True
+    assert controls.strip_target_pressable("number", 0) is False
+    session.layers["layer_1"].locked = True
+    assert controls.strip_target_pressable("power", 0) is False
+    session.layers["layer_1"].locked = False
     tl.armed_slots = {"layer_1"}
     assert controls.strip_target_pressable("record", None) is True
     tl.locked = True
@@ -1873,8 +1698,7 @@ def test_strip_target_pressable_follows_lock_and_armed_rows() -> None:
     assert controls.strip_target_pressable("play", None) is True
     tl.locked = False
     tl.recording = True
-    assert controls.strip_target_pressable("release", 0) is False
-    assert controls.strip_target_pressable("eye", 1) is False
+    assert controls.strip_target_pressable("power", 1) is False
 
 
 def test_a_clip_level_nudge_can_be_undone() -> None:
@@ -2142,18 +1966,13 @@ def test_r_while_playing_starts_at_the_tapped_time() -> None:
     assert session.timeline.record_start_sec == pytest.approx(3.0)
 
 
-def test_audition_stays_out_of_takes_and_overrides() -> None:
+def test_audition_stays_out_of_takes() -> None:
     from cleave.viz.session import LayerAudition
 
     controls, session, _, _, _, _ = make_timeline_controls(
         armed_slots={"layer_1"}, focus_row=0, position_sec=4.0
     )
-    session.layers["layer_1"].enabled = True
-    shown = controls.row_visible(1)
     session.audition = LayerAudition("layer_3")
-    assert controls.row_visible(1) is shown
-    controls.toggle_override("layer_2")
-    assert session.timeline.override_visible["layer_2"] is shown
     controls.handle_keydown(keydown(pygame.K_r))
     assert session.timeline.record_baseline == {"layer_1": 1.0}
 

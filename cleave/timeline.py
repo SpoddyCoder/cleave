@@ -53,12 +53,18 @@ class SlotCue:
 
 @dataclass
 class TimelineLane:
-    baseline: float | None  # None = inherit session.layers[slot].enabled as 1.0/0.0
+    baseline: float  # level from the song start to the first cue
     cues: list[SlotCue]  # canonical: strictly increasing t, no redundant transitions
 
 
 def empty_lane() -> TimelineLane:
-    return TimelineLane(baseline=None, cues=[])
+    """A lane with no clips."""
+    return TimelineLane(baseline=0.0, cues=[])
+
+
+def whole_song_lane() -> TimelineLane:
+    """A lane with one clip for the whole song."""
+    return TimelineLane(baseline=1.0, cues=[])
 
 
 def copy_lane(lane: TimelineLane) -> TimelineLane:
@@ -102,8 +108,7 @@ def opening_baseline_editable(lane: TimelineLane) -> bool:
     stored cue to select for cast/blend until one is materialized at ``0.0``.
     """
     return (
-        lane.baseline is not None
-        and float(lane.baseline) > LEVEL_EPS
+        float(lane.baseline) > LEVEL_EPS
         and not any(cue.t == 0.0 for cue in lane.cues)
     )
 
@@ -116,14 +121,14 @@ def opening_cue(lane: TimelineLane) -> SlotCue | None:
 
 
 def canonicalize(
-    baseline: float | None,
+    baseline: float,
     cues: Sequence[SlotCue],
 ) -> list[SlotCue]:
     """Drop redundant/no-op transitions; last-wins at equal ``t``.
 
     Returns strictly increasing ``t`` cues where each changes level and/or
-    blend from the previous state (``baseline`` with blend inherit ``None``,
-    or the prior cue when baseline is None). Role and cut are not part of the
+    blend from the previous state (at first ``baseline``, with no blend of its
+    own). Role and cut are not part of the
     comparison. Same-level ``anchor`` and ``recast`` cues are kept. Off cues
     (``level <= LEVEL_EPS``) always have ``blend`` and ``role`` cleared before
     compare and emit; ``cut`` is preserved.
@@ -144,8 +149,7 @@ def canonicalize(
         if not cue_editable_for_blend_role(cue):
             cue = replace(cue, blend=None, role=None, preset=None)
         if (
-            current_level is not None
-            and levels_equal(cue.level, current_level)
+            levels_equal(cue.level, current_level)
             and cue.blend == current_blend
             and not cue.anchor
             and not cue.recast
@@ -161,11 +165,9 @@ def canonicalize(
 def lane_level_at(
     lane: TimelineLane,
     t_sec: float,
-    *,
-    inherit: float,
 ) -> float:
-    """Stepped level at ``t_sec``. If ``baseline`` is None, use ``inherit`` until the first cue."""
-    level = inherit if lane.baseline is None else lane.baseline
+    """Stepped level at ``t_sec``."""
+    level = lane.baseline
     for cue in lane.cues:
         if cue.t > t_sec:
             break
@@ -204,8 +206,6 @@ def lane_role_at(lane: TimelineLane, t_sec: float) -> CueRole | None:
 def lane_level_segments(
     lane: TimelineLane,
     duration_sec: float,
-    *,
-    inherit: float,
 ) -> list[tuple[float, float, float]]:
     """Return ``(start_t, end_t, level)`` segments over ``[0, duration_sec]``."""
     if duration_sec <= 0:
@@ -223,7 +223,7 @@ def lane_level_segments(
         clip_end = min(end_t, duration_sec)
         if clip_end <= clip_start:
             continue
-        level = lane_level_at(lane, clip_start, inherit=inherit)
+        level = lane_level_at(lane, clip_start)
         segments.append((clip_start, clip_end, level))
     return segments
 
@@ -281,7 +281,6 @@ def _append_breakpoint(
 def lane_level_breakpoints(
     lane: TimelineLane,
     *,
-    inherit: float,
     hard_cut_fades: TimelineFadeGroup,
     soft_cut_fades: TimelineFadeGroup,
     duration_sec: float,
@@ -304,7 +303,7 @@ def lane_level_breakpoints(
     """
     if duration_sec <= 0.0:
         return []
-    level = inherit if lane.baseline is None else float(lane.baseline)
+    level = float(lane.baseline)
     if not lane.cues:
         return [(0.0, float(level))]
 
@@ -452,7 +451,7 @@ def lane_on_transition_cues(
     A lane whose ``baseline`` is on opens with a clip from ``0.0``; it fires
     at ``0.0`` with a stand-in cue at that level, unless a cue sits at or
     before ``0.0``. Then it fires when ``previous <= LEVEL_EPS < cue.level``, with ``previous`` from
-    ``baseline`` or ``0.0`` when baseline is None. Also fires when
+    ``baseline``. Also fires when
     ``cue.recast`` and the slot is already on (``previous > LEVEL_EPS`` and
     ``cue.level > LEVEL_EPS``). A same-level ``anchor`` hold does not fire.
     Trigger is ``cue.t - ramp`` using the on-cue's cut type to select the fade
@@ -462,7 +461,7 @@ def lane_on_transition_cues(
     is ``cue.t``.
     """
     results: list[tuple[float, SlotCue]] = []
-    previous = 0.0 if lane.baseline is None else float(lane.baseline)
+    previous = float(lane.baseline)
     if previous > LEVEL_EPS and not (lane.cues and lane.cues[0].t <= 0.0):
         results.append((0.0, SlotCue(t=0.0, level=previous)))
     for cue in lane.cues:
@@ -628,7 +627,7 @@ def lane_last_on_level(lane: TimelineLane, t_sec: float) -> float:
     """
     level: float | None = (
         float(lane.baseline)
-        if lane.baseline is not None and float(lane.baseline) > LEVEL_EPS
+        if float(lane.baseline) > LEVEL_EPS
         else None
     )
     for cue in lane.cues:
@@ -679,29 +678,21 @@ class TimelineClip:
     preset: PresetListEntry | None = None
 
 
-def fold_lane_baseline(lane: TimelineLane, inherit: float) -> TimelineLane:
-    """Freeze ``inherit`` into an explicit baseline when the lane has none."""
-    if lane.baseline is not None:
-        return copy_lane(lane)
-    return TimelineLane(baseline=inherit, cues=canonicalize(inherit, lane.cues))
-
-
 def lane_clips(
     lane: TimelineLane,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> list[TimelineClip]:
     """The lane's clips in time order; every span outside them is off.
 
-    An opening period that is on (by ``baseline``, or ``inherit`` when the
-    baseline is None) is a clip from ``0.0``. The last clip ends at
+    An opening period that is on (by ``baseline``) is a clip from
+    ``0.0``. The last clip ends at
     ``duration_sec``. An on cue right after another on cue starts a new clip
     that butts the one before.
     """
     if duration_sec <= 0.0:
         return []
-    opening = float(inherit if lane.baseline is None else lane.baseline)
+    opening = float(lane.baseline)
     points = [cue for cue in lane.cues if cue.t < duration_sec]
     if opening > LEVEL_EPS and not (points and points[0].t <= 0.0):
         points.insert(0, SlotCue(t=0.0, level=opening))
@@ -839,7 +830,6 @@ def move_clips(
     clips: Sequence[TimelineClip],
     delta: float,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Shift ``clips`` together by ``delta``, keeping every property.
@@ -847,7 +837,7 @@ def move_clips(
     ``delta`` is clamped by ``clips_move_bounds``. The spans they leave turn
     off; clips that butted each other still butt.
     """
-    current = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
+    current = lane_clips(lane, duration_sec=duration_sec)
     stored = [
         found
         for found in (clip_starting_at(current, clip.start) for clip in clips)
@@ -858,19 +848,16 @@ def move_clips(
     low, high = clips_move_bounds(current, stored, duration_sec)
     shift = max(low, min(high, delta))
     moved = lane
-    moved_inherit = inherit
     for clip in sorted(stored, key=lambda item: item.start, reverse=True):
         moved = remove_clip(
-            moved, clip, inherit=moved_inherit, duration_sec=duration_sec
+            moved, clip, duration_sec=duration_sec
         )
-        moved_inherit = 0.0
     for clip in sorted(stored, key=lambda item: item.start):
         moved = add_clip(
             moved,
             clip.start + shift,
             clip.end + shift,
             clip.level,
-            inherit=0.0,
             duration_sec=duration_sec,
             blend=clip.blend,
             role=clip.role,
@@ -924,11 +911,10 @@ def clip_trim_bounds(
     return (low, high)
 
 
-def _explicit_cues(lane: TimelineLane, inherit: float) -> list[SlotCue]:
+def _explicit_cues(lane: TimelineLane) -> list[SlotCue]:
     """The lane's cues over an off baseline, with an on opening as a cue at ``0.0``."""
-    folded = fold_lane_baseline(lane, inherit)
-    cues = list(folded.cues)
-    opening = float(folded.baseline or 0.0)
+    cues = list(lane.cues)
+    opening = float(lane.baseline)
     if opening > LEVEL_EPS and not any(cue.t == 0.0 for cue in cues):
         cues.insert(0, SlotCue(t=0.0, level=opening))
     return cues
@@ -982,12 +968,11 @@ def _level_before(cues: Sequence[SlotCue], t_sec: float) -> float:
 def _stored_clip(
     lane: TimelineLane,
     clip: TimelineClip,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineClip | None:
     """The lane's current clip at ``clip.start``, or None when it is gone."""
     return clip_starting_at(
-        lane_clips(lane, inherit=inherit, duration_sec=duration_sec), clip.start
+        lane_clips(lane, duration_sec=duration_sec), clip.start
     )
 
 
@@ -997,7 +982,6 @@ def add_clip(
     end: float,
     level: float,
     *,
-    inherit: float,
     duration_sec: float,
     blend: BlendMode | None = None,
     role: CueRole | None = None,
@@ -1013,7 +997,7 @@ def add_clip(
     clip or the song end, an off cue at ``end`` carrying ``cut_out``. A
     ``preset`` makes the clip start it, even when it butts a clip before.
     """
-    cues = _explicit_cues(lane, inherit)
+    cues = _explicit_cues(lane)
     on_cue = SlotCue(
         t=start,
         level=clamp_level(level),
@@ -1036,7 +1020,6 @@ def remove_clip(
     lane: TimelineLane,
     clip: TimelineClip,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Turn the clip's span off.
@@ -1044,7 +1027,7 @@ def remove_clip(
     Its start cue becomes an off cue, or goes when the span before it is
     already off. A butted next clip keeps its start cue.
     """
-    cues = _explicit_cues(lane, inherit)
+    cues = _explicit_cues(lane)
     kept = _without(cues, clip.start)
     if _level_before(cues, clip.start) > LEVEL_EPS:
         kept.append(SlotCue(t=clip.start, level=0.0))
@@ -1056,7 +1039,6 @@ def overwrite_span(
     start: float,
     end: float,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Turn ``[start, end)`` off, so a clip can be pasted over it.
@@ -1066,8 +1048,8 @@ def overwrite_span(
     its preset there, otherwise the resumed part continues the clip before
     it, like the second part of a split. Clips inside go.
     """
-    clips = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
-    cues = _explicit_cues(lane, inherit)
+    clips = lane_clips(lane, duration_sec=duration_sec)
+    cues = _explicit_cues(lane)
     # An off cue at ``start`` ends the clip before the span, so it stays.
     kept = [
         cue
@@ -1105,7 +1087,6 @@ def trim_clip(
     edge: ClipEdge,
     t_sec: float,
     *,
-    inherit: float,
     duration_sec: float,
     min_len: float = MIN_CLIP_SEC,
     roll: bool = True,
@@ -1118,7 +1099,7 @@ def trim_clip(
     cue. An end trimmed out to the song end drops its off cue; a clip that
     ran to the song end gains one when trimmed back.
     """
-    clips = lane_clips(lane, inherit=inherit, duration_sec=duration_sec)
+    clips = lane_clips(lane, duration_sec=duration_sec)
     stored = clip_starting_at(clips, clip.start)
     if stored is None:
         return copy_lane(lane)
@@ -1126,7 +1107,7 @@ def trim_clip(
         clips, stored, edge, min_len, duration_sec, roll=roll
     )
     target = max(low, min(high, t_sec))
-    cues = _explicit_cues(lane, inherit)
+    cues = _explicit_cues(lane)
     old_t = stored.start if edge == "start" else stored.end
     if not roll and target != old_t:
         previous, _ = _clip_neighbours(clips, stored)
@@ -1164,7 +1145,6 @@ def split_clip(
     clip: TimelineClip,
     t_sec: float,
     *,
-    inherit: float,
     duration_sec: float,
     min_len: float = MIN_CLIP_SEC,
 ) -> TimelineLane:
@@ -1172,14 +1152,14 @@ def split_clip(
 
     Unchanged when either part would be shorter than ``min_len``.
     """
-    stored = _stored_clip(lane, clip, inherit, duration_sec)
+    stored = _stored_clip(lane, clip, duration_sec)
     if (
         stored is None
         or t_sec < stored.start + min_len
         or t_sec > stored.end - min_len
     ):
         return copy_lane(lane)
-    cues = _explicit_cues(lane, inherit)
+    cues = _explicit_cues(lane)
     cues.append(
         SlotCue(
             t=t_sec,
@@ -1195,8 +1175,6 @@ def split_clip(
 def update_clip(
     lane: TimelineLane,
     clip: TimelineClip,
-    *,
-    inherit: float,
 ) -> TimelineLane:
     """Write ``clip``'s level, blend, role, and cuts to the clip at ``clip.start``.
 
@@ -1205,7 +1183,7 @@ def update_clip(
     (``has_end_cue`` False) ignores it.
     """
     updated = update_lane_cue(
-        fold_lane_baseline(lane, inherit),
+        lane,
         clip.start,
         blend=clip.blend,
         role=clip.role,
@@ -1230,7 +1208,6 @@ def set_clip_preset(
     start: float,
     preset: PresetListEntry | None,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Give the clip starting at ``start`` its own ``preset``, or clear it with None.
@@ -1239,7 +1216,7 @@ def set_clip_preset(
     (a ``recast``); clearing it there makes the clip continue the preset
     before it. The song-start opening becomes a real cue, so it can hold one.
     """
-    cues = _explicit_cues(lane, inherit)
+    cues = _explicit_cues(lane)
     updated: list[SlotCue] = []
     for cue in cues:
         if cue.t != start or float(cue.level) <= LEVEL_EPS:
@@ -1256,14 +1233,13 @@ def clear_clip_preset(
     lane: TimelineLane,
     start: float,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Empty the clip at ``start``: it still starts a preset, but holds none."""
     return _lane_from_cues(
         [
             replace(cue, preset=None) if cue.t == start else cue
-            for cue in _explicit_cues(lane, inherit)
+            for cue in _explicit_cues(lane)
         ],
         duration_sec,
     )
@@ -1273,14 +1249,13 @@ def start_clip_preset(
     lane: TimelineLane,
     start: float,
     *,
-    inherit: float,
     duration_sec: float,
 ) -> TimelineLane:
     """Make the butted clip at ``start`` start a preset, holding none yet."""
     return _lane_from_cues(
         [
             replace(cue, recast=True, anchor=False) if cue.t == start else cue
-            for cue in _explicit_cues(lane, inherit)
+            for cue in _explicit_cues(lane)
         ],
         duration_sec,
     )
@@ -1555,13 +1530,9 @@ def snap_lanes_to_song_markers(
         return result, 0
 
     markers = sorted(float(t) for t in song_marker_times)
-    target_slots = [slot for slot in slots if slot]
+    target_slots = [slot for slot in slots if slot in result]
     if not target_slots:
         return result, 0
-
-    for slot in target_slots:
-        if slot not in result:
-            result[slot] = empty_lane()
 
     working: dict[str, list[SlotCue]] = {
         slot: list(result[slot].cues) for slot in target_slots

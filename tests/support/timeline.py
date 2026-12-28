@@ -7,14 +7,11 @@ from pathlib import Path
 from cleave.viz.clip_selection import ClipSelection
 from cleave.config_schema.layers import DEFAULT_LAYER_SLOTS
 from cleave.timeline import (
-    LEVEL_EPS,
     SlotCue,
     TimelineFadeGroup,
     TimelineLane,
     canonicalize,
     copy_lane,
-    empty_lane,
-    lane_level_at,
 )
 from cleave.viz.session import LayerRuntime, TuningSession
 from cleave.viz.timeline_controls import TimelineControls
@@ -76,8 +73,9 @@ def make_timeline_controls(
     tl.enabled = enabled
     tl.panel_open = panel_open
     tl.lanes = {
-        slot: copy_lane(lanes[slot]) if lanes and slot in lanes else empty_lane()
+        slot: copy_lane(lanes[slot])
         for slot in slots
+        if lanes and slot in lanes
     }
     tl.focus_row = focus_row
     tl.armed_slots = set(armed_slots or ())
@@ -108,7 +106,8 @@ def make_timeline_controls(
 def strip_view_state(
     *,
     lanes: dict[str, TimelineLane] | None = None,
-    defaults: dict[str, float] | None = None,
+    enabled_slots: set[str] | None = None,
+    showing_slots: set[str] | None = None,
     position_sec: float = 0.0,
     duration_sec: float = 100.0,
     focus_row: int = 0,
@@ -120,8 +119,6 @@ def strip_view_state(
     record_buffer: dict[str, list[SlotCue]] | None = None,
     record_high_water_mark: float | None = None,
     layer_z_order: list[str] | None = None,
-    monitor_visible: dict[str, bool] | None = None,
-    override_slots: set[str] | None = None,
     solo_slot: str | None = None,
     hover_row_target: tuple[str, int] | None = None,
     arm_flash_start_ms: dict[str, int] | None = None,
@@ -149,24 +146,6 @@ def strip_view_state(
 ) -> TimelineViewState:
     order = list(layer_z_order or list(DEFAULT_LAYER_SLOTS))
     lane_map = dict(lanes or {})
-    default_map = {
-        slot: float(as_level(level))
-        for slot, level in (
-            defaults or {slot: 1.0 for slot in (layer_z_order or list(DEFAULT_LAYER_SLOTS))}
-        ).items()
-    }
-    if monitor_visible is None:
-        monitor_visible = {
-            stem: float(
-                lane_level_at(
-                    lane_map.get(stem) or TimelineLane(baseline=None, cues=[]),
-                    position_sec,
-                    inherit=float(as_level(default_map[stem])),
-                )
-            )
-            > LEVEL_EPS
-            for stem in order
-        }
     return TimelineViewState(
         layer_z_order=order,
         slot_stems={
@@ -174,12 +153,11 @@ def strip_view_state(
             for slot in order
         },
         lanes=lane_map,
-        defaults=default_map,
+        enabled_slots=frozenset(order if enabled_slots is None else enabled_slots),
+        showing_slots=frozenset(showing_slots or ()),
         position_sec=position_sec,
         duration_sec=duration_sec,
         focus_row=focus_row,
-        monitor_visible=monitor_visible,
-        override_slots=set(override_slots or ()),
         solo_slot=solo_slot,
         hover_row_target=hover_row_target,
         armed_slots=set(armed_slots or ()),

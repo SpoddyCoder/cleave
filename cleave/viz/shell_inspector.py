@@ -61,7 +61,6 @@ from cleave.viz.navigator import (
     TOGGLE_NOTICE,
     TOGGLE_WARN,
     layer_slot_of,
-    live_layer_toggle,
     page_subtabs,
     page_tabs,
     page_nodes,
@@ -555,22 +554,6 @@ AUDIO_HEADING_TOOLTIP_OFF = "Show audio controls: gain and mix blend under each 
 AUDIO_HEADING_TOOLTIP_ON = "Hide audio controls (A)"
 
 
-def live_page_toggles(
-    toggles: Sequence[PageToggle], state: TuningViewState
-) -> tuple[PageToggle, ...]:
-    """*toggles* as drawn: a layer on/off the timeline or its stem owns is lit
-    while the layer shows at the playhead, as in the navigator."""
-    live: list[PageToggle] = []
-    for item in toggles:
-        slot = layer_slot_of(item.owner_id)
-        if item.toggle.owner is not None and slot in state.tracks:
-            item = replace(
-                item, toggle=live_layer_toggle(item.toggle, state.tracks[slot].visible)
-            )
-        live.append(item)
-    return tuple(live)
-
-
 def song_marker_headings(
     state: TuningViewState,
 ) -> tuple[tuple[float, str, None], ...]:
@@ -817,9 +800,7 @@ class InspectorPanel:
             else timeline_row_title(session, row_slot)
         )
         self._page_status = page_status(session, focus.selected_id, nodes)
-        toggles = live_page_toggles(
-            page_toggles(session, focus.selected_id, nodes), state
-        )
+        toggles = page_toggles(session, focus.selected_id, nodes)
         # A new clip on the same strip row is new content, so it swipes too.
         clip_serial = session.timeline.selected_clip_serial
         attention_key = (
