@@ -51,6 +51,7 @@ from cleave.viz.overlay_items import (
     with_look,
 )
 from cleave.viz.session import TuningSession
+from cleave.viz.text_track_names import close_name_gap
 
 # How far an edge steps with no grid to step by.
 _FREE_STEP_SEC = 0.1
@@ -267,6 +268,7 @@ class TextTracksControls:
         )
 
     def delete(self, track_id: str) -> None:
+        """Remove the track. Texts numbered after it move down by one."""
         track = find_text_track(self.session.overlays, track_id)
         if track is None or self.locked:
             return
@@ -274,6 +276,7 @@ class TextTracksControls:
         index = self._tracks.index(track)
         with recording_overlay(self._history, "Delete text"):
             self._tracks.remove(track)
+            self._tracks[:] = close_name_gap(self._tracks, track)
         if self.move_mode_track == track_id:
             self.confirm_move_mode()
         end_empty_preview(self.session)

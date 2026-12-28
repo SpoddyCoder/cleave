@@ -171,10 +171,35 @@ def test_new_text_goes_last_with_a_name_and_id_of_its_own(controls) -> None:
     controls.undo()
     controls.undo()
     assert _ids(controls) == ["text_1", "text_2", "text_3"]
-    # A gap is not filled, so the numbers keep running in the order listed.
+
+
+def test_deleting_text_closes_the_gap_in_the_numbers(controls) -> None:
+    def named() -> list[tuple[str, str]]:
+        return [(track.id, track.name) for track in _tracks(controls)]
+
+    tracks = controls.overlays.text_tracks
+    for _ in range(4):
+        tracks.add()
+        controls.modal_host.dismiss()
+    tracks.rename("text_3", "Chorus")
+    before = named()
+    tracks.delete("text_2")
+    one_gone = [("text_1", "Text 1"), ("text_3", "Chorus"), ("text_4", "Text 3")]
+    assert named() == one_gone
     tracks.delete("text_1")
-    tracks.add()
-    assert [t.name for t in _tracks(controls)] == ["Text 2", "Text 3", "Text 4"]
+    both_gone = [("text_3", "Chorus"), ("text_4", "Text 2")]
+    assert named() == both_gone
+    controls.undo()
+    assert named() == one_gone
+    controls.undo()
+    assert named() == before
+    controls.redo()
+    assert named() == one_gone
+    controls.redo()
+    assert named() == both_gone
+    # A name the user typed has no number to close up after.
+    tracks.delete("text_3")
+    assert named() == [("text_4", "Text 2")]
 
 
 def test_a_label_survives_a_save(controls) -> None:

@@ -50,6 +50,7 @@ from cleave.viz.session import (
     OverlaysRuntime,
     TuningSession,
 )
+from cleave.viz.text_track_names import restored_name
 
 _MAX_ENTRIES = 100
 _MERGE_WINDOW_SEC = 1.0
@@ -602,15 +603,20 @@ class EditHistory:
 
     def _restore_text_tracks(self, snapshot: EditSnapshot) -> None:
         """Put back the tracks, their order, words, times, and place. A track
-        keeps the look it has now, or had when a step took it away."""
+        keeps the look it has now, or had when a step took it away. When the step
+        adds or removes one, the numbered names go back to theirs too."""
         overlays = self.session.overlays
         live = {track.id: track for track in overlays.text_tracks}
+        renumber = live.keys() != {track.id for track in snapshot.text_tracks}
         restored: list[RenderTextTrackConfig] = []
         for track in snapshot.text_tracks:
             removed = self._removed_text_tracks.pop(track.id, track)
             look = live.pop(track.id, removed)
+            name = restored_name(look.name, track.name) if renumber else look.name
             restored.append(
-                replace(look, clips=track.clips, placement=track.placement)
+                replace(
+                    look, name=name, clips=track.clips, placement=track.placement
+                )
             )
         self._removed_text_tracks.update(live)
         overlays.text_tracks = restored
